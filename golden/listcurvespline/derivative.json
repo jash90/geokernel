@@ -1,0 +1,51 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listcurvespline-derivative-001",
+      "group": "listcurvespline",
+      "script": [
+        "c = Curve(t^2, t^3, t, 0, 3)",
+        "d = Derivative(c)",
+        "m = {{0, 1}, {1, 0}}",
+        "p = ApplyMatrix(m, d)",
+        "textP = Text(p)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 0.0 }
+                ]
+              }
+            ]
+          },
+          "p": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "textP": { "type": "text", "defined": true, "text": "(3t², 2t)" }
+        }
+      ]
+    }
+  ]
+}

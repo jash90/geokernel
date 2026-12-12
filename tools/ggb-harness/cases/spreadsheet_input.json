@@ -1,0 +1,931 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-inputexpression-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1+2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=1+2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": " 2*3 "
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputpoint-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1, 2)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "(1,2)+(3,4)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputfunction-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "x"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "y"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputwords-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "word"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "hello world"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "Total:"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "abc"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputcommand-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "c = Circle((0, 0), 1)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "Dilate(c, 2)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputnumbers-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "-3"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5%"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "30\u00b0"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "1E3"
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "2.50"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputquotes-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "\"abc\""
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "\"abc"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "a\"b"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"a\"b\""
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputself-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=B1+1"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputlabel-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 5",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "a"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "A"
+        },
+        {
+          "action": "command",
+          "input": "a = 7",
+          "observe": [
+            "A1",
+            "A2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputcellname-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "a1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "6"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B1",
+            "B2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputundefined-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "a+b"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=q+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "Foo(1)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputtextfail-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "hello"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1+"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputnumberfail-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1+"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputchildfail-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1+"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1, 2)"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "hello"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputretype-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(3, 4)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "(1, 1)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "hello"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "7"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputblank-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B2"
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputblankkind-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "=A3+1"
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=A5*2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "hello"
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "(1, 2)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A3",
+            "A5",
+            "B2",
+            "C2",
+            "D2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputblankundo-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputcycle-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=A2+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputequalsrequired-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "equals_required"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1+2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=1+2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "-4"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"x\""
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "1E3"
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "5%"
+        },
+        {
+          "action": "edit",
+          "cell": "A7",
+          "input": "text"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputclear-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": ""
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputfillpolygon-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:A3, Polygon((1,1),(2,1/2),4))",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputcopypolygon-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "P = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "Q = (4, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "R = (0, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "poly1 = Polygon(P, Q, R)",
+          "observe": [
+            "poly1"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "poly2 = CopyFreeObject(poly1)",
+          "observe": [
+            "poly1",
+            "poly2"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(Q, 8, 0)",
+          "observe": [
+            "poly1",
+            "poly2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-inputstylecell-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "SetColor(A1, \"red\")",
+          "observe": [
+            "A1"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B1"
+          ]
+        }
+      ]
+    }
+  ]
+}

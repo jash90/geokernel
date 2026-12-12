@@ -10,12 +10,35 @@
 //! gradients directly from the stored nodes, without expanding a derivative
 //! tree. The budget includes operand evaluation and nested function calls.
 
+use super::equation::Builder;
 use super::eval::{scalar, Ctx, Env, Lists, Val};
 use super::math;
 use super::{children, Bin, Entry, IfMode, Node, Ty, Un, NONE};
 use crate::kernel::{Construction, Id, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{LN_10, LN_2};
+
+/// Pushes the tree of the distribution function node `i` of `b`
+/// (`Normal(m, s, x)` and the others) with the current value of its flag,
+/// and returns its root; `None` for any other node or a flag that is no
+/// boolean.
+pub(crate) fn distribution_tree(c: &Construction, b: &mut Builder, i: u32) -> Option<u32> {
+    let Node::Probability(op, slots) = b.node(i) else {
+        return None;
+    };
+    let cumulative = match slots[3] {
+        NONE => true,
+        flag => match b.node(flag) {
+            Node::Bool(value) => value,
+            Node::Obj(id) => match c.value(id) {
+                Value::Bool(value) => value,
+                _ => return None,
+            },
+            _ => return None,
+        },
+    };
+    super::commands::probability::tree::function_tree(b, op, slots, cumulative)
+}
 
 pub(crate) struct FunctionDerivative<'a> {
     construction: &'a Construction,
@@ -157,7 +180,12 @@ fn derivative_leaf_zero(c: &Construction, e: &Entry, i: u32, depth: u32) -> Opti
     let rec = |i| derivative_leaf_zero(c, e, i, depth);
     match e.nodes[i as usize] {
         // a MyDouble leaf and a GeoElement leaf differentiate to the leaf 0
-        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Obj(_) | Node::VarY => zero,
+        Node::Num(_)
+        | Node::MinusOne
+        | Node::Degree
+        | Node::AngleLiteral(_)
+        | Node::Obj(_)
+        | Node::VarY => zero,
         // `new ExpressionNode(kernel, 0)`
         Node::Un(Un::Floor | Un::Ceil | Un::Round, _)
         | Node::Bin(
@@ -218,6 +246,33 @@ struct Walker<'a> {
 }
 
 impl Walker<'_> {
+    /// The gradient of a distribution function of `x`: the rules walk the
+    /// tree its `Algo*DF` builds ([`distribution_tree`]).
+    fn distribution(&self, i: u32, depth: u32) -> Option<f64> {
+        let c = self.ctx.c;
+        if !self.budget.charge(self.ctx.e.nodes.len() as u64) {
+            return None;
+        }
+        let mut b = Builder::function(self.ctx.e);
+        let Some(root) = distribution_tree(c, &mut b, i) else {
+            return Some(f64::NAN);
+        };
+        let Ok(parsed) = b.finish(c, root) else {
+            return Some(f64::NAN);
+        };
+        let entry = super::function_entry(c, parsed);
+        let env = Env::Value(self.x);
+        Walker {
+            ctx: Ctx {
+                meter: Some(self.budget),
+                ..Ctx::new(c, &entry, &env)
+            },
+            x: self.x,
+            budget: self.budget,
+        }
+        .gradient(entry.root, depth)
+    }
+
     fn node(&self, i: u32) -> Node {
         self.ctx.e.nodes[i as usize]
     }
@@ -241,14 +296,14 @@ impl Walker<'_> {
             return rational.slope(self.x, |n| self.budget.charge(n));
         }
         Some(match self.node(i) {
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Obj(_)
+            Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Imaginary | Node::Obj(_)
             | Node::VarY => 0.0,
             Node::Bool(_) => 0.0,
             Node::Var => 1.0,
             Node::FnName(_) | Node::Call(..) => f64::NAN,
             // No rule for the financial commands, as GeoGebra's derivative
             // tree has none for the operations behind them.
-            Node::Financial(..) => f64::NAN,
+            Node::Financial(..) | Node::Random(..) | Node::RandomList(..) => f64::NAN,
             Node::Un(Un::Floor | Un::Ceil | Un::Round, _) => 0.0,
             Node::Un(Un::Length, arg) => {
                 if self.reads_variable(arg)? {
@@ -264,6 +319,7 @@ impl Walker<'_> {
                 self.unary(op, u, du, self.angle(arg))
             }
             Node::Bin(op, a, b) => self.binary(op, a, b, depth)?,
+            Node::Probability(op, _) if op.is_function() => self.distribution(i, depth)?,
             Node::Apply(f, arg) => {
                 // `f'` applied to the argument, times the argument's own
                 // derivative (`Operation.FUNCTION` of the derivative).
@@ -357,6 +413,8 @@ impl Walker<'_> {
             | Node::ObjectDefined(_)
             | Node::Defined(..)
             | Node::Filter { .. } => f64::NAN,
+            // A bound of a named interval does not depend on the variable.
+            Node::IntervalBound(..) => 0.0,
         })
     }
 
@@ -395,7 +453,10 @@ impl Walker<'_> {
             Un::Exp => du * u.exp(),
             Un::Ln => du / u,
             // `Derivative` has no rule for the functions of a complex number
-            Un::Real | Un::Imaginary | Un::Conjugate | Un::Arg | Un::Alt => f64::NAN,
+            // `Derivative`: no derivative of `zeta`
+            Un::Real | Un::Imaginary | Un::Conjugate | Un::Arg | Un::Alt | Un::Zeta => f64::NAN,
+            // `u' / (exp(LambertW(u)) + u)`
+            Un::LambertW => du / (f(Un::LambertW).exp() + u),
             Un::Log10 => (du / u) / LN_10,
             Un::Log2 => (du / u) / LN_2,
             Un::Gamma => (self.digamma(u) * super::special::gamma(u)) * du,
@@ -424,7 +485,7 @@ impl Walker<'_> {
                     0.0
                 }
             }
-            Un::X | Un::Y | Un::Not => 0.0,
+            Un::X | Un::Y | Un::Z | Un::Not => 0.0,
         }
     }
 

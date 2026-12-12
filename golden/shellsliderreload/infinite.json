@@ -1,0 +1,38 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "shellsliderreload-infinite-001",
+      "group": "shellsliderreload",
+      "script": [
+        "B1 = Slider(0, 10)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "B1 = infinity" },
+        { "action": "set_number", "label": "B1", "value": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "SetValue(B1, 7)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "B1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "B1": { "type": "number", "defined": true, "infinity": 1 }
+        },
+        {
+          "B1": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "B1": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "B1": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -10,9 +10,10 @@ mod algebra;
 mod app;
 mod canvas;
 mod cas;
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-mod chooser;
+pub mod chooser;
 pub mod cli;
+mod completion;
+mod context_menu;
 mod curves;
 mod custom_icons;
 mod draw;
@@ -24,12 +25,15 @@ mod gif;
 pub mod gif_export;
 mod grid;
 mod icons;
+mod input_help;
 mod keyboard;
 mod latex;
 pub mod local_time;
 #[cfg(target_os = "macos")]
 mod mac_quit;
 mod move_keys;
+#[cfg(any(windows, test))]
+mod office_equations;
 mod options;
 mod picture_export;
 mod play_button;
@@ -40,11 +44,13 @@ mod script_editor;
 mod shortcuts;
 mod spreadsheet;
 mod theme;
+mod thumbnail;
 mod tips;
 mod tool_dialog;
 mod tool_icons;
 mod toolbar;
 mod trace;
+mod vector_picture;
 mod views;
 mod window;
 mod windows;
@@ -113,16 +119,11 @@ impl Window {
     ) -> Window {
         configure(&cc.egui_ctx, &metrics);
         let mut app = App::new(wb, load_error);
-        app.wb.tool_pictures = Some(tool_icons::picture);
+        app.wb.set_tool_picture_renderer(tool_icons::picture, false);
         app.set_metrics(metrics);
-        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-        {
-            // Without a chooser of the system the dialog of paths asks.
-            if chooser::available() {
-                app.files.choose_files = Some(chooser::choose_files);
-            }
-        }
-        let windows = windows::Windows::new(app, metrics);
+        // open_dialog checks the native chooser on each request. Keeping
+        // the default callback unset distinguishes unavailable from cancelled.
+        let windows = windows::Windows::new(app, metrics, root_can_hide(cc));
         #[cfg(target_os = "macos")]
         mac_quit::install(&cc.egui_ctx, windows.quit_requests());
         Window(windows)
@@ -134,16 +135,21 @@ impl Window {
         self
     }
 
-    /// Sets the file of the document, which seeds the Save As dialog. A
-    /// table is imported into the sheet instead.
+    /// Sets the file of the document, which seeds the Save As dialog.
     pub fn with_source_path(self, path: Option<std::path::PathBuf>) -> Self {
-        self.0.with_first(|app| match path {
-            Some(path) if geo_app_core::spreadsheet::is_table_file(&path) => {
-                app.import_spreadsheet_file(&path);
-            }
-            path => app.document_loaded(path.as_deref()),
-        });
+        self.0
+            .with_first(|app| app.document_loaded(path.as_deref()));
         self
+    }
+
+    /// Import the startup table without making it a save destination.
+    pub fn with_initial_file(self, path: Option<std::path::PathBuf>, table: bool) -> Self {
+        if let Some(file) = path.as_deref().filter(|_| table) {
+            self.0.with_first(|app| app.import_spreadsheet_file(file));
+            self
+        } else {
+            self.with_source_path(path)
+        }
     }
 
     /// Opens more windows, one for each file.
@@ -153,6 +159,20 @@ impl Window {
         }
         self
     }
+}
+
+fn root_can_hide(_cc: &eframe::CreationContext<'_>) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if _cc
+            .window_handle()
+            .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)))
+        {
+            return false;
+        }
+    }
+    true
 }
 
 /// Sets up the egui context of a window with the input profile `metrics`:
@@ -167,6 +187,10 @@ fn configure(ctx: &egui::Context, metrics: &Metrics) {
 }
 
 impl eframe::App for Window {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.0.logic(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.0.show(ui);
     }

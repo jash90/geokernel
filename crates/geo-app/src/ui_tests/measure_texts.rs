@@ -32,7 +32,9 @@ fn label_of(h: &Harness<'_, App>, label: &str) -> (bool, Option<i32>) {
 #[test]
 fn the_distance_tool_shows_the_value_of_a_segment() {
     // A shown label gets the name and the value; a hidden one gets the
-    // value only and is shown (`createDistanceText(GeoSegment)`).
+    // value only and is shown (`distance`). No checkpoint is stored
+    // (`tool_distance_segment_value_label`): the next step takes the label
+    // back with it.
     for (hide, expected) in [(false, (true, Some(1))), (true, (true, Some(2)))] {
         let mut script = "A = (1, 1)\nB = (5, 1)\ns = Segment(A, B)\n".to_owned();
         if hide {
@@ -46,9 +48,14 @@ fn the_distance_tool_shows_the_value_of_a_segment() {
         click(&mut h, world(3.0, 1.0));
         assert_eq!(label_of(&h, "s"), expected, "hidden: {hide}");
         assert_eq!(labels(&h), before, "no new object");
+        assert_eq!(h.state().wb.undo_depth(), (0, 0));
+        click(&mut h, world(1.0, 1.0));
+        click(&mut h, world(5.0, 1.0));
+        assert!(h.state().wb.construction().id("TextAB").is_some());
         assert_eq!(h.state().wb.undo_depth(), (1, 0));
         assert!(h.state_mut().undo());
         assert_eq!(label_of(&h, "s").0, shown);
+        assert!(h.state().wb.construction().id("TextAB").is_none());
     }
 }
 

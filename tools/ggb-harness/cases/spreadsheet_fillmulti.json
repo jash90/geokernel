@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-fillmulti-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "O = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "g: y = 0",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(O, 2)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B1 = 7",
+          "observe": [
+            "B1"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "q = B1 + 1",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillCells(B1:B1, Intersect(g, c))",
+          "observe": [
+            "B1",
+            "C1"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"q\"))",
+          "observe": [
+            "ok"
+          ]
+        }
+      ]
+    }
+  ]
+}

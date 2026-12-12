@@ -10,7 +10,6 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke};
 use geo_kernel::expr::Element;
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
@@ -48,14 +47,45 @@ pub(crate) fn selected_index(c: &Construction, id: Id, count: usize) -> usize {
         .unwrap_or(0)
 }
 
-/// `GeoList.getItemDisplayString` of the selected element.
-fn selected_text(c: &Construction, id: Id) -> Option<String> {
-    let count = c.elements(id)?.len();
-    item_text(c, id, selected_index(c, id, count))
+/// DrawDropDownList and OptionItem use the same test for formula text.
+/// The plain label font supplies the size. CanvasDrawable.shouldBeSerif
+/// selects the family from the list, including for a named text item.
+pub(crate) fn item_formula(
+    painter: &Painter,
+    c: &Construction,
+    id: Id,
+    index: usize,
+    text: &str,
+    size: f32,
+    serif: bool,
+) -> Option<std::sync::Arc<crate::latex::Formula>> {
+    let list = c.elements(id)?;
+    let source = if let Some(latex) = geo_kernel::kernel::control::latex_caption(text) {
+        latex
+    } else if matches!(list.get(index), Some(Element::Text(_)))
+        && (text.contains('_')
+            || list
+                .object(index)
+                .and_then(|object| c.text_presentation(object))
+                .is_some_and(|style| style.latex))
+    {
+        text
+    } else {
+        return None;
+    };
+    Some(crate::latex::FormulaCache::new(painter).get_with_serif(
+        painter,
+        source,
+        size,
+        geo_latex::Style::Display,
+        geo_latex::Face::default(),
+        serif || text.starts_with(r"$\math"),
+    ))
 }
 
 /// `GeoList.getItemDisplayString` of the element `index`: a named point,
-/// vector or list by its name, a value by its full value.
+/// vector or list by its name. Both the selected item's realTemplate
+/// and the options' defaultTemplate use the document's number format.
 pub(crate) fn item_text(c: &Construction, id: Id, index: usize) -> Option<String> {
     let list = c.elements(id)?;
     Some(match list.get(index)? {
@@ -65,9 +95,7 @@ pub(crate) fn item_text(c: &Construction, id: Id, index: usize) -> Option<String
         {
             c.label(list.object(index)?).to_owned()
         }
-        Element::Value(_, Value::Number(n)) if list.object(index).is_none() => {
-            format!("{n}")
-        }
+        Element::Value(Kind::Angle, Value::Number(angle)) => geo_app_core::describe::degrees(angle),
         Element::Value(_, value) => match list.object(index) {
             Some(object) => geo_app_core::describe::object_text(c, object),
             None => geo_app_core::describe::value_text(&value),
@@ -90,22 +118,30 @@ pub(super) struct Frame<'a> {
 
 /// The box of a drop-down on the canvas (`DrawDropDownList.drawWidget`).
 pub(super) fn paint(painter: &Painter, c: &Construction, id: Id, frame: &Frame) -> Option<Rect> {
-    let selected = selected_text(c, id)?;
+    let index = selected_index(c, id, c.elements(id)?.len());
+    let selected = item_text(c, id, index)?;
     let size = (frame.base_font * frame.look.multiplier as f32).trunc();
     let font = FontId::proportional(size);
-    // the saved face: italic as a slanted face, bold as a second pass
-    let layout = |text: &str| {
-        let mut format = TextFormat::simple(font.clone(), frame.color);
-        format.italics = frame.look.italic;
-        painter.layout_job(LayoutJob::single_section(text.to_owned(), format))
-    };
+    // CanvasDrawable.setLabelFont uses the plain face for non-LaTeX text.
+    let layout = |text: &str| painter.layout_no_wrap(text.to_owned(), font.clone(), frame.color);
     let (x, y) = (frame.at.0 as f32, frame.at.1 as f32);
     let label = frame.label.filter(|label| !label.is_empty()).map(layout);
-    let text = layout(&selected);
+    let formula = item_formula(painter, c, id, index, &selected, size, frame.look.serif);
+    let text = formula.is_none().then(|| layout(&selected));
+    let measured = match (&formula, &text) {
+        (Some(formula), _) => formula.size,
+        (_, Some(text)) => text.size(),
+        _ => return None,
+    };
     // `drawSelectedText` measures the selected text, `getPreferredWidth`
     // adds the margins and the open control, as wide as the text is high.
-    let text_height = text.size().y.round();
-    let width = text.size().x.trunc() + 2.0 * TEXT_MARGIN + text_height;
+    let text_height = measured.y.round();
+    let padding = if geo_kernel::kernel::control::latex_caption(&selected).is_some() {
+        0.0
+    } else {
+        2.0 * TEXT_MARGIN
+    };
+    let width = measured.x.trunc() + padding + text_height;
     let margin = if label.is_some() {
         2.0 * TEXT_MARGIN
     } else {
@@ -134,11 +170,12 @@ pub(super) fn paint(painter: &Painter, c: &Construction, id: Id, frame: &Frame) 
     // the selected element, between the margin and the control
     let at = pos2(
         bounds.left() + TEXT_MARGIN,
-        bounds.center().y - text.size().y / 2.0,
+        bounds.center().y - measured.y / 2.0,
     );
-    painter.galley(at, text.clone(), frame.color);
-    if frame.look.bold {
-        painter.galley(at + vec2(0.7, 0.0), text, frame.color);
+    if let Some(formula) = formula {
+        formula.paint(painter, at, frame.color);
+    } else if let Some(text) = text {
+        painter.galley(at, text, frame.color);
     }
     // `DrawSelectedItem.drawTriangle`, in whole pixels
     let side = height as i32;

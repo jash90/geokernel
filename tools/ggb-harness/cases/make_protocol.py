@@ -75,6 +75,7 @@ CASES = {
         do("move", label="G", to=0), do("move", label="h", to=3), do("move", label="c", to=3)],
     "step-command": TRIANGLE + [line("SetConstructionStep(2)"), line("k=ConstructionStep()"), do("last"),
                                 line("q=ConstructionStep(B)"), line("SetConstructionStep(99)")],
+    "step-command-undo": TRIANGLE + [line("SetConstructionStep(2)"), do("undo"), do("redo")],
     # A construction saved with all the settings (`geo-app-core`,
     # `protocol::tests::a_saved_file_is_the_one_the_reference_read`).
     "saved": [do("open", xml=(Path(__file__).with_name("protocol") / "saved.xml").read_text(encoding="utf-8")),

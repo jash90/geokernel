@@ -1,0 +1,86 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelmathprecision-function-001",
+      "group": "kernelmathprecision",
+      "script": [
+        "f(x) = x^3 - 2x",
+        "P = (0.75, 4)",
+        "k = Curvature(P, f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": -0.5, "y": 2.0 },
+        { "action": "move", "label": "P", "x": 1.25, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -496.0],
+              [-4.0, -56.0],
+              [-2.0, -4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.875],
+              [0.0, 0.0],
+              [0.5, -0.875],
+              [1.0, -1.0],
+              [2.0, 4.0],
+              [4.0, 56.0],
+              [8.0, 496.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.75, "y": 4.0 },
+          "k": { "type": "number", "defined": true, "value": 3.913028237353573 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -496.0],
+              [-4.0, -56.0],
+              [-2.0, -4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.875],
+              [0.0, 0.0],
+              [0.5, -0.875],
+              [1.0, -1.0],
+              [2.0, 4.0],
+              [4.0, 56.0],
+              [8.0, 496.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -0.5, "y": 2.0 },
+          "k": { "type": "number", "defined": true, "value": -0.7313502995759114 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -496.0],
+              [-4.0, -56.0],
+              [-2.0, -4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.875],
+              [0.0, 0.0],
+              [0.5, -0.875],
+              [1.0, -1.0],
+              [2.0, 4.0],
+              [4.0, 56.0],
+              [8.0, 496.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.25, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.3180849059767807 }
+        }
+      ]
+    }
+  ]
+}

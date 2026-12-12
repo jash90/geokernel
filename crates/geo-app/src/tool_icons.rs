@@ -7,7 +7,7 @@ use crate::theme;
 use crate::tools::Tool;
 use eframe::egui::{self, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use geo_app_core::spreadsheet::{AutoFunction, CreateKind};
-use geo_app_core::toolbar::Item;
+use geo_app_core::toolbar::{AnalysisMode, Item};
 use geo_kernel::kernel::tools::Tools;
 
 const INK: Color32 = Color32::from_rgb(0x40, 0x40, 0x40);
@@ -42,15 +42,17 @@ pub fn paint_item(painter: &Painter, tools: &Tools, item: Item, c: Pos2, half: f
         Item::Function(AutoFunction::Count) => "n",
         Item::Function(AutoFunction::Max) => "max",
         Item::Function(AutoFunction::Min) => "min",
+        Item::Analysis(AnalysisMode::OneVariable) => "x̄",
+        Item::Analysis(AnalysisMode::TwoVariable) => "xy",
+        Item::Analysis(AnalysisMode::MultipleVariable) => "x₁x₂",
     };
     let font = FontId::proportional(if text.len() > 3 { half } else { 1.2 * half });
     painter.text(c, Align2::CENTER_CENTER, text, font, INK);
 }
 
-/// The icon of an item as a PNG image of 64 by 64 pixels on white.
-pub(crate) fn picture(item: Item) -> Option<Vec<u8>> {
-    const SIDE: usize = 64;
-    let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(SIDE as f32));
+/// The icon of an item as a PNG image at the chosen toolbar resource size.
+pub(crate) fn picture(item: Item, pixels: usize) -> Option<Vec<u8>> {
+    let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(pixels as f32));
     let ctx = egui::Context::default();
     crate::theme::apply(&ctx);
     let input = egui::RawInput {
@@ -59,13 +61,19 @@ pub(crate) fn picture(item: Item) -> Option<Vec<u8>> {
     };
     let mut out = ctx.run_ui(input, |ui| {
         let tools = Tools::default();
-        paint_item(ui.painter(), &tools, item, rect.center(), 0.5 * SIDE as f32);
+        paint_item(
+            ui.painter(),
+            &tools,
+            item,
+            rect.center(),
+            0.5 * pixels as f32,
+        );
     });
     let mut textures = Textures::default();
     textures.set(&mut out.textures_delta);
-    let mut canvas = Canvas::new(SIDE, SIDE);
+    let mut canvas = Canvas::new(pixels, pixels);
     canvas.draw(&ctx.tessellate(out.shapes, 1.0), &textures);
-    geo_kernel::kernel::image::encode_png(SIDE, SIDE, canvas.frame().pixels.as_flattened())
+    geo_kernel::kernel::image::encode_png(pixels, pixels, canvas.frame().pixels.as_flattened())
 }
 
 pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
@@ -612,7 +620,7 @@ mod tests {
     fn every_tool_has_a_picture() {
         for (mode, _) in geo_app_core::toolbar::TOOLS {
             let item = geo_app_core::toolbar::item(*mode, &Tools::default()).unwrap();
-            let bytes = picture(item).unwrap();
+            let bytes = picture(item, 64).unwrap();
             let image = image::load_from_memory(&bytes).unwrap().into_rgb8();
             assert_eq!(image.dimensions(), (64, 64));
             let ink = image.pixels().filter(|p| p.0 != [255; 3]).count();

@@ -7,8 +7,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! `PlaySound` and `ReadText`, which check their arguments and play and read
-//! nothing here, `StartRecord` and `SetSeed`.
+//! Media commands, recording spreadsheet traces, and seeding random values.
 
 use super::{argument_error, count_error, Command};
 use crate::workbench::script::args::Arg;
@@ -20,6 +19,7 @@ pub(crate) const PLAY_SOUND: Command = Command {
     run: play_sound,
 };
 
+/// The desktop screen reader only writes to its optional diagnostic log.
 pub(crate) const READ_TEXT: Command = Command {
     name: "ReadText",
     run: |w, args| {

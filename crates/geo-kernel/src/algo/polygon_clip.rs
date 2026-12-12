@@ -247,7 +247,8 @@ impl ClipDef {
         let a = c.vertices(self.first);
         let b = c.vertices(self.second);
         let work = IntersectionWork::new();
-        if !charge_overlay_pairs(&work, a.size_hint().0, b.size_hint().0) {
+        let vertices = a.len() as u64 + b.len() as u64;
+        if !work.charge(2 * vertices) {
             return None;
         }
         let a = a.collect::<Option<Vec<_>>>()?;
@@ -259,10 +260,10 @@ impl ClipDef {
         self.rings(c).get(self.index as usize).cloned()
     }
 
-    /// The number of outputs of a clip of two polygons in GeoGebra's order:
+    /// The number of labelled outputs of a clip of two polygons:
     /// its polygons, their points and their edges. An empty result keeps one
     /// polygon and one point (`AlgoPolygonOperation` keeps the sizes at one);
-    /// its edge is never labelled, so the kernel makes none.
+    /// its unlabelled edge is allocated separately.
     pub(crate) fn region_counts(self, c: &Construction) -> [usize; 3] {
         let rings = self.rings(c);
         let vertices: usize = rings.iter().map(Vec::len).sum();
@@ -588,14 +589,6 @@ fn area(ring: &[XY]) -> f64 {
     edges(ring).map(|(p, q)| cross(p, q)).sum::<f64>() / 2.0
 }
 
-/// Charges the vertices of both polygons before the clip, `n * (n + 1)` for
-/// `n` vertices together. The allowance keeps a pair to about 8,900
-/// vertices; beyond it the overlay is undefined.
-fn charge_overlay_pairs(work: &IntersectionWork, a: usize, b: usize) -> bool {
-    let vertices = (a as u64).saturating_add(b as u64);
-    work.charge(vertices.saturating_mul(vertices.saturating_add(1)))
-}
-
 /// `AlgoPolygonOperation.compute`: the contours of the clip of the subject
 /// `a` with the clip `b`, by GeoGebra's Clipper and in its order (see
 /// [`super::clipper`]). Undefined when the clip fails or exceeds the work
@@ -619,7 +612,7 @@ mod tests {
     use crate::{algo::polygon::PolygonDef, expr, script, Def};
 
     #[test]
-    fn an_empty_polygon_clip_keeps_the_labelled_point_slot() {
+    fn an_empty_polygon_clip_keeps_the_point_and_edge_slots() {
         // The initial snapshot of misc-alias-003 records an undefined
         // polygon and an undefined point, with no labelled segment.
         let mut c = script::load(
@@ -637,7 +630,15 @@ mod tests {
             (c.value(clip), c.value(point)),
             (Value::Undefined, Value::Undefined)
         );
-        assert_eq!(c.len() - before, 2);
+        assert_eq!(c.len() - before, 3);
+        let edge = c
+            .ids_from(before)
+            .find(|&id| c.output_owner(id) == Some(clip) && c.kind(id) == Kind::Segment)
+            .expect("the unlabelled segment of the empty clip");
+        assert!(c.label(edge).starts_with('\0'));
+        assert_eq!(c.value(edge), Value::Undefined);
+        c.move_point(c.id("D").unwrap(), 0.25, 0.25).unwrap();
+        assert!(matches!(c.value(edge), Value::Segment { .. }));
     }
 
     #[test]
@@ -725,13 +726,21 @@ mod tests {
     }
 
     #[test]
-    fn overlay_refuses_more_vertices_than_the_work_bound_allows() {
-        // Even the charge for the vertices of the pair exceeds the work allowance.
-        let work = IntersectionWork::new();
+    fn overlay_checks_the_work_spent_during_the_sweep() {
+        let a = [(0.0, 0.0), (3.0, 0.0), (3.0, 3.0), (0.0, 3.0)];
+        let b = [(1.0, 1.0), (4.0, 1.0), (4.0, 4.0), (1.0, 4.0)];
         let before = expr::work_done();
-        assert!(!charge_overlay_pairs(&work, 10_000, 10_000));
-        assert!(work.exhausted());
-        assert_eq!(expr::work_done(), before);
+        let expected = overlay(&a, &b, ClipMode::Intersection, &IntersectionWork::new()).unwrap();
+        let spent = expr::work_done() - before;
+        assert_eq!(expected.len(), 1);
+        assert!(spent > 64);
+        let run = |budget| {
+            expr::with_work_limit(budget, || {
+                overlay(&a, &b, ClipMode::Intersection, &IntersectionWork::new())
+            })
+        };
+        assert!(run(spent - 1).is_none());
+        assert_eq!(run(spent).unwrap(), expected);
     }
 
     #[test]

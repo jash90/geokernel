@@ -70,8 +70,49 @@
 //! it in `commands/mod.rs`.
 
 mod cas;
+pub(crate) mod parametric;
 #[cfg(feature = "giac")]
 pub(crate) use cas::rewrite_geometry;
+#[cfg(feature = "giac")]
+pub(crate) use cas::{ode_constant_start, solve_ode};
+#[cfg(feature = "giac")]
+pub(crate) use cas::{solve_curve_pair, CurveCoordinates};
+
+thread_local! {
+    static CAS_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` as the reference runs with its CAS switched off
+/// (`App.enableCAS(false)`, how the `nocas` topics of the golden data are
+/// recorded): the commands that ask the CAS behave as in a build without
+/// one.
+pub fn without_cas<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CAS_OFF.with(|off| off.set(self.0));
+        }
+    }
+    let _restore = Restore(CAS_OFF.with(|off| off.replace(true)));
+    f()
+}
+
+/// Whether the reference's CAS answers in this process: the Giac backend,
+/// also when its library fails. Without it the commands that use the CAS
+/// behave as in the reference without one.
+pub(crate) fn has_cas() -> bool {
+    if CAS_OFF.with(std::cell::Cell::get) {
+        return false;
+    }
+    #[cfg(feature = "giac")]
+    {
+        geo_giac::backend() != geo_giac::Backend::KernelOnly
+    }
+    #[cfg(not(feature = "giac"))]
+    {
+        false
+    }
+}
 pub use cas::CasRow;
 mod commands;
 
@@ -81,18 +122,29 @@ pub(crate) fn text_order(a: &str, b: &str) -> std::cmp::Ordering {
     use commands::text::strings::{java_cmp, remove_accents};
     java_cmp(&remove_accents(a), &remove_accents(b)).then_with(|| java_cmp(a, b))
 }
-pub(crate) use commands::brent_minimum;
+/// The thin singular value decomposition of the `SVD` command (`U`, the
+/// singular values in descending order, `V`), for a matrix with at least
+/// as many rows as columns.
+pub use commands::function_analysis::singular_value_decomposition;
+pub(crate) use commands::probability::erf_inv;
+pub(crate) use commands::random::integer_between;
 /// The complex arithmetic of GeoGebra's expressions (commons-math `Complex`).
 pub(crate) mod complex;
 mod decimal;
 pub(crate) mod derivative;
 mod distributions;
+mod draws;
+mod element_of;
 /// Equations in `x` and `y` as lines and conics (see the module docs).
 pub(crate) mod equation;
 mod eval;
+mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
+mod sequence_product;
+#[cfg(test)]
+pub(crate) use eval::with_work_limit;
 pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units, deadline_from};
 pub(crate) use eval::{reserve_work, shared_work_refusals, with_work_deadline, work_deadline};
 #[doc(hidden)]
@@ -138,7 +190,9 @@ impl IntersectionWork {
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: None,
+            position: 0,
         };
         let second = eval::Local {
             depth: 1,
@@ -146,7 +200,9 @@ impl IntersectionWork {
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: Some(&first),
+            position: 0,
         };
         eval::Ctx {
             locals: Some(&second),
@@ -158,10 +214,12 @@ impl IntersectionWork {
 
 fn system_value(c: &Construction, id: Id, t: f64, state: &[f64], meter: &eval::Lists) -> eval::Val {
     use eval::Val::N;
-    let Def::Expr(d) = c.def(id) else {
+    // a copy of a list element evaluates the function it copies
+    let id = copied_object(c, id).unwrap_or(id);
+    // an expression, or the tree a command keeps (`ParseToFunction`)
+    let Some(function) = function_object_entry(c, id) else {
         return N(f64::NAN);
     };
-    let function = entry(c, d);
     let env = eval::Env::Pair(t, state.first().copied().unwrap_or(0.0));
     let ctx = eval::Ctx::<true> {
         meter: Some(meter),
@@ -182,7 +240,9 @@ fn system_value(c: &Construction, id: Id, t: f64, state: &[f64], meter: &eval::L
                 run: None,
                 vector: false,
                 text: None,
+                object: None,
                 up: None,
+                position: 0,
             };
             eval::system_locals(
                 &eval::Ctx {
@@ -221,8 +281,10 @@ pub(crate) use list::{same_slots, Slot};
 pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS};
 pub(crate) mod math;
 pub(crate) mod names;
-mod parse;
+pub(crate) mod parse;
 pub(crate) mod special;
+pub(crate) mod symbolic;
+mod zeta;
 pub(crate) use parse::{Parsed, MAX_DEPTH};
 mod types;
 mod wide;
@@ -232,7 +294,7 @@ use crate::algo::intersect::Hint;
 use crate::algo::vector::VectorDef;
 use crate::kernel::angle::AngleStyle;
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
-use decimal::Dec;
+pub(crate) use decimal::Dec;
 
 /// Handle of an expression object's tree, valid only in the construction
 /// that made it; see the module documentation.
@@ -260,6 +322,8 @@ pub(crate) enum Node {
     MinusOne,
     /// The degree sign, `π/180` with one angle dimension.
     Degree,
+    /// A signed DMS literal or an angle unit, in radians.
+    AngleLiteral(f64),
     /// The imaginary unit `ί` or `i` (`Kernel.getImaginaryUnit`): the
     /// complex number (0, 1).
     Imaginary,
@@ -303,6 +367,12 @@ pub(crate) enum Node {
     /// stays [`NONE`].
     Financial(Finance, [u32; 6]),
     Probability(commands::probability::Probability, [u32; 4]),
+    /// A random number (`random()`, `RandomBetween`, `RandomUniform`) and
+    /// its bounds ([`NONE`] when absent).
+    Random(commands::random::RandomOp, [u32; 2]),
+    /// A list of `n` random numbers (`RandomBetween(a, b, n)`,
+    /// `RandomUniform(a, b, n)`): the bounds and `n`.
+    RandomList(commands::random::RandomOp, [u32; 3]),
     Relation {
         objects: [Id; 4],
         count: u8,
@@ -324,6 +394,7 @@ pub(crate) enum Node {
         formula: u32,
         initial: u32,
         count: u32,
+        kind: Option<Kind>,
     },
     /// Quotient or remainder of two polynomial functions of the same x.
     PolynomialPart(bool, u32, u32),
@@ -391,6 +462,8 @@ pub(crate) enum Node {
     },
     Defined(u32, bool),
     ObjectDefined(Id),
+    /// `Min(interval)` (true) or `Max(interval)` of a named interval.
+    IntervalBound(bool, Id),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -452,11 +525,26 @@ pub(crate) enum CallOp {
     /// `Zip(expression, variable, list, ...)` (`AlgoZip`): the expression,
     /// then a [`Node::Local`] and its list per variable.
     Zip,
+    /// `Zip(Object(k), k, {"a", ...})`: the template kind and one
+    /// resolved object or undefined placeholder per literal name.
+    ZipObjects(Kind),
     /// `Product(expression, variable, from, to)` (`AlgoFoldExpression`).
     Fold,
     /// `Sum(expression, variable, from, to)` (`AlgoFoldExpression` with
     /// `PLUS`, `CmdSum.processSymb`): the same shape, added up.
     SumFold,
+    /// `l(i, x[, y])`: the list, the index and the arguments of the
+    /// function at the index (see [`element_of`]).
+    ElementOf,
+    /// A function of `x` written as an item of a `Zip` list: the expression,
+    /// wrapped in an [`Node::Item`]. The `Zip` variable bound to it is a
+    /// function, applied by [`CallOp::LocalApply`].
+    Lambda,
+    /// `f(a, b, ...)` where `f` is the variable of a `Zip`: the variable,
+    /// then every argument, each wrapped in an [`Node::Item`]. Applies the
+    /// function the variable holds, or multiplies by the arguments when it
+    /// holds a number (`MULTIPLY_OR_FUNCTION`).
+    LocalApply,
 }
 
 /// The commands that read a list.
@@ -468,8 +556,15 @@ pub(crate) enum ListOp {
     Index,
     /// `Element(l, n)`: rounded, from 1 (`AlgoListElement`).
     Element(Option<Kind>),
+    /// `l(n)` of a list of objects: a copy of the element as
+    /// `Element(l, n)` makes it, with the index of `l(n)`: a negative one
+    /// counts from the end (`handleElementOf`).
+    ObjectIndex(Option<Kind>),
     /// An intermediate index of `Element(list, row, ..., column)`.
     ElementRow,
+    /// The active selection of a list displayed as a drop-down.
+    SelectedIndex,
+    SelectedElement(Kind),
     /// `Product(list)` and `Product(list, n)` (`AlgoStats1D`).
     Product,
     /// `Reverse(list)` (`AlgoReverse`).
@@ -533,14 +628,23 @@ pub(crate) enum ListOp {
     Spearman,
     Syy,
     SigmaYy,
+    /// `points` and `angle` tell the dispatch on the first element as the
+    /// command was made; `late` that the list was of local variables, so
+    /// each evaluation reads its first element instead.
     Sxx {
         points: bool,
         angle: bool,
+        late: bool,
     },
     SigmaXX {
         points: bool,
         angle: bool,
+        late: bool,
     },
+    /// The output of an `AlgoStats1D` command whose list started with an
+    /// angle when it was made: the command at the first operand, as an
+    /// unbounded angle.
+    AngleStat,
 
     // algebra (`commands/algebra.rs`)
     /// `Min(list)` and `Max(list)` (`AlgoListMinMax`).
@@ -601,6 +705,8 @@ pub(crate) enum IfMode {
     /// the first true condition picks its branch, an undefined one is
     /// skipped; otherwise the else branch or `NaN`.
     List,
+    /// Another condition in the same `IF_LIST`.
+    ListNext,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -656,8 +762,13 @@ pub(crate) enum Un {
     Ci,
     /// `expIntegral(x)`: the exponential integral (`Operation.EI`).
     Ei,
+    /// `zeta(x)`: the Riemann zeta function (`Operation.ZETA`).
+    Zeta,
+    /// `LambertW(x)`: the principal branch of the Lambert W function.
+    LambertW,
     X,
     Y,
+    Z,
     /// `real(z)`: the real part, a number (`Operation.REAL`).
     Real,
     /// `imaginary(z)`: the imaginary part, a number (`Operation.IMAGINARY`).
@@ -718,6 +829,8 @@ pub(crate) enum Bin {
     Polygamma,
     /// `gamma(a, x)`: the lower incomplete gamma function.
     GammaIncomplete,
+    /// `LambertW(x, branch)` (`Operation.LAMBERTW` with a branch).
+    LambertW,
     /// `gammaRegularized(a, x)`: the regularized lower incomplete gamma
     /// function.
     GammaRegularized,
@@ -886,7 +999,16 @@ pub(crate) enum Lit {
     // XML definitions preserve the spelling of input literals, including
     // trailing zeros that the exact decimal representation normalizes away.
     Special(Option<Dec>, Option<std::sync::Arc<str>>),
+    Angle(std::sync::Arc<str>),
     Text(std::sync::Arc<str>),
+    /// The left factor of the linear expression built by GeoLine.
+    LineSlope {
+        keep_zero: bool,
+    },
+    /// A FunctionVariable wrapped in the derivative's square rule.
+    WrappedVariable,
+    /// A coefficient that inherits the nondigit spelling of a named constant.
+    NondigitNumber,
     /// Marks the `AND_INTERVAL` node that joins two links of a comparison
     /// chain (`1 < a < 3`, `{1} ⊆ l ⊆ m`), which prints as a chain.
     Chain,
@@ -1004,10 +1126,17 @@ pub(crate) struct Entry {
     /// distribution between computes, so that the commands of an untaken
     /// `If` branch compute too (see `Ctx::conditional`).
     keeps_distributions: bool,
+    /// Scalar distribution helpers whose inputs read no local parameter.
+    distribution_helpers: Box<[u32]>,
+    sequence_distributions: Box<[u32]>,
+    /// What the random commands of the tree drew.
+    draws: draws::Draws,
     /// Whether this tree or an applied function needs an expression work meter.
     inverts: bool,
     /// The objects named in the tree (a function's inputs).
     inputs: Vec<Id>,
+    has_cell_lookup: bool,
+    tool_cells: Option<std::sync::Arc<[(crate::spreadsheet::Address, Id)]>>,
     /// The last result; for a function, 0 when it is defined and `NaN`
     /// when not.
     raw: Raw,
@@ -1079,6 +1208,8 @@ pub(crate) struct ListRecords {
     shapes: std::collections::HashMap<u32, std::sync::Arc<[list::ListShape]>>,
     elements: usize,
     invalid_transposes: std::collections::HashSet<u32>,
+    x_moment_kinds: std::collections::HashMap<u32, Kind>,
+    matrix_products: std::collections::HashMap<u32, bool>,
     revision: u64,
 }
 
@@ -1160,11 +1291,26 @@ fn body_root(nodes: &[Node], root: u32) -> u32 {
 }
 
 impl Entry {
-    /// Whether the object copies a list element (`AlgoListElement`): the
-    /// root selects a curve, a function, a polygon, a polyline, an arc or a sector.
+    fn indexes_conic(&self) -> bool {
+        matches!(
+            self.nodes[self.root as usize],
+            Node::ListOp(ListOp::ObjectIndex(Some(Kind::Circle | Kind::Conic)), ..)
+        )
+    }
+
+    /// Whether the root copies an object directly or selects one from a list.
     pub(crate) fn copies_element(&self) -> bool {
         match self.nodes[self.root as usize] {
-            Node::ListOp(ListOp::Element(Some(kind)), ..) => list::is_element_object(kind),
+            Node::ItemObject(_) => true,
+            Node::Iteration {
+                collect: false,
+                kind: Some(_),
+                ..
+            } => true,
+            Node::ListOp(ListOp::Element(Some(kind)) | ListOp::ObjectIndex(Some(kind)), ..) => {
+                list::is_element_object(kind)
+            }
+            Node::ListOp(ListOp::SelectedElement(kind), ..) => list::is_element_object(kind),
             _ => false,
         }
     }
@@ -1213,8 +1359,8 @@ impl Entry {
             }
         });
         let inverts = p.nodes.iter().any(|node| match *node {
-            Node::Inverse(_) | Node::Cas(..) => true,
-            Node::Apply(f, _) | Node::Apply2(f, ..) => {
+            Node::Inverse(_) | Node::Cas(..) | Node::Apply2(..) => true,
+            Node::Apply(f, _) => {
                 // A redefined line can acquire a different equation body,
                 // and the record of a calculus function changes with its
                 // source. Meter their expansion even if the parsed tree
@@ -1237,13 +1383,42 @@ impl Entry {
         let keeps_distributions = p.nodes.iter().any(|node| {
             matches!(node, Node::Probability(op, ..) if commands::probability::kept_distribution(*op).is_some())
         });
+        let distribution_helpers = if keeps_distributions
+            && (function
+                || multivariate
+                || p.nodes.iter().any(|node| matches!(node, Node::Seq(..))))
+        {
+            distributions::scalar_helpers(&p.nodes)
+        } else {
+            Box::default()
+        };
+        let sequence_distributions = if keeps_distributions {
+            distributions::sequence_distributions(&p.nodes)
+        } else {
+            Box::default()
+        };
+        let has_cell_lookup = p
+            .nodes
+            .iter()
+            .any(|node| matches!(node, Node::CellLookup(..)));
         let mut e = Entry {
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
             distributions: distributions::Distributions::default(),
+            draws: draws::Draws::new(
+                p.nodes
+                    .iter()
+                    .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..))),
+            ),
             checks_branches,
             has_if_algorithm,
+            has_cell_lookup,
+            tool_cells: has_cell_lookup
+                .then(|| c.tool_cells().map(Into::into))
+                .flatten(),
             keeps_distributions,
+            distribution_helpers,
+            sequence_distributions,
             inverts,
             lists,
             items: Vec::new(),
@@ -1354,7 +1529,7 @@ impl Entry {
         (self.cas_root()?.0 == i).then(|| form.quotient()).flatten()
     }
 
-    fn root_ty(&self) -> Ty {
+    pub(crate) fn root_ty(&self) -> Ty {
         self.tys[self.root as usize]
     }
 }
@@ -1498,6 +1673,8 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         Node::Seq(a, b, c, d, _) => fixed[..4].copy_from_slice(&[a, b, c, d]),
         Node::Financial(_, args) => fixed.copy_from_slice(&args),
         Node::Probability(_, args) => fixed[..4].copy_from_slice(&args),
+        Node::Random(_, args) => fixed[..2].copy_from_slice(&args),
+        Node::RandomList(_, args) => fixed[..3].copy_from_slice(&args),
         Node::CellLookup(a, b, _) => fixed[..2].copy_from_slice(&[a, b]),
         Node::List(first, len)
         | Node::CellRange(first, len, _)
@@ -1593,6 +1770,8 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         | Node::Call(_, first, _) => shift(first),
         Node::Financial(_, args) => args.iter_mut().for_each(shift),
         Node::Probability(_, args) => args.iter_mut().for_each(shift),
+        Node::Random(_, args) => args.iter_mut().for_each(shift),
+        Node::RandomList(_, args) => args.iter_mut().for_each(shift),
         _ => {}
     }
 }
@@ -1609,6 +1788,7 @@ fn is_list_node(node: &Node) -> bool {
             | Node::ListOp(..)
             | Node::Range(..)
             | Node::Seq(..)
+            | Node::RandomList(..)
             | Node::Call(..)
             | Node::Local(..)
             | Node::Filter { .. }
@@ -1633,9 +1813,16 @@ fn reads_list(nodes: &[Node], tys: &[Ty]) -> bool {
 /// nested lists, and only `∈`, `⊆` and `⊂` read them (`f(x) = x ∈ l`); also
 /// true without any list.
 fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
+    reads_no_list(nodes, tys, false)
+}
+
+/// [`only_set_tests`]; `calls` also accepts calls of functions of two
+/// variables, which the body of such a function evaluates.
+fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
     let is_list = |i: u32| matches!(tys[i as usize], Ty::List(_));
     nodes.iter().enumerate().all(|(i, node)| match node {
         Node::Bin(op, ..) if op.is_set_test() => true,
+        Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
         // `Sum` and `Product` of an expression in `x` over a range
@@ -1658,12 +1845,18 @@ pub(crate) fn is_expression_command(name: &str) -> bool {
         || matches!(name, "Cell" | "CellRange" | "Row" | "Column" | "ColumnName")
 }
 
-pub(crate) fn flexible_cell_dependency(c: &Construction, def: ExprDef, parent: Id) -> bool {
+pub(crate) fn flexible_cell_dependency(
+    c: &Construction,
+    def: ExprDef,
+    parent: Id,
+    late: bool,
+) -> bool {
     let e = entry(c, def);
     flexible_cell_read(
         e,
         parent,
         matches!(e.nodes[e.root as usize], Node::CellRange(..)),
+        late,
     )
 }
 
@@ -1672,14 +1865,15 @@ pub(crate) fn spreadsheet_watch_only(
     def: ExprDef,
     parent: Id,
     remaining: &mut usize,
+    late: bool,
 ) -> Result<bool, String> {
     let e = entry(c, def);
     crate::spreadsheet::charge(remaining, e.nodes.len())?;
-    Ok(flexible_cell_read(e, parent, true))
+    Ok(flexible_cell_read(e, parent, true, late))
 }
 
-fn flexible_cell_read(e: &Entry, parent: Id, range: bool) -> bool {
-    let mut watches = false;
+fn flexible_cell_read(e: &Entry, parent: Id, range: bool, late: bool) -> bool {
+    let mut watches = late;
     for node in &e.nodes {
         match *node {
             Node::CellWatch(id) if id == parent => watches = true,
@@ -1692,6 +1886,7 @@ fn flexible_cell_read(e: &Entry, parent: Id, range: bool) -> bool {
             | Node::Apply2(id, ..)
             | Node::Side(id, _)
             | Node::ObjectDefined(id)
+            | Node::IntervalBound(_, id)
                 if id == parent =>
             {
                 return false
@@ -1712,6 +1907,13 @@ fn flexible_cell_read(e: &Entry, parent: Id, range: bool) -> bool {
 
 fn entry(c: &Construction, d: ExprDef) -> &Entry {
     &c.exprs.entries[d.index as usize]
+}
+
+pub(crate) fn contains_table_text(c: &Construction, def: ExprDef) -> bool {
+    entry(c, def)
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::TextCmd(commands::text::TextOp::Table, ..)))
 }
 
 /// Types the trees of `readers` again, in evaluation order: the style of a
@@ -1760,6 +1962,35 @@ pub(crate) fn free_decimal(c: &Construction, id: Id) -> Option<&Dec> {
     c.exprs.free.get(id.0).and_then(Option::as_ref)
 }
 
+/// `GeoNumeric.exactValue`: the decimal of a free number's literal, or,
+/// through `AlgoDependentNumber`, that of the number a definition is (the
+/// decimal from evaluating its definition).
+pub(crate) fn exact_decimal(c: &Construction, id: Id) -> Option<&Dec> {
+    let mut id = id;
+    for _ in 0..MAX_DEPTH {
+        if let Some(d) = free_decimal(c, id) {
+            return Some(d);
+        }
+        let Def::Expr(def) = c.def(id) else {
+            return None;
+        };
+        let e = entry(c, def);
+        let Node::Obj(next) = e.nodes[e.root as usize] else {
+            return match (&e.extra, c.value(id)) {
+                (StoredExtra::Decimal(decimal), Value::Number(v)) if !math::is_integer(v) => {
+                    Some(decimal)
+                }
+                _ => None,
+            };
+        };
+        if next == id || !matches!(c.value(next), Value::Number(_)) {
+            return None;
+        }
+        id = next;
+    }
+    None
+}
+
 fn set_free_decimal(c: &mut Construction, id: Id, d: Dec) {
     let free = &mut c.exprs.free;
     if free.len() <= id.0 {
@@ -1775,6 +2006,29 @@ pub(crate) fn record_literal(c: &mut Construction, id: Id, text: &str) {
         set_free_decimal(c, id, d);
         set_free_fraction(c, id, fraction::literal_fraction_of(text.trim(), value));
     }
+}
+
+/// The longest saved definition whose fraction a free number keeps.
+const MAX_SAVED_DEFINITION_BYTES: usize = 64 * 1024;
+
+/// Records the fraction of the constant definition `text` that a saved
+/// file gives the free number `id` beside its exact value (`<expression>`
+/// before `<element>`), which `Fractions` reads as on input.
+pub(crate) fn record_saved_definition(c: &mut Construction, id: Id, text: &str) {
+    if !matches!(c.def(id), Def::Number(_) | Def::Angle(_))
+        || text.len() > MAX_SAVED_DEFINITION_BYTES
+    {
+        return;
+    }
+    let Ok(parsed) = parse::parse(c, text) else {
+        return;
+    };
+    if !parsed.parents.is_empty() {
+        return;
+    }
+    let entry = function_entry(c, parsed);
+    let fraction = fraction::tree_fraction(c, &entry, entry.root);
+    set_free_fraction(c, id, fraction);
 }
 
 /// The fraction of the constant definition of the free number `id`.
@@ -1956,7 +2210,10 @@ fn reparse(
             return None;
         }
         match *node {
-            Node::Obj(id) | Node::ObjectDefined(id) | Node::FunctionObject(id) => {
+            Node::Obj(id)
+            | Node::ObjectDefined(id)
+            | Node::IntervalBound(_, id)
+            | Node::FunctionObject(id) => {
                 (id.0 < c.len()).then_some(())?;
                 read(id, true);
             }
@@ -2079,6 +2336,14 @@ fn copied_function_metrics(c: &Construction, copy: Id) -> (u32, u64, u64) {
     let mut most = (1, 1, 0);
     while let Some(id) = pending.pop() {
         match (c.def(id), c.kind(id)) {
+            (Def::Expr(d), Kind::List) => {
+                if let Node::Seq(body, ..) = entry(c, d).nodes[entry(c, d).root as usize] {
+                    let e = entry(c, d);
+                    if matches!(e.nodes[body as usize], Node::Call(CallOp::Lambda, ..)) {
+                        most = (most.0.max(e.depth), most.1.max(e.cost), most.2.max(e.vars));
+                    }
+                }
+            }
             (Def::Expr(d), Kind::Function) => {
                 let e = entry(c, d);
                 if !e.copies_element() {
@@ -2119,6 +2384,46 @@ pub(crate) fn parents(c: &Construction, def: &Def) -> Vec<Id> {
         Def::Expr(d) => entry(c, d).parents.clone(),
         _ => Vec::new(),
     }
+}
+
+/// Objects named by the current input of a top-level ParseToNumber command.
+pub(crate) fn parsed_number_inputs(c: &Construction, d: ExprDef) -> Option<Vec<Id>> {
+    let e = entry(c, d);
+    let Node::TextCmd(commands::text::TextOp::ParseToNumber, first, 1) = e.nodes[e.root as usize]
+    else {
+        return None;
+    };
+    let Node::Item(arg) = e.nodes[first as usize] else {
+        return None;
+    };
+    let context = eval::Ctx::<false>::new(c, e, &eval::Env::None);
+    let text = context.text(arg);
+    Some(
+        text.and_then(|source| {
+            commands::text::strings::parse_nested(|| parse::parse_argument(c, &source).ok())
+        })
+        .map_or_else(Vec::new, |parsed| parsed.parents),
+    )
+}
+
+pub(crate) fn clear_parsed_number(c: &mut Construction, d: ExprDef) {
+    c.exprs.entries[d.index as usize].raw = Raw::Num(f64::NAN);
+}
+
+/// A lookup subscribes to its current addresses, including empty cells.
+pub(crate) fn cell_lookup_addresses(
+    c: &Construction,
+    d: ExprDef,
+) -> Option<Vec<crate::spreadsheet::Address>> {
+    let entry = entry(c, d);
+    if !entry.has_cell_lookup || entry.tool_cells.is_some() {
+        return None;
+    }
+    Some(eval::cell_lookup_addresses(c, entry))
+}
+
+pub(crate) fn entry_parents(entry: &Entry) -> &[Id] {
+    &entry.parents
 }
 
 /// An operand of a comparison as the symbolic prover reads it.
@@ -2244,13 +2549,34 @@ pub(crate) fn evaluate(c: &Construction, d: ExprDef) -> Outcome {
 /// scratch `lists`; the elements of a list result go to `out`.
 fn evaluate_lists(
     c: &Construction,
+    id: Option<Id>,
     d: ExprDef,
     lists: &eval::Lists,
     out: &mut Vec<Slot>,
 ) -> Outcome {
     let e = entry(c, d);
     let raw = if let Ty::List(_) = e.root_ty() {
-        match eval::root_list(c, e, lists, out) {
+        let rounding = id.and_then(|id| {
+            let style = c.appearance(id);
+            if style.default_rounding {
+                return None;
+            }
+            Some(crate::kernel::text::TextRounding {
+                rounding: style.input_rounding?,
+                own: true,
+            })
+        });
+        let result = eval::root_list_with_rounding(c, e, lists, out, rounding);
+        match result.filter(|&len| {
+            let Some(style) = id.and_then(|id| c.appearance(id).list_angle_override()) else {
+                return true;
+            };
+            if !lists.charge(out.len() as u64) {
+                return false;
+            }
+            list::apply_angle_style(out, len, style);
+            true
+        }) {
             Some(len) => Raw::List(len),
             None => {
                 out.clear();
@@ -2269,8 +2595,11 @@ fn evaluate_lists(
 /// The first evaluation can reject an invalid list transform argument.
 pub(crate) fn initialize(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
     entry(c, d).distributions.begin();
+    entry(c, d).draws.begin();
+    distributions::refresh_helpers(c, entry(c, d));
     let result = initialize_tree(c, id, d);
     commit_distributions(c, id, d);
+    entry(c, d).draws.commit();
     result
 }
 
@@ -2296,7 +2625,7 @@ fn initialize_value(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, E
     let (value, invalid_transform_list) = if entry(c, d).lists
         && !matches!(d.kind, Kind::Text | Kind::Function | Kind::FunctionNVar)
     {
-        let ((value, _), invalid) = update_lists(c, d);
+        let ((value, _), invalid) = update_lists(c, id, d);
         (value, invalid)
     } else {
         let (value, _) = update_value(c, id, d);
@@ -2323,6 +2652,7 @@ pub(crate) struct SavedResult {
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
     distributions: distributions::Records,
+    draws: Option<Box<draws::Records>>,
     list_records: Option<ListRecords>,
     root_transform: Option<TransformActive>,
     nested_transforms: NestedTransforms,
@@ -2339,7 +2669,10 @@ impl SavedResult {
         let stuck = e.stuck.nodes();
         let list_records = e.lists.then(|| e.list_history.records());
         let record_work = list_records.as_ref().map_or(0, |records| {
-            records.shapes.len() + records.invalid_transposes.len()
+            records.shapes.len()
+                + records.invalid_transposes.len()
+                + records.x_moment_kinds.len()
+                + records.matrix_products.len()
         });
         // Pay for saving, and for dropping or restoring the saved slots.
         let transform_work = e
@@ -2360,6 +2693,7 @@ impl SavedResult {
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
             distributions: e.distributions.snapshot(),
+            draws: e.draws.snapshot(),
             list_records: list_records.as_deref().cloned(),
             root_transform: e.root_transform.clone(),
             nested_transforms: e.nested_transforms.clone(),
@@ -2380,6 +2714,7 @@ impl SavedResult {
         e.coordinate_layout = self.coordinate_layout;
         *e.stuck.nodes() = self.stuck;
         e.distributions.restore(self.distributions);
+        e.draws.restore(self.draws);
         if let Some(records) = self.list_records {
             *e.list_history.records() = records;
         }
@@ -2392,12 +2727,20 @@ impl SavedResult {
 pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
     let e = entry(c, d);
     e.distributions.begin();
+    e.draws.begin();
     if e.graph_rewrites.is_some() {
         c.exprs.entries[d.index as usize].graph_rewrites = cas::graph::refresh(c, e);
     }
-    let result = update_value(c, id, d);
+    distributions::refresh_helpers(c, entry(c, d));
+    let (value, changed) = update_value(c, id, d);
     commit_distributions(c, id, d);
-    result
+    let e = entry(c, d);
+    e.draws.commit();
+    // A parameterized point can pass through the same coordinates on
+    // distinct branches. Tangent and curvature read its parameter.
+    let curve_point = d.kind == Kind::Point
+        && matches!(e.nodes[e.root as usize], Node::Apply(source, _) if c.kind(source) == Kind::Curve);
+    (value, changed || curve_point)
 }
 
 /// Keeps the distribution steps of one compute of `d`, the expression of
@@ -2494,6 +2837,83 @@ pub(crate) fn keep_distributions(c: &Construction, old: Def, new: Def) {
     }
 }
 
+/// Whether the tree of `d` has a random command.
+pub(crate) fn has_random(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d)
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
+}
+
+/// The random command at the root of `d`, as `SetRandomValue` finds it,
+/// and whether it is the expression of a `Sequence` at the root
+/// (`AlgoSequence.setRandomValue`).
+fn random_root(c: &Construction, d: ExprDef) -> Option<(u32, bool)> {
+    let e = entry(c, d);
+    let is_random = |i: u32| matches!(e.nodes[i as usize], Node::Random(..));
+    match e.nodes[e.root as usize] {
+        Node::Random(..) | Node::RandomList(..) => Some((e.root, false)),
+        Node::Seq(body, ..) if is_random(body) => Some((body, true)),
+        // `RandomElement`: the position it drew
+        Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), _, index) if is_random(index) => {
+            Some((index, false))
+        }
+        _ => None,
+    }
+}
+
+/// The position in its list of the element `value` of the `RandomElement`
+/// at the root of `d`: `None` for any other object, `Some(None)` when no
+/// element is equal.
+pub(crate) fn random_element_position(
+    c: &Construction,
+    d: ExprDef,
+    value: &Value,
+) -> Option<Option<f64>> {
+    commands::random::element_position(c, entry(c, d), value)
+}
+
+/// The numbers the random command at the root of `d` drew.
+pub(crate) fn random_root_values(c: &Construction, d: ExprDef) -> Option<Vec<f64>> {
+    let (node, elements) = random_root(c, d)?;
+    Some(entry(c, d).draws.root_values(node, elements))
+}
+
+/// Gives the random command at the root of `d` the numbers `values` for
+/// its next update (`SetRandomValue`); `load` draws a number it refuses
+/// again, else it keeps the old one.
+pub(crate) fn give_random_root_values(
+    c: &Construction,
+    d: ExprDef,
+    values: &[f64],
+    load: bool,
+) -> bool {
+    let Some((node, elements)) = random_root(c, d) else {
+        return false;
+    };
+    // `SetValue` of a `Shuffle` gives its elements, which pick the numbers
+    // that draw them; the elements left are drawn again
+    if !load {
+        if let Some(draws) = commands::random::shuffle_draws(c, entry(c, d), values) {
+            // lists of different lengths change nothing
+            let Some(draws) = draws else {
+                return false;
+            };
+            entry(c, d)
+                .draws
+                .give_root(node, elements, &draws, draws::Refused::Draw);
+            return true;
+        }
+    }
+    let refused = if load {
+        draws::Refused::Draw
+    } else {
+        draws::Refused::Keep
+    };
+    entry(c, d).draws.give_root(node, elements, values, refused);
+    true
+}
+
 /// Forgets the distribution states of `d` that a new algorithm would not
 /// have; tells whether `d` must be computed again.
 pub(crate) fn reset_distributions(c: &Construction, d: ExprDef) -> bool {
@@ -2525,11 +2945,11 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
         return (value, true);
     }
 
-    if d.kind == Kind::FunctionNVar {
+    if d.kind == Kind::FunctionNVar && !e.copies_element() {
         return (current(c, d), true);
     }
     if d.kind == Kind::Text {
-        let (result, transforms) = eval::text_root(
+        let (result, transforms, empty_simplify) = eval::text_root(
             c,
             entry(c, d),
             c.text_latex_override(id),
@@ -2537,6 +2957,9 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
         );
         let e = &mut c.exprs.entries[d.index as usize];
         e.nested_transforms.extend(transforms);
+        if empty_simplify && e.text().is_some() {
+            return (Value::Text, false);
+        }
         let old = match &e.extra {
             StoredExtra::Text(old) => Some(old.as_ref()),
             _ => None,
@@ -2555,7 +2978,7 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
         );
     }
     if entry(c, d).lists {
-        return update_lists(c, d).0;
+        return update_lists(c, id, d).0;
     }
     if let Some(interval) = entry(c, d).evaluate_interval(c) {
         c.exprs.entries[d.index as usize].interval = Some(interval);
@@ -2580,11 +3003,24 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
 /// table and given back, so a recompute allocates nothing once they have
 /// grown.
 #[inline(never)]
-fn update_lists(c: &mut Construction, d: ExprDef) -> ((Value, bool), bool) {
+fn update_lists(c: &mut Construction, id: Id, d: ExprDef) -> ((Value, bool), bool) {
     let lists = eval::Lists::new(std::mem::take(&mut c.exprs.arena));
     let mut items = std::mem::take(&mut c.exprs.out);
     items.clear();
-    let out = evaluate_lists(c, d, &lists, &mut items);
+    let mut out = evaluate_lists(c, Some(id), d, &lists, &mut items);
+    let previous = entry(c, d);
+    if previous.indexes_conic() {
+        let old = previous.items.first();
+        if c.children(id).next().is_none() {
+            if items.is_empty() {
+                items.push(Slot::undefined(Kind::ImplicitCurve));
+            }
+        } else if items.is_empty() || old.is_some_and(|slot| slot.kind == Kind::ImplicitCurve) {
+            items.clear();
+            items.extend(old.cloned());
+            out.raw = Raw::Num(f64::NAN);
+        }
+    }
     let invalid_transform_list = lists.invalid_transform_list.get();
     let transforms = lists.take_nested_transforms();
     let root_transform = lists.root_transform.take();
@@ -2691,6 +3127,7 @@ fn defined_below(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
         Node::Probability(..) => !ctx.full_number(i).is_nan(),
         // The predicate returns a boolean even when its operand is undefined.
         Node::Defined(..) | Node::ObjectDefined(_) => true,
+        Node::IntervalBound(..) => !ctx.full_number(i).is_nan(),
         // CmdLength supplies a numeric helper for a point or vector.
         Node::Un(Un::Length, a) => defined_below(ctx, a) && !ctx.full_number(i).is_nan(),
         Node::Inverse(a) => defined_below(ctx, a) && inverse::sample(ctx, a, 1.0).is_some(),
@@ -2714,8 +3151,8 @@ fn defined_below(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
 /// parents, without storing it.
 #[inline(never)]
 pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
-    if d.kind == Kind::FunctionNVar {
-        let e = entry(c, d);
+    let e = entry(c, d);
+    if d.kind == Kind::FunctionNVar && !e.copies_element() {
         let defined = if let Some((_, op, a, b)) = e.cas_root() {
             cas::function(c, e, op, a, b).is_some()
         } else {
@@ -2735,16 +3172,17 @@ pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
         };
     }
     if d.kind == Kind::Text {
-        return if eval::text_root(c, entry(c, d), None, None).0.text.is_some() {
+        let (result, _, empty_simplify) = eval::text_root(c, e, None, None);
+        return if result.text.is_some() || (empty_simplify && e.text().is_some()) {
             Value::Text
         } else {
             Value::Undefined
         };
     }
-    if entry(c, d).lists {
+    if e.lists {
         let mut items = Vec::new();
-        let raw = evaluate_lists(c, d, &eval::Lists::new(Vec::new()), &mut items).raw;
-        copy_value(d, raw, entry(c, d).copies_element(), &items)
+        let raw = evaluate_lists(c, None, d, &eval::Lists::new(Vec::new()), &mut items).raw;
+        copy_value(d, raw, e.copies_element(), &items)
     } else {
         value(d, evaluate(c, d).raw)
     }
@@ -2782,9 +3220,13 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
 /// function without a tree, such as a freehand function or the image of
 /// one under the transformations of a list.
 pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> {
+    if let Some(entry) = c.tool_function_entry(id) {
+        return Some(entry);
+    }
     let id = copied_object(c, id).unwrap_or(id);
     match c.def(id) {
-        Def::Expr(d) => Some(entry(c, d)).filter(|e| !e.copies_element()),
+        Def::Expr(d) if entry(c, d).copies_element() => element_slot(c, id)?.function_tree(),
+        Def::Expr(d) => Some(entry(c, d)),
         Def::Calculus(d) if d.has_record() => c.calculus_record(id)?.tree.as_ref(),
         _ => None,
     }
@@ -2798,6 +3240,10 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
 fn function_tree_grows(c: &Construction, id: Id) -> bool {
     let grows = |id: Id| match c.def(id) {
         Def::Calculus(d) => d.has_record(),
+        Def::ToolOutput {
+            kind: Kind::Function | Kind::FunctionNVar,
+            ..
+        } => true,
         Def::Expr(d) => entry(c, d).copies_element(),
         _ => false,
     };
@@ -2851,12 +3297,55 @@ pub(crate) fn new_list_value_revision() -> u64 {
     REVISION.fetch_add(1, Ordering::Relaxed)
 }
 
+pub(crate) fn portable_tool_list(c: &Construction, id: Id) -> Option<Vec<Slot>> {
+    let slots = list_slots(c, id)?;
+    Some(slots.iter().map(|slot| slot.copy_for_tool(c)).collect())
+}
+
+pub(crate) fn portable_tool_function(c: &Construction, id: Id) -> Option<Entry> {
+    use crate::kernel::text::ValueTemplate;
+    if !matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) {
+        return None;
+    }
+    let body = c
+        .template_value_string(id, ValueTemplate::Xml)?
+        .replace('[', "(")
+        .replace(']', ")");
+    let variables = c.function_variable(id)?;
+    let parameters: Vec<_> = variables.split(',').map(str::trim).collect();
+    let parsed = match parameters.as_slice() {
+        ["x"] => parse::parse_function(c, &body),
+        [name] => parse::parse_parameter(c, &body, name),
+        _ => parse::parse_system(c, &body, &parameters),
+    }
+    .ok()?;
+    if !parsed.parents.is_empty()
+        || parsed.nodes.iter().any(|node| {
+            matches!(
+                node,
+                Node::Cmd(..) | Node::CellLookup(..) | Node::CellRange(..)
+            )
+        })
+    {
+        return None;
+    }
+    let mut entry = Entry::new(c, parsed, true);
+    entry.function_of_y = parameters == ["y"];
+    if !matches!(parameters.as_slice(), ["x"] | ["x", "y"]) {
+        entry.variable = Some(Variable::Named(variables.into()));
+    }
+    Some(entry)
+}
+
 pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     let Def::Expr(d) = c.def(id) else { return None };
     Some(entry(c, d).list_value_revision)
 }
 
 fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
+    if let Some(slots) = c.tool_list_slots(id) {
+        return Some(slots);
+    }
     match c.def(id) {
         Def::Expr(d) => Some(&entry(c, d).items),
         Def::Chart(_) => c.chart(id).map(|data| data.slots.as_slice()),
@@ -2867,6 +3356,19 @@ fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
 }
 
 pub(crate) fn coordinate_rows(c: &Construction, id: Id) -> Option<list::CoordinateRows<'_>> {
+    if matches!(
+        c.def(id),
+        Def::ToolOutput {
+            kind: Kind::List,
+            ..
+        }
+    ) {
+        let list = list(c, id)?;
+        return Some(list::CoordinateRows::new(
+            list,
+            list::CoordinateLayout::of(list)?,
+        ));
+    }
     let (Def::Expr(d), Value::List { len }) = (c.def(id), c.value(id)) else {
         return None;
     };
@@ -2899,6 +3401,9 @@ pub fn with_evaluation_budget<T>(units: u64, evaluate: impl FnOnce() -> T) -> T 
 /// `GeoFunction.value`: the value of the function `f` at `x`, `None` when
 /// `f` is not a defined function.
 pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
+    if let Some((local, output)) = c.tool_source(f) {
+        return function_value(local, output, x);
+    }
     match (c.def(f), c.value(f)) {
         (Def::Expr(d), Value::Function) => {
             let e = entry(c, d);
@@ -2926,6 +3431,12 @@ pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
 /// a list element.
 pub(crate) fn is_sampled_function(c: &Construction, f: Id) -> bool {
     let f = copied_object(c, f).unwrap_or(f);
+    if matches!(
+        c.def(f),
+        Def::Calculus(crate::algo::calculus::CalculusDef::NumericInterval { .. })
+    ) {
+        return c.calculus_record(f).is_some_and(|r| !r.samples.is_empty());
+    }
     matches!(
         c.def(f),
         Def::Chart(_)
@@ -2944,6 +3455,9 @@ pub(crate) struct FunctionSignature {
 }
 
 pub(crate) fn function_signature(c: &Construction, id: Id) -> Option<FunctionSignature> {
+    if let Some((local, output)) = c.tool_source(id) {
+        return function_signature(local, output);
+    }
     // a copy of a list element has the attributes of what it copies
     let id = match element_slot(c, id) {
         Some(slot) => slot
@@ -2975,16 +3489,33 @@ pub(crate) fn function_signature(c: &Construction, id: Id) -> Option<FunctionSig
 }
 
 pub(crate) use commands::logical::{conditional_branch, conditional_kind, define_geometry_if};
-pub(crate) use commands::relation::{compare_objects, define_relation, relation_reports};
+pub(crate) use commands::relation::{
+    compare_objects, define_relation, evaluate_relation, relation_reports,
+};
 
 pub(crate) fn is_independent_text(c: &Construction, id: Id) -> bool {
     commands::text::is_independent(c, id)
+}
+
+pub(crate) fn has_literal_text_items(c: &Construction, def: ExprDef) -> bool {
+    let e = entry(c, def);
+    matches!(e.nodes[e.root as usize], Node::List(..)) && e.tys.contains(&Ty::Text)
+}
+
+pub(crate) fn uses_table_text(c: &Construction, def: ExprDef) -> bool {
+    entry(c, def)
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::TextCmd(TextOp::Table, ..)))
 }
 
 pub(crate) fn text_presentation(
     c: &Construction,
     id: Id,
 ) -> Option<crate::kernel::text::TextPresentation> {
+    if let Some((local, output)) = c.tool_source(id) {
+        return text_presentation(local, output);
+    }
     let Def::Expr(def) = c.def(id) else {
         return None;
     };
@@ -3000,14 +3531,31 @@ pub(crate) fn accepts_text_argument(c: &Construction, source: &str) -> bool {
 
 pub(crate) use cas::displayed as symbolic_value;
 pub(crate) use commands::text::coordinate_value;
-pub(crate) use commands::text::refuse_empty_simplify;
 pub(crate) use commands::text::superscript;
 
 pub(crate) fn text_value(c: &Construction, id: Id) -> Option<&str> {
+    if let Some((local, output)) = c.tool_source(id) {
+        return text_value(local, output);
+    }
     let Def::Expr(d) = c.def(id) else {
         return None;
     };
     entry(c, d).text()
+}
+
+pub(crate) fn replace_text_value(
+    c: &mut Construction,
+    def: ExprDef,
+    text: String,
+    latex: bool,
+) -> bool {
+    let entry = &mut c.exprs.entries[def.index as usize];
+    let StoredExtra::Text(result) = &mut entry.extra else {
+        return false;
+    };
+    result.text = Some(text);
+    result.presentation.latex = latex;
+    true
 }
 
 pub(crate) fn relation_number(c: &Construction, id: Id) -> f64 {
@@ -3054,6 +3602,19 @@ pub(crate) fn sample_subtree(c: &Construction, e: &Entry, i: u32, x: f64) -> f64
     eval::sample_subtree(c, e, i, x)
 }
 
+/// The argument of a point defined as `curve(t)` (`VEC_FUNCTION` with the
+/// curve on the left), which `AlgoTangentCurve` reads as the parameter.
+pub(crate) fn curve_call_argument(c: &Construction, point: Id, curve: Id) -> Option<f64> {
+    let Def::Expr(d) = c.def(point) else {
+        return None;
+    };
+    let e = &c.exprs.entries[d.index as usize];
+    match e.nodes[e.root as usize] {
+        Node::Apply(f, arg) if f == curve => Some(eval::sample_subtree(c, e, arg, f64::NAN)),
+        _ => None,
+    }
+}
+
 /// The boolean value of the subtree `i` of a function's tree at `x`, and
 /// whether it is defined (`Bounds.addRestriction`'s condition checks).
 pub(crate) fn subtree_bool(c: &Construction, e: &Entry, i: u32, x: f64) -> Option<(bool, bool)> {
@@ -3089,7 +3650,7 @@ pub(crate) fn reads_view(c: &Construction, d: ExprDef) -> bool {
     entry(c, d)
         .nodes
         .iter()
-        .any(|node| matches!(node, Node::Cmd(def, _) if crate::kernel::views::reads_view(def)))
+        .any(|node| matches!(node, Node::Cmd(def, _) if crate::kernel::views::reads_view(c, def)))
 }
 
 /// The root node index of an entry.
@@ -3109,6 +3670,7 @@ fn constant_literals(e: &Entry, root: u32) -> Vec<f64> {
             Node::Num(v) => out.push(v),
             Node::MinusOne => out.push(-1.0),
             Node::Degree => out.push(math::PI_180),
+            Node::AngleLiteral(v) => out.push(v),
             ref node => {
                 let mut kids: Vec<u32> = children(node).filter(|&k| k != NONE).collect();
                 kids.reverse();
@@ -3238,14 +3800,17 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
     }
 }
 
-/// The value of an expression object; a copy of a circle, conic, segment,
-/// line or ray in a list shows the element itself, which the raw result
-/// cannot hold.
+/// A copy of certain objects shows the slot value, which the raw result cannot hold.
 fn copy_value(d: ExprDef, raw: Raw, copies: bool, items: &[Slot]) -> Value {
     if copies
         && matches!(
             d.kind,
-            Kind::Circle | Kind::Conic | Kind::Segment | Kind::Line | Kind::Ray
+            Kind::Circle
+                | Kind::Conic
+                | Kind::Segment
+                | Kind::Line
+                | Kind::Ray
+                | Kind::FunctionNVar
         )
     {
         // an undefined copy keeps the element it had (`AlgoListElement`)
@@ -3258,9 +3823,33 @@ fn copy_value(d: ExprDef, raw: Raw, copies: bool, items: &[Slot]) -> Value {
     value(d, raw)
 }
 
+/// Element `k` of the list `list`, and its conic record.
+pub(crate) fn list_element(
+    c: &Construction,
+    list: Id,
+    k: usize,
+) -> Option<(Slot, Option<crate::algo::conic_nd::ConicData>)> {
+    let slot = list_slots(c, list)?.get(k)?;
+    Some((slot.clone(), slot.conic(c)))
+}
+
 /// The conic a defined copy of a list element shows.
 pub(crate) fn copied_conic(c: &Construction, id: Id) -> Option<crate::algo::conic_nd::ConicData> {
     element_slot(c, id)?.conic(c)
+}
+
+/// The class of a conic list selection can change when no object reads it.
+pub(crate) fn indexed_conic_kind(c: &Construction, def: ExprDef) -> Kind {
+    let e = entry(c, def);
+    if e.indexes_conic()
+        && e.items
+            .first()
+            .is_some_and(|slot| slot.kind == Kind::ImplicitCurve)
+    {
+        Kind::ImplicitCurve
+    } else {
+        Kind::Conic
+    }
 }
 
 /// Adds a live dependency for an inline command argument of the given kind.
@@ -3277,12 +3866,22 @@ pub(crate) fn argument_object(c: &mut Construction, text: &str, label: &str, kin
         (Kind::Number, Ty::Num(_))
         | (Kind::List, Ty::List(_))
         | (Kind::Boolean, Ty::Bool)
+        | (Kind::Text, Ty::Text)
         | (Kind::Point, Ty::Complex) => kind,
         (Kind::Vector, Ty::Vec) if vector => kind,
         (Kind::Point, Ty::Vec) if !vector => kind,
         _ => return false,
     };
     !parsed.uses_var && add(c, label, parsed, kind).is_ok()
+}
+
+/// Whether `text` is a point typed in place, such as `(1, 2)`.
+pub(crate) fn is_point_argument(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text).is_ok_and(|parsed| {
+        parsed.tys[parsed.root as usize] == Ty::Vec
+            && !parsed.uses_var
+            && !argument_is_vector(c, &parsed)
+    })
 }
 
 /// Builds a list from resolved arguments whose hidden labels cannot be written
@@ -3338,7 +3937,7 @@ pub(crate) fn constant_number(c: &Construction, text: &str) -> Option<(f64, bool
 }
 
 /// Whether `text` is an angle expression (`30°`, `α + 1°`).
-pub(crate) fn is_angle_expression(c: &Construction, text: &str) -> bool {
+pub fn is_angle_expression(c: &Construction, text: &str) -> bool {
     parse::parse(c, text).is_ok_and(|parsed| parsed.tys[parsed.root as usize] == Ty::Num(1))
 }
 
@@ -3395,27 +3994,77 @@ pub(crate) fn spreadsheet_coordinate(
 /// Prepares a numeric presentation expression without adding a graph object.
 pub(crate) fn presentation_number(c: &Construction, text: &str) -> Option<Box<Entry>> {
     let parsed = parse::parse_argument(c, text).ok()?;
-    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+    if parsed.uses_var
+        || parsed.uses_y
+        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+    {
         return None;
     }
     Some(Box::new(Entry::new(c, parsed, false)))
 }
 
+pub(crate) const MAX_PRESENTATION_WORK: u64 = 2048;
+
 pub(crate) fn presentation_value(c: &Construction, entry: &Entry) -> Option<f64> {
-    const MAX_PRESENTATION_WORK: u64 = 2048;
-    with_evaluation_budget(MAX_PRESENTATION_WORK, || {
-        match eval::root(c, entry, None).0 {
-            Raw::Num(value) => Some(value),
+    evaluate_presentation(c, entry, MAX_PRESENTATION_WORK)
+}
+
+fn evaluate_presentation(c: &Construction, entry: &Entry, work: u64) -> Option<f64> {
+    let work = work.min(MAX_PRESENTATION_WORK);
+    let deadline = work_done().saturating_add(work);
+    with_evaluation_budget(work, || {
+        let lists = reads_list(&entry.nodes, &entry.tys).then(|| eval::Lists::new(Vec::new()));
+        match eval::root(c, entry, lists.as_ref()).0 {
+            Raw::Num(value)
+                if work_done() <= deadline && !lists.is_some_and(|lists| lists.over()) =>
+            {
+                Some(value)
+            }
             _ => None,
         }
     })
 }
 
-/// The objects a presentation expression reads.
-pub(crate) fn presentation_inputs(entry: &Entry) -> &[Id] {
-    &entry.parents
+/// Evaluates a number used by saved presentation within its remaining budget.
+pub fn numeric_style_value(c: &Construction, text: &str, work: u64) -> Option<f64> {
+    let entry = presentation_number(c, text)?;
+    entry
+        .nodes
+        .iter()
+        .all(|node| {
+            arithmetic_node(node)
+                || matches!(
+                    node,
+                    Node::List(..)
+                        | Node::Item(..)
+                        | Node::ItemObject(..)
+                        | Node::Range(..)
+                        | Node::Seq(..)
+                        | Node::Local(..)
+                        | Node::Call(CallOp::SumFold, ..)
+                        | Node::ListOp(
+                            ListOp::Element(_)
+                                | ListOp::ObjectIndex(_)
+                                | ListOp::Variance
+                                | ListOp::SampleVariance
+                                | ListOp::Sd
+                                | ListOp::SampleSd
+                                | ListOp::Length
+                                | ListOp::Sum
+                                | ListOp::Mean
+                                | ListOp::Product
+                                | ListOp::Min
+                                | ListOp::Max
+                                | ListOp::Median,
+                            ..,
+                        )
+                )
+        })
+        .then(|| evaluate_presentation(c, &entry, work))
+        .flatten()
 }
 
+/// The objects a presentation expression reads.
 pub(crate) fn argument_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
     if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
@@ -3439,6 +4088,13 @@ pub(crate) fn arithmetic_number(c: &Construction, text: &str) -> Option<f64> {
     value_of_tree(c, &parsed)
 }
 
+/// A dynamic colour channel accepts booleans as 0 or 1 (`GeoNumberValue`).
+pub fn arithmetic_color_channel(c: &Construction, text: &str) -> Option<f64> {
+    let parsed = arithmetic_argument(c, text)?;
+    matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+        .then(|| value_of_tree(c, &parsed))?
+}
+
 /// The value of a numeric expression that reads no object and that GeoGebra
 /// evaluates without an algorithm: a literal, `π`, `e`, `∞`, `?`, an angle,
 /// and arithmetic or a function over such values (`3 + 5`, `sqrt(2)`,
@@ -3449,7 +4105,7 @@ pub(crate) fn arithmetic_number(c: &Construction, text: &str) -> Option<f64> {
 pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
     let arithmetic = |node: &Node| match node {
-        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) => true,
+        Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Un(..) => true,
         // GeoGebra computes the two-number commands with an algorithm, so
         // their result is dependent even over constants (as
         // `dependent_list_item` decides).
@@ -3486,7 +4142,7 @@ pub enum PointIncrement {
 }
 
 /// Validates a saved point increment without changing the construction.
-/// Explicit bracketed `Length` and standalone `Sum` calls can read a named
+/// Explicit bracketed `Length` and `Sum` calls can read a named
 /// list when the construction has an object with the command name.
 /// List evaluation spends the remaining style budget.
 pub fn validate_point_increment(
@@ -3517,7 +4173,7 @@ pub fn validate_point_increment(
         PointIncrement::Scalar => return Ok(value_of_tree(c, &parsed).map(|_| increment)),
         PointIncrement::ListExpression(_) => {}
     }
-    with_evaluation_budget(remaining, || {
+    with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
         let entry = Entry::new(c, parsed, false);
         let lists = eval::Lists::new(Vec::new());
         let (value, _) = eval::root(c, &entry, Some(&lists));
@@ -3544,15 +4200,7 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
         };
     }
     point_list_increment(c, &parsed)?;
-    with_evaluation_budget(eval::MAX_EVALUATION_WORK, || {
-        let entry = Entry::new(c, parsed, false);
-        let lists = eval::Lists::new(Vec::new());
-        let (value, _) = eval::root(c, &entry, Some(&lists));
-        match value {
-            Raw::Num(v) if !lists.over() => Some(v),
-            _ => None,
-        }
-    })
+    presentation_value(c, &Entry::new(c, parsed, false))
 }
 
 fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<PointIncrement> {
@@ -3560,23 +4208,27 @@ fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<Poin
     let mut length = None;
     for (i, node) in parsed.nodes.iter().enumerate() {
         match *node {
-            Node::ListOp(op, arg, NONE)
-                if op == ListOp::Length || op == ListOp::Sum && i == parsed.root as usize =>
-            {
-                let Node::Obj(id) = parsed.nodes[arg as usize] else {
-                    return None;
-                };
+            Node::ListOp(op @ (ListOp::Length | ListOp::Sum), arg, NONE) => {
                 match (op, parsed.tys[arg as usize]) {
                     (ListOp::Length, Ty::List(_)) => {
                         if i == parsed.root as usize {
-                            length = Some(id);
+                            if let Node::Obj(id) = parsed.nodes[arg as usize] {
+                                length = Some(id);
+                            }
                         }
                     }
                     (ListOp::Sum, Ty::List(Elem::Num | Elem::Empty)) => {}
                     _ => return None,
                 }
             }
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Obj(_) => {}
+            Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Obj(_) => {
+            }
+            Node::List(..)
+            | Node::Item(..)
+            | Node::ItemObject(..)
+            | Node::Seq(..)
+            | Node::Range(..)
+            | Node::Local(..) => {}
             Node::Un(_, arg) if numeric(arg) => {}
             Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
             _ => return None,
@@ -3594,12 +4246,49 @@ fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<Poin
     Some(PointIncrement::ListExpression(inputs))
 }
 
-/// Checks a saved point attachment without creating a construction object.
-pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
-    let parsed = arithmetic_argument(c, text)?;
+fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
+    let parsed = parse::parse_argument(c, text).ok()?;
+    if parsed.uses_var
+        || parsed.uses_y
+        || !parsed.nodes.iter().all(|node| {
+            arithmetic_node(node)
+                || matches!(
+                    node,
+                    Node::List(..)
+                        | Node::Item(..)
+                        | Node::ItemObject(..)
+                        | Node::ListOp(ListOp::Element(_) | ListOp::ObjectIndex(_), ..)
+                )
+        })
+    {
+        return None;
+    }
     (matches!(parsed.tys[parsed.root as usize], Ty::Vec | Ty::Complex)
         && !argument_is_vector(c, &parsed))
-    .then_some(parsed.inputs)
+    .then_some(parsed)
+}
+
+/// Checks a saved point attachment without creating a construction object.
+pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
+    Some(arithmetic_point(c, text)?.inputs)
+}
+
+/// Read an inline start point under the same work limit as other display
+/// expressions. A missing input detaches it; a temporarily undefined point
+/// remains attached and can become defined again on the next edit.
+pub fn arithmetic_point_value(c: &Construction, text: &str) -> Option<Value> {
+    let entry = Entry::new(c, arithmetic_point(c, text)?, false);
+    Some(with_evaluation_budget(MAX_PRESENTATION_WORK, || {
+        let lists = reads_list(&entry.nodes, &entry.tys).then(|| eval::Lists::new(Vec::new()));
+        match eval::root(c, &entry, lists.as_ref()).0 {
+            Raw::Vec(x, y) | Raw::Complex(x, y)
+                if x.is_finite() && y.is_finite() && !lists.as_ref().is_some_and(|l| l.over()) =>
+            {
+                Value::Point { x, y }
+            }
+            _ => Value::Undefined,
+        }
+    }))
 }
 
 fn arithmetic_argument(c: &Construction, text: &str) -> Option<parse::Parsed> {
@@ -3620,6 +4309,7 @@ fn arithmetic_node(node: &Node) -> bool {
         Node::Num(_)
             | Node::MinusOne
             | Node::Degree
+            | Node::AngleLiteral(_)
             | Node::Obj(_)
             | Node::Bool(_)
             | Node::Un(..)
@@ -3630,6 +4320,7 @@ fn arithmetic_node(node: &Node) -> bool {
             | Node::Tuple(..)
             | Node::Polar(..)
             | Node::ObjectDefined(_)
+            | Node::IntervalBound(..)
             | Node::Defined(..)
     )
 }
@@ -3644,6 +4335,57 @@ pub(crate) fn define(
     vector_label: bool,
 ) -> Result<Id, String> {
     define_with_coordinates(c, name, rhs, Some(vector_label))
+}
+
+/// Whether an expression saved as a point needs its saved type to choose
+/// the complex arithmetic of `AlgebraProcessor.processExpressionNode`.
+pub fn needs_point_context(c: &Construction, rhs: &str) -> bool {
+    forced_point_expression(c, rhs).is_some()
+}
+
+pub(crate) fn define_complex_point(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Option<Result<Id, String>> {
+    let parsed = forced_point_expression(c, rhs)?;
+    Some(add(c, name, parsed, Kind::Point).inspect(|&id| c.remember_construction_source(id, rhs)))
+}
+
+fn forced_point_expression(c: &Construction, rhs: &str) -> Option<Parsed> {
+    let source = rhs.as_bytes();
+    if !rhs.contains('√')
+        && ![
+            b"sqrt".as_slice(),
+            b"nroot",
+            b"asin",
+            b"acos",
+            b"arcsin",
+            b"arccos",
+        ]
+        .into_iter()
+        .any(|name| {
+            source
+                .windows(name.len())
+                .any(|part| part.eq_ignore_ascii_case(name))
+        })
+    {
+        return None;
+    }
+    let mut parsed = parse::parse(c, rhs).ok()?;
+    let root = parsed.root as usize;
+    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[root], Ty::Num(_) | Ty::Vec) {
+        return None;
+    }
+    let (types, depth, cost, vars) =
+        types::check_forced_point(c, &parsed.nodes, parsed.root).ok()?;
+    if types[root] != Ty::Complex || depth[root] > parse::MAX_DEPTH || cost[root] > parse::MAX_COST
+    {
+        return None;
+    }
+    parsed.tys = types;
+    (parsed.depth, parsed.cost, parsed.vars) = (depth[root], cost[root], vars[root]);
+    Some(parsed)
 }
 
 pub(crate) fn define_saved_argument(
@@ -3681,7 +4423,21 @@ fn define_object(
     if let Some(result) = define_plane_inequality(c, name, rhs) {
         return result;
     }
-    let parsed = match parse::parse(c, rhs) {
+    if let Some(result) = function_comparison(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = function_list(c, name, rhs) {
+        return result;
+    }
+    let start = c.checkpoint();
+    if let Some(text) = element_function_list(c, rhs).or_else(|| factored_list_element(c, rhs)) {
+        let result = define_object(c, name, &text, vector_label);
+        if result.is_err() {
+            c.discard_since(start);
+        }
+        return result;
+    }
+    let mut parsed = match parse::parse(c, rhs) {
         Ok(parsed) => parsed,
         Err(error) => match parse::parse_equation(c, rhs) {
             // A labelled slope can use both coordinate variables, as an
@@ -3696,9 +4452,25 @@ fn define_object(
             _ => return Err(error),
         },
     };
+    if commands::text::simplify_argument(&parsed.nodes, parsed.root).is_some() {
+        let entry = Entry::new(c, parsed, false);
+        if eval::text_root(c, &entry, None, None).2 {
+            return Err("`Simplify` needs a text that is not empty".into());
+        }
+        return add_entry(c, name, entry, Kind::Text, AngleStyle::Unbounded, false)
+            .map_err(|error| error.to_string());
+    }
     if parsed.uses_var {
         if parsed.uses_y && matches!(parsed.nodes[parsed.root as usize], Node::Cas(..)) {
             return add(c, name, parsed, Kind::FunctionNVar);
+        }
+        // an expression in `x` and `y` is a function of both
+        // (`AlgebraProcessor.processFunctionNVar`)
+        if parsed.uses_var
+            && parsed.uses_y
+            && matches!(parsed.tys[parsed.root as usize], Ty::Num(_))
+        {
+            return two_variable_function(c, name, parsed);
         }
         // a right side that names functions and no `x` (`If(a > 0, f, g)`)
         let reads = !names_x(rhs) && read_function(&parsed.nodes).is_some();
@@ -3719,12 +4491,28 @@ fn define_object(
         }
         _ => vector_label,
     };
+    // A direct conic reference is a dependent copy (AlgoDependentGeoCopy).
+    if let Node::Obj(id) = parsed.nodes[parsed.root as usize] {
+        let kind = c.kind(id);
+        if matches!(kind, Kind::Circle | Kind::Conic) {
+            parsed.nodes[parsed.root as usize] = Node::ItemObject(id);
+            return add(c, name, parsed, kind);
+        }
+    }
     // `Element(list, n)` of a curve, a function, a polygon, a polyline, an arc or a sector
     // copies that element and has its class.
     let element = match parsed.nodes[parsed.root as usize] {
-        Node::ListOp(ListOp::Element(Some(kind)), ..) if list::is_element_object(kind) => {
-            Some(kind)
-        }
+        Node::Iteration {
+            collect: false,
+            kind,
+            ..
+        } => kind,
+        Node::ListOp(
+            ListOp::Element(Some(kind))
+            | ListOp::ObjectIndex(Some(kind))
+            | ListOp::SelectedElement(kind),
+            ..,
+        ) if list::is_element_object(kind) => Some(kind),
         _ => None,
     };
     let kind = match (parsed.tys[parsed.root as usize], element) {
@@ -3738,12 +4526,39 @@ fn define_object(
         (Ty::Vec, _) => Kind::Point,
         (Ty::Bool, _) => Kind::Boolean,
         (Ty::List(_), _) => Kind::List,
+        (Ty::Object, Some(Kind::Circle))
+            if matches!(
+                parsed.nodes[parsed.root as usize],
+                Node::ListOp(ListOp::ObjectIndex(_), ..)
+            ) =>
+        {
+            Kind::Conic
+        }
         (Ty::Object, Some(kind)) => kind,
         (Ty::Object, None) => {
             return Err("this object cannot be assigned as an expression".into());
         }
         (Ty::Text, _) => Kind::Text,
-        (Ty::Function, _) => return Err("a function needs an argument".into()),
+        (Ty::Function, Some(kind)) => kind,
+        // `g = f` is the function `f` read at the variable
+        // (`FunctionExpander`)
+        (Ty::Function, _) => match parsed.nodes[parsed.root as usize] {
+            Node::FunctionObject(f) if c.kind(f) == Kind::Function => {
+                let nodes = [Node::Var, Node::Apply(f, 0)];
+                let parsed = reparse(
+                    c,
+                    Kind::Function,
+                    &nodes,
+                    &[Lit::default(), Lit::default()],
+                    1,
+                )
+                .ok_or("a function needs an argument")?;
+                let id = function(c, name, parsed, false)?;
+                set_variable(c, id, Some(Variable::Read));
+                return Ok(id);
+            }
+            _ => return Err("a function needs an argument".into()),
+        },
     };
     let literal_list = matches!(parsed.nodes[parsed.root as usize], Node::List(..))
         && rhs.starts_with('{')
@@ -3783,6 +4598,23 @@ pub(crate) fn define_plane_inequality(
     Some(add(c, label, parsed, Kind::FunctionNVar))
 }
 
+/// The function of `x` and `y` whose body is `parsed`.
+fn two_variable_function(
+    c: &mut Construction,
+    name: &str,
+    mut parsed: parse::Parsed,
+) -> Result<Id, String> {
+    if !reads_no_list(&parsed.nodes, &parsed.tys, true) {
+        return Err("a list in a function is not supported".into());
+    }
+    let ty = parsed.tys[parsed.root as usize];
+    parsed.nodes.push(Node::SystemFunction(2, parsed.root));
+    parsed.lits.push(Lit::default());
+    parsed.tys.push(ty);
+    parsed.root = parsed.nodes.len() as u32 - 1;
+    add(c, name, parsed, Kind::FunctionNVar)
+}
+
 /// ExpressionNode.evaluatesToVectorNotPoint, for an unlabelled 2D input.
 fn argument_is_vector(c: &Construction, parsed: &parse::Parsed) -> bool {
     argument_is_vector_at(c, &parsed.nodes, &parsed.tys, parsed.root)
@@ -3798,7 +4630,12 @@ fn argument_is_vector_at(c: &Construction, nodes: &[Node], types: &[Ty], root: u
                 Node::Cmd(def, _) => def.kind() == Kind::Vector,
                 Node::Vector(_) => true,
                 Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => vector,
-                Node::ListOp(ListOp::Element(Some(Kind::Vector)), ..) => true,
+                Node::ListOp(
+                    ListOp::Element(Some(Kind::Vector))
+                    | ListOp::ObjectIndex(Some(Kind::Vector))
+                    | ListOp::SelectedElement(Kind::Vector),
+                    ..,
+                ) => true,
                 Node::Bin(Bin::Add, a, b) if types[a as usize] == Ty::Vec => read(a) && read(b),
                 Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => read(a) || read(b),
                 Node::If(_, _, value, _) => read(value),
@@ -3820,7 +4657,9 @@ fn folds_to_vector(c: &Construction, parsed: &parse::Parsed, at: u32) -> bool {
     let node = parsed.nodes[at as usize];
     // As the left operand, or as the whole expression.
     let left = |n: u32| match parsed.nodes[n as usize] {
-        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Local(..) => true,
+        Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Local(..) => {
+            true
+        }
         Node::Obj(id) => c.kind(id) == Kind::Vector || number(id),
         Node::Cmd(def, _) => def.kind() == Kind::Vector,
         Node::Bin(..) | Node::Un(..) => folds_to_vector(c, parsed, n),
@@ -3923,6 +4762,9 @@ pub(crate) fn define_function(
     match variable {
         "x" => {
             let parsed = parse::parse_function(c, rhs)?;
+            if let Some(result) = function_element(c, name, &parsed) {
+                return result;
+            }
             function(c, name, parsed, false)
         }
         "y" => {
@@ -3936,6 +4778,327 @@ pub(crate) fn define_function(
             Ok(id)
         }
     }
+}
+
+/// `f(x) = Element(l, n)` whose list gives no element to copy (`{}`):
+/// `AlgoListElement` makes the output the construction expects, a
+/// function, and leaves it undefined, without a tree.
+fn function_element(
+    c: &mut Construction,
+    name: &str,
+    parsed: &parse::Parsed,
+) -> Option<Result<Id, String>> {
+    if parsed.uses_var || parsed.uses_y {
+        return None;
+    }
+    let Node::ListOp(ListOp::Element(None | Some(Kind::Number)), list, index) =
+        parsed.nodes[parsed.root as usize]
+    else {
+        return None;
+    };
+    let Node::Obj(id) = parsed.nodes[list as usize] else {
+        return None;
+    };
+    if c.kind(id) != Kind::List || !matches!(c.value(id), Value::List { len: 0 } | Value::Undefined)
+    {
+        return None;
+    }
+    let mut nodes = parsed.nodes.clone();
+    nodes[parsed.root as usize] = Node::ListOp(ListOp::Element(Some(Kind::Function)), list, index);
+    // the copy is an object, not a function body (as `element_command`)
+    let parsed = reparse(c, Kind::Point, &nodes, &parsed.lits, parsed.root)?;
+    Some(add(c, name, parsed, Kind::Function))
+}
+
+/// `f == g`, `f != -g`, `l == f`: `==` and `!=` of two functions, or of a
+/// function and a line, compare the objects (`ExpressionNode.isEqual`,
+/// `GeoFunction.isEqualExtended`). An operand that is an expression in
+/// functions with no `x` written is a function value
+/// (`GeoFunction.operationSymb`), which a hidden function holds.
+fn function_comparison(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id, String>> {
+    use lex::Tok;
+    if names_x(rhs) {
+        return None;
+    }
+    let tokens = lex::tokens(rhs).ok()?;
+    let mut depth = 0usize;
+    let mut split = None;
+    for (k, token) in tokens.iter().enumerate() {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => depth += 1,
+            Tok::RParen | Tok::RBrace => depth = depth.saturating_sub(1),
+            Tok::Equal | Tok::NotEqual if depth == 0 => {
+                if split.is_some() {
+                    return None;
+                }
+                split = Some(k);
+            }
+            _ => {}
+        }
+    }
+    let token = &tokens[split?];
+    let op = if token.tok == Tok::Equal {
+        Bin::Equal
+    } else {
+        Bin::NotEqual
+    };
+    let sides = [&rhs[..token.start], &rhs[token.end..]];
+    enum Side {
+        Object(Node),
+        Expression(parse::Parsed),
+    }
+    let side = |text: &str| -> Option<Side> {
+        let parsed = parse::parse(c, text).ok()?;
+        let root = parsed.nodes[parsed.root as usize];
+        match root {
+            Node::FunctionObject(id) if c.kind(id) == Kind::Function => {
+                Some(Side::Object(Node::FunctionObject(id)))
+            }
+            Node::Obj(id) if matches!(c.kind(id), Kind::Function | Kind::Line) => {
+                Some(Side::Object(Node::Obj(id)))
+            }
+            _ if parsed.uses_var
+                && !parsed.uses_y
+                && matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) =>
+            {
+                Some(Side::Expression(parsed))
+            }
+            _ => None,
+        }
+    };
+    let [left, right] = [side(sides[0])?, side(sides[1])?];
+    let line = |s: &Side| matches!(s, Side::Object(Node::Obj(id)) if c.kind(*id) == Kind::Line);
+    if line(&left) && line(&right) {
+        return None;
+    }
+    let start = c.checkpoint();
+    let result = (|| {
+        let mut nodes = Vec::with_capacity(3);
+        for s in [left, right] {
+            nodes.push(match s {
+                Side::Object(node) => node,
+                Side::Expression(parsed) => {
+                    let label = format!("\0function{}", c.len());
+                    Node::FunctionObject(function(c, &label, parsed, false)?)
+                }
+            });
+        }
+        nodes.push(Node::Bin(op, 0, 1));
+        let lits = [Lit::default(), Lit::default(), Lit::default()];
+        let parsed =
+            reparse(c, Kind::Boolean, &nodes, &lits, 2).ok_or("cannot compare the functions")?;
+        add(c, name, parsed, Kind::Boolean)
+    })();
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    Some(result)
+}
+
+/// `{x, 2x, ...}`: a list of functions of `x`. GeoGebra makes each element
+/// a function of its own (`GeoList` of `GeoFunction`); here each one is a
+/// hidden function, and the list holds them as it holds `{f, g}`.
+fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id, String>> {
+    use lex::Tok;
+    let tokens = lex::tokens(rhs).ok()?;
+    if tokens.first()?.tok != Tok::LBrace || tokens.last()?.tok != Tok::RBrace {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut cuts = vec![tokens[0].end];
+    for (k, token) in tokens.iter().enumerate() {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => depth += 1,
+            Tok::RParen | Tok::RBrace => {
+                depth = depth.saturating_sub(1);
+                // the brace of the first token closes before the end
+                if depth == 0 && k + 1 != tokens.len() {
+                    return None;
+                }
+            }
+            Tok::Comma if depth == 1 => cuts.push(token.end),
+            _ => {}
+        }
+    }
+    let end = tokens.last()?.start;
+    let mut elements = Vec::with_capacity(cuts.len());
+    for (k, &from) in cuts.iter().enumerate() {
+        let to = cuts.get(k + 1).map_or(end, |&next| next - 1);
+        elements.push(rhs.get(from..to)?);
+    }
+    enum Item {
+        Object(Id),
+        Expression(parse::Parsed),
+        /// An expression in `x` and `y`: a function of both
+        /// (`processFunctionNVar`).
+        TwoVariables(parse::Parsed),
+    }
+    let mut items = Vec::with_capacity(elements.len());
+    for text in elements {
+        let parsed = parse::parse(c, text)
+            .or_else(|_| parse::parse_equation(c, text))
+            .ok()?;
+        let number = matches!(parsed.tys[parsed.root as usize], Ty::Num(_));
+        items.push(match parsed.nodes[parsed.root as usize] {
+            Node::FunctionObject(id) if c.kind(id) == Kind::Function => Item::Object(id),
+            Node::FunctionObject(id) if c.kind(id) == Kind::FunctionNVar => Item::Object(id),
+            _ if parsed.uses_var && parsed.uses_y && number => Item::TwoVariables(parsed),
+            _ if parsed.uses_var && number => Item::Expression(parsed),
+            _ => return None,
+        });
+    }
+    if items.iter().all(|item| matches!(item, Item::Object(_))) {
+        return None;
+    }
+    let start = c.checkpoint();
+    let result = (|| {
+        let len = items.len();
+        let mut nodes = Vec::with_capacity(2 * len + 1);
+        for item in items {
+            nodes.push(Node::FunctionObject(match item {
+                Item::Object(id) => id,
+                Item::Expression(parsed) => {
+                    let label = format!("\0function{}", c.len());
+                    function(c, &label, parsed, false)?
+                }
+                Item::TwoVariables(parsed) => {
+                    let label = format!("\0function{}", c.len());
+                    two_variable_function(c, &label, parsed)?
+                }
+            }));
+        }
+        for k in 0..len {
+            nodes.push(Node::Item(k as u32));
+        }
+        nodes.push(Node::List(len as u32, len as u32));
+        let lits = vec![Lit::default(); nodes.len()];
+        let root = nodes.len() as u32 - 1;
+        let parsed =
+            reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
+        add(c, name, parsed, Kind::List)
+    })();
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    Some(result)
+}
+
+/// `Element({x, 2x}, n)`: give the literal a hidden list of functions, so the
+/// command can copy a function just as it does from a named list.
+fn element_function_list(c: &mut Construction, rhs: &str) -> Option<String> {
+    use lex::Tok;
+    if !rhs.trim_start().starts_with("Element") {
+        return None;
+    }
+    let tokens = lex::tokens_with_square_calls(rhs, true).ok()?;
+    let [command, open, first, rest @ ..] = tokens.as_slice() else {
+        return None;
+    };
+    if !matches!(&command.tok, Tok::Name { text, call: true } if text == "Element")
+        || open.tok != Tok::LParen
+        || first.tok != Tok::LBrace
+    {
+        return None;
+    }
+    let mut depth = 1;
+    for token in rest {
+        match token.tok {
+            Tok::LBrace => depth += 1,
+            Tok::RBrace => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            let label = format!("\0list{}", c.len());
+            function_list(c, &label, &rhs[first.start..token.end])?.ok()?;
+            return Some(format!(
+                "{}{label}{}",
+                &rhs[..first.start],
+                &rhs[token.end..]
+            ));
+        }
+    }
+    None
+}
+
+/// A symbolic predicate reads the function object produced by its inline
+/// command, including an undefined element of a list of functions.
+fn factored_list_element(c: &mut Construction, rhs: &str) -> Option<String> {
+    if !rhs.starts_with("IsFactored") {
+        return None;
+    }
+    let (command, args) = crate::script::split_call(rhs)?;
+    let ("IsFactored", [arg]) = (command, args.as_slice()) else {
+        return None;
+    };
+    let start = c.checkpoint();
+    let label = format!("\0element{}", c.len());
+    let text = element_function_list(c, arg)?;
+    match define_object(c, &label, &text, None) {
+        Ok(id) if c.kind(id) == Kind::Function => Some(format!("{command}({label})")),
+        _ => {
+            c.discard_since(start);
+            None
+        }
+    }
+}
+
+/// The hidden label of the derivative `f'` of a function `f`.
+pub(crate) fn derivative_label(name: &str) -> String {
+    format!("\0{name}")
+}
+
+/// `f'` and `f''` that name no object are derivatives of the function `f`
+/// (the parser's `<DERIVATIVE>` after a label, `Operation.DERIVATIVE`):
+/// each becomes a hidden `Derivative` of the one with a prime less, which
+/// the parser reads for the name. Answers whether one was made.
+pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<bool, String> {
+    use crate::algo::calculus::CalculusDef;
+    let Ok(tokens) = lex::tokens(text) else {
+        return Ok(false);
+    };
+    let mut made = false;
+    for token in tokens {
+        let lex::Tok::Name { text: name, .. } = token.tok else {
+            continue;
+        };
+        if !name.ends_with('\'') || c.id(&name).is_some() {
+            continue;
+        }
+        let base = name.trim_end_matches('\'');
+        let Some(f) = c.id(base) else {
+            continue;
+        };
+        // a conic `y = f(x)` is the function of its right side
+        // (`GeoConic.getFunction`, `GeoLine.definitionAsFunction`)
+        match c.kind(f) {
+            Kind::Function => (),
+            Kind::Conic if equation::conic_function_entry(c, f).is_some() => (),
+            _ => continue,
+        }
+        // one prime at a time: `f''` is the derivative of `f'`
+        for primes in 1..=name.len() - base.len() {
+            let label = derivative_label(&name[..base.len() + primes]);
+            if c.id(&label).is_some() {
+                continue;
+            }
+            let previous = &name[..base.len() + primes - 1];
+            let function = if primes == 1 {
+                f
+            } else {
+                c.id(&derivative_label(previous))
+                    .ok_or("no function to differentiate")?
+            };
+            let def = CalculusDef::Derivative {
+                function: function.0 as u32,
+                order: None,
+                numeric: false,
+            };
+            c.add(&label, Def::Calculus(def))
+                .map_err(|e| e.to_string())?;
+            made = true;
+        }
+    }
+    Ok(made)
 }
 
 fn names_x(text: &str) -> bool {
@@ -4036,11 +5199,38 @@ pub(crate) fn define_system_function(
     rhs: &str,
     parameters: &[&str],
 ) -> Result<Id, String> {
-    let parsed = parse::parse_system(c, rhs, parameters)?;
-    let id = add(c, label, parsed, Kind::FunctionNVar)?;
+    // Keep the integrand as an unlabelled function so live coefficients
+    // rebuild the primitive and the XML template can show the original call.
+    let mut integral = None;
+    let mut body = rhs;
+    if let Some(("NIntegral", args)) = crate::script::split_call(rhs) {
+        if let [integrand, variable] = args.as_slice() {
+            let parameter = parameters
+                .iter()
+                .position(|name| name == variable)
+                .ok_or("NIntegral needs a declared function parameter")?;
+            integral = Some((format!("\0arg{}", c.len()), parameter as u32));
+            body = integrand;
+        }
+    }
+    let parsed = parse::parse_system(c, body, parameters)?;
+    if integral.is_some() && !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+        return Err("NIntegral needs a numeric function".into());
+    }
+    let name = integral
+        .as_ref()
+        .map_or(label, |(hidden, _)| hidden.as_str());
+    let id = add(c, name, parsed, Kind::FunctionNVar)?;
     if parameters != ["x", "y"] {
         let names = parameters.join(", ").into();
         set_variable(c, id, Some(Variable::Named(names)));
+    }
+    if let Some((_, parameter)) = integral {
+        let def = crate::algo::calculus::CalculusDef::PartialIntegral {
+            function: id.index() as u32,
+            parameter,
+        };
+        return c.add(label, Def::Calculus(def)).map_err(|e| e.to_string());
     }
     Ok(id)
 }
@@ -4062,11 +5252,17 @@ pub(crate) fn define_parametric_coordinate(
         return Err("`Curve` needs numeric coordinates".into());
     }
     let id = numeric_function(c, label, parsed)?;
-    let Def::Expr(def) = c.def(id) else {
-        unreachable!("a curve coordinate is a function expression");
-    };
-    c.exprs.entries[def.index as usize].curve_parameter = Some(parameter.into());
+    set_function_parameter_name(c, id, parameter);
     Ok(id)
+}
+
+pub(crate) use commands::text::{expand_function_calls, parameter_expression};
+
+pub(crate) fn set_function_parameter_name(c: &mut Construction, id: Id, name: &str) {
+    let Def::Expr(def) = c.def(id) else {
+        unreachable!("a named parameter belongs to a function expression");
+    };
+    c.exprs.entries[def.index as usize].curve_parameter = Some(name.into());
 }
 
 /// Legacy Function stores the graph's bounds separately. Parse the bounds
@@ -4157,9 +5353,12 @@ fn function(
             "name the polynomial division result before using it in another function".into(),
         );
     }
-    if !only_set_tests(&parsed.nodes, &parsed.tys) {
-        return Err("a list in a function is not supported".into());
-    }
+    let parsed = if only_set_tests(&parsed.nodes, &parsed.tys) {
+        parsed
+    } else {
+        sequence_product::expand(c, &parsed)
+            .ok_or_else(|| "a list in a function is not supported".to_owned())?
+    };
     add_parsed(c, name, parsed, Kind::Function, AngleStyle::Unbounded, of_y)
         .map_err(|e| e.to_string())
 }
@@ -4171,6 +5370,70 @@ fn add(c: &mut Construction, name: &str, parsed: parse::Parsed, kind: Kind) -> R
 /// A hidden function object of the inline expression `text`, the argument
 /// of a command that reads a function (`sin(x)` in `Polynomial(sin(x))`;
 /// see `script::resolve_geometry_arguments`).
+/// The tree of `text` over the construction, without adding an object
+/// (`ParseToFunction`).
+pub(crate) fn parse_text(c: &Construction, text: &str) -> Option<Parsed> {
+    parse::parse(c, text).ok()
+}
+
+/// A copy of the function tree `e` that reads the numbers among `fixed` as
+/// the values they hold now, as `AlgoSequence` copies its expression for
+/// every value of the variable; `None` when the tree reads one of `fixed`
+/// in another way or one that is no number.
+pub(crate) fn frozen_function(c: &Construction, e: &Entry, fixed: &[Id]) -> Option<Entry> {
+    if !e.parents.iter().any(|p| fixed.contains(p)) {
+        return Some(e.clone());
+    }
+    let mut copy = e.clone();
+    for node in &mut copy.nodes {
+        charge(1);
+        match *node {
+            Node::Obj(id) if fixed.contains(&id) => match c.value(id) {
+                Value::Number(v) => *node = Node::Num(v),
+                _ => return None,
+            },
+            Node::ItemObject(id)
+            | Node::FunctionObject(id)
+            | Node::Apply(id, _)
+            | Node::Apply2(id, ..)
+            | Node::Side(id, _)
+            | Node::ObjectDefined(id)
+            | Node::IntervalBound(_, id)
+                if fixed.contains(&id) =>
+            {
+                return None
+            }
+            Node::Cmd(def, _) if def.parents().as_slice().iter().any(|p| fixed.contains(p)) => {
+                return None
+            }
+            _ => {}
+        }
+    }
+    copy.parents.retain(|p| !fixed.contains(p));
+    Some(copy)
+}
+
+/// The value of the function tree `e` at `x`, a copy a list holds.
+pub(crate) fn sample_entry(c: &Construction, e: &Entry, x: f64) -> f64 {
+    eval::sample(c, e, x)
+}
+
+/// The tree of `text` as a function of the variables `names`
+/// (`evaluateToFunctionNVar`); `None` when it is no such function.
+pub(crate) fn parse_nvar_text(c: &Construction, text: &str, names: &[&str]) -> Option<Parsed> {
+    parse::parse_system(c, text, names).ok()
+}
+
+/// The entry of a function of the variables `names`, as
+/// `define_system_function` keeps it.
+pub(crate) fn function_nvar_entry(c: &Construction, parsed: Parsed, names: &[&str]) -> Entry {
+    let mut entry = Entry::new(c, parsed, true);
+    if names != ["x", "y"] {
+        entry.variable = Some(Variable::Named(names.join(", ").into()));
+    }
+    entry
+}
+
 pub(crate) fn argument_function(c: &mut Construction, text: &str, label: &str) -> Option<Id> {
     let parsed = parse::parse(c, text).ok()?;
     match parsed.tys[parsed.root as usize] {
@@ -4209,7 +5472,10 @@ fn add_parsed(
                 n,
                 Node::Cmd(..) | Node::If(IfMode::Algo, ..) | Node::Vector(_) | Node::Cas(..)
             )
-            || matches!(n, Node::Financial(..) | Node::Probability(..))
+            || matches!(
+                n,
+                Node::Financial(..) | Node::Probability(..) | Node::Random(..)
+            )
             || is_list_node(n)
     });
     // a constant boolean (`b = 1 < 2`) or list stays an expression: there
@@ -4284,7 +5550,11 @@ fn add_entry(
     let allows_infinite_point = independent
         || matches!(
             entry.nodes[entry.root as usize],
-            Node::If(IfMode::Algo, ..) | Node::ListOp(ListOp::Element(_), ..)
+            Node::If(IfMode::Algo, ..)
+                | Node::ListOp(
+                    ListOp::Element(_) | ListOp::ObjectIndex(_) | ListOp::SelectedElement(_),
+                    ..
+                )
         );
     c.exprs.entries.push(entry);
     c.exprs.pending = Some(index);

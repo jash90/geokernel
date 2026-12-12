@@ -1,0 +1,86 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "regionprojection-inequality-001",
+      "group": "regionprojection",
+      "script": [
+        "P = (1, 1)",
+        "r: x + y >= 0",
+        "b = IsInRegion(P, r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": -3.0, "y": 1.0 },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "r": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 1.0],
+              [-4.0, 9.0, 1.0],
+              [-2.0, 5.0, 1.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 1.0],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 1.0],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 0.0],
+              [4.0, -7.0, 0.0],
+              [8.0, -15.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": -3.0, "y": 1.0 },
+          "r": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 1.0],
+              [-4.0, 9.0, 1.0],
+              [-2.0, 5.0, 1.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 1.0],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 1.0],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 0.0],
+              [4.0, -7.0, 0.0],
+              [8.0, -15.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 1.0],
+              [-4.0, 9.0, 1.0],
+              [-2.0, 5.0, 1.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 1.0],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 1.0],
+              [1.0, -1.0, 1.0],
+              [2.0, -3.0, 0.0],
+              [4.0, -7.0, 0.0],
+              [8.0, -15.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

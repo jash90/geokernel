@@ -14,7 +14,7 @@ const MAX_TICK_DISTANCE: f64 = std::f64::consts::PI / 12.0;
 
 /// The decoration of an angle on its sector (`DrawAngle.update`): two or
 /// three arcs inside its own, one to three ticks across it, or an arrow on
-/// it, drawn with the undashed stroke. `at` places a point at a world
+/// it. Only the arcs use the angle's line type. `at` places a point at a world
 /// angle and a distance in points from the vertex; `radius` is the arc's
 /// radius in points and `(xscale, yscale)` the scales of the view.
 #[allow(clippy::too_many_arguments)]
@@ -24,8 +24,8 @@ pub(super) fn angle_marks(
     start: f64,
     sweep: f64,
     radius: f64,
-    thickness: u8,
-    stroke: Stroke,
+    thickness: i32,
+    (stroke, line_type): (Stroke, i32),
     fill: Color32,
     (xscale, yscale): (f64, f64),
     decoration: u8,
@@ -44,7 +44,7 @@ pub(super) fn angle_marks(
                 let points = (0..=n)
                     .map(|i| at(start + sweep * i as f64 / n as f64, r as f32))
                     .collect();
-                painter.add(Shape::line(points, stroke));
+                super::dash::path(painter, points, false, stroke, line_type);
             }
         }
         3..=5 => {
@@ -178,7 +178,11 @@ pub(crate) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: 
         20 => (width, 3.0),
         30 => (8.0 + width, 4.0),
         _ => {
-            painter.line_segment(points, stroke);
+            if super::RASTER_DETAIL.get() {
+                crate::raster::coverage::segment(painter, points, stroke);
+            } else {
+                painter.line_segment(points, stroke);
+            }
             return;
         }
     };

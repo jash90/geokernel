@@ -1,0 +1,35 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "curvepairs-nocas-001",
+      "group": "curvepairs",
+      "script": [
+        "c = Curve(t, t^2, t, -3, 3)",
+        "d = Curve(s, 1, s, -3, 3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "P = Intersect(c, d)" },
+        { "action": "add", "line": "Q = Intersect(c, d, 1, 1)" }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": -3.0, "end": 3.0 },
+          "Q_{1}": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        }
+      ]
+    }
+  ]
+}

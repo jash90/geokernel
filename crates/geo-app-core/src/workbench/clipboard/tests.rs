@@ -92,27 +92,27 @@ fn every_output_of_a_line_takes_its_copied_label() {
         (
             "O = (0, 0)\nk = Circle(O, 2)\nP = (5, 1)\nt = Tangent(P, k)",
             "t_{1}",
-            &["t_{3}", "t_{4}", "O_{1}", "k_{1}", "P_{1}"][..],
+            &["t_{4}", "O_{1}", "k_{1}", "P_{1}", "t_{2}"][..],
         ),
         (
             "f(x) = x^2 - 4\ng(x) = x\nS = Intersect(f, g)",
             "S_{1}",
-            &["S_{3}", "S_{4}", "f_{1}", "g_{1}"][..],
+            &["S_{4}", "f_{1}", "g_{1}", "S_{2}"][..],
         ),
         (
             "O = (0, 0)\nk = Circle(O, 2)\nl: y = x\nS = Intersect(l, k)",
             "S_{2}",
-            &["S_{3}", "S_{4}", "l_{1}", "k_{1}", "O_{1}"][..],
+            &["S_{4}", "O_{1}", "k_{1}", "l_{1}", "S_{1}"][..],
         ),
         (
             "A = (0, 0)\nB = (4, 0)\np = Polygon(A, B, 5)\nV = Vertex(p)",
             "V_{2}",
-            &["V_{6}", "p_{1}"][..],
+            &["V_{10}", "p_{1}", "C", "V_{1}", "V_{5}"][..],
         ),
         (
             "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nw = InteriorAngles(p)",
             "w_{2}",
-            &["w_{4}"][..],
+            &["w_{6}", "w_{1}", "w_{3}"][..],
         ),
         (
             "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nq = Mirror(p, C)",
@@ -125,9 +125,9 @@ fn every_output_of_a_line_takes_its_copied_label() {
             &["r_{1}"][..],
         ),
         ("A = (0, 0)\ns = Segment(A, 3)", "s", &["s_{1}", "A_{1}"][..]),
-        ("f(x) = x^3 - 3x\nR = Root(f)\nE = Extremum(f)", "R_{1}", &["R_{4}", "f_{1}"][..]),
-        ("h: x^2 - y^2 = 1\na = Asymptote(h)\nd = Directrix(h)", "a_{1}", &["a_{3}", "h_{1}"][..]),
-        ("A = (0, 0)\nB = (4, 0)\nl = Line(A, B)\nm: y = x\nb = AngularBisector(l, m)", "b_{1}", &["b_{3}"][..]),
+        ("f(x) = x^3 - 3x\nR = Root(f)\nE = Extremum(f)", "R_{1}", &["R_{6}", "f_{1}", "R_{2}", "R_{3}"][..]),
+        ("h: x^2 - y^2 = 1\na = Asymptote(h)\nd = Directrix(h)", "a_{1}", &["a_{4}", "h_{1}", "a_{2}"][..]),
+        ("A = (0, 0)\nB = (4, 0)\nl = Line(A, B)\nm: y = x\nb = AngularBisector(l, m)", "b_{1}", &["b_{4}", "b_{2}"][..]),
         ("a = 13\nf(x) = sin(x)\nh(x) = 0\nR = Intersect(f, h, 1, a)", "R_{1}", &["R_{5}", "R_{8}", "f_{1}"][..]),
         ("L = {1, 2}\nP = Point(L)", "P", &["P_{1}", "L_{1}"][..]),
         ("A = (0, 0)\nB = (4, 0)\nv = Vector(A, B)\nn = 3\nL = Sequence(i^2, i, 1, n)", "L", &["L_{1}"][..]),
@@ -135,7 +135,7 @@ fn every_output_of_a_line_takes_its_copied_label() {
         (
             "c: x^2 + 2y^2 = 4\nF = Focus(c)",
             "F_{1}",
-            &["F_{3}", "F_{4}", "c_{1}"][..],
+            &["F_{4}", "c_{1}", "F_{2}"][..],
         ),
     ] {
         let mut w = wb(script);
@@ -231,6 +231,41 @@ fn a_redefined_object_is_copied_as_it_is_now() {
     let mut other = Workbench::default();
     assert_eq!(paste(&mut other, &mut copied), ["b", "c"]);
     assert_eq!(other.definition("b"), Some("2 * c"));
+}
+
+#[test]
+fn a_fixed_segment_is_copied_with_its_redefined_endpoint() {
+    let mut w = wb("A = (0, 0)\ns = Segment(A, 2)\nC = (3, 0)");
+    w.run_line("B = C + (1, 0)").unwrap();
+    let mut copied = copy(&w, &["s"]);
+    let mut other = Workbench::default();
+    paste(&mut other, &mut copied);
+    assert_eq!(
+        other.definition("B"),
+        Some("C + (1, 0)"),
+        "{}",
+        other.snapshot_text()
+    );
+    assert!(other.export_ggb(None).is_ok(), "{}", other.snapshot_text());
+    for mut w in [reopened(&other), other] {
+        let c = w.construction();
+        let (b, s, p) = (c.id("B").unwrap(), c.id("s").unwrap(), c.id("C").unwrap());
+        assert_eq!(c.point(b), Some((4.0, 0.0)));
+        w.begin_gesture();
+        w.move_point(p, 7.0, 0.0);
+        w.end_gesture();
+        let c = w.construction();
+        assert_eq!(c.point(b), Some((8.0, 0.0)));
+        assert_eq!(
+            c.value(s),
+            geo_kernel::Value::Segment {
+                x1: 0.0,
+                y1: 0.0,
+                x2: 8.0,
+                y2: 0.0
+            }
+        );
+    }
 }
 
 #[test]
@@ -330,7 +365,9 @@ fn a_side_takes_its_end_points_along() {
     let mut w = wb("A = (0, 0)\nB = (2, 0)\np = Polygon(A, B, 4)");
     let mut copied = copy(&w, &["g"]);
     paste(&mut w, &mut copied);
-    let sides = ["f_{1}", "g_{1}", "h_{1}", "i_{1}"];
+    // The regular polygon reads a number that is no object, so its other
+    // outputs keep their labels and the originals move on.
+    let sides = ["f_{1}", "g_{1}", "h", "i"];
     assert_eq!(hidden(&w), [&["A_{1}", "p_{1}"][..], &sides].concat());
     // The other outputs of a selected object's line stay visible.
     let mut w = wb("A = (0, 0)\nk = Circle(A, 2)\nl: y = x\nS = Intersect(l, k)");
@@ -384,5 +421,92 @@ fn a_copy_keeps_the_views_of_its_objects() {
         for (label, old) in pasted.iter().zip(clipboard.labels().to_vec()) {
             assert_eq!(views(&w, label), views(&w, &old), "{label}");
         }
+    }
+}
+
+/// A copy of the other output of a line takes the label of its original,
+/// which moves to the next free index with what reads it
+/// (`GeoElement.setLabel`); undo gives the original its label back.
+#[test]
+fn a_copied_output_takes_the_label_of_its_original() {
+    let mut w = wb("A = (0, 0)\nk = Circle(A, 2)\nl: y = x\nS = Intersect(l, k)\nP = S_1 + (1, 0)");
+    let x = |w: &Workbench, label: &str| {
+        let c = w.construction();
+        match c.value(c.id(label).unwrap()) {
+            geo_kernel::Value::Point { x, .. } => x,
+            other => panic!("{label} is {other:?}"),
+        }
+    };
+    let first = x(&w, "S_{1}");
+    let mut copied = copy(&w, &["S_{2}"]);
+    let pasted = paste(&mut w, &mut copied);
+    assert_eq!(pasted, ["S_{4}", "A_{1}", "k_{1}", "l_{1}", "S_{1}"]);
+    assert!((x(&w, "S_{3}") - first).abs() < 1e-9);
+    assert!((x(&w, "P") - x(&w, "S_{3}") - 1.0).abs() < 1e-9);
+    assert!(w.undo());
+    assert!((x(&w, "S_{1}") - first).abs() < 1e-9);
+    assert!(w.construction().id("S_{3}").is_none());
+    assert_eq!(
+        w.construction().len(),
+        wb("A = (0, 0)\nk = Circle(A, 2)\nl: y = x\nS = Intersect(l, k)\nP = S_1 + (1, 0)")
+            .construction()
+            .len()
+    );
+}
+
+/// Deleting an object a fixed cell depends on leaves it undefined
+/// (`removeOrSetUndefinedIfHasFixedDescendent`); the others go, in one undo
+/// step.
+#[test]
+fn a_fixed_cell_keeps_what_it_reads() {
+    let mut w = wb("A = (1, 2)\nB1 = x(A)\nC = (3, 4)\nD = C + (1, 1)");
+    w.edit_property(
+        &["B1".to_owned()],
+        crate::properties::Field::Fixed,
+        "true",
+        None,
+    )
+    .unwrap();
+    let depth = w.undo_depth().0;
+    assert!(w.delete_objects(&["A".to_owned(), "C".to_owned()], false));
+    let c = w.construction();
+    let a = c.id("A").expect("A stays");
+    assert!(!c.value(a).is_defined(), "{:?}", c.value(a));
+    assert!(c.id("B1").is_some());
+    assert!(c.id("C").is_none() && c.id("D").is_none());
+    assert_eq!(w.undo_depth().0, depth + 1);
+    assert!(w.undo());
+    let c = w.construction();
+    assert!(c.value(c.id("A").unwrap()).is_defined());
+    assert!(c.id("D").is_some());
+    // The Delete tool does the same (`ModeDeleteLocus`); the fixed cell
+    // itself stays.
+    let a = w.construction().id("A").unwrap();
+    assert!(w.delete_or_set_undefined(a));
+    let c = w.construction();
+    assert!(!c.value(c.id("A").unwrap()).is_defined());
+    let cell = c.id("B1").unwrap();
+    assert!(!w.delete_or_set_undefined(cell));
+    assert!(w.construction().id("B1").is_some());
+}
+
+/// A regular polygon grows through its own output slots, which
+/// `restore_boundary_labels` does not read. Its copy therefore takes new
+/// labels in braces form and the original keeps its own label; a growing
+/// boundary owner, whose line keeps its form, is the other case.
+#[test]
+fn a_pasted_regular_polygon_takes_new_labels() {
+    let mut w = wb("A = (0, 0)\nB = (2, 0)\np = Polygon(A, B, 4)");
+    let mut copied = copy(&w, &["p"]);
+    let pasted = paste(&mut w, &mut copied);
+    assert!(
+        pasted.iter().all(|label| label.ends_with("_{1}")),
+        "{pasted:?}"
+    );
+    assert!(pasted.contains(&"p_{1}".to_owned()), "{pasted:?}");
+    // The original polygon and its outputs keep their labels.
+    let c = w.construction();
+    for label in ["p", "C", "D", "f", "g", "h", "i"] {
+        assert!(c.id(label).is_some(), "{label}");
     }
 }

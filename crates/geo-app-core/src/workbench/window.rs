@@ -40,6 +40,24 @@ impl Workbench {
         Opt::IgnoreDocument.is_on(self.options_for(Opt::IgnoreDocument))
     }
 
+    /// The frame size of the file, with space for a larger graphics view
+    /// (`MyXMLHandler.handleWindowSize` and `handleEvSize`).
+    pub fn document_window_size(&self) -> Option<[f32; 2]> {
+        if self.ignores_layout() {
+            return None;
+        }
+        let mut size = crate::preferences::size_in(&self.options)?;
+        for view in crate::views::ViewId::ALL {
+            if let Some(graphics) = self.saved_view(view) {
+                let [width, height] = graphics.size.map(|n| n as f32);
+                if width >= size[0] && height >= size[1] {
+                    size = [width, height];
+                }
+            }
+        }
+        Some(size)
+    }
+
     /// The title bars of the panels.
     pub fn shows_title_bars(&self) -> bool {
         Opt::TitleBar.is_on(self.options_for(Opt::TitleBar))
@@ -57,14 +75,33 @@ impl Workbench {
         if let Some(bar) = &mut protocol.navigation {
             (bar.step, bar.through_step) = (None, Vec::new());
         }
+        // the panels of an arranged window, as they are measured now
         let layout = self
             .layout()
-            .filter(|layout| !layout.bars.is_empty())
-            .cloned();
+            .map(|layout| {
+                if self.arranged().is_some() || layout.panels.iter().any(|panel| panel.style_bar) {
+                    return crate::dock::measured(layout, self.panels_area());
+                }
+                let mut layout = layout.clone();
+                layout.panels.clear();
+                layout.panes.clear();
+                layout
+            })
+            .filter(|layout| !layout.bars.is_empty() || !layout.panels.is_empty());
         Window {
             layout,
             protocol,
             toolbars: self.toolbars().clone(),
+            graphics: crate::views::ViewId::ALL.map(|view| self.saved_view(view)),
+        }
+    }
+
+    pub(super) fn take_preferred_graphics(&mut self) {
+        for (view, settings) in crate::views::ViewId::ALL
+            .into_iter()
+            .zip(self.window.preferred.graphics)
+        {
+            self.with_view(view, |wb| wb.file_view = settings);
         }
     }
 
@@ -88,6 +125,16 @@ impl Workbench {
                 }
             }
         });
+    }
+
+    /// The panels of a new window: `loadXMLPreferences` sets the saved
+    /// perspective. A window kept no panels of its own when it showed those
+    /// of the program.
+    pub(super) fn take_preferred_panels(&mut self) {
+        let layout = self.window.preferred.layout.clone();
+        if let Some(layout) = layout.filter(|layout| !layout.panels.is_empty()) {
+            self.set_layout(Some(layout));
+        }
     }
 
     /// "Restore defaults": the bars and the protocol as the program has

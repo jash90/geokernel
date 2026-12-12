@@ -350,7 +350,8 @@ const TOLERANCE: f64 = 5.0e-8;
 /// Most iterations of [`local_min`] after the first sample.
 const MAX_ITERATIONS: usize = 101;
 
-/// The minimum search of `AlgoOptimize`: Brent's method without
+/// The minimum search of `ExtremumFinder` (`AlgoOptimize`, `Extremum` and
+/// the extrema of `AlgoExtremumMulti`): Brent's method without
 /// derivatives (Brent, *Algorithms for Minimization without Derivatives*,
 /// 1973, chapter 5; the `fmin` procedure of Forsythe, Malcolm and Moler,
 /// *Computer Methods for Mathematical Computations*, 1977), parabolic
@@ -363,9 +364,9 @@ const MAX_ITERATIONS: usize = 101;
 /// undefined coefficient is refused; a sample that equals the best value
 /// moves to it and narrows the interval to the two samples; the first
 /// undefined sample ends the search without a result, and so does an
-/// iteration past [`MAX_ITERATIONS`]. Checked against the reference's own
+/// iteration past [`MAX_ITERATIONS`] that has not converged. Checked against the reference's own
 /// sample sequences for random objectives and intervals.
-fn local_min(a: f64, b: f64, tol: f64, mut f: impl FnMut(f64) -> f64) -> Option<f64> {
+pub(crate) fn local_min(a: f64, b: f64, tol: f64, mut f: impl FnMut(f64) -> f64) -> Option<f64> {
     let golden = 0.5 * (3.0 - 5.0_f64.sqrt());
     let eps = 1.2e-16_f64.sqrt();
     let toward = |floor: f64, d: f64| if d > 0.0 { floor } else { -floor };
@@ -441,7 +442,9 @@ fn local_min(a: f64, b: f64, tol: f64, mut f: impl FnMut(f64) -> f64) -> Option<
             (v, fv) = (u, fu);
         }
     }
-    None
+    // `findMinimum` tests convergence once more before it gives up.
+    let tol1 = eps * x.abs() + tol / 3.0;
+    ((x - 0.5 * (a + b)).abs() <= 2.0 * tol1 - 0.5 * (b - a)).then_some(x)
 }
 
 #[cfg(test)]
@@ -487,6 +490,19 @@ mod tests {
         assert_eq!((best, count), (None, 102));
         // a constant objective narrows onto the golden sections
         assert!(local_min(-6.0, 4.0, 5.0e-8, |_| 1.0).is_some());
+    }
+
+    #[test]
+    fn local_min_accepts_a_search_that_converges_on_its_last_iteration() {
+        // `ExtremumFinder.findMinimum` tests the loop condition before its
+        // iteration limit, so the 101st step may still converge.
+        let c = 1.6838120677000035;
+        let mut count = 0;
+        let best = local_min(-3e20, 7e20, 0.0, |x| {
+            count += 1;
+            (x - c).abs().sqrt()
+        });
+        assert_eq!((best, count), (Some(1.6838120688442533), 102));
     }
 }
 

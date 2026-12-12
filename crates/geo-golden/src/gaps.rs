@@ -16,6 +16,11 @@ struct Gap {
     id: String,
     reason: String,
     mismatches: Vec<String>,
+    // The documentation checker validates phase metadata. Replay uses all gaps.
+    #[serde(rename = "phase")]
+    _phase: Option<u8>,
+    #[serde(rename = "phase_step")]
+    _phase_step: Option<String>,
     /// Every listed mismatch is the kernel answering undefined.
     #[serde(default)]
     undefined: bool,
@@ -137,6 +142,8 @@ struct OverlayGap {
     #[serde(default)]
     undefined: bool,
     failure: Option<String>,
+    phase: Option<u8>,
+    phase_step: Option<String>,
 }
 
 /// Applies `known-gaps-giac.toml` (the golden data with the kernel's `giac`
@@ -152,7 +159,13 @@ pub fn overlay(mut gaps: Gaps, text: &str) -> Result<Gaps, String> {
             return Err(format!("known-gaps-giac.toml: `{}` is listed twice", g.id));
         }
         if g.agrees {
-            if g.reason.is_some() || g.mismatches.is_some() || g.undefined || g.failure.is_some() {
+            if g.reason.is_some()
+                || g.mismatches.is_some()
+                || g.undefined
+                || g.failure.is_some()
+                || g.phase.is_some()
+                || g.phase_step.is_some()
+            {
                 return Err(format!(
                     "known-gaps-giac.toml: `{}` agrees and lists a difference",
                     g.id

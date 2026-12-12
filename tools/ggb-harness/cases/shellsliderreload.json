@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "shellsliderreload-infinite-001", "group": "shellsliderreload", "script": ["B1 = Slider(0, 10)"], "steps": [{"action": "initial"}, {"action": "redefine", "line": "B1 = infinity"}, {"action": "set_number", "label": "B1", "value": 4.0}, {"action": "reload_ggb"}, {"action": "run", "line": "SetValue(B1, 7)"}]},
+    {"id": "shellsliderreload-argument-001", "group": "shellsliderreload", "script": ["B1 = Slider(0, infinity)"], "steps": [{"action": "initial"}, {"action": "reload_ggb"}, {"action": "run", "line": "SetValue(B1, 7)"}]}
+  ]
+}

@@ -73,6 +73,9 @@ pub struct Metrics {
     pub toolbar_pitch: f32,
     /// The width of the algebra view beside the graphics view.
     pub algebra_width: f32,
+    /// The height of the panel under the drawing in a portrait window; the
+    /// share of the window when zero.
+    pub algebra_height: f32,
     /// The height of the on-screen keyboard.
     pub keyboard_height: f32,
     /// A window narrower than this is laid out for portrait: the algebra
@@ -122,6 +125,7 @@ impl Metrics {
             toolbar_button: 40.0,
             toolbar_pitch: 45.0,
             algebra_width: 380.0,
+            algebra_height: 0.0,
             keyboard_height: 222.0,
             // Never: a narrow desktop window keeps its layout.
             portrait_below: 0.0,
@@ -147,6 +151,7 @@ impl Metrics {
             toolbar_button: 48.0,
             toolbar_pitch: 54.0,
             algebra_width: 320.0,
+            algebra_height: 0.0,
             keyboard_height: 222.0,
             portrait_below: 600.0,
         }

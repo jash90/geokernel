@@ -96,6 +96,13 @@ pub struct ChartDef {
 }
 
 impl ChartDef {
+    pub(crate) fn reads_view(self, c: &Construction) -> bool {
+        self.command == Command::Dot
+            && c.list(self.args)
+                .get(1)
+                .is_some_and(|&id| c.kind(id) == Kind::Boolean)
+    }
+
     pub(crate) fn kind(self) -> Kind {
         match self.command {
             Command::FrequencyPolygon => Kind::PolyLine,
@@ -114,6 +121,11 @@ impl ChartDef {
         )
     }
 
+    /// The reference allows fixing a box plot even when it is visible.
+    pub fn is_box_plot(self) -> bool {
+        self.command == Command::Box
+    }
+
     pub(crate) fn check(self, c: &Construction) -> Result<(), Error> {
         let args = c.list(self.args);
         if self.command.forms().iter().any(|form| {
@@ -130,10 +142,25 @@ impl ChartDef {
     }
 
     /// Each scan, sort and produced mark consumes work before it runs.
-    pub(crate) fn compute(self, c: &Construction) -> ChartData {
+    pub(crate) fn compute(self, c: &Construction, owner: Option<Id>) -> ChartData {
+        let mut data = self.compute_unpositioned(c, owner);
+        let window = match data.dot_views {
+            Some([false, false]) => return data,
+            Some([_, true]) => c.second_view().unwrap_or_else(|| c.view()),
+            Some([true, false]) => c.view(),
+            None => c.dot_plot_view(owner),
+        };
+        data.position_dots(window);
+        data
+    }
+
+    pub(crate) fn compute_unpositioned(self, c: &Construction, owner: Option<Id>) -> ChartData {
         let work = IntersectionWork::new();
         let inputs = Inputs { c, work: &work };
         let args = c.list(self.args);
+        let dot_views = owner
+            .and_then(|id| c.chart(id))
+            .and_then(|data| data.dot_views);
         let data = match self.command {
             Command::Bar => inputs.bar_chart(args),
             Command::Box => inputs.box_plot(args),
@@ -143,12 +170,18 @@ impl ChartDef {
             }
             Command::Stick | Command::Step => inputs.stick_or_step(args, self.command),
             Command::Line => inputs.line_graph(args),
-            Command::Dot => inputs.dot_plot(args),
+            Command::Dot => {
+                let point_size = owner.and_then(|id| c.appearance(id).point_size);
+                inputs.dot_plot(args, point_size)
+            }
             Command::Residual => inputs.residual_plot(args),
             Command::NormalQuantile => inputs.normal_quantile(args),
             Command::Pie => inputs.pie_chart(args),
         };
-        data.unwrap_or_default()
+        ChartData {
+            dot_views,
+            ..data.unwrap_or_default()
+        }
     }
 }
 
@@ -303,6 +336,7 @@ pub struct ChartData {
     pub(crate) vertices: Vec<(f64, f64)>,
     pub(crate) slots: Vec<expr::Slot>,
     pub dot_stack: Option<DotStack>,
+    pub(crate) dot_views: Option<[bool; 2]>,
     pub pie: Option<Pie>,
 }
 
@@ -325,12 +359,34 @@ impl Default for ChartData {
             vertices: Vec::new(),
             slots: Vec::new(),
             dot_stack: None,
+            dot_views: None,
             pie: None,
         }
     }
 }
 
 impl ChartData {
+    pub(crate) fn position_dots(&mut self, [_, _, _, _, xscale, yscale]: [f64; 6]) -> bool {
+        let Some(stack) = &self.dot_stack else {
+            return false;
+        };
+        let mut changed = false;
+        for (slot, (x, y)) in self.slots.iter_mut().zip(stack.dots(xscale, yscale)) {
+            let new = expr::Slot::coords(Kind::Point, x, y);
+            changed |= !expr::same_slots(std::slice::from_ref(slot), std::slice::from_ref(&new));
+            *slot = new;
+        }
+        if changed {
+            self.marks.clear();
+            self.marks
+                .extend(stack.dots(xscale, yscale).filter_map(|at| {
+                    (at.0.is_finite() && at.1.is_finite())
+                        .then_some(ChartMark::Point { at, open: false })
+                }));
+        }
+        changed
+    }
+
     pub fn revision(&self) -> u64 {
         self.revision
     }
@@ -691,6 +747,27 @@ fn number(item: Element<'_>) -> Option<f64> {
     }
 }
 
+/// The input values and placement of a pie chart frozen at the time of a copy.
+pub fn pie_copy_definition(c: &Construction, id: Id) -> Option<String> {
+    let pie = c.chart(id)?.pie.as_ref()?;
+    let args = c.def(id).list()?;
+    let &weights = c.list(args).first()?;
+    // Reuse the weights instead of renormalizing the resulting fractions.
+    // Zero weights can produce a defined chart whose fractions are all NaN.
+    let values = c
+        .elements(weights)?
+        .iter()
+        .filter_map(number)
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let (x, y) = pie.center;
+    Some(format!(
+        "PieChart({{{values}}}, ({x}, {y}), {})",
+        pie.radius
+    ))
+}
+
 fn point(item: Element<'_>) -> Option<(f64, f64)> {
     match item {
         Element::Value(Kind::Point, Value::Point { x, y }) => Some((x, y)),
@@ -781,12 +858,17 @@ impl Pie {
 pub struct DotStack {
     groups: Vec<(f64, usize)>,
     height_scale: f64,
+    radius: f64,
 }
 
 impl DotStack {
+    pub fn radius(&self) -> f64 {
+        self.radius
+    }
+
     pub fn dots(&self, xscale: f64, yscale: f64) -> impl Iterator<Item = (f64, f64)> + '_ {
-        let radius = 5.0;
-        let spacing = 2.0 * radius / xscale;
+        let radius = self.radius;
+        let spacing = 2.0 * radius * xscale.recip();
         self.groups
             .iter()
             .flat_map(|&(x, count)| std::iter::repeat_n(x, count))
@@ -807,6 +889,84 @@ mod tests {
     use super::*;
 
     #[test]
+    fn density_plot_coordinates_follow_the_view_and_point_size() {
+        let mut c =
+            crate::script::load("dots = DotPlot({1, 1.15}, true)\nP = Element(dots, 2)\ny2 = y(P)")
+                .unwrap();
+        let dots = c.id("dots").unwrap();
+        let p = c.id("P").unwrap();
+        let y = c.id("y2").unwrap();
+        assert_eq!(c.point(p).unwrap().0, 1.0);
+        assert!(c.set_view(-4.0, 4.0, -3.0, 3.0, 100.0, 100.0));
+        assert_eq!(c.point(p).unwrap().0, 1.15);
+        assert!((c.number(y).unwrap() - 0.05).abs() < 1e-12);
+
+        let mut style = c.appearance(dots).clone();
+        style.point_size = Some(8);
+        c.set_appearance(dots, style).unwrap();
+        let at = c.point(p).unwrap();
+        assert_eq!(at.0, 1.0);
+        assert!((c.number(y).unwrap() - 0.24).abs() < 1e-12);
+        assert_eq!(
+            c.chart(dots).unwrap().render_marks(100.0, 100.0).nth(1),
+            Some(ChartMark::Point { at, open: false })
+        );
+    }
+
+    #[test]
+    fn second_view_density_plot_redraws_after_readers_copy_the_updated_frequencies() {
+        let mut c = crate::script::load("m = 1.15\ndots = DotPlot({1, m}, true)").unwrap();
+        let dots = c.id("dots").unwrap();
+        let second = |c: &mut Construction, scale: f64| {
+            c.set_second_view_and_dot_plots(
+                Some([-4.0, 4.0, -3.0, 3.0, scale, scale]),
+                [(dots, false)].into(),
+            );
+        };
+        let read = |c: &mut Construction, label: &str| {
+            crate::script::exec(c, &format!("{label} = Element(dots, 2)"))
+                .unwrap()
+                .unwrap()
+        };
+        c.set_density_plot_views(dots, [false, true]);
+        second(&mut c, 100.0);
+        let before = read(&mut c, "D_1");
+        assert_eq!(c.point(before), Some((1.15, 0.05)));
+        second(&mut c, 400.0);
+        let zoomed = read(&mut c, "D_2");
+        assert_eq!(c.point(zoomed), Some((1.15, 0.0125)));
+
+        c.set_number(c.id("m").unwrap(), 1.05).unwrap();
+        for reader in [before, zoomed] {
+            assert_eq!(c.point(reader), Some((1.05, 1.0)));
+        }
+        let edited = read(&mut c, "D_3");
+        assert_eq!(c.point(edited), Some((1.05, 0.0125)));
+        second(&mut c, 100.0);
+        let restored = read(&mut c, "D_4");
+        assert_eq!(c.point(restored), Some((1.0, 0.15)));
+        assert_eq!(c.point(edited), Some((1.05, 0.0125)));
+    }
+
+    #[test]
+    fn fallback_sampling_view_repositions_dots_without_updating_copied_points() {
+        let mut c = crate::script::load("dots = DotPlot({1, 1.05}, true)").unwrap();
+        let dots = c.id("dots").unwrap();
+        c.set_density_plot_views(dots, [true, false]);
+        c.set_locus_view(-4.0, 4.0, -3.0, 3.0, 400.0, 400.0);
+        let before = crate::script::exec(&mut c, "P = Element(dots, 2)")
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.point(before), Some((1.05, 0.0125)));
+        c.set_locus_view(-4.0, 4.0, -3.0, 3.0, 100.0, 100.0);
+        let after = crate::script::exec(&mut c, "Q = Element(dots, 2)")
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.point(before), Some((1.05, 0.0125)));
+        assert_eq!(c.point(after), Some((1.0, 0.15)));
+    }
+
+    #[test]
     fn weighted_box_plots_require_a_value_list_with_at_least_two_entries() {
         let c = crate::script::load(
             "chart = BoxPlot(0, 1, {5}, {3})\nflagged = BoxPlot(0, 1, {5}, {3}, false)",
@@ -815,5 +975,19 @@ mod tests {
         for label in ["chart", "flagged"] {
             assert_eq!(c.value(c.id(label).unwrap()), Value::Undefined);
         }
+    }
+
+    // CommandsTest:3020: the middle of three values has the quantile 0
+    #[test]
+    fn normal_quantile_plot_uses_the_inverse_error_function() {
+        let c = crate::script::load("l1 = NormalQuantilePlot({2, 3, 4})").unwrap();
+        let list = c.elements(c.id("l1").unwrap()).unwrap();
+        let point = |k| match list.get(k) {
+            Some(crate::expr::Element::Value(_, Value::Point { x, y })) => (x, y),
+            _ => panic!("a point at {k}"),
+        };
+        assert_eq!(point(1), (3.0, 0.0));
+        let (_, y) = point(2);
+        assert!((y - 0.8193286198336103).abs() < 1e-12, "{y}");
     }
 }

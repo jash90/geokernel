@@ -33,6 +33,8 @@ use geo_kernel::{Construction, Id, Kind, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod input_links;
+
 /// The longest text a reason may quote from the file, in characters.
 const QUOTE_CHARS: usize = 60;
 
@@ -61,26 +63,70 @@ pub(crate) fn convert_with_assets(
     archive: Option<&AssetArchive<'_>>,
     tools: Tools,
 ) -> Result<Imported, ImportError> {
-    convert_tool(doc, archive, tools, &BTreeSet::new()).map(|(mut out, kernel)| {
+    convert_tool(doc, archive, tools, None).map(|(mut out, kernel)| {
         out.tools = kernel.tools().clone();
         out
     })
 }
 
 /// The conversion of the construction of a custom tool with the labels
-/// `inputs`, or of a document, which has none.
+/// `inputs`, or of a document, which is `None`.
+/// The layers of objects without a `<layer>` tag that the reference puts above
+/// layer 0: an object it makes takes the highest layer used so far, but at
+/// most `MAX_LAYERS - 1` (`ConstructionDefaults.setMaxLayerUsed`), and the
+/// layer tags read before raise that (`App.updateMaxLayerUsed`). An object is made by its
+/// expression or command, or by its element tag when nothing made it before.
+fn untagged_layers<'a>(
+    items: &'a [Item],
+    elements: &BTreeMap<&'a str, &'a Element>,
+) -> BTreeMap<&'a str, u8> {
+    let mut highest = 0u8;
+    let mut made = BTreeSet::new();
+    let mut layers = BTreeMap::new();
+    let mut make = |label: &'a str, highest: u8, layers: &mut BTreeMap<&'a str, u8>| {
+        if made.insert(label) && highest > 0 {
+            if let Some(el) = elements.get(label) {
+                if el.object_style.layer.is_none() {
+                    layers.insert(label, highest.min(8));
+                }
+            }
+        }
+    };
+    for item in items {
+        match item {
+            Item::Expression { label, .. } => make(label, highest, &mut layers),
+            Item::Command { outputs, .. } => {
+                for label in outputs.iter().filter(|label| !label.is_empty()) {
+                    make(label, highest, &mut layers);
+                }
+            }
+            Item::Element(el) => {
+                make(&el.label, highest, &mut layers);
+                if el.object_style.layer.is_some() {
+                    highest = highest.max(el.layer);
+                }
+            }
+        }
+    }
+    layers
+}
+
 pub(crate) fn convert_tool(
     doc: Document,
     archive: Option<&AssetArchive<'_>>,
     tools: Tools,
-    inputs: &BTreeSet<String>,
+    inputs: Option<&BTreeSet<String>>,
 ) -> Result<(Imported, Construction), ImportError> {
     let mut c = Converter {
         function_path_bounds: doc.function_path_bounds,
-        tool_inputs: inputs.clone(),
+        tool_inputs: inputs.cloned().unwrap_or_default(),
+        in_tool: inputs.is_some(),
         ..Converter::default()
     };
     c.kernel.set_tools(tools);
+    c.kernel.set_file_labels(true);
+    doc.options.apply_grid_spacing(&mut c.kernel);
+    doc.options.apply_path_parameters(&mut c.kernel);
     let mut intersects: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     if let Some(rounding) = doc
         .settings
@@ -97,7 +143,10 @@ pub(crate) fn convert_tool(
     let mut flags = Flags::default();
     let mut elements = BTreeMap::new();
     let mut polygon_inputs = BTreeMap::new();
-    let mut images = Vec::new();
+    let mut images: Vec<Option<&Element>> = Vec::new();
+    let mut deferred_images: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut image_bindings = Vec::new();
+    let mut deferred_checks = Vec::new();
     let mut assets = ImageAssets::default();
     for item in &doc.items {
         match item {
@@ -107,6 +156,7 @@ pub(crate) fn convert_tool(
                 name,
                 inputs,
                 outputs,
+                ..
             } => {
                 if let ("Intersect", [a, b, selector], [label]) =
                     (name.as_str(), inputs.as_slice(), outputs.as_slice())
@@ -165,29 +215,63 @@ pub(crate) fn convert_tool(
     for item in &doc.items {
         match item {
             Item::Expression { label, exp } => {
-                c.expressions.insert(label.clone(), exp.clone());
+                if !elements
+                    .get(label.as_str())
+                    .is_some_and(|el| el.export_helper)
+                {
+                    c.expressions.insert(label.clone(), exp.clone());
+                }
             }
             Item::Command {
                 name,
+                variables,
                 inputs,
                 outputs,
-            } => c.command(name, inputs, outputs, &elements)?,
+            } => {
+                for input in inputs {
+                    let Some(index) = deferred_images.remove(input.as_str()) else {
+                        continue;
+                    };
+                    let el = images[index].take().expect("indexed deferred image");
+                    let pending = !image_anchors_ready(&c.kernel, el);
+                    c.image(el, archive, &mut assets, pending)?;
+                    if pending && c.kernel.id(input).is_some() {
+                        image_bindings.push(el);
+                    }
+                }
+                let auxiliary =
+                    |label: &str| elements.get(label).is_some_and(|el| el.export_helper);
+                if outputs.iter().any(|label| auxiliary(label)) {
+                    let outputs = outputs
+                        .iter()
+                        .map(|label| {
+                            if auxiliary(label) {
+                                String::new()
+                            } else {
+                                label.clone()
+                            }
+                        })
+                        .collect::<Vec<_>>();
+                    c.command(name, variables.as_deref(), inputs, &outputs, &elements)?;
+                } else {
+                    c.command(name, variables.as_deref(), inputs, outputs, &elements)?;
+                }
+            }
             Item::Element(el) => {
+                if el.export_helper {
+                    c.claim(&el.label)?;
+                    continue;
+                }
                 flags.count(el);
                 if el.kind == "image" && !c.produced.contains(&el.label) {
                     c.claim(&el.label)?;
                     // Load an image in construction order when its anchors are
                     // ready, so subsequent commands can use it as an input.
-                    let forward_reference = el.image.as_ref().is_some_and(|image| {
-                        image.start_points.iter().any(|(_, corner)| match corner {
-                            ImageCorner::Coordinates(_) => false,
-                            ImageCorner::Point(source) => c.kernel.id(source).is_none(),
-                        })
-                    });
-                    if forward_reference {
-                        images.push(el.as_ref());
+                    if image_anchors_ready(&c.kernel, el) {
+                        c.image(el, archive, &mut assets, false)?;
                     } else {
-                        c.image(el, archive, &mut assets)?;
+                        deferred_images.insert(el.label.as_str(), images.len());
+                        images.push(Some(el.as_ref()));
                     }
                     continue;
                 }
@@ -206,8 +290,9 @@ pub(crate) fn convert_tool(
                 });
                 c.element(
                     el,
-                    points.as_deref(),
+                    points,
                     f64::from(doc.settings.gui_font_size.unwrap_or(12)),
+                    (!image_bindings.is_empty()).then_some(&mut deferred_checks),
                 )?;
                 c.restore_outlying_early(el);
                 c.restore_slider_early(el);
@@ -215,9 +300,24 @@ pub(crate) fn convert_tool(
         }
     }
     // Saved corner references can name points that appear later in the file.
-    for el in images {
-        c.image(el, archive, &mut assets)?;
+    for el in images.into_iter().flatten() {
+        c.image(el, archive, &mut assets, false)?;
     }
+    // GeoGebra links saved anchor expressions after reading the construction.
+    // Keep an image available to its commands while those anchors are pending.
+    if !image_bindings.is_empty() {
+        for el in image_bindings {
+            c.image(el, archive, &mut assets, false)?;
+        }
+        for check in deferred_checks {
+            c.check_saved_value(
+                check.element,
+                check.expression.as_deref(),
+                check.polygon.as_deref(),
+            );
+        }
+    }
+    c.link_input_boxes(&elements);
     for el in elements.values() {
         if !c.early_bounds.contains(&el.label) {
             c.restore_slider(el);
@@ -249,29 +349,76 @@ pub(crate) fn convert_tool(
         c.apply_text_position(el);
     }
     let mut expressions = StyleExpressions::default();
+    let untagged_layers = untagged_layers(&doc.items, &elements);
     for el in elements.values() {
         let Some(id) = c.kernel.id(&el.label) else {
             continue;
         };
         let default_style = c.kernel.drawing_style(id);
+        let layer = untagged_layers
+            .get(el.label.as_str())
+            .copied()
+            .unwrap_or(el.layer);
         let mut style = DrawingStyle {
-            layer: el.layer,
+            layer,
             ..default_style
         };
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        saved_style.literal_expression = c.literal_expressions.contains(&el.label);
+        if untagged_layers.contains_key(el.label.as_str()) {
+            saved_style.layer = Some(layer);
+        }
         style.show_label = el.label_shown.unwrap_or(style.show_label);
-        style.line_thickness = el.thickness.map_or(style.line_thickness, |t| t.min(13));
+        // Classic loads GeoAngle with its angle class default, including
+        // angles shown as sliders. An explicit track width always wins.
+        style.line_thickness = match el.thickness {
+            Some(width) => width,
+            None if el.kind == "angle" => DrawingStyle::GRAPHICS_THICKNESS,
+            None => style.line_thickness,
+        };
+        // ConsElementXMLHandler.finish defaults only numeric two-variable
+        // functions to zero width. Even a type-only lineStyle suppresses it.
+        if !el.line_style_seen && c.kernel.is_numeric_two_variable_function(id) {
+            style.line_thickness = 0;
+        }
         saved_style.show_label = el.label_shown;
         saved_style.untagged = el.shown.is_none();
+        // The reader opens every element at line opacity 255. At the end of
+        // a number with a `<slider>` tag and no line opacity it moves the
+        // alpha of the background into the line opacity, or takes 100 without
+        // one (`ConsElementXMLHandler`); a number writes its opacity always.
+        if matches!(el.kind.as_str(), "numeric" | "angle") {
+            let slider = saved_style.slider.is_some();
+            let background = saved_style.background;
+            if let Some(line) = saved_style.line.as_mut().filter(|l| l.opacity.is_none()) {
+                line.opacity = Some(match background {
+                    Some([.., alpha]) if slider => i32::from(alpha),
+                    _ if slider => 100,
+                    _ => 255,
+                });
+                if let Some(background) = saved_style.background.as_mut().filter(|_| slider) {
+                    background[3] = 255;
+                }
+            }
+        }
         if c.kernel.control(id).is_none() {
             saved_style.caption.clone_from(&el.caption);
         }
         let label = quote(&el.label);
+        // `AlgoInputBox.compute` clears the edit in progress of a field once
+        // its linked object is defined, which the update after loading does.
+        let edit_cleared = match c.kernel.def(id) {
+            Def::InputBox(Some(link)) => c.kernel.value(link).is_defined(),
+            _ => false,
+        };
         if let Some(properties) = saved_style.preserved.as_deref_mut() {
             properties.retain_effective_chart_images();
             properties.retain(|tag| {
+                if edit_cleared && tag.name == "tempUserInput" {
+                    return false;
+                }
                 if !tag.validate_import(&c.kernel, id, &mut expressions) {
                     c.out.notes.push(format!(
                         "{} of `{label}`: unsupported saved attributes",
@@ -358,11 +505,11 @@ pub(crate) fn convert_tool(
                 ));
             }
         }
-        for tag in &el.reader_stops {
-            c.out.notes.push(format!(
-                "`<{tag}>` of `{label}` has a number the reference reader cannot read; \
-                 it gives up the file there, and what the tag had not yet set is not kept"
-            ));
+        // The reference reader gives up the whole file at such a tag.
+        if let Some(tag) = el.reader_stops.first() {
+            return Err(ImportError::Xml(format!(
+                "`<{tag}>` of `{label}` has a number GeoGebra cannot read"
+            )));
         }
         if let Some(mut animation) = el.slider_animation.clone() {
             for (text, what) in [
@@ -386,7 +533,7 @@ pub(crate) fn convert_tool(
         }
         let canvas_property = match c.kernel.def(id) {
             // a free angle with an interval is a slider too
-            Def::Number(_) | Def::Angle(_) if el.slider.is_some() => {
+            def if def.free_scalar().is_some() && el.slider.is_some() => {
                 if let Some(mode) = saved_style.label_mode {
                     let property = Property::SliderLabel {
                         label: el.label.clone(),
@@ -420,7 +567,6 @@ pub(crate) fn convert_tool(
                         })
                     })
                     .filter(|step| step.is_finite());
-                style.line_thickness = el.thickness.unwrap_or(style.line_thickness);
                 style.show_label = el.label_shown.unwrap_or(style.show_label);
                 let style = SliderStyle {
                     position: layout
@@ -494,16 +640,22 @@ pub(crate) fn convert_tool(
     }
     // A spreadsheet lookup can acquire its value when the XML defines a
     // cell later in the construction. Recheck those results after loading.
+    let mut spreadsheet_readers = BTreeSet::new();
+    if !c.out.mismatched.is_empty() {
+        let mut pending: Vec<_> = c.kernel.spreadsheet_cells().map(|(_, id)| id).collect();
+        while let Some(id) = pending.pop() {
+            for child in c.kernel.direct_dependents(id) {
+                if spreadsheet_readers.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+    }
     c.out.mismatched.retain(|mismatch| {
         let Some(id) = c.kernel.id(&mismatch.label) else {
             return true;
         };
-        if !c
-            .kernel
-            .reads(id)
-            .into_iter()
-            .any(|parent| geo_kernel::spreadsheet::Address::parse(c.kernel.label(parent)).is_some())
-        {
+        if !spreadsheet_readers.contains(&id) {
             return true;
         }
         elements.get(mismatch.label.as_str()).is_none_or(|element| {
@@ -639,12 +791,21 @@ impl StyleExpressions {
     /// does not matter: an expression whose inputs are undefined right now
     /// is kept, as the reference reader keeps it.
     pub fn number(&mut self, c: &Construction, source: &str) -> Result<String, String> {
+        self.checked_channel(c, source, geo_kernel::expr::numeric_style_value)
+    }
+
+    fn checked_channel(
+        &mut self,
+        c: &Construction,
+        source: &str,
+        evaluate: impl FnOnce(&Construction, &str, u64) -> Option<f64>,
+    ) -> Result<String, String> {
         if self.used >= self.budget {
             return Err("the style expressions of the file exceed the evaluation budget".into());
         }
         let line = expression_line(source)?;
         let before = geo_kernel::expr::work_done();
-        let value = c.arithmetic_value(&line);
+        let value = evaluate(c, &line, self.budget - self.used);
         // A parsed expression costs at least one unit, so that a file of
         // many cheap ones is bounded as well.
         self.used += (geo_kernel::expr::work_done() - before).max(1);
@@ -721,17 +882,29 @@ impl StyleExpressions {
         c: &Construction,
         saved: &DynamicColor,
     ) -> Result<DynamicColor, String> {
+        let mut channel = |source: &str| {
+            self.checked_channel(c, source, |c, line, work| {
+                // Validate Random without consuming a draw on import/export.
+                if let Some([low, _]) = geo_kernel::kernel::appearance::random_color_bounds(line) {
+                    return Some(low);
+                }
+                geo_kernel::expr::numeric_style_value(c, line, work)
+            })
+        };
         Ok(DynamicColor {
-            red: self.number(c, &saved.red)?,
-            green: self.number(c, &saved.green)?,
-            blue: self.number(c, &saved.blue)?,
-            alpha: saved
-                .alpha
-                .as_deref()
-                .map(|alpha| self.number(c, alpha))
-                .transpose()?,
+            red: channel(&saved.red)?,
+            green: channel(&saved.green)?,
+            blue: channel(&saved.blue)?,
+            alpha: saved.alpha.as_deref().map(channel).transpose()?,
             space: saved.space,
         })
+    }
+
+    /// Uses the XML template for a validated expression that will be written.
+    pub fn format_xml(&mut self, c: &Construction, source: &str) -> Option<String> {
+        self.charge_source(source).ok()?;
+        c.presentation_expression_xml(source)
+            .filter(|text| text.len() <= crate::xml::MAX_ATTRIBUTE_BYTES)
     }
 }
 
@@ -758,18 +931,24 @@ impl Flags {
             notes.push("object scripts stay off until you allow them".into());
         }
         for (n, what) in [
-            (self.fixed, "fixed (the kernel has no fixed flag)"),
+            (self.fixed, "fixed objects"),
             (self.auxiliary, "auxiliary objects"),
-            (
-                self.start_points,
-                "vectors with a start point (the kernel draws none)",
-            ),
+            (self.start_points, "objects with a start point"),
         ] {
             if n > 0 {
                 notes.push(format!("the file has {n} {what}"));
             }
         }
     }
+}
+
+fn image_anchors_ready(kernel: &Construction, element: &Element) -> bool {
+    element.image.as_ref().is_none_or(|image| {
+        image.start_points.iter().all(|(_, corner)| match corner {
+            ImageCorner::Coordinates(_) => true,
+            ImageCorner::Point(source) => kernel.id(source).is_some(),
+        })
+    })
 }
 
 #[derive(Default)]
@@ -824,6 +1003,12 @@ struct IntersectGroup {
     undefined: Vec<String>,
 }
 
+struct SavedCheck<'a> {
+    element: &'a Element,
+    expression: Option<String>,
+    polygon: Option<Vec<[f64; 2]>>,
+}
+
 #[derive(Default)]
 struct Converter {
     out: Imported,
@@ -831,14 +1016,22 @@ struct Converter {
     kernel: Construction,
     /// The inputs when the construction is that of a custom tool.
     tool_inputs: BTreeSet<String>,
+    /// The construction is the one of a custom tool, whose outputs keep the
+    /// visibility `AlgoMacro` gives them.
+    in_tool: bool,
     /// Labels of objects made by a command, to tell their elements from free ones.
     produced: BTreeSet<String>,
+    /// The arbitrary constants commands made while they loaded: their
+    /// elements come after the command and set their values.
+    constants_made: BTreeSet<String>,
     /// Every label seen so far, to find duplicates.
     seen: BTreeSet<String>,
     /// Labels of skipped objects and why.
     skipped: BTreeMap<String, String>,
     /// `<expression>` texts waiting for their element.
     expressions: BTreeMap<String, String>,
+    /// Literals loaded from their element at the full saved precision.
+    literal_expressions: BTreeSet<String>,
     function_path_bounds: Option<[f64; 2]>,
     /// Sliders whose expression endpoints were restored right after their
     /// element, before the objects that read them.
@@ -849,6 +1042,9 @@ struct Converter {
     latex_command_texts: BTreeSet<String>,
     /// Objects that only their element tag creates.
     element_made: BTreeSet<String>,
+    /// The label of a free element that a later element of the file sets
+    /// again, while its line runs.
+    redefining: Option<String>,
     /// The [`IntersectGroup`] of every output of an `Intersect` command.
     intersect_siblings: BTreeMap<String, usize>,
     intersect_groups: Vec<IntersectGroup>,
@@ -867,21 +1063,56 @@ struct Step {
 /// The line of `step` with its labels stated in the order in which the
 /// kernel makes the objects: the new vertices of a regular polygon come
 /// before its sides, which GeoGebra lists first.
-fn stated_line(step: &Step, elements: &BTreeMap<&str, &Element>) -> Option<String> {
+fn stated_line(
+    step: &Step,
+    elements: &BTreeMap<&str, &Element>,
+    made: &[String],
+    slots: &[String],
+    kernel: &Construction,
+) -> Option<String> {
     let call = step.line.split_once('=')?.1.trim();
+    let polygon = call.starts_with("Polygon(") || call.starts_with("$regularPolygon(");
+    if polygon && slots.len() == made.len() && slots.iter().skip(1).any(String::is_empty) {
+        let (first, rest) = slots.split_first()?;
+        if !first.is_empty() {
+            let vertices = made
+                .iter()
+                .skip(1)
+                .take_while(|label| {
+                    kernel
+                        .id(label)
+                        .is_some_and(|id| kernel.kind(id) == Kind::Point)
+                })
+                .count();
+            let (sides, vertices) = rest.split_at(rest.len() - vertices);
+            let labels: Vec<_> = std::iter::once(first)
+                .chain(vertices)
+                .chain(sides)
+                .map(String::as_str)
+                .collect();
+            return Some(format!("{{{}}} = {call}", labels.join(", ")));
+        }
+    }
+    // AlgoVertexPolygon keeps outputs when the polygon loses vertices.
+    let retained_vertices = call.starts_with("Vertex(") && made.len() < step.labels.len();
+    if made.len() != step.labels.len() && !retained_vertices {
+        return None;
+    }
     let (first, rest) = step.labels.split_first()?;
     let is_point = |label: &&String| {
         elements
             .get(label.as_str())
             .is_some_and(|el| el.kind == "point")
     };
-    let polygon = call.starts_with("Polygon(") || call.starts_with("$regularPolygon(");
     let mut labels = vec![first.as_str()];
     if polygon {
         labels.extend(rest.iter().filter(is_point).map(String::as_str));
         labels.extend(rest.iter().filter(|l| !is_point(l)).map(String::as_str));
     } else {
         labels.extend(rest.iter().map(String::as_str));
+    }
+    if labels.iter().copied().eq(made.iter().map(String::as_str)) {
+        return None;
     }
     Some(format!("{{{}}} = {call}", labels.join(", ")))
 }
@@ -919,10 +1150,15 @@ impl Converter {
     fn command(
         &mut self,
         name: &str,
+        variables: Option<&str>,
         inputs: &[String],
         outputs: &[String],
         elements: &BTreeMap<&str, &Element>,
     ) -> Result<(), ImportError> {
+        // MyXMLHandler.handleCmdOutput ignores commands with no labels.
+        if outputs.iter().all(String::is_empty) {
+            return Ok(());
+        }
         for label in outputs {
             self.claim(label)?;
             if !label.is_empty() {
@@ -930,12 +1166,6 @@ impl Converter {
             }
         }
         let labelled: Vec<&String> = outputs.iter().filter(|l| !l.is_empty()).collect();
-        if labelled.is_empty() {
-            // GeoGebra labels an object only once it is defined, and writes
-            // no name for one that is not labelled.
-            self.skip("", name, "the command has no labelled output".into());
-            return Ok(());
-        }
         let steps = match labelled.iter().find(|l| !is_label(l)) {
             Some(bad) => Err(format!(
                 "`{}` is not a label the script can use",
@@ -944,18 +1174,26 @@ impl Converter {
             None if name == "If" && outputs.len() == 1 => {
                 let label = &outputs[0];
                 let element = elements.get(label.as_str());
-                let result = inputs
-                    .iter()
-                    .map(|arg| expression_line(arg))
-                    .collect::<Result<Vec<_>, _>>()
-                    .and_then(|args| {
-                        let rhs = format!("If({})", args.join(", "));
-                        let Some(el) = element else {
-                            return Ok((format!("{label} = {rhs}"), None));
+                let rhs = format!("If({})", inputs.join(", "));
+                let result = if let Some(el) = element {
+                    expression_kind(&el.kind).and_then(|kind| {
+                        let rhs = match (kind, variables) {
+                            (Kind::Function | Kind::FunctionNVar, Some(parameters)) => {
+                                if !parameters.split(',').all(|name| is_label(name.trim())) {
+                                    return Err(
+                                        "unsupported function parameter in saved command".into()
+                                    );
+                                }
+                                format!("{label}({parameters}) = {rhs}")
+                            }
+                            _ => rhs,
                         };
-                        let kind = expression_kind(&el.kind)?;
-                        object_expression(label, kind, &rhs).map(|line| (line, Some(kind)))
-                    });
+                        object_expression(&self.kernel, label, kind, &rhs)
+                            .map(|line| (line, Some(kind)))
+                    })
+                } else {
+                    expression_line(&rhs).map(|rhs| (format!("{label} = {rhs}"), None))
+                };
                 return self.accept_expression(label, name, result, None);
             }
             None if matches!(
@@ -1004,7 +1242,7 @@ impl Converter {
             Ok(steps) => {
                 for mut step in steps {
                     if step.auto {
-                        match self.run_auto(&mut step, elements)? {
+                        match self.run_auto(&mut step, elements, outputs)? {
                             Ok(unmatched) => {
                                 self.out.script.push(step.line);
                                 if name == "Polygon" {
@@ -1064,15 +1302,21 @@ impl Converter {
                 self.kernel
                     .id(label)
                     .is_some_and(|id| self.kernel.is_blank_cell(id))
+                    || self.redefining.as_ref() == Some(*label)
             })
             .collect();
-        let result = exec(&mut self.kernel, line);
+        let result = self
+            .kernel
+            .with_explicit_labels(|kernel| exec(kernel, line));
+        self.note_constants_made(before, expected);
         // Inline arguments can make anonymous objects in addition to the outputs.
         let created = self
             .kernel
             .ids_from(before)
             .filter(|&id| {
-                !self.kernel.label(id).starts_with('\0') && !self.kernel.is_blank_cell(id)
+                !self.kernel.label(id).starts_with('\0')
+                    && !self.kernel.is_blank_cell(id)
+                    && !self.constants_made.contains(self.kernel.label(id))
             })
             .count();
         let matches = created + vacancies.len() == expected.len()
@@ -1104,6 +1348,7 @@ impl Converter {
         &mut self,
         step: &mut Step,
         elements: &BTreeMap<&str, &Element>,
+        slots: &[String],
     ) -> Result<Result<Vec<String>, String>, ImportError> {
         let before = self.kernel.len();
         let start = self.kernel.checkpoint();
@@ -1117,22 +1362,32 @@ impl Converter {
             }
             Ok(_) => {}
         }
+        self.note_constants_made(before, &step.labels);
         let made: Vec<String> = self
             .kernel
             .ids_from(before)
             .map(|id| self.kernel.label(id))
-            .filter(|label| !label.starts_with('\0'))
+            .filter(|label| !label.starts_with('\0') && !self.constants_made.contains(*label))
             .map(str::to_owned)
             .collect();
-        let restated = (made.len() == step.labels.len()
-            && step.labels.iter().any(|label| !made.contains(label)))
-        .then(|| stated_line(step, elements))
-        .flatten();
-        if let Some(line) = restated {
+        if let Some(line) = stated_line(step, elements, &made, slots, &self.kernel) {
             let undone = self.kernel.rollback(start).is_ok();
-            if undone && exec(&mut self.kernel, &line).is_ok() {
+            if undone
+                && self
+                    .kernel
+                    .with_explicit_labels(|kernel| exec(kernel, &line))
+                    .is_ok()
+            {
                 step.line = line;
-                self.seen.extend(step.labels.iter().cloned());
+                self.seen.extend(
+                    self.kernel
+                        .ids_from(before)
+                        .map(|id| self.kernel.label(id))
+                        .filter(|label| {
+                            !label.starts_with('\0') && !self.constants_made.contains(*label)
+                        })
+                        .map(str::to_owned),
+                );
                 return Ok(Ok(Vec::new()));
             }
             if self.kernel.len() != before || exec(&mut self.kernel, &step.line).is_err() {
@@ -1146,8 +1401,6 @@ impl Converter {
             // from this one; the duplicate check of `claim` reports it.
             self.seen.insert(label.clone());
         }
-        // GeoGebra lists the outputs of `Polygon(A, B, n)` in another order
-        // than the kernel creates them, so only the sets are compared.
         let unmatched = step
             .labels
             .iter()
@@ -1192,7 +1445,7 @@ impl Converter {
             let on_path = self
                 .kernel
                 .id(label)
-                .is_some_and(|id| matches!(self.kernel.def(id), Def::Path(_)));
+                .is_some_and(|id| self.kernel.path_state(id).is_some());
             if on_path && z != 0.0 {
                 let property = Property::PathPoint {
                     label: label.clone(),
@@ -1327,6 +1580,19 @@ impl Converter {
         let name = match name {
             "CurveCartesian" => "Curve",
             "Function" if legacy_interval => "$functionInterval",
+            "Mirror"
+                if args.len() == 2
+                    && self
+                        .kernel
+                        .id(&args[0])
+                        .is_some_and(|id| self.kernel.kind(id) == Kind::Vector)
+                    && self
+                        .kernel
+                        .id(&args[1])
+                        .is_some_and(|id| self.kernel.kind(id) == Kind::Circle) =>
+            {
+                "$invertVector"
+            }
             _ => name,
         };
         if let ("PointIn", [region], [label]) = (name, args.as_slice(), outputs) {
@@ -1361,6 +1627,9 @@ impl Converter {
                     // as the point's path. Its saved coordinates choose the
                     // position on that circle just as for a labelled path.
                     let inline = path.strip_prefix("$arg(")?.strip_suffix(')')?;
+                    if inline.starts_with('{') {
+                        return Some(Kind::List);
+                    }
                     let (command, _) = geo_kernel::script::split_call(inline)?;
                     (command == "Circle").then_some(Kind::Circle)
                 });
@@ -1374,7 +1643,11 @@ impl Converter {
                         }]);
                     }
                 }
-                if let Some([x, y, z]) = coords3(el).filter(|_| kind != Kind::List) {
+                let list_path = self.kernel.id(path).map_or_else(
+                    || path.starts_with("$arg({"),
+                    |id| geo_kernel::algo::path::list_is_path(&self.kernel, id),
+                );
+                if let Some([x, y, z]) = coords3(el).filter(|_| kind != Kind::List || list_path) {
                     let (x, y) = (x / z, y / z);
                     if x.is_finite() && y.is_finite() {
                         let bounds = self
@@ -1435,6 +1708,22 @@ impl Converter {
                 }
             }
         }
+        if let ("Intersect", [a, b]) = (name, args.as_slice()) {
+            if geo_kernel::algo::intersect::BoundaryDef::grows_on_polygon_boundary(
+                &self.kernel,
+                &[a, b],
+            ) {
+                return Ok(vec![Step {
+                    line: format!("{{{}}} = Intersect({a}, {b})", outputs.join(", ")),
+                    labels: outputs
+                        .iter()
+                        .filter(|label| !label.is_empty())
+                        .cloned()
+                        .collect(),
+                    auto: false,
+                }]);
+            }
+        }
         // GeoGebra saves `Intersect(a, b)` of a line and a conic (or two
         // conics) without an index and lists both points as outputs.
         if name == "Intersect"
@@ -1483,6 +1772,35 @@ impl Converter {
                 })
                 .collect());
         }
+        if let ("Polygon", [_, _, count]) = (name, args.as_slice()) {
+            let allocated = outputs.len().div_ceil(2);
+            let kind = |label: &String, kind| {
+                elements
+                    .get(label.as_str())
+                    .is_some_and(|el| el.kind == kind)
+            };
+            if allocated >= 3
+                && outputs.len() % 2 == 1
+                && outputs[1..=allocated]
+                    .iter()
+                    .all(|label| kind(label, "segment"))
+                && outputs[allocated + 1..]
+                    .iter()
+                    .all(|label| kind(label, "point"))
+                && geo_kernel::algo::polygon::regular_vertex_count(&self.kernel, count)
+                    .is_some_and(|current| current != allocated)
+            {
+                return Ok(vec![Step {
+                    line: format!(
+                        "{} = $regularPolygon({}, {allocated})",
+                        outputs[0],
+                        args.join(", ")
+                    ),
+                    labels: outputs.to_vec(),
+                    auto: true,
+                }]);
+            }
+        }
         let command = match args.as_slice() {
             [a, b, _]
                 if name == "Polygon"
@@ -1511,6 +1829,20 @@ impl Converter {
         };
         let call = format!("{command}({})", args.join(", "));
         let labelled: Vec<String> = outputs.iter().filter(|l| !l.is_empty()).cloned().collect();
+        if matches!(name, "Vertex" | "Corner")
+            && matches!(args.as_slice(), [source] if self.kernel.id(source).is_some_and(|id| {
+                matches!(self.kernel.kind(id), Kind::Polygon | Kind::PolyLine)
+            }))
+            && matches!(multi_output_count(&self.kernel, &call), Some(Ok(count)) if outputs.len() >= count)
+        {
+            // A saved polygon can have labelled vertices that are currently
+            // undefined. Preserve their original slots and labels.
+            return Ok(vec![Step {
+                line: format!("{{{}}} = {call}", outputs.join(", ")),
+                labels: labelled,
+                auto: false,
+            }]);
+        }
         if labels_by_kernel(name, inputs) {
             return Ok(vec![Step {
                 line: format!("{} = {call}", labelled[0]),
@@ -1700,28 +2032,127 @@ impl Converter {
             && actual_second.is_some_and(|actual| agrees(actual, p)))
     }
 
-    fn element(
+    /// The arbitrary constants a line just made beside the labels the file
+    /// has for it (`ArbitraryConstantRegistry`).
+    fn note_constants_made(&mut self, before: usize, expected: &[String]) {
+        let made: Vec<String> = self
+            .kernel
+            .ids_from(before)
+            .filter(|&id| self.kernel.is_arbitrary_constant(id))
+            .map(|id| self.kernel.label(id).to_owned())
+            .filter(|label| !expected.contains(label))
+            .collect();
+        self.constants_made.extend(made);
+    }
+
+    /// The saved value of an arbitrary constant its command made: the
+    /// element after the command finds the number and sets it.
+    fn set_arbitrary_constant(&mut self, el: &Element) {
+        let id = self.kernel.id(&el.label);
+        let value = el.value.as_deref().and_then(|v| v.parse::<f64>().ok());
+        if let (Some(id), Some(v)) = (id, value) {
+            if self.kernel.set_number(id, v).is_ok() {
+                self.out.script.push(format!("SetValue({}, {v})", el.label));
+            }
+        }
+    }
+
+    fn element<'a>(
         &mut self,
-        el: &Element,
-        polygon: Option<&[[f64; 2]]>,
+        el: &'a Element,
+        polygon: Option<Vec<[f64; 2]>>,
         font_size: f64,
+        deferred_checks: Option<&mut Vec<SavedCheck<'a>>>,
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
-        if !self.produced.contains(&el.label) {
+        if matches!(el.kind.as_str(), "numeric" | "point")
+            && expression
+                .as_deref()
+                .is_some_and(|exp| has_saved_literal(el, exp))
+        {
+            self.literal_expressions.insert(el.label.clone());
+        }
+        if self.constants_made.contains(&el.label) && expression.is_none() {
+            self.claim(&el.label)?;
+            self.set_arbitrary_constant(el);
+        } else if !self.produced.contains(&el.label) {
+            // A second free element of a label redefines the first: the
+            // reader keeps the later object (`ConsElementXMLHandler` finds
+            // the label and sets the new values on it).
+            let again = expression.is_none() && self.element_made.contains(&el.label);
             if expression.is_none() {
                 self.element_made.insert(el.label.clone());
             }
-            self.claim(&el.label)?;
-            self.define_element(el, expression.as_deref())?;
+            if again {
+                self.redefining = Some(el.label.clone());
+            } else {
+                self.claim(&el.label)?;
+            }
+            let defined = self.define_element(el, expression.as_deref());
+            self.redefining = None;
+            defined?;
         }
         if el.kind == "point" {
             self.restore_closest_circle_angle(el)?;
         } else if el.kind == "turtle" {
             self.restore_turtle(el)?;
+        } else if el.kind == "list" {
+            self.restore_list_properties(el)?;
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
-        self.record_element(el, expression.as_deref(), polygon);
+        self.record_element(el, expression.as_deref());
+        if let Some(checks) = deferred_checks {
+            checks.push(SavedCheck {
+                element: el,
+                expression,
+                polygon,
+            });
+        } else {
+            self.check_saved_value(el, expression.as_deref(), polygon.as_deref());
+        }
+        Ok(())
+    }
+
+    fn restore_list_properties(&mut self, el: &Element) -> Result<(), ImportError> {
+        let Some(id) = self.kernel.id(&el.label) else {
+            return Ok(());
+        };
+        let Some(properties) = el.object_style.preserved.as_deref() else {
+            return Ok(());
+        };
+        let index = properties.selected_index();
+        // An angle interval can change a later Element(L, n) numerically.
+        // Apply it during script replay, before checking dependent objects.
+        let interval = properties
+            .for_class("list")
+            .iter()
+            .any(|tag| tag.is_angle_style());
+        if index.is_none() && !interval {
+            return Ok(());
+        }
+        let mut style = self.kernel.appearance(id).clone();
+        style.selected_index = index;
+        if interval {
+            let mut tags = el.object_style.saved_tags();
+            if let Some(saved) = &mut tags {
+                saved.tags.retain(|tag| {
+                    matches!(
+                        tag.name.as_str(),
+                        "angleStyle" | "allowReflexAngle" | "forceReflexAngle"
+                    )
+                });
+            }
+            style.saved_tags = tags;
+        }
+        let property = Property::Appearance {
+            label: el.label.clone(),
+            style: Box::new(style),
+        };
+        property
+            .apply(&mut self.kernel)
+            .map_err(ImportError::Internal)?;
+        self.out.script.push(property.to_string());
         Ok(())
     }
 
@@ -1817,6 +2248,7 @@ impl Converter {
         el: &Element,
         archive: Option<&AssetArchive<'_>>,
         assets: &mut ImageAssets,
+        pending_anchors: bool,
     ) -> Result<(), ImportError> {
         let line = (|| {
             let image = el
@@ -1834,6 +2266,9 @@ impl Converter {
             let mut corners = [None; 4];
             let mut place = |anchor| {
                 let (index, corner): &(i32, ImageCorner<String>) = anchor;
+                if pending_anchors && matches!(corner, ImageCorner::Point(_)) {
+                    return;
+                }
                 let index = if image.centered { 3 } else { *index as usize };
                 if matches!(index, 1 | 2) && corners[0].is_none() {
                     return;
@@ -1879,6 +2314,16 @@ impl Converter {
             let rhs = geo_kernel::script::image::definition(name, placement, image.style);
             Ok(format!("{} = {rhs}", el.label))
         })();
+        if self.kernel.id(&el.label).is_some() {
+            match line.and_then(|line| {
+                exec(&mut self.kernel, &line)?;
+                Ok(line)
+            }) {
+                Ok(line) => self.out.script.push(line),
+                Err(reason) => self.skip(&el.label, &el.kind, reason),
+            }
+            return Ok(());
+        }
         match line {
             Ok(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
                 Ok(()) => {
@@ -1891,7 +2336,8 @@ impl Converter {
                         });
                     }
                     self.out.script.push(line);
-                    self.record_element(el, None, None);
+                    self.record_element(el, None);
+                    self.check_saved_value(el, None, None);
                 }
                 Err(e) => self.skip(&el.label, &el.kind, e),
             },
@@ -1905,11 +2351,25 @@ impl Converter {
         el: &Element,
         expression: Option<&str>,
     ) -> Result<(), ImportError> {
+        if let Some(source) = el.frozen_copy.as_deref().filter(|source| {
+            matches!(el.kind.as_str(), "conicpart" | "locus" | "list")
+                && geo_kernel::script::has_frozen_copy(source)
+        }) {
+            let line = format!("{} = {source}", el.label);
+            match self.run(&line, std::slice::from_ref(&el.label))? {
+                Ok(()) => self.out.script.push(line),
+                Err(error) => self.skip(&el.label, &el.kind, error),
+            }
+            return Ok(());
+        }
         if let Some(exp) = expression.filter(|exp| !has_saved_literal(el, exp)) {
             let result = expression_kind(&el.kind).and_then(|kind| {
-                object_expression(&el.label, kind, exp).map(|line| (line, Some(kind)))
+                object_expression(&self.kernel, &el.label, kind, exp).map(|line| (line, Some(kind)))
             });
             return self.accept_expression(&el.label, &el.kind, result, Some((el, exp)));
+        }
+        if self.define_user_input(el)? {
+            return Ok(());
         }
         match self.free_object(el)? {
             Ok(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
@@ -1934,12 +2394,38 @@ impl Converter {
         Ok(())
     }
 
-    fn record_element(
-        &mut self,
-        el: &Element,
-        expression: Option<&str>,
-        polygon: Option<&[[f64; 2]]>,
-    ) {
+    /// `handleUserInput`: an independent implicit curve is defined by the
+    /// equation its `<userinput value=>` holds. An equation the kernel does
+    /// not make an implicit curve of leaves the saved coefficients to define
+    /// it.
+    fn define_user_input(&mut self, el: &Element) -> Result<bool, ImportError> {
+        let Some(line) = el.implicit_user_input.as_deref().and_then(|value| {
+            object_expression(&self.kernel, &el.label, Kind::ImplicitCurve, value).ok()
+        }) else {
+            return Ok(false);
+        };
+        let before = self.kernel.len();
+        let checkpoint = self.kernel.checkpoint();
+        let made = exec(&mut self.kernel, &line).ok().flatten();
+        let accepted = made.is_some_and(|id| {
+            self.kernel.label(id) == el.label
+                && self.kernel.kind(id) == Kind::ImplicitCurve
+                && self
+                    .kernel
+                    .ids_from(before)
+                    .all(|other| other == id || self.kernel.label(other).starts_with('\0'))
+        });
+        if accepted {
+            self.out.script.push(line);
+        } else if self.kernel.len() != before {
+            self.kernel
+                .rollback(checkpoint)
+                .map_err(|e| ImportError::Internal(e.to_string()))?;
+        }
+        Ok(accepted)
+    }
+
+    fn record_element(&mut self, el: &Element, expression: Option<&str>) {
         if let Some(id) = self.kernel.id(&el.label) {
             if let Some(form) = el
                 .equation_form
@@ -2001,37 +2487,67 @@ impl Converter {
                     }
                 }
             }
-            // A restored self-intersection can exchange its output slots
-            // on load. Its live coordinates then differ from the saved ones.
-            let restored_self_intersection = matches!(
-                self.kernel.def(id),
-                Def::IntersectCircles { c1, c2, .. }
-                    if c1 == c2 && self.self_circle_swaps.get(&c1) == Some(&true)
-            );
-            // On a load the reference fills the first slot of a line/conic
-            // intersection of limited paths with the points that lie on both
-            // (`AlgoIntersectLineConic.computeContinuous`, `firstIntersection`),
-            // so a saved point can take the label of an output the file left
-            // undefined. Its live coordinates then differ from the saved ones.
-            let reinitialized_slot = self.slot_reinitialized(el, id);
-            if !restored_self_intersection && !reinitialized_slot {
-                if let Some((saved, computed)) =
-                    cross_check(el, &self.kernel, id, expression, polygon)
-                {
-                    self.out.mismatched.push(Mismatch {
-                        label: el.label.clone(),
-                        saved,
-                        computed,
-                    });
+            // A saved number or list keeps its symbolic mode.
+            if el
+                .object_style
+                .preserved
+                .as_deref()
+                .is_some_and(|properties| properties.symbolic(&el.kind))
+                && matches!(
+                    self.kernel.kind(id),
+                    Kind::Number | Kind::Angle | Kind::List | Kind::Text | Kind::InputBox
+                )
+            {
+                let line = format!("$symbolic({}, true)", el.label);
+                match exec(&mut self.kernel, &line) {
+                    Ok(_) => self.out.script.push(line),
+                    Err(e) => self
+                        .out
+                        .notes
+                        .push(format!("symbolic mode of `{}`: {e}", quote(&el.label))),
                 }
             }
             // The reader hides an object that its element tag creates until
             // a `<show>` tag shows it (`ConsElementXMLHandler`); an object of
             // a command or an expression keeps its visibility without one.
-            let untagged_free = el.shown.is_none() && self.element_made.contains(&el.label);
+            // A number or an angle starts hidden (`GeoNumeric` hides itself
+            // in its constructor), and the writer leaves `<show>` out of an
+            // object that cannot be drawn, so a number, an angle or a list
+            // saved without one loads hidden whatever made it. The outputs
+            // of a custom tool take their visibility from `AlgoMacro`.
+            let untagged_free = el.shown.is_none()
+                && (self.element_made.contains(&el.label)
+                    || (!self.in_tool && matches!(el.kind.as_str(), "numeric" | "angle" | "list")));
             if el.shown == Some(false) || untagged_free {
                 self.out.hidden.push(el.label.clone());
             }
+        }
+    }
+
+    fn check_saved_value(
+        &mut self,
+        el: &Element,
+        expression: Option<&str>,
+        polygon: Option<&[[f64; 2]]>,
+    ) {
+        let Some(id) = self.kernel.id(&el.label) else {
+            return;
+        };
+        // A restored self-intersection can exchange its output slots.
+        let restored_self_intersection = matches!(
+            self.kernel.def(id),
+            Def::IntersectCircles { c1, c2, .. }
+                if c1 == c2 && self.self_circle_swaps.get(&c1) == Some(&true)
+        );
+        if restored_self_intersection || self.slot_reinitialized(el, id) {
+            return;
+        }
+        if let Some((saved, computed)) = cross_check(el, &self.kernel, id, expression, polygon) {
+            self.out.mismatched.push(Mismatch {
+                label: el.label.clone(),
+                saved,
+                computed,
+            });
         }
     }
 
@@ -2214,7 +2730,12 @@ impl Converter {
     }
 
     fn restore_slider(&mut self, el: &Element) {
-        let Some(saved) = &el.slider else { return };
+        let shown = self.shown_slider_interval(el);
+        let saved = match (&el.slider, shown) {
+            (Some(saved), _) => saved.clone(),
+            (None, Some(_)) => [None, None],
+            (None, None) => return,
+        };
         if literal_slider_bounds(el).is_some_and(|[min, max]| {
             self.kernel
                 .id(&el.label)
@@ -2226,7 +2747,8 @@ impl Converter {
 
         let label = quote(&el.label);
         let mut bounds = [None, None];
-        for ((bound, saved), endpoint) in bounds.iter_mut().zip(saved).zip(["minimum", "maximum"]) {
+        let endpoints = bounds.iter_mut().zip(&saved).zip(["minimum", "maximum"]);
+        for (k, ((bound, saved), endpoint)) in endpoints.enumerate() {
             if let Some(source) = saved {
                 match expression_line(source) {
                     Ok(source) => *bound = Some(source),
@@ -2236,9 +2758,14 @@ impl Converter {
                         .push(format!("slider `{label}` {endpoint}: {}", quote(&reason))),
                 }
             }
+            // what the file leaves out, or what the reference's parser
+            // refuses too, keeps the endpoint `<show>` gave
+            if bound.is_none() {
+                *bound = shown.map(|interval| interval[k].to_string());
+            }
         }
         if bounds == [None, None] {
-            if *saved == [None, None] {
+            if saved == [None, None] {
                 self.out
                     .notes
                     .push(format!("slider `{label}` has no saved endpoints"));
@@ -2247,9 +2774,28 @@ impl Converter {
         }
         let property = Property::SliderBounds {
             label: el.label.clone(),
-            bounds,
+            bounds: bounds.clone(),
         };
-        let (restored, errors) = property.restore(&mut self.kernel);
+        let (mut restored, errors) = property.restore(&mut self.kernel);
+        if !errors.is_empty() {
+            // The reference evaluates an endpoint the kernel cannot, and the
+            // reload of the file keeps it as an undefined endpoint object.
+            let mut retry = bounds.clone();
+            for (k, endpoint) in ["minimum", "maximum"].into_iter().enumerate() {
+                if errors.iter().any(|e| e.starts_with(endpoint)) {
+                    retry[k] = Some("?".into());
+                }
+            }
+            if retry != bounds {
+                let property = Property::SliderBounds {
+                    label: el.label.clone(),
+                    bounds: retry,
+                };
+                if let (Some(kept), _) = property.restore(&mut self.kernel) {
+                    restored = Some(kept);
+                }
+            }
+        }
         if let Some(property) = restored {
             self.out.script.push(property.to_string());
         }
@@ -2257,6 +2803,33 @@ impl Converter {
             self.out
                 .notes
                 .push(format!("slider `{label}` bounds: {}", quote(&reason)));
+        }
+    }
+
+    /// `GeoNumeric.setEuclidianVisible(true)` gives a free number shown by
+    /// its `<show>` tag an interval before the reader sets the endpoints the
+    /// file names (`processMinMaxList`); an endpoint the file leaves out, or
+    /// one that does not parse, stays as `setMinFrom` and `setMaxFrom`
+    /// derived it from the value.
+    fn shown_slider_interval(&self, el: &Element) -> Option<[f64; 2]> {
+        if el.shown != Some(true) {
+            return None;
+        }
+        let id = self.kernel.id(&el.label)?;
+        match self.kernel.def(id) {
+            Def::Number(_) if el.kind == "numeric" => el
+                .value
+                .as_deref()
+                .and_then(|value| num(value).or_else(|| saved_infinity(value)))
+                .map(|value| shown_slider_interval(value, false)),
+            // the value the angle style of the file left
+            def if el.kind == "angle" && def.is_free() && self.kernel.kind(id) == Kind::Angle => {
+                match self.kernel.value(id) {
+                    Value::Number(value) => Some(shown_slider_interval(value, true)),
+                    _ => None,
+                }
+            }
+            _ => None,
         }
     }
 
@@ -2453,7 +3026,16 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || (matches!(kind, Some(Kind::Text | Kind::Function | Kind::List))
+                            || (matches!(
+                                kind,
+                                Some(
+                                    Kind::Number
+                                        | Kind::Text
+                                        | Kind::Function
+                                        | Kind::List
+                                        | Kind::Curve
+                                )
+                            ) || matches!(self.kernel.def(id), Def::Conditional { .. })
                                 || !self.kernel.tools().is_empty())
                                 && self.kernel.label(made).starts_with('\0')
                     })
@@ -2471,9 +3053,12 @@ impl Converter {
                     "the expression gives a {actual}, expected a {kind}"
                 ));
             }
-            if let Some((el, exp)) =
-                expression.filter(|_| vacancy.is_none() && self.kernel.reads(id).is_empty())
-            {
+            if let Some((el, exp)) = expression.filter(|_| {
+                vacancy.is_none()
+                    && self.kernel.reads(id).is_empty()
+                    && !self.kernel.reads_view(id)
+                    && !self.kernel.has_own_random_draws(id)
+            }) {
                 if let Some(literal) = exact_literal(el) {
                     let line = format!("{label} = $saved({literal}, {})", expression_line(exp)?);
                     self.kernel
@@ -2557,6 +3142,18 @@ impl Converter {
                     })
                 }
             }
+            "line" => {
+                // A line without an expression stores its equation as ax + by + c = 0.
+                let Some([a, b, c]) = &el.coords else {
+                    return Ok(Err("the line has no coefficients".into()));
+                };
+                let [a, b, c] = [number(a)?, number(b)?, number(c)?];
+                if [a, b, c].into_iter().all(f64::is_finite) {
+                    Ok(format!("{label}: ({a}) * x + ({b}) * y = {}", -c))
+                } else {
+                    Err("the line coefficients are not finite".into())
+                }
+            }
             "numeric" => {
                 let Some(text) = &el.value else {
                     return Ok(Err("the element has no value".into()));
@@ -2630,6 +3227,8 @@ impl Converter {
                 Some(el),
             )),
             "button" => Ok(control_line(label, "$button", None, Some(el))),
+            // an older field is linked to the object its `<linkedGeo>`
+            // names once the construction is read (`link_input_boxes`)
             "textfield" => Ok(control_line(label, "$inputBox", Some(""), Some(el))),
             "text" => el
                 .value
@@ -2672,6 +3271,60 @@ fn unsupported_element(kind: &str) -> String {
     format!("element type `{kind}`: {reason}")
 }
 
+/// `GeoNumeric.setMinFrom` and `setMaxFrom` with the factory number (-5 to
+/// 5) or angle (0 to 2π): the construction defaults of a file are read after
+/// its construction (`MyXMLioJre.readZip`). An angle is in radians.
+pub fn shown_slider_interval(value: f64, angle: bool) -> [f64; 2] {
+    let bounds = if angle {
+        [0.0, std::f64::consts::TAU]
+    } else {
+        [-5.0, 5.0]
+    };
+    extend_slider_interval(value, angle, bounds)
+}
+
+/// Extends the default interval to cover the value of an existing number.
+pub fn extend_slider_interval(value: f64, angle: bool, [mut min, mut max]: [f64; 2]) -> [f64; 2] {
+    // `MyMath.nextMultiple(t, Math.PI)`
+    let next_multiple = |t: f64| (t / std::f64::consts::PI).ceil() * std::f64::consts::PI;
+    if value < min {
+        min = if value.floor() > 0.0 {
+            0.0
+        } else if angle {
+            -next_multiple(value.abs())
+        } else {
+            -next_pretty_number(value.abs())
+        };
+    }
+    if value > max {
+        max = if value.ceil() < 0.0 {
+            0.0
+        } else if angle {
+            next_multiple(value)
+        } else {
+            next_pretty_number(value)
+        };
+    }
+    [min, max]
+}
+
+/// `MyMath.nextPrettyNumber(t, 0)`.
+fn next_pretty_number(t: f64) -> f64 {
+    if t < 0.0 {
+        return 1.0;
+    }
+    // `log10` of a whole power of ten is exact in every libm
+    let pot = 10f64.powi(t.log10().floor() as i32);
+    let n = t / pot;
+    if n > 5.0 {
+        10.0 * pot
+    } else if n > 2.0 {
+        5.0 * pot
+    } else {
+        2.0 * pot
+    }
+}
+
 fn literal_slider_bounds(el: &Element) -> Option<[f64; 2]> {
     let [min, max] = el.slider.as_ref()?;
     let bound = |text: &str| num(text).or_else(|| saved_infinity(text));
@@ -2697,6 +3350,7 @@ fn expression_kind(saved_type: &str) -> Result<Kind, String> {
         "segment" => Kind::Segment,
         "ray" => Kind::Ray,
         "conic" => Kind::Conic,
+        "curvecartesian" => Kind::Curve,
         "implicitpoly" => Kind::ImplicitCurve,
         other => return Err(unsupported_element(other)),
     })
@@ -2714,7 +3368,12 @@ fn has_saved_literal(el: &Element, exp: &str) -> bool {
     }
     let has_value = match el.kind.as_str() {
         "point" | "vector" => el.coords.is_some(),
-        "numeric" => el.value.is_some(),
+        // `ConsElementXMLHandler.needsValuesFromXML` keeps a number's
+        // definition. In older files its cached value may still be NaN.
+        "numeric" => el
+            .value
+            .as_deref()
+            .is_some_and(|value| value.trim() != "NaN"),
         _ => false,
     };
     has_value && is_literal(exp)
@@ -2747,7 +3406,12 @@ fn exact_literal(el: &Element) -> Option<String> {
     }
 }
 
-fn object_expression(label: &str, kind: Kind, exp: &str) -> Result<String, String> {
+fn object_expression(
+    c: &Construction,
+    label: &str,
+    kind: Kind,
+    exp: &str,
+) -> Result<String, String> {
     if !is_label(label) {
         return Err(format!(
             "`{}` is not a label the script can use",
@@ -2756,7 +3420,8 @@ fn object_expression(label: &str, kind: Kind, exp: &str) -> Result<String, Strin
     }
     if matches!(kind, Kind::Function | Kind::FunctionNVar) {
         // The XML writer includes the signature of a named function in `exp`.
-        let signature = exp.split_once('=').and_then(|(lhs, rhs)| {
+        let signature = defining_equals(exp).and_then(|at| {
+            let (lhs, rhs) = (&exp[..at], &exp[at + 1..]);
             let (name, parameter) = lhs.trim_end().strip_suffix(')')?.split_once('(')?;
             (!rhs.starts_with('=')).then_some((name.trim(), parameter.trim(), rhs.trim()))
         });
@@ -2805,10 +3470,39 @@ fn object_expression(label: &str, kind: Kind, exp: &str) -> Result<String, Strin
     let rhs = expression_line(exp)?;
     Ok(match kind {
         Kind::Line | Kind::Conic | Kind::ImplicitCurve => format!("{label}: {rhs}"),
-        Kind::Point if is_vector_label(label) => format!("{label} = $point({rhs})"),
+        Kind::Point if is_vector_label(label) || geo_kernel::expr::needs_point_context(c, &rhs) => {
+            format!("{label} = $point({rhs})")
+        }
         Kind::Vector if !is_vector_label(label) => format!("{label} = $vector({rhs})"),
         _ => format!("{label} = {rhs}"),
     })
+}
+
+/// The byte index of the `=` that separates a signature from a body: one
+/// outside texts and brackets that is no part of `<=`, `>=`, `==`, `!=` or
+/// `:=`.
+fn defining_equals(exp: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut quoted = false;
+    let mut previous = ' ';
+    let mut chars = exp.char_indices().peekable();
+    while let Some((at, ch)) = chars.next() {
+        match ch {
+            '"' => quoted = !quoted,
+            _ if quoted => {}
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            '=' if depth == 0
+                && !matches!(previous, '<' | '>' | '!' | '=' | ':')
+                && chars.peek().is_none_or(|&(_, next)| next != '=') =>
+            {
+                return Some(at);
+            }
+            _ => {}
+        }
+        previous = ch;
+    }
+    None
 }
 
 /// Convert saved command brackets to parentheses. The kernel already reads
@@ -2847,7 +3541,9 @@ fn normalized_expression_line(
                 let name = out[..end]
                     .rsplit(|ch: char| !ch.is_ascii_alphanumeric())
                     .next()
-                    .unwrap_or("");
+                    .unwrap_or("")
+                    // `2DataFunction[...]` is a product
+                    .trim_start_matches(|ch: char| ch.is_ascii_digit());
                 if !name.starts_with(|ch: char| ch.is_ascii_alphabetic()) {
                     return Err("a square bracket must follow a command or function name".into());
                 }
@@ -3258,8 +3954,17 @@ fn cross_check(
     if let Some(exp) = expression {
         let exp = exp.trim();
         match kind {
+            Kind::Number
+                if el.kind == "numeric" && el.value.as_deref().map(str::trim) == Some("NaN") =>
+            {
+                if let Some(expected) = num(exp) {
+                    return (!matches!(value, Value::Number(actual) if close(actual, expected)))
+                        .then(report)
+                        .flatten();
+                }
+            }
             Kind::Function => {
-                let body = exp.split_once('=').map_or(exp, |(_, body)| body.trim());
+                let body = defining_equals(exp).map_or(exp, |at| exp[at + 1..].trim());
                 if let Some(expected) = num(body) {
                     if ![-1.0, 0.0, 1.0].into_iter().all(|x| {
                         c.function_value(id, x)
@@ -3282,6 +3987,20 @@ fn cross_check(
             }
             _ => {}
         }
+    }
+    // A Cartesian-infinite point can still define a circle. Compare its
+    // raw coordinates before checking whether the point can be drawn.
+    match value {
+        Value::Point { x, y } if x.is_infinite() || y.is_infinite() => {
+            if let Some([sx, sy, sz]) =
+                raw_coords3(el).filter(|[_, _, z]| z.is_finite() && *z != 0.0)
+            {
+                return (!(same_coordinate(x, sx / sz) && same_coordinate(y, sy / sz)))
+                    .then(report)
+                    .flatten();
+            }
+        }
+        _ => {}
     }
     if !value.is_defined() && kind == Kind::Point {
         if let Some([sx, sy, sz]) = coords3(el) {

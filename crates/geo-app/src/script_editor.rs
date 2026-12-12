@@ -1,5 +1,5 @@
-//! The scripts of an object in its properties: GGBScript to edit, a script
-//! in another language only to read.
+//! The scripts of an object in its properties: for each event one script,
+//! in GGBScript or JavaScript (`ScriptInputDialog`).
 
 use crate::App;
 use eframe::egui::{ComboBox, Id, TextEdit, Ui};
@@ -14,6 +14,8 @@ struct Draft {
     event: &'static str,
     saved: String,
     text: String,
+    saved_javascript: bool,
+    javascript: bool,
     error: Option<String>,
 }
 
@@ -63,41 +65,55 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, label: &str) {
             draft.event = event;
             draft.saved.clear();
             draft.text.clear();
+            draft.saved_javascript = false;
+            draft.javascript = false;
         }
     }
-    match app.wb.object_script(label, draft.event) {
-        ObjectScript::Other(text) => {
-            ui.label("Skrypt JavaScript nie jest uruchamiany.");
-            let mut text = text;
-            let name = ui.label("Skrypt");
-            ui.add(
-                TextEdit::multiline(&mut text)
-                    .code_editor()
-                    .desired_width(f32::INFINITY),
-            )
-            .labelled_by(name.id);
-        }
-        ObjectScript::Ggb(saved) => {
-            if draft.saved != saved {
-                draft.saved = saved.to_owned();
-                draft.text = saved.to_owned();
-                draft.error = None;
+    let (saved_javascript, saved) = match app.wb.object_script(label, draft.event) {
+        ObjectScript::Other(text) => (true, text),
+        ObjectScript::Ggb(text) => (false, text),
+    };
+    if draft.saved != saved || draft.saved_javascript != saved_javascript {
+        draft.saved = saved.to_owned();
+        draft.text = saved.to_owned();
+        draft.saved_javascript = saved_javascript;
+        draft.javascript = saved_javascript;
+        draft.error = None;
+    }
+    // `ScriptType.getName`: the menu keys `Script` and `JavaScript`
+    let language = |javascript: bool| match javascript {
+        true => "JavaScript",
+        false => "Skrypt",
+    };
+    let name = ui.label("Język");
+    ComboBox::from_id_salt("script_language")
+        .selected_text(language(draft.javascript))
+        .show_ui(ui, |ui| {
+            for javascript in [false, true] {
+                ui.selectable_value(&mut draft.javascript, javascript, language(javascript));
             }
-            let name = ui.label("Skrypt GeoGebry");
-            ui.add(
-                TextEdit::multiline(&mut draft.text)
-                    .code_editor()
-                    .char_limit(MAX_SCRIPT_BYTES)
-                    .desired_rows(6)
-                    .desired_width(f32::INFINITY),
-            )
-            .labelled_by(name.id);
-            let changed = draft.text != draft.saved;
-            let button = eframe::egui::Button::new("Zapisz skrypt");
-            if ui.add_enabled(changed, button).clicked() {
-                apply(app, &mut draft);
-            }
-        }
+        })
+        .response
+        .labelled_by(name.id);
+    if draft.javascript {
+        ui.label("Skrypt JavaScript nie jest uruchamiany.");
+    }
+    let name = ui.label(match draft.javascript {
+        true => "Skrypt JavaScript",
+        false => "Skrypt GeoGebry",
+    });
+    ui.add(
+        TextEdit::multiline(&mut draft.text)
+            .code_editor()
+            .char_limit(MAX_SCRIPT_BYTES)
+            .desired_rows(6)
+            .desired_width(f32::INFINITY),
+    )
+    .labelled_by(name.id);
+    let changed = draft.text != draft.saved || draft.javascript != draft.saved_javascript;
+    let button = eframe::egui::Button::new("Zapisz skrypt");
+    if ui.add_enabled(changed, button).clicked() {
+        apply(app, &mut draft);
     }
     if let Some(error) = &draft.error {
         ui.label(error);
@@ -106,12 +122,12 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, label: &str) {
 }
 
 fn apply(app: &mut App, draft: &mut Draft) {
-    if draft.text == draft.saved {
+    if draft.text == draft.saved && draft.javascript == draft.saved_javascript {
         return;
     }
     draft.error = app
         .wb
-        .edit_script(&draft.label, draft.event, &draft.text)
+        .edit_script_as(&draft.label, draft.event, &draft.text, draft.javascript)
         .err()
         .map(|_| "Skryptu nie można zapisać: jest zbyt długi.".to_owned());
 }

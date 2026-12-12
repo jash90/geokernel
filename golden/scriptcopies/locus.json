@@ -1,0 +1,210 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcopies-locus-001",
+      "group": "scriptcopies",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "C = (0, 3)",
+        "l = ConvexHull({A, B, C})",
+        "L = {}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "k = CopyFreeObject(l)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(L, 1, l)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "run", "line": "SetValue(L, 2, l)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "l": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "l": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "k": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "l": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "locus",
+                "defined": true,
+                "points": [
+                  [0.0, 0.0, false],
+                  [0.0, 3.0, true],
+                  [4.0, 0.0, true],
+                  [0.0, 0.0, true]
+                ]
+              }
+            ]
+          },
+          "k": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "l": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [5.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "locus",
+                "defined": true,
+                "points": [
+                  [0.0, 0.0, false],
+                  [0.0, 3.0, true],
+                  [4.0, 0.0, true],
+                  [0.0, 0.0, true]
+                ]
+              }
+            ]
+          },
+          "k": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "l": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [5.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "locus",
+                "defined": true,
+                "points": [
+                  [0.0, 0.0, false],
+                  [0.0, 3.0, true],
+                  [4.0, 0.0, true],
+                  [0.0, 0.0, true]
+                ]
+              },
+              {
+                "type": "locus",
+                "defined": true,
+                "points": [
+                  [0.0, 0.0, false],
+                  [0.0, 3.0, true],
+                  [5.0, 0.0, true],
+                  [0.0, 0.0, true]
+                ]
+              }
+            ]
+          },
+          "k": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [0.0, 3.0, true],
+              [4.0, 0.0, true],
+              [0.0, 0.0, true]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

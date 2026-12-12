@@ -12,6 +12,15 @@
 use geo_golden::{gaps, model, repo_root, report};
 
 #[test]
+fn dynamic_table_colors_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("tablecolor-"));
+    assert_eq!(cases.len(), 1);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn ggbscripts_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("ggbscripts-"));
@@ -30,6 +39,15 @@ fn scriptstyles_match_geogebra() {
 }
 
 #[test]
+fn scriptparity_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("scriptparity-"));
+    assert!(!cases.is_empty());
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn scriptviews_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("scriptviews-"));
@@ -43,6 +61,16 @@ fn scriptobjects_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("scriptobjects-"));
     assert_eq!(cases.len(), 8);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn script_fixed_flags_and_angle_sliders_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases
+        .retain(|case| case.id.starts_with("scriptfixed-") || case.id.starts_with("scriptangles-"));
+    assert_eq!(cases.len(), 3);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
@@ -102,6 +130,15 @@ fn listindex_matches_geogebra() {
 }
 
 #[test]
+fn script_copies_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("scriptcopies-"));
+    assert_eq!(cases.len(), 6);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn attachview_matches_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("attachview-"));
@@ -124,7 +161,7 @@ fn randomslider_matches_geogebra() {
 /// give the same documents as the script lines do.
 #[test]
 fn typed_scripting_commands_match_geogebra() {
-    const GROUPS: [&str; 12] = [
+    const GROUPS: [&str; 16] = [
         "ggbscripts-",
         "scriptstyles-",
         "scriptviews-",
@@ -137,6 +174,10 @@ fn typed_scripting_commands_match_geogebra() {
         "attachview-",
         "randomslider-",
         "scriptcommands-",
+        "scriptfixed-",
+        "scriptangles-",
+        "scriptobjectchanges-",
+        "scriptcopies-",
     ];
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| {

@@ -1,0 +1,133 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "rootgrowth-turningpoint-001",
+      "group": "rootgrowth",
+      "script": [
+        "a = -2",
+        "f(x) = x^5 - a*x^3",
+        "R = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "append", "line": "p = Distance(A, (0, 0))" },
+        { "action": "set_number", "label": "a", "value": -2.0 },
+        { "action": "set_number", "label": "a", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -33792.0],
+              [-4.0, -1152.0],
+              [-2.0, -48.0],
+              [-1.0, -3.0],
+              [-0.5, -0.28125],
+              [0.0, 0.0],
+              [0.5, 0.28125],
+              [1.0, 3.0],
+              [2.0, 48.0],
+              [4.0, 1152.0],
+              [8.0, 33792.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -31744.0],
+              [-4.0, -896.0],
+              [-2.0, -16.0],
+              [-1.0, 1.0],
+              [-0.5, 0.21875],
+              [0.0, 0.0],
+              [0.5, -0.21875],
+              [1.0, -1.0],
+              [2.0, 16.0],
+              [4.0, 896.0],
+              [8.0, 31744.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": -0.7745966692414834, "y": 0.6506612021628461 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -31744.0],
+              [-4.0, -896.0],
+              [-2.0, -16.0],
+              [-1.0, 1.0],
+              [-0.5, 0.21875],
+              [0.0, 0.0],
+              [0.5, -0.21875],
+              [1.0, -1.0],
+              [2.0, 16.0],
+              [4.0, 896.0],
+              [8.0, 31744.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": -0.7745966692414834, "y": 0.6506612021628461 },
+          "p": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -33792.0],
+              [-4.0, -1152.0],
+              [-2.0, -48.0],
+              [-1.0, -3.0],
+              [-0.5, -0.28125],
+              [0.0, 0.0],
+              [0.5, 0.28125],
+              [1.0, 3.0],
+              [2.0, 48.0],
+              [4.0, 1152.0],
+              [8.0, 33792.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -31744.0],
+              [-4.0, -896.0],
+              [-2.0, -16.0],
+              [-1.0, 1.0],
+              [-0.5, 0.21875],
+              [0.0, 0.0],
+              [0.5, -0.21875],
+              [1.0, -1.0],
+              [2.0, 16.0],
+              [4.0, 896.0],
+              [8.0, 31744.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": -0.7745966692414834, "y": 0.6506612021628461 },
+          "p": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

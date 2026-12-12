@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-gamma-001",
+  "script": [
+    "gamma = 2"
+  ],
+  "objects": {
+    "gamma_{1}": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

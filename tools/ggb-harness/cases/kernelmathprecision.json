@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id": "kernelmathprecision-binomial-001", "group": "kernelmathprecision", "script": ["n = 2^60", "c = nCr(n, 2)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.801439850948199e+16}, {"action": "set_number", "label": "n", "value": 7.205759403792794e+16}, {"action": "set_number", "label": "n", "value": 4.611686018427388e+18}, {"action": "set_number", "label": "n", "value": 9007199254740994.0}]},
+    {"id": "kernelmathprecision-permutations-001", "group": "kernelmathprecision", "script": ["n = 2^55", "p = nPr(n, 6)", "q = nPr(n, 3)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.801439850948199e+16}, {"action": "set_number", "label": "n", "value": 7.205759403792794e+16}, {"action": "set_number", "label": "n", "value": 1.152921504606847e+18}, {"action": "set_number", "label": "n", "value": 9.223372036854776e+18}, {"action": "set_number", "label": "n", "value": 1.8446744073709552e+19}]},
+    {"id": "kernelmathprecision-function-001", "group": "kernelmathprecision", "script": ["f(x) = x^3 - 2x", "P = (0.75, 4)", "k = Curvature(P, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": -0.5, "y": 2.0}, {"action": "move", "label": "P", "x": 1.25, "y": 0.0}]},
+    {"id": "kernelmathprecision-conic-001", "group": "kernelmathprecision", "script": ["c: 4x^2 + 9y^2 = 36", "P = (3, 0)", "k = Curvature(P, c)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 0.0, "y": 2.0}, {"action": "move", "label": "P", "x": 4.0, "y": 3.0}]}
+  ]
+}

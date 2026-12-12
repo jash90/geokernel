@@ -195,6 +195,21 @@ fn a_pattern_is_one_mesh_over_the_wash_with_a_texture_kept_between_frames() {
 }
 
 #[test]
+fn a_hatch_uses_the_objects_background_color() {
+    let (mut wb, _) = frames(
+        TRIANGLE,
+        &[("q", Field::FillType, "1"), ("q", Field::FillOpacity, "40")],
+        0,
+    );
+    wb.run_line("SetBackgroundColor(q, 0, 0, 1)").unwrap();
+    let painted = frames_of(&wb, 1);
+    let layers = meshes(&painted[0]);
+    assert_eq!(layers.len(), 2);
+    let background = eframe::egui::Color32::BLUE.gamma_multiply(0.4);
+    assert!(layers[0].vertices.iter().all(|v| v.color == background));
+}
+
+#[test]
 fn circles_arcs_and_sectors_fill_from_their_opacity() {
     let script = "A = (0, 0)\nB = (4, 0)\nC = (0, 4)\nk = Circle(A, B)\n\
                   arc = CircularArc(A, B, C)\nsector = CircularSector(A, B, C)\n";
@@ -318,6 +333,21 @@ fn list_members_take_the_fill_and_the_marks_of_their_list() {
 }
 
 #[test]
+fn a_list_of_functions_draws_its_graphs() {
+    // `GeoList` draws the members that are no objects of their own: a
+    // transformed copy of a function is sampled through the list.
+    let (_, functions) = frames("f(x) = x^2\nl = Dilate({f}, 2)", &[], 1);
+    let (_, numbers) = frames("f(x) = x^2\nl = {1, 2}", &[], 1);
+    let graphs = |frame: &Frame| of_kind(frame, path);
+    assert!(
+        graphs(&functions[0]) > graphs(&numbers[0]),
+        "{} against {}",
+        graphs(&functions[0]),
+        graphs(&numbers[0])
+    );
+}
+
+#[test]
 fn an_angle_shows_its_marks() {
     let script = "A = (2, 0)\nB = (0, 0)\nC = (1, 2)\nα = Angle(A, B, C)\n";
     let (_, plain) = frames(script, &[], 1);
@@ -350,6 +380,83 @@ fn an_angle_shows_its_marks() {
     let (_, plain) = frames(right, &[], 1);
     let (_, marked) = frames(right, &[("β", Field::AngleDecoration, "4")], 1);
     assert_eq!(of_kind(&marked[0], segment), of_kind(&plain[0], segment));
+}
+
+#[test]
+fn an_angle_uses_the_dashed_line_type_from_its_file() {
+    let paths = |line_type| {
+        let source = format!(
+            r#"<geogebra format="5.0"><construction>
+            <element type="point" label="A"><coords x="2" y="0" z="1"/></element>
+            <element type="point" label="B"><coords x="0" y="0" z="1"/></element>
+            <element type="point" label="C"><coords x="1" y="2" z="1"/></element>
+            <command name="Angle"><input a0="A" a1="B" a2="C"/><output a0="α"/></command>
+            <element type="angle" label="α">
+                <show object="true" label="false"/><lineStyle thickness="5" type="{line_type}"/>
+            </element>
+            </construction></geogebra>"#
+        );
+        let mut saved = Workbench::default();
+        saved.load_for_export(source.as_bytes(), "angle").unwrap();
+        let archive = saved.export_ggb(None).unwrap();
+        saved.load_for_export(&archive, "saved angle").unwrap();
+        of_kind(&frames_of(&saved, 1)[0], path)
+    };
+    assert!(paths(10) > paths(0) + 1);
+}
+
+#[test]
+fn an_angle_list_draws_the_saved_decoration() {
+    let source = |decoration| {
+        format!(
+            r#"<geogebra format="5.0"><construction>
+        <element type="point" label="A"><coords x="2" y="0" z="1"/></element>
+        <element type="point" label="B"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="C"><coords x="1" y="2" z="1"/></element>
+        <command name="Angle"><input a0="A" a1="B" a2="C"/><output a0="α"/></command>
+        <element type="angle" label="α"/>
+        <command name="Sequence"><input a0="α" a1="i" a2="1" a3="1"/><output a0="L"/></command>
+        <element type="list" label="L">
+          <objColor r="90" g="0" b="120" alpha="0.2"/>
+          <show object="true" label="false"/><decoration type="{decoration}"/>
+          <angleStyle val="2"/>
+        </element>
+        </construction></geogebra>"#
+        )
+    };
+    let segments = |decoration| {
+        let mut wb = Workbench::default();
+        wb.load_for_export(source(decoration).as_bytes(), "angles")
+            .unwrap();
+        let data = wb.export_ggb(None).unwrap();
+        wb.load_for_export(&data, "reopened angles").unwrap();
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        of_kind(&frames_of(&wb, 1)[0], segment)
+    };
+    assert_eq!(segments(3), segments(0) + 1);
+}
+
+#[test]
+fn a_saved_one_variable_inequality_draws_its_border() {
+    let paths = |relation| {
+        let mut wb = Workbench::default();
+        let file = format!(
+            r#"<geogebra format="5.0"><construction>
+            <expression label="f" exp="x {relation} 1" type="function"/>
+            <element type="function" label="f">
+                <show object="true" label="false"/><lineStyle thickness="5" type="0"/>
+            </element>
+            </construction></geogebra>"#,
+        );
+        wb.load_for_export(file.as_bytes(), "inequality").unwrap();
+        let archive = wb.export_ggb(None).unwrap();
+        wb.load_for_export(&archive, "reopened inequality").unwrap();
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        let rendered = frames_of(&wb, 1);
+        of_kind(&rendered[0], segment)
+    };
+    assert_eq!(paths("&gt;="), 1);
+    assert!(paths("&gt;") > 1);
 }
 
 /// Pictures of 12 x 8 and 5 x 7 pixels.

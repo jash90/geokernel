@@ -102,7 +102,7 @@ impl Workbench {
     /// the window to draw it again.
     pub(crate) fn other_view_waits(&self) -> bool {
         let side = &self.views.parked;
-        side.restored.is_some() || side.script.waits()
+        self.shows_view(self.views.at.other()) && (side.restored.is_some() || side.script.waits())
     }
 
     pub(super) fn other_camera(&self) -> Option<Camera> {
@@ -143,6 +143,7 @@ impl Workbench {
         toolbars: Toolbars,
         styles: &FileObjectStyles,
     ) {
+        let first = self.file_view;
         self.views.toolbars = toolbars;
         self.views.parked.file_view = second;
         if self.ignores_layout() {
@@ -165,8 +166,22 @@ impl Workbench {
         if !self.shows_view(ViewId::First) {
             self.set_active_view(ViewId::Second);
         }
+        // The XML reader has a graphics window before it updates Corner
+        // and its dependents, even when the document is opened headlessly.
+        let limits = self.scale_limits;
+        let transform = |view: View| {
+            let [width, height] = view.size.map(f64::from);
+            Camera::from_file(view, limits).map(|camera| camera.transform(width, height))
+        };
+        if let Some(view) = first.and_then(transform) {
+            self.set_locus_view(view);
+        }
+        if self.shows_view(ViewId::Second) {
+            self.publish_views(second.and_then(transform));
+        }
         // Only now it is known which views draw a turtle.
         self.reset_undrawn_turtles();
+        self.sync_density_plot_views();
     }
 
     // objects
@@ -217,6 +232,8 @@ impl Workbench {
         self.note_change();
         self.fresh_in_first_view.remove(&label);
         self.log.set_in_view(&label, view, member, fresh);
+        self.update_density_plot_membership(id, view, member);
+        self.refresh_dot_plot_membership();
         self.version += 1;
         true
     }
@@ -233,12 +250,22 @@ impl Workbench {
             }
             let label = self.construction.label(id).to_owned();
             let fresh = self.fresh_in_first_view.remove(&label);
-            changed |= self.log.set_in_view(&label, view, member, fresh);
+            if self.log.set_in_view(&label, view, member, fresh) {
+                self.update_density_plot_membership(id, view, member);
+                changed = true;
+            }
         }
         if changed {
             self.record_undo(before);
+            self.refresh_dot_plot_membership();
             self.version += 1;
         }
+    }
+
+    fn update_density_plot_membership(&mut self, id: Id, view: ViewId, member: bool) {
+        self.sync_density_plot_view(id);
+        self.construction
+            .change_density_plot_visibility(id, member.then_some(view == ViewId::Second));
     }
 
     /// A new object belongs to the view it was made in (the constructor of
@@ -256,6 +283,10 @@ impl Workbench {
                 self.fresh_in_first_view.remove(label);
                 self.log.views.set(label, ViewId::Second.bit());
             }
+        }
+        self.sync_density_plot_views();
+        if !first {
+            self.refresh_dot_plot_membership();
         }
     }
 
@@ -276,10 +307,15 @@ impl Workbench {
     /// shows; the window calls it before it draws.
     pub fn publish_views(&mut self, second: Option<crate::interact::ViewTransform>) {
         let window = second.as_ref().map(view_window);
+        self.sync_density_plot_views();
         if window.is_none() && self.construction.second_view().is_none() {
             return;
         }
-        if self.construction.set_second_view(window) {
+        let dot_plots = self.dot_plot_membership();
+        if self
+            .construction
+            .set_second_view_and_dot_plots(window, dot_plots)
+        {
             self.version += 1;
         }
         if self.construction.has_loci() {
@@ -292,6 +328,37 @@ impl Workbench {
             for (id, shown) in loci {
                 self.construction.set_locus_shown(id, shown);
             }
+        }
+    }
+
+    pub(super) fn sync_density_plot_views(&mut self) {
+        let plots: Vec<_> = self.construction.density_plot_ids().collect();
+        for id in plots {
+            self.sync_density_plot_view(id);
+        }
+    }
+
+    pub(super) fn sync_density_plot_view(&mut self, id: Id) {
+        if self.construction.chart(id).is_some() {
+            let shown = self.is_visible(id);
+            let views = ViewId::ALL.map(|view| shown && self.is_member(id, view));
+            self.construction.set_density_plot_views(id, views);
+        }
+    }
+
+    fn dot_plot_membership(&self) -> std::collections::BTreeMap<Id, bool> {
+        self.construction
+            .stacked_dot_plots()
+            .filter(|&id| self.is_member(id, ViewId::Second))
+            .map(|id| (id, self.is_member(id, ViewId::First)))
+            .collect()
+    }
+
+    fn refresh_dot_plot_membership(&mut self) {
+        if let Some(window) = self.construction.second_view() {
+            let dot_plots = self.dot_plot_membership();
+            self.construction
+                .set_second_view_and_dot_plots(Some(window), dot_plots);
         }
     }
 
@@ -433,6 +500,60 @@ impl Workbench {
         self.views.layout.as_deref()
     }
 
+    /// The style bar toggle belongs to the panel, including in the default
+    /// layout (`DockPanelD.setShowStyleBar`).
+    pub fn set_view_style_bar(&mut self, shown: bool) {
+        self.set_panel_style_bar(self.view_at().panel(), shown);
+    }
+
+    /// Whether a panel shows its style bar.
+    pub fn panel_style_bar(&self, id: i32) -> bool {
+        self.layout_or_initial()
+            .panel(id)
+            .is_some_and(|panel| panel.style_bar)
+    }
+
+    /// Sets the style bar of one panel.
+    pub fn set_panel_style_bar(&mut self, id: i32, shown: bool) {
+        let mut layout = self.layout_or_initial();
+        let Some(panel) = layout.panels.iter_mut().find(|panel| panel.id == id) else {
+            return;
+        };
+        if panel.style_bar != shown {
+            panel.style_bar = shown;
+            self.views.layout = Some(Arc::new(layout));
+            self.version += 1;
+        }
+    }
+
+    /// The bounds the view follows when they are fixed
+    /// (`EuclidianView.isZoomable` is false then), in xMin, yMin, xMax, yMax
+    /// order.
+    pub fn view_bounds(&self) -> Option<[&str; 4]> {
+        self.options().view_bounds(Section::View)
+    }
+
+    /// Stores the bounds of the active view as the options dialog does
+    /// (`EuclidianView.setXminObject`): they are saved only while one of
+    /// them follows an object, otherwise the view is zoomable again.
+    pub fn store_view_bounds(&mut self, sources: [String; 4]) {
+        let dynamic = sources
+            .iter()
+            .any(|source| !self.construction.constant_numeric_argument(source));
+        let mut options = self.options().clone();
+        for (key, source) in ["xMin", "yMin", "xMax", "yMax"].into_iter().zip(sources) {
+            options.set(
+                Section::View,
+                "coordSystem",
+                None,
+                key,
+                dynamic.then_some(source),
+            );
+        }
+        self.take_options_at(options);
+        self.version += 1;
+    }
+
     /// The definitions of the toolbars.
     pub fn toolbars(&self) -> &Toolbars {
         &self.views.toolbars
@@ -489,8 +610,9 @@ impl Workbench {
     /// `SetPerspective` with a text. A window is needed for the dialogs the
     /// text can ask for.
     pub fn set_perspective(&mut self, code: &str) -> Result<(), String> {
-        use dock::perspective::{apply, read, Request};
+        use dock::perspective::{apply, read, Request, PROPERTIES};
         match read(code) {
+            Request::Panel(PROPERTIES, shown) => self.script_view.properties = Some(shown),
             Request::Panel(id, shown) => {
                 let mut layout = self.layout_or_initial();
                 let area = self.panels_area();
@@ -501,7 +623,14 @@ impl Workbench {
                 }
                 self.set_layout(Some(layout));
             }
-            Request::Layout(asked, settings) => {
+            Request::Layout(mut asked, settings) => {
+                if asked.is_visible(PROPERTIES) {
+                    self.script_view.properties = Some(true);
+                    dock::hide(&mut asked, PROPERTIES, self.panels_area());
+                    if !asked.panels.iter().any(|panel| panel.visible) {
+                        return Ok(());
+                    }
+                }
                 let now = self.layout_or_initial();
                 self.views.toolbars.apply(&asked);
                 self.set_layout(Some(apply(Some(&now), asked)));

@@ -1069,7 +1069,8 @@ fn curve_frames_stay_within_the_budget() {
         ("zoom", zoom, 3_700, 7_200_000),
         ("after_zoom", heaviest, 2_800, 4_150_000),
         ("resize", heaviest_resize, 2_550, 1_750_000),
-        ("aniso_zoom", aniso_zoom, 2_450, 4_600_000),
+        // the axis numbers are 0.75 of the font size, so more of them fit
+        ("aniso_zoom", aniso_zoom, 2_550, 4_600_000),
         ("aniso_resize", heaviest_aniso, 1_550, 1_900_000),
         ("add_point", edits[0].1, 2_200, 505_000),
         ("undo", edits[1].1, 3_250, 870_000),
@@ -1689,9 +1690,11 @@ fn canvas_list_points_are_drawn_with_a_frame_limit() {
 
 #[test]
 fn canvas_remaining_curve_and_region_drawings_fit_the_frame_budget() {
-    for (definition, name) in [
-        ("curve = Curve(t, t^2, t, -2, 2)", "curve"),
-        ("region(x,y) = y > x", "region"),
+    // The third number bounds the allocations the drawing may add: a region
+    // draws its border as one shape per dash of the line type.
+    for (definition, name, allocs) in [
+        ("curve = Curve(t, t^2, t, -2, 2)", "curve", 64),
+        ("region(x,y) = y > x", "region", 256),
     ] {
         let (mut script, mid) = grid(83);
         script.push_str(definition);
@@ -1709,7 +1712,10 @@ fn canvas_remaining_curve_and_region_drawings_fit_the_frame_budget() {
             visible.vertices <= hidden.vertices + 5_000,
             "{name}: {visible:?}"
         );
-        assert!(visible.allocs <= hidden.allocs + 64, "{name}: {visible:?}");
+        assert!(
+            visible.allocs <= hidden.allocs + allocs,
+            "{name}: {visible:?}"
+        );
         if !cfg!(debug_assertions) {
             let mut elapsed = [0.0_f64; 21];
             for ms in &mut elapsed {
@@ -1895,15 +1901,16 @@ fn selecting_everything_fits_the_frame_budget() {
     assert_eq!(w.app.wb.rebuilds(), rebuilds, "a copy changes nothing");
     assert!(w.app.paste());
     assert_eq!(w.app.wb.object_ids().count() as u64, 2 * objects);
-    assert_eq!(w.app.wb.undo_depth().0, depth + 1);
+    // `pasteFromXML` stores no checkpoint
+    assert_eq!(w.app.wb.undo_depth().0, depth);
     assert_eq!(w.app.wb.rebuilds(), rebuilds + 1);
     w.app.select_all(None);
     w.app.toggle_selection_visible();
     w.app.toggle_selection_labels();
-    assert_eq!(w.app.wb.undo_depth().0, depth + 3);
+    assert_eq!(w.app.wb.undo_depth().0, depth + 2);
     assert!(w.app.delete_selection());
     assert_eq!(w.app.wb.object_ids().count(), 0);
-    assert_eq!(w.app.wb.undo_depth().0, depth + 4);
+    assert_eq!(w.app.wb.undo_depth().0, depth + 3);
     assert_eq!(w.app.wb.rebuilds(), rebuilds + 2);
 }
 

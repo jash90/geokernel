@@ -1,0 +1,61 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listmoments-numbersfirst-001",
+      "group": "listmoments",
+      "script": [
+        "L = {{2, 3}, {(1, 2), (3, 4)}}",
+        "s = Zip(Sxx(l), l, L)",
+        "q = Zip(SigmaXX(l), l, L)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+                  { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+                ]
+              }
+            ]
+          },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": true, "value": 10.0 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

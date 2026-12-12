@@ -10,6 +10,7 @@ pub(super) fn harness_of(wb: Workbench) -> Harness<'static, App> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(SIZE.0 + 2.0 * MARGIN, SIZE.1 + 2.0 * MARGIN))
         .with_pixels_per_point(1.0)
+        .with_context_setup(|ctx| ctx.set_fonts(crate::theme::fonts()))
         .build_ui_state(|ui, app: &mut App| crate::app::show(app, ui), app);
     h.run();
     h
@@ -54,6 +55,17 @@ pub(super) fn click_label(h: &mut Harness<'_, App>, label: &str) {
     settle(h);
 }
 
+pub(super) fn click_tab(h: &mut Harness<'_, App>, tab: geo_app_core::properties::Tab) {
+    settle(h);
+    h.get_by_role_and_label(
+        egui::accesskit::Role::Tab,
+        crate::properties::tab_label(tab),
+    )
+    .click_accesskit();
+    settle(h);
+    assert_eq!(h.state().properties.as_ref().unwrap().tab, tab);
+}
+
 pub(super) fn type_into(h: &mut Harness<'_, App>, label: &str, value: &str) {
     settle(h);
     h.get_by_label(label).scroll_to_me();
@@ -85,9 +97,26 @@ pub(super) fn set(h: &mut Harness<'_, App>, field: Field, value: &str) {
     let c = h.state().wb.construction();
     let label = field.label_for(c, id);
     let input = field.input_for(c, id);
-    click_label(h, crate::properties::tab_label(field.tab()));
+    let tab = field.tab_for(c, id);
+    click_tab(h, tab);
+    if field == Field::DynamicCaption
+        && h.state().wb.property_value(id, Field::UseDynamicCaption) != "true"
+    {
+        click_label(h, Field::UseDynamicCaption.label());
+    }
     let mut before = h.state().wb.undo_depth().0;
     match input {
+        _ if field == Field::DynamicCaption => {
+            click_label(h, label);
+            let choice = if value.is_empty() {
+                "Brak tekstu"
+            } else {
+                value
+            };
+            h.get_by_role_and_label(egui::accesskit::Role::Button, choice)
+                .click();
+            settle(h);
+        }
         Input::Check => {
             // a value the object has already is switched off and on
             if h.state().wb.property_value(id, field) == value {
@@ -107,6 +136,17 @@ pub(super) fn set(h: &mut Harness<'_, App>, field: Field, value: &str) {
             h.get_by_role_and_label(egui::accesskit::Role::Button, choice)
                 .click();
             settle(h);
+        }
+        Input::Multiline => {
+            settle(h);
+            h.get_by_label(label).focus();
+            h.run();
+            h.key_press_modifiers(Modifiers::COMMAND, egui::Key::A);
+            h.run();
+            h.input_mut().events.push(Event::Paste(value.to_owned()));
+            h.run();
+            h.key_press_modifiers(Modifiers::COMMAND, egui::Key::Enter);
+            h.run();
         }
         _ => type_into(h, label, value),
     }
@@ -237,6 +277,12 @@ fn fix_object_is_offered_where_the_reference_makes_the_object_fixable() {
     let mut h = harness("A = (1, 2)\nm = 1\nbig = x(A) > m");
     open(&mut h, "big");
     assert!(!offered(&h, Fixed));
+    // `GeoNumeric.isFixable`: a drawn number is not fixable, a box plot is.
+    let mut h = harness("f(x) = x^2\narea = Integral(f, 0, 1)\nplot = BoxPlot(0, 1, {1, 2, 3})");
+    open(&mut h, "area");
+    assert!(!offered(&h, Fixed));
+    open(&mut h, "plot");
+    assert!(offered(&h, Fixed));
 }
 
 #[test]
@@ -298,14 +344,93 @@ fn lists_charts_sectors_and_inequalities_take_point_and_line_styles() {
 #[test]
 fn a_list_of_angles_emphasizes_right_angles_like_an_angle() {
     use Field::*;
-    let mut h = harness("L = {45°, 90°}\nN = {1, 2}");
-    open(&mut h, "N");
-    assert!(!offered(&h, RightAngle));
+    let mut h = harness("L = {45°, 90°}\nN = {1, 2}\nM = {45°, 2}");
+    for other in ["N", "M"] {
+        open(&mut h, other);
+        assert!(!offered(&h, AngleInterval));
+        assert!(!offered(&h, RightAngle));
+    }
     round_trip(
         &mut h,
         &witness("saved-property-review-001"),
-        &[("L", RightAngle, "false")],
+        &[("L", AngleInterval, "2"), ("L", RightAngle, "false")],
     );
+}
+
+#[test]
+fn an_angle_list_edit_replaces_a_saved_interval_and_survives_undo() {
+    use Field::*;
+    let mut h = harness_of(witness("saved-property-review-001"));
+    open(&mut h, "L");
+    set(&mut h, AngleInterval, "1");
+    let wb = &mut h.state_mut().wb;
+    let check = |wb: &Workbench, expected: &str| {
+        let id = wb.construction().id("L").unwrap();
+        assert_eq!(wb.property_value(id, AngleInterval), expected);
+        assert_eq!(wb.property_value(id, RightAngle), "false");
+    };
+    assert!(wb.undo());
+    check(wb, "2");
+    assert!(wb.redo());
+    check(wb, "1");
+    let [native, archive] = reopened(wb);
+    check(&native, "1");
+    check(&archive, "1");
+    check(&reopened(&native)[1], "1");
+}
+
+#[test]
+fn only_an_undrawn_angle_list_offers_an_unbounded_interval() {
+    use Field::*;
+    let mut h = harness("A = (1, 0)\nB = (0, 0)\nC = (0, 1)\nL = {45°, 90°}\nS = {Angle(A, B, C)}");
+    open(&mut h, "L");
+    set(&mut h, AngleInterval, "3");
+    for restored in reopened(&h.state().wb) {
+        let id = restored.construction().id("L").unwrap();
+        assert_eq!(restored.property_value(id, AngleInterval), "3");
+    }
+    open(&mut h, "S");
+    assert!(offered(&h, AngleInterval));
+    let wb = &mut h.state_mut().wb;
+    assert!(wb
+        .edit_property(&["S".into()], AngleInterval, "3", None)
+        .is_err());
+    wb.edit_property(&["L".into()], ListAsCombo, "true", None)
+        .unwrap();
+    let c = wb.construction();
+    let Input::Choice(choices) = AngleInterval.input_for(c, c.id("L").unwrap()) else {
+        panic!("missing angle choices");
+    };
+    assert_eq!(choices.len(), 3);
+}
+
+#[test]
+fn an_angle_list_edit_follows_legacy_reflex_flags_in_file_order() {
+    let source = r#"<geogebra format="5.0"><construction>
+        <expression label="L" exp="{45°, 90°}"/>
+        <element type="list" label="L">
+            <angleStyle val="2"/><allowReflexAngle val="false"/>
+            <emphasizeRightAngle val="false"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(source.as_bytes(), "list.xml").unwrap();
+    let check = |wb: &Workbench, interval: &str, marker: &str| {
+        let id = wb.construction().id("L").unwrap();
+        assert_eq!(wb.property_value(id, Field::AngleInterval), interval);
+        assert_eq!(wb.property_value(id, Field::RightAngle), marker);
+    };
+    for restored in reopened(&wb) {
+        check(&restored, "1", "false");
+    }
+    let labels = ["L".to_owned()];
+    wb.edit_property(&labels, Field::AngleInterval, "0", None)
+        .unwrap();
+    wb.edit_property(&labels, Field::RightAngle, "true", None)
+        .unwrap();
+    for restored in reopened(&wb) {
+        check(&restored, "0", "true");
+    }
 }
 
 #[test]
@@ -324,6 +449,49 @@ fn line_equations_offer_the_general_and_input_forms_and_rays_take_them() {
     for restored in reopened(&h.state().wb) {
         let id = restored.construction().id("r").unwrap();
         assert_eq!(restored.property_value(id, LineEquation), "4");
+    }
+}
+
+#[test]
+fn parabola_forms_are_offered_by_orientation_and_survive_reopening() {
+    use geo_app_core::properties::{ConicForms, CONIC_EQUATIONS};
+    use geo_kernel::kernel::EquationForm;
+    let mut h = harness(
+        "p: x^2 - 2x = y\nq: y^2 - 2y = x\nk = Circle((0, 0), 2)\n\
+         a = CircularArc((0, 0), (2, 0), (0, 2))",
+    );
+    for (label, expected) in [
+        ("p", &[1, 3, 4, 0, 5, 6, 2][..]),
+        ("q", &[1, 4, 0, 6, 2]),
+        ("k", &[1, 0, 2]),
+        ("a", &[1, 0, 2]),
+    ] {
+        let c = h.state().wb.construction();
+        let id = c.id(label).unwrap();
+        let forms = ConicForms::for_selection(c, [id]);
+        assert_eq!(
+            forms.choices().collect::<Vec<_>>(),
+            expected
+                .iter()
+                .map(|&i| (i, CONIC_EQUATIONS[i]))
+                .collect::<Vec<_>>(),
+            "{label}"
+        );
+    }
+
+    open(&mut h, "p");
+    for (choice, form) in [
+        ("3", EquationForm::Explicit),
+        ("5", EquationForm::Vertex),
+        ("6", EquationForm::Conic),
+        ("4", EquationForm::User),
+    ] {
+        set(&mut h, Field::ConicEquation, choice);
+        for wb in reopened(&h.state().wb) {
+            let c = wb.construction();
+            let p = c.id("p").unwrap();
+            assert_eq!(c.equation_form(p), Some(&form));
+        }
     }
 }
 
@@ -401,6 +569,52 @@ fn an_inequality_shows_on_the_axis_and_functions_keep_their_coefficients() {
 }
 
 #[test]
+fn simplify_coefficients_changes_the_algebra_formula_and_keeps_the_xml_expression() {
+    use geo_app_core::options::Opt;
+    use geo_kernel::kernel::text::ValueTemplate;
+
+    fn check(wb: &mut Workbench, latex: &str, algebra: &str) {
+        let c = wb.construction();
+        let f = c.id("f").unwrap();
+        assert_eq!(
+            c.template_value_string(f, ValueTemplate::Algebra)
+                .as_deref(),
+            Some(algebra)
+        );
+        let row = wb.rows().iter().find(|row| row.label == "f").unwrap();
+        assert_eq!(row.formula.as_deref(), Some(latex));
+    }
+
+    let mut h = harness("a = 1\nf(x) = a*x + 2");
+    let simple = r"f\left(x\right) = x + 2";
+    let full = r"f\left(x\right) = 1 \; x + 2";
+    let xml = |wb: &Workbench| {
+        let c = wb.construction();
+        c.template_value_string(c.id("f").unwrap(), ValueTemplate::Xml)
+            .unwrap()
+    };
+    let original = xml(&h.state().wb);
+    check(&mut h.state_mut().wb, simple, "x + 2");
+    open(&mut h, "f");
+    set(&mut h, Field::SimplifyCoefficients, "false");
+    let wb = &mut h.state_mut().wb;
+    check(wb, full, "1 x + 2");
+    assert_eq!(xml(wb), original);
+    for mut saved in reopened(wb) {
+        check(&mut saved, full, "1 x + 2");
+    }
+    assert!(wb.undo());
+    check(wb, simple, "x + 2");
+    assert!(wb.redo());
+    check(wb, full, "1 x + 2");
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 3.0));
+    check(wb, r"f\left(x\right) = 3 \; x + 2", "3 x + 2");
+    wb.set_option(Opt::AlgebraStyle, "2").unwrap();
+    check(wb, r"f\left(x\right) = a \; x + 2", "3 x + 2");
+}
+
+#[test]
 fn input_boxes_and_buttons_take_alignment_fonts_and_sizes() {
     use Field::*;
     let mut h = harness("a = 3.5\nfield = $inputBox(a, _)\nb = Button(\"Apply\")");
@@ -444,9 +658,14 @@ fn input_boxes_and_buttons_take_alignment_fonts_and_sizes() {
 #[test]
 fn a_list_draws_as_a_drop_down_list_with_a_background_and_a_font() {
     use Field::*;
-    let mut h = harness("L = {1.25, 2.5, 3.75}\nM = {}");
+    let mut h = harness("L = {1.25, 2.5, 3.75}\nM = {}\nT = {Text(\"a\"), Text(\"b\")}");
     open(&mut h, "L");
     assert!(!offered(&h, TextBackground));
+    // A list whose first element has a background is offered it too
+    // (`GeoList.hasBackgroundColor`).
+    open(&mut h, "T");
+    assert!(offered(&h, TextBackground));
+    open(&mut h, "L");
     round_trip(
         &mut h,
         &witness("saved-element-properties-002"),
@@ -461,6 +680,35 @@ fn a_list_draws_as_a_drop_down_list_with_a_background_and_a_font() {
     set(&mut h, TextBackground, "#CCE5FF");
     set(&mut h, ListAsCombo, "false");
     assert!(!offered(&h, TextBackground));
+}
+
+#[test]
+fn enabling_a_drop_down_shows_it_and_reopens_with_its_default_colors() {
+    use Field::*;
+    let mut h = harness("L = {1, 2, 3}");
+    open(&mut h, "L");
+    set(&mut h, Visible, "false");
+    set(&mut h, ListAsCombo, "true");
+    let assert_shown = |wb: &Workbench| {
+        let id = wb.construction().id("L").unwrap();
+        for (field, value) in [
+            (Visible, "true"),
+            (ListAsCombo, "true"),
+            (Color, "#1C1C1F"),
+            (TextBackground, "#FFFFFF"),
+        ] {
+            assert_eq!(wb.property_value(id, field), value, "{field:?}");
+        }
+    };
+    assert_shown(&h.state().wb);
+    for wb in reopened(&h.state().wb) {
+        assert_shown(&wb);
+    }
+    let wb = &mut h.state_mut().wb;
+    assert!(wb.undo());
+    let id = wb.construction().id("L").unwrap();
+    assert_eq!(wb.property_value(id, Visible), "false");
+    assert_eq!(wb.property_value(id, ListAsCombo), "false");
 }
 
 /// Chooses `event` in the scripting tab and saves `text` as its GGBScript.
@@ -516,13 +764,10 @@ fn scripts_of_an_object_are_written_in_the_scripting_tab() {
             );
         }
     }
-    // a JavaScript script is shown, not run or edited
+    // a JavaScript script is shown and edited, never run
     let mut h = harness_of(reference);
     open(&mut h, "A");
-    click_label(
-        &mut h,
-        crate::properties::tab_label(geo_app_core::properties::Tab::Scripting),
-    );
+    click_tab(&mut h, geo_app_core::properties::Tab::Scripting);
     click_label(&mut h, "Zdarzenie");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Po przeciągnięciu")
         .click();
@@ -533,6 +778,56 @@ fn scripts_of_an_object_are_written_in_the_scripting_tab() {
         h.state().wb.object_script("A", DRAG_END),
         ObjectScript::Other(text) if text.contains("setValue")
     ));
+    let replace_text = |h: &mut Harness<'_, App>, field: &str, text: &str| {
+        h.get_by_label(field).focus();
+        h.run();
+        h.key_press_modifiers(Modifiers::COMMAND, egui::Key::A);
+        h.run();
+        h.input_mut().events.push(Event::Text(text.into()));
+        h.run();
+    };
+    let js = "ggbApplet.setValue(\"a\", 3);";
+    replace_text(&mut h, "Skrypt JavaScript", js);
+    let before = h.state().wb.undo_depth().0;
+    click_label(&mut h, "Zapisz skrypt");
+    assert_eq!(h.state().wb.undo_depth().0, before + 1);
+    assert_eq!(
+        h.state().wb.object_script("A", DRAG_END),
+        ObjectScript::Other(js)
+    );
+    for restored in reopened(&h.state().wb) {
+        assert_eq!(
+            restored.object_script("A", DRAG_END),
+            ObjectScript::Other(js)
+        );
+    }
+    // the language picker makes it the GGBScript of the event
+    click_label(&mut h, "Język");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Skrypt")
+        .click();
+    h.run();
+    settle(&mut h);
+    replace_text(&mut h, "Skrypt GeoGebry", "SetValue(a, 3)");
+    click_label(&mut h, "Zapisz skrypt");
+    assert_eq!(
+        h.state().wb.object_script("A", DRAG_END),
+        ObjectScript::Ggb("SetValue(a, 3)")
+    );
+    assert_eq!(
+        h.state()
+            .wb
+            .construction()
+            .object_scripts("A")
+            .iter()
+            .filter(|script| script.event == DRAG_END)
+            .count(),
+        1
+    );
+    assert!(h.state_mut().wb.undo());
+    assert_eq!(
+        h.state().wb.object_script("A", DRAG_END),
+        ObjectScript::Other(js)
+    );
 }
 
 #[test]
@@ -623,6 +918,7 @@ fn an_image_takes_a_caption() {
     assert_eq!(reference.property_value(art, Caption), "Logo");
     let mut h = harness_of(reference);
     open(&mut h, "art");
+    set(&mut h, UseDynamicCaption, "false");
     set(&mut h, Caption, "Banner");
     set(&mut h, Caption, "Logo");
     for restored in reopened(&h.state().wb) {
@@ -691,9 +987,8 @@ fn a_list_of_segments_takes_a_line_style_and_an_input_box_a_change_script() {
         open(&mut h, "L");
         set(&mut h, field, value);
     }
-    // The archive writes the tag the reference saved. A list whose members
-    // a command makes is not read back from an archive yet, so the native
-    // snapshot carries the round trip.
+    // The reference stores the stroke on the list. Its anonymous Segment
+    // commands have no separate style tags in the archive.
     let path = format!(
         "{}/../../golden/ggb/saved/saved-property-window-002.xml",
         env!("CARGO_MANIFEST_DIR")
@@ -712,10 +1007,11 @@ fn a_list_of_segments_takes_a_line_style_and_an_input_box_a_change_script() {
         (Some(6), 20, Some(99))
     );
     assert_eq!((100.0_f64 * 100.0 / 255.0).round(), 39.0);
-    let [native, _] = reopened(&h.state().wb);
-    let l = native.construction().id("L").unwrap();
-    for (field, value) in edits {
-        assert_eq!(native.property_value(l, field), value, "{field:?}");
+    for restored in reopened(&h.state().wb) {
+        let l = restored.construction().id("L").unwrap();
+        for (field, value) in edits {
+            assert_eq!(restored.property_value(l, field), value, "{field:?}");
+        }
     }
     let reference = witness("saved-property-window-002");
     open(&mut h, "field");
@@ -733,5 +1029,56 @@ fn a_list_of_segments_takes_a_line_style_and_an_input_box_a_change_script() {
             ObjectScript::Ggb("SetValue(a, 5)")
         );
         assert!(restored.construction().id("Mid").is_some());
+    }
+}
+
+/// The head of the Algebra view's row of `label`, and its editable number.
+fn algebra_row(h: &mut Harness<'_, App>, label: &str) -> (String, Option<f64>) {
+    let rows = h.state_mut().wb.rows();
+    let row = rows.iter().find(|row| row.label == label).unwrap();
+    (row.head.clone(), row.free_number)
+}
+
+#[test]
+fn the_input_bar_shows_fractions_and_surds_and_the_window_switches_them() {
+    use Field::*;
+    let mut h = harness("");
+    let input = h
+        .ctx
+        .read_response(egui::Id::unique("algebra_input"))
+        .unwrap()
+        .rect;
+    click(&mut h, input.center());
+    // `AlgebraInputD` evaluates with `EvalInfo.withSymbolic(true)`
+    for line in ["a = sqrt(8)", "b = 1/2 + 1/3", "c = 9/4"] {
+        h.event(Event::Text(line.to_owned()));
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
+    }
+    assert_eq!(algebra_row(&mut h, "a"), ("a = 2sqrt(2)".to_owned(), None));
+    assert_eq!(algebra_row(&mut h, "b"), ("b = 5 / 6".to_owned(), None));
+    // a quotient of two whole numbers stays a number to drag
+    assert_eq!(algebra_row(&mut h, "c").1, Some(2.25));
+
+    open(&mut h, "b");
+    let b = h.state().wb.construction().id("b").unwrap();
+    assert_eq!(h.state().wb.property_value(b, Symbolic), "true");
+    set(&mut h, Symbolic, "false");
+    assert_eq!(algebra_row(&mut h, "b").1, Some(5.0 / 6.0));
+    assert!(h.state_mut().wb.undo());
+    h.run();
+    assert_eq!(algebra_row(&mut h, "b"), ("b = 5 / 6".to_owned(), None));
+
+    // the file keeps the mode; a reopened surd has no cached form, as in
+    // the reference, while a fraction shows again
+    for mut wb in reopened(&h.state().wb) {
+        let c = wb.construction();
+        assert!(c.symbolic_mode(c.id("a").unwrap()));
+        assert!(!c.symbolic_mode(c.id("c").unwrap()));
+        let rows = wb.rows();
+        let row = |label: &str| rows.iter().find(|row| row.label == label).unwrap();
+        assert_eq!(row("b").head, "b = 5 / 6");
+        assert_eq!(row("a").free_number, Some(8f64.sqrt()));
     }
 }

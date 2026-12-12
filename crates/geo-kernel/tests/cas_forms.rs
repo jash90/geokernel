@@ -58,6 +58,38 @@ fn a_text_with_an_equals_sign_is_a_text() {
 }
 
 #[test]
+fn unsupported_plot_solve_forms_keep_the_same_script_error_with_or_without_giac() {
+    let mut c = build(&["f(x) = x^2-3", "g: x=3", "n = 2", "A = (1, 2)"]);
+    for line in [
+        "r = PlotSolve(f, x)",
+        "r = PlotSolve(g, y)",
+        "r = PlotSolve(2)",
+        "r = PlotSolve(x, y)",
+        "r = PlotSolve(f, x=1)",
+        "r = PlotSolve(n)",
+        "r = PlotSolve(A)",
+    ] {
+        assert_eq!(
+            rejected(&mut c, line),
+            "unknown command `PlotSolve`",
+            "{line}"
+        );
+        assert!(c.id("r").is_none());
+    }
+    if geo_kernel::giac_backend_active() {
+        for line in [
+            "a = PlotSolve(f)",
+            "b = PlotSolve(g)",
+            "s = PlotSolve(x^2 = n)",
+            "t = PlotSolve({x^2 = n})",
+        ] {
+            let output = script::exec(&mut c, line).unwrap().unwrap();
+            assert_eq!(c.kind(output), geo_kernel::Kind::List, "{line}");
+        }
+    }
+}
+
+#[test]
 fn hints_that_are_no_variable_or_value_are_refused() {
     let mut c = build(&["f(x) = x^2-3", "g: x+y=1"]);
     if geo_kernel::giac_backend_active() {
@@ -176,5 +208,25 @@ fn a_simplified_text_follows_its_source() {
     const TEXT_BOUND: usize = 1 << 20;
     if let Some(s) = c.id("s") {
         assert!(c.text(s).is_none_or(|text| text.len() <= TEXT_BOUND));
+    }
+}
+
+#[test]
+fn simplify_retains_its_previous_value_for_empty_inline_text() {
+    let mut c = build(&[
+        "a = 1",
+        "b = 2",
+        "s = Simplify(If(a > 0, \"1x+\" + b, \"\"))",
+        "t = Simplify(If(a > 0, \"1x+\" + b))",
+    ]);
+    c.set_number(id(&c, "a"), 0.0).unwrap();
+    for label in ["s", "t"] {
+        assert_eq!(c.text(id(&c, label)), Some("x + 2"));
+    }
+    rejected(&mut c, "r = Simplify(If(a > 0, \"1x\", \"\"))");
+    c.set_number(id(&c, "b"), 3.0).unwrap();
+    c.set_number(id(&c, "a"), 1.0).unwrap();
+    for label in ["s", "t"] {
+        assert_eq!(c.text(id(&c, label)), Some("x + 3"));
     }
 }

@@ -60,6 +60,12 @@ fn corner(c: &mut Construction, arg: &str) -> Result<Option<ImageCorner>, String
             if c.kind(id) != Kind::Point {
                 return Err("expected a point for the image corner".into());
             }
+            if label.starts_with('\0')
+                && !source.starts_with('\0')
+                && c.construction_source(id).is_none()
+            {
+                c.remember_construction_source(id, &source);
+            }
             ImageCorner::Point(id)
         }
         ("xy", &[x, y]) => ImageCorner::Coordinates(fields([x, y])?),

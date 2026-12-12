@@ -22,7 +22,9 @@ use super::int::Int;
 use super::poly::Poly;
 use super::translate::{collinear, linear, parallel, perpendicular, square_distance, System};
 use super::Budget;
-use crate::kernel::{Construction, Id};
+use crate::algo::vector::VectorDef;
+use crate::kernel::{Construction, Def, Id};
+use std::collections::{BTreeMap, HashSet};
 
 /// What a factor of a generator means.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +37,8 @@ pub(super) enum Meaning {
     Hidden { second: bool, pair: (usize, usize) },
     /// Line conditions: the reference names lines it looks up or creates.
     Lines,
+    /// Two distances whose equality makes the construction degenerate.
+    Congruent([(Id, Id); 2]),
 }
 
 /// Reads `generator` (canonical, in the original variables): the meanings
@@ -129,10 +133,48 @@ fn candidates(
             list.push((parallel(g, h, budget)?, Some(Meaning::Lines)));
             let congruent = square_distance(vars(&a), vars(&b), budget)?
                 .sub(&square_distance(vars(&d), vars(&e), budget)?, budget)?;
-            list.push((congruent, Some(Meaning::Lines)));
+            list.push((congruent, Some(Meaning::Congruent([(a, b), (d, e)]))));
         }
     }
     Some(list)
+}
+
+/// `NDGCondition.rewrite` reuses a line through the two points or gives a
+/// temporary line its default name. Only the names are needed for the proof.
+pub(super) fn congruent_text(
+    c: &Construction,
+    ends: [(Id, Id); 2],
+    assigned: &mut BTreeMap<(Id, Id), String>,
+    reserved: &mut HashSet<String>,
+    budget: &Budget,
+) -> Option<String> {
+    let order = |(a, b): (Id, Id)| (a.min(b), a.max(b));
+    let mut label = |pair| {
+        let pair = order(pair);
+        if let Some(name) = assigned.get(&pair) {
+            return Some(name.clone());
+        }
+        for id in c.ids() {
+            budget.charge(1)?;
+            let points = match c.def(id) {
+                Def::Line(a, b) | Def::Vector(VectorDef::RayPoints(a, b)) => Some((a, b)),
+                _ => c.segment_endpoints(id),
+            };
+            if points.is_some_and(|points| order(points) == pair) {
+                let name = c.label(id);
+                if !name.is_empty() && !name.starts_with('\0') {
+                    return Some(name.to_owned());
+                }
+            }
+        }
+        let name = crate::algo::polygon::default_line_label(c, reserved)?;
+        reserved.insert(name.clone());
+        assigned.insert(pair, name.clone());
+        Some(name)
+    };
+    let mut names = [label(ends[0])?, label(ends[1])?];
+    names.sort_unstable();
+    Some(format!("AreCongruent[{},{}]", names[0], names[1]))
 }
 
 /// The points whose coordinates are `u` and `w`, as the pair of their first

@@ -55,6 +55,13 @@ impl App {
             .filter_map(|label| c.id(label))
             .filter(|&id| id.index() < c.len() && Some(id) != last)
             .collect();
+        // what the show/hide tool selected is the window's selection
+        // (`addSelectedGeo`): Delete and the properties take it
+        for id in self.wb.marked_to_hide() {
+            if !ids.contains(&id) && Some(id) != last {
+                ids.push(id);
+            }
+        }
         ids.extend(last);
         ids
     }
@@ -68,7 +75,9 @@ impl App {
     }
 
     pub fn has_selection(&self) -> bool {
-        self.wb.selected.is_some() || !self.property_selection.is_empty()
+        self.wb.selected.is_some()
+            || !self.property_selection.is_empty()
+            || self.wb.marked_to_hide().next().is_some()
     }
 
     /// Fills `ids` with the selected objects but the one selected last, in
@@ -303,14 +312,14 @@ impl App {
         self.copy_selection() && self.delete_selected(true)
     }
 
-    /// Pastes the copied objects as one undo step; nothing stays selected
-    /// (`CopyPasteD.pasteFromXML`).
+    /// Pastes the copied objects, with no undo step of their own; nothing
+    /// stays selected (`CopyPasteD.pasteFromXML`).
     pub fn paste(&mut self) -> bool {
         let Some(mut clipboard) = self.clipboard.take() else {
             return false;
         };
         self.reset_tool();
-        let pasted = self.wb.paste_objects(&mut clipboard);
+        let pasted = self.wb.paste_without_checkpoint(&mut clipboard);
         self.clipboard = Some(clipboard);
         match pasted {
             Ok(_) => {
@@ -345,6 +354,9 @@ impl App {
         self.wb.selected = last;
     }
 }
+
+mod labels;
+pub use labels::Labels;
 
 #[cfg(test)]
 mod tests;

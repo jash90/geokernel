@@ -1,5 +1,6 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoApplyMatrix.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoConicPart.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/kernelND/GeoConicPartParameters.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoConicPart.java
@@ -45,6 +46,7 @@ use super::path::{
     conic_parameter, conic_parameter_from, line_path_changed, line_point_changed, PathState,
 };
 use super::transform::{invert_point, parse_transform_for, shear_axis, Map, TransformOf};
+use super::vector::matrix::Matrix;
 use super::{join, Group, Parents, LINE_LIKE, NUMBER_OR_ANGLE, POINT};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::script::object;
@@ -65,6 +67,8 @@ pub(crate) const PART: &[Kind] = &[Kind::Arc, Kind::Sector];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ArcDef {
+    /// An independent snapshot of a limited conic.
+    Frozen { sector: bool },
     /// `CircularArc(M, A, B)` and `CircularSector(M, A, B)` (also named
     /// `CircleArc` and `CircleSector`): the part of the circle around `M`
     /// through `A` from `A` counter-clockwise to the ray `MB`.
@@ -117,6 +121,8 @@ pub enum ArcDef {
         src: Id,
         def: TransformOf,
     },
+    /// `ApplyMatrix(m, a)`: the matrix image of a limited conic.
+    ApplyMatrix { kind: Kind, src: Id, matrix: Id },
     /// `Translate(a, v)`: the parameters always stay (a translation
     /// preserves them).
     TranslatePart { kind: Kind, src: Id, by: Id },
@@ -174,6 +180,73 @@ pub struct ArcData {
 }
 
 impl ArcData {
+    /// The value of a copied conic part, with no construction inputs.
+    pub fn frozen_definition(&self) -> String {
+        let c = &self.conic;
+        let values = [
+            f64::from(self.sector),
+            f64::from(self.defined),
+            f64::from(self.positive),
+            self.start,
+            self.end,
+            self.extent,
+            self.value,
+            self.area,
+        ]
+        .into_iter()
+        .chain(c.matrix)
+        .chain(c.midpoint)
+        .chain(c.half_axes)
+        .chain(c.eigenvec.into_iter().flatten())
+        .chain(
+            self.line_points
+                .into_iter()
+                .flatten()
+                .flat_map(|(x, y)| [x, y]),
+        )
+        .map(|v| v.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+        format!("$frozenArc({values})")
+    }
+
+    pub(crate) fn from_frozen(values: &[f64]) -> Option<Self> {
+        let &[sector, defined, positive, start, end, extent, value, area, a, b, d, h, u, v, cx, cy, ra, rb, e0x, e0y, e1x, e1y, ref ends @ ..] =
+            values
+        else {
+            return None;
+        };
+        let mut part = Self::new(sector != 0.0);
+        part.defined = defined != 0.0;
+        part.positive = positive != 0.0;
+        part.start = start;
+        part.end = end;
+        part.extent = extent;
+        part.value = value;
+        part.area = area;
+        part.conic.set_matrix([a, b, d, h, u, v]);
+        part.conic.midpoint = [cx, cy];
+        part.conic.half_axes = [ra, rb];
+        part.conic.eigenvec = [[e0x, e0y], [e1x, e1y]];
+        part.line_points = match *ends {
+            [] => None,
+            [x1, y1, x2, y2] => Some([(x1, y1), (x2, y2)]),
+            _ => return None,
+        };
+        if let Some([a, b]) = part.line_points {
+            // Degenerate circumcircles carry their lines outside the matrix.
+            let (x, y, z) = join(a, b);
+            part.conic.ty = ConicType::ParallelLines;
+            part.conic.defined = part.defined;
+            if part.positive {
+                part.conic.lines[0] = [x, y, z];
+            } else {
+                part.conic.lines = [[-x, -y, -z], [x, y, z]];
+            }
+        }
+        Some(part)
+    }
+
     pub(crate) fn conditional_copy(self) -> Self {
         // The copied parameters leave the separate arc-length field at zero.
         Self {
@@ -535,11 +608,13 @@ impl ArcDef {
 
     fn is_sector(self) -> bool {
         match self {
-            ArcDef::Circle { sector, .. }
+            ArcDef::Frozen { sector }
+            | ArcDef::Circle { sector, .. }
             | ArcDef::Circum { sector, .. }
             | ArcDef::ConicPoints { sector, .. }
             | ArcDef::ConicParameters { sector, .. } => sector,
             ArcDef::Transform { kind, .. }
+            | ArcDef::ApplyMatrix { kind, .. }
             | ArcDef::TranslatePart { kind, .. }
             | ArcDef::InvertPart { kind, .. } => kind == Kind::Sector,
             // the image of a segment under inversion is always an arc
@@ -643,6 +718,44 @@ impl ArcDef {
                 let s = c.number(s).unwrap_or(f64::NAN);
                 let t = c.number(t).unwrap_or(f64::NAN);
                 a.set_parameters(d.defined, s, t, true);
+            }
+            ArcDef::ApplyMatrix { src, matrix, .. } => {
+                let (Some(s), Some(transform)) =
+                    (c.arc(src), c.elements(matrix).and_then(Matrix::read))
+                else {
+                    return undefined_part();
+                };
+                if super::attach::is_matrix(c, matrix) {
+                    a = s.conditional_copy();
+                    transform.conic(&mut a.conic);
+                    a.line_points = s.line_points.and_then(|[start, end]| {
+                        Some([
+                            matrix_point(transform, start)?,
+                            matrix_point(transform, end)?,
+                        ])
+                    });
+                    return a;
+                }
+                let mut steps = Vec::new();
+                if let Some(base) = part_source(c, src, &mut steps) {
+                    steps.push(PartStep::Matrix(matrix));
+                    rebuilt_record(c, &mut a, kept.conic, base, &steps);
+                    return a;
+                }
+                if !s.defined {
+                    return undefined_part();
+                }
+                a.conic = s.conic;
+                transform.conic(&mut a.conic);
+                let image_parameter = |t| {
+                    let point = matrix_point(transform, part_point(&s, t))?;
+                    Some(full_part_parameter(&a.conic, point))
+                };
+                let (Some(start), Some(end)) = (image_parameter(0.0), image_parameter(1.0)) else {
+                    return undefined_part();
+                };
+                let positive = s.positive ^ (transform.area_scale() < 0.0);
+                a.set_parameters(a.conic.defined, start, end, positive);
             }
             ArcDef::Transform { src, def, .. } => {
                 // `Transform.transform` runs `createTransformedObject` again
@@ -759,6 +872,7 @@ impl ArcDef {
                     segment => invert_segment(&mut a, segment, &k),
                 }
             }
+            ArcDef::Frozen { .. } => (),
             ArcDef::Length(_) | ArcDef::Area(_) | ArcDef::Perimeter(_) => a.set_undefined(),
         }
         a
@@ -796,6 +910,7 @@ enum PartStep {
     /// A map of the plane: `Mirror` in a point or a line, `Rotate`, `Dilate`,
     /// `Shear`, `Stretch`.
     Map(TransformOf),
+    Matrix(Id),
     /// `Translate` by a vector.
     Translate(Id),
     /// `Mirror` in a circle: the inversion.
@@ -812,30 +927,38 @@ enum PartSource {
 
 /// The part the image `id` is rebuilt from, with the transformations between
 /// them, innermost first; `None` for a part that is not rebuilt from points.
-fn part_source(c: &Construction, id: Id, steps: &mut Vec<PartStep>) -> Option<PartSource> {
-    let base = match c.def(id) {
-        Def::Arc(ArcDef::Circum { a, b, c, .. }) => PartSource::Circum { a, b, c },
-        Def::Arc(ArcDef::ConicPoints { conic, p, q, .. }) => {
-            PartSource::ConicPoints { conic, p, q }
+fn part_source(c: &Construction, mut id: Id, steps: &mut Vec<PartStep>) -> Option<PartSource> {
+    let remaining = crate::expr::carrier_deadline();
+    let base = loop {
+        if !crate::expr::charge_carrier(remaining) {
+            steps.clear();
+            return None;
         }
-        Def::Arc(ArcDef::Transform { src, def, .. }) => {
-            let base = part_source(c, src, steps)?;
-            steps.push(PartStep::Map(def));
-            base
-        }
-        Def::Arc(ArcDef::TranslatePart { src, by, .. }) => {
-            let base = part_source(c, src, steps)?;
-            steps.push(PartStep::Translate(by));
-            base
-        }
-        Def::Arc(ArcDef::InvertPart { src, circle, .. }) => {
-            let base = part_source(c, src, steps)?;
-            steps.push(PartStep::Invert(circle));
-            base
-        }
-        _ => return None,
+        let (source, step) = match c.def(id) {
+            Def::Arc(ArcDef::Circum { a, b, c, .. }) => break PartSource::Circum { a, b, c },
+            Def::Arc(ArcDef::ConicPoints { conic, p, q, .. }) => {
+                break PartSource::ConicPoints { conic, p, q };
+            }
+            Def::Arc(ArcDef::Transform { src, def, .. }) => (src, PartStep::Map(def)),
+            Def::Arc(ArcDef::ApplyMatrix { src, matrix, .. }) => (src, PartStep::Matrix(matrix)),
+            Def::Arc(ArcDef::TranslatePart { src, by, .. }) => (src, PartStep::Translate(by)),
+            Def::Arc(ArcDef::InvertPart { src, circle, .. }) => (src, PartStep::Invert(circle)),
+            _ => {
+                steps.clear();
+                return None;
+            }
+        };
+        id = source;
+        steps.push(step);
     };
+    steps.reverse();
     Some(base)
+}
+
+fn matrix_point(matrix: Matrix, p: (f64, f64)) -> Option<(f64, f64)> {
+    let (x, y, z) = matrix.curve_coordinates(p, 1.0);
+    let (x, y) = (x / z, y / z);
+    (x.is_finite() && y.is_finite()).then_some((x, y))
 }
 
 /// The image of the point `p` under the chain of `steps`, innermost first;
@@ -846,6 +969,7 @@ fn mapped_point(c: &Construction, steps: &[PartStep], p: (f64, f64)) -> Option<(
     for step in steps {
         p = match *step {
             PartStep::Map(def) => def.map(c)?.point(p.0, p.1),
+            PartStep::Matrix(id) => matrix_point(Matrix::read(c.elements(id)?)?, p)?,
             PartStep::Translate(by) => {
                 let Value::Vector { x, y } = c.value(by) else {
                     return None;
@@ -867,6 +991,13 @@ fn mapped_conic(c: &Construction, steps: &[PartStep], d: &mut ConicData) {
     for step in steps {
         match *step {
             PartStep::Map(def) => transform_conic(c, &def, d),
+            PartStep::Matrix(id) => {
+                if let Some(matrix) = c.elements(id).and_then(Matrix::read).filter(|_| d.defined) {
+                    matrix.conic(d);
+                } else {
+                    d.defined = false;
+                }
+            }
             PartStep::Translate(by) => match c.value(by) {
                 Value::Vector { x, y } if d.defined => d.translate(x, y),
                 Value::Vector { .. } => {}
@@ -1409,6 +1540,7 @@ impl Group for ArcDef {
 
     fn parents(&self) -> Parents {
         match *self {
+            ArcDef::Frozen { .. } => Parents::none(),
             ArcDef::Circle {
                 center, start, end, ..
             } => Parents::of(&[center, start, end]),
@@ -1417,6 +1549,7 @@ impl Group for ArcDef {
             ArcDef::ConicPoints { conic, p, q, .. } => Parents::of(&[conic, p, q]),
             ArcDef::ConicParameters { conic, s, t, .. } => Parents::of(&[conic, s, t]),
             ArcDef::Transform { src, def, .. } => parents_of(&def, src),
+            ArcDef::ApplyMatrix { src, matrix, .. } => Parents::of(&[matrix, src]),
             ArcDef::TranslatePart { src, by, .. } => Parents::of(&[src, by]),
             ArcDef::InvertPart { src, circle, .. } | ArcDef::InvertSegment { src, circle } => {
                 Parents::of(&[src, circle])
@@ -1427,6 +1560,7 @@ impl Group for ArcDef {
 
     fn check(&self, c: &Construction) -> Result<(), Error> {
         match *self {
+            ArcDef::Frozen { .. } => Ok(()),
             ArcDef::Circle {
                 center, start, end, ..
             } => {
@@ -1486,6 +1620,10 @@ impl Group for ArcDef {
                 c.expect(src, PART)?;
                 c.expect(by, &[Kind::Vector])
             }
+            ArcDef::ApplyMatrix { src, matrix, .. } => {
+                c.expect(src, PART)?;
+                c.expect(matrix, &[Kind::List])
+            }
             ArcDef::InvertPart { src, circle, .. } => {
                 c.expect(src, PART)?;
                 c.expect(circle, CIRCLE)
@@ -1518,6 +1656,18 @@ impl Group for ArcDef {
             "Semicircle" => (false, "semicircle"),
             "Arc" => (false, "conic"),
             "Sector" => (true, "conic"),
+            "ApplyMatrix" if n == 2 => {
+                let src = object(c, args[1]).ok()?;
+                let kind = c.kind(src);
+                if !PART.contains(&kind) {
+                    return None;
+                }
+                return Some(object(c, args[0]).map(|matrix| ArcDef::ApplyMatrix {
+                    kind,
+                    src,
+                    matrix,
+                }));
+            }
             "Length" | "Area" | "Perimeter" | "Circumference" if n == 1 => {
                 // only for an arc or sector; other objects are measured
                 // elsewhere
@@ -1602,6 +1752,27 @@ mod tests {
         c.arc(c.id(label).unwrap()).unwrap()
     }
 
+    #[test]
+    fn degenerate_parts_keep_their_infinite_measures() {
+        let c = crate::script::load(
+            "a = CircumcircularArc((0, 0), (-1, 0), (1, 0))\n\
+             s = CircumcircularSector((0, 0), (-1, 0), (1, 0))",
+        )
+        .unwrap();
+        assert_eq!(
+            c.value(c.id("a").unwrap()),
+            Value::Arc {
+                length: f64::INFINITY
+            }
+        );
+        assert_eq!(
+            c.value(c.id("s").unwrap()),
+            Value::Sector {
+                area: f64::INFINITY
+            }
+        );
+    }
+
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-12
     }
@@ -1611,6 +1782,20 @@ mod tests {
             "M = (1, 1)\nP = (4, 1)\nQ = (1, 3)\nO = (-3, 1)\nS = (0, 1)\n\
              k = Circle(O, S)\nw = 0.7\nf = 2\nn = Line(M, Q)\nv = Vector(M, Q)\n{script}"
         )
+    }
+
+    #[test]
+    fn an_ellipse_arc_through_two_off_curve_points_projects_like_the_reference() {
+        // CommandsTest.cmdArc: the ends are the feet of the perpendiculars,
+        // found from the normal quartic as in pointChangedUnlimitedEllipse
+        let c = load("eq4 = Arc(x^2 + y^2/2 = 1, (1, 1), (2, 1/2))\n").unwrap();
+        let a = record(&c, "eq4");
+        assert!((a.start - 5.3827925656024505).abs() < 1e-12);
+        assert!((a.end - 4.945903969328525).abs() < 1e-12);
+        let Value::Arc { length } = c.value(c.id("eq4").unwrap()) else {
+            panic!();
+        };
+        assert!((length - 7.054542994541888).abs() < 1e-12);
     }
 
     #[test]

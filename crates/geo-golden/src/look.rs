@@ -126,13 +126,28 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
     let drawing = c.drawing_style(id);
     let line = style.line.unwrap_or_default();
     Ok(match field {
-        "color" => json!(drawing.color.or(style.color).or_else(|| {
-            let color = geo_app_core::style::color(c, id);
-            c.turtle(id).map(|_| [color.r, color.g, color.b])
-        })),
-        "alpha" => json!(style
-            .alpha
-            .unwrap_or_else(|| geo_app_core::style::fill_opacity(c, id))),
+        "color" => json!(c
+            .dynamic_color(id, {
+                let base = document.palette().static_color(id);
+                [base.r, base.g, base.b]
+            })
+            .or(drawing.color)
+            .or(style.color)
+            .or_else(|| {
+                let color = geo_app_core::style::color(c, id);
+                c.turtle(id).map(|_| [color.r, color.g, color.b])
+            })),
+        "alpha" => {
+            let alpha = c
+                .dynamic_fill_opacity(id)
+                .or(style.alpha)
+                .unwrap_or_else(|| geo_app_core::style::fill_opacity(c, id));
+            if alpha.is_nan() {
+                json!("NaN")
+            } else {
+                json!(alpha)
+            }
+        }
         "thickness" => json!(drawing.line_thickness),
         "line_type" => json!(line.kind),
         "line_opacity" => json!(line.opacity),
@@ -198,6 +213,22 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
         }),
         "slider_width" => json!(c.slider_style(id).width),
         "horizontal" => json!(c.slider_style(id).horizontal),
+        "position" if c.has_slider_bounds(id) => {
+            let style = c.slider_style(id);
+            let camera = document.current_view();
+            let (width, height) = document.view_size();
+            let position = style.position.map(|(x, y)| {
+                if style.absolute {
+                    [x as i32, y as i32]
+                } else {
+                    [
+                        (width / 2.0 + (x - camera.cx) * camera.xscale) as i32,
+                        (height / 2.0 - (y - camera.cy) * camera.yscale) as i32,
+                    ]
+                }
+            });
+            json!(position.unwrap_or_default())
+        }
         "interval" => {
             let (min, max) = c.slider_interval(id).ok_or("no slider")?;
             let [step, speed] = c.slider_animation_options(id).map(|option| {

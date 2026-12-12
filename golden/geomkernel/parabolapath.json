@@ -1,0 +1,293 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomkernel-parabolapath-001",
+      "group": "geomkernel",
+      "script": [
+        "p: y^2 = 4x",
+        "P = Point(p)",
+        "A = (5, 1)",
+        "C = ClosestPoint(p, A)",
+        "t = PathParameter(P)",
+        "d = Distance(A, p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "P", "x": 3.0, "y": -4.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 0.5 },
+        { "action": "move", "label": "P", "x": 0.5, "y": 0.0 },
+        { "action": "move", "label": "P", "x": 9.0, "y": 0.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 3.0 },
+        { "action": "move", "label": "A", "x": 20.0, "y": -7.0 }
+      ],
+      "snapshots": [
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.8263518223330697 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.2267723801296224, "y": -3.592643806518883 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.17880630960877258 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.015504571187972592, "y": 0.249034705918453 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.5553647983428412 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 7.000000000000001, "y": 5.291502622129181 },
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.5320888862379562, "y": 3.7587704831436337 },
+          "t": { "type": "number", "defined": true, "value": 0.8628540574112842 },
+          "d": { "type": "number", "defined": true, "value": 3.1249924186421127 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 7.000000000000001, "y": 5.291502622129181 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 0.6686850904777462, "y": 1.6354633477736469 },
+          "t": { "type": "number", "defined": true, "value": 0.8628540574112842 },
+          "d": { "type": "number", "defined": true, "value": 2.1555672586240093 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 0.0, 0.0, -2.0, 0.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 7.000000000000001, "y": 5.291502622129181 },
+          "A": { "type": "point", "defined": true, "x": 20.0, "y": -7.0 },
+          "C": { "type": "point", "defined": true, "x": 19.581870590650603, "y": -8.850281484936081 },
+          "t": { "type": "number", "defined": true, "value": 0.8628540574112842 },
+          "d": { "type": "number", "defined": true, "value": 1.8969380001624054 }
+        }
+      ]
+    },
+    {
+      "id": "geomkernel-parabolapath-002",
+      "group": "geomkernel",
+      "script": [
+        "p: x^2 - 2x y + y^2 - 4x - 6y = 0",
+        "P = Point(p)",
+        "A = (2, 1)",
+        "C = ClosestPoint(p, A)",
+        "t = PathParameter(P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "P", "x": -3.0, "y": 4.0 },
+        { "action": "move", "label": "P", "x": 8.0, "y": 2.0 },
+        { "action": "move", "label": "A", "x": 0.0, "y": -5.0 }
+      ],
+      "snapshots": [
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 1.0, 0.0, -1.0, -2.0, -3.0],
+            "vertex": [-0.2749999999999999, 0.22499999999999995],
+            "p": 1.7677669529663687,
+            "eigenvectors": [
+              [0.7071067811865475, 0.7071067811865475],
+              [0.7071067811865475, -0.7071067811865475]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.6653345369377348E-16, "y": -8.326672684688674E-17 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.1249999999999982, "y": -0.375 },
+          "t": { "type": "number", "defined": true, "value": 0.5833333333333334 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 1.0, 0.0, -1.0, -2.0, -3.0],
+            "vertex": [-0.2749999999999999, 0.22499999999999995],
+            "p": 1.7677669529663687,
+            "eigenvectors": [
+              [0.7071067811865475, 0.7071067811865475],
+              [0.7071067811865475, -0.7071067811865475]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.1249999999999987, "y": -0.375 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.1249999999999982, "y": -0.375 },
+          "t": { "type": "number", "defined": true, "value": 0.7727272727272727 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 1.0, 0.0, -1.0, -2.0, -3.0],
+            "vertex": [-0.2749999999999999, 0.22499999999999995],
+            "p": 1.7677669529663687,
+            "eigenvectors": [
+              [0.7071067811865475, 0.7071067811865475],
+              [0.7071067811865475, -0.7071067811865475]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -0.7370031767323808, "y": 3.539698915643201 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.1249999999999982, "y": -0.375 },
+          "t": { "type": "number", "defined": true, "value": 0.19914916808277333 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 1.0, 0.0, -1.0, -2.0, -3.0],
+            "vertex": [-0.2749999999999999, 0.22499999999999995],
+            "p": 1.7677669529663687,
+            "eigenvectors": [
+              [0.7071067811865475, 0.7071067811865475],
+              [0.7071067811865475, -0.7071067811865475]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 8.168340385161747, "y": 1.6455569763249451 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.1249999999999982, "y": -0.375 },
+          "t": { "type": "number", "defined": true, "value": 0.8687358573292716 }
+        },
+        {
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 1.0, 0.0, -1.0, -2.0, -3.0],
+            "vertex": [-0.2749999999999999, 0.22499999999999995],
+            "p": 1.7677669529663687,
+            "eigenvectors": [
+              [0.7071067811865475, 0.7071067811865475],
+              [0.7071067811865475, -0.7071067811865475]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 8.168340385161747, "y": 1.6455569763249451 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": -5.0 },
+          "C": { "type": "point", "defined": true, "x": 0.8733666601776464, "y": -0.3377693625336201 },
+          "t": { "type": "number", "defined": true, "value": 0.8687358573292716 }
+        }
+      ]
+    }
+  ]
+}

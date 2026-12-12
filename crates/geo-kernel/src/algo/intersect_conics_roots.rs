@@ -170,11 +170,10 @@ fn laguerre(
     let (&leading, tail) = coefficients.split_last()?;
     let mut x = Complex(start, 0.0);
     let mut previous = Complex(f64::INFINITY, f64::INFINITY);
-    while *remaining != 0 {
+    loop {
         if !charge(coefficients.len() as u64) {
             return None;
         }
-        *remaining -= 1;
         let mut value = leading;
         let mut first = Complex::ZERO;
         let mut second = Complex::ZERO;
@@ -187,6 +186,9 @@ fn laguerre(
         if x.sub(previous).norm() <= accuracy || value.norm() <= ROOT_VALUE_ACCURACY {
             return Some(x);
         }
+        // The reference counts Laguerre steps, so a converged sample
+        // does not consume an iteration of the shared deflation limit.
+        *remaining = remaining.checked_sub(1)?;
         let g = first.div(value);
         let g_squared = g.mul(g);
         let h = g_squared.sub(second.scale(2.0).div(value));
@@ -209,7 +211,6 @@ fn laguerre(
             return None;
         }
     }
-    None
 }
 
 /// Find the roots, including multiplicities, by synthetic deflation.
@@ -466,7 +467,8 @@ pub(crate) fn polynomial_roots(coefficients: [f64; 5]) -> ([f64; 4], usize) {
 
 /// Real roots of the polynomial obtained by substituting a graph into
 /// another equation. Above degree four, use the same Laguerre iteration and
-/// deflation as the quartic solver, then polish against the original input.
+/// deflation as the quartic solver on the polynomial without its zero
+/// roots, then polish against it.
 pub(in crate::algo) fn graph_roots(
     coefficients: &[f64],
     charge: &impl Fn(u64) -> bool,
@@ -503,16 +505,27 @@ fn graph_roots_with_limit(
         let (roots, count) = polynomial_roots(input);
         roots[..count].to_vec()
     } else {
+        // `EquationSolver.polynomialRoots` divides out the zero roots: the
+        // rest is solved and polished as a polynomial of its own, and the
+        // root 0 is added exactly
         let shift = coefficients.iter().position(|&a| a != 0.0).unwrap_or(0);
-        let mut working: Vec<_> = coefficients[shift..]
-            .iter()
-            .map(|&a| Complex(a, 0.0))
-            .collect();
+        let coefficients = &coefficients[shift..];
+        if coefficients.len() <= 5 {
+            // the rest is a quartic or less
+            let mut input = [0.0; 5];
+            input[..coefficients.len()].copy_from_slice(coefficients);
+            let (roots, count) = polynomial_roots(input);
+            let mut roots = roots[..count].to_vec();
+            if shift > 0 {
+                roots.push(0.0);
+            }
+            roots.sort_by(f64::total_cmp);
+            roots.dedup_by(|a, b| (*a - *b).abs() < STANDARD_PRECISION);
+            return roots;
+        }
+        let mut working: Vec<_> = coefficients.iter().map(|&a| Complex(a, 0.0)).collect();
         let mut remaining = evaluation_limit.unwrap_or(1000);
         let mut results = Vec::with_capacity(degree);
-        if shift > 0 {
-            results.push(0.0);
-        }
         for degree in (1..working.len()).rev() {
             if !charge(degree as u64) {
                 return Vec::new();
@@ -520,8 +533,7 @@ fn graph_roots_with_limit(
             let Some(root) = laguerre(&working[..=degree], &mut remaining, -1.0, charge) else {
                 if evaluation_limit.is_some() {
                     // The polynomial command discards an incomplete deflation.
-                    // Exact zero roots are removed before calling Laguerre.
-                    results.truncate(usize::from(shift != 0));
+                    results.clear();
                 }
                 break;
             };
@@ -552,6 +564,9 @@ fn graph_roots_with_limit(
             }
         }
         results.retain(|&x| value(x) < 1e-5 * evaluate_polynomial(&derivative, x).abs().max(1.0));
+        if shift > 0 {
+            results.push(0.0);
+        }
         results
     };
     roots.sort_by(f64::total_cmp);
@@ -587,7 +602,7 @@ pub(in crate::algo) fn complex_roots(
         _ => {
             if let Some(mut candidates) = [-1.0, LAGUERRE_ALTERNATE_SEED]
                 .into_iter()
-                .find_map(|start| complex_with_seed(reduced, start, charge))
+                .find_map(|start| complex_with_seed(reduced, start, 1000, charge))
             {
                 candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
                 let mut offset = 0;
@@ -630,11 +645,11 @@ fn complex_quadratic(c: f64, b: f64, a: f64) -> Vec<(f64, f64)> {
 fn complex_with_seed(
     coefficients: &[f64],
     start: f64,
+    mut remaining: usize,
     charge: &impl Fn(u64) -> bool,
 ) -> Option<Vec<(f64, f64)>> {
     let mut work: Vec<_> = coefficients.iter().map(|&a| Complex(a, 0.0)).collect();
     let mut roots = Vec::with_capacity(work.len());
-    let mut remaining = 1000;
     for degree in (1..work.len()).rev() {
         if !charge(degree as u64) {
             return None;
@@ -653,4 +668,34 @@ fn complex_with_seed(
         }
     }
     Some(roots)
+}
+
+pub(in crate::algo) fn bounded_complex_roots(
+    coefficients: &[f64],
+    charge: &impl Fn(u64) -> bool,
+) -> Vec<(f64, f64)> {
+    if !charge(coefficients.len() as u64) || coefficients.iter().any(|a| !a.is_finite()) {
+        return Vec::new();
+    }
+    complex_with_seed(coefficients, -1.0, LAGUERRE_MAX_EVAL, charge).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{graph_roots, polynomial_analysis_roots};
+
+    #[test]
+    fn zero_roots_are_divided_out_and_added_exactly() {
+        let free = |_| true;
+        // CommandsTest.cmdRoot: x^8 - x^4 gives the root 0 exactly
+        let roots =
+            polynomial_analysis_roots(&[0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0], &free);
+        assert_eq!(roots.len(), 3, "{roots:?}");
+        assert_eq!(roots[1], 0.0);
+        assert!((roots[0] + 1.0).abs() < 1e-12 && (roots[2] - 1.0).abs() < 1e-12);
+        // x^6 - 2x^5 - 4x^4 + 8x^3: the rest is a cubic
+        let roots = graph_roots(&[0.0, 0.0, 0.0, 8.0, -4.0, -2.0, 1.0], &free);
+        assert_eq!(roots.len(), 3, "{roots:?}");
+        assert_eq!(roots[1], 0.0);
+    }
 }

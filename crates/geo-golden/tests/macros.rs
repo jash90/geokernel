@@ -195,11 +195,16 @@ fn differences(wb: &Workbench, state: &State) -> Vec<String> {
     let c = wb.construction();
     let own: BTreeMap<String, _> = wb
         .object_ids()
+        .chain(c.ids().filter(|&id| c.is_named_blank_cell(id)))
         .filter(|&id| !c.label(id).starts_with('\0'))
         .map(|id| (plain(c.label(id)), id))
         .collect();
     for (label, object) in &state.objects {
-        let Some(&id) = own.get(&plain(label)) else {
+        let Some(id) = own.get(&plain(label)).copied().or_else(|| {
+            // A rejected equation can reserve an empty cell without giving
+            // it a dependent object or an algebra row.
+            c.id(label).filter(|&id| c.is_blank_cell(id))
+        }) else {
             found.push(format!("{label} is missing"));
             continue;
         };
@@ -266,41 +271,59 @@ fn differences(wb: &Workbench, state: &State) -> Vec<String> {
 }
 
 /// The recorded cases that differ, with the reason.
-const GAPS: &[(&str, &str)] = &[
-    (
-        "macro-arc",
-        "the copy of an arc in the tool has the length 0 in the reference",
-    ),
-    (
-        "macro-curve-point",
-        "an expression does not read a point of a curve, in a tool or not",
-    ),
-    (
-        "macro-polygon-points",
-        "the definition names the polygon, not the points that stand for it",
-    ),
-    (
-        "macro-locus",
-        "the reference samples a locus in a tool with other steps than outside",
-    ),
-    (
-        "macro-delete-used",
-        "the reference keeps a deleted tool as a user of the tools it runs",
-    ),
-    (
-        "macro-cell-list",
-        "the reference refuses a list of cells; saved commands read it here",
-    ),
-    (
-        "macro-cell-again",
-        "a point that replaces a hidden number keeps it hidden in the reference \
-         (`copyStyleForRedefine`); here it shows, in a cell or not",
-    ),
-    (
-        "macro-cell-blank",
-        "an empty cell that is read is no object of the document",
-    ),
-];
+const GAPS: &[(&str, &str)] = &[];
+
+#[test]
+fn a_tool_can_move_above_a_tool_it_uses_and_the_export_loads_both() {
+    let data = recording();
+    let case = data
+        .cases
+        .iter()
+        .find(|case| case.id == "macro-delete-used")
+        .unwrap();
+    let mut wb = Workbench::default();
+    assert!(wb
+        .open_custom_tools(file(&case.tools).as_bytes())
+        .unwrap()
+        .is_empty());
+    wb.move_custom_tools(&["Quarter".into()], true).unwrap();
+    assert_eq!(wb.custom_tools()[0].command, "Quarter");
+    wb.run_line("A = (0, 0)").unwrap();
+    wb.run_line("B = (8, 4)").unwrap();
+    wb.run_line("Q = Quarter(A, B)").unwrap();
+    let c = wb.construction();
+    assert_eq!(
+        c.value(c.id("Q").unwrap()),
+        geo_kernel::Value::Point { x: 2.0, y: 1.0 }
+    );
+
+    let bytes = wb.save_custom_tools(&["Quarter".into()]).unwrap();
+    let mut reopened = Workbench::default();
+    assert!(reopened.open_custom_tools(&bytes).unwrap().is_empty());
+    assert_eq!(reopened.custom_tools()[0].command, "Mid");
+    assert_eq!(reopened.custom_tools()[1].command, "Quarter");
+}
+
+#[test]
+fn deleting_an_unused_tool_resets_the_construction_history() {
+    let data = recording();
+    let case = data
+        .cases
+        .iter()
+        .find(|case| case.id == "macro-delete-used")
+        .unwrap();
+    let mut wb = Workbench::default();
+    assert!(wb
+        .open_custom_tools(file(&case.tools).as_bytes())
+        .unwrap()
+        .is_empty());
+    wb.run_line("A = (0, 0)").unwrap();
+    assert!(wb.can_undo());
+    assert!(wb.delete_custom_tools(&["Quarter".into()]).is_empty());
+    assert_eq!(wb.undo_depth(), (0, 0));
+    assert!(wb.construction().id("A").is_some());
+    assert!(wb.custom_tool("Quarter").is_none());
+}
 
 fn picture(_: geo_app_core::toolbar::Item) -> Option<Vec<u8>> {
     geo_kernel::kernel::image::encode_png(1, 1, &[1, 2, 3])
@@ -371,6 +394,80 @@ fn tools_agree_with_the_recording() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+#[test]
+fn a_redefined_tool_output_keeps_its_condition_using_inline_geometry() {
+    let data = recording();
+    let case = data
+        .cases
+        .iter()
+        .find(|c| c.id == "macro-condition")
+        .unwrap();
+    let tools = file(&case.tools).replace("x(A) &lt; 1", "Distance(C, A) &lt; 3");
+    let mut wb = Workbench::default();
+    wb.open_custom_tools(tools.as_bytes()).unwrap();
+    for line in ["A = (0, 0)", "B = (4, 2)", "M = (0, 1)", "M = Sty(A, B)"] {
+        wb.run_line(line).unwrap();
+    }
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "condition.ggb")
+        .unwrap();
+    for mut wb in [wb, reopened] {
+        let c = wb.construction();
+        let m = c.id("M").unwrap();
+        let b = c.id("B").unwrap();
+        assert_eq!(c.tool_condition(m), Some(true));
+        wb.begin_gesture();
+        wb.move_point(b, 10.0, 2.0);
+        wb.end_gesture();
+        assert_eq!(wb.construction().tool_condition(m), Some(false));
+    }
+}
+
+#[test]
+fn clearing_a_macro_cell_removes_its_other_outputs_and_their_dependents() {
+    let data = recording();
+    let case = data
+        .cases
+        .iter()
+        .find(|c| c.id == "macro-cell-list")
+        .unwrap();
+    let mut wb = Workbench::default();
+    wb.open_custom_tools(file(&case.tools).as_bytes()).unwrap();
+    for line in [
+        "A1 = (0, 0)",
+        "A2 = (4, 2)",
+        "B1 = Two(A1, A2)",
+        "p = x(B1)",
+        "q = x(C1)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    assert!(wb.run_line("{B2, C2} = Two[A1, A2]").is_err());
+    for label in ["B2", "C2"] {
+        let c = wb.construction();
+        assert!(c.is_blank_cell(c.id(label).unwrap()));
+    }
+
+    let c1 = geo_kernel::spreadsheet::Address::parse("C1").unwrap();
+    wb.delete_cells(c1, c1, false).unwrap();
+    for label in ["B1", "C1", "p", "q"] {
+        assert!(wb.construction().id(label).is_none(), "{label}");
+    }
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "cleared.ggb")
+        .unwrap();
+    for label in ["B1", "C1", "p", "q"] {
+        assert!(reopened.construction().id(label).is_none(), "{label}");
+    }
+    assert!(wb.undo());
+    wb.edit_spreadsheet_cell(c1, "").unwrap();
+    for label in ["B1", "C1", "p", "q"] {
+        assert!(wb.construction().id(label).is_none(), "{label}");
+    }
 }
 
 /// The commands, expressions and elements of a saved construction.
@@ -584,22 +681,6 @@ fn tools_are_made_of_objects_as_recorded() {
 
 /// The tools that are made otherwise, with the reason, by case.
 const MADE_GAPS: &[(&str, &str)] = &[
-    (
-        "macro-arc",
-        "an arc is not an input of the command that takes the circle",
-    ),
-    (
-        "macro-arc-of-circle",
-        "an arc is not an input of the command that takes the circle",
-    ),
-    (
-        "macro-curve",
-        "a curve is not evaluated as `c(1)` in an expression",
-    ),
-    (
-        "macro-curve-point",
-        "a curve is not evaluated as `c(1)` in an expression",
-    ),
     (
         "macro-intersect-both",
         "the points of a typed Intersect get other labels",

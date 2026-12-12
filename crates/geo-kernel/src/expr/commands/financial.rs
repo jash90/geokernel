@@ -11,15 +11,16 @@
 //   source/shared/common/src/main/java/org/geogebra/common/util/DoubleUtil.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
+// The Brent and Newton solvers are translated from Apache Commons Math 3.6
+// (Apache License 2.0), the `org.apache:math-cross-platform:3.6.3` build.
 
 //! The financial group of the command matrix: `Rate`, `Periods`,
 //! `Payment`, `FutureValue` and `PresentValue`, the compound-interest
 //! family of `AlgoFinancial`. `Rate` solves the fundamental equation
 //! `pmt (1 + rate pmtType) ((1 + rate)^n - 1) / rate + pv (1 + rate)^n + fv = 0`
-//! by bisection followed by a Newton refinement. The expansion of the
-//! bracket around a supplied guess or from the default seed follows the
-//! EUPL command. The numerical iterations follow the descriptions in
-//! NIST DLMF sections 3.8(ii) and 3.8(iii).
+//! with Apache Commons Math's `BrentSolver` followed by its `NewtonSolver`
+//! (Apache License 2.0, the `org.apache:math-cross-platform:3.6.3` build
+//! GeoGebra links), as `AlgoFinancial.computeRate` does.
 
 use crate::expr::eval::{Ctx, Val};
 use crate::expr::math::{check_integer, is_equal, is_zero, java_pow};
@@ -257,9 +258,35 @@ pub(crate) fn evaluate(op: Finance, args: &[f64], charge: &mut dyn FnMut() -> bo
     }
 }
 
-/// Bracket the root as in `AlgoFinancial.computeRate`. If the bracket
-/// has no sign change, try the command's Newton seed. The open iteration
-/// can start at a supplied guess outside the bracketing interval.
+/// `Math.signum`: zero and `NaN` are their own sign.
+fn java_signum(x: f64) -> f64 {
+    if x > 0.0 {
+        1.0
+    } else if x < 0.0 {
+        -1.0
+    } else {
+        x
+    }
+}
+
+/// `AlgoRootNewton.MAX_ITERATIONS`: the evaluations each solver may make.
+const MAX_EVALUATIONS: u32 = 100;
+/// `BrentSolver` and `NewtonSolver`: the default absolute accuracy.
+const ABSOLUTE_ACCURACY: f64 = 1e-6;
+/// `BrentSolver`: the default function value accuracy.
+const FUNCTION_VALUE_ACCURACY: f64 = 1e-15;
+
+/// Why a solver gave no root.
+enum Unsolved {
+    /// The library threw (no bracket, too many evaluations).
+    Thrown,
+    /// The evaluation budget of the kernel ran out.
+    Budget,
+}
+
+/// `AlgoFinancial.computeRate`: a sign change near the guess, or from 0 up,
+/// a `BrentSolver` root in it, polished by a `NewtonSolver` when that
+/// leaves a smaller residual.
 fn compute_rate(
     nper: f64,
     pv: f64,
@@ -269,54 +296,152 @@ fn compute_rate(
     guess: Option<f64>,
     charge: &mut dyn FnMut() -> bool,
 ) -> Option<f64> {
-    let equation = RateFunction {
+    let fun = RateFunction {
         n: nper,
         pv,
         fv,
         pmt,
         pmt_type,
     };
-    let value = |x: f64, charge: &mut dyn FnMut() -> bool| {
-        if charge() {
-            None
-        } else {
-            Some(equation.value(x))
-        }
-    };
-    let (mut lower, mut upper);
+    let charge = std::cell::RefCell::new(charge);
+    let spent = || (charge.borrow_mut())();
+    // `AlgoFinancial.value`
+    let value = |x: f64| if spent() { None } else { Some(fun.value(x)) };
+    let mut min = 0.0;
+    let mut max = 0.001;
+    let mut rate;
     if let Some(guess) = guess {
-        let mut radius = 0.001;
-        lower = (guess - radius).max(-1.0);
-        upper = (guess + radius).min(1.0);
-        while radius < 1.0 && value(lower, charge)?.signum() == value(upper, charge)?.signum() {
-            radius *= 2.0;
-            lower = (guess - radius).max(0.0);
-            upper = (guess + radius).min(1.0);
+        rate = guess;
+        let mut dx = 0.001;
+        // look for a sign change around the guess within [-1, 1]
+        min = (-1f64).max(rate - dx);
+        max = 1f64.min(rate + dx);
+        let mut min_sign = java_signum(value(min)?);
+        let mut max_sign = java_signum(value(max)?);
+        while min_sign == max_sign && dx < 1.0 {
+            dx *= 2.0;
+            min = 0f64.max(rate - dx);
+            max = 1f64.min(rate + dx);
+            min_sign = java_signum(value(min)?);
+            max_sign = java_signum(value(max)?);
         }
     } else {
-        lower = 0.0;
-        upper = 0.001;
-        let sign = value(lower, charge)?.signum();
-        while upper < 1.0 && value(upper, charge)?.signum() == sign {
-            upper += 0.05;
+        // the default starting value if Brent fails
+        rate = 0.1;
+        let min_sign = java_signum(value(min)?);
+        let mut max_sign = java_signum(value(max)?);
+        while min_sign == max_sign && max < 1.0 {
+            max += 0.05;
+            max_sign = java_signum(value(max)?);
         }
     }
-
-    let mut seed = bisect(lower, upper, |x| value(x, charge)).unwrap_or(guess.unwrap_or(0.1));
-    if is_equal(seed, 1.0) || !seed.is_finite() {
-        seed = 0.1;
+    match brent_solve(&fun, min, max, &spent) {
+        Ok(root) => rate = root,
+        Err(Unsolved::Thrown) => {}
+        Err(Unsolved::Budget) => return None,
     }
-    let polished = newton_polish(seed, &equation, charge)?;
-    let seed_residual = value(seed, charge)?.abs();
-    let polished_residual = value(polished, charge)?.abs();
-    Some(if polished_residual < seed_residual {
-        polished
-    } else {
-        seed
-    })
+    if is_equal(rate, 1.0) || !rate.is_finite() {
+        rate = 0.1;
+    }
+    let newton_root = match newton_solve(&fun, rate, &spent) {
+        Ok(root) => root,
+        Err(Unsolved::Thrown) => return None,
+        Err(Unsolved::Budget) => return None,
+    };
+    if fun.value(newton_root).abs() < fun.value(rate).abs() {
+        rate = newton_root;
+    }
+    Some(rate)
 }
 
-/// The cash-flow equation with the annuity's limit at zero restored.
+/// `BrentSolver.solve(MAX_ITERATIONS, fun, min, max)` with the default
+/// accuracies, started at the middle of `[min, max]`.
+fn brent_solve(
+    fun: &RateFunction,
+    min: f64,
+    max: f64,
+    spent: &dyn Fn() -> bool,
+) -> Result<f64, Unsolved> {
+    let evaluations = std::cell::Cell::new(0);
+    let out_of_budget = std::cell::Cell::new(false);
+    // `computeObjectiveValue`: `None` once an evaluation throws
+    let f = |x: f64| {
+        evaluations.set(evaluations.get() + 1);
+        if evaluations.get() > MAX_EVALUATIONS {
+            return None;
+        }
+        if spent() {
+            out_of_budget.set(true);
+            return None;
+        }
+        Some(fun.value(x))
+    };
+    let thrown = || {
+        if out_of_budget.get() {
+            Unsolved::Budget
+        } else {
+            Unsolved::Thrown
+        }
+    };
+    let initial = min + 0.5 * (max - min);
+    // `verifySequence`
+    if !(min < initial && initial < max) {
+        return Err(Unsolved::Thrown);
+    }
+    let y_initial = f(initial).ok_or_else(thrown)?;
+    if y_initial.abs() <= FUNCTION_VALUE_ACCURACY {
+        return Ok(initial);
+    }
+    let y_min = f(min).ok_or_else(thrown)?;
+    if y_min.abs() <= FUNCTION_VALUE_ACCURACY {
+        return Ok(min);
+    }
+    let root = if y_initial * y_min < 0.0 {
+        crate::expr::special::brent(&f, min, initial, y_min, y_initial, ABSOLUTE_ACCURACY)
+    } else {
+        let y_max = f(max).ok_or_else(thrown)?;
+        if y_max.abs() <= FUNCTION_VALUE_ACCURACY {
+            return Ok(max);
+        }
+        if y_initial * y_max < 0.0 {
+            crate::expr::special::brent(&f, initial, max, y_initial, y_max, ABSOLUTE_ACCURACY)
+        } else {
+            // `NoBracketingException`
+            return Err(Unsolved::Thrown);
+        }
+    };
+    root.ok_or_else(thrown)
+}
+
+/// `NewtonSolver.solve(MAX_ITERATIONS, fun, min, max, start)`: each step
+/// evaluates the function and its derivative, which both count.
+fn newton_solve(fun: &RateFunction, start: f64, spent: &dyn Fn() -> bool) -> Result<f64, Unsolved> {
+    let mut evaluations = 0;
+    let mut count = || {
+        evaluations += 1;
+        if evaluations > MAX_EVALUATIONS {
+            Err(Unsolved::Thrown)
+        } else if spent() {
+            Err(Unsolved::Budget)
+        } else {
+            Ok(())
+        }
+    };
+    let mut x0 = start;
+    loop {
+        count()?;
+        let y = fun.value(x0);
+        count()?;
+        let x1 = x0 - y / fun.derivative(x0);
+        if (x1 - x0).abs() <= ABSOLUTE_ACCURACY {
+            return Ok(x1);
+        }
+        x0 = x1;
+    }
+}
+
+/// `RateFunction`: the cash-flow equation with the annuity's limit at zero
+/// restored.
 struct RateFunction {
     n: f64,
     pv: f64,
@@ -327,111 +452,27 @@ struct RateFunction {
 
 impl RateFunction {
     fn value(&self, x: f64) -> f64 {
-        let power = (1.0 + x).powf(self.n);
-        let annuity = if x == 0.0 {
-            self.n
-        } else if x.abs() < 0.01 {
-            // Subtracting 1 from the compounded value loses precision
-            // around zero. Evaluate that difference directly.
-            (x.ln_1p() * self.n).exp_m1() / x
-        } else {
-            (power - 1.0) / x
-        };
-        self.fv + self.pmt * (1.0 + x * self.pmt_type) * annuity + self.pv * power
+        let (n, pv, fv, pmt, pmt_type) = (self.n, self.pv, self.fv, self.pmt, self.pmt_type);
+        // the limit of ((1 + x)^n - 1) / x at 0 is n
+        if x == 0.0 {
+            return fv + pmt * (1.0 + x * pmt_type) * n + pv * java_pow(1.0 + x, n);
+        }
+        fv + pmt * (1.0 + x * pmt_type) * (java_pow(1.0 + x, n) - 1.0) / x
+            + pv * java_pow(1.0 + x, n)
     }
 
+    /// `RateFunctionDerivative.value`.
     fn derivative(&self, x: f64) -> f64 {
-        let (pv, pmt, kind, n) = (self.pv, self.pmt, self.pmt_type, self.n);
-        let factor = 1.0 + x;
-        let power_derivative = n * factor.powf(n - 1.0);
-        let (annuity, annuity_derivative) = if (x * n).abs() < 0.001 {
-            // The first terms of the binomial series for
-            // ((1+x)^n - 1)/x and its derivative at x = 0.
-            let second = n * (n - 1.0) / 2.0;
-            let third = second * (n - 2.0) / 3.0;
-            let fourth = third * (n - 3.0) / 4.0;
-            (
-                n + x * (second + x * (third + x * fourth)),
-                second + x * (2.0 * third + x * 3.0 * fourth),
-            )
-        } else {
-            let annuity = (factor.powf(n) - 1.0) / x;
-            (annuity, (power_derivative - annuity) / x)
-        };
-        pmt * (kind * annuity + (1.0 + x * kind) * annuity_derivative) + pv * power_derivative
+        let (a, n, b, c) = (self.pv, self.n, self.pmt, self.pmt_type);
+        if x == 0.0 {
+            return (b / 2.0 * n * n) + (b * c * n) + (a * n) - (b / 2.0 * n);
+        }
+        let p = java_pow(1.0 + x, n);
+        let x2 = x * x;
+        let xp = x * p;
+        let num = a * n * x2 * p + b * (c * n * x2 * p + n * xp - xp - p + x + 1.0);
+        num / (x2 * (x + 1.0))
     }
-}
-
-/// Bisection (DLMF 3.8(iii)) maintains a sign change between two endpoints.
-/// Two dozen halvings of the initial interval are ample for the Newton
-/// seed. The small absolute floor also handles roots close to zero.
-fn bisect(
-    mut lower: f64,
-    mut upper: f64,
-    mut value: impl FnMut(f64) -> Option<f64>,
-) -> Option<f64> {
-    if lower >= upper {
-        return None;
-    }
-    let left = value(lower)?;
-    let right = value(upper)?;
-    if left == 0.0 {
-        return Some(lower);
-    }
-    if right == 0.0 {
-        return Some(upper);
-    }
-    if left.is_nan() || right.is_nan() || left.is_sign_negative() == right.is_sign_negative() {
-        return None;
-    }
-
-    for _ in 0..32 {
-        let mid = lower.midpoint(upper);
-        let y = value(mid)?;
-        if y.is_nan() {
-            return None;
-        }
-        if y == 0.0 || upper - lower < 2.5e-8 {
-            return Some(mid);
-        }
-        if y.is_sign_negative() == left.is_sign_negative() {
-            lower = mid;
-        } else {
-            upper = mid;
-        }
-    }
-    Some(lower.midpoint(upper))
-}
-
-/// Newton's tangent rule (DLMF 3.8(ii)) can leave the initial search
-/// interval. Limit the number of steps and require a representable trial.
-fn newton_polish(
-    mut x: f64,
-    equation: &RateFunction,
-    charge: &mut dyn FnMut() -> bool,
-) -> Option<f64> {
-    for _ in 0..64 {
-        if charge() {
-            return None;
-        }
-        let residual = equation.value(x);
-        if residual == 0.0 {
-            return Some(x);
-        }
-        if charge() {
-            return None;
-        }
-        let change = residual / equation.derivative(x);
-        let next = x - change;
-        if !next.is_finite() {
-            return None;
-        }
-        if change.abs() <= 2.5e-7 * x.abs().max(1.0) {
-            return Some(next);
-        }
-        x = next;
-    }
-    None
 }
 
 #[cfg(test)]
@@ -461,10 +502,15 @@ mod tests {
         // no bracket around a root: undefined, with or without a guess
         assert!(rate(&[42.0, 4.0, 13.0, 1.0]).is_nan());
         assert!(rate(&[42.0, 4.0, 13.0, 0.0, 1.0, 42.0]).is_nan());
-        // without a bracket the polish crawls to the `-1` bound of the
-        // interval and stops there
+        // without a bracket Brent stops at the `-1` end of its interval and
+        // Newton's polish ends just above it (the reference prints
+        // `-0.9999999999997204`)
         let near = rate(&[42.0, 4.0, 13.0, 0.0, 1.0]);
-        assert!((near - -1.0).abs() < 1e-9, "{near}");
+        assert!((near - -0.9999999999997204).abs() < 1e-9, "{near}");
+        assert!(near > -1.0, "{near}");
+        // CommandsTest.cmdRate: Brent's root within its absolute accuracy
+        let monthly = rate(&[60.0, -300.0, 10000.0]);
+        assert!((monthly - 0.021750422875496778).abs() < 1e-12, "{monthly}");
     }
 
     #[test]

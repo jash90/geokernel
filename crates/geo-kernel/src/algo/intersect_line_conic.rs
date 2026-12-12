@@ -411,7 +411,14 @@ impl LineConicState {
         if redefined {
             self.special = super::point_hint(d.existing_point(c));
         }
-        if redefined || self.inputs.is_none_or(|old| !old.same(new)) || self.special != Hint::None {
+        let set_conditional_order = self.slots.needs_permutation
+            && !self.slots.first
+            && matches!(c.def(d.conic), Def::Conditional { .. });
+        if redefined
+            || set_conditional_order
+            || self.inputs.is_none_or(|old| !old.same(new))
+            || self.special != Hint::None
+        {
             self.inputs = Some(new);
             self.update(d, c, continuous);
         }

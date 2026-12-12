@@ -1150,3 +1150,121 @@ fn a_pan_locks_to_an_axis_only_under_the_reference_rules() {
         }
     }
 }
+
+/// `wrapMouseDraggedND` in any tool: the right button drags the object it is
+/// on in a temporary move mode, and on empty space it draws a selection
+/// rectangle that selects what it encloses (`processSelectionRectangle`,
+/// its default branch); the view does not pan.
+#[test]
+fn the_secondary_button_drags_and_selects_in_every_tool() {
+    let mut h = harness("A = (1, 1)\nB = (2, 2)\nC = (-3, -3)\n");
+    h.state_mut().tool.set_tool(Tool::Segment);
+    let cam = h.state().camera;
+    drag_button(
+        &mut h,
+        world(1.0, 1.0),
+        world(1.0, 3.0),
+        PointerButton::Secondary,
+    );
+    assert_eq!(point(&h, "A"), (1.0, 3.0));
+    assert_eq!(h.state().camera, cam, "no pan");
+    assert_eq!(labels(&h), ["A", "B", "C"], "the segment tool made nothing");
+    drag_button(
+        &mut h,
+        world(0.5, 0.5),
+        world(3.0, 4.0),
+        PointerButton::Secondary,
+    );
+    let mut selected = h.state().selected_labels();
+    selected.sort();
+    assert_eq!(selected, ["A", "B"]);
+    assert_eq!(h.state().camera, cam, "no pan");
+    assert_eq!(h.state().tool.tool(), Tool::Segment);
+}
+
+/// `processRightReleased`: a tool without `allowSelectionRectangle` takes
+/// the secondary button's rectangle only when the release hits nothing;
+/// with Shift the rectangle zooms where the tool would only select
+/// (`processSelectionRectangle`: `processZoomRectangle`).
+#[test]
+fn a_secondary_rectangle_released_on_an_object_selects_nothing_and_shift_zooms() {
+    let mut h = harness("A = (1, 1)\nB = (2, 2)\nC = (4, 4)\n");
+    h.state_mut().tool.set_tool(Tool::Segment);
+    drag_button(
+        &mut h,
+        world(0.5, 0.5),
+        world(4.0, 4.0),
+        PointerButton::Secondary,
+    );
+    assert!(h.state().selected_labels().is_empty());
+    let cam = h.state().camera.unwrap();
+    moved(&mut h, world(-1.0, -1.0));
+    let from = world(-1.0, -1.0);
+    let to = world(-4.0, -3.0);
+    press_with(
+        &mut h,
+        from,
+        PointerButton::Secondary,
+        true,
+        Modifiers::SHIFT,
+    );
+    for i in 1..=10 {
+        moved(&mut h, from + (to - from) * (i as f32 / 10.0));
+    }
+    press_with(
+        &mut h,
+        to,
+        PointerButton::Secondary,
+        false,
+        Modifiers::SHIFT,
+    );
+    h.run();
+    let zoomed = h.state().camera.unwrap();
+    assert!(zoomed.xscale > cam.xscale * 2.0, "{cam:?} -> {zoomed:?}");
+    assert_eq!(labels(&h), ["A", "B", "C"]);
+}
+
+fn press_with(
+    h: &mut Harness<'_, App>,
+    pos: Pos2,
+    button: PointerButton,
+    down: bool,
+    m: Modifiers,
+) {
+    h.input_mut().events.push(Event::PointerButton {
+        pos,
+        button,
+        pressed: down,
+        modifiers: m,
+    });
+    h.step();
+}
+
+/// `processRightReleased` selects with the secondary button's rectangle in
+/// the Check Box tool too, and the dialog opened by the next click lists
+/// those objects (`CheckboxCreationDialog.initLists`).
+#[test]
+fn the_checkbox_dialog_lists_what_the_secondary_rectangle_selected() {
+    let mut h = harness("A = (1, 1)\nB = (2, 2)\nC = (-3, -3)\n");
+    h.state_mut().select_tool(Tool::Checkbox);
+    drag_button(
+        &mut h,
+        world(0.5, 0.5),
+        world(3.0, 4.0),
+        PointerButton::Secondary,
+    );
+    click(&mut h, world(-1.0, 3.0));
+    h.get_by_label("Punkt A");
+    h.get_by_label("Punkt B");
+    // the dialog leaves the window usable: Enter outside its caption, as in
+    // the input bar, is not the dialog's
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert!(h.state().tool.control_request().is_some());
+    h.get_by_label("OK").click();
+    h.run();
+    let wb = &h.state().wb;
+    assert_eq!(wb.visibility_condition("A"), Some("a"));
+    assert_eq!(wb.visibility_condition("B"), Some("a"));
+    assert_eq!(wb.visibility_condition("C"), None);
+}

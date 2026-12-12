@@ -1,0 +1,68 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputchildfail-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1",
+          "cells": { "A1": "2", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1+",
+          "cells": { "A1": "2", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1, 2)",
+          "cells": { "A1": "(1, 2)", "B1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "hello",
+          "cells": { "A1": "(1, 2)", "B1": "(2, 3)" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "(1, 2)", "B1": "(2, 3)" },
+          "outputs": {
+            "A1": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B1": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

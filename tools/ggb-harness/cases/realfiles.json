@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "realfiles-pathrestart-001", "group": "realfiles", "script": ["k = 45", "f(x) = tan(k\u00b0) x + 1", "A = Point(f)", "n = 0.3", "B = Point(f, n)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 2.0, "y": 3.0}, {"action": "set_number", "label": "k", "value": 90.0}, {"action": "set_number", "label": "k", "value": 45.0}, {"action": "set_number", "label": "k", "value": 46.0}, {"action": "set_number", "label": "n", "value": 0.4}]},
+    {"id": "realfiles-infinitepoint-001", "group": "realfiles", "script": ["v = 2", "f(x) = 3 + x - x^2 / v", "A = Point(f)", "t = Text(A)", "d = y(A)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 2.0, "y": 3.0}, {"action": "set_number", "label": "v", "value": 0.0}, {"action": "set_number", "label": "v", "value": 1.0}, {"action": "set_number", "label": "v", "value": 0.0}]},
+    {"id": "realfiles-randomseed-001", "group": "realfiles", "script": [], "steps": [{"action": "initial"}, {"action": "run", "line": "SetSeed(1)"}, {"action": "add", "line": "r = RandomUniform(0, 1)"}, {"action": "add", "line": "s = 2r"}]}
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "relationdetails-circle-001",
+      "group": "relationdetails",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "H = (5, 0)",
+        "c = Circle(A, B)",
+        "t = Tangent(H, c)",
+        "b = IsTangent(t_{1}, c)",
+        "q = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -2.3999999999999995, "b": -1.7999999999999998, "c": 11.999999999999996 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.3999999999999995, "b": -1.7999999999999998, "c": -11.999999999999996 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> does not have the same length as <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

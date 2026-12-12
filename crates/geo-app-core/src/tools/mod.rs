@@ -527,6 +527,14 @@ impl ToolState {
         &self.picks
     }
 
+    /// Leaves `pick` alone picked, as a selection rectangle that selected
+    /// one object of what it enclosed does (`addToSelectionList` with too
+    /// many objects: `chooseGeo`); the tool waits for the rest.
+    pub fn keep_only(&mut self, pick: Pick) {
+        self.reset();
+        self.picks.push(pick);
+    }
+
     /// The number the tool waits for, if any.
     pub fn asking(&self) -> Option<NumberRequest> {
         self.asking
@@ -643,6 +651,18 @@ impl ToolState {
     }
 
     pub fn finish_checkbox(&mut self, caption: &str, taken: impl Fn(&str) -> bool) -> Outcome {
+        self.finish_checkbox_for(caption, &[], taken)
+    }
+
+    /// A checkbox that decides whether `hidden` are drawn
+    /// (`CheckboxCreationDialog.apply`: `setShowObjectCondition` of each
+    /// object of the list).
+    pub fn finish_checkbox_for(
+        &mut self,
+        caption: &str,
+        hidden: &[String],
+        taken: impl Fn(&str) -> bool,
+    ) -> Outcome {
         use geo_kernel::kernel::control::{encode_text, CheckboxStyle};
         use geo_kernel::script::saved::Property;
 
@@ -654,6 +674,10 @@ impl ToolState {
         };
         let label = next_label(Kind::Boolean, taken);
         let definition = format!("{label} = $checkBox(true, {})", encode_text(caption));
+        let conditions = hidden
+            .iter()
+            .map(|object| format!("SetConditionToShowObject({object}, {label})"));
+        let mut lines: Vec<String> = std::iter::once(definition).chain(conditions).collect();
         let style = Property::CheckboxStyle {
             label,
             style: CheckboxStyle {
@@ -662,7 +686,8 @@ impl ToolState {
                 fixed: true,
             },
         };
-        Outcome::Run(vec![definition, style.to_string()])
+        lines.push(style.to_string());
+        Outcome::Run(lines)
     }
 
     pub fn finish_input_box(
@@ -739,8 +764,17 @@ impl ToolState {
         Outcome::Run(vec![definition, style.to_string()])
     }
 
-    pub fn finish_text(&mut self, text: &str, taken: impl Fn(&str) -> bool) -> Outcome {
-        use geo_kernel::kernel::text::{TextOverrides, TextPosition};
+    /// `TextInputHandler.processInput`: a text without quotes is a plain
+    /// text, or the text of the object it names (`(a) + ""`); one with
+    /// quotes is an expression. `latex` is the dialog's LaTeX box, which
+    /// also gives a serif font (`TextBuilder`).
+    pub fn finish_text(
+        &mut self,
+        text: &str,
+        latex: bool,
+        taken: impl Fn(&str) -> bool,
+    ) -> Outcome {
+        use geo_kernel::kernel::text::{TextFont, TextOverrides, TextPosition};
         use geo_kernel::script::text::{literal, Properties};
 
         if self.tool != Tool::Text || text.trim().is_empty() {
@@ -749,11 +783,21 @@ impl ToolState {
         let Some((x, y)) = self.control_at.take() else {
             return Outcome::Ignored;
         };
-        let label = next_label(Kind::Text, taken);
         let text = text
             .char_indices()
             .nth(MAX_PLACED_TEXT_CHARS)
             .map_or(text, |(at, _)| &text[..at]);
+        let definition = if text.contains('"') {
+            text.replace("\n\"", "\"\n")
+        } else if taken(text.trim()) {
+            format!("({}) + \"\"", text.trim())
+        } else {
+            literal(text)
+        };
+        if definition == "\"\"" {
+            return Outcome::Ignored;
+        }
+        let label = next_label(Kind::Text, taken);
         let anchor = self.text_anchor.take();
         let properties = Properties {
             label: &label,
@@ -763,11 +807,16 @@ impl ToolState {
                         .as_deref()
                         .map_or(TextPosition::World { x, y }, TextPosition::Point),
                 ),
+                latex: latex.then_some(true),
+                font: latex.then(|| TextFont {
+                    serif: true,
+                    ..TextFont::default()
+                }),
                 ..TextOverrides::default()
             },
         };
         Outcome::Run(vec![
-            format!("{label} = {}", literal(text)),
+            format!("{label} = {definition}"),
             properties.to_string(),
         ])
     }
@@ -1190,26 +1239,44 @@ impl ToolState {
     /// request named (degrees for angles). Returns [`Outcome::Ignored`] when
     /// the tool was not waiting.
     pub fn finish_number(&mut self, value: f64, is_taken: &dyn Fn(&str) -> bool) -> Outcome {
+        self.finish_number_text(value, None, is_taken)
+    }
+
+    /// [`Self::finish_number`] with the text the dialog read. Regular
+    /// Polygon, Circle with Centre and Radius, Rotate and Dilate put the
+    /// text into the command as typed, unnamed (`NumberInputHandler
+    /// .processInput`, `DialogManager.rotateObject`). Custom tools keep the
+    /// expression prepared by the dialog as their argument.
+    pub fn finish_number_text(
+        &mut self,
+        value: f64,
+        text: Option<&str>,
+        is_taken: &dyn Fn(&str) -> bool,
+    ) -> Outcome {
         if !self.valid_number(value) {
             return Outcome::Ignored;
         }
         let Some(request) = self.asking.take() else {
             return Outcome::Ignored;
         };
+        if matches!(self.tool, Tool::Custom(_)) {
+            return self.custom_value(value, request.degrees, text);
+        }
+        let typed = matches!(
+            self.tool,
+            Tool::RegularPolygon | Tool::CircleRadius | Tool::Rotate | Tool::Dilate
+        );
         // the number as the command takes it, with no name of its own
-        let literal = if request.degrees {
-            format!("{value}°")
-        } else {
-            value.to_string()
+        let literal = match text.map(str::trim).filter(|t| typed && !t.is_empty()) {
+            Some(text) => text.to_owned(),
+            None if request.degrees => format!("{value}°"),
+            None => value.to_string(),
         };
         let value = if request.degrees {
             value.to_radians()
         } else {
             value
         };
-        if matches!(self.tool, Tool::Custom(_)) {
-            return self.custom_value(value, request.degrees);
-        }
         self.build(Some((value, &literal)), is_taken)
     }
 }

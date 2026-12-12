@@ -15,6 +15,11 @@ in GeoGebra's kernel tests (`source/shared/common-jre/src/test/java/org/geogebra
 - `skipped.jsonl`: calls that could not be extracted: `file`, `line`, `reason`,
   `source` (raw call text).
 - `REPORT.md`: totals, skip reasons, the grep denominator, per-file counts.
+- `xmlnumbers-scripts.jsonl` and `xmlnumbers.jsonl`: supplementary pairs of
+  our own, not from GeoGebra's tests (free numbers in the XML template),
+  written by `tools/ggb-harness/cases/make_xmlnumbers.py` and recorded with
+  `GGB_TPAIRS_SCRIPTS=xmlnumbers-scripts.jsonl GGB_TPAIRS_OUT=xmlnumbers.jsonl
+  tools/ggb-harness/linux-x86_64.sh tpairs`.
 
 All three are generated. Do not edit them by hand.
 

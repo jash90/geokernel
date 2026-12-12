@@ -1,0 +1,64 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "rigidvertices-segment-001",
+      "group": "rigidvertices",
+      "script": [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "s = Segment(A, 2)",
+        "p = RigidPolygon(A, C, B)"
+      ],
+      "observe": [
+        "A",
+        "B",
+        "C",
+        "s",
+        "p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 0.0],
+              [3.0, 0.0],
+              [1.0, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        }
+      ]
+    }
+  ]
+}

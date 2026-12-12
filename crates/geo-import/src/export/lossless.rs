@@ -1,0 +1,374 @@
+mod xml;
+
+use super::{failure, ExportError};
+use crate::archive::{self, MAX_XML_BYTES, MAX_ZIP_ENTRIES};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::{Cursor, Read, Write};
+use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+
+type Archive<'a> = ZipArchive<Cursor<&'a [u8]>>;
+
+#[derive(Clone, Copy)]
+struct Entry {
+    index: usize,
+    size: u64,
+    crc: u32,
+}
+
+impl Entry {
+    fn same_data(self, other: Self) -> bool {
+        (self.size, self.crc) == (other.size, other.crc)
+    }
+}
+
+/// Applies the changes between two exports to the original native document.
+/// Untouched XML and archive entries retain the data that the import dropped.
+pub fn preserve_native_file(
+    original: &[u8],
+    baseline: &[u8],
+    edited: &[u8],
+) -> Result<Vec<u8>, ExportError> {
+    let source_xml = archive::extract_xml(original).map_err(error)?;
+    let base_xml = archive::extract_xml(baseline).map_err(error)?;
+    let edited_xml = archive::extract_xml(edited).map_err(error)?;
+    let mut baseline = ZipArchive::new(Cursor::new(baseline)).map_err(error)?;
+    let mut edited = ZipArchive::new(Cursor::new(edited)).map_err(error)?;
+    let base_entries = entries(&mut baseline)?;
+    let edit_entries = entries(&mut edited)?;
+    let mut source = archive::is_zip(original)
+        .then(|| ZipArchive::new(Cursor::new(original)).map_err(error))
+        .transpose()?;
+    let source_entries = source
+        .as_mut()
+        .map(entries)
+        .transpose()?
+        .unwrap_or_default();
+
+    let (names, remapped) = archive_names(&source_entries, &base_entries, &edit_entries);
+    if names.len() + remapped.len() > MAX_ZIP_ENTRIES {
+        return Err(failure("construction exceeds the import archive limit"));
+    }
+    let mut output = ZipWriter::new(Cursor::new(Vec::new()));
+    if let Some(source) = &source {
+        output
+            .set_raw_comment(source.comment().into())
+            .map_err(error)?;
+    }
+    let relocated_xml = xml::rename_assets(&edited_xml, &remapped)?;
+    let main = xml::merge(
+        &source_xml,
+        &base_xml,
+        relocated_xml.as_deref().unwrap_or(&edited_xml),
+    )?;
+    write_entry(&mut output, archive::XML_FILE, &main)?;
+    for name in names {
+        if name == archive::XML_FILE {
+            continue;
+        }
+        let base = base_entries.get(name).copied();
+        let change = edit_entries.get(name).copied();
+        let original = source_entries.get(name).copied();
+        let tools = name == crate::tools::FILE;
+        if same_entry(base, change) && !(tools && !remapped.is_empty()) {
+            if let (Some(file), Some(source)) = (original, &mut source) {
+                copy_entry(&mut output, source, file)?;
+            } else if let Some(new) = change.filter(|_| name.starts_with("images/geokernel-")) {
+                copy_entry(&mut output, &mut edited, new)?;
+            }
+            continue;
+        }
+        match (original, change, &mut source) {
+            (Some(old), Some(new), Some(source)) if remapped.contains_key(name) => {
+                copy_entry(&mut output, source, old)?;
+                let file = edited.by_index_raw(new.index).map_err(error)?;
+                output
+                    .raw_copy_file_rename(file, &remapped[name])
+                    .map_err(error)?;
+            }
+            (Some(old), Some(new), Some(source)) if is_xml_metadata(name) => {
+                let original = metadata_xml(source, old)?;
+                let baseline = base
+                    .map(|entry| metadata_xml(&mut baseline, entry))
+                    .transpose()?;
+                let edited = metadata_xml(&mut edited, new)?;
+                let relocated = tools
+                    .then(|| xml::rename_assets(&edited, &remapped))
+                    .transpose()?
+                    .flatten();
+                let baseline = baseline.as_deref().unwrap_or(match name {
+                    crate::spreadsheet::METADATA_FILE => "<spreadsheetView/>",
+                    _ => "<geogebra/>",
+                });
+                let merged =
+                    xml::merge(&original, baseline, relocated.as_deref().unwrap_or(&edited))?;
+                write_entry(&mut output, name, &merged)?;
+            }
+            (_, Some(new), _) if tools && !remapped.is_empty() => {
+                let edited = metadata_xml(&mut edited, new)?;
+                let relocated = xml::rename_assets(&edited, &remapped)?;
+                write_entry(&mut output, name, relocated.as_deref().unwrap_or(&edited))?;
+            }
+            (_, Some(new), _) => copy_entry(&mut output, &mut edited, new)?,
+            (Some(old), None, Some(source)) => copy_entry(&mut output, source, old)?,
+            _ => {}
+        }
+    }
+    output.finish().map(Cursor::into_inner).map_err(error)
+}
+
+fn archive_names<'a>(
+    source: &'a BTreeMap<String, Entry>,
+    baseline: &BTreeMap<String, Entry>,
+    edited: &'a BTreeMap<String, Entry>,
+) -> (BTreeSet<&'a str>, BTreeMap<&'a str, String>) {
+    let names = source
+        .keys()
+        .chain(edited.keys())
+        .map(String::as_str)
+        .collect::<BTreeSet<_>>();
+    let mut renamed = BTreeMap::new();
+    let mut sequence = 1;
+    for (name, &entry) in edited {
+        if matches!(
+            name.as_str(),
+            archive::XML_FILE | archive::THUMBNAIL_FILE | archive::JAVASCRIPT_FILE
+        ) || is_xml_metadata(name)
+            || baseline.get(name).is_some_and(|old| old.same_data(entry))
+            || source.get(name).is_none_or(|old| old.same_data(entry))
+        {
+            continue;
+        }
+        let leaf = name.rsplit('/').next().unwrap_or(name);
+        let path = loop {
+            let path = format!("geokernel-assets/{sequence}/{leaf}");
+            sequence += 1;
+            if !names.contains(path.as_str()) {
+                break path;
+            }
+        };
+        renamed.insert(name.as_str(), path);
+    }
+    (names, renamed)
+}
+
+fn entries(source: &mut Archive<'_>) -> Result<BTreeMap<String, Entry>, ExportError> {
+    if source.len() > MAX_ZIP_ENTRIES {
+        return Err(failure("construction exceeds the import archive limit"));
+    }
+    let mut entries = BTreeMap::new();
+    for index in 0..source.len() {
+        let file = source.by_index_raw(index).map_err(error)?;
+        let name = std::str::from_utf8(file.name_raw()).map_err(error)?;
+        let entry = Entry {
+            index,
+            size: file.size(),
+            crc: file.crc32(),
+        };
+        if file.encrypted() || entries.insert(name.to_owned(), entry).is_some() {
+            return Err(failure(format!("cannot retain archive entry `{name}`")));
+        }
+    }
+    Ok(entries)
+}
+
+fn same_entry(a: Option<Entry>, b: Option<Entry>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => a.same_data(b),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+fn is_xml_metadata(name: &str) -> bool {
+    matches!(
+        name,
+        crate::defaults::FILE | crate::spreadsheet::METADATA_FILE | crate::tools::FILE
+    )
+}
+
+fn metadata_xml(source: &mut Archive<'_>, entry: Entry) -> Result<String, ExportError> {
+    let mut file = source.by_index(entry.index).map_err(error)?;
+    let mut xml = String::new();
+    (&mut file)
+        .take(MAX_XML_BYTES + 1)
+        .read_to_string(&mut xml)
+        .map_err(error)?;
+    if xml.len() as u64 > MAX_XML_BYTES {
+        return Err(failure("edited metadata exceeds the import XML limit"));
+    }
+    Ok(xml)
+}
+
+fn copy_entry(
+    output: &mut ZipWriter<Cursor<Vec<u8>>>,
+    source: &mut Archive<'_>,
+    entry: Entry,
+) -> Result<(), ExportError> {
+    let file = source.by_index_raw(entry.index).map_err(error)?;
+    output.raw_copy_file(file).map_err(error)
+}
+
+fn write_entry(
+    output: &mut ZipWriter<Cursor<Vec<u8>>>,
+    name: &str,
+    text: &str,
+) -> Result<(), ExportError> {
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    output.start_file(name, options).map_err(error)?;
+    output.write_all(text.as_bytes()).map_err(error)
+}
+
+fn error(e: impl std::fmt::Display) -> ExportError {
+    failure(format!("native file: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(xml: &str, extra: Option<(&str, &str)>) -> Vec<u8> {
+        let mut output = ZipWriter::new(Cursor::new(Vec::new()));
+        write_entry(&mut output, archive::XML_FILE, xml).unwrap();
+        if let Some((name, data)) = extra {
+            write_entry(&mut output, name, data).unwrap();
+        }
+        output.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn keeps_opaque_archive_entries_and_attributes_when_editing() {
+        let source = r#"<geogebra format="5.0"><construction title="native">
+            <element label="A" type="point" extension="native">
+              <coords x="1" y="2" z="1" extra="kept"/><extension val="kept"/>
+            </element>
+            <element label="P" type="point3d"><coords x="1" y="2" z="3" w="1"/></element>
+            </construction></geogebra>"#;
+        let base = r#"<geogebra format="5.0"><construction title="">
+            <element label="A" type="point"><coords x="1" y="2" z="1"/></element>
+            </construction></geogebra>"#;
+        let edit = base.replace(r#"x="1""#, r#"x="3""#);
+        let source = file(source, Some(("asset.bin", "opaque contents")));
+        let merged = preserve_native_file(&source, &file(base, None), &file(&edit, None)).unwrap();
+        let xml = archive::extract_xml(&merged).unwrap();
+        assert!(xml.contains(r#"<construction title="native">"#));
+        assert!(xml.contains(r#"extension="native""#));
+        assert!(xml.contains(r#"<coords extra="kept" x="3" y="2" z="1"/>"#));
+        assert!(xml.contains(r#"<extension val="kept"/>"#));
+        assert!(xml.contains(r#"<element label="P" type="point3d">"#));
+        let mut zip = ZipArchive::new(Cursor::new(&merged)).unwrap();
+        let mut data = String::new();
+        zip.by_name("asset.bin")
+            .unwrap()
+            .read_to_string(&mut data)
+            .unwrap();
+        assert_eq!(data, "opaque contents");
+    }
+    #[test]
+    fn saves_a_new_label_that_was_used_by_a_retained_object() {
+        let source = r#"<geogebra><construction>
+            <element label="P" type="point3d"><coords x="1" y="2" z="3" w="1"/></element>
+            <command name="NativeCommand"><input a0="P" a1="Distance(P, (0,0))"/>
+                <output a0="n"/>
+            </command>
+            <element label="n" type="numeric"/>
+        </construction></geogebra>"#;
+        let base = "<geogebra><construction/></geogebra>";
+        let edit = r#"<geogebra><construction>
+            <element label="P" type="point"><coords x="4" y="5" z="1"/></element>
+        </construction></geogebra>"#;
+        let merged =
+            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
+        let xml = archive::extract_xml(&merged).unwrap();
+        assert!(xml.contains(r#"<element label="P" type="point">"#));
+        assert!(xml.contains(r#"<element label="Native_{1}" type="point3d">"#));
+        assert!(xml.contains(r#"<input a0="Native_{1}" a1="Distance(Native_{1}, (0,0))"/>"#));
+        assert!(xml.contains(r#"<element label="n" type="numeric"/>"#));
+    }
+
+    #[test]
+    fn moves_known_definitions_and_keeps_a_retained_command_after_its_input() {
+        let source = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+            <!-- keep the native command and its styling -->
+            <command name="NativeCommand"><input a0="A"/><output a0="P"/></command>
+            <element label="P" type="point3d"/>
+            <element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let base = r#"<geogebra><construction>
+            <element label="A" type="point"/><element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/><element label="A" type="point"/>
+        </construction></geogebra>"#;
+        let merged =
+            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
+        let xml = archive::extract_xml(&merged).unwrap();
+        let b = xml.find(r#"label="B""#).unwrap();
+        let a = xml.find(r#"label="A""#).unwrap();
+        let command = xml.find(r#"name="NativeCommand""#).unwrap();
+        let output = xml.find(r#"label="P""#).unwrap();
+        assert!(b < a && a < command && command < output, "{xml}");
+        assert!(xml.contains("<!-- keep the native command and its styling -->"));
+    }
+
+    #[test]
+    fn removes_the_native_descendants_of_a_deleted_input() {
+        let source = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+            <command name="NativeCommand"><input a0="A"/><output a0="P" a1="Q"/></command>
+            <element label="P" type="point3d"/>
+            <element label="Q" type="point3d"/>
+            <expression label="Q2" exp="Q + (1, 0, 0)"/>
+            <element label="Q2" type="point3d"/>
+            <command name="OtherNativeCommand"><input a0="Q2"/><output a0="R"/></command>
+            <element label="R" type="point3d"/>
+            <element label="Z" type="point3d"/>
+        </construction></geogebra>"#;
+        let base = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+        </construction></geogebra>"#;
+        let edit = "<geogebra><construction/></geogebra>";
+        let merged =
+            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
+        let xml = archive::extract_xml(&merged).unwrap();
+        assert!(xml.contains(r#"<element label="Z" type="point3d"/>"#));
+        assert!(!xml.contains("NativeCommand"), "{xml}");
+        assert_eq!(xml.matches("<element").count(), 1, "{xml}");
+    }
+
+    #[test]
+    fn remaps_new_picture_references_around_an_existing_archive_entry() {
+        let source = r#"<geogebra><construction>
+            <element label="P" type="point3d"/>
+            <element label="old" type="image"><file name="images/collision.png"/></element>
+        </construction></geogebra>"#;
+        let base = "<geogebra><construction/></geogebra>";
+        let edit = r#"<geogebra><construction>
+            <element label="new" type="image"><file name="images/collision.png"/></element>
+            <element label="chart" type="numeric"><tag key="barImage" value="images/collision.png"/></element>
+            <element label="filled" type="polygon"><objColor image="images/collision.png"/></element>
+        </construction></geogebra>"#;
+        let name = "images/collision.png";
+        let original = file(source, Some((name, "original")));
+        let edited = file(edit, Some((name, "edited")));
+        let merged = preserve_native_file(&original, &file(base, None), &edited).unwrap();
+
+        let mut zip = ZipArchive::new(Cursor::new(&merged)).unwrap();
+        let mut bytes = String::new();
+        zip.by_name(name)
+            .unwrap()
+            .read_to_string(&mut bytes)
+            .unwrap();
+        assert_eq!(bytes, "original");
+        let updated = "geokernel-assets/1/collision.png";
+        bytes.clear();
+        zip.by_name(updated)
+            .unwrap()
+            .read_to_string(&mut bytes)
+            .unwrap();
+        assert_eq!(bytes, "edited");
+        let xml = archive::extract_xml(&merged).unwrap();
+        assert_eq!(xml.matches(updated).count(), 3, "{xml}");
+        assert_eq!(xml.matches(name).count(), 1, "{xml}");
+    }
+}

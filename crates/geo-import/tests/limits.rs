@@ -450,7 +450,7 @@ fn the_style_expressions_of_a_document_share_one_budget() {
     assert!(StyleExpressions::default()
         .dynamic_color(&c, &colour)
         .is_ok());
-    // A command the kernel parses without running is no number.
+    // A style command has to fit an individual evaluation as well.
     assert!(StyleExpressions::default()
         .number(&c, "Sum(Sequence(k, k, 1, 1000000))")
         .is_err());
@@ -480,9 +480,13 @@ fn point_presentation_shares_the_document_expression_budget() {
         .is_err());
     let mut expressions = StyleExpressions::default();
     assert!(expressions.point(&construction, "(unknown, 1)").is_err());
-    assert!(expressions
-        .point_increment(&construction, "Length[L] + Sum[L]")
-        .is_err());
+    let combined = "Length[L] + Sum[L]";
+    assert_eq!(
+        expressions
+            .point_increment(&construction, combined)
+            .unwrap(),
+        (combined.to_owned(), vec![construction.id("L").unwrap()])
+    );
 }
 
 #[test]
@@ -508,13 +512,24 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
     assert!(exact.number(&c, "n").is_err());
 
     let mut expressions = StyleExpressions::default();
-    assert!(expressions.number(&c, length).is_err());
-    assert!(expressions.number(&c, sum).is_err());
+    assert!(expressions.number(&c, length).is_ok());
+    assert!(expressions.number(&c, sum).is_ok());
+    for (inline, result) in [
+        ("Sum[Sequence(1, 256)]", 32896.0),
+        ("Length[{1, 2}] + 1", 3.0),
+    ] {
+        let (saved, inputs) = expressions.point_increment(&c, inline).unwrap();
+        assert_eq!(saved, inline);
+        assert!(inputs.is_empty());
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(&c, &saved),
+            Some(result)
+        );
+    }
     for unsupported in [
-        "Sum[Sequence(1, 256)]",
         "Sum[L, L]",
         "Sum[B]",
-        "Length[{1, 2}] + 1",
+        "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",
         "If(true, Length[L], SetValue(n, 7))",
     ] {
@@ -543,7 +558,7 @@ fn point_list_increment_sum_with_shadow_requires_a_named_numeric_or_empty_list()
         expressions.point_increment(&c, "Sum[E]").unwrap(),
         ("Sum[E]".to_owned(), vec![c.id("E").unwrap()])
     );
-    for unsupported in ["Sum(L)", "Sum [L]", "Sum[L] + 1", "Sum[L, 2]", "Sum[B]"] {
+    for unsupported in ["Sum(L)", "Sum [L]", "Sum[L, 2]", "Sum[B]"] {
         assert!(
             expressions.point_increment(&c, unsupported).is_err(),
             "{unsupported}"
@@ -715,8 +730,82 @@ fn archives_with_comments_and_fake_end_records() {
     assert_eq!(import(&with_comment(&long)).unwrap().script, ["A = (1, 2)"]);
 }
 
+// A small archive that uses ZIP64 for the entry and optionally the directory.
+fn zip64(method: zip::CompressionMethod, directory: bool, size: Option<u64>) -> Vec<u8> {
+    let mut zip = zip_with(&[("geogebra.xml", SMALL.as_bytes())], method);
+    let legacy_end = zip.len() - 22;
+    let central = u32::from_le_bytes(zip[legacy_end + 16..legacy_end + 20].try_into().unwrap());
+    let mut footer = zip.split_off(legacy_end);
+    let mut fields = Vec::new();
+    fields.extend_from_slice(&1u16.to_le_bytes()); // ZIP64 extra field
+    fields.extend_from_slice(&24u16.to_le_bytes());
+    for (field, replacement) in [(24, size), (20, None), (42, None)] {
+        let start = central as usize + field;
+        let original = u32::from_le_bytes(zip[start..start + 4].try_into().unwrap());
+        zip[start..start + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+        fields.extend_from_slice(&replacement.unwrap_or(original as u64).to_le_bytes());
+    }
+    let extra_len = central as usize + 30;
+    zip[extra_len..extra_len + 2].copy_from_slice(&(fields.len() as u16).to_le_bytes());
+    zip.extend_from_slice(&fields);
+    let end = zip.len() as u64;
+    let central_size = end - central as u64;
+    if directory {
+        zip.extend_from_slice(b"PK\x06\x06");
+        zip.extend_from_slice(&44u64.to_le_bytes());
+        zip.extend_from_slice(&[45, 0, 45, 0]); // ZIP version 4.5
+        zip.extend_from_slice(&[0; 8]); // disk numbers
+        for field in [1, 1, central_size, central as u64] {
+            zip.extend_from_slice(&field.to_le_bytes());
+        }
+        zip.extend_from_slice(b"PK\x06\x07");
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&end.to_le_bytes());
+        zip.extend_from_slice(&1u32.to_le_bytes());
+        footer[8..20].fill(0xff);
+    } else {
+        footer[12..16].copy_from_slice(&(central_size as u32).to_le_bytes());
+    }
+    zip.extend_from_slice(&footer);
+    zip
+}
+
 #[test]
-fn zip64_markers_are_refused() {
+fn zip64_documents_within_the_import_limits_open() {
+    for method in [
+        zip::CompressionMethod::Stored,
+        zip::CompressionMethod::Deflated,
+    ] {
+        for directory in [false, true] {
+            let bytes = zip64(method, directory, None);
+            assert_eq!(import(&bytes).unwrap().script, ["A = (1, 2)"]);
+        }
+    }
+}
+
+#[test]
+fn zip64_does_not_bypass_the_import_limits() {
+    let bytes = zip64(
+        zip::CompressionMethod::Deflated,
+        true,
+        Some(MAX_XML_BYTES + 1),
+    );
+    assert!(matches!(import(&bytes), Err(ImportError::TooLarge)));
+
+    let mut bytes = zip64(zip::CompressionMethod::Stored, true, None);
+    let end = bytes.len() - 22 - 20 - 56;
+    let count = (MAX_ZIP_ENTRIES + 1) as u64;
+    for field in [24, 32] {
+        bytes[end + field..end + field + 8].copy_from_slice(&count.to_le_bytes());
+    }
+    assert!(matches!(
+        import(&bytes),
+        Err(ImportError::TooManyEntries(n)) if n == MAX_ZIP_ENTRIES + 1
+    ));
+}
+
+#[test]
+fn zip64_markers_without_extended_fields_are_refused() {
     let zip = zip_with(
         &[("geogebra.xml", SMALL.as_bytes())],
         zip::CompressionMethod::Stored,

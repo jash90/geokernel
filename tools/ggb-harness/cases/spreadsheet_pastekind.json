@@ -1,0 +1,242 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-pastekind-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "a"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+\"!\""
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1*2"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "(1,2)"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "t"
+        },
+        {
+          "action": "copy",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1*2"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1,2)"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-pastekind-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "t"
+        }
+      ]
+    }
+  ]
+}

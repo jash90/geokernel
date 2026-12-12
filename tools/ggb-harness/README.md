@@ -98,6 +98,21 @@ A full run at the reference commit (November 2026) rewrote every file of
 The bounds of a text depend on the fonts of the system and are not
 recorded this way.
 
+### Animated GIF witness
+
+Run `tools/ggb-harness/linux-x86_64.sh gif-export crates/geo-app/tests/fixtures/gif`
+with the pinned checkout and image. The witness calls the reference view's
+`getExportImage(1)` with the desktop AWT factory and feeds the RGB frames to
+`AnimatedGifEncoder` at quality 1. The GIF tests compare the encoded images
+with those produced from the same PNG inputs and separately compare the two
+renderers on the scripted construction.
+
+The `prove` and `relationdetails` groups run the pinned desktop prover through
+the Linux wrapper. The wrapper prepares Giac 70501 and OpenGeoProver, and
+the harness compiles `ProverD` and its numerical engine directly from the
+reference checkout. The desktop prover selects the engines and enforces its
+five-second limit. Other groups use the usual Giac oracle where required.
+
 ### Paired statistics corpus
 
 The 16 paired-statistics input files in `cases/paired*.json` record 17 cases and
@@ -165,8 +180,8 @@ tools/ggb-harness/harness.sh golden cas
 The `cas`, `locusequation`, `envelope`, `curvepairs` and `odesymbolic` golden
 groups, the `calculus` group's `degree` topic and the `funcanalysis` group's
 `asymptote`, `discontinuity` and `curvatureupstream` topics select the native
-backend automatically. The `odesymbolic` group's `nocas` topic uses the dummy
-backend to verify behavior without symbolic evaluation. `GGB_HARNESS_CAS=1` selects
+backend automatically. The `nocas` topics of the `odesymbolic` and `curvepairs`
+groups use the dummy backend to verify behavior without symbolic evaluation. `GGB_HARNESS_CAS=1` selects
 the native backend for other runs. The remaining historical cases default
 to the dummy backend. `GoldenGenerator` takes a comma-separated list of topics
 to record, or with a leading `!` to leave out, so one group can be recorded
@@ -239,14 +254,48 @@ loading (`reported`) instead of stopping, and writes `{"failed": ...}` for a
 file its reader gives up. The hand-written files of
 `crates/geo-golden/tests/fixtures/export` are read this way: tags GeoGebra
 does not write, such as a line style without a thickness or a fill whose angle
-is no number. `<name>.applied.xml` beside a file the reader gives up is the
-same file with that tag cut down to what the reader had applied by then; the
-export must load without a report and agree with it.
+is no number. The import refuses the files the reader gives up, and
+`geogebra_gives_up_the_files_the_import_refuses` checks that the two sets are
+the same.
 
 After building the harness, run the ignored
 `geogebra_reloads_exports_and_matches_the_kernel` test in
 `geo-golden`'s `export` integration suite with `GEOGEBRA_SRC` set.
 The `check` CI job runs this test with the pinned reference revision.
+
+## Real files
+
+`harness.sh real-files [corpus [recordings]]` opens every `.ggb` under the
+corpus directory (default `.claude/corpus`, outside git) in a fresh headless
+app and writes one JSON recording per file (default `<corpus>/recordings`,
+the same relative path plus `.json`). It compiles every harness source first.
+A file the reader gives up is recorded as `failed`; one whose labelled objects
+are only 3D objects or CAS cells as `3d-cas`. Otherwise the recording holds,
+for every labelled object, its class, definition, `random` (it or an input is
+random), the presentation of `ExportSnapshot.describeStyle` and the XML the
+reference saves back, the labels of JavaScript scripts (recorded, not run),
+and a list of steps with the state before and after each one. A state holds
+the value of every object as `ExportSnapshot.describe` gives it, `defined`,
+`visible` (`isEuclidianVisible`), the value text and the drawn caption.
+
+The steps stand in for animation without a clock: each free number with both
+slider bounds is set with `SetValue` to its minimum, 37 % of its range and its
+maximum, then back to its value from the file; then each object with a GGB
+click script is clicked once, in construction order. The random generator is
+seeded, so two runs write the same bytes. Run it in the Linux container:
+
+```sh
+GEOGEBRA_SRC=<checkout> GGB_HARNESS_IMAGE=<pinned image> tools/ggb-harness/linux-x86_64.sh real-files
+GEOKERNEL_REAL_CORPUS=$PWD/.claude/corpus cargo test -p geo-golden --test real_files
+```
+
+The test (`crates/geo-golden/tests/real_files.rs`) opens the same files
+through the import, replays the steps and compares every object field by
+field with the golden tolerances, the drawn visibility, the value text, the
+caption and the presentation tags of the saved XML. It prints one line per
+file and a summary by cause, and writes it to `<recordings>/report.txt`.
+Without `GEOKERNEL_REAL_CORPUS` it does nothing. The corpus and its
+recordings are private and never committed.
 
 ## How a case is replayed
 
@@ -348,9 +397,10 @@ Snapshot encoding:
 New files use schema 5, which records angles separately in every group, an
 infinite number as such, the sign of every infinite sample, pie fraction,
 curve or locus coordinate, so that `null` there means NaN only, and the sign
-of an infinite line coefficient (`golden/SCHEMA.md`). The snapshots of the export oracle and the verified
-t-pairs keep the schema 2 encoding, where an infinite number is written as
-undefined and every value that is not finite as `null`.
+of an infinite line coefficient (`golden/SCHEMA.md`). The export oracle and
+older verified t-pairs use schema 2, where an infinite number is written as
+undefined and every nonfinite sample as `null`. Newly recorded t-pair outputs
+carry `schema: 4` so samples distinguish NaN and signed infinity.
 Schema 1 files use the legacy numeric encoding for angles.
 
 `defined` is GeoGebra's `isDefined()` and, in addition, every recorded field

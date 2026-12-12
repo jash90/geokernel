@@ -221,9 +221,28 @@ pub fn compare_list(
             Element::Value(kind @ (Kind::Arc | Kind::Sector), value) => {
                 compare_arc(w, kind, &value, got.part_at(c, k).as_ref())
             }
+            Element::Value(Kind::Locus, value) => compare_locus(
+                w,
+                Kind::Locus,
+                &value,
+                got.object_at(k).and_then(|id| c.locus(id)),
+            ),
+            Element::Value(Kind::PieChart, _) => {
+                let pie = got
+                    .object_at(k)
+                    .and_then(|id| c.chart(id))
+                    .and_then(|chart| chart.pie.as_ref());
+                compare_pie(w, pie)
+            }
             Element::Value(Kind::Curve, value) => {
                 compare_curve(w, &value, |t| got.curve_sample_at(c, k, t))
             }
+            Element::Value(Kind::FunctionNVar, value) => match (&w.data, got.object_at(k)) {
+                (Some(ExpectedData::FunctionNVar(samples)), Some(id)) if value.is_defined() => {
+                    compare_nvar_samples(samples, |x, y| c.function_value_xy(id, x, y))
+                }
+                _ => compare(w, Kind::FunctionNVar, &value),
+            },
             Element::Value(Kind::ImplicitCurve, value) if value.is_defined() => {
                 let (matrix, user, equation) =
                     got.implicit_at(c, k).ok_or("missing implicit curve data")?;
@@ -236,6 +255,26 @@ pub fn compare_list(
             Element::Value(kind, value) => compare(w, kind, &value),
         }
         .map_err(|why| format!("element {}: {why}", k + 1))?;
+    }
+    Ok(Sign::NotApplicable)
+}
+
+/// The samples of a function of two variables; a sample that is not finite
+/// is `None`.
+pub fn compare_nvar_samples(
+    samples: &[(f64, f64, Option<f64>)],
+    value: impl Fn(f64, f64) -> Option<f64>,
+) -> Result<Sign, String> {
+    for &(x, y, want) in samples {
+        let got = value(x, y);
+        let agree = match (want, got) {
+            (Some(p), Some(q)) => numbers_agree(p, q),
+            (None, got) => got.is_none_or(|v| !v.is_finite()),
+            _ => false,
+        };
+        if !agree {
+            return Err(format!("at ({x}, {y}): expected {want:?}, got {got:?}"));
+        }
     }
     Ok(Sign::NotApplicable)
 }
@@ -367,6 +406,17 @@ pub fn compare_construction_object(
 ) -> Result<Sign, String> {
     let kind = c.kind(id);
     let value = c.value(id);
+    // GeoGebra's circle command records a zero-radius result as a conic
+    // (`GeoQuadricND.setSphereNDMatrix`).
+    if kind == Kind::Circle && expected.kind == Kind::Conic {
+        if let Some(conic) = c
+            .conic(id)
+            .filter(|conic| conic.ty == geo_kernel::ConicType::SinglePoint)
+        {
+            let value = Value::Conic { ty: conic.ty };
+            return compare_conic(expected, Kind::Conic, &value, Some(&conic)).0;
+        }
+    }
     match kind {
         Kind::Arc | Kind::Sector => compare_arc(expected, kind, &value, c.arc(id).as_ref()),
         Kind::Locus => compare_locus(expected, kind, &value, c.locus(id)),
@@ -392,6 +442,22 @@ pub fn compare_construction_object(
 /// Compares results whose data are held outside the fixed-size value.
 pub(crate) fn compare_extra(c: &Construction, id: Id, expected: &Expected) -> Result<Sign, String> {
     let kind = c.kind(id);
+    // the harness records a function of `x` and `y` that is not a named
+    // multivariate one as a function sampled at `y = 0`
+    // (`Session.schemaType`, `Session.sampleFunction`)
+    if kind == Kind::FunctionNVar && expected.kind == Kind::Function {
+        let value = match c.value(id) {
+            Value::FunctionNVar => Value::Function,
+            other => other,
+        };
+        return compare_sampled(
+            expected,
+            Kind::Function,
+            &value,
+            &[],
+            Some(&|x| c.function_value_xy(id, x, 0.0)),
+        );
+    }
     if expected.kind != kind || expected.data.is_none() || !c.value(id).is_defined() {
         return compare(expected, kind, &c.value(id));
     }
@@ -705,6 +771,23 @@ pub fn compare_conic(
     actual: &Value,
     data: Option<&ConicData>,
 ) -> (Result<Sign, String>, Option<MatrixAgreement>) {
+    // The recorder can write a circular GeoConic as a circle snapshot.
+    if kind == Kind::Conic && expected.kind == Kind::Circle && actual.is_defined() {
+        if let Some(conic) = data.filter(|conic| {
+            conic.defined
+                && matches!(
+                    conic.ty,
+                    geo_kernel::ConicType::Circle | geo_kernel::ConicType::SinglePoint
+                )
+        }) {
+            let [cx, cy] = conic.midpoint;
+            let r = conic.half_axes[0];
+            return (
+                compare(expected, Kind::Circle, &Value::Circle { cx, cy, r }),
+                None,
+            );
+        }
+    }
     if expected.kind != kind {
         return (
             Err(format!(
@@ -903,6 +986,15 @@ pub fn compare_arc(
     }
     let (value, conic_type, orientation, curve) = match (&expected.data, actual, data) {
         (None, Value::Undefined, _) => return Ok(Sign::NotApplicable),
+        // The recorder writes no numeric payload for an infinite conic
+        // part. Its record still holds the defined degenerate carrier.
+        (None, Value::Arc { length: measure } | Value::Sector { area: measure }, Some(data))
+            if *measure == f64::INFINITY
+                && data.defined
+                && data.conic.ty == geo_kernel::algo::conic_nd::ConicType::ParallelLines =>
+        {
+            return Ok(Sign::NotApplicable);
+        }
         (None, _, _) => return Err("expected undefined, kernel has a value".into()),
         (Some(_), Value::Undefined, _) | (Some(_), _, None) => {
             return Err("expected a value, kernel is undefined".into())
@@ -1481,6 +1573,20 @@ mod tests {
             Value::Undefined
         };
         compare_conic(e, Kind::Conic, &value, Some(d)).0
+    }
+
+    #[test]
+    fn a_circle_that_collapses_compares_as_a_single_point_conic() {
+        let mut c = geo_kernel::script::load("A = (1, 2)\nr = 0\nk = Circle(A, r)").unwrap();
+        let circle = c.id("k").unwrap();
+        let single = conic(
+            "single_point",
+            [1.0, 1.0, 5.0, 0.0, -1.0, -2.0],
+            ConicParts::SinglePoint { point: (1.0, 2.0) },
+        );
+        assert!(compare_construction_object(&single, &c, circle).is_ok());
+        c.set_number(c.id("r").unwrap(), 1.0).unwrap();
+        assert!(compare_construction_object(&single, &c, circle).is_err());
     }
 
     /// Every way a conic can differ from its expectation is reported, one

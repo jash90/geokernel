@@ -1,0 +1,87 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-fillmulti-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "O = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "g: y = 0",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(O, 2)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 7",
+          "observe": [
+            "B1"
+          ],
+          "cells": { "B1": "7" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 7.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "q = B1 + 1",
+          "observe": [],
+          "cells": { "B1": "7" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 7.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillCells(B1:B1, Intersect(g, c))",
+          "observe": [
+            "B1",
+            "C1"
+          ],
+          "cells": { "B1": "(-2, 0)", "C1": "(2, 0)" },
+          "outputs": {
+            "B1": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+            "C1": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"q\"))",
+          "observe": [
+            "ok"
+          ],
+          "cells": { "B1": "(-2, 0)", "C1": "(2, 0)" },
+          "outputs": {
+            "B1": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+            "C1": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    }
+  ]
+}

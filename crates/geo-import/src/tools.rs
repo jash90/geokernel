@@ -239,9 +239,11 @@ fn tool(
     let mut doc = xml::parse_with_weight(&format!("<geogebra>{}</geogebra>", raw.xml), *weight)?;
     *weight = doc.weight;
     let mut kinds = BTreeMap::new();
+    let mut max_layer = 0;
     for item in &doc.items {
         if let Item::Element(el) = item {
             kinds.insert(el.label.clone(), el.kind.clone());
+            max_layer = max_layer.max(el.layer);
         }
     }
     let mut inputs = Vec::new();
@@ -269,7 +271,7 @@ fn tool(
     // the reader of a tool does not know the document's settings
     doc.settings = crate::Settings::default();
     let (converted, kernel) =
-        crate::convert::convert_tool(doc, archive, Arc::new(earlier.to_vec()), &labels)?;
+        crate::convert::convert_tool(doc, archive, Arc::new(earlier.to_vec()), Some(&labels))?;
     for input in &mut inputs {
         input.type_name = type_name(&kernel, &input.label, input.test);
     }
@@ -292,6 +294,10 @@ fn tool(
                 )
         })?;
         let test = test_of(kernel.kind(id));
+        let mut look = look(&converted, &label);
+        if look != OutputLook::default() {
+            look.initial = kernel.tool_look_values(&look);
+        }
         outputs.push(ToolOutput {
             type_name: test.map_or_else(String::new, |test| type_name(&kernel, &label, test)),
             // a tool of 3.2 or older hides its angles and shows the rest
@@ -300,16 +306,7 @@ fn tool(
             } else {
                 test == Some(InputTest::Angle)
             },
-            look: if raw.captions {
-                look(&converted, &label)
-            } else {
-                // `AlgoMacro` copies them once, from the tool's construction
-                let mut look = look(&converted, &label);
-                if look != OutputLook::default() {
-                    look.initial = kernel.tool_look_values(&look);
-                }
-                look
-            },
+            look,
             label,
         });
     }
@@ -339,6 +336,7 @@ fn tool(
         show_in_toolbar: raw.show,
         copy_captions: raw.captions,
         view: raw.view,
+        max_layer,
         inputs,
         outputs,
         body,

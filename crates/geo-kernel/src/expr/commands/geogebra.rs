@@ -31,6 +31,7 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
     };
     match p.lookup(&label) {
         Some(id) => Ok(Some(p.object_reference(id))),
-        None => Err(format!("unknown object `{label}`")),
+        // `AlgoObject`: a name of no object gives an undefined number
+        None => Ok(Some(p.push(Node::Num(f64::NAN)))),
     }
 }

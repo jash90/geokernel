@@ -1,0 +1,48 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-sum-001",
+      "group": "commandformsclosure",
+      "script": [
+        "a = 3",
+        "L = {a, 4, 5}",
+        "s = Sum(L)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 12.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    }
+  ]
+}

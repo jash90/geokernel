@@ -17,7 +17,7 @@ pub(crate) mod relation;
 use crate::expr::eval::{Ctx, Ex, Val, FULL_VISIT};
 use crate::expr::lex::Tok;
 use crate::expr::parse::Parser;
-use crate::expr::{children, IfMode, Node, Ty, NONE};
+use crate::expr::{children, Bin, IfMode, Node, Ty, NONE};
 use crate::script::split_call;
 use crate::{Construction, Def, Id, Kind, Value};
 
@@ -64,11 +64,11 @@ pub(crate) fn conditional_kind(kind: Kind) -> Option<&'static [Kind]> {
         // `GeoLine.set` takes the coefficients of a segment, and
         // `GeoSegment.set` those of a line (`TestGeo.canSet` keeps the
         // class of the first alternative of the two).
-        Kind::Line => &[Kind::Line, Kind::Segment],
+        Kind::Line => &[Kind::Line, Kind::Segment, Kind::Circle, Kind::Conic],
         Kind::Segment => &[Kind::Segment, Kind::Line],
         Kind::Ray => &[Kind::Ray],
-        Kind::Circle => &[Kind::Circle],
-        Kind::Conic => &[Kind::Conic],
+        Kind::Circle => &[Kind::Circle, Kind::Line],
+        Kind::Conic => &[Kind::Conic, Kind::Line],
         Kind::Arc => &[Kind::Arc],
         Kind::Sector => &[Kind::Sector],
         Kind::Polygon => &[Kind::Polygon],
@@ -101,6 +101,8 @@ pub(crate) fn define_geometry_if(
     let checkpoint = c.checkpoint();
     let result = (|| {
         let mut parents = Vec::with_capacity(args.len());
+        let mut output_kind = kind;
+        let mut accepts_conic = kind == Kind::Line;
         for (index, arg) in args.iter().enumerate() {
             let is_condition = index % 2 == 0 && index + 1 < args.len();
             let expected: &[Kind] = if is_condition {
@@ -124,10 +126,25 @@ pub(crate) fn define_geometry_if(
                 let label = format!("\0arg{}", c.len());
                 c.add(&label, def).map_err(|e| e.to_string())?
             };
+            if !is_condition && accepts_conic {
+                match c.kind(id) {
+                    Kind::Circle | Kind::Conic => {
+                        // TestGeo.canSet allows GeoConic to replace GeoLine
+                        // as the template, but not the other way round.
+                        output_kind = Kind::Conic;
+                        accepts_conic = false;
+                    }
+                    Kind::Line => {}
+                    _ => accepts_conic = false,
+                }
+            }
             parents.push(id);
         }
-        c.add_with_list(label, &parents, |args| Def::Conditional { args, kind })
-            .map_err(|e| e.to_string())
+        c.add_with_list(label, &parents, |args| Def::Conditional {
+            args,
+            kind: output_kind,
+        })
+        .map_err(|e| e.to_string())
     })();
     if result.is_err() {
         c.discard_since(checkpoint);
@@ -211,14 +228,34 @@ impl Parser<'_> {
             NONE
         };
         for k in (0..pairs).rev() {
-            let mode = if mode == IfMode::Algo && k != 0 {
-                IfMode::AlgoNext
-            } else {
-                mode
+            let mode = match (mode, k) {
+                (IfMode::Algo, 1..) => IfMode::AlgoNext,
+                (IfMode::List, 1..) => IfMode::ListNext,
+                _ => mode,
             };
             rest = self.push(Node::If(mode, args[2 * k], args[2 * k + 1], rest));
         }
         Ok(rest)
+    }
+
+    /// `value, c1, c2, ...` after the value (`Operation.IF_SHORT` with the
+    /// conditions joined by `AND`): `If(c1 ∧ c2 ∧ ..., value)`.
+    pub(crate) fn short_if(&mut self, value: u32) -> Result<u32, String> {
+        let mut condition = NONE;
+        while self.eat(&Tok::Comma) {
+            let next = self.expression()?;
+            condition = if condition == NONE {
+                next
+            } else {
+                self.push(Node::Bin(Bin::And, condition, next))
+            };
+        }
+        let mode = if self.reads(condition, true) {
+            IfMode::List
+        } else {
+            IfMode::Algo
+        };
+        Ok(self.push(Node::If(mode, condition, value, NONE)))
     }
 
     /// Whether the subtree at `i` reads `x` (`variable`) or an object.
@@ -302,16 +339,19 @@ impl<const M: bool> Ctx<'_, M> {
         if self.e.keeps_distributions
             && !self.e.function
             && self.locals.is_none()
-            && !matches!(mode, IfMode::Else | IfMode::List)
+            && !matches!(mode, IfMode::Else | IfMode::List | IfMode::ListNext)
         {
             self.update_unchosen_distributions(i, chosen);
         }
         // An `IF_LIST` whose rest is again an `IF_LIST` (one link per
         // spline piece) hands on the rest's value: walk the chain here, as
         // `full` would, so the stack does not grow with its length.
-        if mode == IfMode::List {
+        if matches!(mode, IfMode::List | IfMode::ListNext) {
             while let Some(next) = chosen {
-                if !matches!(self.node(next), Node::If(IfMode::List, ..)) {
+                if !matches!(
+                    self.node(next),
+                    Node::If(IfMode::List | IfMode::ListNext, ..)
+                ) {
                     break;
                 }
                 if M && self.stop(FULL_VISIT) {

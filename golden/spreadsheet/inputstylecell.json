@@ -1,0 +1,60 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputstylecell-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "SetColor(A1, \"red\")",
+          "observe": [
+            "A1"
+          ],
+          "cells": {},
+          "outputs": {
+            "A1": { "type": "number", "defined": false }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1",
+          "cells": { "B1": "?" },
+          "outputs": {
+            "A1": { "type": "number", "defined": false }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "A1": "?", "B1": "?" },
+          "outputs": {
+            "A1": { "type": "number", "defined": false }
+          }
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "?", "B1": "?" },
+          "outputs": {
+            "A1": { "type": "number", "defined": false },
+            "B1": { "type": "number", "defined": false }
+          }
+        }
+      ]
+    }
+  ]
+}

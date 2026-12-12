@@ -1,0 +1,51 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-tree-001",
+      "group": "commandformsclosure",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "L = {A, B}",
+        "g = MinimumSpanningTree(L)",
+        "h = MinimumSpanningTree(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+            ]
+          },
+          "g": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [3.0, 0.0, true]
+            ]
+          },
+          "h": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [3.0, 0.0, true]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

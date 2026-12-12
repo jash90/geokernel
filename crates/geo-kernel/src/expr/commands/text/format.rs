@@ -5,13 +5,18 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoRotateText.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoVerticalText.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoElement.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoFunction.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ConditionalSerializer.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 mod curve_image;
 mod expand;
+pub(crate) use expand::expanded as expand_function_calls;
 mod expression;
 mod object;
+pub(in crate::expr) use object::conic_index_equation;
+mod translated_function;
 
 use super::{format_number_with_template, format_value, TextOp, MAX_TEXT_BYTES};
 use crate::algo::polygon::{Count, PolygonDef};
@@ -103,6 +108,76 @@ fn java_double(value: f64) -> String {
     }
 }
 
+/// `Kernel.format(BigDecimal)` in the XML template: the exact decimal of a
+/// free number at 15 significant digits, as `BigDecimal.toString`.
+pub(crate) fn xml_decimal(exact: &crate::expr::decimal::Dec) -> String {
+    let value = exact.to_f64();
+    if value == 0.0 || !value.is_finite() {
+        return xml_number(value);
+    }
+    // `Math.log10` is exact on a whole power of ten; `f64::log10` does not
+    // promise that on every system, so the digits decide it
+    let (_, digits, exponent) = exact.parts();
+    let zeros = digits.iter().rev().take_while(|&&d| d == 0).count();
+    if digits[..digits.len() - zeros] == [1] && exponent + zeros as i64 >= 0 {
+        return xml_number(value);
+    }
+    let log = value.abs().log10();
+    if log == log.trunc() {
+        return xml_number(value);
+    }
+    // `min(sigDigits - 1 - floor(log), 16 - floor(log))` with 15 digits
+    let scale = 14 - log.floor() as i64;
+    let Some(scaled) = exact.set_scale_half_up(scale) else {
+        return xml_number(value);
+    };
+    let (negative, digits, exponent) = scaled.parts();
+    let digits: String = digits.iter().map(|d| char::from(b'0' + d)).collect();
+    let sign = if negative { "-" } else { "" };
+    let count = digits.len() as i64;
+    let adjusted = exponent + count - 1;
+    if exponent <= 0 && adjusted >= -6 {
+        let point = count + exponent;
+        return if exponent == 0 {
+            format!("{sign}{digits}")
+        } else if point > 0 {
+            format!(
+                "{sign}{}.{}",
+                &digits[..point as usize],
+                &digits[point as usize..]
+            )
+        } else {
+            format!("{sign}0.{}{digits}", "0".repeat(-point as usize))
+        };
+    }
+    let (first, rest) = digits.split_at(1);
+    let rest = if rest.is_empty() {
+        String::new()
+    } else {
+        format!(".{rest}")
+    };
+    let exponent_sign = if adjusted > 0 { "+" } else { "" };
+    format!("{sign}{first}{rest}E{exponent_sign}{adjusted}")
+}
+
+/// `Kernel.formatRaw` in the XML template: a whole number as a long,
+/// anything else as `MyDouble.toString`.
+pub(crate) fn xml_number(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".into();
+    }
+    if value.is_infinite() {
+        return if value > 0.0 { "Infinity" } else { "-Infinity" }.into();
+    }
+    // `Math.round(x) == x` within the range of a long
+    if value.fract() == 0.0
+        && (-9.223_372_036_854_776e18..9.223_372_036_854_776e18).contains(&value)
+    {
+        return (value as i64).to_string();
+    }
+    java_double(value)
+}
+
 fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
     if let Node::Obj(id) | Node::FunctionObject(id) = ctx.node(i) {
         return expr::object_defined(ctx.c, id);
@@ -130,6 +205,43 @@ fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
     }
 }
 
+/// GeoFunction.conditionalLaTeX uses the plain LaTeX template for a
+/// single condition. It preserves zero coefficients in the branch.
+fn single_condition<const M: bool>(ctx: &Ctx<'_, M>, id: Id, substitute: bool) -> Option<String> {
+    // A numeric integral can store a conditional tree, but its formula
+    // must still show the integral command (appliedcalculus-texts-004).
+    if ctx.c.kind(id) != Kind::Function || expand::is_secret(ctx.c, id) {
+        return None;
+    }
+    let entry = expr::function_object_entry(ctx.c, id)?;
+    let single = |e: &Entry| {
+        if let Node::If(expr::IfMode::List, condition, body, expr::NONE) = e.nodes[e.root as usize]
+        {
+            if !matches!(e.nodes[body as usize], Node::If(..)) {
+                return Some((condition, body));
+            }
+        }
+        None
+    };
+    single(entry)?;
+    let expanded = expand::calls_functions(ctx.c, entry)
+        .then(|| expand::expanded(ctx.c, entry))
+        .flatten();
+    let entry = expanded.as_ref().unwrap_or(entry);
+    let (condition, body) = single(entry)?;
+    let nested = Ctx::<M> {
+        meter: ctx.meter,
+        ..Ctx::new(ctx.c, entry, &Env::None)
+    };
+    let format = Format {
+        expanded: expanded.is_some(),
+        ..Format::new(true)
+    };
+    let value = format.expression(&nested, body, substitute, 0)?;
+    let test = format.expression(&nested, condition, substitute, 0)?;
+    Some(format!(r"{value}, \;\;\;\; \left({test} \right)").replace(r"\questeq", "="))
+}
+
 fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option<String> {
     let input = args[0];
     let formula = op == TextOp::Formula;
@@ -154,7 +266,10 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
             .get(2)
             .is_some_and(|&i| matches!(ctx.full(i).val, Val::B(true, _)));
     // AlgoText switches the flag after formatting its content.
-    let format = Format::new(formula || ctx.text_latex()).rounded(ctx.text_rounding);
+    let format = Format {
+        simplify_coefficients: formula && id.is_some_and(|id| ctx.c.kind(id) == Kind::FunctionNVar),
+        ..Format::new(formula || ctx.text_latex()).rounded(ctx.text_rounding)
+    };
     let text_input = ctx.e.tys[input as usize] == Ty::Text;
     let anchor_defined = |i| match ctx.node(i) {
         Node::Obj(id) => ctx.c.stored_value(id).is_defined(),
@@ -196,7 +311,14 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
         }
         value.into_owned()
     } else if let Some(id) = id {
-        format.object(ctx, input, id, substitute)?
+        let special = if formula {
+            format
+                .cartesian_curve_formula(ctx, id, substitute)
+                .or_else(|| single_condition(ctx, id, substitute))
+        } else {
+            None
+        };
+        special.or_else(|| format.object(ctx, input, id, substitute))?
     } else if substitute {
         format.value(ctx, input)?
     } else {
@@ -206,13 +328,12 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
     if let Some(id) = id.filter(|&id| show_name && !ctx.c.label(id).starts_with('\0')) {
         let name = Format::label(ctx.c.label(id), true);
         value = match ctx.c.kind(id) {
-            Kind::Function => {
+            Kind::Function | Kind::FunctionNVar => {
                 let entry = expr::function_object_entry(ctx.c, id);
                 if entry.is_some_and(|e| e.tys.get(e.root as usize) == Some(&Ty::Bool)) {
-                    // `GeoFunction.getAssignmentLHS` of a boolean function
                     format!(r"{name}\mathpunct{{:}}\,{value}")
                 } else {
-                    let variable = entry.map_or("x", |entry| entry.variable(ctx.c));
+                    let variable = ctx.c.function_variable(id).unwrap_or("x, y");
                     format!(r"{name}\left({variable} \right)\, = \,{value}")
                 }
             }
@@ -264,12 +385,58 @@ struct Format {
     /// is of a function that keeps its tree secret.
     expanded: bool,
     rounding: Option<TextRounding>,
+    /// `StringTemplate.xmlTemplate`: numbers as `MyDouble.toString`,
+    /// commands in square brackets and the extensive brackets of
+    /// `useExtensiveBrackets`.
+    xml: bool,
+    /// Keep the numeric literals of conditions and dynamic colours.
+    style_xml: bool,
+    /// The test template uses XML syntax with localized commands and fewer brackets.
+    xml_test: bool,
+    /// The value a local variable (by its depth) prints as, inside the sum
+    /// of a function over it.
+    local: Option<(u32, f64)>,
 }
 
 pub(super) fn object_value<const M: bool>(ctx: &Ctx<'_, M>, id: Id, latex: bool) -> Option<String> {
     Format::new(latex)
         .rounded(ctx.text_rounding)
         .object_value(ctx, id)
+}
+
+/// The printed argument of CmdFunction, with labels kept as written.
+pub(crate) fn parameter_expression(c: &crate::Construction, source: &str) -> Option<String> {
+    let entry = if let Some(parsed) = expr::parse_text(c, source) {
+        Entry::new(c, parsed, false)
+    } else {
+        // CmdFunction prints this argument before resolving names. Keep
+        // otherwise unresolved names as variables in that spelling.
+        use expr::lex::Tok;
+        let tokens = expr::lex::tokens(source).ok()?;
+        let mut names = Vec::new();
+        for token in &tokens {
+            if let Tok::Name { text, call: false } = &token.tok {
+                if c.id(text).is_none() && !names.contains(&text.as_str()) {
+                    names.push(text.as_str());
+                }
+            }
+        }
+        if names.is_empty() || names.len() > 16 {
+            return None;
+        }
+        let mut entry = Entry::new(c, expr::parse::parse_system(c, source, &names).ok()?, false);
+        entry.variable = Some(expr::Variable::Named(names.join(", ").into()));
+        entry
+    };
+    let meter = expr::eval::Lists::new(Vec::new());
+    let ctx = Ctx::<true> {
+        meter: Some(&meter),
+        ..Ctx::new(c, &entry, &Env::None)
+    };
+    let text = Format::new(false)
+        .rounded(c.document_text_rounding())
+        .expression(&ctx, entry.root, false, 0)?;
+    (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
 }
 
 pub(super) fn list_value<const M: bool>(ctx: &Ctx<'_, M>, i: u32, latex: bool) -> Option<String> {
@@ -311,6 +478,26 @@ impl Format {
             simplify_coefficients: false,
             expanded: false,
             rounding: None,
+            xml: false,
+            style_xml: false,
+            xml_test: false,
+            local: None,
+        }
+    }
+
+    /// The XML template, which never simplifies coefficients.
+    fn xml() -> Self {
+        Self {
+            xml: true,
+            ..Self::new(false)
+        }
+    }
+
+    fn test() -> Self {
+        Self {
+            xml: true,
+            xml_test: true,
+            ..Self::new(false)
         }
     }
 
@@ -336,7 +523,17 @@ impl Format {
         self.parenthesize(format_args!("{x}{separator}{y}"))
     }
 
+    /// A command uses square brackets in the nonlocalized XML template.
     fn command(self, name: &str, args: &[String]) -> String {
+        if self.xml && !self.xml_test {
+            format!("{name}[{}]", args.join(", "))
+        } else {
+            self.function(name, args)
+        }
+    }
+
+    /// A built-in or user function, always in round brackets.
+    fn function(self, name: &str, args: &[String]) -> String {
         format!("{name}{}", self.parenthesize(args.join(", ")))
     }
 
@@ -349,6 +546,9 @@ impl Format {
     }
 
     fn number(self, x: f64) -> String {
+        if self.xml {
+            return xml_number(x);
+        }
         match x {
             f64::INFINITY if self.latex => r"\infty".into(),
             f64::NEG_INFINITY if self.latex => r"-\infty".into(),
@@ -441,11 +641,19 @@ impl Format {
             Some(CoordMode::Complex) => self.complex_point(x, y),
             // `GeoPoint.buildValueString` in the style `COORD_POLAR`:
             // `(r; φ°)`
-            Some(CoordMode::Polar) => self.parenthesize(format_args!(
-                "{}; {}",
-                self.number(crate::expr::eval::length(x, y)),
-                self.angle(y.atan2(x))
-            )),
+            Some(CoordMode::Polar) => {
+                let angle = y.atan2(x);
+                let angle = if angle.abs().to_degrees() < crate::tol::STANDARD_PRECISION {
+                    0.0
+                } else {
+                    angle.rem_euclid(std::f64::consts::TAU)
+                };
+                self.parenthesize(format_args!(
+                    "{}; {}",
+                    self.number(crate::expr::eval::length(x, y)),
+                    self.angle(angle)
+                ))
+            }
             _ => self.pair(&self.number(x), &self.number(y)),
         }
     }

@@ -11,8 +11,7 @@ fn edit(wb: &mut crate::workbench::Workbench, label: &str, field: Field, raw: &s
 }
 
 /// `Drawable.drawLabel` takes the content of the text the window chose
-/// (`DynamicCaptionModel`), over the one the file saved; an empty choice
-/// shows the label again.
+/// (`DynamicCaptionModel`), over the one the file saved.
 #[test]
 fn the_label_shows_the_text_the_window_chose() {
     // the line `l` saves the hidden text `note` ("Dynamic") as its caption,
@@ -30,8 +29,60 @@ fn the_label_shows_the_text_the_window_chose() {
     assert_eq!(count(&wb, "Dynamic"), 1);
     edit(&mut wb, "l", Field::DynamicCaption, "other");
     assert_eq!((count(&wb, "Dynamic"), count(&wb, "Edited")), (0, 2));
-    edit(&mut wb, "l", Field::DynamicCaption, "");
+    edit(&mut wb, "l", Field::UseDynamicCaption, "false");
     assert_eq!((count(&wb, "Dynamic"), count(&wb, "Edited")), (0, 1));
+}
+
+#[test]
+fn trimmed_intersection_paths_are_drawn_only_near_the_point_after_reopening() {
+    let mut wb = crate::workbench::Workbench::from_script(
+        "k = Circle((0, 0), 2)\nl: y = 0\nA = Intersect(l, k, 1)",
+    )
+    .unwrap();
+    let c = wb.construction();
+    let (x, y) = c.point(c.id("A").unwrap()).unwrap();
+    let center = screen(x, y);
+    let assert_trimmed = |wb: &crate::workbench::Workbench| {
+        let c = wb.construction();
+        for label in ["l", "k"] {
+            assert!(!wb.is_drawn(c.id(label).unwrap()), "{label}");
+        }
+        let shapes = frame(wb);
+        let lines: Vec<[Pos2; 2]> = shapes
+            .iter()
+            .filter_map(|s| match s {
+                Shape::LineSegment { points, .. } => Some(*points),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0]
+            .iter()
+            .all(|p| (p.distance(center) - 30.0).abs() < 0.01));
+        let arcs = paths(&shapes);
+        assert!(!arcs.is_empty());
+        assert!(arcs
+            .iter()
+            .flat_map(|p| &p.points)
+            .all(|p| p.distance(center) <= 30.01));
+    };
+
+    edit(&mut wb, "A", Field::TrimmedLines, "true");
+    assert_trimmed(&wb);
+    let mut snapshot = crate::workbench::Workbench::default();
+    assert!(snapshot
+        .restore_text(&wb.snapshot_text())
+        .unwrap()
+        .is_empty());
+    let archive = load(&wb.export_ggb(None).unwrap());
+    for mut reopened in [snapshot, archive] {
+        assert_trimmed(&reopened);
+        edit(&mut reopened, "A", Field::TrimmedLines, "false");
+        let c = reopened.construction();
+        for label in ["l", "k"] {
+            assert!(reopened.is_drawn(c.id(label).unwrap()), "{label}");
+        }
+    }
 }
 
 /// The tip of every filled vector head one frame paints.
@@ -193,11 +244,10 @@ fn a_locus_draws_its_label_and_a_pen_stroke_none() {
     assert_eq!(reopened.property_value(ink, Field::ShowLabel), "true");
 }
 
-/// What the window sets and the canvas draws as it draws a saved file: the
-/// size, bold and italic face of a drop-down list and the square and
-/// diamond ends of a segment.
+/// A saved list uses the selected size but keeps plain text in the box
+/// (CanvasDrawable.setLabelFont). Segment end styles remain visible.
 #[test]
-fn the_canvas_draws_the_drop_down_face_and_segment_ends_the_window_sets() {
+fn the_canvas_draws_the_drop_down_size_and_segment_ends_the_window_sets() {
     // `L` is a bold drop-down list
     let mut wb = load(include_bytes!(
         "../../../../golden/ggb/saved/saved-painting-003.xml"
@@ -206,16 +256,44 @@ fn the_canvas_draws_the_drop_down_face_and_segment_ends_the_window_sets() {
     wb.run_line("B = (4, 2)").unwrap();
     wb.run_line("s = Segment(A, B)").unwrap();
     let shapes = |wb: &crate::workbench::Workbench| format!("{:?}", frame(wb));
+    let plain = shapes(&wb);
+    for (field, value) in [(Field::TextBold, "false"), (Field::TextItalic, "true")] {
+        edit(&mut wb, "L", field, value);
+        assert!(shapes(&wb) == plain, "{field:?} = {value}");
+    }
     for (label, field, value) in [
         ("L", Field::TextSize, "200"),
-        ("L", Field::TextBold, "false"),
-        ("L", Field::TextItalic, "true"),
         ("s", Field::SegmentStart, "8"),
         ("s", Field::SegmentEnd, "11"),
     ] {
         let before = shapes(&wb);
         edit(&mut wb, label, field, value);
         assert_ne!(shapes(&wb), before, "{label} {field:?} = {value}");
+    }
+}
+
+#[test]
+fn serif_is_painted_for_text_and_symbolic_input_boxes_after_reopening() {
+    let mut wb = crate::workbench::Workbench::from_script(
+        "t = \"Serif text\"\na = 42\nfield = $inputBox(a, _)",
+    )
+    .unwrap();
+    edit(&mut wb, "field", Field::Symbolic, "true");
+    for label in ["t", "field"] {
+        edit(&mut wb, label, Field::TextSerif, "true");
+    }
+    let exported = wb.export_ggb(None).unwrap();
+    let reopened = load(&exported);
+    for wb in [&wb, &reopened] {
+        let shapes = frame(wb);
+        for expected in ["Serif text", "42"] {
+            let serif = shapes.iter().any(|shape| {
+                matches!(shape, Shape::Text(text) if text.galley.text() == expected
+                    && text.galley.job.sections[0].format.font_id.family
+                        == eframe::egui::FontFamily::Name("DejaVu Serif".into()))
+            });
+            assert!(serif, "{expected}");
+        }
     }
 }
 
@@ -297,5 +375,96 @@ fn a_start_point_keeps_its_vector_after_a_rename() {
             "A",
             "{case} undone"
         );
+    }
+}
+
+#[test]
+fn the_canvas_paints_the_saved_angle_slider_track_and_knob() {
+    let wb = load(include_bytes!(
+        "../../../../golden/ggb/saved/saved-angle-slider-002.xml"
+    ));
+    let shapes = frame(&wb);
+    let start = Pos2::new(38.0, 58.0);
+    let end = Pos2::new(218.0, 58.0);
+    assert!(shapes.iter().any(|s| matches!(s,
+        Shape::LineSegment { points, .. } if *points == [start, end]
+    )));
+    // The saved value is zero on the interval from -90 degrees to 3 radians.
+    let half_pi = std::f32::consts::FRAC_PI_2;
+    let knob = start.lerp(end, half_pi / (3.0 + half_pi));
+    assert!(shapes.iter().any(|s| matches!(s,
+        Shape::Circle(circle) if circle.center.distance(knob) < 0.01
+    )));
+}
+
+#[test]
+fn list_fonts_reach_only_anonymous_text_after_reopening() {
+    use eframe::egui::FontFamily;
+    let mut wb =
+        crate::workbench::Workbench::from_script("t = \"Named\"\nL = {\"Member\", t}").unwrap();
+    for field in [Field::TextBold, Field::TextItalic, Field::TextSerif] {
+        edit(&mut wb, "L", field, "true");
+    }
+    edit(&mut wb, "L", Field::TextSize, "125");
+    let archive = load(&wb.export_ggb(None).unwrap());
+    for doc in [&wb, &archive] {
+        let shapes = frame(doc);
+        let mut members = 0;
+        let mut named = 0;
+        for shape in &shapes {
+            let Shape::Text(text) = shape else { continue };
+            let format = &text.galley.job.sections[0].format;
+            match text.galley.text() {
+                "Member" => {
+                    members += 1;
+                    assert_eq!(
+                        format.font_id.family,
+                        FontFamily::Name("DejaVu Serif Bold".into())
+                    );
+                    assert!(format.italics);
+                    assert_eq!(format.font_id.size, (1.25 * label_font()).floor());
+                    assert!((text.pos.x - screen(0.0, 0.0).x.trunc()).abs() < 0.01);
+                }
+                "Named" => {
+                    named += 1;
+                    assert_eq!(format.font_id.family, FontFamily::Proportional);
+                    assert!(!format.italics);
+                }
+                _ => {}
+            }
+        }
+        assert_eq!((members, named), (1, 1));
+    }
+}
+
+#[test]
+fn list_fonts_use_serif_for_a_drop_down_formula_but_keep_the_plain_label_face() {
+    let mut wb = crate::workbench::Workbench::from_script(r#"L = {"$42$", "plain"}"#).unwrap();
+    for field in [
+        Field::ListAsCombo,
+        Field::TextSerif,
+        Field::TextBold,
+        Field::TextItalic,
+    ] {
+        edit(&mut wb, "L", field, "true");
+    }
+    let archive = load(&wb.export_ggb(None).unwrap());
+    for doc in [&wb, &archive] {
+        let shapes = frame(doc);
+        let mut digits = String::new();
+        for shape in &shapes {
+            let Shape::Text(text) = shape else { continue };
+            assert_ne!(text.galley.text(), "$42$");
+            if matches!(text.galley.text(), "42" | "4" | "2") {
+                let format = &text.galley.job.sections[0].format;
+                assert_eq!(
+                    format.font_id.family,
+                    eframe::egui::FontFamily::Name("DejaVu Serif".into())
+                );
+                assert!(!format.italics);
+                digits.push_str(text.galley.text());
+            }
+        }
+        assert_eq!(digits, "42");
     }
 }

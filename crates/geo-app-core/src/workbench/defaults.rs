@@ -12,6 +12,31 @@ impl Workbench {
         &self.defaults
     }
 
+    /// Bounds of the default number or angle slider. Angle bounds are in radians.
+    pub fn default_slider_bounds(&self, angle: bool) -> [f64; 2] {
+        let kind = if angle {
+            defaults::ANGLE
+        } else {
+            defaults::NUMBER
+        };
+        let fallback = if angle {
+            [0.0, std::f64::consts::TAU]
+        } else {
+            [-5.0, 5.0]
+        };
+        let bounds = ["min", "max"].map(|key| {
+            self.defaults
+                .style(kind)?
+                .get("slider", key)?
+                .parse::<f64>()
+                .ok()
+        });
+        match bounds {
+            [Some(min), Some(max)] if min.is_finite() && max.is_finite() && min < max => [min, max],
+            _ => fallback,
+        }
+    }
+
     /// Which labels of new objects are shown. Automatic labels follow the
     /// algebra view: without it no new object has its label shown
     /// (`App.getCurrentLabelingStyle`).
@@ -42,10 +67,8 @@ impl Workbench {
     pub(super) fn style_new_objects(&mut self, from: usize) {
         let labeling = self.labeling();
         let factory = self.defaults.is_factory();
-        let used = self.construction.drawing_layers().last().unwrap_or(0);
-        let layer = i32::from(used)
-            .max(defaults::top_layer(&self.defaults))
-            .min(8);
+        let used = i32::from(self.construction.drawing_layers().last().unwrap_or(0));
+        let layer = used.max(defaults::top_layer(&self.defaults)).min(8);
         self.objects_changed();
         let plain = factory && layer == 0 && labeling.shows_everything();
         let styles = self.defaults.clone();
@@ -60,9 +83,19 @@ impl Workbench {
             .any(|&id| self.construction.kind(id) == Kind::Polygon)
             .then(|| styles.style(defaults::POLYGON))
             .flatten();
+        // `blackWhiteMode`: black and not filled, whatever the style says
+        let black_white = if self.black_white {
+            ids.clone()
+        } else {
+            Vec::new()
+        };
         for id in ids {
-            if self.style_tool_output(id, layer) {
+            if self.style_tool_output(id, used.max(layer)) {
                 continue;
+            }
+            let button = self.construction.kind(id) == Kind::Button;
+            if button {
+                self.apply_button_default_colors(id);
             }
             if plain && self.construction.kind(id) != Kind::Function {
                 continue;
@@ -73,17 +106,18 @@ impl Workbench {
             else {
                 continue;
             };
-            let turn = defaults::auto_color(style);
+            let turn = defaults::auto_color(style) && !button;
             if turn {
-                let color = defaults::AUTO_COLORS[self.auto_color];
-                self.auto_color = (self.auto_color + 1) % defaults::AUTO_COLORS.len();
+                let color = self.next_default_color(kind);
                 self.style_property(id, Field::Color, color);
             }
             // the sides of a polygon look like the polygon
             let side = polygon.filter(|_| kind == defaults::SEGMENT);
             let named = defaults::label_mode(style).is_some();
             for field in defaults::fields(kind) {
-                if turn && field == Field::Color {
+                if matches!(field, Field::SliderMin | Field::SliderMax)
+                    || (turn || button) && field == Field::Color
+                {
                     continue;
                 }
                 let value = match side {
@@ -122,6 +156,45 @@ impl Workbench {
                 self.style_property(id, Field::Layer, &layer.to_string());
             }
         }
+        for id in black_white {
+            self.style_property(id, Field::Color, "#000000");
+            self.style_property(id, Field::FillOpacity, "0");
+        }
+    }
+
+    /// ConstructionDefaults gives buttons the line style and then supplies
+    /// the accent background and white caption.
+    fn apply_button_default_colors(&mut self, id: Id) {
+        self.style_property(id, Field::Color, "#FFFFFF");
+        self.style_property(id, Field::TextBackground, "#6557D2");
+    }
+
+    /// The reference creates file objects before applying their saved colours.
+    /// Functions advance the palette even when their element supplies a colour.
+    pub(super) fn restore_imported_auto_colors(&mut self) {
+        let ids: Vec<_> = self
+            .construction
+            .ids()
+            .filter(|&id| {
+                !self.construction.label(id).starts_with('\0')
+                    && self.construction.kind(id) == Kind::Function
+            })
+            .collect();
+        for id in ids {
+            let kind = defaults::kind_of(&self.construction, id);
+            if !self.defaults.style(kind).is_some_and(defaults::auto_color) {
+                continue;
+            }
+            let color = self.next_default_color(kind);
+            let label = self.construction.label(id);
+            let saved = self
+                .file_object_styles
+                .get(label)
+                .and_then(|style| style.color);
+            if saved.is_none() && self.construction.drawing_style(id).color.is_none() {
+                self.style_property(id, Field::Color, color);
+            }
+        }
     }
 
     /// Changes one property of a default style. As in the reference this is
@@ -136,11 +209,20 @@ impl Workbench {
         Ok(())
     }
 
-    /// Whether new objects of `kind` take the next colour in turn, for the
-    /// kinds whose colour can.
+    fn next_default_color(&mut self, kind: i32) -> &'static str {
+        let (colors, index): (&[&str], _) = if kind == defaults::FUNCTION_NVAR {
+            (&defaults::SURFACE_COLORS, &mut self.auto_surface_color)
+        } else {
+            (&defaults::AUTO_COLORS, &mut self.auto_color)
+        };
+        let color = colors[*index];
+        *index = (*index + 1) % colors.len();
+        color
+    }
+
+    /// Whether new objects of this default type take the next colour in turn.
     pub fn default_auto_color(&self, kind: i32) -> Option<bool> {
-        (kind == defaults::FUNCTION)
-            .then(|| self.defaults.style(kind).is_some_and(defaults::auto_color))
+        self.defaults.style(kind).map(defaults::auto_color)
     }
 
     pub fn set_default_auto_color(&mut self, kind: i32, on: bool) {
@@ -179,13 +261,28 @@ impl Workbench {
         let styles = self.defaults.clone();
         for id in ids {
             let kind = defaults::kind_of(&self.construction, id);
+            let button = self.construction.kind(id) == Kind::Button;
             let Some(style) = styles.style(kind) else {
                 continue;
             };
+            let turn = defaults::auto_color(style) && !button;
+            if turn {
+                let color = self.next_default_color(kind);
+                self.style_property(id, Field::Color, color);
+            }
             for field in defaults::fields(kind) {
+                // Applying a visual style keeps the slider's interval.
+                if matches!(field, Field::SliderMin | Field::SliderMax)
+                    || (turn || button) && field == Field::Color
+                {
+                    continue;
+                }
                 if let Some(value) = defaults::value(style, field) {
                     self.style_property(id, field, &value);
                 }
+            }
+            if button {
+                self.apply_button_default_colors(id);
             }
         }
         self.version += 1;

@@ -96,6 +96,9 @@ impl Workbench {
         let kind = self.construction.kind(id);
         let def = self.construction.def(id);
         let value = self.read(from)?;
+        if self.scripting.input_box_resets.len() < super::super::MAX_LINES {
+            self.scripting.input_box_resets.insert(label.clone());
+        }
         // A number selects an element of a drop-down list.
         if kind == Kind::List {
             // a boolean is a number here (`NumberValue`)
@@ -104,6 +107,56 @@ impl Workbench {
             if let Some(n) = number.filter(|n| !n.is_nan()) {
                 return self.select_element(id, n);
             }
+        }
+        // `P = RandomElement(L)` takes the first element of `L` equal to
+        // the value (`AlgoRandomElement.setRandomValue`)
+        let element = match &value {
+            Arg::Object(from) => Some(self.construction.value(*from)),
+            Arg::Number(n) => Some(geo_kernel::Value::Number(*n)),
+            Arg::Point(x, y) => Some(geo_kernel::Value::Point { x: *x, y: *y }),
+            _ => None,
+        };
+        if let Some(element) = &element {
+            if self.construction.set_random_element(id, element) {
+                self.note_change();
+                self.log.record_random_values(&self.construction);
+                self.version += 1;
+                self.fire_update(&[id]);
+                return Ok(());
+            }
+        }
+        // `a = RandomBetween(0, 10)`: the command keeps the number when it
+        // fits (`SetRandomValue`)
+        if self.construction.random_root_values(id).is_some() {
+            // a `Sequence` of a random command takes a list
+            let c = &self.construction;
+            let values = match value.list(c) {
+                Some(items) if kind == Kind::List => Some(
+                    items
+                        .iter()
+                        .map(|item| item.number(c).unwrap_or(f64::NAN))
+                        .collect(),
+                ),
+                // `RandomPointIn` takes a point (`setRandomValue`)
+                _ if kind == Kind::Point => match element {
+                    Some(geo_kernel::Value::Point { x, y }) => Some(vec![x, y]),
+                    Some(geo_kernel::Value::HomogeneousPoint { x, y, z }) => {
+                        Some(vec![x / z, y / z])
+                    }
+                    _ => None,
+                },
+                _ if kind != Kind::List => value.number(c).map(|v| vec![v]),
+                _ => None,
+            };
+            if let Some(values) = values {
+                if self.construction.set_random_root_values(id, &values, false) {
+                    self.note_change();
+                    self.log.record_random_values(&self.construction);
+                    self.version += 1;
+                    self.fire_update(&[id]);
+                }
+            }
+            return Ok(());
         }
         // A number, a boolean, a text or a function that reads no object is
         // independent in the reference (`isIndependent`), also when the
@@ -121,21 +174,85 @@ impl Workbench {
                         | Kind::Function
                         | Kind::List
                 );
+        if matches!(def, Def::Equation(_)) && self.construction.reads(id).is_empty() {
+            let copy = |c: &geo_kernel::Construction, source: Id| match (kind, c.value(source)) {
+                (Kind::Line, geo_kernel::Value::Line { a, b, c }) => {
+                    Some(format!("({a}) x + ({b}) y = {}", -c))
+                }
+                (Kind::Conic, value)
+                    if value.is_defined()
+                        && matches!(c.kind(source), Kind::Conic | Kind::Circle) =>
+                {
+                    let [a, b, d, h, u, v] = c.conic(source)?.matrix;
+                    Some(format!(
+                        "({a}) x^2 + ({b}) y^2 + ({}) x y + ({}) x + ({}) y = {}",
+                        2.0 * h,
+                        2.0 * u,
+                        2.0 * v,
+                        -d
+                    ))
+                }
+                _ => None,
+            };
+            let equation = match value {
+                Arg::Object(source) => copy(&self.construction, source),
+                Arg::Unnamed(Kind::Line | Kind::Conic | Kind::Circle) => {
+                    self.with_temporary(from, |c, source, _| copy(c, source))?
+                }
+                _ => None,
+            };
+            if let Some(equation) = equation {
+                let marker = geo_kernel::script::EQUATION_VALUE;
+                return self.define(&format!("{label}: {equation} {marker}"));
+            }
+        }
         if !independent {
             // `GeoInputBox.updateLinkedGeo`
             if let (Def::InputBox(Some(link)), Some(text)) = (def, value.text(&self.construction)) {
                 return self.set_from_text(link, &text);
             }
+            if kind == Kind::Text && !self.is_fixed(id) {
+                if let Some(text) = value.text(&self.construction) {
+                    let latex = matches!(value, Arg::Object(source) if self.construction
+                        .text_presentation(source).is_some_and(|style| style.latex));
+                    if self
+                        .construction
+                        .set_text_until_computed(id, text, latex)
+                        .is_some()
+                    {
+                        self.version += 1;
+                        self.fire_update(&[id]);
+                    }
+                    return Ok(());
+                }
+            }
+            let undefined = value.number(&self.construction).is_some_and(f64::is_nan);
+            if undefined && matches!((kind, def), (Kind::List, Def::Expr(_))) {
+                return self.define(&format!("{label} = If(false, {{}})"));
+            }
+            if undefined
+                && matches!(
+                    (kind, def),
+                    (
+                        Kind::Line | Kind::Conic,
+                        Def::Equation(_) | Def::GeneralConic(_)
+                    )
+                )
+            {
+                if self.construction.set_undefined_until_computed(id).is_some() {
+                    self.version += 1;
+                    self.fire_update(&[id]);
+                }
+                return Ok(());
+            }
             // An expression given the undefined number becomes undefined
             // for good (`undefine`); any other dependent object is left alone.
-            if value.number(&self.construction).is_some_and(f64::is_nan)
-                && matches!(def, Def::Expr(_))
-            {
+            if undefined && matches!(def, Def::Expr(_)) {
                 match kind {
                     Kind::Number | Kind::Angle => {
                         return self.define(&format!("{label} = ?"));
                     }
-                    Kind::Point => return self.define(&format!("{label} = (?, ?)")),
+                    Kind::Point => return self.define(&format!("{label} = $point(?, ?)")),
                     Kind::Function => {
                         let variable = self.construction.function_variable(id).unwrap_or("x");
                         return self.define(&format!("{label}({variable}) = ?"));
@@ -181,7 +298,7 @@ impl Workbench {
             }
             // `setValueIndependent` of the undefined number: `setUndefined`.
             (Kind::Point, value) if value.number(&self.construction).is_some_and(f64::is_nan) => {
-                self.define(&format!("{label} = (?, ?)"))
+                self.define(&format!("{label} = $point(?, ?)"))
             }
             (Kind::Point | Kind::Vector, value) => {
                 let (x, y) = value
@@ -197,9 +314,11 @@ impl Workbench {
                 self.define(&format!("{label} = {}", literal(&text)))
             }
             (Kind::List, value) => {
-                let items = value
-                    .list(&self.construction)
-                    .ok_or_else(|| argument_error(from))?;
+                // `GeoList.set`: a value that is no list leaves the list
+                // undefined.
+                let Some(items) = value.list(&self.construction) else {
+                    return self.define(&format!("{label} = ?"));
+                };
                 let parts: Vec<String> = items
                     .iter()
                     .map(|item| item.definition_text(&self.construction))
@@ -258,10 +377,15 @@ impl Workbench {
 
     /// `CmdSetValue.setValue3`: the element of a free list at a place, or
     /// the one after its last, becomes a copy of a value.
-    fn set_list_element(&mut self, list: &str, index: &str, value: &str) -> Result<(), String> {
+    fn set_list_element(
+        &mut self,
+        list: &str,
+        index: &str,
+        value_source: &str,
+    ) -> Result<(), String> {
         let target = self.read(list)?;
         let place = self.read(index)?;
-        let value = self.read(value)?;
+        let value = self.read(value_source)?;
         let Arg::Object(id) = target else {
             // A list written in the argument (`setValue3` of a list that
             // goes away with the command): only the index is checked.
@@ -278,9 +402,22 @@ impl Workbench {
                 .map(drop)
                 .ok_or_else(|| argument_error(index));
         };
-        let independent = self.construction.reads(id).is_empty();
+        let c = &self.construction;
+        let mut pending = c.reads(id);
+        let mut visited = std::collections::HashSet::new();
+        let independent = loop {
+            let Some(member) = pending.pop() else {
+                break true;
+            };
+            if !c.label(member).starts_with('\0') {
+                break false;
+            }
+            if visited.insert(member) {
+                pending.extend(c.reads(member));
+            }
+        };
         let items = target.list(&self.construction).filter(|_| independent);
-        let mut items = items.ok_or_else(|| argument_error(list))?;
+        let items = items.ok_or_else(|| argument_error(list))?;
         let place = self
             .number_value(&place)
             .ok_or_else(|| argument_error(index))? as i32;
@@ -288,15 +425,33 @@ impl Workbench {
             .ok()
             .filter(|place| (1..=items.len() + 1).contains(place))
             .ok_or_else(|| argument_error(index))?;
-        let value = value.copied(&self.construction)?;
-        match items.get_mut(place - 1) {
-            Some(item) => *item = value,
-            None => items.push(value),
-        }
-        let parts: Vec<String> = items
+        let value = if items
+            .get(place - 1)
+            .is_some_and(|item| item.number(&self.construction).is_some())
+        {
+            let number = self.number_value(&value).unwrap_or(f64::NAN);
+            super::super::copy_number(number)
+        } else {
+            match value {
+                Arg::Unnamed(_) => self.with_temporary(value_source, |c, id, _| {
+                    super::super::frozen_list_item(c, &Arg::Object(id), 0)
+                })??,
+                _ => super::super::frozen_list_item(&self.construction, &value, 0)?,
+            }
+        };
+        let mut parts: Vec<String> = items
             .iter()
-            .map(|item| item.definition_text(&self.construction))
+            .map(|item| match item {
+                Arg::Object(member) if self.construction.label(*member).starts_with('\0') => {
+                    super::super::frozen_list_item(&self.construction, item, 0)
+                }
+                _ => item.definition_text(&self.construction),
+            })
             .collect::<Result<_, _>>()?;
+        match parts.get_mut(place - 1) {
+            Some(item) => *item = value,
+            None => parts.push(value),
+        }
         let label = self.construction.label(id).to_owned();
         self.define(&format!("{label} = {{{}}}", parts.join(", ")))
     }

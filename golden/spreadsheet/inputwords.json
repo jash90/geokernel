@@ -1,0 +1,65 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputwords-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "word",
+          "cells": { "A1": "word" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "hello world",
+          "cells": { "A1": "word", "A2": "hello world" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "Total:",
+          "cells": { "A1": "word", "A2": "hello world", "A3": "Total:" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "abc",
+          "cells": { "A1": "word", "A2": "hello world", "A3": "Total:", "A4": "abc" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4"
+          ],
+          "cells": { "A1": "word", "A2": "hello world", "A3": "Total:", "A4": "abc" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "word" },
+            "A2": { "type": "text", "defined": true, "text": "hello world" },
+            "A3": { "type": "text", "defined": true, "text": "Total:" },
+            "A4": { "type": "text", "defined": true, "text": "abc" }
+          }
+        }
+      ]
+    }
+  ]
+}

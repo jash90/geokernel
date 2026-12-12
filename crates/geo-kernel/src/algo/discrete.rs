@@ -98,6 +98,27 @@ impl DiscreteDef {
             ),
         };
         let Some(points) = self.compute(c, &mut work) else {
+            if let (
+                Some(previous),
+                Self::Points {
+                    graph: PointGraph::Tour,
+                    list,
+                },
+            ) = (previous, self)
+            {
+                if let Some(sites) = c.elements(list).filter(|sites| sites.len() >= 3) {
+                    // The reference fails before replacing the previous tour
+                    // when the solver reaches a missing site.
+                    for site in sites.iter() {
+                        if work.charge(1).is_none() {
+                            break;
+                        }
+                        if matches!(site, Element::Value(Kind::Point, Value::Undefined)) {
+                            return previous.clone();
+                        }
+                    }
+                }
+            }
             return LocusData::default();
         };
         if work.charge(points.len()).is_none() {
@@ -675,6 +696,21 @@ mod tests {
             .unwrap();
         assert!(c.locus(h).unwrap().defined);
         assert_eq!(c.locus(g).unwrap().points, before);
+    }
+
+    #[test]
+    fn a_tour_keeps_its_last_route_until_the_missing_site_recovers() {
+        let mut c = crate::script::load(
+            "n = 1\nA = (0, 0)\nB = (0, 2)\nC = (1/n, 0)\nt = TravelingSalesman({A, B, C})",
+        )
+        .unwrap();
+        let n = c.id("n").unwrap();
+        let t = c.id("t").unwrap();
+        let before = c.locus(t).unwrap().points.clone();
+        c.set_number(n, 0.0).unwrap();
+        assert_eq!(c.locus(t).unwrap().points, before);
+        c.set_number(n, 0.5).unwrap();
+        assert_ne!(c.locus(t).unwrap().points, before);
     }
 
     #[test]

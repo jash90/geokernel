@@ -24,6 +24,8 @@ import org.geogebra.common.gui.dialog.ButtonDialogModel;
 import org.geogebra.common.gui.dialog.TextInputDialog;
 import org.geogebra.common.gui.dialog.handler.RedefineInputHandler;
 import org.geogebra.common.gui.dialog.handler.TextBuilder;
+import org.geogebra.common.gui.inputfield.DynamicTextElement;
+import org.geogebra.common.gui.inputfield.DynamicTextProcessor;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.DialogManagerNoGui;
 import org.geogebra.common.jre.headless.LocalizationCommon;
@@ -270,6 +272,9 @@ public final class ToolPointer {
                             var preview = app.getKernel().getInputPreviewHelper();
                             metadata.put("normalized_input", preview.getInput(answer));
                             preview.updatePreviewFromInputBar("", app.getDefaultErrorHandler());
+                        } else if (app.textDialogOpen()) {
+                            // The desktop text dialog edits in a JTextPane: Enter starts a line.
+                            answer += "\n";
                         } else {
                             app.submit(answer);
                         }
@@ -279,6 +284,12 @@ public final class ToolPointer {
                     } else {
                         throw new IllegalArgumentException("Unsupported dialog key " + event);
                     }
+                }
+                case "button" -> {
+                    if (!"dialog_ok".equals(event.get("button"))) {
+                        throw new IllegalArgumentException("Unsupported button " + event);
+                    }
+                    app.submit(answer);
                 }
                 case "wheel" -> controller.wrapMouseWheelMoved(pointer.getX(), pointer.getY(),
                         number(event.get("deltaY")), false, false);
@@ -635,6 +646,10 @@ public final class ToolPointer {
                     List.of(a.getLabelSimple(), b.getLabelSimple())));
         }
 
+        boolean textDialogOpen() {
+            return textBuilder != null;
+        }
+
         boolean radiusDialogRequested() {
             return !dialogs.isEmpty() && "radius".equals(((Map<?, ?>) dialogs.get(dialogs.size() - 1)).get("kind"));
         }
@@ -648,7 +663,12 @@ public final class ToolPointer {
                 });
                 redefine = null;
             } else if (textBuilder != null) {
-                textBuilder.createText(Json.write(answer), TestErrorHandler.INSTANCE, ok -> {
+                // A text with lines goes through the desktop pane's string builder.
+                String typed = answer.contains("\n")
+                        ? new DynamicTextProcessor(this).buildGeoGebraString(List.of(
+                                new DynamicTextElement(answer, DynamicTextElement.DynamicTextType.STATIC)), false)
+                        : Json.write(answer);
+                textBuilder.createText(typed, TestErrorHandler.INSTANCE, ok -> {
                     if (!ok) {
                         throw new IllegalStateException("Text dialog submission failed");
                     }

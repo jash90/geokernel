@@ -155,6 +155,49 @@ fn same(a: &[f64], b: &[f64]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(&a, &b)| numbers_agree(a, b))
 }
 
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn density_plot_members_follow_the_view_that_draws_them() {
+    let lines = [
+        "SetActiveView(2)",
+        "m = 1.15",
+        "dots = DotPlot({1, m}, true)",
+        "D_1 = Element(dots, 2)",
+        "ZoomIn(4)",
+        "D_2 = Element(dots, 2)",
+        "SetValue(m, 1.05)",
+        "D_3 = Element(dots, 2)",
+        "SetVisibleInView(dots, 1, true)",
+        "SetActiveView(1)",
+        "ZoomIn(4)",
+        "D_4 = Element(dots, 2)",
+    ];
+    let mut wb = opened();
+    for line in lines {
+        let result = if line.contains(" = ") {
+            wb.run_line(line)
+        } else {
+            wb.run_command(line)
+        };
+        result.unwrap_or_else(|e| panic!("{line}: {e}"));
+        show(&mut wb);
+    }
+    let snapshots = reference(&[(
+        "density",
+        archive(FILE.as_bytes(), None),
+        Some(lines.join("\n")),
+    )]);
+    let current = objects(&wb);
+    for label in ["D_1", "D_2", "D_3", "D_4"] {
+        let expected = numbers(&snapshots[0]["objects"][label]["numbers"]);
+        let (actual, _) = &current[label];
+        assert!(
+            same(actual, &expected),
+            "{label}: {actual:?}, expected {expected:?}"
+        );
+    }
+}
+
 /// The panes, the bars and the panels of a layout that are shown, without the sizes
 /// measured when it is saved.
 fn layout(snapshot: &Value) -> Vec<String> {
@@ -247,4 +290,41 @@ fn one_view_stays_one_view() {
     let imported = geo_import::import(&saved).unwrap();
     assert!(imported.second_view.is_none());
     assert!(!wb.shows_view(ViewId::Second));
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn stacked_dot_coordinates_match_the_reference_in_both_views() {
+    let cases = [1, 2].map(|view| {
+        let lines = format!(
+            "SetActiveView({view})\ndots = DotPlot({{1, 1.15}}, true)\nD = Element(dots, 2)"
+        );
+        let mut wb = opened();
+        for (i, line) in lines.lines().enumerate() {
+            if i == 0 {
+                wb.run_command(line).unwrap();
+            } else {
+                wb.run_line(line).unwrap();
+            }
+            show(&mut wb);
+        }
+        let (values, views) = objects(&wb).remove("D").unwrap();
+        (lines, values, views)
+    });
+    let files = ["first-dots", "second-dots"].map(|name| {
+        let index = usize::from(name == "second-dots");
+        (
+            name,
+            archive(FILE.as_bytes(), None),
+            Some(cases[index].0.clone()),
+        )
+    });
+    for ((_, actual, views), expected) in cases.into_iter().zip(reference(&files)) {
+        let expected = &expected["objects"]["D"];
+        assert!(
+            same(&actual, &numbers(&expected["numbers"])),
+            "{actual:?}, {expected}"
+        );
+        assert_eq!(json!(views), expected["views"]);
+    }
 }

@@ -2,7 +2,7 @@
 
 use crate::{theme, App};
 use eframe::egui::{Button, Id, Modal, Role, TextEdit, Ui, WidgetInfo};
-use geo_app_core::spreadsheet::{can_create, AutoFunction, CreateKind};
+use geo_app_core::spreadsheet::{can_create_from_ranges, AutoFunction, CreateKind};
 
 pub(crate) fn create_name(kind: CreateKind) -> &'static str {
     match kind {
@@ -24,18 +24,29 @@ pub(crate) fn function_name(function: AutoFunction) -> &'static str {
     }
 }
 
+/// `OneVarStats`, `TwoVarStats` and `MultiVarStats` of the reference.
+pub(crate) fn analysis_name(mode: geo_app_core::toolbar::AnalysisMode) -> &'static str {
+    use geo_app_core::toolbar::AnalysisMode;
+    match mode {
+        AnalysisMode::OneVariable => "Analiza Jednej Zmiennej",
+        AnalysisMode::TwoVariable => "Analiza Regresji Dwóch Zmiennych",
+        AnalysisMode::MultipleVariable => "Analiza Wielu Zmiennych",
+    }
+}
+
 pub(super) fn named(response: &eframe::egui::Response, title: &'static str) {
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
 }
 
 pub(super) fn menus(app: &mut App, ui: &mut Ui) {
-    let Some(selection) = app.spreadsheet_selection() else {
+    let Some(editor) = &app.spreadsheet_editor else {
         return;
     };
     let create = ui.menu_button("{ }", |ui| {
         let mut chosen = None;
+        let ranges = editor.ranges().collect::<Vec<_>>();
         for kind in CreateKind::ALL {
-            let possible = can_create(app.wb.construction(), selection, kind);
+            let possible = can_create_from_ranges(app.wb.construction(), &ranges, kind);
             if ui
                 .add_enabled(possible, Button::new(create_name(kind)))
                 .clicked()

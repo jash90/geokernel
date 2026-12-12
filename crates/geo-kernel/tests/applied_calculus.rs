@@ -77,6 +77,26 @@ fn defined_function(c: &Construction, label: &str) {
     assert_eq!(c.value(id(c, label)), Value::Function, "`{label}`");
 }
 
+#[test]
+fn curvature_uses_the_parameter_and_reference_arithmetic() {
+    let mut c = load(
+        "c = Curve(t^2, (t^2 - 1) (t^2 - t + 2), t, -2, 2)\n\
+         n = -1\nP = c(n)\nk = Curvature(P, c)",
+    )
+    .unwrap();
+    // Both -1 and 1 map to (1, 0), with different curvature.
+    // Values from curvatureprecision-curve-001.
+    let n = id(&c, "n");
+    for (parameter, expected) in [
+        (-1.0, -0.04280040441817641),
+        (1.0, 0.08944271909999157),
+        (0.75, 0.05548483636963521),
+    ] {
+        c.set_number(n, parameter).unwrap();
+        assert_eq!(num(&c, "k"), expected);
+    }
+}
+
 // ------------------------------------------------------------- applying it
 
 /// `g = Derivative(f)` of a polynomial in every place a function is
@@ -125,7 +145,7 @@ fn a_derivative_is_applied_like_a_typed_function() {
 /// are GeoGebra's (`appliedcalculus-apply-003`, `-004`, `-005`).
 #[test]
 fn every_record_kind_is_applied() {
-    let cases: [(&str, f64, f64); 9] = [
+    let cases: [(&str, f64, f64); 8] = [
         // `2x sin(x) + x² cos(x)`
         (
             "f(x) = x^2 sin(x)\ng = NDerivative(f)",
@@ -147,7 +167,6 @@ fn every_record_kind_is_applied() {
             2.416_146_836_547_142_6,
         ),
         ("g = Polynomial({(0, 1), (1, 3), (2, 7)})", 3.0, 13.0),
-        ("f(x) = 2x\ng = SolveODE(f)", 3.0, 9.0),
         ("g = Function({0, 4, 1, 2, 3, 4, 5})", 2.0, 3.0),
         ("g = Function()", 3.0, f64::NAN),
         ("f(x) = x^2\nd = Derivative(f)\ng = Derivative(d)", 3.0, 2.0),
@@ -178,6 +197,17 @@ fn every_record_kind_is_applied() {
         assert_eq!(c.elements(id(&c, "l")).unwrap().len(), 1);
         assert_eq!(c.elements(id(&c, "m")).unwrap().len(), 3);
     }
+}
+
+/// `SolveODE` needs the CAS: the reference without one leaves both
+/// symbolic forms undefined, also for a polynomial slope
+/// (`odesymbolic-nocas-001`).
+#[cfg(not(feature = "giac"))]
+#[test]
+fn symbolic_ode_is_undefined_without_the_cas() {
+    let c = load("f(x) = 2x\nP = (1, 1)\ng = SolveODE(f)\nh = SolveODE(f, P)").unwrap();
+    undefined(&c, "g");
+    undefined(&c, "h");
 }
 
 /// The freehand function and the empty data function as GeoGebra records
@@ -807,7 +837,7 @@ fn the_transformations_of_a_record() {
     assert_eq!(text(&c, "tx"), "If(0 ≤ x ≤ 3, 3x² - 3)");
     assert_eq!(
         text(&c, "ft"),
-        r"If\left(0 \leq x \leq 3, 3 \; x^{2} - 3 \right)"
+        r"3 \; x^{2} - 3, \;\;\;\; \left(0 \leq x \leq 3 \right)"
     );
 
     let mut c = load(
@@ -953,7 +983,12 @@ fn a_function_that_reads_a_record_prints_it_expanded() {
             ("t13", "If(0 ≤ x ≤ 3, 3x² - 3)"),
             ("t14", r"3 \; \left(x + 1 \right)^{2} - 3"),
             ("t15", "2g(x)"),
-            ("t16", r"If\left(0 \leq x \leq 3, 3 \; x^{2} - 3 \right)"),
+            // Unlike plain Text (t13), LaTeX renders the interval after the
+            // branch (GeoFunction.conditionalLaTeX, both source forms).
+            (
+                "t16",
+                r"3 \; x^{2} - 3, \;\;\;\; \left(0 \leq x \leq 3 \right)",
+            ),
         ];
         for (label, expected) in expect {
             assert_eq!(text(&c, label), expected, "{source}: {label}");
@@ -2059,4 +2094,80 @@ fn the_walk_over_the_keys_of_a_data_function_is_charged() {
     });
     assert!(c.function_value(f, 2.5).is_some());
     assert!(work_done() - before < 100_000);
+}
+
+/// The arbitrary constant of `SolveODE(f)` is the free number `c_1`, or
+/// the next free `c_n`, which the solution reads (`odesymbolic-constant-*`).
+#[cfg(feature = "giac")]
+#[test]
+fn the_constant_of_a_general_solution_is_a_number() {
+    use geo_kernel::kernel::Value;
+    if !geo_kernel::giac_backend_active() {
+        return;
+    }
+    let number = |c: &geo_kernel::Construction, label: &str| match c.value(c.id(label).unwrap()) {
+        Value::Number(v) => v,
+        other => panic!("{label} is {other:?}"),
+    };
+    let at = |c: &geo_kernel::Construction, label: &str, x: f64| {
+        c.function_value(c.id(label).unwrap(), x).unwrap()
+    };
+    let mut c = load("f(x) = x\ng = SolveODE(f)\nk = c_{1} + 1").unwrap();
+    assert!(c.is_arbitrary_constant(c.id("c_{1}").unwrap()));
+    assert_eq!(number(&c, "k"), 1.0);
+    let k = c.id("c_{1}").unwrap();
+    c.set_number(k, 2.0).unwrap();
+    assert_eq!(at(&c, "g", 2.0), 4.0);
+    assert_eq!(number(&c, "k"), 3.0);
+    // a number of that label is taken: the next index
+    let c = load("c_1 = 5\nf(x) = x\ng = SolveODE(f)\nk = c_{2} + 1").unwrap();
+    assert!(!c.is_arbitrary_constant(c.id("c_1").unwrap()));
+    assert_eq!(number(&c, "k"), 1.0);
+    // a factor of a product starts at 1
+    let c = load("f(x, y) = y\ng = SolveODE(f)").unwrap();
+    assert_eq!(number(&c, "c_{1}"), 1.0);
+    // with a point there is no constant
+    let c = load("g = SolveODE(x, (0, 1))").unwrap();
+    assert!(c.id("c_{1}").is_none());
+    // a saved constant before its command is taken again
+    let c = load("c_1 = 2\n$arbitraryConstant(_635f31)\nf(x) = x\ng = SolveODE(f)").unwrap();
+    assert!(c.id("c_{2}").is_none());
+    assert_eq!(at(&c, "g", 0.0), 2.0);
+    // a line may name the constant without braces (`labelVariants`)
+    let c = load("f(x) = x\ng = SolveODE(f)\nk = c_1 + 1").unwrap();
+    assert_eq!(number(&c, "k"), 1.0);
+}
+
+#[test]
+fn sampled_numeric_integrals_interpolate_and_follow_edits() {
+    let mut c =
+        load("n = 0\nf(x) = If(x==0,0,sin(x^2)/x^2)\ng = NIntegral(f,0,n,10)\na = g(4)").unwrap();
+    // CommandsTest.java:2953 and 2956.
+    close(num(&c, "a"), 1.260896484161912);
+    close(at(&c, "g", 0.0), 0.0);
+    assert!(at(&c, "g", -0.1).is_nan());
+    close(at(&c, "g", 0.05), 0.5 * at(&c, "g", 0.1));
+    c.set_number(id(&c, "n"), 2.0).unwrap();
+    close(num(&c, "a"), 3.260896484161912);
+}
+
+#[test]
+fn a_sampled_integral_refuses_an_unbounded_table_and_recovers() {
+    let mut c = load("n = 10^20\nf(x) = If(x<1,1,2)\ng = NIntegral(f,0,0,n)").unwrap();
+    assert!(at(&c, "g", 0.5).is_nan());
+    c.set_number(id(&c, "n"), 0.8).unwrap();
+    close(at(&c, "g", 0.5), 0.5);
+}
+
+#[test]
+fn sampled_integrals_share_the_callers_evaluation_budget() {
+    use geo_kernel::expr::{with_evaluation_budget, work_done};
+    let mut c = load("n = 0\nf(x) = If(x<1,1,2)\ng = NIntegral(f,0,0,n)").unwrap();
+    let n = id(&c, "n");
+    let start = work_done();
+    with_evaluation_budget(256, || c.set_number(n, 100.0)).unwrap();
+    assert!(work_done() - start < 1024);
+    undefined(&c, "g");
+    c.set_number(n, 2.0).unwrap();
+    close(at(&c, "g", 1.5), 2.0);
 }

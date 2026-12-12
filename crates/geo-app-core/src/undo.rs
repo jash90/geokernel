@@ -8,6 +8,8 @@ pub struct Undo<T> {
     past: Vec<T>,
     future: Vec<T>,
     positions: Positions,
+    /// The steps recorded and kept; undo and redo leave it.
+    stored: u64,
 }
 
 /// The identity of every state of the history (`AppState` objects are
@@ -43,6 +45,7 @@ impl<T> Default for Undo<T> {
             past: Vec::new(),
             future: Vec::new(),
             positions: Positions::default(),
+            stored: 0,
         }
     }
 }
@@ -68,6 +71,7 @@ impl<T> Undo<T> {
     /// none being there, `evict_any` takes the oldest step instead.
     fn push(&mut self, before: T, is_view: impl Fn(&T) -> bool + Copy, evict_any: bool) {
         self.past.push(before);
+        self.stored += 1;
         let fresh = Positions::fresh();
         let before = std::mem::replace(&mut self.positions.current, fresh);
         self.positions.past.push(before);
@@ -87,6 +91,20 @@ impl<T> Undo<T> {
     /// The identity of the present state (`getCurrentUndoInfo`).
     pub fn position(&self) -> u64 {
         self.positions.current
+    }
+
+    /// How many steps were recorded and not discarded: what
+    /// `UndoManager.notifyUnsaved` follows.
+    pub fn stored(&self) -> u64 {
+        self.stored
+    }
+
+    /// The newest step stays on the stack but no longer counts as stored:
+    /// a change the reference stores no undo info for until later.
+    pub fn unstore_last(&mut self) {
+        if !self.past.is_empty() {
+            self.stored = self.stored.saturating_sub(1);
+        }
     }
 
     /// Whether the step `undo` would take changed no object (`is_view`):
@@ -134,12 +152,17 @@ impl<T> Undo<T> {
         Some(next)
     }
 
-    /// Drops the newest undo step without touching the redo steps.
-    pub fn discard_last(&mut self) {
-        self.past.pop();
+    /// Drops the newest undo step without touching the redo steps, and
+    /// gives it back.
+    pub fn discard_last(&mut self) -> Option<T> {
+        let last = self.past.pop();
+        if last.is_some() {
+            self.stored = self.stored.saturating_sub(1);
+        }
         if let Some(before) = self.positions.past.pop() {
             self.positions.current = before;
         }
+        last
     }
 
     /// The newest undo step.

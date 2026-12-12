@@ -50,7 +50,7 @@ CASES = {
     "points-rows-swapped": edits(A1="1", B1="2", C1="3", A2="5", B2="6", C2="7")
     + [create("list_of_points", "A1", "C2", right_to_left=True)],
     "points-square": edits(A1="1", B1="2", A2="3", B2="4") + [create("list_of_points", "A1", "B2")],
-    "points-gaps": edits(A1="1", B1="4", A2="2", A3="3", B3="text", A4="5", B4="6")
+    "points-gaps": edits(A1="1", B1="4", A2="2", A3="3", B3="word", A4="5", B4="6")
     + [create("list_of_points", "A1", "B5")],
     "points-angles": edits(A1="1", B1="=45°", A2="2", B2="3") + [create("list_of_points", "A1", "B2")],
     "points-labels": edits(A1="1", B1="4", A2="2", B2="7")
@@ -64,7 +64,7 @@ CASES = {
     "table-text": TABLE + [create("table_text", "A1", "B3"), *edits(A2="20"), UNDO, UNDO, REDO],
     "table-text-transposed": TABLE + [create("table_text", "A1", "B3", transpose=True)],
     "table-text-values": TABLE + [create("table_text", "A1", "B2", by_value=True), *edits(A1="9")],
-    "table-text-texts": edits(A1="name", B1="x", A2="p", B2="=1/3") + [create("table_text", "A1", "B2")],
+    "table-text-texts": edits(A1="name", B1="word", A2="p", B2="=1/3") + [create("table_text", "A1", "B2")],
     # polyline
     "polyline": TABLE + [create("polyline", "A1", "B3"), *edits(A2="20"), UNDO, UNDO, REDO],
     "polyline-swapped": TABLE + [create("polyline", "A1", "B3", right_to_left=True)],
@@ -89,7 +89,7 @@ CASES |= {
     "auto-row-shift": AUTO_TABLE + [auto("mean", "A2", "C2", shift=True)],
     "auto-column-shift": AUTO_TABLE + [auto("mean", "A1", "A3", shift=True)],
     "auto-partly-empty": edits(A1="1", A3="3", B2="4") + [auto("count", "A1", "B3")],
-    "auto-texts": edits(A1="1", A2="text", A3="3") + [auto("count", "A1", "A3"), auto("sum", "A1", "A3")],
+    "auto-texts": edits(A1="1", A2="word", A3="3") + [auto("count", "A1", "A3"), auto("sum", "A1", "A3")],
     "auto-replaces": AUTO_TABLE + edits(A4="12") + [auto("max", "A1", "A3"), UNDO],
     "auto-replaces-used": AUTO_TABLE + edits(A4="12", E1="=A4+1") + [auto("max", "A1", "A3"), UNDO],
     "auto-fixed": AUTO_TABLE

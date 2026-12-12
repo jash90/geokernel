@@ -1,0 +1,1227 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-typedwords-101",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "t"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-102",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "text"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-103",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "tt"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-104",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "xt"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-105",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "ty"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-106",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "te"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-107",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "z"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-108",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "xyz"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-109",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "ex"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-110",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "pi"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-111",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "tan"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-112",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "xx"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-113",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "yy"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-114",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "et"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-115",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "\u03c0"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-116",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2pi"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-117",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "pi+1"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-118",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "e"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-119",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2e"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-120",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "\u212f"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-121",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x*x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-122",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-123",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2+y"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-124",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "sin(x)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-125",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x+1"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-126",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-127",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x y"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-128",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x*y"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-129",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "sqrt(2)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-130",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "exp(1)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-131",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "sinx"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-132",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x2"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-133",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2x+e"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-134",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "i"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-135",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2pi x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-136",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "e x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-137",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "e^x"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-138",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "y^2"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-139",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1+e"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-140",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x+pi"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "t^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2t+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "sin(t)"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "x+t"
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "y+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "x+y"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "a = 2",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "a t"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "t a"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "t"
+        },
+        {
+          "action": "command",
+          "input": "t = 5",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "sqrt(2)"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x+1"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "x+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "1+2"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "word"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "1+2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "x^2"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "pi"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-typedwords-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "t"
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ]
+        }
+      ]
+    }
+  ]
+}

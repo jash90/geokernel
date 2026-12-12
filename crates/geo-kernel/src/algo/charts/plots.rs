@@ -35,7 +35,7 @@ impl Inputs<'_> {
         })
     }
 
-    pub(super) fn dot_plot(&self, ids: &[Id]) -> Option<ChartData> {
+    pub(super) fn dot_plot(&self, ids: &[Id], point_size: Option<i32>) -> Option<ChartData> {
         let (&input, rest) = ids.split_first()?;
         let list = self.list(input)?;
         if list.is_empty() || !self.work.charge(2 * list.len() as u64) {
@@ -48,20 +48,22 @@ impl Inputs<'_> {
         let stack = rest.first().is_some_and(|&id| self.flag(id))
             && matches!(list.get(0), Some(Element::Value(Kind::Number, _)));
         let groups = frequencies(list, self.work)?;
+        // AlgoDotPlot gives dependent objects the ordinary frequencies.
+        // DrawPointPlot writes screen-spaced coordinates to the same list
+        // only after those dependents have copied their points.
+        let mut data = point_list(
+            groups
+                .iter()
+                .flat_map(|&(x, count)| (1..=count).map(move |i| (x, i as f64 * scale))),
+        );
         if stack {
-            let stack = DotStack {
+            data.dot_stack = Some(DotStack {
                 groups,
                 height_scale: scale,
-            };
-            let data = point_list(stack.dots(50.0, 50.0));
-            return Some(ChartData {
-                dot_stack: Some(stack),
-                ..data
+                radius: f64::from(point_size.unwrap_or(5).max(0)),
             });
         }
-        Some(point_list(groups.into_iter().flat_map(|(x, count)| {
-            (1..=count).map(move |i| (x, i as f64 * scale))
-        })))
+        Some(data)
     }
 
     pub(super) fn residual_plot(&self, ids: &[Id]) -> Option<ChartData> {
@@ -97,7 +99,7 @@ impl Inputs<'_> {
         }
         values.sort_unstable_by(f64::total_cmp);
         let size = count as f64;
-        let tail = 0.5f64.powf(1.0 / size);
+        let tail = crate::expr::math::java_pow(0.5, 1.0 / size);
         let mut data = point_list(values.iter().enumerate().map(|(i, &x)| {
             let p = if i + 1 == count {
                 tail
@@ -176,15 +178,8 @@ fn point_list(points: impl IntoIterator<Item = (f64, f64)>) -> ChartData {
     result
 }
 
+/// `NormalDistribution(0, 1).inverseCumulativeProbability` of the
+/// reference's math library: `sqrt(2) erfInv(2p - 1)`.
 fn normal_quantile(p: f64) -> f64 {
-    let (mut lo, mut hi) = (-12.0, 12.0);
-    for _ in 0..60 {
-        let mid = (lo + hi) / 2.0;
-        if libm::erfc(-mid * std::f64::consts::FRAC_1_SQRT_2) * 0.5 < p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    (lo + hi) / 2.0
+    std::f64::consts::SQRT_2 * crate::expr::erf_inv(2.0 * p - 1.0)
 }

@@ -6,7 +6,6 @@ use crate::geom::ToEgui;
 use crate::{algebra, theme};
 use eframe::egui::{self, vec2, Align2, CursorIcon, FontId, Rect, Sense, Stroke, Ui};
 use geo_app_core::commands;
-use geo_app_core::text::{self, Label};
 use geo_app_core::window::{Edge, InputPlace};
 
 /// The width of the button of the list of commands.
@@ -80,7 +79,11 @@ fn input(app: &mut App, ui: &mut Ui) {
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
     child.set_clip_rect(row.intersect(ui.clip_rect()));
-    algebra::input_row(app, &mut child, rect.height().min(algebra::ROW_BAR));
+    algebra::input_row(
+        app,
+        &mut child,
+        rect.height().min(algebra::bar_height(ui.ctx())),
+    );
     ui.painter().hline(
         rect.x_range(),
         rect.top() + 0.5,
@@ -169,11 +172,13 @@ fn sidebar(app: &mut App, ui: &mut Ui) {
             })
             .show(|ui| {
                 ui.set_min_width(180.0);
-                ui.label(SIDEBAR);
+                // `PerspectivePanel`: the title `CreateYourOwn`, bold and
+                // disabled, then one item per perspective
+                ui.add_enabled(
+                    false,
+                    egui::Button::new(egui::RichText::new("GeoGebra Classic").strong()),
+                );
                 crate::views::perspectives(app, ui);
-                if ui.button(text::label(Label::Close)).clicked() {
-                    ui.close();
-                }
             });
     }
 }

@@ -51,6 +51,65 @@ impl BoundaryDef {
         Self(Intersection::Cartesian(def))
     }
 
+    /// The two inputs and zero-based output slot of a line–curve intersection.
+    pub fn line_curve_slot(self) -> Option<([Id; 2], usize)> {
+        let Intersection::Cartesian(def) = self.0 else {
+            return None;
+        };
+        def.line_slot()
+    }
+
+    /// The current number of outputs of the native intersection command.
+    pub fn line_curve_output_count(self, c: &Construction) -> Option<usize> {
+        let Intersection::Cartesian(def) = self.0 else {
+            return None;
+        };
+        def.line_slot()?;
+        Some(def.root_count(c).max(1))
+    }
+
+    /// Inputs and output slot of an intersection with a polygonal boundary.
+    pub fn native_output_slot(self) -> Option<([Id; 2], usize)> {
+        self.line_curve_slot().or_else(|| {
+            let Intersection::Edges(def) = self.0 else {
+                return None;
+            };
+            def.grows().then_some(([def.first, def.second], def.which))
+        })
+    }
+
+    /// The number of points the native command currently allocates.
+    pub fn native_output_count(self, c: &Construction) -> Option<usize> {
+        self.line_curve_output_count(c).or_else(|| {
+            let Intersection::Edges(def) = self.0 else {
+                return None;
+            };
+            def.grows().then(|| def.output_count(c).max(1))
+        })
+    }
+
+    pub fn grows_on_polygon_boundary(c: &Construction, inputs: &[&str]) -> bool {
+        EdgeIntersection::from_pair(c, inputs).is_some_and(EdgeIntersection::grows)
+    }
+
+    pub(crate) fn saved_polygon_boundary_slots(
+        c: &Construction,
+        inputs: &[&str],
+        slots: usize,
+    ) -> Option<Vec<Def>> {
+        let first = EdgeIntersection::from_pair(c, inputs).filter(|def| def.grows())?;
+        Some(
+            (0..slots)
+                .map(|which| {
+                    Def::IntersectBoundary(Self(Intersection::Edges(EdgeIntersection {
+                        which,
+                        ..first
+                    })))
+                })
+                .collect(),
+        )
+    }
+
     pub(in crate::algo) fn implicit(def: ImplicitIntersection) -> Self {
         Self(Intersection::Implicit(def))
     }
@@ -143,12 +202,7 @@ impl BoundaryDef {
         if let Intersection::Function(d) = self.0 {
             return d.is_interval_anchor().then(|| d.root_count(c));
         }
-        let mut count = 0;
-        self.growth_anchor()?.points(c, |_| {
-            count += 1;
-            true
-        });
-        Some(count)
+        Some(self.growth_anchor()?.output_count(c))
     }
 
     pub(super) fn grown_slot(self, which: usize) -> Option<Self> {
@@ -227,6 +281,19 @@ enum Family {
 }
 
 impl EdgeIntersection {
+    fn grows(self) -> bool {
+        matches!(self.family, Family::Line | Family::Pair)
+    }
+
+    fn output_count(self, c: &Construction) -> usize {
+        let mut count = 0;
+        self.points(c, |_| {
+            count += 1;
+            true
+        });
+        count
+    }
+
     /// The edge algorithms label all slots through an output handler. The
     /// conic dispatcher labels its outputs through `LabelManager` instead.
     pub(crate) fn labels_indexed(self) -> bool {
@@ -401,50 +468,54 @@ pub(crate) fn parse_multi(c: &Construction, name: &str, args: &[&str]) -> Option
     let ("Intersect", [first, second]) = (name, args) else {
         return None;
     };
-    let (mut first, mut second) = (c.id(first)?, c.id(second)?);
-    let (a, b) = (c.kind(first), c.kind(second));
-    let family = if POLYS.contains(&a) && POLYS.contains(&b) {
-        // CmdIntersect passes two polylines in reverse order. For a mixed
-        // pair the polyline is traversed first, independent of argument order.
-        if b == Kind::PolyLine {
-            std::mem::swap(&mut first, &mut second);
-        }
-        Family::Pair
-    } else {
-        let carrier = if POLYS.contains(&b) {
-            a
-        } else if POLYS.contains(&a) {
-            std::mem::swap(&mut first, &mut second);
-            b
-        } else {
-            return None;
-        };
-        if CARRIERS.contains(&carrier) {
-            Family::Line
-        } else if CONIC_OBJECTS.contains(&carrier) {
-            Family::Conic
-        } else if carrier == Kind::Function && c.function_polynomial(first).is_some() {
-            Family::Polynomial
-        } else {
-            return None;
-        }
-    };
-    let d = EdgeIntersection {
-        first,
-        second,
-        which: 0,
-        family,
-    };
-    let mut count = 0;
-    d.points(c, |_| {
-        count += 1;
-        true
-    });
+    let first = EdgeIntersection::from_pair(c, &[first, second])?;
     Some(
-        (0..count.max(1))
-            .map(|which| BoundaryDef(Intersection::Edges(EdgeIntersection { which, ..d })))
+        (0..first.output_count(c).max(1))
+            .map(|which| BoundaryDef(Intersection::Edges(EdgeIntersection { which, ..first })))
             .collect(),
     )
+}
+
+impl EdgeIntersection {
+    fn from_pair(c: &Construction, inputs: &[&str]) -> Option<Self> {
+        let [a, b] = inputs else {
+            return None;
+        };
+        let (mut first, mut second) = (c.id(a)?, c.id(b)?);
+        let (a, b) = (c.kind(first), c.kind(second));
+        let family = if POLYS.contains(&a) && POLYS.contains(&b) {
+            // CmdIntersect passes two polylines in reverse order. For a mixed
+            // pair the polyline is traversed first, independent of argument order.
+            if b == Kind::PolyLine {
+                std::mem::swap(&mut first, &mut second);
+            }
+            Family::Pair
+        } else {
+            let carrier = if POLYS.contains(&b) {
+                a
+            } else if POLYS.contains(&a) {
+                std::mem::swap(&mut first, &mut second);
+                b
+            } else {
+                return None;
+            };
+            if CARRIERS.contains(&carrier) {
+                Family::Line
+            } else if CONIC_OBJECTS.contains(&carrier) {
+                Family::Conic
+            } else if carrier == Kind::Function && c.function_polynomial(first).is_some() {
+                Family::Polynomial
+            } else {
+                return None;
+            }
+        };
+        Some(Self {
+            first,
+            second,
+            which: 0,
+            family,
+        })
+    }
 }
 
 #[derive(Clone, Copy)]

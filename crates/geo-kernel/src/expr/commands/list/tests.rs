@@ -349,7 +349,6 @@ fn misplaced_lists_are_errors() {
         "b = {1, 2",
         "b = {1, , 2}",
         "b = l < 3",
-        "b = l == l",
         "b = {true} && true",
         "f(x) = {x, 1}",
         "f(x) = x + l(1)",
@@ -363,6 +362,14 @@ fn misplaced_lists_are_errors() {
         let mut c = load(base).unwrap();
         assert!(exec(&mut c, line).is_err(), "`{line}` was accepted");
         assert_eq!(c.len(), 3, "`{line}` left an object behind");
+    }
+    // Lists compare by their elements (`ExpressionNode.isEqual`).
+    let c = load(&format!(
+        "{base}\nb = l == l\nd = l != {{1, 3}}\ne = l == a"
+    ))
+    .unwrap();
+    for (label, value) in [("b", true), ("d", true), ("e", false)] {
+        assert_eq!(c.value(c.id(label).unwrap()), Value::Bool(value), "{label}");
     }
 }
 
@@ -1301,6 +1308,20 @@ fn intersection_union_and_remove_dedup_by_equality() {
 }
 
 #[test]
+fn ordered_numeric_sort_keeps_the_work_charge_and_rechecks_near_ties() {
+    let (mut c, ordered) = work_of(|| load("a = 1\nb = 2\nl = Sort({a,b,3})").unwrap());
+    let (_, reversed) = work_of(|| load("a = 2\nb = 1\nl = Sort({a,b,3})").unwrap());
+    assert_eq!(ordered, reversed);
+    assert_eq!(elems(&c, "l"), "{1, 2, 3}");
+    // Although the values are increasing, the later named object wins
+    // the comparator tie, so a plain monotonicity check would be wrong.
+    c.set_number(c.id("b").unwrap(), 1.000000001).unwrap();
+    assert_eq!(elems(&c, "l"), "{1.000000001, 1, 3}");
+    c.set_number(c.id("b").unwrap(), 4.0).unwrap();
+    assert_eq!(elems(&c, "l"), "{1, 3, 4}");
+}
+
+#[test]
 fn sort_permutes_a_value_list_by_its_keys_and_wraps_points() {
     let c = load(
         "A = (3, 1)\n\
@@ -1737,6 +1758,13 @@ fn the_casts_of_a_start_and_a_fold_saturate_like_java() {
 }
 
 #[test]
+fn a_range_sum_combines_lists_element_by_element() {
+    let c = load("n = Sum({{k, 2k}, {0, 1}}, k, 1, 3)").unwrap();
+    assert_eq!(elems(&c, "n"), "{{6, 12}, {0, 3}}");
+    rebuilt(&c);
+}
+
+#[test]
 fn a_fold_over_points_adds_or_multiplies_coordinates() {
     // `PointNDFold`: a sum adds, a product multiplies as complex numbers
     // and shows the result as one (golden topic `tpairfixes-fold`)
@@ -1855,4 +1883,57 @@ fn a_missing_row_of_a_list_call_with_several_indexes_is_undefined() {
     assert_eq!(c.kind(c.id("e").unwrap()), crate::Kind::Number);
     assert!(!c.value(c.id("e").unwrap()).is_defined());
     assert!(!c.value(c.id("f").unwrap()).is_defined());
+}
+
+/// `handleElementOf` walks one level per index, however deep the list is:
+/// `d(1, 1)` of a list of three levels is a list and `d(1, 1, 2)` a number.
+#[test]
+fn list_calls_reach_every_level_of_the_list() {
+    let mut c = load(
+        "d = {{{1, 2}, {3}}}\na = d(1, 1)\nb = d(1, 1, 2)\nc = Length(d(1, 2))\ne = d(1, 2, 1)\n\
+         f = d(1, 3, 1)\ng = d(1, 1, 1, 1)\nn = 1\nh = d(1, n + 1)",
+    )
+    .unwrap();
+    let value = |c: &Construction, label: &str| c.value(c.id(label).unwrap());
+    assert_eq!(c.kind(c.id("a").unwrap()), Kind::List);
+    let flat = |c: &Construction, label: &str| flat(c, c.id(label).unwrap()).unwrap();
+    assert_eq!(flat(&c, "a"), "{1, 2}");
+    assert_eq!(value(&c, "b"), Value::Number(2.0));
+    assert_eq!(value(&c, "c"), Value::Number(1.0));
+    assert_eq!(value(&c, "e"), Value::Number(3.0));
+    // a missing row and an index past the levels are undefined numbers
+    assert!(!value(&c, "f").is_defined());
+    assert_eq!(c.kind(c.id("g").unwrap()), Kind::Number);
+    assert!(!value(&c, "g").is_defined());
+    assert_eq!(flat(&c, "h"), "{3}");
+    c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+    assert_eq!(flat(&c, "h"), "{1, 2}");
+}
+
+#[test]
+fn a_fold_over_a_free_t_is_a_function_of_t() {
+    // `ParametricProcessor`: an undefined `t` makes the input a function of
+    // it; other free names are refused (`foldvariables-free-001`)
+    let mut c = load(
+        "n = 3\n\
+         g = Sum(t^k, k, 1, n)\n\
+         h = Product(t + k, k, 1, 2)\n\
+         a = g(2)\n",
+    )
+    .unwrap();
+    let g = c.id("g").unwrap();
+    assert_eq!(c.kind(g), Kind::Function);
+    assert_eq!(c.function_value(g, -2.0), Some(-6.0));
+    assert_eq!(c.function_value(c.id("h").unwrap(), -3.0), Some(2.0));
+    assert_eq!(c.value(c.id("a").unwrap()), Value::Number(14.0));
+    c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+    // the fold of an empty range keeps the expression at the start
+    assert_eq!(c.function_value(g, 4.0), Some(4.0));
+    assert_eq!(c.value(c.id("a").unwrap()), Value::Number(2.0));
+    for refused in ["p = Sum(u^k, k, 1, 2)", "p = Sum(t^k * w, k, 1, 2)"] {
+        assert!(load(refused).is_err(), "{refused}");
+    }
+    // a defined `t` is read as the object
+    let c = load("t = 2\np = Sum(t^k, k, 1, 2)").unwrap();
+    assert_eq!(c.value(c.id("p").unwrap()), Value::Number(6.0));
 }

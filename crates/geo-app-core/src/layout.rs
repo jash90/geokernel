@@ -170,7 +170,7 @@ impl Regions {
             input = Some(cut(&mut inner, Edge::Top, input_height));
         }
         let (algebra, splitter, graphics) = match portrait {
-            true => Regions::portrait(inner),
+            true => Regions::portrait(inner, m),
             false => Regions::side_by_side(inner, m),
         };
         Regions {
@@ -201,9 +201,14 @@ impl Regions {
 
     /// The graphics view, then the splitter, then the algebra view, all
     /// across the full width.
-    fn portrait(inner: Rect) -> (Rect, Rect, Rect) {
+    fn portrait(inner: Rect, m: &Metrics) -> (Rect, Rect, Rect) {
         let free = (inner.height() - SPLITTER).max(0.0);
-        let algebra_top = inner.bottom() - free * PORTRAIT_ALGEBRA_SHARE;
+        let algebra_height = if m.algebra_height > 0.0 {
+            m.algebra_height.min(free)
+        } else {
+            free * PORTRAIT_ALGEBRA_SHARE
+        };
+        let algebra_top = inner.bottom() - algebra_height;
         let algebra = Rect::from_min_max(pos2(inner.left(), algebra_top), inner.max);
         let splitter = Rect::from_min_max(
             pos2(inner.left(), algebra_top - SPLITTER),

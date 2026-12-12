@@ -3,7 +3,7 @@
 //! and compared with the file GeoGebra saved for the same value.
 
 use super::property_window::{
-    click_label, harness_of, offered, open, reopened, round_trip, set, settle, witness,
+    click_tab, harness_of, offered, open, reopened, round_trip, set, settle, type_into, witness,
 };
 use super::*;
 use geo_app_core::properties::Field;
@@ -12,12 +12,43 @@ const CAPTIONED: &str = "note = \"Dynamic\"\nA = (1, 2)\nB = (3, 1)\nl = Line(A,
     s = Segment(A, B)\nh = Ray(A, B)\nv = Vector(A, B)\ntitle = \"Styled title\"\n\
     run = Button(\"Apply\")";
 
+#[test]
+fn renaming_a_vertex_keeps_the_polygon_side_labels_and_their_dependents() {
+    let mut h =
+        harness("A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nM = Midpoint(b)");
+    let assert_renamed = |wb: &Workbench| {
+        let c = wb.construction();
+        let [renamed, corner, side, midpoint] =
+            ["P", "C", "b", "M"].map(|label| c.id(label).unwrap());
+        assert!(c.id("A").is_none());
+        assert!(c.id("a").is_some());
+        assert!(c.id("p_1").is_none());
+        assert_eq!(c.segment_endpoints(side), Some((corner, renamed)));
+        assert_eq!(c.value(midpoint), Value::Point { x: 0.0, y: 1.5 });
+    };
+
+    open(&mut h, "A");
+    set(&mut h, Field::Name, "P");
+    assert_eq!(h.state().properties.as_ref().unwrap().primary(), "P");
+    assert_renamed(&h.state().wb);
+    for wb in reopened(&h.state().wb) {
+        assert_renamed(&wb);
+    }
+
+    let wb = &mut h.state_mut().wb;
+    assert!(wb.undo());
+    assert!(wb.construction().id("A").is_some());
+    assert!(wb.redo());
+    assert_renamed(wb);
+}
+
 /// Empties the text field of `field` in the window and confirms it.
 fn clear(h: &mut Harness<'_, App>, field: Field) {
     let primary = h.state().properties.as_ref().unwrap().primary().to_owned();
     let id = h.state().wb.construction().id(&primary).unwrap();
     let label = field.label_for(h.state().wb.construction(), id);
-    click_label(h, crate::properties::tab_label(field.tab()));
+    let tab = field.tab_for(h.state().wb.construction(), id);
+    click_tab(h, tab);
     settle(h);
     h.get_by_label(label).focus();
     h.run();
@@ -50,7 +81,7 @@ fn any_object_takes_a_text_as_its_caption() {
     );
     let a = h.state().wb.construction().id("A").unwrap();
     assert_eq!(h.state().wb.palette().dynamic_caption(a), Some("Dynamic"));
-    // a name that is no text is refused; an empty one takes the caption again
+    // The checkbox restores the static caption and removes the text link.
     open(&mut h, "A");
     let before = h.state().wb.undo_depth().0;
     assert!(h
@@ -59,7 +90,7 @@ fn any_object_takes_a_text_as_its_caption() {
         .edit_property(&["A".to_owned()], DynamicCaption, "B", None)
         .is_err());
     assert_eq!(h.state().wb.undo_depth().0, before);
-    clear(&mut h, DynamicCaption);
+    set(&mut h, UseDynamicCaption, "false");
     let a = h.state().wb.construction().id("A").unwrap();
     assert_eq!(h.state().wb.property_value(a, DynamicCaption), "");
     assert_eq!(h.state().wb.undo_depth().0, before + 1);
@@ -69,6 +100,25 @@ fn any_object_takes_a_text_as_its_caption() {
         assert_eq!(restored.exported_style("A").unwrap().dynamic_caption, None);
         let l = restored.construction().id("l").unwrap();
         assert_eq!(restored.property_value(l, DynamicCaption), "note");
+        assert_eq!(restored.property_value(l, UseDynamicCaption), "true");
+    }
+}
+
+#[test]
+fn an_imported_dynamic_caption_follows_a_renamed_text_and_survives_both_formats() {
+    let mut h = harness_of(witness("saved-styles-001"));
+    open(&mut h, "note");
+    set(&mut h, Field::Name, "myNote");
+
+    let assert_caption = |wb: &Workbench| {
+        let a = wb.construction().id("A").unwrap();
+        assert_eq!(wb.property_value(a, Field::UseDynamicCaption), "true");
+        assert_eq!(wb.property_value(a, Field::DynamicCaption), "myNote");
+        assert_eq!(wb.palette().dynamic_caption(a), Some("Dynamic"));
+    };
+    assert_caption(&h.state().wb);
+    for wb in reopened(&h.state().wb) {
+        assert_caption(&wb);
     }
 }
 
@@ -103,6 +153,58 @@ fn a_typed_slider_has_the_style_of_the_slider_command() {
         (style.label_mode, line.thickness, line.opacity),
         (Some(1), Some(10), Some(100))
     );
+}
+
+#[test]
+fn slider_size_and_animation_accept_numeric_expressions_in_the_slider_tab() {
+    use Field::*;
+    let mut h = harness("n = 2\na = Slider(0, 10)");
+    open(&mut h, "a");
+    click_tab(&mut h, geo_app_core::properties::Tab::Slider);
+    let edits = [
+        (SliderWidth, "60 n", "120"),
+        (SliderKnob, "3 n", "6"),
+        (Thickness, "n + 0.5", "2.5"),
+        (SliderStep, "n / 4", "0.5"),
+        (AnimationSpeed, "3 n", "3 n"),
+    ];
+    let slider = h.state().wb.construction().id("a").unwrap();
+    for (field, expression, expected) in edits {
+        let label = field.label_for(h.state().wb.construction(), slider);
+        type_into(&mut h, label, expression);
+        assert_eq!(h.state().wb.property_value(slider, field), expected);
+    }
+    for mut restored in reopened(&h.state().wb) {
+        let c = restored.construction();
+        let slider = c.id("a").unwrap();
+        let source = c.id("n").unwrap();
+        for (field, _, expected) in edits {
+            assert_eq!(
+                restored.property_value(slider, field),
+                expected,
+                "{field:?}"
+            );
+        }
+        assert_eq!(c.animation_speed(slider), Some(6.0));
+        restored.set_number(source, 3.0);
+        assert_eq!(restored.construction().animation_speed(slider), Some(9.0));
+    }
+}
+
+#[test]
+fn the_fix_control_blocks_a_free_point_and_survives_two_saves() {
+    use Field::Fixed;
+    let mut h = harness("A = (1, 2)");
+    open(&mut h, "A");
+    set(&mut h, Fixed, "true");
+    let [native, archive] = reopened(&h.state().wb);
+    let [native_after_import, archive_after_import] = reopened(&archive);
+    for wb in [native, archive, native_after_import, archive_after_import] {
+        let c = wb.construction();
+        let a = c.id("A").unwrap();
+        assert_eq!(wb.property_value(a, Fixed), "true");
+        assert!(geo_app_core::interact::selection_points(c, &[a]).is_empty());
+    }
 }
 
 const MOVING: &str = "c = Circle((0, 0), 2)\nP = Point(c)\nA = (1, 2)\nv = (2, 1)";
@@ -141,11 +243,27 @@ fn a_point_on_a_path_animates_with_its_own_step_speed_and_repeat() {
             ("v", AnimationStep, "0.2"),
         ],
     );
+    for mut restored in reopened(&h.state().wb) {
+        let c = restored.construction();
+        let point = c.id("P").unwrap();
+        let before = c.value(point);
+        restored.set_animation_running(true);
+        assert!(restored.animate(30.0));
+        assert_ne!(restored.construction().value(point), before);
+    }
     round_trip(
         &mut h,
         &witness("saved-property-final-002"),
         &[("A", VerticalIncrement, "0.25")],
     );
+    // The speed field takes any finite number, as the reference's does; the
+    // kernel clamps only the speed it animates with (`MAX_ANIMATION_SPEED`).
+    open(&mut h, "P");
+    set(&mut h, AnimationSpeed, "250");
+    for wb in std::iter::once(&h.state().wb).chain(reopened(&h.state().wb).iter()) {
+        let point = wb.construction().id("P").unwrap();
+        assert_eq!(wb.property_value(point, AnimationSpeed), "250");
+    }
     // a free point does not animate; a step must be a positive number
     open(&mut h, "A");
     assert!(!offered(&h, Animating));
@@ -182,18 +300,18 @@ fn a_free_text_takes_its_content_and_a_dependent_one_its_rounding() {
         "count = 4\ntally = \"count: \" + count\ntotal = \"total: \" + 31 count\nplain = \"Plain\"",
     );
     open(&mut h, "plain");
-    assert!(!offered(&h, Definition) && !offered(&h, DecimalPlaces));
+    assert!(!offered(&h, Definition) && !offered(&h, Rounding));
     open(&mut h, "tally");
     assert!(!offered(&h, TextContent));
     round_trip(
         &mut h,
         &witness("saved-styles-006"),
-        &[
-            ("tally", DecimalPlaces, "4"),
-            ("total", SignificantFigures, "3"),
-        ],
+        &[("tally", Rounding, "5"), ("total", Rounding, "10")],
     );
-    kept(&mut h, &[("plain", TextContent, "Edited text")]);
+    kept(
+        &mut h,
+        &[("plain", TextContent, "Edited text\nSecond line")],
+    );
     // the content keeps its spaces and is one undo step
     let before = h.state().wb.undo_depth().0;
     h.state_mut()

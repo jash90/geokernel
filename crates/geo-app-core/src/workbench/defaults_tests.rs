@@ -51,6 +51,29 @@ fn every_kind_of_the_dialog_has_values_in_the_factory_styles() {
 }
 
 #[test]
+fn a_boolean_without_a_checkbox_keeps_its_default_color_after_reopening() {
+    let mut wb = with(&["n = 2"]);
+    wb.set_default(defaults::BOOLEAN, Field::Color, "#123456")
+        .unwrap();
+    wb.run_line("q = n > 0").unwrap();
+    assert_eq!(value(&wb, "q", Field::Color), "#123456");
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "boolean.ggb").unwrap();
+    assert_eq!(value(&reopened, "q", Field::Color), "#123456");
+}
+
+#[test]
+fn a_new_button_uses_the_accent_and_white_caption() {
+    let mut wb = Workbench::default();
+    wb.set_default(defaults::LINE, Field::Color, "#123456")
+        .unwrap();
+    wb.run_line("b = Button(\"Apply\")").unwrap();
+    assert_eq!(value(&wb, "b", Field::Color), "#FFFFFF");
+    assert_eq!(value(&wb, "b", Field::TextBackground), "#6557D2");
+}
+
+#[test]
 fn a_value_reads_back_as_it_was_set() {
     use crate::properties::Input;
     for &(kind, name) in defaults::KINDS {
@@ -60,7 +83,8 @@ fn a_value_reads_back_as_it_was_set() {
                 Input::Choice(_) => "1",
                 Input::Integer(..) | Input::Number(..) => "10",
                 Input::Color => "#0A0B0C",
-                Input::Text => "x",
+                Input::Text if matches!(field, Field::SliderMin | Field::SliderMax) => "10",
+                Input::Text | Input::Multiline => "x",
             };
             let raw = if matches!(field, Field::PointSize | Field::PointStyle) {
                 "7"
@@ -76,10 +100,43 @@ fn a_value_reads_back_as_it_was_set() {
             assert_eq!(read.as_deref(), Some(raw), "{name}: {field:?}");
             assert!(
                 !defaults::set(&mut styles, kind, field, "\u{1}")
-                    || matches!(field.input(), Input::Text)
+                    || matches!(field.input(), Input::Text | Input::Multiline)
             );
         }
     }
+}
+
+#[test]
+fn a_number_shown_as_a_slider_takes_the_document_defaults() {
+    let mut wb = with(&["n = 2", "m = 12"]);
+    for (field, raw) in [
+        (Field::SliderMin, "-2"),
+        (Field::SliderMax, "8"),
+        (Field::SliderWidth, "135"),
+        (Field::SliderHorizontal, "false"),
+    ] {
+        wb.set_default(defaults::NUMBER, field, raw).unwrap();
+    }
+    let n = wb.construction().id("n").unwrap();
+    let m = wb.construction().id("m").unwrap();
+    wb.toggle_visible(n);
+    wb.toggle_visible(m);
+    assert_eq!(wb.construction().slider_interval(n), Some((-2.0, 8.0)));
+    assert_eq!(wb.construction().slider_interval(m), Some((-2.0, 20.0)));
+    assert_eq!(value(&wb, "n", Field::SliderWidth), "135");
+    assert_eq!(value(&wb, "n", Field::SliderHorizontal), "false");
+
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "Defaults.ggb")
+        .unwrap();
+    assert_eq!(reopened.default_slider_bounds(false), [-2.0, 8.0]);
+    assert_eq!(value(&reopened, "n", Field::SliderWidth), "135");
+
+    wb.undo();
+    let m = wb.construction().id("m").unwrap();
+    assert_eq!(wb.construction().slider_interval(m), None);
+    assert!(!wb.is_visible(m));
 }
 
 #[test]
@@ -355,4 +412,47 @@ fn functions_take_the_colours_in_turn() {
         .unwrap();
     wb.run_line("q(x) = 2 x").unwrap();
     assert_eq!(colors(&wb, &["q"]), ["#123456"]);
+}
+
+#[test]
+fn restoring_the_defaults_gives_sliders_the_look_of_a_new_one() {
+    // `OptionsMenuD` restore: alpha 0.1, thickness 10, width 200, knob 5.
+    let mut wb = Workbench::from_script("a = Slider(0, 5)\nα = Slider(0°, 90°)").unwrap();
+    let labels = ["a".to_owned(), "α".to_owned()];
+    wb.edit_property(&labels, Field::Thickness, "4", None)
+        .unwrap();
+    wb.edit_property(&labels[1..], Field::FillOpacity, "50", None)
+        .unwrap();
+    wb.restore_options_to_factory();
+    let c = wb.construction();
+    let (a, angle) = (c.id("a").unwrap(), c.id("α").unwrap());
+    assert_eq!(wb.property_value(a, Field::Thickness), "10");
+    assert_eq!(wb.property_value(angle, Field::Thickness), "10");
+    assert_eq!(wb.property_value(angle, Field::FillOpacity), "10");
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "restored.ggb").unwrap();
+    assert_eq!(reopened.exported_style("a").unwrap().alpha, Some(0.1));
+}
+
+/// `OptionsMenuD` restore: the spreadsheet settings are made anew
+/// (`Settings.resetSettings`) but the first graphics camera stays.
+#[test]
+fn restoring_the_defaults_keeps_the_camera_and_drops_the_spreadsheet_settings() {
+    use geo_kernel::spreadsheet::Address;
+    let mut wb = Workbench::from_script("A = (1, 1)").unwrap();
+    let camera = Camera {
+        cx: 5.0,
+        cy: -2.0,
+        xscale: 30.0,
+        yscale: 40.0,
+    };
+    wb.set_camera(camera);
+    let a1 = Address::parse("A1").unwrap();
+    wb.set_spreadsheet_column_width(0, 150);
+    wb.set_spreadsheet_cell_format(a1, a1, "f", Some("1"));
+    assert!(wb.spreadsheet_view().is_some());
+    wb.restore_options_to_factory();
+    assert_eq!(wb.camera(), Some(camera));
+    assert!(wb.spreadsheet_view().is_none());
 }

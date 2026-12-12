@@ -43,6 +43,8 @@ pub const LIST: i32 = 130;
 pub const AUTO_COLORS: [&str; 7] = [
     "#006400", "#CC0000", "#0000FF", "#C75000", "#9933FF", "#666666", "#993300",
 ];
+pub(crate) const SURFACE_COLORS: [&str; 5] =
+    ["#975FA8", "#D500F9", "#D81B60", "#6557D2", "#C75000"];
 
 /// Whether new objects of the kind of `style` take the next colour in turn.
 pub fn auto_color(style: &Style) -> bool {
@@ -99,6 +101,7 @@ pub fn kind_of(c: &Construction, id: Id) -> i32 {
         Kind::FunctionNVar if c.is_plane_inequality(id) => INEQUALITY,
         Kind::FunctionNVar => FUNCTION_NVAR,
         Kind::Function if matches!(c.def(id), Def::Chart(_)) => NUMBER,
+        Kind::Function if c.is_boolean_function(id) => INEQUALITY,
         Kind::Function => FUNCTION,
         Kind::Image => IMAGE,
         Kind::List => LIST,
@@ -156,7 +159,9 @@ pub fn fields(kind: i32) -> Vec<Field> {
                 FillType | FillInverse | HatchAngle | HatchDistance => {
                     fill && !matches!(kind, FUNCTION_NVAR | INEQUALITY)
                 }
-                TextBackground | TextSize | TextBold | TextItalic | TextLatex => kind == TEXT,
+                TextBackground | TextSize | TextSerif | TextBold | TextItalic | TextLatex => {
+                    kind == TEXT
+                }
                 PointSize | PointStyle => point || kind == LIST,
                 Thickness | LineOpacity => line,
                 LineType => matches!(kind, LINE | SEGMENT | RAY),
@@ -166,6 +171,7 @@ pub fn fields(kind: i32) -> Vec<Field> {
                 VectorArrow => kind == VECTOR,
                 LineEquation => kind == LINE,
                 ConicEquation => kind == CONIC,
+                SliderMin | SliderMax => matches!(kind, NUMBER | ANGLE),
                 SliderWidth | SliderHorizontal | SliderFixed => kind == NUMBER,
                 AnimationSpeed | AnimationMode => {
                     matches!(kind, NUMBER | ANGLE | POINT_ON_PATH)
@@ -258,6 +264,7 @@ pub fn value(style: &Style, field: Field) -> Option<String> {
                 .map_or(100.0, |size| size * 100.0)
                 .to_string(),
         ),
+        TextSerif => flag("font", "serif", false),
         TextBold | TextItalic => {
             let bits = number("font", "style").unwrap_or(0.0) as i32;
             let bit = if field == TextBold { 1 } else { 2 };
@@ -285,6 +292,8 @@ pub fn value(style: &Style, field: Field) -> Option<String> {
         VectorArrow => choice("headStyle", "val", &["0", "1"]).or_else(|| Some("0".into())),
         LineEquation => choice("eqnStyle", "style", &["implicit", "explicit", "parametric"]),
         ConicEquation => choice("eqnStyle", "style", &["implicit", "specific", "parametric"]),
+        SliderMin => text("slider", "min"),
+        SliderMax => text("slider", "max"),
         SliderWidth => text("slider", "width"),
         SliderHorizontal => flag("slider", "horizontal", true),
         SliderFixed => flag("slider", "fixed", false),
@@ -319,7 +328,10 @@ pub fn set(styles: &mut Defaults, kind: i32, field: Field, raw: &str) -> bool {
         Input::Choice(choices) => raw.parse::<usize>().is_ok_and(|v| v < choices.len()),
         Input::Check => raw.parse::<bool>().is_ok(),
         Input::Color => hex(raw).is_some() || raw.is_empty() && field == TextBackground,
-        Input::Text => true,
+        Input::Text if matches!(field, SliderMin | SliderMax) => {
+            raw.parse::<f64>().is_ok_and(f64::is_finite)
+        }
+        Input::Text | Input::Multiline => true,
     };
     if !valid {
         return false;
@@ -357,6 +369,7 @@ pub fn set(styles: &mut Defaults, kind: i32, field: Field, raw: &str) -> bool {
                 && put("bgColor", "alpha", alpha.into())
         }
         TextSize => put("font", "sizeM", (number() / 100.0).to_string()),
+        TextSerif => put("font", "serif", owned),
         TextBold | TextItalic => {
             let bit = if field == TextBold { 1 } else { 2 };
             let bits = styles
@@ -403,6 +416,8 @@ pub fn set(styles: &mut Defaults, kind: i32, field: Field, raw: &str) -> bool {
             "style",
             ["implicit", "specific", "parametric"][index()].into(),
         ),
+        SliderMin => put("slider", "min", owned),
+        SliderMax => put("slider", "max", owned),
         SliderWidth => put("slider", "width", owned),
         SliderHorizontal => put("slider", "horizontal", owned),
         SliderFixed => put("slider", "fixed", owned),

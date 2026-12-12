@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -668,22 +668,22 @@
         {
           "action": "edit",
           "cell": "B3",
-          "input": "text",
-          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B3": "text" },
+          "input": "word",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B3": "word" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "A4",
           "input": "5",
-          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text" },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "word" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "B4",
           "input": "6",
-          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text", "B4": "6" },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "word", "B4": "6" },
           "outputs": {}
         },
         {
@@ -698,7 +698,7 @@
           ],
           "definitions": { "A": "(A1, B1)", "B": "(A4, B4)", "l1": "{A, B}" },
           "shown": { "A": true, "B": true, "l1": true },
-          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text", "B4": "6" },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "word", "B4": "6" },
           "outputs": {
             "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
             "B": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },

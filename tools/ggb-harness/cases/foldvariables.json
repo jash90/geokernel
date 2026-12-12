@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "foldvariables-free-001", "group": "foldvariables", "script": ["n = 3", "g = Sum(t^k, k, 1, n)", "a = g(2)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 4.0}, {"action": "set_number", "label": "n", "value": 0.0}]},
+    {"id": "foldvariables-product-001", "group": "foldvariables", "script": ["m = 2", "h = Product(t + k, k, 1, m)", "b = h(-3)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "m", "value": 3.0}, {"action": "set_number", "label": "m", "value": 1.0}]}
+  ]
+}

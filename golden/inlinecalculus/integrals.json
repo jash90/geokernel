@@ -1,0 +1,58 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inlinecalculus-integrals-001",
+      "group": "inlinecalculus",
+      "script": [
+        "n = 1",
+        "a = NIntegral(x^2, -1, n)",
+        "b = Integral(x^3, 0, n)",
+        "c = Integral(If(x > 2, 1, 2), 0, n)",
+        "d = Integral(If(x^2 > 1, 1, x > 7, 0, 0), -2, n)",
+        "e = IntegralBetween(sin(x), cos(x), 0, n)",
+        "f = Integral(x^2, x + 1, 0, n)",
+        "g = Integral(x^2, 0, n, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.5 },
+        { "action": "set_number", "label": "n", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.6666666666666666 },
+          "b": { "type": "number", "defined": true, "value": 0.25 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.9999999950000029 },
+          "e": { "type": "number", "defined": true, "value": -0.3817732906760364 },
+          "f": { "type": "number", "defined": true, "value": -1.1666666666666667 },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.5 },
+          "a": { "type": "number", "defined": true, "value": 5.541666666666665 },
+          "b": { "type": "number", "defined": true, "value": 9.765625 },
+          "c": { "type": "number", "defined": true, "value": 4.5 },
+          "d": { "type": "number", "defined": true, "value": 2.499999990001413 },
+          "e": { "type": "number", "defined": true, "value": 1.2026714714406541 },
+          "f": { "type": "number", "defined": true, "value": -0.41666666666666696 },
+          "g": { "type": "number", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.25 },
+          "c": { "type": "number", "defined": true, "value": -2.0 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "e": { "type": "number", "defined": true, "value": 1.3011686789397574 },
+          "f": { "type": "number", "defined": true, "value": 0.16666666666666669 },
+          "g": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

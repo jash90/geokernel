@@ -176,6 +176,16 @@ impl Properties {
             })
     }
 
+    /// Whether a saved object of the class `class` is in symbolic mode
+    /// (`<symbolic val="true"/>`, `ConsElementXMLHandler.handleSymbolic`).
+    pub(crate) fn symbolic(&self, class: &str) -> bool {
+        self.for_class(class)
+            .iter()
+            .rev()
+            .find(|tag| tag.name == "symbolic")
+            .is_some_and(|tag| tag.attr("val") == Some("true"))
+    }
+
     /// The reference normalizes a free angle's raw value whenever a bounded
     /// style is active after reading the value. Switching back to unbounded
     /// leaves that normalization in place, without the reflex reflection.
@@ -206,6 +216,9 @@ impl Properties {
 
     /// `<selectedIndex>` of a list, which the index 0 leaves out.
     fn set_selected_index(&mut self, index: i32) {
+        if index != 0 && self.selected_index() == Some(index) {
+            return;
+        }
         self.tags.retain(|tag| tag.name != "selectedIndex");
         if index != 0 {
             self.tags.push(Tag {
@@ -325,7 +338,7 @@ impl crate::export::ObjectStyle {
         name: &str,
         attributes: &[(String, String)],
     ) -> bool {
-        let Some((name, keys)) = editable(class, name) else {
+        let Some((name, keys)) = edited_tag(class, name, attributes) else {
             return false;
         };
         let properties = self
@@ -335,7 +348,12 @@ impl crate::export::ObjectStyle {
         if properties.class != class {
             **properties = Properties::new(class);
         }
-        properties.tags.retain(|tag| tag.name != name);
+        if class == "list" && name == "angleStyle" {
+            // An explicit choice supersedes both legacy interval flags.
+            properties.tags.retain(|tag| !tag.is_angle_style());
+        } else {
+            properties.tags.retain(|tag| tag.name != name);
+        }
         if !attributes.is_empty() {
             let attributes = keys
                 .iter()
@@ -373,7 +391,18 @@ pub(crate) fn editable(class: &str, name: &str) -> Option<(&'static str, &'stati
             | "incrementY"
             | "startPoint"
     );
-    known(class, name).filter(|_| editable)
+    known(class, name).filter(|_| editable || (class == "list" && name == "angleStyle"))
+}
+
+fn edited_tag(
+    class: &str,
+    name: &str,
+    attributes: &[(String, String)],
+) -> Option<(&'static str, &'static [&'static str])> {
+    if name == "tempUserInput" && attributes.is_empty() {
+        return known(class, name);
+    }
+    editable(class, name)
 }
 
 /// The element tags without a live field of one object, as the window,
@@ -400,6 +429,25 @@ enum TagRef<'a> {
 }
 
 impl<'a> TagRef<'a> {
+    fn apply_angle_style(previous: AngleStyle, tag: Self) -> AngleStyle {
+        match tag.name() {
+            "angleStyle" => tag
+                .attr("val")
+                .and_then(xml::java_int)
+                .map_or(previous, AngleStyle::from_xml),
+            "allowReflexAngle" => {
+                if tag.attr("val") == Some("true") {
+                    AngleStyle::Anticlockwise
+                } else {
+                    AngleStyle::NotReflex
+                }
+            }
+            "forceReflexAngle" if tag.attr("val") == Some("true") => AngleStyle::Reflex,
+            "forceReflexAngle" if previous == AngleStyle::Reflex => AngleStyle::Anticlockwise,
+            _ => previous,
+        }
+    }
+
     fn name(self) -> &'a str {
         match self {
             Self::Loaded(tag) => tag.name,
@@ -465,7 +513,11 @@ impl<'a> FileTags<'a> {
             .into_iter()
             .flat_map(|kept| &kept.tags)
             .map(TagRef::Kept);
-        let edited = move |name: &str| editable(class, name).is_some() && edits.contains_key(name);
+        let edited = move |name: &str| {
+            edits
+                .get(name)
+                .is_some_and(|attributes| edited_tag(class, name, attributes).is_some())
+        };
         let edited_tags = edits
             .iter()
             .filter(move |(name, attributes)| !attributes.is_empty() && edited(name))
@@ -484,6 +536,13 @@ impl<'a> FileTags<'a> {
     /// reader).
     pub fn attr(self, name: &str, key: &str) -> Option<&'a str> {
         self.last(name)?.attr(key)
+    }
+
+    /// GeoList starts anticlockwise and reads the old reflex flags in
+    /// order with angleStyle. A dialog edit follows all the saved flags.
+    pub fn list_angle_style(self) -> AngleStyle {
+        self.tags()
+            .fold(AngleStyle::Anticlockwise, TagRef::apply_angle_style)
     }
 
     /// The `<font>` of a button, input box or list
@@ -559,22 +618,7 @@ impl Tag {
     }
 
     fn apply_angle_style(previous: AngleStyle, tag: &Self) -> AngleStyle {
-        match tag.name {
-            "angleStyle" => tag
-                .attr("val")
-                .and_then(xml::java_int)
-                .map_or(previous, AngleStyle::from_xml),
-            "allowReflexAngle" => {
-                if tag.attr("val") == Some("true") {
-                    AngleStyle::Anticlockwise
-                } else {
-                    AngleStyle::NotReflex
-                }
-            }
-            "forceReflexAngle" if tag.attr("val") == Some("true") => AngleStyle::Reflex,
-            "forceReflexAngle" if previous == AngleStyle::Reflex => AngleStyle::Anticlockwise,
-            _ => previous,
-        }
+        TagRef::apply_angle_style(previous, TagRef::Loaded(tag))
     }
 
     pub(crate) fn validate_import(
@@ -599,7 +643,10 @@ impl Tag {
                 }
                 true
             }
-            "startPoint" if self.start_point_label().is_some() && c.kind(id) == Kind::Vector => {
+            "startPoint"
+                if self.start_point_label().is_some()
+                    && matches!(c.kind(id), Kind::Vector | Kind::List) =>
+            {
                 let source = self.start_point_label().expect("checked above");
                 if c.id(source)
                     .is_some_and(|point| c.kind(point) == Kind::Point)
@@ -691,7 +738,15 @@ impl Tag {
                 }
             }
             "startPoint" => {
-                if self.start_point_label().is_some() {
+                if let Some(source) = self.start_point_label() {
+                    // Dialog edits and restored snapshots do not have the
+                    // input metadata recorded by validate_import.
+                    if self.extra.is_none()
+                        && matches!(c.kind(id), Kind::Vector | Kind::List)
+                        && c.id(source).is_none()
+                    {
+                        return expressions.point(c, source).is_ok();
+                    }
                     !self.missing_start_point(c)
                 } else {
                     ["x", "y", "z"].into_iter().all(|key| {
@@ -721,6 +776,37 @@ impl Tag {
             _ => true,
         }
     }
+    /// Whether `ConsElementXMLHandler.handleExtraTag` throws on this chart
+    /// tag, which makes the reference reader give up the file: a known key
+    /// whose numbers `Integer.parseInt` or `Float.parseFloat` cannot read, a
+    /// fill type past `FillType.values()`, or no key at all.
+    pub(crate) fn chart_tag_stops_reader(&self) -> bool {
+        let empty = |key| self.attr(key) == Some("");
+        if empty("key") || empty("value") || empty("barNumber") {
+            return false;
+        }
+        let int = |text: Option<&str>| text.and_then(xml::java_int);
+        let value = self.attr("value");
+        let value_ok = match self.attr("key") {
+            None => return true,
+            Some("barAlpha") => {
+                value.is_some_and(|v| xml::java_double(v).is_some() || xml::finite_java_float(v))
+            }
+            Some("barHatchDistance" | "barHatchAngle") => int(value).is_some(),
+            Some("barFillType") => int(value).is_some_and(|n| (0..FILL_TYPES).contains(&n)),
+            Some("barImage" | "barSymbol") => true,
+            Some("barColor") => value.is_some_and(|v| {
+                let fields: Vec<&str> = v.split(',').collect();
+                fields.len() >= 3
+                    && fields[0].get(5..).and_then(xml::java_int).is_some()
+                    && int(Some(fields[1])).is_some()
+                    && int(Some(fields[2])).is_some()
+            }),
+            Some(_) => return false,
+        };
+        !value_ok || int(self.attr("barNumber")).is_none()
+    }
+
     fn valid_chart_tag(&self) -> bool {
         if self.chart_bar().is_none() {
             return false;
@@ -768,6 +854,9 @@ fn is_chart(c: &Construction, id: Id) -> bool {
 /// The font size of the reference application, to which a legacy widget
 /// font adds its size.
 const APP_FONT_SIZE: f64 = 16.0;
+
+/// The number of values of `FillType`.
+const FILL_TYPES: i32 = 10;
 /// `ConsElementXMLHandler.MIN_TEXT_SIZE`.
 const MIN_TEXT_SIZE: f64 = 4.0;
 

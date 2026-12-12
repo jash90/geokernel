@@ -1,0 +1,114 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listpathcopies-graph-001",
+      "group": "listpathcopies",
+      "script": [
+        "f(x) = x",
+        "graphs = Sequence(f, j, 1, 1)",
+        "R = Point(graphs, 0.5)",
+        "B = (2, 0)",
+        "S = ClosestPoint(graphs, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 0.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "graphs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 3.7000000000000006, "y": 3.7000000000000006 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "S": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "graphs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              }
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 3.7000000000000006, "y": 3.7000000000000006 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "S": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        }
+      ]
+    }
+  ]
+}

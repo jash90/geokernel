@@ -10,7 +10,7 @@
 //! two files of the program, never in a document.
 
 use geo_import::defaults::Defaults;
-use geo_import::options::{Options, Window};
+use geo_import::options::{Options, Section, Window};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -26,6 +26,29 @@ pub struct Preferences {
     pub window: Window,
     /// The custom tools of a new document: a `.ggt` file, empty for none.
     pub tools: Vec<u8>,
+}
+
+/// Keeps the size of the window (`handleWindowSize`).
+pub fn set_window_size(preferences: &mut Preferences, width: u32, height: u32) {
+    for (key, value) in [("width", width), ("height", height)] {
+        let value = Some(value.max(1).to_string());
+        preferences
+            .program
+            .set(Section::Gui, "window", None, key, value);
+    }
+}
+
+/// The size a new window of the program has, as it was kept.
+pub fn window_size(preferences: &Preferences) -> Option<[f32; 2]> {
+    size_in(&preferences.program)
+}
+
+pub(crate) fn size_in(options: &Options) -> Option<[f32; 2]> {
+    let size = |key| {
+        let value = options.get(Section::Gui, "window", None, key)?;
+        value.parse::<u16>().ok().filter(|&v| v > 0).map(f32::from)
+    };
+    Some([size("width")?, size("height")?])
 }
 
 /// A bigger file is not read.
@@ -46,6 +69,21 @@ pub struct Store(PathBuf);
 impl Store {
     pub fn new(directory: impl Into<PathBuf>) -> Self {
         Self(directory.into())
+    }
+
+    /// The place of every user (`GeoGebraPreferencesD.PREFS_PATH`): the
+    /// application data on Windows, a hidden folder of the home directory
+    /// elsewhere. `None` when the system names neither.
+    pub fn of_user() -> Option<Self> {
+        let windows = cfg!(windows);
+        let name = if windows { "APPDATA" } else { "HOME" };
+        Self::of_user_in(std::env::var_os(name).map(PathBuf::from), windows)
+    }
+
+    fn of_user_in(base: Option<PathBuf>, windows: bool) -> Option<Self> {
+        let base = base.filter(|base| !base.as_os_str().is_empty())?;
+        let folder = if windows { "geokernel" } else { ".geokernel" };
+        Some(Self(base.join(folder).join("prefs")))
     }
 
     pub fn directory(&self) -> &Path {
@@ -248,5 +286,77 @@ mod tests {
         empty.set_preferences(store.load());
         empty.take_preferred_options();
         assert!(empty.custom_tools().is_empty());
+    }
+
+    /// `loadXMLPreferences` sets the saved perspective of a new window.
+    #[test]
+    fn a_new_window_has_the_saved_panels() {
+        let store = Store::new(directory("panels"));
+        let mut wb = Workbench::default();
+        wb.set_perspective("AS").unwrap();
+        assert!(wb.arranged().unwrap().is_visible(crate::dock::SPREADSHEET));
+        store.save(&wb.preferences()).unwrap();
+        let mut new = Workbench::default();
+        new.set_preferences(store.load());
+        new.take_preferred_options();
+        let layout = new.arranged().expect("the saved panels");
+        assert!(layout.is_visible(crate::dock::SPREADSHEET));
+        assert!(!layout.is_visible(crate::dock::GRAPHICS));
+        // and the size of the window
+        let mut preferences = wb.preferences();
+        set_window_size(&mut preferences, 900, 700);
+        store.save(&preferences).unwrap();
+        assert_eq!(window_size(&store.load()), Some([900.0, 700.0]));
+        // the window of the program keeps only its bars
+        let plain = Store::new(directory("panels-plain"));
+        plain.save(&Workbench::default().preferences()).unwrap();
+        let mut new = Workbench::default();
+        new.set_preferences(plain.load());
+        new.take_preferred_options();
+        assert!(new.arranged().is_none());
+        std::fs::remove_dir_all(store.directory()).ok();
+        std::fs::remove_dir_all(plain.directory()).ok();
+    }
+
+    #[test]
+    fn the_second_graphics_view_is_kept_without_its_place() {
+        let store = Store::new(directory("second-view"));
+        let mut preferences = Workbench::default().preferences();
+        let doc = &mut preferences.document;
+        assert!(doc.set(
+            Section::SecondView,
+            "evSettings",
+            None,
+            "grid",
+            Some("true".into())
+        ));
+        assert!(doc.set(
+            Section::SecondView,
+            "size",
+            None,
+            "width",
+            Some("640".into())
+        ));
+        store.save(&preferences).unwrap();
+        let loaded = store.load().document;
+        assert_eq!(
+            loaded.get(Section::SecondView, "evSettings", None, "grid"),
+            Some("true")
+        );
+        assert_eq!(loaded.get(Section::SecondView, "size", None, "width"), None);
+        std::fs::remove_dir_all(store.directory()).ok();
+    }
+
+    #[test]
+    fn every_user_has_a_place_of_their_own() {
+        let home = Store::of_user_in(Some(PathBuf::from("/home/u")), false).unwrap();
+        assert_eq!(home.directory(), Path::new("/home/u/.geokernel/prefs"));
+        let data = Store::of_user_in(Some(PathBuf::from("C:/Users/u/AppData")), true).unwrap();
+        assert_eq!(
+            data.directory(),
+            Path::new("C:/Users/u/AppData/geokernel/prefs")
+        );
+        assert!(Store::of_user_in(Some(PathBuf::new()), false).is_none());
+        assert!(Store::of_user_in(None, true).is_none());
     }
 }

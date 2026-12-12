@@ -211,7 +211,16 @@ fn inverse_chains_are_bounded_at_creation_update_and_sampling() {
         assert!(super::work_done() - before <= super::MAX_EVALUATION_WORK + super::MAX_OVERRUN);
     }
     assert!(last < 50, "the static cost did not stop the chain");
+    // A chain of invertible expressions is undone symbolically, bounded by
+    // the inversion depth and its work budget.
+    let before = super::work_done();
     let inline = format!("g = {}x{}", "Invert(".repeat(50), ")".repeat(50));
+    exec(&mut c, &inline).unwrap();
+    assert_eq!(sample(&c, "g", 7.0), Some(7.0));
+    assert!(super::work_done() - before <= super::MAX_EVALUATION_WORK + super::MAX_OVERRUN);
+    // An expression that cannot be undone still builds a chain of numerical
+    // inverses, which the static cost stops.
+    let inline = format!("h = {}sin(x) + x{}", "Invert(".repeat(50), ")".repeat(50));
     assert!(exec(&mut c, &inline)
         .unwrap_err()
         .contains("the expression is too large to evaluate"));
@@ -292,6 +301,47 @@ fn folds_in_the_variable_of_a_function_are_sampled() {
 }
 
 #[test]
+fn a_fold_of_a_list_expression_is_element_wise() {
+    let c = load(
+        "p = Product({k, 2k}, k, 1, 3)\n\
+         s = Sum({k, 2k}, k, 1, 3)\n\
+         q = Product({k, k + 1}, k, 1, 2)\n\
+         u = Sum({(1, 2), (3, 4)}, k, 1, 2)\n\
+         w = Product({(1, 2), (3, 4)}, k, 1, 2)\n\
+         m = Product({(1, 2), 2}, k, 1, 2)",
+    )
+    .unwrap();
+    let elements = |label: &str| -> Vec<crate::expr::Element<'_>> {
+        c.elements(c.id(label).unwrap()).unwrap().iter().collect()
+    };
+    let values = |label: &str| -> Vec<f64> {
+        elements(label)
+            .into_iter()
+            .map(|e| match e {
+                crate::expr::Element::Value(_, Value::Number(v)) => v,
+                other => panic!("`{label}` element {other:?}"),
+            })
+            .collect()
+    };
+    let points = |label: &str| -> Vec<(f64, f64)> {
+        elements(label)
+            .into_iter()
+            .map(|e| match e {
+                crate::expr::Element::Value(_, Value::Point { x, y }) => (x, y),
+                other => panic!("`{label}` element {other:?}"),
+            })
+            .collect()
+    };
+    assert_eq!(values("p"), vec![6.0, 48.0]);
+    assert_eq!(values("s"), vec![6.0, 12.0]);
+    assert_eq!(values("q"), vec![2.0, 6.0]);
+    assert_eq!(points("u"), vec![(2.0, 4.0), (6.0, 8.0)]);
+    // a product of points is their inner product
+    assert_eq!(values("w"), vec![5.0, 25.0]);
+    assert_eq!(values("m"), vec![5.0, 4.0]);
+}
+
+#[test]
 fn a_function_is_undefined_when_an_input_is() {
     let mut c = load(
         "a = 1\nc = a/a\nd = 1/a\nf(x) = x + c\ng(x) = f(x) + 1\nh(x) = x + d\n\
@@ -315,20 +365,40 @@ fn a_function_is_undefined_when_an_input_is() {
 fn a_label_that_names_a_function_stays_and_hides_it() {
     // `Construction.isFreeLabel` allows such a label while a file loads, and
     // `FunctionParser.makeFunctionNode` looks for an object first
+    let load_file = |text: &str| {
+        let mut c = Construction::new();
+        c.set_file_labels(true);
+        for line in text.lines() {
+            exec(&mut c, line).unwrap();
+        }
+        c
+    };
     for label in ["beta", "psi", "erf", "nroot", "NRoot", "Dirac", "asind"] {
-        let c = load(&format!(
+        let c = load_file(&format!(
             "{label} = 2\nb = {label} + 1\nd = {label}(3)\ng(x) = {label} x\ne = g(5)\n"
-        ))
-        .unwrap();
+        ));
         assert_eq!(num(&c, "b"), 3.0, "{label}");
         assert_eq!(num(&c, "d"), 6.0, "{label}");
         assert_eq!(num(&c, "e"), 10.0, "{label}");
-        let c = load(&format!("{label}(x) = x + 1\nb = {label}(3)\n")).unwrap();
+        let c = load_file(&format!("{label}(x) = x + 1\nb = {label}(3)\n"));
         assert_eq!(num(&c, "b"), 4.0, "{label}");
     }
-    // the names the kernel refused before stay refused
-    for label in ["sin", "gamma", "nCr", "nPr", "arctan"] {
-        assert!(load(&format!("{label} = 2\n")).is_err(), "{label}");
+    // a typed name is renamed to its next index, except a command name and
+    // the constants of `e` and `i` (`golden/ggb/saved/saved-labels-*`)
+    for (label, named) in [
+        ("sin", "sin_{1}"),
+        ("gamma", "gamma_{1}"),
+        ("nCr", "nCr_{1}"),
+        ("nPr", "nPr_{1}"),
+        ("arctan", "arctan_{1}"),
+        ("beta", "beta_{1}"),
+        ("max", "max"),
+        ("Mod", "Mod"),
+        ("e", "e"),
+        ("i", "i"),
+    ] {
+        let c = load(&format!("{label} = 2\n")).unwrap();
+        assert!(c.id(named).is_some(), "{label} as {named}");
     }
 }
 
@@ -364,7 +434,6 @@ fn a_user_function_takes_its_first_argument() {
 fn bad_function_lines_are_rejected() {
     let mut c = load("a = 1\nf(x) = x + a\n").unwrap();
     for bad in [
-        "b = f + 1",
         "b = f()",
         "g(x) = (x, 1)",
         "g(x) = Line(A, B)",
@@ -445,11 +514,18 @@ fn literals_names_and_commands_follow_the_input_bar() {
         "x = 5",
         "y = a",
         "pi = 3",
-        "sin = 3",
     ] {
         assert!(exec(&mut c, bad).is_err(), "{bad}");
     }
     assert!(exec(&mut c, "sin(x) = x").is_err());
+    // `Construction.isFreeLabel`: a function name is renamed outside file
+    // loading, and a command name stays a label.
+    for (line, label, value) in [("sin = 3", "sin_{1}", 3.0), ("beta = 2", "beta_{1}", 2.0)] {
+        exec(&mut c, line).unwrap();
+        assert_eq!(num(&c, label), value, "{line}");
+    }
+    exec(&mut c, "max = 4").unwrap();
+    assert_eq!(num(&c, "max"), 4.0);
     exec(&mut c, "r_{range} = 1..2").unwrap();
     assert_eq!(c.value(c.id("r_{range}").unwrap()), Value::List { len: 2 });
     // the old forms keep working, and `+5` and `inf` go through expressions
@@ -598,15 +674,13 @@ r = (0.1 + 0.2) 1E20",
 fn unsupported_syntax_is_an_error_and_leaves_nothing_behind() {
     let base = "a = 2\nA = (1, 2)";
     for line in [
-        "b = 30\u{b0}15'",
-        "b = 2 rad",
-        "b = xcoord(A)",
-        "B = (1 | 2)",
+        "b = 30°′",
+        "b = xcoord(A, 3)",
+        "B = (1 | 2 | 3)",
         "b = A < 3",
         "b = \u{ac}a",
         "b = a && true",
         "b = 2 ** ..",
-        "b = random()",
         "b = \u{663}",
         "b = 2\u{966}",
     ] {
@@ -614,10 +688,37 @@ fn unsupported_syntax_is_an_error_and_leaves_nothing_behind() {
         assert!(exec(&mut c, line).is_err(), "`{line}` was accepted");
         assert_eq!(c.len(), 2, "`{line}` left an object behind");
     }
-    // the constants' names are labels
-    let c = load("inf = 3\nNaN = 4\nb = inf + NaN").unwrap();
-    assert!(matches!(c.value(c.id("b").unwrap()), Value::Undefined));
-    assert_eq!(num(&c, "inf"), 3.0);
+    // the constants' names are no labels: `Parser.jj` reads such a line as
+    // an equation without variables, an undefined line `eq1`
+    let mut c = load("a = 2").unwrap();
+    for (line, label) in [
+        ("inf = 3", "eq1"),
+        ("NaN = 4", "eq2"),
+        ("Undefined = 1", "eq3"),
+    ] {
+        exec(&mut c, line).unwrap();
+        let id = c.id(label).unwrap();
+        assert_eq!(c.kind(id), Kind::Line, "{line}");
+        assert!(!c.value(id).is_defined(), "{line}");
+    }
+    assert!(c.id("inf").is_none() && c.id("NaN").is_none());
+    exec(&mut c, "b = inf + 1").unwrap();
+    assert_eq!(num(&c, "b"), f64::INFINITY);
+}
+
+#[test]
+fn two_lists_make_the_cross_product_of_their_triples() {
+    // `MyList.vectorProduct`
+    let c = load(
+        "a = {1, 2, 3} ⊗ {4, 5, 6}\nb = {1, 2} ⊗ {3, 4}\nd = {(1, 2), (3, 4)} ⊗ {(5, 6)}\n\
+         c = {(1, 2), (3, 4)} ⊗ {(5, 6), (7, 8)}\ne = {1, 2, 3, 4} ⊗ {1, 2, 3, 4}",
+    )
+    .unwrap();
+    assert_eq!(elems(&c, "a"), "{-3, 6, -3}");
+    assert_eq!(elems(&c, "b"), "{0, 0, -2}");
+    assert_eq!(elems(&c, "c"), "{0, 0, -16}");
+    assert_eq!(elems(&c, "d"), "{}");
+    assert!(!c.value(c.id("e").unwrap()).is_defined());
 }
 
 #[test]
@@ -2240,9 +2341,6 @@ fn line_operators_refuse_what_the_reference_refuses() {
         ("w = u ⊗ a v", cross),
         ("w = {1, 2} ⊗ v", cross),
         ("w = n ⊗ u", cross),
-        // two lists make the cross product of the triples in the reference
-        ("w = {1, 2, 3} ⊗ {4, 5, 6}", cross),
-        ("w = n ⊗ n", cross),
         ("w = (g ∥ h) ⊗ u", cross),
         // 3D operands are refused as all 3D input is
         ("w = (1, 2, 0) ⊗ (1, 0, 0)", "expected `)`"),
@@ -2675,6 +2773,29 @@ fn a_text_to_a_number_repeats_the_text() {
 }
 
 #[test]
+fn closest_point_in_region_projects_and_follows_its_inputs() {
+    let mut c = load(
+        "A = (0, 0)\nr = 2\nc = Circle(A, r)\nP = (1, 0)\n\
+         Q = ClosestPointRegion(c, P)\nS = ClosestPointRegion(P, c)\n\
+         T = ClosestPointRegion(x^2+y^2=1, (1, 1))",
+    )
+    .unwrap();
+    let [p, q, s, t] = ["P", "Q", "S", "T"].map(|name| c.id(name).unwrap());
+    assert_eq!(c.point(q), Some((1.0, 0.0)));
+    assert_eq!(c.point(s), c.point(q));
+    let (x, y) = c.point(t).unwrap();
+    assert!((x - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12);
+    assert!((y - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12);
+    assert!(!c.is_movable(q));
+    c.move_point(p, 4.0, 0.0).unwrap();
+    assert_eq!(c.point(q), Some((2.0, 0.0)));
+    assert_eq!(c.point(s), c.point(q));
+    c.set_number(c.id("r").unwrap(), -1.0).unwrap();
+    assert_eq!(c.point(q), None);
+    assert_eq!(c.point(s), None);
+}
+
+#[test]
 fn parse_to_number_of_a_text_follows_the_text() {
     let mut c = load(
         "a = 5\n\
@@ -2726,4 +2847,399 @@ fn parse_to_number_charges_the_evaluations_of_a_text_with_many_branches() {
         work <= super::MAX_EVALUATION_WORK + super::MAX_OVERRUN,
         "{work}"
     );
+}
+
+#[test]
+fn a_saved_point_on_a_list_takes_the_index_of_its_element() {
+    // `AlgoPointOnPath.compute` after the saved coordinates rounds the
+    // parameter that `GeoList.pointChanged` gave (index + 1e-8)
+    let c = load(
+        "A = (1, 2)\nB = (4, -1)\nC = (-3, 4)\nL = {A, B, C}\n\
+         P = $pointOnPath(L, -3, 4)\np = PathParameter(P)\n\
+         Q = Point(L)\nq = PathParameter(Q)\n",
+    )
+    .unwrap();
+    assert_eq!(c.point(c.id("P").unwrap()), Some((-3.0, 4.0)));
+    assert_eq!(num(&c, "p"), 2.0 / 3.0);
+    // a new point keeps the parameter of its placement at (0, 0)
+    assert_eq!(c.point(c.id("Q").unwrap()), Some((1.0, 2.0)));
+    assert_eq!(num(&c, "q"), crate::tol::STANDARD_PRECISION / 3.0);
+}
+
+#[test]
+fn function_operands_are_read_at_the_variables() {
+    let mut c = load("a = 1\nf(x) = x + a\ng(x, y) = x y\n").unwrap();
+    let id = |c: &Construction, l: &str| c.id(l).unwrap();
+    // `f + 1` and `f + x` inline the body (`FunctionExpander`)
+    exec(&mut c, "b = f + 1").unwrap();
+    assert_eq!(c.kind(id(&c, "b")), Kind::Function);
+    assert_eq!(c.function_value(id(&c, "b"), 2.0), Some(4.0));
+    exec(&mut c, "h = f + x").unwrap();
+    assert_eq!(c.function_value(id(&c, "h"), 2.0), Some(5.0));
+    // `x + y` and `g + y` are functions of two variables
+    exec(&mut c, "p = x + y").unwrap();
+    assert_eq!(c.kind(id(&c, "p")), Kind::FunctionNVar);
+    assert_eq!(c.function_value_xy(id(&c, "p"), 2.0, 3.0), Some(5.0));
+    exec(&mut c, "q = g + y").unwrap();
+    assert_eq!(c.kind(id(&c, "q")), Kind::FunctionNVar);
+    assert_eq!(c.function_value_xy(id(&c, "q"), 2.0, 3.0), Some(9.0));
+    // a function of `x` alone does not take `y`
+    let before = c.len();
+    assert!(exec(&mut c, "r = f + y").is_err());
+    assert!(exec(&mut c, "r = y + f").is_err());
+    assert_eq!(c.len(), before);
+    // a text joined with a function shows its definition
+    exec(&mut c, "s = \"\" + f").unwrap();
+    assert_eq!(c.text(id(&c, "s")), Some("x + 1"));
+    // `x y` written as the argument of a command stays a number expression
+    exec(&mut c, "n = Iteration(x y, x, {2}, 1)").ok();
+    if let Some(n) = c.id("n") {
+        assert_ne!(c.kind(n), Kind::FunctionNVar);
+    }
+}
+
+#[test]
+fn a_two_variable_function_with_a_list_is_refused() {
+    let mut c = load("").unwrap();
+    let before = c.len();
+    assert!(exec(&mut c, "s = {x, y}").is_err());
+    assert_eq!(c.len(), before);
+    // Sum and Product fold a list of expressions (`CmdSum`)
+    exec(&mut c, "s = Sum({x, y})").unwrap();
+    assert_eq!(c.kind(c.id("s").unwrap()), Kind::FunctionNVar);
+}
+
+#[test]
+fn functions_compare_by_their_values() {
+    let c = load(
+        "f(x) = x^3\ng(x) = -x^3\na = f == g\nb = f != g\nc = f == -g\nd = f != -g\n\
+         p(x) = 3x + 2\nq(x) = 1\nl: y = 3x + 2\nm: y = 1\n\
+         e = l == p\nh = m == q\ni = l == q\nj = p == l",
+    )
+    .unwrap();
+    for (label, expected) in [
+        ("a", false),
+        ("b", true),
+        ("c", true),
+        ("d", false),
+        ("e", true),
+        ("h", true),
+        ("i", false),
+        ("j", true),
+    ] {
+        assert_eq!(
+            c.value(c.id(label).unwrap()),
+            Value::Bool(expected),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn mixed_numbers_and_recurring_decimals_are_literals() {
+    let c = load(
+        "a = 2 \u{2064}3 / 4 * 3\nb = 2 * 2\u{2064}3 / 4\nd = 2.5 / 2\u{2064}1 / 2\n\
+         e = 1.23\u{305}4\u{305}\nf = 1.3\u{305} / 0.5\ng = 1.0\u{305}",
+    )
+    .unwrap();
+    assert_eq!(num(&c, "a"), 8.25);
+    assert_eq!(num(&c, "b"), 5.5);
+    assert_eq!(num(&c, "d"), 1.0);
+    assert_eq!(num(&c, "e"), 1222.0 / 990.0);
+    assert_eq!(num(&c, "f"), 12.0 / 9.0 / 0.5);
+    assert_eq!(num(&c, "g"), 1.0);
+    let mut c = load("").unwrap();
+    // an improper or negative fraction, or a whole number missing
+    for bad in [
+        "h = 2\u{2064}5/4",
+        "h = 2\u{2064}3",
+        "h = 2.5\u{2064}1/2",
+        "h = 1\u{305}",
+    ] {
+        assert!(exec(&mut c, bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn primes_name_derivatives() {
+    let mut c = load("f(x) = x^2\ng = f\nh = f'(3)\nk = f''(3)\n").unwrap();
+    let id = |c: &Construction, l: &str| c.id(l).unwrap();
+    assert_eq!(c.kind(id(&c, "g")), Kind::Function);
+    assert_eq!(c.function_value(id(&c, "g"), 3.0), Some(9.0));
+    assert_eq!(num(&c, "h"), 6.0);
+    assert_eq!(num(&c, "k"), 2.0);
+    // `f'` names the derivative until an object takes the name
+    exec(&mut c, "f'(x) = f'").unwrap();
+    assert_eq!(c.function_value(id(&c, "f'"), 2.0), Some(4.0));
+    exec(&mut c, "m = f'(5)").unwrap();
+    assert_eq!(num(&c, "m"), 10.0);
+    // a conic `y = f(x)` differentiates its right side
+    let mut c = load("p: y = x^2").unwrap();
+    exec(&mut c, "q = p'(2)").unwrap();
+    assert_eq!(num(&c, "q"), 4.0);
+    // no helper stays behind a line that fails
+    let before = c.len();
+    assert!(exec(&mut c, "r = p''(2) + (1, 2, 3)").is_err());
+    assert_eq!(c.len(), before);
+    // a prime after a name that is no function stays unknown
+    assert!(exec(&mut c, "s = A'").is_err());
+}
+
+#[test]
+fn x_of_an_expression_in_x_is_a_product() {
+    let c = load("a = x(x + 1)\nb = x(x + 1)^2\nA = (3, 4)\nd = x(A)").unwrap();
+    let id = |l: &str| c.id(l).unwrap();
+    assert_eq!(c.function_value(id("a"), 2.0), Some(6.0));
+    assert_eq!(c.function_value(id("b"), 2.0), Some(18.0));
+    assert_eq!(num(&c, "d"), 3.0);
+    let mut c = load("").unwrap();
+    assert!(exec(&mut c, "e = x(3)").is_err());
+}
+
+#[test]
+fn random_draws_once_from_the_seeded_generator() {
+    let mut c = load("").unwrap();
+    c.set_random_seed(42);
+    exec(&mut c, "a = random()").unwrap();
+    // `new Random(42).nextDouble()`
+    assert_eq!(num(&c, "a"), 0.7275636800328681);
+    exec(&mut c, "b = a + 1").unwrap();
+    assert_eq!(num(&c, "a"), 0.7275636800328681);
+    exec(&mut c, "d = 2 random() + random()").unwrap();
+    assert!((0.0..3.0).contains(&num(&c, "d")));
+}
+
+#[test]
+fn random_in_a_sequence_draws_for_each_element() {
+    let mut c = load("").unwrap();
+    c.set_random_seed(42);
+    // `random()` is a hidden random number of the sequence's expression,
+    // drawn again for each element (`AlgoElement.updateUnlabeledRandomGeos`)
+    exec(&mut c, "n = Length(Unique(Sequence(random(), t, 1, 10)))").unwrap();
+    assert_eq!(num(&c, "n"), 10.0);
+    exec(&mut c, "a = random()").unwrap();
+    let before = num(&c, "a");
+    // `UpdateConstruction` draws it again (`updateConstruction(true)`)
+    assert!(c.redraw_random_numbers());
+    assert_ne!(num(&c, "a"), before);
+}
+
+#[test]
+fn an_element_of_a_list_of_functions_takes_the_next_indexes_as_arguments() {
+    let mut c = load("l = {x, 2 * x}\nm = {x + y, x * y}\n").unwrap();
+    // `handleElementOf`: the function the first index picks, at the others
+    exec(&mut c, "a = l(2, 7)").unwrap();
+    assert_eq!(num(&c, "a"), 14.0);
+    exec(&mut c, "b = l(3, 7)").unwrap();
+    assert_eq!(c.value(c.id("b").unwrap()), Value::Undefined);
+    exec(&mut c, "d = m(2, 3, 4)").unwrap();
+    assert_eq!(num(&c, "d"), 12.0);
+    let list = c.elements(c.id("m").unwrap()).unwrap();
+    let element = list.object_at(0).unwrap();
+    assert_eq!(c.kind(element), Kind::FunctionNVar);
+    assert_eq!(c.function_value_xy(element, 1.0, 2.0), Some(3.0));
+}
+
+#[test]
+fn a_condition_after_a_comma_is_a_short_if() {
+    let mut c = load("f = 3, 5 > x\ng(x) = x^2, x > 0, x < 4\na = 2\n").unwrap();
+    let id = |c: &Construction, l: &str| c.id(l).unwrap();
+    assert_eq!(c.function_value(id(&c, "f"), 2.0), Some(3.0));
+    assert!(c.function_value(id(&c, "f"), 8.0).is_none_or(f64::is_nan));
+    assert_eq!(c.function_value(id(&c, "g"), 3.0), Some(9.0));
+    assert!(c.function_value(id(&c, "g"), -1.0).is_none_or(f64::is_nan));
+    assert!(c.function_value(id(&c, "g"), 5.0).is_none_or(f64::is_nan));
+    exec(&mut c, "b = 7, a > 1").unwrap();
+    assert_eq!(num(&c, "b"), 7.0);
+    exec(&mut c, "d = 7, a < 1").unwrap();
+    assert_eq!(c.value(id(&c, "d")), Value::Undefined);
+    // a condition must be a boolean
+    assert!(exec(&mut c, "e = 7, 2").is_err());
+}
+
+#[test]
+fn a_list_of_expressions_in_x_is_a_list_of_functions() {
+    let mut c = load("f(x) = x^2\nl = {x, 2 * x, 3 * x + 1}\nm = {f, sin(x)}\n").unwrap();
+    let id = |c: &Construction, l: &str| c.id(l).unwrap();
+    assert_eq!(c.kind(id(&c, "l")), Kind::List);
+    assert_eq!(c.kind(id(&c, "m")), Kind::List);
+    exec(&mut c, "g = l(2)").unwrap();
+    assert_eq!(c.kind(id(&c, "g")), Kind::Function);
+    assert_eq!(c.function_value(id(&c, "g"), 7.0), Some(14.0));
+    exec(&mut c, "h = Element(m, 1)").unwrap();
+    assert_eq!(c.function_value(id(&c, "h"), 3.0), Some(9.0));
+    // a list that is not all functions keeps its own rules
+    let before = c.len();
+    assert!(exec(&mut c, "k = {(1, 2), x}").is_err());
+    assert_eq!(c.len(), before);
+}
+
+#[test]
+fn the_polynomial_of_a_function_of_two_variables_orders_its_terms() {
+    use crate::kernel::text::ValueTemplate;
+    let mut c = load("").unwrap();
+    let text = |c: &Construction, label: &str| {
+        c.template_value_string(c.id(label).unwrap(), ValueTemplate::Xml)
+            .unwrap_or_default()
+    };
+    // AlgoPolynomialFromFunctionNVar: by total degree, then by the power of x
+    for (input, expected) in [
+        (
+            "a = Polynomial(y^2 + (x + y)^2)",
+            "x^(2) + (2 * (x * y)) + (2 * y^(2))",
+        ),
+        ("b = Polynomial(-y + 1 + x)", "x - y + 1"),
+        ("d = Polynomial(-x + y - 1)", "(-x) + y - 1"),
+        ("e = Polynomial(x + 1 - x y)", "((-x) * y) + x + 1"),
+        ("g = Polynomial(0x + 0y - 1)", "-1"),
+        (
+            "h = Polynomial(x^2 y^2 + x^3 + x^2 y + y^3 + x*y + 1)",
+            "(x^(2) * y^(2)) + x^(3) + (x^(2) * y) + y^(3) + (x * y) + 1",
+        ),
+    ] {
+        exec(&mut c, input).unwrap();
+        assert_eq!(text(&c, &input[..1]), expected, "{input}");
+    }
+    assert_eq!(
+        c.function_value_xy(c.id("a").unwrap(), 1.0, 2.0),
+        Some(13.0)
+    );
+    // a function that is no polynomial leaves the result undefined
+    exec(&mut c, "k = Polynomial(sin(x) + y)").unwrap();
+    assert!(!c.value(c.id("k").unwrap()).is_defined());
+    assert_eq!(text(&c, "k"), "?");
+    // the one-variable tree prints the same way
+    exec(&mut c, "p = Polynomial((x + 1)^2)").unwrap();
+    assert_eq!(text(&c, "p"), "x^(2) + (2 * x) + 1");
+}
+
+#[test]
+fn a_copy_of_a_function_of_two_variables_follows_its_list() {
+    let mut c = load("m = {x y, x + y}\nf = Element(m, 1)\nq(x, y) = x - y\n").unwrap();
+    let id = |c: &Construction, l: &str| c.id(l).unwrap();
+    assert_eq!(c.kind(id(&c, "f")), Kind::FunctionNVar);
+    assert_eq!(c.function_value_xy(id(&c, "f"), 2.0, 3.0), Some(6.0));
+    // `f(A)`: the function at the coordinates of the point
+    exec(&mut c, "a = q((5, 1))").unwrap();
+    assert_eq!(num(&c, "a"), 4.0);
+    exec(&mut c, "b = f((2, 4))").unwrap();
+    assert_eq!(num(&c, "b"), 8.0);
+    exec(&mut c, "m = {x - y}").unwrap();
+    assert_eq!(c.function_value_xy(id(&c, "f"), 5.0, 1.0), Some(4.0));
+    assert_eq!(num(&c, "b"), -2.0);
+    exec(&mut c, "m = {}\n").unwrap();
+    assert!(!c.value(id(&c, "f")).is_defined());
+    assert!(!c.value(id(&c, "b")).is_defined());
+    exec(&mut c, "m = {x - y}").unwrap();
+    assert_eq!(num(&c, "b"), -2.0);
+    // past the end of the list the copy is undefined, and so its values
+    exec(&mut c, "g = Element(m, 2)").unwrap();
+    assert!(!c.value(id(&c, "g")).is_defined());
+    exec(&mut c, "d = g(1, 1)").unwrap();
+    assert!(!c.value(id(&c, "d")).is_defined());
+}
+
+#[test]
+fn a_symbolic_predicate_reads_a_function_copied_from_a_literal_list() {
+    let mut c = load("a = IsFactored(Element({x^3 - 3x}, 2))\n").unwrap();
+    assert_eq!(c.value(c.id("a").unwrap()), Value::Undefined);
+    exec(&mut c, "b = IsFactored(Element({x^3 - 3x}, 1))").unwrap();
+    assert_eq!(c.value(c.id("b").unwrap()), Value::Bool(false));
+}
+
+#[test]
+fn a_point_on_a_function_keeps_an_infinite_value() {
+    // `GeoFunction.pathChanged` puts the infinite value in as y and
+    // `GeoPoint.setCoords` keeps the point defined
+    let mut c = load("v = 2\nf(x) = 3 + x - (x + 1)^2 / v\nA = Point(f)").unwrap();
+    let a = c.id("A").unwrap();
+    let Value::Point { x, .. } = c.value(a) else {
+        panic!("A is undefined")
+    };
+    exec(&mut c, "v = 0").unwrap();
+    assert_eq!(
+        c.value(a),
+        Value::Point {
+            x,
+            y: f64::NEG_INFINITY
+        }
+    );
+    exec(&mut c, "v = 1").unwrap();
+    assert_eq!(
+        c.value(a),
+        Value::Point {
+            x,
+            y: 3.0 + x - (x + 1.0).powi(2)
+        }
+    );
+}
+
+#[test]
+fn list_paths_project_onto_copied_polygons_and_graphs() {
+    let mut c = load(
+        "A = (0, 0)\np = Polygon(A, (4, 0), (0, 4))\n\
+         polygons = Sequence(p, j, 1, 1)\n\
+         P = Point(polygons, 0.125)\n\
+         Q = ClosestPoint(polygons, (2, -1))\n\
+         d = Distance((2, -1), polygons)\n\
+         graph(x) = x\n\
+         graphs = Sequence(graph, j, 1, 1)\n\
+         R = Point(graphs, 0.5)\n\
+         S = ClosestPoint(graphs, (2, 0))",
+    )
+    .unwrap();
+    for (name, x, y) in [
+        ("P", 1.5, 0.0),
+        ("Q", 2.0, 0.0),
+        ("R", 3.7, 3.7),
+        ("S", 1.0, 1.0),
+    ] {
+        let actual = c.point(c.id(name).unwrap()).unwrap();
+        assert!(
+            (actual.0 - x).abs() < 1e-12 && (actual.1 - y).abs() < 1e-12,
+            "{name}: {actual:?}"
+        );
+    }
+    assert_eq!(c.value(c.id("d").unwrap()), Value::Number(1.0));
+
+    let polygon = c.id("p").unwrap();
+    let area = c.value(polygon);
+    c.move_point(c.id("A").unwrap(), -1.0, 1.0).unwrap();
+    assert_eq!(c.value(polygon), area);
+    assert_eq!(c.point(c.id("P").unwrap()), Some((0.875, 0.625)));
+}
+
+#[test]
+fn points_at_path_ends_keep_their_coordinates_and_parameter() {
+    let c = load("g: y = x\nP = Point(g, 1)\nu = PathParameter(P)\nh = Line(P, (2, 0))").unwrap();
+    assert!(matches!(
+        c.stored_value(c.id("P").unwrap()),
+        Value::HomogeneousPoint { z: 0.0, .. }
+    ));
+    assert_eq!(c.number(c.id("u").unwrap()), Some(1.0));
+    let (_, b, z) = c.raw_carrier(c.id("h").unwrap()).unwrap();
+    assert_eq!(z / b, 2.0);
+}
+
+#[test]
+fn presentation_expressions_keep_numeric_list_aggregates() {
+    let c = load("l = {1, 2, 3, 4}").unwrap();
+    let read =
+        |source| crate::expr::numeric_style_value(&c, source, crate::expr::MAX_PRESENTATION_WORK);
+    for (source, want) in [
+        ("Sum(l)", 10.0),
+        ("Length(l)", 4.0),
+        ("Mean(l)", 2.5),
+        ("Product(l)", 24.0),
+        ("Min(l)", 1.0),
+        ("Max(l)", 4.0),
+        ("Median(l)", 2.5),
+        // arithmetic over an aggregate
+        ("Max(l) - Min(l)", 3.0),
+    ] {
+        assert_eq!(read(source), Some(want), "{source}");
+    }
+    // A numeric member is also a valid channel. A list is not.
+    assert_eq!(read("Element(l, 1)"), Some(1.0));
+    assert_eq!(read("Reverse(l)"), None);
 }

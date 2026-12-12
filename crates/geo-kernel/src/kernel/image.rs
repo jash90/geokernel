@@ -12,14 +12,14 @@ use std::collections::{hash_map::RandomState, BTreeMap, HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::io::Cursor;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 pub const MAX_ASSET_BYTES: u64 = 16 << 20;
 pub const MAX_DIMENSION: u32 = 4096;
 const MAX_RASTER_MEMORY: u64 = 128 << 20;
 
 const MAX_ASSET_ENTRIES: usize = 4096;
-const MAX_TRANSFORM_DEPTH: usize = 32;
+const MAX_CACHED_FRAMES: usize = 65_536;
 // Charge cumulative input (before inflation or hex parsing) and attempted pixels.
 // Failed decodes do not return work to either allowance.
 const MAX_ASSET_INPUT: u64 = 64 << 20;
@@ -27,6 +27,9 @@ const MAX_DECODE_BYTES: u64 = 128 << 20;
 /// The bytes of the pixels of an icon.
 const MAX_ICON_PIXELS: u64 = 8 << 20;
 static NEXT_ASSET: AtomicU64 = AtomicU64::new(0);
+
+mod svg;
+mod wbmp;
 
 fn digest(bytes: &[u8]) -> u64 {
     static STATE: OnceLock<RandomState> = OnceLock::new();
@@ -37,6 +40,7 @@ pub struct RasterAsset {
     id: u64,
     digest: u64,
     bytes: Vec<u8>,
+    extension: &'static str,
     size: [u32; 2],
     rgba: Vec<u8>,
     decode_bytes: u64,
@@ -65,12 +69,21 @@ impl Eq for RasterAsset {}
 
 /// A PNG file of opaque pixels, three bytes each.
 pub fn encode_png(width: usize, height: usize, rgb: &[u8]) -> Option<Vec<u8>> {
-    let mut bytes = Vec::new();
     let size = [u32::try_from(width).ok()?, u32::try_from(height).ok()?];
-    let mut encoder = png::Encoder::new(&mut bytes, size[0], size[1]);
-    encoder.set_color(png::ColorType::Rgb);
+    png_pixels(size, png::ColorType::Rgb, rgb)
+}
+
+/// A transparent pixel for a placed image with no raster resource.
+pub fn empty_image_png() -> Option<Vec<u8>> {
+    png_pixels([1, 1], png::ColorType::Rgba, &[0; 4])
+}
+
+fn png_pixels([width, height]: [u32; 2], color: png::ColorType, pixels: &[u8]) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, width, height);
+    encoder.set_color(color);
     let mut writer = encoder.write_header().ok()?;
-    writer.write_image_data(rgb).ok()?;
+    writer.write_image_data(pixels).ok()?;
     writer.finish().ok()?;
     Some(bytes)
 }
@@ -120,19 +133,21 @@ impl RasterAsset {
                 .ok_or("construction image assets exceed the decode limit")?;
             Ok(())
         };
-        let pixels = match reader.format() {
+        let (extension, pixels) = match reader.format() {
+            _ if svg::is_svg(&bytes) => ("svg", svg::pixels(&bytes, &mut reserve)?),
             Some(ImageFormat::Gif) => {
                 let mut decoder = image::codecs::gif::GifDecoder::new(Cursor::new(&bytes))
                     .map_err(|e| e.to_string())?;
                 decoder.set_limits(limits).map_err(|e| e.to_string())?;
                 let (w, h) = decoder.dimensions();
                 reserve(w, h, decoder.total_bytes())?;
-                decoder
+                let pixels = decoder
                     .into_frames()
                     .next()
                     .ok_or("GIF has no frames")?
                     .map_err(|e| e.to_string())?
-                    .into_buffer()
+                    .into_buffer();
+                ("gif", pixels)
             }
             Some(ImageFormat::Png) => {
                 let header = bytes
@@ -166,7 +181,7 @@ impl RasterAsset {
                     data.shrink_to_fit();
                 }
                 let bad = "invalid PNG pixels";
-                match info.color_type {
+                let pixels = match info.color_type {
                     png::ColorType::Rgba => image::RgbaImage::from_raw(w, h, data).ok_or(bad)?,
                     png::ColorType::Rgb => image::DynamicImage::ImageRgb8(
                         image::RgbImage::from_raw(w, h, data).ok_or(bad)?,
@@ -181,28 +196,49 @@ impl RasterAsset {
                     )
                     .into_rgba8(),
                     png::ColorType::Indexed => return Err(bad.into()),
-                }
+                };
+                ("png", pixels)
             }
-            Some(ImageFormat::Jpeg) => {
+            Some(format @ (ImageFormat::Jpeg | ImageFormat::Bmp | ImageFormat::Tiff)) => {
                 reader.limits(limits);
                 let decoder = reader.into_decoder().map_err(|e| e.to_string())?;
                 let (w, h) = decoder.dimensions();
                 reserve(w, h, decoder.total_bytes())?;
-                image::DynamicImage::from_decoder(decoder)
+                let pixels = image::DynamicImage::from_decoder(decoder)
                     .map_err(|e| e.to_string())?
-                    .into_rgba8()
+                    .into_rgba8();
+                (format.extensions_str()[0], pixels)
             }
-            _ => return Err("expected a PNG, JPEG or GIF image asset".into()),
+            _ => {
+                let picture = wbmp::Picture::read(&bytes)
+                    .ok_or("expected a PNG, JPEG, GIF, BMP, WBMP, TIFF or SVG image asset")?;
+                reserve(picture.width, picture.height, 0)?;
+                ("wbmp", picture.into_rgba())
+            }
         };
         let size = [pixels.width(), pixels.height()];
         Ok(Self {
             id: NEXT_ASSET.fetch_add(1, Ordering::Relaxed),
             digest: digest(&bytes),
             bytes,
+            extension,
             size,
             rgba: pixels.into_raw(),
             decode_bytes: initial_decode_budget - *decode_budget,
         })
+    }
+
+    /// Whether the picture is an SVG document (drawn at its own size).
+    pub fn is_svg(&self) -> bool {
+        self.extension == "svg"
+    }
+
+    pub fn extension(&self) -> &'static str {
+        self.extension
+    }
+
+    pub(crate) fn rgba_png(&self) -> Option<Vec<u8>> {
+        png_pixels(self.size, png::ColorType::Rgba, &self.rgba)
     }
 
     /// Check the reader's combined raster allowances in the order it will
@@ -355,9 +391,11 @@ impl ImageTransform {
 
 /// Lower left, lower right and upper left. A projective map can leave a
 /// finite anchor visible to a corner command while another is at infinity.
+#[derive(Clone, Copy)]
 struct ImageFrame {
     anchors: [[f64; 2]; 3],
     defined: bool,
+    centred: bool,
 }
 
 impl ImageFrame {
@@ -369,6 +407,7 @@ impl ImageFrame {
                 [a[0] + up[0], a[1] + up[1]],
             ],
             defined: true,
+            centred: false,
         }
     }
 
@@ -377,7 +416,11 @@ impl ImageFrame {
         // The raster takes its defined state from its placement points.
         // Infinite coordinates can be defined. NaN indicates an undefined anchor.
         let defined = anchors.iter().flatten().all(|v| !v.is_nan());
-        Self { anchors, defined }
+        Self {
+            anchors,
+            defined,
+            ..self
+        }
     }
 
     fn quad(&self) -> [[f64; 2]; 4] {
@@ -387,6 +430,20 @@ impl ImageFrame {
 }
 
 impl RasterImage {
+    /// GeoImage.set copies the source screen location. In the plane the
+    /// transformed anchors come from the live image frame instead.
+    fn transformed_placement(&self) -> ImagePlacement {
+        if self.placement.is_screen() {
+            self.placement
+        } else {
+            ImagePlacement::World {
+                corners: [None; 3],
+                centered: false,
+                screen_coords: false,
+            }
+        }
+    }
+
     pub fn source_rect(&self) -> Option<[f64; 4]> {
         let [w, h] = self.asset.size().map(f64::from);
         let Some([x, y, width, height]) = self.style.crop.filter(|_| !self.placement.is_screen())
@@ -410,6 +467,13 @@ pub(super) struct Images {
     attempts: usize,
     decode_budget: u64,
     pub(super) instances: BTreeMap<Id, RasterImage>,
+    frames: Mutex<ImageFrames>,
+}
+
+#[derive(Default)]
+struct ImageFrames {
+    by_owner: HashMap<Id, ([u64; 2], Option<ImageFrame>)>,
+    pending: Vec<(Id, ImageTransform)>,
 }
 
 impl Default for Images {
@@ -424,6 +488,7 @@ impl Default for Images {
             attempts: MAX_ASSET_ENTRIES,
             decode_budget: MAX_DECODE_BYTES,
             instances: BTreeMap::new(),
+            frames: Mutex::default(),
         }
     }
 }
@@ -434,12 +499,29 @@ impl Images {
     }
 
     pub(super) fn discard_since(&mut self, objects: usize, assets: usize) {
+        self.clear_frames();
         self.instances.split_off(&Id(objects));
         if self.next != assets {
             self.assets.retain(|_, (i, _)| *i < assets);
             self.next = assets;
             self.refresh_accounting();
         }
+    }
+
+    pub(super) fn clear_frames(&mut self) {
+        self.frames
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .by_owner
+            .clear();
+    }
+
+    pub(super) fn forget_frame(&mut self, id: Id) {
+        self.frames
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .by_owner
+            .remove(&id);
     }
 
     fn refresh_accounting(&mut self) {
@@ -465,15 +547,7 @@ impl Construction {
         let Some(image) = self.image(transform.source()) else {
             return;
         };
-        let placement = if image.placement.is_screen() {
-            image.placement
-        } else {
-            ImagePlacement::World {
-                corners: [None; 3],
-                centered: false,
-                screen_coords: false,
-            }
-        };
+        let placement = image.transformed_placement();
         self.images.instances.insert(
             id,
             RasterImage {
@@ -485,26 +559,40 @@ impl Construction {
         );
     }
 
+    /// Recompute in dependency order so each further transform sees the
+    /// right coordinate system without resetting the copy's own style.
+    pub(super) fn refresh_image_placement(&mut self, id: Id, def: Def) {
+        let Some(transform) = ImageTransform::of(def) else {
+            return;
+        };
+        let Some(source) = self.image(transform.source()) else {
+            return;
+        };
+        let placement = source.transformed_placement();
+        if let Some(copy) = self.images.instances.get_mut(&id) {
+            copy.placement = placement;
+        }
+    }
+
     pub(crate) fn transformed_image_value(&self, def: Def) -> Option<Value> {
         let transform = ImageTransform::of(def)?;
         let [_, _, _, _, xs, ys] = self.locus_view().unwrap_or(super::locus::HEADLESS_VIEW);
-        self.transformed_image_frame(transform, [xs, ys], MAX_TRANSFORM_DEPTH)?
+        let frame = self.image_frame(transform.source(), [xs, ys])?;
+        self.map_image_frame(transform, frame)?
             .defined
             .then_some(Value::Image)
     }
 
-    fn transformed_image_frame(
+    fn map_image_frame(
         &self,
         transform: ImageTransform,
-        scale: [f64; 2],
-        depth: usize,
+        mut frame: ImageFrame,
     ) -> Option<ImageFrame> {
-        let source = transform.source();
-        let mut frame = self.image_frame(source, scale, depth.checked_sub(1)?)?;
+        frame.centred &= matches!(transform, ImageTransform::Translate { .. });
         if !frame.defined {
             return Some(frame);
         }
-        let screen = self.image(source)?.placement.is_screen();
+        let screen = self.image(transform.source())?.placement.is_screen();
         match transform {
             ImageTransform::Map(def) if !screen => {
                 let map = def.map(self)?;
@@ -767,7 +855,7 @@ impl Construction {
         xscale: f64,
         yscale: f64,
     ) -> Option<[[f64; 2]; 4]> {
-        let frame = self.image_frame(id, [xscale, yscale], MAX_TRANSFORM_DEPTH)?;
+        let frame = self.image_frame(id, [xscale, yscale])?;
         let [a, b, d] = frame.anchors;
         let right = delta(b, a);
         let up = delta(d, a);
@@ -784,44 +872,50 @@ impl Construction {
             1..=4 => 4 - index as usize,
             _ => return None,
         };
-        // A translated centred image keeps only its centre
-        // (`initTransformPointForCenter`): its other corners are new
-        // points without coordinates.
-        if index != 1 && self.translated_centred(id) {
+        let [_, _, _, _, xs, ys] = self
+            .live_geometry_view()
+            .unwrap_or(super::locus::HEADLESS_VIEW);
+        let frame = self.image_frame(id, [xs, ys])?;
+        // A translated centred image keeps only its centre.
+        if index != 1 && frame.centred && ImageTransform::of(self.def(id)).is_some() {
             return None;
         }
-        let [_, _, _, _, xs, ys] = self.locus_view().unwrap_or(super::locus::HEADLESS_VIEW);
-        let [x, y] = self.image_frame(id, [xs, ys], MAX_TRANSFORM_DEPTH)?.quad()[i];
+        let [x, y] = frame.quad()[i];
         (x.is_finite() && y.is_finite()).then_some(Value::Point { x, y })
     }
 
-    /// Whether `id` is the translation of a centred image, or of such a
-    /// translation (`GeoImage.translate` keeps it centred).
-    fn translated_centred(&self, mut id: Id) -> bool {
-        let mut translated = false;
-        for _ in 0..MAX_TRANSFORM_DEPTH {
-            match ImageTransform::of(self.def(id)) {
-                Some(ImageTransform::Translate { source, .. }) => {
-                    translated = true;
-                    id = source;
-                }
-                Some(_) => return false,
-                None => {
-                    return translated
-                        && matches!(
-                            self.image(id).map(|image| image.placement),
-                            Some(ImagePlacement::World { centered: true, .. })
-                        )
+    /// Resolve the chain in dependency order, sharing work between its
+    /// images and their corner readers at the same scale.
+    fn image_frame(&self, mut id: Id, scale: [f64; 2]) -> Option<ImageFrame> {
+        let scale_key = scale.map(f64::to_bits);
+        let mut cache = self.images.frames.lock().unwrap_or_else(|e| e.into_inner());
+        let mut frame = loop {
+            if let Some((cached_scale, frame)) = cache.by_owner.get(&id) {
+                if *cached_scale == scale_key {
+                    break *frame;
                 }
             }
+            let Some(transform) = ImageTransform::of(self.def(id)) else {
+                break self.base_image_frame(id, scale);
+            };
+            if cache.pending.len() >= self.len() || !crate::expr::reserve_work(1) {
+                cache.pending.clear();
+                return None;
+            }
+            cache.pending.push((id, transform));
+            id = transform.source();
+        };
+        while let Some((id, transform)) = cache.pending.pop() {
+            frame = frame.and_then(|frame| self.map_image_frame(transform, frame));
+            if cache.by_owner.len() == MAX_CACHED_FRAMES && !cache.by_owner.contains_key(&id) {
+                cache.by_owner.clear();
+            }
+            cache.by_owner.insert(id, (scale_key, frame));
         }
-        false
+        frame
     }
 
-    fn image_frame(&self, id: Id, [xscale, yscale]: [f64; 2], depth: usize) -> Option<ImageFrame> {
-        if let Some(transform) = ImageTransform::of(self.def(id)) {
-            return self.transformed_image_frame(transform, [xscale, yscale], depth);
-        }
+    fn base_image_frame(&self, id: Id, [xscale, yscale]: [f64; 2]) -> Option<ImageFrame> {
         let image = self.image(id)?;
         let [width, height] = image.asset.size.map(f64::from);
         let resolve = |corner: ImageCorner| match corner {
@@ -849,6 +943,7 @@ impl Construction {
                         return Some(ImageFrame {
                             anchors: [a, resolve(b)?, resolve(d)?],
                             defined: true,
+                            centred: centered,
                         })
                     }
                     (Some(b), None) => {
@@ -868,7 +963,12 @@ impl Construction {
                 (a, right, up)
             }
         };
-        Some(ImageFrame::from_axes(a, right, up))
+        let mut frame = ImageFrame::from_axes(a, right, up);
+        frame.centred = matches!(
+            image.placement,
+            ImagePlacement::World { centered: true, .. }
+        );
+        Some(frame)
     }
 }
 
@@ -942,6 +1042,42 @@ mod tests {
         near(&c, "S", 2.0, 4.0);
         // no inversion of an image
         assert!(crate::script::exec(&mut c, "g = Reflect(im, Circle(O, 1))").is_err());
+
+        c.add_image(
+            "single",
+            "sample.png",
+            ImagePlacement::World {
+                corners: [Some(ImageCorner::Coordinates([2.0, 3.0])), None, None],
+                centered: false,
+                screen_coords: false,
+            },
+            ImageStyle::default(),
+        )
+        .unwrap();
+        crate::script::exec(&mut c, "V = Vertex(single, 3)").unwrap();
+        near(&c, "V", 2.24, 3.16);
+        assert!(c.set_view(-5.0, 5.0, -5.0, 5.0, 100.0, 50.0));
+        near(&c, "V", 2.12, 3.16);
+        assert!(c.set_second_view(Some([-5.0, 5.0, -5.0, 5.0, 50.0, 100.0])));
+        near(&c, "V", 2.12, 3.08);
+
+        // DrawImage hides a frame whose transform cannot be inverted or
+        // whose corner is infinite. Its other corners still have values.
+        crate::script::exec(&mut c, "n = 1").unwrap();
+        crate::script::exec(&mut c, "M = ApplyMatrix({{n, 0}, {0, 1}}, im)").unwrap();
+        let m = c.id("M").unwrap();
+        assert!(c.image_quad(m, 50.0).is_some());
+        c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+        assert!(c.image_quad(m, 50.0).is_none());
+        crate::script::exec(
+            &mut c,
+            "I = ApplyMatrix({{1, 0, 0}, {0, 1, 0}, {1, 0, -1}}, im)",
+        )
+        .unwrap();
+        let i = c.id("I").unwrap();
+        assert!(c.image_quad(i, 50.0).is_none());
+        assert!(c.image_vertex(i, 1).is_none());
+        assert!(c.image_vertex(i, 2).is_some());
     }
 
     #[test]
@@ -952,6 +1088,7 @@ mod tests {
             id,
             digest: id,
             bytes: vec![id as u8],
+            extension: "png",
             size: [4096, 2112],
             rgba: vec![0; 33 << 20],
             decode_bytes: 66 << 20,

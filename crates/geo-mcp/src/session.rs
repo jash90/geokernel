@@ -265,6 +265,12 @@ impl Session {
         &self.h
     }
 
+    /// The window, to change (for tests).
+    #[doc(hidden)]
+    pub fn headless_mut(&mut self) -> &mut Headless {
+        &mut self.h
+    }
+
     /// Makes the next tool call panic inside the window, to test the
     /// recovery from a panic.
     #[doc(hidden)]
@@ -604,6 +610,20 @@ impl Session {
             // the name the window's own accessibility tree gives it.
             "button" => {
                 let name = text(e, "name")?.ok_or("`button` needs a `name`")?;
+                // the OK button of an open dialog
+                if name == "dialog_ok" {
+                    let center = self
+                        .h
+                        .widgets()
+                        .into_iter()
+                        .find(|w| w.kind == WidgetKind::Other && w.label == "OK")
+                        .map(|w| w.rect.center())
+                        .ok_or("no OK button on screen")?;
+                    out.push(Event::PointerMoved(center));
+                    out.push(headless::press(center, PointerButton::Primary, true));
+                    out.push(headless::press(center, PointerButton::Primary, false));
+                    return Ok(());
+                }
                 let which = match name {
                     "zoom_in" | "zoom_out" | "zoom_to_fit" | "home" | "fullscreen" => name,
                     other => return Err(format!("unknown button `{other}`")),
@@ -878,6 +898,15 @@ impl Session {
         })?;
         let before = Snapshot::take(&self.h);
         let wanted = self.h.app.toolbar.group_of(tool);
+        // A tool the toolbar does not show is chosen as the reference's
+        // `setMode` chooses it, without a button; so is the Image tool, whose
+        // button opens the file chooser at once (`setMode` with the
+        // toolbar), as the recorded probes set the mode without it.
+        if wanted.is_none() || tool == geo_app_core::tools::Tool::Image {
+            self.h.app.select_tool(tool);
+            self.run(DT, Vec::new());
+            return Ok(self.summary(&before, (0, !self.h.animating())));
+        }
         let group = report::named_widgets(&self.h)
             .into_iter()
             .find(|(_, w)| {

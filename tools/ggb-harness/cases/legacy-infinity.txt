@@ -4,3 +4,4 @@ intersections-selectorreview-003 infinity-legacy-003
 intersections-selectorreview-004 infinity-legacy-004
 intersections-selectorreview-005 infinity-legacy-005
 calculus-degree-008 infinity-legacy-006
+calculus-degree-010 infinity-outputs-031 d

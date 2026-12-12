@@ -338,6 +338,24 @@ mod tests {
         }
     }
 
+    /// `ToolbarConfigPanel` lets separators follow each other; the
+    /// toolbar draws each (`ModeToggleMenuD.addSeparator`).
+    #[test]
+    fn separators_may_follow_each_other() {
+        let mut app = app("0 | 1 5 | 2");
+        let mut customize = Customize::new(&app);
+        customize.toggle(1);
+        customize.select(Node::Entry(1, 0));
+        for _ in 0..2 {
+            choose(&mut customize, &[SEPARATOR]);
+            customize.insert();
+        }
+        assert_eq!(customize.definition(), "0 | 1 , , 5 | 2");
+        customize.apply(&mut app);
+        let entries = &app.toolbar.groups[1].entries;
+        assert_eq!(entries.iter().filter(|entry| entry.is_none()).count(), 2);
+    }
+
     #[test]
     fn rows_are_inserted_removed_and_moved() {
         let app = app("0 | 1 5 , 19 | 2");

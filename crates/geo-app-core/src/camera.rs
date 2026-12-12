@@ -32,17 +32,30 @@ pub const KEY_ZOOM_FACTOR: f64 = WHEEL_ZOOM_FACTOR;
 
 /// The scroll of one frame as a number of wheel notches: line units count
 /// one notch a line, point (pixel) units `WHEEL_POINTS_PER_NOTCH` points
-/// one. Horizontal scrolling zooms nothing (`MouseTouchGestureControllerW
-/// .onMouseWheel`: only `deltaY != 0`).
+/// one. A horizontal scroll, as a touchpad's two fingers make it, reaches
+/// the desktop as a wheel event of its own (`MouseWheelEvent` with Shift)
+/// and zooms as the vertical one (`EuclidianControllerD.mouseWheelMoved`).
 pub fn wheel_notches(unit_lines: bool, delta_y: f64, delta_x: f64) -> f64 {
-    if !(delta_y.is_finite() && delta_y != 0.0 && delta_x.is_finite()) {
-        return 0.0;
-    }
+    let finite = |d: f64| if d.is_finite() { d } else { 0.0 };
+    let delta = finite(delta_y) + finite(delta_x);
     if unit_lines {
-        delta_y
+        delta
     } else {
-        delta_y / WHEEL_POINTS_PER_NOTCH
+        delta / WHEEL_POINTS_PER_NOTCH
     }
+}
+
+/// The signed count of the wheel events a scroll of one frame makes: one
+/// for each axis that moved (`wrapMouseWheelMoved` takes only the sign).
+pub fn wheel_events(delta_y: f64, delta_x: f64) -> f64 {
+    let sign = |d: f64| {
+        if d.is_finite() && d != 0.0 {
+            d.signum()
+        } else {
+            0.0
+        }
+    };
+    sign(delta_y) + sign(delta_x)
 }
 
 /// The zoom factor of one frame's wheel events (`wrapMouseWheelMoved`).
@@ -404,7 +417,7 @@ mod tests {
     /// The wheel: x1.1 for one notch under the owner's proportional rule
     /// (spec D2), x1.1 a event whatever the delta under the reference's
     /// (`wrapMouseWheelMoved`: only the sign decides); Alt strengthens
-    /// the zoom, horizontal scrolling zooms nothing.
+    /// the zoom, a horizontal scroll zooms as a vertical one.
     #[test]
     fn the_wheel_zooms_a_notch_or_an_event_of_x11() {
         // The owner's rule: proportional to the scroll amount.
@@ -428,10 +441,15 @@ mod tests {
             wheel_zoom_factor(false, wheel_notches(false, 100.0, 0.0), 1.0, true),
             1.65
         ));
+        // a horizontal scroll zooms as a wheel event of its own
         for dx in [-2.0, 0.0, 5.0] {
-            assert_eq!(wheel_notches(false, 0.0, dx), 0.0);
+            assert_eq!(wheel_notches(false, 0.0, dx), dx / 100.0);
+            assert_eq!(wheel_events(0.0, dx), dx.signum() * f64::from(dx != 0.0));
         }
+        assert_eq!(wheel_events(3.0, -4.0), 0.0);
+        assert_eq!(wheel_events(3.0, 4.0), 2.0);
         assert_eq!(wheel_notches(false, f64::NAN, 0.0), 0.0);
+        assert_eq!(wheel_events(f64::NAN, f64::INFINITY), 0.0);
         // The reference's: one x1.1 an event, only the sign of the delta
         // decides; two events of a frame zoom twice as far, however small
         // their deltas are.

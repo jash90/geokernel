@@ -1,0 +1,45 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-distance-001",
+      "group": "commandformsclosure",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "s = Segment(A, B)",
+        "L = {s}",
+        "b = true",
+        "g = ShortestDistance(L, A, B, b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "g": {
+            "type": "locus",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, false],
+              [3.0, 0.0, true]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

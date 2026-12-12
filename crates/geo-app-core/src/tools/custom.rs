@@ -84,12 +84,15 @@ impl ToolState {
         Some(Outcome::Run(vec![call]))
     }
 
-    /// Takes a number typed for an input, in radians for an angle.
-    pub(super) fn custom_value(&mut self, value: f64, angle: bool) -> Outcome {
-        let (label, kind) = if angle {
-            (format!("{}°", exact(value.to_degrees())), Kind::Angle)
+    /// Takes the expression typed for an input, with a literal fallback.
+    pub(super) fn custom_value(&mut self, value: f64, angle: bool, text: Option<&str>) -> Outcome {
+        let kind = if angle { Kind::Angle } else { Kind::Number };
+        let label = if let Some(text) = text {
+            text.to_owned()
+        } else if angle {
+            format!("{}°", exact(value))
         } else {
-            (exact(value), Kind::Number)
+            exact(value)
         };
         self.picks.push(Pick::Object { label, kind });
         self.custom_next().unwrap_or(Outcome::Ignored)

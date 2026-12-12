@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-assign-001",
+  "script": [
+    "sin = 3"
+  ],
+  "objects": {
+    "sin_{1}": { "type": "number", "defined": true, "value": 3.0 }
+  }
+}

@@ -123,29 +123,185 @@ fn a_transparent_picture_lets_the_background_through() {
     assert!(png.pixels.chunks(4).all(|p| p[0] == p[1] && p[1] == p[2]));
 }
 
-#[test]
-fn an_existing_file_is_refused_and_kept() {
-    let path = std::env::temp_dir().join(format!(
-        "geokernel-picture-existing-{}.png",
-        std::process::id()
-    ));
-    std::fs::write(&path, b"kept").unwrap();
-    let wb = Workbench::from_script("A = (1, 1)").unwrap();
+/// Runs `lines` as script lines, each followed by a frame.
+fn window(lines: &[&str]) -> Headless {
+    let wb = Workbench::from_script("A = (1, 1)\nc = Circle(A, 2)").unwrap();
     let mut h = Headless::new(wb, None, Profile::Desktop, (900.0, 600.0), 1.0);
     h.app.wb.set_scripts_allowed(true);
     h.frame(DT, vec![]);
+    for line in lines {
+        h.app.wb.run_command(line).unwrap();
+        h.frame(DT, vec![]);
+        assert_eq!(h.app.load_error, None, "{line}");
+    }
+    h
+}
+
+fn temporary(name: &str) -> PathBuf {
+    let path =
+        std::env::temp_dir().join(format!("geokernel-picture-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    path
+}
+
+#[test]
+fn an_existing_file_is_refused_and_kept() {
+    for format in ["png", "svg", "pdf"] {
+        let path = temporary(&format!("existing.{format}"));
+        std::fs::write(&path, b"kept").unwrap();
+        let mut h = window(&[]);
+        h.app
+            .wb
+            .run_command(&format!(
+                "ExportImage(\"type\", \"{format}\", \"filename\", \"{}\")",
+                path.display()
+            ))
+            .unwrap();
+        h.frame(DT, vec![]);
+        assert!(
+            h.app.load_error.is_some(),
+            "the {format} export reported nothing"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), b"kept");
+        assert!(!path.with_extension(format!("{format}.part")).exists());
+        std::fs::remove_file(&path).unwrap();
+    }
+}
+
+#[test]
+fn a_picture_export_keeps_another_writers_part_file() {
+    let path = temporary("busy.png");
+    let part = path.with_extension("png.part");
+    std::fs::write(&part, b"busy").unwrap();
+    assert!(super::write_picture(path.to_str().unwrap(), b"new").is_err());
+    assert_eq!(std::fs::read(&part).unwrap(), b"busy");
+    assert!(!path.exists());
+    std::fs::remove_file(&part).unwrap();
+}
+
+#[test]
+fn an_svg_file_draws_the_objects_of_the_view() {
+    let path = temporary("view.svg");
+    let line = format!(
+        "ExportImage(\"type\", \"svg\", \"filename\", \"{}\")",
+        path.display()
+    );
+    let h = window(&[&line]);
+    let svg = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let (rect, _) = h.app.view.unwrap();
+    // the view at its own size, whatever the scale
+    let size = format!(
+        "width=\"{}\" height=\"{}\"",
+        rect.width() as u32,
+        rect.height() as u32
+    );
+    assert!(svg.starts_with("<svg") && svg.contains(&size), "{svg}");
+    // what the view paints, as paths: the grid, the axes, their numbers and
+    // the labels as the outlines of their glyphs (text as shapes)
+    assert!(svg.matches("<path").count() > 20, "{svg}");
+    assert!(!svg.contains("<text"), "{svg}");
+    // transparent, as `GgbAPID.exportSVG` asks for it: no background
+    let (width, height) = (rect.width() as u32, rect.height() as u32);
+    let background = format!("M0 0L{width} 0L{width} {height}L0 {height}Z");
+    assert!(!svg.contains(&background), "{svg}");
+    // the circle of radius 2 about (1, 1), stroked, and the point A, a disc
+    let arcs = |l: &&str| l.matches('C').count() == 4;
+    assert!(
+        svg.lines()
+            .filter(arcs)
+            .any(|l| l.contains("fill=\"none\"") && l.contains("stroke=")),
+        "{svg}"
+    );
+    assert!(
+        svg.lines()
+            .filter(arcs)
+            .any(|l| !l.contains("fill=\"none\"")),
+        "{svg}"
+    );
+}
+
+#[test]
+fn a_pdf_file_is_a_page_of_vector_paths_at_the_printing_scale() {
+    let path = temporary("view.pdf");
+    // the scale of the command does not reach the page
+    let line = format!(
+        "ExportImage(\"type\", \"pdf\", \"filename\", \"{}\", \"scale\", 0.5)",
+        path.display()
+    );
+    let h = window(&[&line]);
+    let pdf = std::fs::read(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let (rect, t) = h.app.view.unwrap();
+    assert!(pdf.starts_with(b"%PDF-1.4"));
+    assert!(pdf.ends_with(b"%%EOF\n"));
+    let text = String::from_utf8_lossy(&pdf);
+    // a unit is a power of ten of centimetres (`calcPrintingScale`)
+    let unit_per_cm = 72.0 / 2.54 / t.xscale();
+    let printing = 10f64.powf(-(unit_per_cm.log10() + 0.5).floor());
+    let scale = printing / (t.xscale() * 2.54 / 72.0);
+    let media = format!(
+        "/MediaBox [0 0 {} {}]",
+        (f64::from(rect.width()) * scale).trunc(),
+        (f64::from(rect.height()) * scale).trunc()
+    );
+    assert!(text.contains(&media), "{media}");
+    // paths and no picture: the grid, the axes, the circle and the numbers
+    assert!(!text.contains("/Subtype /Image"));
+    assert!(text.matches(" l ").count() > 20);
+    assert!(text.contains(" c "));
+    // the cross-reference table points at the objects
+    let marker = b"startxref\n";
+    let at = pdf
+        .windows(marker.len())
+        .rposition(|w| w == marker)
+        .unwrap()
+        + marker.len();
+    let line = pdf[at..].split(|&b| b == b'\n').next().unwrap();
+    let offset: usize = std::str::from_utf8(line).unwrap().parse().unwrap();
+    assert!(pdf[offset..].starts_with(b"xref\n0 5\n"));
+}
+
+#[test]
+fn a_label_makes_an_image_of_the_view() {
+    let mut h = window(&[
+        "img = ExportImage(\"scale\", 0.5)",
+        "B = (2, 3)",
+        "pic = ExportImage(\"type\", \"svg\", \"corner\", B)",
+    ]);
+    let c = h.app.wb.construction();
+    let img = c.id("img").expect("the image object");
+    assert_eq!(c.kind(img), geo_kernel::Kind::Image);
+    let (rect, _) = h.app.view.unwrap();
+    let [width, height] = c.image(img).unwrap().asset.size();
+    assert_eq!(
+        (width as f32, height as f32),
+        ((rect.width() * 0.5).floor(), (rect.height() * 0.5).floor())
+    );
+    // the image of an SVG picture is the view at its size, at the corner
+    let pic = c.image(c.id("pic").unwrap()).unwrap();
+    assert_eq!(
+        pic.asset.size(),
+        [rect.width() as u32, rect.height() as u32]
+    );
+    // a second picture of that label replaces the image; a label of another
+    // object gives the image one of its own
     h.app
         .wb
-        .run_command(&format!(
-            "ExportImage(\"filename\", \"{}\")",
-            path.display()
-        ))
+        .run_command("img = ExportImage(\"scale\", 0.25)")
+        .unwrap();
+    h.app
+        .wb
+        .run_command("A = ExportImage(\"scale\", 0.25)")
         .unwrap();
     h.frame(DT, vec![]);
-    assert!(h.app.load_error.is_some(), "the export reported nothing");
-    assert_eq!(std::fs::read(&path).unwrap(), b"kept");
-    let mut part = path.as_os_str().to_owned();
-    part.push(".part");
-    assert!(!std::path::Path::new(&part).exists(), "a part file is left");
-    std::fs::remove_file(&path).unwrap();
+    assert_eq!(h.app.load_error, None);
+    let c = h.app.wb.construction();
+    assert_eq!(c.images().len(), 3);
+    assert_eq!(c.kind(c.id("A").unwrap()), geo_kernel::Kind::Point);
+    let [width, _] = c.image(c.id("img").unwrap()).unwrap().asset.size();
+    assert_eq!(width as f32, (rect.width() * 0.25).floor());
+    // one undo step takes the last image away
+    assert!(h.app.wb.undo());
+    assert_eq!(h.app.wb.construction().images().len(), 2);
 }

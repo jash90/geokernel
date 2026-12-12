@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-beta-001",
+  "script": [
+    "beta = 2"
+  ],
+  "objects": {
+    "beta_{1}": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

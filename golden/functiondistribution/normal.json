@@ -1,0 +1,97 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functiondistribution-normal-001",
+      "group": "functiondistribution",
+      "script": [
+        "s = 2",
+        "a = 1",
+        "f(x) = x + Normal(0, s, a)",
+        "v = f(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "s", "value": -1.0 },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "set_number", "label": "s", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.308537538725987],
+              [-4.0, -3.3085375387259868],
+              [-2.0, -1.308537538725987],
+              [-1.0, -0.308537538725987],
+              [-0.5, 0.191462461274013],
+              [0.0, 0.691462461274013],
+              [0.5, 1.191462461274013],
+              [1.0, 1.691462461274013],
+              [2.0, 2.6914624612740132],
+              [4.0, 4.691462461274013],
+              [8.0, 8.691462461274012]
+            ]
+          },
+          "v": { "type": "number", "defined": true, "value": 2.6914624612740132 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "function", "defined": false },
+          "v": { "type": "number", "defined": false }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.158655253931457],
+              [-4.0, -3.1586552539314567],
+              [-2.0, -1.158655253931457],
+              [-1.0, -0.15865525393145696],
+              [-0.5, 0.34134474606854304],
+              [0.0, 0.841344746068543],
+              [0.5, 1.341344746068543],
+              [1.0, 1.841344746068543],
+              [2.0, 2.8413447460685433],
+              [4.0, 4.841344746068543],
+              [8.0, 8.841344746068543]
+            ]
+          },
+          "v": { "type": "number", "defined": true, "value": 2.8413447460685433 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.022750131948179],
+              [-4.0, -3.0227501319481793],
+              [-2.0, -1.0227501319481793],
+              [-1.0, -0.02275013194817921],
+              [-0.5, 0.4772498680518208],
+              [0.0, 0.9772498680518208],
+              [0.5, 1.4772498680518207],
+              [1.0, 1.9772498680518207],
+              [2.0, 2.9772498680518207],
+              [4.0, 4.977249868051821],
+              [8.0, 8.977249868051821]
+            ]
+          },
+          "v": { "type": "number", "defined": true, "value": 2.9772498680518207 }
+        }
+      ]
+    }
+  ]
+}

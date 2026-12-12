@@ -1,7 +1,9 @@
 //! One use of the show/hide tool, as the reference runs it: the hidden
 //! objects are shown and selected while the tool is active, a click selects
-//! or deselects an object, and the selected objects are hidden when the
-//! tool is left, as one undo step when a click changed something.
+//! or deselects an object or hides an axis, and the selected objects are
+//! hidden when the tool is left, as one undo step when a click changed
+//! something. What choosing the tool changed stores no undo point of its
+//! own: it goes with the next step.
 
 // Translated from GeoGebra (https://github.com/geogebra/geogebra), commit
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74:
@@ -24,7 +26,7 @@ pub(super) struct ShowHideUse {
     /// The selection of the tool: the objects hidden when it is left.
     marked: BTreeSet<String>,
     /// The document when the tool was chosen; taken when another step goes
-    /// on the stack first, so that the tool's step comes after it.
+    /// on the stack first, as the start of that step.
     before: Option<UndoState>,
     /// Whether choosing the tool changed the selected objects.
     entry_changed: bool,
@@ -97,32 +99,47 @@ impl Workbench {
     }
 
     /// The tool is left (`endOfMode`): the selected objects are hidden,
-    /// and the use is one undo step when it changed something.
+    /// and the use is one undo step when a click changed something
+    /// (`toggleModeChangedKernel`). Without a click, what choosing the tool
+    /// changed goes with the next step.
     pub(crate) fn end_show_hide(&mut self) {
         let Some(open) = self.show_hide.take() else {
             return;
         };
         let before = match open.before {
-            Some(before) => (open.clicked || open.entry_changed).then_some(before),
+            Some(before) if open.clicked => Some(before),
+            Some(before) => {
+                if open.entry_changed {
+                    self.unstored_before = Some(before);
+                }
+                None
+            }
             // a step went on the stack since: the tool's step starts there
             None => open.clicked.then(|| self.state(self.copy(&self.log))),
         };
         for label in &open.shown {
             self.log.hidden.remove(label);
         }
+        let c = &self.construction;
         for label in open.marked {
-            self.log.hidden.insert(label);
+            // a selected object deleted meanwhile is gone
+            if c.id(&label).is_some() {
+                self.log.hidden.insert(label);
+            }
         }
-        if let Some(before) = before {
+        if let Some(mut before) = before {
+            self.unstored_before = None;
             self.undo.clear_redo();
+            self.stamp_decor(&mut before);
             self.undo.record(before);
+            self.step_decor = Some(self.decors_now());
         }
         self.version += 1;
     }
 
-    /// Another undo step is recorded while the tool is active: what
-    /// choosing the tool changed goes on the stack before it, and the clicks
-    /// are a step of their own when the tool is left.
+    /// Another undo step is recorded while the tool is active: it starts
+    /// before what choosing the tool changed, and the clicks are a step of
+    /// their own when the tool is left.
     pub(super) fn show_hide_before_step(&mut self) {
         let Some(open) = &mut self.show_hide else {
             return;
@@ -130,16 +147,40 @@ impl Workbench {
         let entry_changed = open.entry_changed;
         if let Some(before) = open.before.take() {
             if entry_changed {
-                self.undo.record(before);
+                self.unstored_before = Some(before);
             }
         }
     }
 
     /// Whether undo has a step of the tool to take back.
     pub(super) fn show_hide_pending(&self) -> bool {
-        self.show_hide
+        self.show_hide.as_ref().is_some_and(|open| open.clicked)
+    }
+
+    /// A click on an axis hides it at once (`showHideObject`: `GeoAxis`,
+    /// `setShowAxis(..., false, true)`), and the use is a step when the
+    /// tool is left. The axis option changes; `false` when the axis cannot
+    /// be hidden this way.
+    pub(crate) fn show_hide_axis(&mut self, option: crate::options::Opt) -> bool {
+        if self.show_hide.is_none() {
+            return false;
+        }
+        if self
+            .show_hide
             .as_ref()
-            .is_some_and(|open| open.clicked || (open.entry_changed && open.before.is_some()))
+            .is_some_and(|open| open.before.is_none())
+        {
+            let now = self.state(self.copy(&self.log));
+            if let Some(open) = &mut self.show_hide {
+                open.before = Some(now);
+                open.entry_changed = false;
+            }
+        }
+        self.follow_option(option, "false");
+        if let Some(open) = &mut self.show_hide {
+            open.clicked = true;
+        }
+        true
     }
 
     /// The object `label` that the tool shows is hidden by another way (the

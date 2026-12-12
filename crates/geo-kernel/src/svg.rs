@@ -341,7 +341,20 @@ fn render_geometry(
     };
     let write_conic = |out: &mut String, d: &crate::ConicData| {
         let drawn = crate::plot::conic::plot(d, &frame);
-        write_paths(out, &drawn.paths);
+        if drawn.cubics.is_empty() {
+            write_paths(out, &drawn.paths);
+        }
+        for path in &drawn.cubics {
+            let (x, y) = path.segments[0][0];
+            let _ = write!(out, r#"<path fill="none" d="M {x:.2},{y:.2}"#);
+            for &[_, (x1, y1), (x2, y2), (x, y)] in &path.segments {
+                let _ = write!(out, " C {x1:.2},{y1:.2} {x2:.2},{y2:.2} {x:.2},{y:.2}");
+            }
+            if path.closed {
+                out.push_str(" Z");
+            }
+            let _ = writeln!(out, r#""/>"#);
+        }
         for (point, radius) in [(drawn.point, 4), (drawn.dot, 1)] {
             if let Some((px, py)) = point {
                 let _ = write!(
@@ -355,6 +368,37 @@ fn render_geometry(
         if c.chart(id).is_some() {
             if c.kind(id) == Kind::Function {
                 extras::chart(&mut segments, c, id, scale, |(x, y)| (sx(x), sy(y)));
+            }
+            continue;
+        }
+        if c.kind(id) == Kind::Number && c.is_function_area(id) {
+            let window = [view.xmin, view.xmax];
+            let appearance = c.appearance(id);
+            let opacity = appearance
+                .fill_opacity
+                .or_else(|| appearance.saved_fill.as_ref()?.opacity)
+                .unwrap_or(0.1);
+            let stroke = if c.drawing_style(id).line_thickness > 0 {
+                "#202124"
+            } else {
+                "none"
+            };
+            let width = f64::from(c.drawing_style(id).line_thickness) / 2.0;
+            let mut contour = |world: &[(f64, f64)]| {
+                let _ = write!(
+                    polygons,
+                    r##"<polygon fill="#202124" fill-opacity="{opacity}" stroke="{stroke}" stroke-width="{width}" points=""##
+                );
+                for &(x, y) in world {
+                    let (x, y) = (sx(x).clamp(-10.0, w + 10.0), sy(y).clamp(-10.0, h + 10.0));
+                    let _ = write!(polygons, "{x:.2},{y:.2} ");
+                }
+                polygons.push_str("\"/>\n");
+            };
+            if c.sum_area(id).is_some() {
+                crate::plot::area::sum(c, id, window, |world| contour(&world));
+            } else if let Some(world) = crate::plot::area::integral(c, id, &frame) {
+                contour(&world);
             }
             continue;
         }
@@ -478,24 +522,18 @@ fn render_geometry(
                 write_conic(&mut segments, &d);
             }
             Value::ImplicitCurve => {
-                if let Some(coefficients) = c.implicit_coefficients(id) {
-                    write_paths(
-                        &mut segments,
-                        &crate::plot::implicit::plot(coefficients, &frame),
-                    );
-                }
+                write_paths(&mut segments, &crate::plot::implicit::traced(c, id, &frame));
             }
             // `DrawInequality`: a Boolean function of one variable is a
             // region, drawn only when its borders are polynomials.
             Value::Function if c.is_boolean_function(id) => {
                 if *regions_left > 0 && c.line_inequality(id).is_some() {
                     *regions_left -= 1;
-                    write_tiles(&mut polygons, crate::plot::inequality::tiles(c, id, &frame));
+                    write_inequality(&mut polygons, &mut segments, c, id, &frame);
                 }
             }
             Value::Function => {
-                let mut f = |x: f64| c.function_value(id, x).unwrap_or(f64::NAN);
-                let drawn = crate::plot::function::plot(&mut f, &frame);
+                let drawn = crate::plot::function::object(c, id, &frame, 0.0);
                 write_paths(&mut segments, &drawn.paths);
             }
             Value::Arc { .. } | Value::Sector { .. } => {
@@ -521,41 +559,7 @@ fn render_geometry(
                 let Some(g) = c.angle_geometry(id) else {
                     continue;
                 };
-                let radius = g.radius(scale);
-                if radius <= 0.0 {
-                    continue;
-                }
-                let (cx, cy) = (sx(g.center.0), sy(g.center.1));
-                let at = |a: f64, r: f64| (cx + r * a.cos(), cy - r * a.sin());
-                let _ = write!(angles, r#"<path d="M {cx:.2},{cy:.2}"#);
-                if g.is_right() {
-                    let side = radius * std::f64::consts::FRAC_1_SQRT_2;
-                    let a = at(g.start, side);
-                    let b = at(g.start + g.sweep / 2.0, radius);
-                    let d = at(g.start + g.sweep, side);
-                    for (x, y) in [a, b, d] {
-                        let _ = write!(angles, " L {x:.2},{y:.2}");
-                    }
-                } else {
-                    let (x, y) = at(g.start, radius);
-                    let _ = write!(angles, " L {x:.2},{y:.2}");
-                    // Two arcs are required when the endpoints coincide.
-                    let sections = if g.sweep == std::f64::consts::TAU {
-                        2
-                    } else {
-                        1
-                    };
-                    let sweep = g.sweep / f64::from(sections);
-                    let large = u8::from(sweep > std::f64::consts::PI);
-                    for i in 1..=sections {
-                        let (x, y) = at(g.start + f64::from(i) * sweep, radius);
-                        let _ = write!(
-                            angles,
-                            " A {radius:.2},{radius:.2} 0 {large} 0 {x:.2},{y:.2}"
-                        );
-                    }
-                }
-                let _ = writeln!(angles, r#" Z"/>"#);
+                write_angle(&mut angles, g, scale, |x, y| (sx(x), sy(y)));
             }
             Value::Locus { .. } => {
                 let Some(locus) = c.locus(id) else {
@@ -652,7 +656,7 @@ fn render_geometry(
             }
             Value::FunctionNVar if *regions_left > 0 && c.is_plane_inequality(id) => {
                 *regions_left -= 1;
-                write_tiles(&mut polygons, crate::plot::inequality::tiles(c, id, &frame));
+                write_inequality(&mut polygons, &mut segments, c, id, &frame);
             }
             Value::List { .. } => {
                 use std::ops::ControlFlow;
@@ -662,6 +666,11 @@ fn render_geometry(
                             return ControlFlow::Continue(());
                         }
                         match member.value {
+                            Value::Number(_) => {
+                                if let Some(angle) = member.angle(c) {
+                                    write_angle(&mut angles, angle, scale, |x, y| (sx(x), sy(y)));
+                                }
+                            }
                             Value::Point { x, y } if x.is_finite() && y.is_finite() => {
                                 let (x, y) = (sx(x), sy(y));
                                 let _ =
@@ -676,6 +685,9 @@ fn render_geometry(
                                 if let Some(d) = member.conic(c) {
                                     write_conic(&mut segments, &d);
                                 }
+                            }
+                            Value::Curve { .. } => {
+                                write_paths(&mut segments, &member.curve_paths(c, &frame));
                             }
                             _ => {
                                 if let Some(ends) = member.straight_endpoints(frame.visible(0.0)) {
@@ -760,24 +772,17 @@ fn render_geometry(
                         TEXT_COLOR,
                     );
                 } else {
-                    // The plain text's width comes from the same font
-                    // metrics the formula renderer uses, not a per-character
-                    // estimate, so both kinds of text place alike.
-                    let face = geo_latex::Face {
-                        bold: style.bold,
-                        italic: style.italic,
-                        monospace: false,
-                    };
-                    let lines = geo_latex::plain_lines(source, size, face);
-                    let width = lines
-                        .iter()
-                        .map(|(width, ..)| *width)
-                        .fold(0.0_f32, f32::max);
-                    let line_height = size * 1.2;
+                    let metrics = geo_latex::plain_metrics(
+                        source,
+                        size,
+                        style.serif,
+                        style.bold,
+                        style.italic,
+                    );
                     let [x, y] = style.aligned_top_left(
                         [x as f32, y as f32],
-                        [width, line_height * lines.len() as f32],
-                        line_height,
+                        [metrics.width, metrics.height],
+                        metrics.line_height,
                         0.0,
                     );
                     let font_family = if style.serif {
@@ -788,7 +793,7 @@ fn render_geometry(
                     let font_style = if style.italic { "italic" } else { "normal" };
                     let weight = if style.bold { "bold" } else { "normal" };
                     for (row, line) in source.lines().enumerate() {
-                        let y = y + row as f32 * line_height;
+                        let y = y + row as f32 * metrics.line_height;
                         let _ = writeln!(
                             texts,
                             r#"<text x="{x:.2}" y="{y:.2}" font-size="{size:.2}" font-style="{font_style}" font-weight="{weight}"{font_family} fill="{}" xml:space="preserve">{}</text>"#,
@@ -906,6 +911,49 @@ fn write_turtle(
             hex(ellipse.fill),
         );
     }
+}
+
+fn write_angle(
+    angles: &mut String,
+    g: crate::kernel::angle::AngleGeometry,
+    scale: f64,
+    to_screen: impl FnOnce(f64, f64) -> (f64, f64),
+) {
+    let radius = g.radius(scale);
+    if radius <= 0.0 {
+        return;
+    }
+    let (cx, cy) = to_screen(g.center.0, g.center.1);
+    let at = |a: f64, r: f64| (cx + r * a.cos(), cy - r * a.sin());
+    let _ = write!(angles, r#"<path d="M {cx:.2},{cy:.2}"#);
+    if g.is_right() {
+        let side = radius * std::f64::consts::FRAC_1_SQRT_2;
+        let a = at(g.start, side);
+        let b = at(g.start + g.sweep / 2.0, radius);
+        let d = at(g.start + g.sweep, side);
+        for (x, y) in [a, b, d] {
+            let _ = write!(angles, " L {x:.2},{y:.2}");
+        }
+    } else {
+        let (x, y) = at(g.start, radius);
+        let _ = write!(angles, " L {x:.2},{y:.2}");
+        // Two arcs are required when the endpoints coincide.
+        let sections = if g.sweep == std::f64::consts::TAU {
+            2
+        } else {
+            1
+        };
+        let sweep = g.sweep / f64::from(sections);
+        let large = u8::from(sweep > std::f64::consts::PI);
+        for i in 1..=sections {
+            let (x, y) = at(g.start + f64::from(i) * sweep, radius);
+            let _ = write!(
+                angles,
+                " A {radius:.2},{radius:.2} 0 {large} 0 {x:.2},{y:.2}"
+            );
+        }
+    }
+    let _ = writeln!(angles, r#" Z"/>"#);
 }
 
 /// The pieces of a locus into `out` (the segments group): every run of
@@ -1045,17 +1093,37 @@ fn write_paths(out: &mut String, paths: &[crate::plot::Path]) {
     }
 }
 
-/// The path of the screen rectangles of an inequality's region.
-fn write_tiles(polygons: &mut String, tiles: Vec<[f64; 4]>) {
-    if tiles.is_empty() {
+fn write_inequality(
+    polygons: &mut String,
+    segments: &mut String,
+    c: &Construction,
+    id: Id,
+    frame: &crate::plot::Frame,
+) {
+    let drawing = crate::plot::inequality::draw(c, id, frame);
+    for (border, strict) in drawing.borders {
+        let dash = if strict {
+            r#" stroke-dasharray="6 4""#
+        } else {
+            ""
+        };
+        let _ = write!(segments, "<polyline fill=\"none\"{dash} points=\"");
+        for (x, y) in border {
+            let _ = write!(segments, "{x:.2},{y:.2} ");
+        }
+        let _ = writeln!(segments, "\"/>");
+    }
+    if drawing.fill.is_empty() {
         return;
     }
     let _ = write!(polygons, r#"<path class="inequality" d=""#);
-    for [left, top, right, bottom] in tiles {
-        let _ = write!(
-            polygons,
-            "M{left:.2},{top:.2}H{right:.2}V{bottom:.2}H{left:.2}Z"
-        );
+    for polygon in drawing.fill {
+        let (x, y) = polygon[0];
+        let _ = write!(polygons, "M{x:.2},{y:.2}");
+        for &(x, y) in &polygon[1..] {
+            let _ = write!(polygons, "L{x:.2},{y:.2}");
+        }
+        polygons.push('Z');
     }
     let _ = writeln!(polygons, r#""/>"#);
 }

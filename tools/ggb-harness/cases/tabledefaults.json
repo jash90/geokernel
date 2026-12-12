@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id": "tabledefaults-points-001", "group": "tabledefaults", "script": ["A = (0, 0)", "B = (4, 0)", "M = Midpoint(A, B)", "s = Segment(A, B)", "P = Point(s, 0.25)", "table = TableText({{A, M, P}})"], "steps": [{"action": "initial"}, {"action": "move", "label": "B", "x": 8.0, "y": 0.0}]},
+    {"id": "tabledefaults-scalars-001", "group": "tabledefaults", "script": ["a = 3", "q = true", "\u03b1 = 45\u00b0", "table = TableText({{a, q, \u03b1}})"], "steps": [{"action": "initial"}]},
+    {"id": "tabledefaults-shapes-001", "group": "tabledefaults", "script": ["A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "p = Polygon(A, B, C)", "l = {1, 2}", "table = TableText({{p, l}})"], "steps": [{"action": "initial"}]},
+    {"id": "tabledefaults-functions-001", "group": "tabledefaults", "script": ["f(x) = x^2", "g(x) = x < 2", "table = TableText({{f, g}})"], "steps": [{"action": "initial"}]}
+  ]
+}

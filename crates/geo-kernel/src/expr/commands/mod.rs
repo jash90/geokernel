@@ -10,7 +10,7 @@
 mod algebra;
 pub(super) use algebra::integers::{factor as integer_factors, prime};
 
-pub(crate) use algebra::{extrema::brent_minimum, polynomial};
+pub(crate) use algebra::polynomial;
 pub(super) mod financial;
 pub(super) mod function_analysis;
 mod geogebra;
@@ -19,6 +19,7 @@ mod list;
 pub(super) mod logical;
 pub(crate) use logical::relation;
 pub(super) mod probability;
+pub(super) mod random;
 mod statistics;
 pub(super) mod text;
 
@@ -48,10 +49,12 @@ pub(super) fn is_command(name: &str) -> bool {
         text::NAMES,
         financial::NAMES,
         probability::NAMES,
+        random::NAMES,
         geogebra::NAMES,
     ]
     .iter()
     .any(|names| names.contains(&name))
+        || random::command(name).is_some()
         // Evaluated only by the Giac backend (docs/cas-giac.md).
         || (name == "PlotSolve" && plot_solve_admitted())
 }
@@ -90,6 +93,9 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
         return Ok(Some(node));
     }
     if let Some(node) = probability::parse(p, text)? {
+        return Ok(Some(node));
+    }
+    if let Some(node) = random::parse(p, text)? {
         return Ok(Some(node));
     }
     if let Some(node) = financial::parse(p, text)? {
@@ -195,7 +201,7 @@ pub(super) fn list_value<const M: bool>(
 
 /// The list that the list command `op` whose result is a list builds (see
 /// [`makes_list`]).
-pub(super) use geometry::{apply_matrix_coordinates, dilate_list, transform_list};
+pub(super) use geometry::{apply_matrix_coordinates, dilate_list, dilate_slot, transform_list};
 pub(super) use logical::defined_object;
 
 pub(super) fn list_fn<const M: bool>(

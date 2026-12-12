@@ -1,0 +1,39 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "chartdensity-normal-001",
+      "group": "chartdensity",
+      "script": [
+        "dots = DotPlot({1, 1.15}, true)",
+        "P = Element(dots, 2)"
+      ],
+      "view": [
+        -8.0,
+        8.0,
+        -6.0,
+        6.0,
+        50,
+        50
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "dots": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 0.1 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 0.3 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 0.3 }
+        }
+      ]
+    }
+  ]
+}

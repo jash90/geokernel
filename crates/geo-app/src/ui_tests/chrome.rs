@@ -26,7 +26,20 @@ fn a_group_drop_down_picks_a_tool_and_the_button_shows_it_after() {
     assert_eq!(h.state().toolbar.groups[2].shown, Item::Tool(Tool::Ray));
     assert!(h.query_by_label("Odcinek").is_none(), "the list closed");
     // Every group's list names every tool of the group.
-    for (i, group) in GROUPS.iter().enumerate().filter(|(_, g)| g.len() > 1) {
+    let groups: Vec<Vec<Tool>> = h
+        .state()
+        .toolbar
+        .groups
+        .iter()
+        .map(|group| {
+            let tools = group.items().filter_map(|item| match item {
+                Item::Tool(tool) => Some(tool),
+                _ => None,
+            });
+            tools.collect()
+        })
+        .collect();
+    for (i, group) in groups.iter().enumerate().filter(|(_, g)| g.len() > 1) {
         h.state_mut().select_tool(Tool::Move);
         click(&mut h, group_button(i));
         for tool in group.iter().skip(1) {
@@ -64,6 +77,69 @@ fn the_input_row_brings_up_the_keyboard_and_its_keys_type() {
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(!h.state().keyboard.open);
+}
+
+#[test]
+fn algebra_escape_dismisses_completion_without_leaving_the_field() {
+    let mut h = harness("A = (0, 0)\nB = (4, 2)");
+    click(&mut h, row_body(2.0 * ROW));
+    h.event(Event::Text("M = Midp".into()));
+    h.run();
+    h.get_by_label("Midpoint( <Point>, <Point> )");
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert_eq!(h.state().input, "M = Midp");
+    assert!(h.query_by_label("Midpoint( <Point>, <Point> )").is_none());
+    h.event(Event::Text("oint".into()));
+    h.run();
+    for _ in 0..3 {
+        h.key_press(egui::Key::ArrowDown);
+        h.run();
+    }
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(h.state().input, "M = Midpoint( <Point>, <Point> )");
+    h.event(Event::Text("A".into()));
+    h.run();
+    h.key_press(egui::Key::Tab);
+    h.run();
+    h.event(Event::Text("B".into()));
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.value(c.id("M").unwrap()), Value::Point { x: 2.0, y: 1.0 });
+}
+
+#[test]
+fn the_keyboard_uses_its_saved_size() {
+    use geo_app_core::options::{Dialog, Opt, Page};
+    use geo_app_core::preferences::Store;
+    let mut h = harness("A = (0, 0)\n");
+    h.state_mut().options = Some(Dialog {
+        page: Page::Program,
+        ..Dialog::default()
+    });
+    h.run_steps(8);
+    for (option, value) in [(Opt::KeyboardWidth, "420"), (Opt::KeyboardHeight, "180")] {
+        super::property_window::type_into(&mut h, option.label(), value);
+        assert_eq!(h.state().wb.option_value(option), value);
+    }
+    let directory =
+        std::env::temp_dir().join(format!("geokernel-keyboard-size-{}", std::process::id()));
+    let store = Store::new(&directory);
+    store.save(&h.state().wb.preferences()).unwrap();
+    let mut wb = Workbench::from_script("A = (0, 0)").unwrap();
+    wb.set_preferences(store.load());
+    wb.take_preferred_options();
+    std::fs::remove_dir_all(directory).unwrap();
+    let mut h = super::property_window::harness_of(wb);
+    click(&mut h, row_body(ROW));
+    let rect = h.state().regions.keyboard.unwrap();
+    assert_eq!((rect.width(), rect.height()), (420.0, 180.0));
+    h.get_by_label("2").click();
+    h.run();
+    assert_eq!(h.state().input, "2");
 }
 
 #[test]

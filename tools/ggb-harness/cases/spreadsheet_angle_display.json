@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-angledisplay-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "load",
+          "input": "<geogebra format=\"5.0\"><kernel><angleUnit val=\"degreesMinutesSeconds\"/></kernel><spreadsheetView><spreadsheetColumn id=\"0\" width=\"70\"/><layout showGrid=\"true\"/></spreadsheetView><construction/></geogebra>"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=30.25°"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={30.25°, 90°}"
+        },
+        {
+          "action": "reload"
+        }
+      ]
+    }
+  ]
+}

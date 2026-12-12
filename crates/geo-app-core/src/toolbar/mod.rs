@@ -7,7 +7,7 @@ pub mod definition;
 use crate::app::App;
 use crate::dock;
 use crate::spreadsheet::{AutoFunction, CreateKind};
-use crate::tools::{Tool, GROUPS};
+use crate::tools::Tool;
 use definition::FIRST_CUSTOM;
 use geo_import::toolbar::Toolbars;
 use geo_kernel::kernel::tools::Tools;
@@ -24,6 +24,17 @@ pub enum Item {
     Create(CreateKind),
     /// Puts a function of the selected cells into a cell.
     Function(AutoFunction),
+    /// Analyses the selected cells (`MODE_SPREADSHEET_ONEVARSTATS` and the
+    /// two after it).
+    Analysis(AnalysisMode),
+}
+
+/// The analysis modes of the spreadsheet's toolbar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnalysisMode {
+    OneVariable,
+    TwoVariable,
+    MultipleVariable,
 }
 
 /// A menu of the toolbar, with at least one item.
@@ -84,21 +95,39 @@ impl Toolbar {
     }
 }
 
-/// The program's own groups, without the custom tools.
+/// The groups of the reference's default definition, without the custom
+/// tools (`getAllToolsNoMacros`).
 fn own_groups() -> impl Iterator<Item = Group> {
-    GROUPS
-        .iter()
-        .filter_map(|group| Group::new(group.iter().map(|&t| Some(Item::Tool(t))).collect()))
+    let menus = definition::menus(definition::GENERAL).unwrap_or_default();
+    let tools = Tools::default();
+    menus
+        .into_iter()
+        .filter_map(move |menu| menu_group(&menu, &tools))
 }
 
-/// The groups of a document without a definition: the program's own ones
-/// and one of the custom tools that are to be shown.
+/// The groups of a document without a definition: the default ones and one
+/// of the custom tools that are to be shown (`getAllTools`).
 fn program_groups(tools: &Tools) -> Vec<Group> {
     let customs = tools
         .iter()
         .filter(|tool| tool.show_in_toolbar)
         .map(|tool| Some(Item::Tool(Tool::Custom(tool.uid))));
     own_groups().chain(Group::new(customs.collect())).collect()
+}
+
+/// The group of a menu, without the modes the program does not have.
+fn menu_group(menu: &[i32], tools: &Tools) -> Option<Group> {
+    let mut entries: Vec<Option<Item>> = Vec::new();
+    for &mode in menu.iter().take(MAX_ENTRIES) {
+        match item(mode, tools) {
+            Some(item) => entries.push(Some(item)),
+            // `ModeToggleMenuD.addSeparator` for every separator, also
+            // next to another one or at an end
+            None if mode == definition::SEPARATOR => entries.push(None),
+            None => {}
+        }
+    }
+    Group::new(entries)
 }
 
 /// The groups of a definition. The default one is drawn as the program's own
@@ -121,25 +150,10 @@ fn groups(definition: &str, tools: &Tools) -> Vec<Group> {
         true => (own_groups().collect(), &menus[known..]),
         false => (Vec::new(), &menus[..]),
     };
-    let more = rest.iter().take(MAX_MENUS).filter_map(|menu| {
-        let mut entries: Vec<Option<Item>> = Vec::new();
-        for &mode in menu.iter().take(MAX_ENTRIES) {
-            match item(mode, tools) {
-                Some(item) => entries.push(Some(item)),
-                None if mode == definition::SEPARATOR => {
-                    // one line between the items that are drawn
-                    if entries.last().is_some_and(Option::is_some) {
-                        entries.push(None);
-                    }
-                }
-                None => {}
-            }
-        }
-        if entries.last() == Some(&None) {
-            entries.pop();
-        }
-        Group::new(entries)
-    });
+    let more = rest
+        .iter()
+        .take(MAX_MENUS)
+        .filter_map(|menu| menu_group(menu, tools));
     groups.extend(more);
     groups
 }
@@ -192,6 +206,12 @@ pub fn item(mode: i32, tools: &Tools) -> Option<Item> {
         .or_else(|| {
             let function = functions.iter().find(|(number, _)| *number == mode)?.1;
             Some(Item::Function(function))
+        })
+        .or(match mode {
+            2020 => Some(Item::Analysis(AnalysisMode::OneVariable)),
+            2021 => Some(Item::Analysis(AnalysisMode::TwoVariable)),
+            2022 => Some(Item::Analysis(AnalysisMode::MultipleVariable)),
+            _ => None,
         })
 }
 
@@ -277,18 +297,29 @@ fn active_panel(app: &App) -> Option<i32> {
     (app.show_spreadsheet && app.spreadsheet_focus).then_some(dock::SPREADSHEET)
 }
 
-/// The definition the toolbar is drawn of. The default one of a panel is
-/// not drawn: the panel has buttons for it.
+/// The definition the toolbar is drawn of: the panel's own one, else its
+/// default one, else that of the window (`ToolbarContainer.setActiveToolbar`).
 fn definition(toolbars: &Toolbars, panel: Option<i32>) -> Option<&str> {
     let own = panel.and_then(|panel| {
         let default = definition::default_of(panel)?;
-        let own = toolbars.panel(panel)?;
-        (definition::menus(own) != definition::menus(default)).then_some(own)
+        Some(toolbars.panel(panel).unwrap_or(default))
     });
     own.or_else(|| toolbars.general())
 }
 
 impl App {
+    /// Chooses an analysis mode: the selected cells are analysed, the tool
+    /// returns to Move and the selection is kept
+    /// (`GuiManager.setMode` with `showDataSourceDialog`).
+    pub fn choose_analysis_mode(&mut self, mode: AnalysisMode) {
+        match mode {
+            AnalysisMode::OneVariable => self.launch_spreadsheet_analysis(),
+            AnalysisMode::TwoVariable => self.launch_paired_spreadsheet_analysis(),
+            AnalysisMode::MultipleVariable => self.launch_multiple_spreadsheet_analysis(),
+        }
+        self.select_tool(Tool::Move);
+    }
+
     /// Brings the toolbar up to what the document asks for.
     pub fn update_toolbar(&mut self) {
         let wanted = definition(self.wb.toolbars(), active_panel(self));
@@ -348,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    fn a_definition_is_drawn_without_what_is_missing() {
+    fn a_definition_is_drawn_without_what_is_missing_and_with_every_separator() {
         assert_eq!(
             shown("0 | 2 , 15 , 9999 , 18 | 4711 || 1 , | , , 5"),
             [
@@ -358,10 +389,11 @@ mod tests {
                     None,
                     tool(Tool::Segment),
                     None,
+                    None,
                     tool(Tool::Ray)
                 ],
-                vec![tool(Tool::Point)],
-                vec![tool(Tool::Intersect)],
+                vec![tool(Tool::Point), None],
+                vec![None, None, tool(Tool::Intersect)],
             ]
         );
         assert!(shown("").is_empty());
@@ -373,7 +405,38 @@ mod tests {
         assert_eq!(shown("0 | 99999999999"), program);
         assert_eq!(shown(definition::GENERAL), program);
         assert!(shown(definition::CAS).len() < 4);
-        assert_eq!(shown(definition::SPREADSHEET).len(), 3);
+        assert_eq!(shown(definition::SPREADSHEET).len(), 4);
+        // the reference's menus and separators (`getAllToolsNoMacros`)
+        let points = &program[1];
+        assert_eq!(
+            points,
+            &[
+                tool(Tool::Point),
+                tool(Tool::PointOnObject),
+                tool(Tool::AttachDetach),
+                None,
+                tool(Tool::Intersect),
+                tool(Tool::Midpoint),
+                None,
+                tool(Tool::ComplexNumber),
+                tool(Tool::Extremum),
+                tool(Tool::Roots),
+            ]
+        );
+        assert_eq!(
+            program[0],
+            [
+                tool(Tool::Move),
+                tool(Tool::MoveRotate),
+                tool(Tool::FreehandShape),
+                tool(Tool::PenStroke)
+            ]
+        );
+        assert_eq!(program.len(), 11);
+        assert!(program
+            .iter()
+            .flatten()
+            .all(|item| *item != tool(Tool::FreehandFunction)));
     }
 
     #[test]
@@ -382,7 +445,7 @@ mod tests {
         assert_eq!(shown(&long).len(), MAX_MENUS);
         let long = "1 , ".repeat(definition::MAX_MODES / 2);
         assert_eq!(shown(&long).len(), 1);
-        assert_eq!(shown(&long)[0].len(), MAX_ENTRIES - 1);
+        assert_eq!(shown(&long)[0].len(), MAX_ENTRIES);
         assert_eq!(
             definition::menus(&"1 ".repeat(definition::MAX_MODES + 1)),
             None
@@ -419,7 +482,7 @@ mod tests {
         assert_eq!(app.toolbar.groups, program);
         (app.show_spreadsheet, app.spreadsheet_focus) = (true, true);
         app.update_toolbar();
-        assert_eq!(app.toolbar.groups.len(), 2);
+        assert_eq!(app.toolbar.groups.len(), 3);
         assert_eq!(
             app.toolbar.groups[1].entries,
             [
@@ -428,16 +491,50 @@ mod tests {
                 Some(Item::Function(AutoFunction::Sum))
             ]
         );
+        assert_eq!(
+            app.toolbar.groups[2].entries,
+            [Some(Item::Analysis(AnalysisMode::OneVariable))]
+        );
         app.spreadsheet_focus = false;
         app.update_toolbar();
         assert_eq!(app.toolbar.groups, program);
-        // the default one is drawn in the panel
+        // the default one is drawn too
         app.spreadsheet_focus = true;
-        let mut toolbars = Toolbars::default();
-        toolbars.set_panel(dock::SPREADSHEET, Some(definition::SPREADSHEET));
-        app.wb.set_toolbars(toolbars);
+        app.wb.set_toolbars(Toolbars::default());
         app.update_toolbar();
-        assert_eq!(app.toolbar.groups, program);
+        assert_eq!(app.toolbar.groups.len(), 4);
+        assert_eq!(
+            app.toolbar.groups[1].entries,
+            [
+                Some(Item::Analysis(AnalysisMode::OneVariable)),
+                None,
+                Some(Item::Analysis(AnalysisMode::TwoVariable)),
+                None,
+                Some(Item::Analysis(AnalysisMode::MultipleVariable)),
+                None,
+            ]
+        );
+    }
+
+    #[test]
+    fn an_analysis_mode_analyses_the_cells_and_returns_to_move() {
+        let mut app = app(&["A1 = 2", "A2 = 3", "B1 = 5", "B2 = 7"]);
+        let cell = |column, row| geo_kernel::spreadsheet::Address { column, row };
+        app.select_tool(Tool::Line);
+        app.select_spreadsheet_range(crate::spreadsheet::Selection::cells(cell(1, 1), cell(1, 2)));
+        app.choose_analysis_mode(AnalysisMode::OneVariable);
+        assert_eq!(app.tool.tool(), Tool::Move);
+        let analysis = app.spreadsheet_analysis.as_ref().unwrap().as_ref().unwrap();
+        assert_eq!(analysis.summary().unwrap().values, [2.0, 3.0]);
+        assert_eq!(
+            app.spreadsheet_selection().map(|s| s.bounds()),
+            Some((cell(1, 1), cell(1, 2)))
+        );
+        app.select_spreadsheet_range(crate::spreadsheet::Selection::cells(cell(1, 1), cell(2, 2)));
+        app.choose_analysis_mode(AnalysisMode::TwoVariable);
+        assert!(matches!(app.spreadsheet_analysis, Ok(Some(_))));
+        app.choose_analysis_mode(AnalysisMode::MultipleVariable);
+        assert!(matches!(app.spreadsheet_analysis, Ok(Some(_))));
     }
 
     #[test]
@@ -467,7 +564,7 @@ mod tests {
             app.update_toolbar();
         };
         made(&mut app, "First");
-        assert_eq!(app.toolbar.groups.len(), GROUPS.len() + 1);
+        assert_eq!(app.toolbar.groups.len(), own_groups().count() + 1);
         assert_eq!(app.wb.toolbars().general(), None);
         set_general(&mut app, "0 | 1");
         assert_eq!(app.toolbar.groups.len(), 2);

@@ -258,6 +258,29 @@ fn a_double_click_goes_to_the_row_and_to_the_start() {
 }
 
 #[test]
+fn the_tool_column_is_controlled_by_the_saved_column_setting() {
+    let mut h = opened();
+    let column = Column::ToolIcon;
+    let shown = |wb: &Workbench| wb.protocol_columns()[column as usize];
+    let was = shown(&h.app.wb);
+    click(&mut h, "Kolumny");
+    click(&mut h, column.caption());
+    key(&mut h, Key::Escape, Modifiers::NONE);
+    assert_eq!(shown(&h.app.wb), !was);
+    assert_eq!(shown(&reopened(&h).app.wb), !was);
+
+    let directory =
+        std::env::temp_dir().join(format!("geokernel-protocol-tools-{}", std::process::id()));
+    let store = geo_app_core::preferences::Store::new(&directory);
+    store.save(&h.app.wb.preferences()).unwrap();
+    let mut fresh = Workbench::default();
+    fresh.set_preferences(store.load());
+    fresh.take_preferred_options();
+    assert_eq!(shown(&fresh), !was);
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
 fn breakpoints_are_toggled_undone_filtered_and_saved() {
     let mut h = opened();
     let column = Column::Breakpoint;
@@ -288,10 +311,9 @@ fn breakpoints_are_toggled_undone_filtered_and_saved() {
         click(&mut h, &wide);
         assert!(h.app.wb.is_breakpoint(id(&h, label)));
     }
-    assert_eq!(h.app.wb.undo_depth(), (2, 0));
+    // A breakpoint stores no undo step, as in the reference.
+    assert_eq!(h.app.wb.undo_depth(), (0, 0));
     key(&mut h, Key::Z, Modifiers::COMMAND);
-    assert!(!h.app.wb.is_breakpoint(id(&h, "s")));
-    key(&mut h, Key::Z, Modifiers::COMMAND | Modifiers::SHIFT);
     assert!(h.app.wb.is_breakpoint(id(&h, "s")));
 
     click(&mut h, "Opcje");
@@ -310,10 +332,41 @@ fn breakpoints_are_toggled_undone_filtered_and_saved() {
 }
 
 #[test]
+fn protocol_columns_can_be_resized_and_reordered_in_the_window() {
+    let mut h = opened();
+    let number = |h: &Headless| find(h, "Przenieś: A").unwrap().rect;
+    let drag = |h: &mut Headless, from: Pos2, distance: f32| {
+        button(h, from, true);
+        for k in 1..=4 {
+            let at = Pos2::new(from.x + distance * k as f32 / 4.0, from.y);
+            h.frame(DT, vec![Event::PointerMoved(at)]);
+        }
+        button(h, Pos2::new(from.x + distance, from.y), false);
+        frames(h, 2);
+    };
+
+    let original = number(&h);
+    let y = place(&h, "Nagłówek protokołu").y;
+    drag(&mut h, Pos2::new(original.right(), y), 30.0);
+    let resized = number(&h);
+    assert!(
+        resized.width() > original.width(),
+        "{original:?} to {resized:?}"
+    );
+    drag(&mut h, Pos2::new(resized.center().x, y), 120.0);
+    let reordered = number(&h);
+    assert!(reordered.left() > resized.left());
+    assert_eq!(reordered.width(), resized.width());
+
+    let reopened = number(&reopened(&h));
+    assert_eq!(reopened, original);
+}
+
+#[test]
 fn a_row_is_dragged_within_its_range_undone_and_saved() {
     let mut h = opened();
     let drag = |h: &mut Headless, from: &str, to: &str| {
-        let start = place(h, &format!("Przenieś: {from}"));
+        let start = place(h, from);
         let end = place(h, to);
         button(h, start, true);
         for k in 1..=4 {
@@ -323,7 +376,7 @@ fn a_row_is_dragged_within_its_range_undone_and_saved() {
         button(h, Pos2::new(start.x, end.y), false);
         frames(h, 2);
     };
-    drag(&mut h, "M", "B");
+    drag(&mut h, "Przenieś: M", "B");
     assert_eq!(order(&h), "A B C s M", "M reads C");
     assert_eq!(h.app.wb.undo_depth(), (0, 0));
     drag(&mut h, "s", "C");
@@ -480,4 +533,32 @@ fn a_tool_in_use_ends_with_a_change_of_the_step() {
     assert_eq!((order(&h).as_str(), step(&h)), ("A D B C s M", 1));
     click(&mut h, LAST);
     assert_eq!(order(&h), "A D B C s M");
+}
+
+#[test]
+fn the_buttons_of_the_bar_mark_the_document() {
+    // `OptionsEuclidianD.showConsProtNavigationPlayAction` and
+    // `showConsProtNavigationOpenProtAction` call `setUnsaved`.
+    let mut h = opened();
+    let bar = |h: &Headless| {
+        let bar = h.app.wb.protocol_settings().navigation.clone();
+        let bar = bar.unwrap_or_default();
+        (bar.play_button, bar.protocol_button)
+    };
+    let (play, protocol) = bar(&h);
+    let file = std::path::Path::new("never-written.ggb");
+    for caption in [
+        "Przycisk odtwarzania",
+        "Przycisk protokołu na pasku pod rysunkiem",
+    ] {
+        h.app.document_saved(file);
+        frames(&mut h, 2);
+        assert!(h.app.is_saved(), "before {caption:?}");
+        click(&mut h, "Opcje");
+        click(&mut h, caption);
+        frames(&mut h, 2);
+        assert!(!h.app.is_saved(), "{caption:?}");
+        key(&mut h, Key::Escape, Modifiers::NONE);
+    }
+    assert_eq!(bar(&h), (!play, !protocol));
 }

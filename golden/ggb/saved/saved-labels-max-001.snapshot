@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-max-001",
+  "script": [
+    "max = 2"
+  ],
+  "objects": {
+    "max": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

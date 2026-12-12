@@ -1,0 +1,105 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomrest-closestparameter-001",
+      "group": "geomrest",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 1)",
+        "C = (0, 3)",
+        "D = (2, 5)",
+        "g = Line(A, B)",
+        "h = Line(C, D)",
+        "P = Intersect(g, h)",
+        "c = Circle(A, B)",
+        "Q = ClosestPoint(c, P)",
+        "a = PathParameter(Q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "D", "x": 2.0, "y": 4.0 },
+        { "action": "move", "label": "D", "x": 2.0, "y": 3.0 },
+        { "action": "move", "label": "D", "x": 2.0, "y": 4.0 },
+        { "action": "move", "label": "D", "x": 0.0, "y": 3.0 },
+        { "action": "move", "label": "D", "x": 2.0, "y": 5.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -6.0 },
+          "P": { "type": "point", "defined": true, "x": -6.0, "y": -3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": -1.0000000000000004 },
+          "a": { "type": "number", "defined": true, "value": 0.07379180882521665 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": -6.0 },
+          "P": { "type": "point", "defined": false },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": -1.0000000000000004 },
+          "a": { "type": "number", "defined": true, "value": 0.07379180882521665 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -6.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.5737918088252166 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": -6.0 },
+          "P": { "type": "point", "defined": false },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.5737918088252166 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": false },
+          "P": { "type": "point", "defined": false },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -6.0 },
+          "P": { "type": "point", "defined": true, "x": -6.0, "y": -3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.23606797749979 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": -1.0000000000000004 },
+          "a": { "type": "number", "defined": true, "value": 0.07379180882521665 }
+        }
+      ]
+    }
+  ]
+}

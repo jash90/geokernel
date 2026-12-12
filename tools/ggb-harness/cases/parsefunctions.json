@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "parsefunctions-variables-001", "group": "parsefunctions", "script": ["n = 2", "t = \"u v + \" + n", "g = ParseToFunction(t, {\"u\", \"v\"})", "f = ParseToFunction(\"x n + y\", {})", "h = ParseToFunction(\"x+\", {})", "b = g(3, n)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 5.0}, {"action": "set_number", "label": "n", "value": -1.0}]}
+  ]
+}

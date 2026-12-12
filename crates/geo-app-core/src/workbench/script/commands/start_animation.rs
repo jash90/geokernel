@@ -26,9 +26,7 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         [] => w.set_animation_running(true),
         [only] => {
             if let Some(target) = w.animatable(only, args[0]) {
-                if let Some(id) = target {
-                    w.set_animating(id, true)?;
-                }
+                w.set_animating(target, true)?;
                 w.set_animation_running(true);
             } else if let Some(running) = only.boolean(&w.construction) {
                 w.set_animation_running(running);
@@ -48,8 +46,8 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
                         .ok_or_else(|| argument_error(argument))?,
                 );
             }
-            for id in targets.into_iter().flatten() {
-                w.set_animating(id, start)?;
+            for target in targets {
+                w.set_animating(target, start)?;
             }
             if start {
                 w.set_animation_running(true);
@@ -59,25 +57,54 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
+/// What an animatable argument names.
+enum Target {
+    Object(Id),
+    /// An object without a label (`Point(c)`): it goes away with the
+    /// command, and the reference's animation manager keeps it playing.
+    /// `constant_speed`: its speed is no number object.
+    Unlabelled {
+        constant_speed: bool,
+    },
+}
+
 impl Workbench {
-    /// `isAnimatable` of an argument: `Some(None)` for an object without a
-    /// label (`Point(c)`), which starts moving and goes away with the
-    /// command.
-    fn animatable(&mut self, value: &Arg, argument: &str) -> Option<Option<Id>> {
+    /// `isAnimatable` of an argument.
+    fn animatable(&mut self, value: &Arg, argument: &str) -> Option<Target> {
         match value {
-            Arg::Object(id) => self.construction.is_animatable(*id).then_some(Some(*id)),
+            Arg::Object(id) => self
+                .construction
+                .is_animatable(*id)
+                .then_some(Target::Object(*id)),
             // a boolean is the switch of the animation, not an object
             Arg::Boolean(_) => None,
             _ => self
-                .with_temporary(argument, |c, id, _| c.is_animatable(id))
+                .with_temporary(argument, |c, id, _| {
+                    c.is_animatable(id).then(|| Target::Unlabelled {
+                        constant_speed: c
+                            .animation(id)
+                            .is_none_or(|animation| animation.speed_object.is_none()),
+                    })
+                })
                 .ok()
-                .filter(|&animatable| animatable)
-                .map(|_| None),
+                .flatten(),
         }
     }
 
-    /// `setAnimating`, as the Animation On item sets it.
-    fn set_animating(&mut self, id: Id, playing: bool) -> Result<(), String> {
+    /// `setAnimating`, as the Animation On item sets it. An object without
+    /// a label stays playing until the construction is cleared; stopping
+    /// one changes nothing.
+    fn set_animating(&mut self, target: Target, playing: bool) -> Result<(), String> {
+        let id = match target {
+            Target::Object(id) => id,
+            Target::Unlabelled { constant_speed } => {
+                if playing {
+                    self.construction.start_unlabelled_animation(constant_speed);
+                    self.version += 1;
+                }
+                return Ok(());
+            }
+        };
         let label = self.construction.label(id).to_owned();
         self.edit_property(
             std::slice::from_ref(&label),

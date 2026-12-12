@@ -301,6 +301,30 @@ fn rename_writes_the_journal_again() {
 }
 
 #[test]
+fn copy_free_object_freezes_a_function_in_a_list_through_reopening() {
+    let mut wb = Workbench::from_script("a = 1\nf(x) = 3a\nL = {f}").unwrap();
+    wb.run_line("M = CopyFreeObject(L)").unwrap();
+    wb.run_line("a = 2").unwrap();
+
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        let sample = |label| {
+            c.elements(c.id(label).unwrap())
+                .unwrap()
+                .function_sample_at(c, 0, -8.0)
+        };
+        assert_eq!(sample("L"), Some(6.0));
+        assert_eq!(sample("M"), Some(3.0));
+    };
+    check(&wb);
+
+    let saved = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&saved, "copied-function-list").unwrap();
+    check(&reopened);
+}
+
+#[test]
 fn copy_free_object_makes_independent_copies() {
     let mut wb = Workbench::default();
     allowed(
@@ -751,6 +775,22 @@ fn an_animation_started_by_a_script_plays() {
 }
 
 #[test]
+fn a_stopped_slider_resumes_in_the_direction_of_its_last_bounce() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(-10, 10, 0.1)");
+    wb.run_command("SetValue(a, 10)").unwrap();
+    wb.run_command("StartAnimation(a, true)").unwrap();
+    wb.animate(30.0);
+    wb.animate(30.0);
+    assert!(number(&wb, "a") < 10.0);
+    wb.run_command("StartAnimation(a, false)").unwrap();
+    wb.run_command("SetValue(a, 0)").unwrap();
+    wb.run_command("StartAnimation(a, true)").unwrap();
+    wb.animate(30.0);
+    assert!(number(&wb, "a") < 0.0);
+}
+
+#[test]
 fn a_script_plays_an_angle_slider_by_its_increment() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "α = Slider(0°, 90°, 15°)");
@@ -952,6 +992,67 @@ fn select_objects_reaches_the_selection_of_the_window() {
     app.wb.click("A", None).unwrap();
     app.take_script_view();
     assert!(app.wb.selected.is_none() && app.property_selection.is_empty());
+
+    app.wb.run_line("n = 2").unwrap();
+    app.wb.run_line("box = InputBox(n)").unwrap();
+    app.wb.run_command("SelectObjects(A, box)").unwrap();
+    app.take_script_view();
+    assert_eq!(app.wb.selected, app.wb.construction().id("A"));
+    assert_eq!(app.wb.take_script_input_box_focus().as_deref(), Some("box"));
+}
+
+#[test]
+fn set_perspective_can_open_and_close_properties() {
+    let mut app = crate::app::App::new(Workbench::default(), None);
+    app.wb.run_line("A = (0, 0)").unwrap();
+    app.wb.run_line("SelectObjects(A)").unwrap();
+    app.wb.run_line("SetPerspective(\"GP\")").unwrap();
+    app.take_script_view();
+    assert!(app.properties.is_some());
+    app.wb.run_line("SetPerspective(\"-P\")").unwrap();
+    app.take_script_view();
+    assert!(app.properties.is_none());
+}
+
+#[test]
+fn set_coords_moves_screen_and_world_images() {
+    use geo_kernel::kernel::image::{ImageCorner, ImagePlacement};
+
+    let mut wb = Workbench::default();
+    wb.load_bytes(
+        include_bytes!("../../../../../golden/ggb/saved/saved-images-001.ggb"),
+        "images.ggb",
+    )
+    .unwrap();
+    wb.run_line("SetCoords(fixedImage, 53.75, 79.9)").unwrap();
+    wb.run_line("SetCoords(worldImage, 3.25, 2.5)").unwrap();
+    wb.run_line("SetCoords(anchoredImage, 1.5, 2.5)").unwrap();
+
+    let archive = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&archive, "images.ggb").unwrap();
+    let c = reopened.construction();
+    let placement = |label| c.image(c.id(label).unwrap()).unwrap().placement;
+    assert_eq!(
+        placement("fixedImage"),
+        ImagePlacement::Screen([53.0, 79.0])
+    );
+    assert_eq!(
+        placement("worldImage"),
+        ImagePlacement::World {
+            corners: [
+                Some(ImageCorner::Coordinates([3.25, 2.5])),
+                Some(ImageCorner::Coordinates([5.0, 1.0])),
+                None,
+            ],
+            centered: false,
+            screen_coords: false,
+        }
+    );
+    assert_eq!(
+        c.value(c.id("A").unwrap()),
+        geo_kernel::Value::Point { x: 1.5, y: 2.5 }
+    );
 }
 
 #[test]
@@ -1467,6 +1568,57 @@ fn a_typed_scripting_command_runs_without_the_consent_its_scripts_need() {
 }
 
 #[test]
+fn a_free_copy_of_a_list_keeps_the_values_of_its_functions() {
+    let mut wb = Workbench::default();
+    for line in [
+        "a = 1",
+        "f(x, y) = 3a + x + y",
+        "g(x) = a x",
+        "L = {f, g}",
+        "M = CopyFreeObject(L)",
+        "a = 2",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    // `GeoList.copy` copies each function with the tree of its value
+    let c = wb.construction();
+    let list = c.elements(c.id("M").unwrap()).unwrap();
+    let [nvar, function] = [0, 1].map(|k| list.object_at(k).unwrap());
+    assert_eq!(c.kind(nvar), Kind::FunctionNVar);
+    assert_eq!(c.function_value_xy(nvar, 1.0, 2.0), Some(6.0));
+    assert_eq!(c.function_value(function, 5.0), Some(5.0));
+    assert_eq!(wb.definition("M"), Some("{(3 * 1) + x + y, (1 * x)}"));
+}
+
+#[test]
+fn an_element_of_a_literal_list_of_functions_survives_a_saved_file() {
+    let mut wb = Workbench::default();
+    for line in [
+        "f = Element({x y, x + y}, 2)",
+        "g = Element({x y}, 2)",
+        "l = {}",
+        "h(x) := Element(l, 3)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        let id = |label: &str| c.id(label).unwrap();
+        // `AlgoListElement` copies the second function of the list
+        assert_eq!(c.kind(id("f")), Kind::FunctionNVar);
+        assert_eq!(c.function_value_xy(id("f"), 2.0, 3.0), Some(5.0));
+        // past the end: the class of the first element, undefined
+        assert_eq!(c.kind(id("g")), Kind::FunctionNVar);
+        assert!(!c.value(id("g")).is_defined());
+        // an empty list: the function the definition expects, undefined
+        assert_eq!(c.kind(id("h")), Kind::Function);
+        assert!(!c.value(id("h")).is_defined());
+    };
+    check(&wb);
+    check(&saved_and_reopened(&wb));
+}
+
+#[test]
 fn execute_shows_the_error_of_a_line_and_stops_there() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "a = 0");
@@ -1517,19 +1669,57 @@ fn set_value_gives_a_function_an_expression_or_undefines_it() {
 #[test]
 fn start_animation_takes_an_unnamed_point() {
     let mut wb = Workbench::default();
-    allowed(&mut wb, "a = 1");
+    allowed(&mut wb, "a = 1\nb = 2");
     let before = wb.construction().len();
-    // The point moves and goes away with the command; the timer runs only
-    // with an object that plays.
+    // The point goes away with the command, but the reference's animation
+    // manager keeps it playing: the timer runs, with its play button.
     wb.run_command("StartAnimation(Point(x^2 + y^2 = 1))")
         .unwrap();
     assert_eq!(wb.construction().len(), before);
+    assert!(wb.construction().is_animating() && wb.has_animation());
+    // a frame moves nothing that is drawn
+    assert!(!wb.animate(30.0));
     wb.run_command("StartAnimation(false)").unwrap();
     assert!(!wb.construction().animation_running());
-    // stopping an unnamed point leaves the timer alone
+    assert!(wb.construction().has_animations());
+    wb.run_command("StartAnimation()").unwrap();
+    assert!(wb.construction().is_animating());
+    // stopping another unnamed point changes nothing
     wb.run_command("StartAnimation(Point(x^2 + y^2 = 1), false)")
         .unwrap();
+    assert!(wb.construction().is_animating());
+    // a deletion rebuilds here but not in the reference: the point plays on
+    wb.run_command("Delete(b)").unwrap();
+    assert!(wb.construction().is_animating());
+    // an undo step clears the reference's construction, and with it the
+    // animated objects (a redo step takes the same way, `step_back`)
+    assert!(wb.undo());
+    assert!(!wb.construction().has_animations());
     assert!(!wb.construction().animation_running());
+    let start = |wb: &mut Workbench| {
+        wb.run_command("StartAnimation(Point(x^2 + y^2 = 1))")
+            .unwrap();
+        assert!(wb.construction().is_animating());
+    };
+    // a redefinition rebuilds when the object has dependents, unless a free
+    // value is set in place
+    start(&mut wb);
+    wb.run_line("c = 2a").unwrap();
+    wb.run_line("a = 3").unwrap();
+    wb.run_line("b = 4").unwrap();
+    assert!(wb.construction().is_animating());
+    wb.run_line("a = 2b").unwrap();
+    assert!(!wb.construction().has_animations());
+    // also a redefinition a script makes
+    start(&mut wb);
+    wb.run_command("a = b + 1").unwrap();
+    assert!(!wb.construction().has_animations());
+    // and a new file
+    start(&mut wb);
+    wb.load_script("").unwrap();
+    assert!(!wb.construction().has_animations());
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1");
     // a number without an interval does not move
     assert!(wb.run_command("StartAnimation(5)").is_err());
 }
@@ -1582,4 +1772,354 @@ fn parse_to_number_of_one_text_is_a_number_of_the_kernel() {
     let mut again = Workbench::default();
     again.load_script(&text).unwrap();
     assert_eq!(number(&again, label), 7.0);
+}
+
+/// F9 (`Kernel.updateConstruction(true)` stores no checkpoint): undo takes
+/// the new random value back with the step before it.
+#[test]
+fn recomputing_joins_the_step_before_it() {
+    let xml = "<geogebra><construction>\
+        <element type=\"numeric\" label=\"a\"><value val=\"3\" random=\"true\"/>\
+        <slider min=\"0\" max=\"1000\" width=\"200\" x=\"40\" y=\"40\" horizontal=\"true\"/>\
+        <animation step=\"1\"/></element>\
+        <element type=\"point\" label=\"A\"><coords x=\"1\" y=\"1\" z=\"1\"/></element>\
+        </construction></geogebra>";
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "random.ggb").unwrap();
+    let a = wb.construction().id("A").unwrap();
+    let n = wb.construction().id("a").unwrap();
+    let value = |wb: &Workbench| wb.construction().value(n);
+    let start = (value(&wb), wb.construction().value(a));
+    assert!(wb.move_point(a, 2.0, 2.0));
+    let depth = wb.undo_depth().0;
+    assert!((0..5).any(|_| wb.recompute_construction() && value(&wb) != start.0));
+    assert_eq!(wb.undo_depth().0, depth);
+    assert!(wb.undo());
+    assert_eq!((value(&wb), wb.construction().value(a)), start);
+}
+
+#[test]
+fn parse_commands_of_one_text_make_objects_that_follow_the_text() {
+    // `ParseToNumber` and `ParseToFunction` of one text are objects the
+    // kernel computes, typed or run by a script
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "t = \"x^2\"");
+    wb.run_command("ParseToFunction(t)").unwrap();
+    wb.run_command("ParseToNumber(\"7\")").unwrap();
+    let c = wb.construction();
+    let f = c.id("f").unwrap();
+    assert_eq!(c.function_value(f, 3.0), Some(9.0));
+    assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Number(7.0));
+    wb.run_command("SetValue(t, \"x^3\")").unwrap();
+    assert_eq!(wb.construction().function_value(f, 2.0), Some(8.0));
+}
+
+#[test]
+fn a_function_copy_checkpoints_a_deferred_update_script() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 2\nf(x) = n x");
+    wb.attach_script("n", UPDATE, "g = CopyFreeObject(f)\nSetValue(n, 6)")
+        .unwrap();
+    wb.defer_scripts();
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 5.0));
+    wb.run_deferred_scripts();
+
+    assert_eq!(number(&wb, "n"), 6.0);
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "n"), 5.0);
+    assert!(wb.construction().id("g").is_some());
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "n"), 2.0);
+    assert!(wb.construction().id("g").is_none());
+}
+
+#[test]
+fn frozen_script_copies_survive_native_and_ggb_reopening() {
+    let mut wb = Workbench::from_script(
+        "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\na = CircularArc(A, B, C)\nl = ConvexHull({A, B, C})\nL = {}",
+    ).unwrap();
+    for line in [
+        "b = CopyFreeObject(a)",
+        "k = CopyFreeObject(l)",
+        "SetValue(L, 1, a)",
+        "SetValue(L, 2, l)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let b = wb.construction().id("B").unwrap();
+    assert!(wb.move_point(b, 5.0, 0.0));
+
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+    let archive = saved_and_reopened(&wb);
+    for reopened in [&native, &archive] {
+        let c = reopened.construction();
+        let list = c.elements(c.id("L").unwrap()).unwrap();
+        let arc = c.arc(c.id("b").unwrap()).unwrap();
+        assert_eq!(arc.conic.half_axes, [4.0, 4.0]);
+        assert_eq!(arc.arc_length(), 0.0);
+        let locus = c.locus(c.id("k").unwrap()).unwrap();
+        assert_eq!(locus.points[2].x, 4.0);
+        assert_eq!(list.part_at(c, 0).unwrap().conic.half_axes, [4.0, 4.0]);
+        assert_eq!(c.locus(list.object(1).unwrap()).unwrap().points[2].x, 4.0);
+    }
+}
+
+#[test]
+fn renaming_a_marker_word_keeps_the_equation_value_after_replay() {
+    for label in ["value", "equation"] {
+        let mut wb = Workbench::from_script(&format!(
+            "{label} = 2\ng: y = {label} x\nh: y = x + 1\ns = Slope(h)"
+        ))
+        .unwrap();
+        wb.run_line("SetValue(h, g)").unwrap();
+        wb.rename(label, "v2").unwrap();
+        wb.run_line("v2 = 4").unwrap();
+        assert!(wb.undo());
+        assert!(wb.redo());
+        let snapshot = wb.snapshot_text();
+        assert!(snapshot.contains("# equation value"), "{snapshot}");
+        let mut reopened = Workbench::default();
+        assert!(reopened.restore_text(&snapshot).unwrap().is_empty());
+        assert_eq!(number(&reopened, "s"), 2.0);
+    }
+}
+
+#[test]
+fn setting_a_free_equation_survives_native_and_ggb_reopening() {
+    let mut wb = Workbench::from_script("n = 2\ng: y = n x\nh: y = x + 1\ns = Slope(h)").unwrap();
+    wb.run_line("SetValue(h, g)").unwrap();
+    wb.run_line("n = 4").unwrap();
+    assert_eq!(number(&wb, "s"), 2.0);
+
+    let mut reopened = Workbench::default();
+    assert!(reopened
+        .restore_text(&wb.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(number(&reopened, "s"), 2.0);
+    assert_eq!(number(&saved_and_reopened(&wb), "s"), 2.0);
+}
+
+#[test]
+fn a_parsed_function_of_several_variables_follows_its_text_and_reopens() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "t = \"u v\"\ng = ParseToFunction(t, {\"u\", \"v\"})\nb = g(3, 4)",
+    );
+    assert_eq!(number(&wb, "b"), 12.0);
+    wb.run_command("SetValue(t, \"u + v\")").unwrap();
+    assert_eq!(number(&wb, "b"), 7.0);
+    let mut reopened = Workbench::default();
+    assert!(reopened
+        .restore_text(&wb.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(number(&reopened, "b"), 7.0);
+    reopened.run_line("t = \"u - v\"").unwrap();
+    assert_eq!(number(&reopened, "b"), -1.0);
+}
+
+#[test]
+fn an_unlabelled_parse_to_function_with_a_variable_list_creates_a_function() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "txt = \"u + v\"\nvars = {\"u\", \"v\"}");
+    wb.run_line("ParseToFunction(txt, vars)").unwrap();
+    wb.run_command("ParseToFunction(\"x * y\", {})").unwrap();
+    let c = wb.construction();
+    let functions: Vec<_> = c
+        .ids()
+        .filter(|&id| c.kind(id) == geo_kernel::Kind::FunctionNVar)
+        .collect();
+    assert_eq!(functions.len(), 2);
+    assert_eq!(c.function_value_xy(functions[0], 2.0, 3.0), Some(5.0));
+    assert_eq!(c.function_value_xy(functions[1], 2.0, 3.0), Some(6.0));
+}
+
+#[test]
+fn a_drag_step_that_keeps_a_point_runs_the_update_scripts() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (1, 2)\nB = A + (1, 0)\nc = 0");
+    wb.attach_script("A", "update", "SetValue(c, c + 1)")
+        .unwrap();
+    wb.attach_script("B", "update", "SetValue(c, 10 c)")
+        .unwrap();
+    let a = wb.construction().id("A").unwrap();
+    let depth = wb.undo_depth();
+    // `movePointWithOffset` updates the cascade at every drag step.
+    assert!(!wb.drag_point(a, 1.0, 2.0));
+    assert_eq!(number(&wb, "c"), 10.0);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    assert!(wb.drag_point(a, 3.0, 2.0));
+    assert_eq!(number(&wb, "c"), 110.0);
+    // A plain move to the same place is no update.
+    assert!(!wb.move_point(a, 3.0, 2.0));
+    assert_eq!(number(&wb, "c"), 110.0);
+    assert!(wb.undo() && wb.undo());
+    assert_eq!(number(&wb, "c"), 0.0);
+}
+
+#[test]
+fn an_unchanged_value_runs_the_update_scripts_once_and_no_step_without_a_change() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 3\nb = 2 a\nc = 0");
+    wb.attach_script("b", "update", "SetValue(c, c + 1)")
+        .unwrap();
+    let a = wb.construction().id("a").unwrap();
+    let depth = wb.undo_depth();
+    wb.update_unchanged(a);
+    assert_eq!(number(&wb, "c"), 1.0);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    // Without a script that changes something there is no step.
+    wb.attach_script("b", "update", "").unwrap();
+    let depth = wb.undo_depth();
+    wb.update_unchanged(a);
+    assert_eq!(wb.undo_depth(), depth);
+    // Scripts that are not allowed do not run.
+    wb.attach_script("b", "update", "SetValue(c, c + 1)")
+        .unwrap();
+    wb.set_scripts_allowed(false);
+    wb.update_unchanged(a);
+    assert_eq!(number(&wb, "c"), 1.0);
+}
+
+#[test]
+fn a_shrunk_list_resets_the_selected_element() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 3\nL = Sequence(k, k, 1, n)");
+    wb.run_command("SetValue(L, 3)").unwrap();
+    let index = |wb: &Workbench| wb.selected_index(wb.construction().id("L").unwrap());
+    assert_eq!(index(&wb), 2);
+    wb.run_command("n = 1").unwrap();
+    assert_eq!(index(&wb), 0);
+}
+
+#[test]
+fn a_value_that_is_no_list_undefineds_an_independent_list() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "L = {1, 2, 3}");
+    wb.run_command("SetValue(L, \"x\")").unwrap();
+    let c = wb.construction();
+    assert!(!c.value(c.id("L").unwrap()).is_defined());
+}
+
+#[test]
+fn bracketed_free_copies_keep_their_label_in_an_executed_script() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 8\nP = (2, 1)");
+    wb.attach_script(
+        "P",
+        "click",
+        r#"Execute[{"R = CopyFreeObject[(n, n+1)]"}]
+saved = CopyFreeObject[n]
+SetValue[n, 12]"#,
+    )
+    .unwrap();
+    assert!(wb.click("P", None).unwrap());
+    assert_eq!(wb.script_error(), None);
+    assert_eq!(number(&wb, "saved"), 8.0);
+    assert_eq!(number(&wb, "n"), 12.0);
+    let c = wb.construction();
+    assert_eq!(
+        c.value(c.id("R").unwrap()),
+        geo_kernel::Value::Point { x: 8.0, y: 9.0 }
+    );
+    assert!(wb.undo());
+    assert!(wb.construction().id("R").is_none());
+    assert_eq!(number(&wb, "n"), 8.0);
+}
+
+#[test]
+fn a_script_can_replace_a_segment_with_a_different_definition() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "P = (0, 0)\nQ = (3, 0)\nR = (0, 7)\ns = Segment(P, Q)\nlength = Length(s)",
+    );
+    wb.attach_script("P", "click", "s = Segment[P, R]").unwrap();
+    assert!(wb.click("P", None).unwrap());
+    assert_eq!(wb.script_error(), None);
+    assert_eq!(number(&wb, "length"), 7.0);
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "length"), 3.0);
+    assert!(wb.redo());
+    assert_eq!(number(&wb, "length"), 7.0);
+}
+
+const TRIANGLES: &str = "P = (0, 0)
+Q = (4, 0)
+R = (4, 3)
+S = (0, 3)
+T = (1, 1)
+spin = 0.25
+f = 2
+g = 4
+{paper, edgeA, edgeB, edgeC} = Polygon(P, Q, R)
+{turn, oldA, oldB, oldC} = Polygon(P, R, S)";
+
+#[test]
+fn script_polygon_sides_reserve_names_across_the_whole_construction() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, TRIANGLES);
+    wb.attach_script(
+        "T",
+        "click",
+        "turn = Rotate[paper, spin, T]\npaper = Polygon[P,Q,R,S]",
+    )
+    .unwrap();
+    assert!(wb.click("T", None).unwrap());
+    assert_eq!(wb.script_error(), None);
+    let check = |wb: &Workbench| {
+        assert_eq!(wb.log.siblings("turn"), ["h", "i", "j"]);
+        assert_eq!(wb.log.siblings("paper"), ["k", "l", "m", "n"]);
+        let c = wb.construction();
+        for (name, expected) in [("turn", 6.0), ("paper", 12.0)] {
+            let Value::Polygon { area, .. } = c.value(c.id(name).unwrap()) else {
+                panic!("expected polygon")
+            };
+            assert!((area - expected).abs() < 1e-9);
+        }
+    };
+    check(&wb);
+    assert!(wb.undo());
+    assert_eq!(wb.log.siblings("paper"), ["edgeA", "edgeB", "edgeC"]);
+    assert_eq!(wb.log.siblings("turn"), ["oldA", "oldB", "oldC"]);
+    assert!(wb.redo());
+    check(&wb);
+    let mut again = Workbench::default();
+    again.load_script(&wb.snapshot_text()).unwrap();
+    check(&again);
+}
+
+#[test]
+fn input_bar_polygon_replacement_keeps_ordinary_side_naming() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, TRIANGLES);
+    wb.run_line("paper = Polygon(P,Q,R,S)").unwrap();
+    assert_eq!(wb.log.siblings("paper"), ["p", "q", "r", "s"]);
+    assert_eq!(wb.log.siblings("turn"), ["oldA", "oldB", "oldC"]);
+}
+
+#[test]
+fn an_inline_free_copy_replaces_the_vector_it_reads() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "P = (1, 2)\nQ = (5, 1)\nv = Vector(P, Q)\nu = (1, 3)",
+    );
+    wb.attach_script("P", "click", "v = CopyFreeObject[Vector[P, P + (v + u)]]")
+        .unwrap();
+    assert!(wb.click("P", None).unwrap());
+    assert_eq!(wb.script_error(), None);
+    let value = |wb: &Workbench| {
+        let c = wb.construction();
+        c.value(c.id("v").unwrap())
+    };
+    assert_eq!(value(&wb), Value::Vector { x: 5.0, y: 2.0 });
+    assert!(wb.undo());
+    assert_eq!(value(&wb), Value::Vector { x: 4.0, y: -1.0 });
+    assert!(wb.redo());
+    assert_eq!(value(&wb), Value::Vector { x: 5.0, y: 2.0 });
 }

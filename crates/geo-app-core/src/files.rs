@@ -15,9 +15,11 @@
 
 use crate::app::App;
 use crate::recent::Recent;
-use geo_import::options::Options;
+use geo_import::options::{Options, Section};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+
+pub mod html;
 
 /// What a window does once its changes are saved or given up.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,8 +57,10 @@ pub enum Request {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Opening {
     Here(PathBuf),
-    /// Tools or a table: the document stays.
+    /// Tools: the document stays.
     Into(PathBuf),
+    /// A web page replaces the document without inheriting its save path.
+    Page(PathBuf),
     Elsewhere(PathBuf),
     Show(PathBuf),
     Missing(PathBuf),
@@ -70,13 +74,17 @@ pub enum Saving {
     Asks,
 }
 
-/// What a document is compared by, besides its undo history.
+/// What a document is compared by, besides its undo history. The panels
+/// are not: moving or showing them marks nothing in the reference.
 #[derive(Clone, Debug)]
 struct Seen {
     step: u64,
-    layout: u64,
+    marks: u64,
     decor: [bool; 2],
     options: Options,
+    toolbars: geo_import::toolbar::Toolbars,
+    /// The properties or the options are open.
+    dialog: bool,
 }
 
 /// Asks for files to open (`openFile`): it starts in the folder and selects
@@ -102,8 +110,8 @@ pub struct Files {
     pub choose_files: Option<ChooseFiles>,
     /// The path in the dialog that asks for an image.
     pub image_path: Option<String>,
-    /// The frames left to wait for an image of the system clipboard.
-    pub clipboard_image: Option<u8>,
+    /// The path in the dialog that asks for a table (`getDataFile`).
+    pub data_path: Option<String>,
     /// Images that were dropped.
     pub images: Vec<PathBuf>,
     pub recent: Recent,
@@ -126,7 +134,7 @@ impl Files {
         self.question.as_ref()
     }
 
-    /// The folder of the last file (`getCurrentPath`).
+    /// The folder of the last file (`getCurrentPath`, `currentPath`), where choosers start.
     pub fn folder(&self) -> Option<&Path> {
         self.folder.as_deref()
     }
@@ -137,6 +145,7 @@ impl Files {
             || self.overwrite.is_some()
             || self.open_paths.is_some()
             || self.image_path.is_some()
+            || self.data_path.is_some()
     }
 }
 
@@ -176,10 +185,27 @@ fn with_added_extension(path: &Path, extension: &str) -> PathBuf {
     path
 }
 
-/// Whether the file opens into the document of the window instead of
-/// replacing it.
-fn opens_into(path: &Path) -> bool {
-    has_extension(path, "ggt") || crate::spreadsheet::is_table_file(path)
+/// The extensions tried in turn for a file that is not there
+/// (`doOpenFiles`); `.off` is a polyhedron of the 3D view.
+const EXTENSIONS: [&str; 4] = ["ggb", "ggt", "html", "htm"];
+
+/// Whether the bytes are a construction file, by their content.
+pub fn is_construction(bytes: &[u8]) -> bool {
+    geo_import::looks_like_construction(bytes)
+}
+
+/// A web page that may hold a construction (`FileExtensions.HTML`, `HTM`).
+pub fn is_web_page(path: &Path) -> bool {
+    has_extension(path, "html") || has_extension(path, "htm")
+}
+
+/// What a drop on the window takes besides images (`FileDropTargetListener`):
+/// documents and tools; `.geo` scripts and `.xml` constructions are files of
+/// this application.
+fn is_dropped_document(path: &Path) -> bool {
+    ["ggb", "ggt", "geo", "xml"]
+        .iter()
+        .any(|e| has_extension(path, e))
 }
 
 /// Whether the name is one of an image (`ImageIO`, SVG).
@@ -193,35 +219,73 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
+/// The settings whose dialog rows call no `setUnsaved` (`OptionsAdvancedD`):
+/// they mark the document only when the options are closed.
+const UNMARKED: [(Section, &str, &str); 4] = [
+    (Section::Kernel, "coordStyle", "val"),
+    (Section::Kernel, "localization", "labels"),
+    (Section::Gui, "tooltipSettings", "language"),
+    (Section::Gui, "tooltipSettings", "timeout"),
+];
+
+/// Whether the options differ in a setting that marks the document.
+fn options_marked(a: &Options, b: &Options) -> bool {
+    if a == b {
+        return false;
+    }
+    let strip = |options: &Options| {
+        let mut options = options.clone();
+        for (section, tag, key) in UNMARKED {
+            options.set(section, tag, None, key, None);
+        }
+        options
+    };
+    strip(a) != strip(b)
+}
+
 impl App {
     fn seen(&self) -> Seen {
         Seen {
-            step: self.wb.undo_position(),
-            layout: self.wb.layout_changes(),
+            step: self.wb.stored_steps(),
+            marks: self.wb.unsaved_marks(),
             decor: [self.decor.axes, self.decor.grid],
             options: self.wb.options().clone(),
+            toolbars: self.wb.toolbars().clone(),
+            dialog: self.properties.is_some() || self.options.is_some(),
         }
     }
 
     /// Looks for changes since the last frame. Nothing but a save or a new
-    /// document makes them saved again (`setUnsaved`).
+    /// document makes them saved again. What marks them (`setUnsaved`): a
+    /// stored undo step (`notifyUnsaved`), a change of the options, of the
+    /// toolbar or of the construction step, a recomputation, and closing
+    /// the properties (`PropertiesViewD.closeDialog` stores undo info
+    /// whether anything changed or not).
     pub fn track_changes(&mut self) {
-        let same = self.files.seen.as_ref().map(|seen| {
-            seen.step == self.wb.undo_position()
-                && seen.layout == self.wb.layout_changes()
-                && seen.decor == [self.decor.axes, self.decor.grid]
-                && seen.options == *self.wb.options()
-        });
-        if same != Some(true) {
-            self.files.changed |= same == Some(false);
+        let dialog = self.properties.is_some() || self.options.is_some();
+        let Some(seen) = &self.files.seen else {
+            self.files.seen = Some(self.seen());
+            return;
+        };
+        let changed = seen.step != self.wb.stored_steps()
+            || seen.marks != self.wb.unsaved_marks()
+            || seen.decor != [self.decor.axes, self.decor.grid]
+            || options_marked(&seen.options, self.wb.options())
+            || seen.toolbars != *self.wb.toolbars();
+        if changed || seen.dialog != dialog || seen.options != *self.wb.options() {
+            self.files.changed |= changed || (seen.dialog && !dialog);
             self.files.seen = Some(self.seen());
         }
     }
 
-    /// `App.isSaved`: a document without objects has nothing to save.
+    /// `App.isSaved`: a construction that has not started, without objects
+    /// and custom tools, has nothing to save (`Construction.isStarted`).
     pub fn is_saved(&self) -> bool {
         !self.files.changed
-            || (self.wb.object_ids().next().is_none() && self.wb.cas_rows().is_empty())
+            || (self.wb.object_ids().next().is_none()
+                && self.wb.cas_rows().is_empty()
+                && self.wb.custom_tools().is_empty()
+                && self.wb.file_import_losses() == (0, 0))
     }
 
     /// The document of the window was just loaded from `path`, or is new.
@@ -237,6 +301,18 @@ impl App {
         }
     }
 
+    /// An embedded construction has no writable document of its own.
+    pub fn web_page_loaded(&mut self) {
+        self.document_loaded(None);
+    }
+
+    /// A file failed to load (`AppD.loadXML` sets no current file): the
+    /// document stays, without a file.
+    pub fn document_not_loaded(&mut self) {
+        self.source_path = None;
+        self.files.written = None;
+    }
+
     /// The document was written to `path`.
     pub fn document_saved(&mut self, path: &Path) {
         self.files.changed = false;
@@ -247,22 +323,13 @@ impl App {
         self.files.due = self.files.after_save.take();
     }
 
-    /// Puts the file in front of the list of recent files.
+    /// Puts the file in front of the list of recent files. The list is
+    /// written when a window closes (`GeoGebraFrame.setVisible`).
     pub fn remember_file(&mut self, path: &Path) {
         if let Ok(path) = path.canonicalize() {
             self.files.folder = path.parent().map(Path::to_path_buf);
         }
-        if self.files.recent.add(path) {
-            self.save_recent();
-        }
-    }
-
-    /// Writes the list where the preferences are kept, if there is a place.
-    pub fn save_recent(&mut self) {
-        if let Some(store) = &self.preferences {
-            // The list is a convenience; a full disk must not be in the way.
-            let _ = self.files.recent.save(store);
-        }
+        self.files.recent.add(path);
     }
 
     /// Does `next`, or asks about unsaved changes first.
@@ -292,15 +359,15 @@ impl App {
         }
     }
 
-    /// Where the document is saved without a question: the file this window
-    /// wrote before. Another file may hold what a save here leaves out.
+    /// Saves to the current writable native file or the file this window wrote.
     pub fn save(&mut self) -> Saving {
-        let written = self.files.written.clone().filter(|path| {
-            self.source_path.as_ref() == Some(path)
+        let current = self.source_path.clone().filter(|path| {
+            (self.files.written.as_ref() == Some(path)
+                || (has_extension(path, "ggb") && self.wb.can_save_native()))
                 && std::fs::metadata(path)
                     .is_ok_and(|meta| meta.is_file() && !meta.permissions().readonly())
         });
-        match written {
+        match current {
             Some(path) => Saving::To(path),
             None => {
                 let path = match self.source_path.as_deref() {
@@ -326,6 +393,7 @@ impl App {
         self.cancel_save();
         self.files.question = None;
         self.files.open_paths = None;
+        self.files.data_path = None;
         self.files.image_path = None;
     }
 
@@ -337,14 +405,16 @@ impl App {
         let mut openings = Vec::new();
         for file in files {
             let found = std::iter::once(file.clone())
-                .chain(["ggb", "ggt"].map(|extension| with_added_extension(file, extension)))
+                .chain(EXTENSIONS.map(|extension| with_added_extension(file, extension)))
                 .find(|file| file.is_file());
             let Some(file) = found else {
                 openings.push(Opening::Missing(file.clone()));
                 continue;
             };
-            openings.push(if opens_into(&file) {
+            openings.push(if has_extension(&file, "ggt") {
                 Opening::Into(file)
+            } else if is_web_page(&file) {
+                Opening::Page(file)
             } else if self.files.open_files.iter().any(|f| same_file(f, &file)) {
                 if documents > 0 {
                     continue;
@@ -375,20 +445,25 @@ impl App {
     }
 
     /// Files dropped on the window (`EuclidianViewD`, `FileDropTargetListener`):
-    /// images go before documents. Images, tools and tables leave the
-    /// document.
+    /// images go before documents, and other files are passed over. Tools
+    /// alone leave the document without a question.
     pub fn open_dropped(&mut self, files: Vec<PathBuf>) {
         let (images, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| is_image(f));
         if !images.is_empty() {
             self.files.images = images;
             return;
         }
-        let (into, documents): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| opens_into(f));
-        if documents.is_empty() {
-            self.files.due = Some(Next::Open(into));
+        let files: Vec<_> = files
+            .into_iter()
+            .filter(|f| is_dropped_document(f))
+            .collect();
+        if files.is_empty() {
+            return;
+        }
+        if files.iter().all(|f| has_extension(f, "ggt")) {
+            self.files.due = Some(Next::Open(files));
         } else {
-            let tools = into.into_iter().filter(|f| has_extension(f, "ggt"));
-            self.ask_to_save(Next::Open(documents.into_iter().chain(tools).collect()));
+            self.ask_to_save(Next::Open(files));
         }
     }
 
@@ -398,9 +473,10 @@ impl App {
         let [left, right, bottom, top] = self.view_borders().ok_or("no view")?;
         let (dx, y) = ((right - left) / 4.0, bottom + (top - bottom) / 4.0);
         self.select_tool(crate::tools::Tool::Move);
+        // `GuiManagerD.loadImage` stores no checkpoint
         let (id, error) = self
             .wb
-            .insert_images(images, [(left + dx, y), (right - dx, y)]);
+            .without_checkpoint(|w| w.insert_images(images, [(left + dx, y), (right - dx, y)]));
         if id.is_some() {
             self.select_only(id);
         }
@@ -410,29 +486,51 @@ impl App {
     /// The file after the current one in its folder, the first after the
     /// last and in a window without a file.
     pub fn next_in_folder(&self) -> Option<PathBuf> {
-        let folder = self.files.folder.as_ref()?;
-        let mut files: Vec<PathBuf> = std::fs::read_dir(folder)
-            .ok()?
-            .filter_map(|entry| Some(entry.ok()?.path()))
-            .filter(|path| has_extension(path, "ggb") && path.is_file())
-            .collect();
-        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
-        let at = match &self.source_path {
-            None => 0,
-            Some(current) => {
-                let name = current.file_name();
-                let at = files.iter().position(|file| file.file_name() == name)?;
-                (at + 1) % files.len()
-            }
+        let last_file_folder = || {
+            let file = self.files.recent.files().first()?;
+            file.exists().then(|| file.parent()).flatten()
         };
-        files.into_iter().nth(at)
+        let default_folder = || {
+            if cfg!(target_os = "macos") {
+                return Some(PathBuf::from(std::env::var_os("HOME")?).join("Documents"));
+            }
+            None
+        };
+        let folder = self
+            .files
+            .folder()
+            .or_else(last_file_folder)
+            .map(Path::to_path_buf)
+            .or_else(default_folder)?;
+        let entries: Vec<_> = std::fs::read_dir(folder)
+            .ok()?
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|path| path.is_dir() || has_extension(path, "ggb"))
+            .collect();
+        let Some(current) = &self.source_path else {
+            return entries.into_iter().next();
+        };
+        let mut files: Vec<_> = entries.iter().filter(|path| path.is_file()).collect();
+        files.sort_by(|a, b| {
+            let a = a.file_name().unwrap_or_default().to_string_lossy();
+            let b = b.file_name().unwrap_or_default().to_string_lossy();
+            a.encode_utf16().cmp(b.encode_utf16())
+        });
+        let at = files
+            .iter()
+            .position(|file| file.file_name() == current.file_name())?;
+        files
+            .into_iter()
+            .nth(at + 1)
+            .or_else(|| entries.first())
+            .cloned()
     }
 
-    /// The title of the window (`GeoGebraFrame.updateTitle`), with a mark
-    /// while there are unsaved changes.
+    /// The title of the window (`GuiManagerD.updateFrameTitle`): no mark
+    /// for unsaved changes.
     pub fn title(&self) -> String {
         let name = self.source_path.as_deref().and_then(Path::file_name);
-        let mut title = if self.is_saved() { "" } else { "*" }.to_owned();
+        let mut title = String::new();
         match name {
             Some(name) => title.push_str(&name.to_string_lossy()),
             None if self.files.other_windows > 0 => {

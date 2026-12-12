@@ -1,0 +1,56 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelmathprecision-permutations-001",
+      "group": "kernelmathprecision",
+      "script": [
+        "n = 2^55",
+        "p = nPr(n, 6)",
+        "q = nPr(n, 3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.8014398509481992E16 },
+        { "action": "set_number", "label": "n", "value": 7.2057594037927936E16 },
+        { "action": "set_number", "label": "n", "value": 1.15292150460684698E18 },
+        { "action": "set_number", "label": "n", "value": 9.223372036854776E18 },
+        { "action": "set_number", "label": "n", "value": 1.8446744073709552E19 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.6028797018963968E16 },
+          "p": { "type": "number", "defined": true, "value": 2.8392137667797122E132 },
+          "q": { "type": "number", "defined": true, "value": 1.6849966666969148E66 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.8014398509481992E16 },
+          "p": { "type": "number", "defined": true, "value": 1.1090678776483282E130 },
+          "q": { "type": "number", "defined": true, "value": 1.0531229166855735E65 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 7.2057594037927936E16 },
+          "p": { "type": "number", "defined": true, "value": 7.2683872429560665E134 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.15292150460684698E18 },
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 9.223372036854776E18 },
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.8446744073709552E19 },
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "realfiles-infinitepoint-001",
+      "group": "realfiles",
+      "script": [
+        "v = 2",
+        "f(x) = 3 + x - x^2 / v",
+        "A = Point(f)",
+        "t = Text(A)",
+        "d = y(A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 3.0 },
+        { "action": "set_number", "label": "v", "value": 0.0 },
+        { "action": "set_number", "label": "v", "value": 1.0 },
+        { "action": "set_number", "label": "v", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -37.0],
+              [-4.0, -9.0],
+              [-2.0, -1.0],
+              [-1.0, 1.5],
+              [-0.5, 2.375],
+              [0.0, 3.0],
+              [0.5, 3.375],
+              [1.0, 3.5],
+              [2.0, 3.0],
+              [4.0, -1.0],
+              [8.0, -21.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -1.414213562373095, "y": 0.5857864376269053 },
+          "t": { "type": "text", "defined": true, "text": "(-1.41, 0.59)" },
+          "d": { "type": "number", "defined": true, "value": 0.5857864376269053 }
+        },
+        {
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -37.0],
+              [-4.0, -9.0],
+              [-2.0, -1.0],
+              [-1.0, 1.5],
+              [-0.5, 2.375],
+              [0.0, 3.0],
+              [0.5, 3.375],
+              [1.0, 3.5],
+              [2.0, 3.0],
+              [4.0, -1.0],
+              [8.0, -21.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "(2, 3)" },
+          "d": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, { "infinity": -1 }],
+              [-4.0, { "infinity": -1 }],
+              [-2.0, { "infinity": -1 }],
+              [-1.0, { "infinity": -1 }],
+              [-0.5, { "infinity": -1 }],
+              [0.0, null],
+              [0.5, { "infinity": -1 }],
+              [1.0, { "infinity": -1 }],
+              [2.0, { "infinity": -1 }],
+              [4.0, { "infinity": -1 }],
+              [8.0, { "infinity": -1 }]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "t": { "type": "text", "defined": true, "text": "(2, -∞)" },
+          "d": { "type": "number", "defined": true, "infinity": -1 }
+        },
+        {
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -69.0],
+              [-4.0, -17.0],
+              [-2.0, -3.0],
+              [-1.0, 1.0],
+              [-0.5, 2.25],
+              [0.0, 3.0],
+              [0.5, 3.25],
+              [1.0, 3.0],
+              [2.0, 1.0],
+              [4.0, -9.0],
+              [8.0, -53.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "t": { "type": "text", "defined": true, "text": "(2, 1)" },
+          "d": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, { "infinity": -1 }],
+              [-4.0, { "infinity": -1 }],
+              [-2.0, { "infinity": -1 }],
+              [-1.0, { "infinity": -1 }],
+              [-0.5, { "infinity": -1 }],
+              [0.0, null],
+              [0.5, { "infinity": -1 }],
+              [1.0, { "infinity": -1 }],
+              [2.0, { "infinity": -1 }],
+              [4.0, { "infinity": -1 }],
+              [8.0, { "infinity": -1 }]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "t": { "type": "text", "defined": true, "text": "(2, -∞)" },
+          "d": { "type": "number", "defined": true, "infinity": -1 }
+        }
+      ]
+    }
+  ]
+}

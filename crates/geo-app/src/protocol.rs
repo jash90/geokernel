@@ -116,6 +116,8 @@ fn options_menu(app: &mut App, ui: &mut Ui) -> bool {
             app.wb.edit_protocol_settings(|settings| {
                 settings.navigation.get_or_insert_default().play_button = on;
             });
+            // `OptionsEuclidianD` calls `setUnsaved`
+            app.wb.mark_unsaved();
         }
         let mut on = bar.protocol_button;
         let caption = "Przycisk protokołu na pasku pod rysunkiem";
@@ -123,6 +125,8 @@ fn options_menu(app: &mut App, ui: &mut Ui) -> bool {
             app.wb.edit_protocol_settings(|settings| {
                 settings.navigation.get_or_insert_default().protocol_button = on;
             });
+            // `OptionsEuclidianD` calls `setUnsaved`
+            app.wb.mark_unsaved();
         }
     })
 }
@@ -322,17 +326,61 @@ fn width(column: Column) -> f32 {
     }
 }
 
-/// The columns shown, each with the place of its left edge.
-fn layout(shown: [bool; Column::ALL.len()]) -> impl Iterator<Item = (Column, f32)> + Clone {
-    let mut x = 0.0;
-    Column::ALL
-        .into_iter()
-        .filter(move |&column| shown[column as usize] || !column.can_hide())
-        .map(move |column| {
-            let left = x;
-            x += width(column);
-            (column, left)
-        })
+#[derive(Clone, Copy)]
+enum HeaderDrag {
+    Resize(Column),
+    Move(Column),
+}
+
+#[derive(Clone, Copy)]
+struct TableColumns {
+    order: [Column; Column::ALL.len()],
+    widths: [f32; Column::ALL.len()],
+    drag: Option<HeaderDrag>,
+}
+
+impl Default for TableColumns {
+    fn default() -> Self {
+        Self {
+            order: Column::ALL,
+            widths: Column::ALL.map(width),
+            drag: None,
+        }
+    }
+}
+
+impl TableColumns {
+    /// The visible columns with their left edges and widths.
+    fn placed(
+        self,
+        shown: [bool; Column::ALL.len()],
+    ) -> impl Iterator<Item = (Column, f32, f32)> + Clone {
+        let mut x = 0.0;
+        self.order
+            .into_iter()
+            .filter(move |&column| shown[column as usize] || !column.can_hide())
+            .map(move |column| {
+                let left = x;
+                let width = self.widths[column as usize];
+                x += width;
+                (column, left, width)
+            })
+    }
+
+    fn move_to(&mut self, from: Column, to: Column) {
+        let index = |column| {
+            self.order
+                .iter()
+                .position(|&entry| entry == column)
+                .unwrap()
+        };
+        let (from, to) = (index(from), index(to));
+        if from < to {
+            self.order[from..=to].rotate_left(1);
+        } else if from > to {
+            self.order[to..=from].rotate_right(1);
+        }
+    }
 }
 
 fn show_table(app: &mut App, ui: &mut Ui, rect: Rect) -> Option<Action> {
@@ -372,8 +420,12 @@ fn show_table(app: &mut App, ui: &mut Ui, rect: Rect) -> Option<Action> {
         }
     };
     let mut caption = app.protocol.caption.take();
-    let columns = layout(app.wb.protocol_columns());
-    let width = columns.clone().last().map_or(0.0, |(c, x)| x + width(c));
+    let columns_id = table_id().with("columns");
+    let mut table_columns = ui
+        .data_mut(|data| data.get_temp::<TableColumns>(columns_id))
+        .unwrap_or_default();
+    let columns = table_columns.placed(app.wb.protocol_columns());
+    let width = columns.clone().last().map_or(0.0, |(_, x, w)| x + w);
     let mut started = None;
     let view = &*app;
     let rows = view.protocol.rows.rows();
@@ -449,10 +501,11 @@ fn show_table(app: &mut App, ui: &mut Ui, rect: Rect) -> Option<Action> {
                 started = None;
             }
             let header = Rect::from_min_size(clip.min, vec2(clip.width(), HEADER_HEIGHT));
-            if show_header(ui, header, origin.x, columns) && !playing {
+            if show_header(ui, header, origin.x, columns, &mut table_columns) && !playing {
                 action = Some(Action::Go(StepMove::To(-1)));
             }
         });
+    ui.data_mut(|data| data.insert_temp(columns_id, table_columns));
     if focus.has_focus() {
         ui.painter().rect_stroke(
             rect.shrink(1.0),
@@ -523,17 +576,15 @@ fn show_header(
     ui: &Ui,
     rect: Rect,
     origin: f32,
-    columns: impl Iterator<Item = (Column, f32)>,
+    columns: impl Iterator<Item = (Column, f32, f32)> + Clone,
+    table: &mut TableColumns,
 ) -> bool {
     let painter = ui.painter();
     painter.rect_filled(rect, 0.0, theme::TOOLBAR_BG);
     let edge = Stroke::new(1.0, theme::SEPARATOR);
     painter.hline(rect.x_range(), rect.bottom() - 0.5, edge);
-    for (column, x) in columns {
-        let cell = Rect::from_min_size(
-            pos2(origin + x, rect.top()),
-            vec2(width(column), rect.height()),
-        );
+    for (column, x, width) in columns.clone() {
+        let cell = Rect::from_min_size(pos2(origin + x, rect.top()), vec2(width, rect.height()));
         painter.with_clip_rect(cell.intersect(rect)).text(
             cell.left_center() + vec2(PADDING, 0.0),
             Align2::LEFT_CENTER,
@@ -543,8 +594,59 @@ fn show_header(
         );
         painter.vline(cell.right() - 0.5, rect.y_range(), edge);
     }
-    let response = ui.interact(rect, table_id().with("header"), Sense::click());
+    let response = ui.interact(rect, table_id().with("header"), Sense::click_and_drag());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Nagłówek protokołu"));
+    let edge = |x: f32| {
+        columns
+            .clone()
+            .find_map(|(column, left, w)| ((x - origin - left - w).abs() <= 5.0).then_some(column))
+    };
+    let column_at = |x: f32| {
+        columns.clone().find_map(|(column, left, w)| {
+            ((left..left + w).contains(&(x - origin))).then_some(column)
+        })
+    };
+    if response.drag_started() {
+        table.drag = ui
+            .input(|input| input.pointer.press_origin())
+            .and_then(|at| {
+                edge(at.x)
+                    .map(HeaderDrag::Resize)
+                    .or_else(|| column_at(at.x).map(HeaderDrag::Move))
+            });
+    }
+    if response.dragged() {
+        match table.drag {
+            Some(HeaderDrag::Resize(column)) => {
+                let width = &mut table.widths[column as usize];
+                *width = (*width + response.drag_delta().x).max(15.0);
+                ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+            }
+            Some(HeaderDrag::Move(from)) => {
+                if let Some(pointer) = response.interact_pointer_pos().map(|at| at.x - origin) {
+                    let start = columns.clone().find(|&(column, _, _)| column == from);
+                    let target = columns
+                        .clone()
+                        .find(|&(_, x, w)| (x..x + w).contains(&pointer));
+                    if let (Some((_, from_x, _)), Some((to, x, w))) = (start, target) {
+                        // Wait until the pointer passes the target's center.
+                        let center = x + w / 2.0;
+                        if x > from_x && pointer > center || x < from_x && pointer < center {
+                            table.move_to(from, to);
+                        }
+                    }
+                }
+                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+            }
+            None => (),
+        }
+        ui.ctx().request_repaint();
+    } else {
+        table.drag = None;
+        if response.hover_pos().is_some_and(|at| edge(at.x).is_some()) {
+            ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+        }
+    }
     response
         .on_hover_text("Kliknij dwukrotnie, aby przejść przed pierwszy krok")
         .double_clicked()
@@ -561,7 +663,7 @@ fn show_row(
     ui: &mut Ui,
     row: &ProtocolRow,
     rect: Rect,
-    columns: impl Iterator<Item = (Column, f32)>,
+    columns: impl Iterator<Item = (Column, f32, f32)>,
     caption: &mut Option<CaptionEdit>,
 ) -> Seen {
     let mut seen = Seen::default();
@@ -573,7 +675,16 @@ fn show_row(
     let at_step = row.index as i32 <= step;
     let clip = ui.clip_rect();
     let painter = ui.painter().clone();
-    let response = ui.interact(rect.intersect(clip), id.with("row"), Sense::click());
+    let response = ui.interact(
+        rect.intersect(clip),
+        id.with("row"),
+        if playing {
+            Sense::click()
+        } else {
+            Sense::click_and_drag()
+        },
+    );
+    seen.dragged = response.drag_started();
     let selected = app.wb.selected == Some(row.id) || app.property_selection.contains(label);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
     if row.index as i32 == step {
@@ -589,20 +700,15 @@ fn show_row(
     painter.hline(rect.x_range(), rect.bottom() - 0.5, edge);
     let color = if !at_step {
         theme::MUTED
-    } else if app
-        .wb
-        .protocol_settings()
-        .options
-        .is_some_and(|options| options.use_colors)
-    {
+    } else if app.wb.protocol_uses_colors() {
         app.wb.palette().color(row.id).egui()
     } else {
         theme::TEXT
     };
     let text = protocol::text_row(app.wb.current_rows(), row.id);
     let mut caption_cell = None;
-    for (column, x) in columns {
-        let cell = Rect::from_min_size(rect.min + vec2(x, 0.0), vec2(width(column), rect.height()));
+    for (column, x, width) in columns {
+        let cell = Rect::from_min_size(rect.min + vec2(x, 0.0), vec2(width, rect.height()));
         if !cell.intersects(clip) {
             continue;
         }
@@ -614,7 +720,7 @@ fn show_row(
                 handle.widget_info(|| {
                     WidgetInfo::labeled(Role::Button, true, format!("Przenieś: {label}"))
                 });
-                seen.dragged = handle.drag_started() && !playing;
+                seen.dragged |= handle.drag_started() && !playing;
                 handle.on_hover_cursor(CursorIcon::Grab);
                 if row.first {
                     paint_text(&painter, cell, &row.number.to_string(), color);
@@ -622,10 +728,25 @@ fn show_row(
             }
             Column::Name => paint_text(&painter, cell, &protocol::name(c, row.id), color),
             Column::ToolIcon => {
-                let tool = row.first.then(|| protocol::tool(c, row.id, text));
-                if let Some(tool) = tool.flatten() {
+                // an output of a custom tool shows its icon (`AlgoMacro`)
+                let custom = || {
+                    let (name, _) = geo_kernel::script::split_call(protocol::definition(c, text))?;
+                    let tool = app.wb.custom_tool(name)?;
+                    Some(geo_app_core::tools::Tool::Custom(tool.uid))
+                };
+                let tool = row
+                    .first
+                    .then(|| protocol::tool(c, row.id, text).or_else(custom))
+                    .flatten();
+                if let Some(tool) = tool {
                     let painter = painter.with_clip_rect(inner);
-                    crate::tool_icons::paint(&painter, tool, cell.center(), 11.0);
+                    crate::tool_icons::paint_item(
+                        &painter,
+                        app.wb.custom_tools(),
+                        geo_app_core::toolbar::Item::Tool(tool),
+                        cell.center(),
+                        11.0,
+                    );
                 }
             }
             Column::Description => {

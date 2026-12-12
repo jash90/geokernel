@@ -104,6 +104,7 @@ impl App {
                 editor.selection.kind = SelectionKind::Cells;
                 editor.reveal_end = true;
             }
+            self.wb.grow_spreadsheet_to(target);
         } else {
             self.select_spreadsheet_cell(target);
         }

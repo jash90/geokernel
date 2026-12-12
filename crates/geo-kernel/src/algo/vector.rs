@@ -524,7 +524,7 @@ pub(super) fn path_start_parent(c: &Construction, id: Id) -> Option<Id> {
 }
 
 /// The outer None reports budget exhaustion, the inner None an undefined start.
-pub(super) fn start_with_vertex_work(
+pub fn start_with_vertex_work(
     c: &Construction,
     id: Id,
     work: &mut Option<&mut usize>,
@@ -685,7 +685,9 @@ impl Group for VectorDef {
             VectorDef::Translate { kind, src, by } => {
                 c.expect(src, TRANSLATABLE)?;
                 c.expect(src, only(kind))?;
-                c.expect(by, VECTOR)
+                // `CmdTranslate` takes any `GeoVec3D` as the offset:
+                // `Translate[obj, (1, 1)]` moves by a point's coordinates.
+                c.expect(by, &[Kind::Vector, Kind::Point])
             }
             VectorDef::TranslateTo { vector, start } => {
                 c.expect(vector, VECTOR)?;
@@ -699,6 +701,18 @@ impl Group for VectorDef {
             VectorDef::Dimension(v) => c.expect(v, COORDS),
             VectorDef::ApplyMatrix { matrix, src, kind } => {
                 c.expect(matrix, LIST)?;
+                if matches!(kind, Kind::Ray | Kind::PenStroke)
+                    && super::attach::is_matrix(c, matrix)
+                {
+                    return c.expect(
+                        src,
+                        if kind == Kind::PenStroke {
+                            &[Kind::PenStroke]
+                        } else {
+                            only(kind)
+                        },
+                    );
+                }
                 c.expect(src, MATRIX_TARGET)?;
                 c.expect(src, only(kind))
             }
@@ -748,7 +762,8 @@ impl Group for VectorDef {
                 if kind == Kind::Image {
                     return c.transformed_image_value(Def::Vector(*self));
                 }
-                let (dx, dy) = match vector(c, by) {
+                let offset = vector(c, by).or_else(|| point(c, by));
+                let (dx, dy) = match offset {
                     Some(v) => v,
                     // `transformPoly` builds a polyline from the images of its
                     // points: an undefined vector leaves them undefined, and
@@ -796,6 +811,9 @@ impl Group for VectorDef {
                     _ => matrix::Matrix::read(matrix),
                 });
                 match kind {
+                    Kind::Ray if super::attach::is_matrix(c, matrix) => {
+                        attached_ray(transform?, c.stored_value(src))
+                    }
                     Kind::Polygon | Kind::PolyLine => {
                         let area = super::attach::is_matrix(c, matrix).then(|| c.value(src));
                         super::polygon::apply_matrix(c, src, kind, transform).map(|image| {
@@ -935,6 +953,17 @@ impl Group for VectorDef {
     }
 }
 
+pub(crate) fn attached_ray(transform: matrix::Matrix, src: Value) -> Option<Value> {
+    let Value::Ray { x, y, a, b, c } = src else {
+        return None;
+    };
+    let (x, y, z) = transform.curve_coordinates((x, y), 1.0);
+    let Value::Line { a, b, c } = transform.apply(Value::Line { a, b, c })? else {
+        return None;
+    };
+    ray_value((x / z, y / z), (a, b, c))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1067,6 +1096,7 @@ mod tests {
             "t2 = UnitPerpendicularVector(g)",
             "len = Length(u)",
             "P = Translate(A, u)",
+            "tbp = Translate(A, B)",
             "tl = Translate(l, u)",
             "ts = Translate(s, u)",
             "tk = Translate(k, u)",
@@ -1081,6 +1111,7 @@ mod tests {
         assert_eq!(kind("m"), Kind::Line);
         assert_eq!(kind("len"), Kind::Number);
         assert_eq!(kind("P"), Kind::Point);
+        assert_eq!(kind("tbp"), Kind::Point);
         assert_eq!(kind("ts"), Kind::Segment);
         assert_eq!(kind("tk"), Kind::Circle);
         assert_eq!(kind("tg"), Kind::Ray);
@@ -1126,7 +1157,7 @@ mod tests {
         assert!(err(&mut c, "a = Vector(l)").contains("expected a point"));
         assert!(err(&mut c, "a = Direction(r)").contains("`r` is a number"));
         assert!(err(&mut c, "a = UnitVector(k)").contains("`k` is a circle"));
-        assert!(err(&mut c, "a = Translate(A, B)").contains("expected a vector"));
+        assert!(err(&mut c, "a = Translate(A, r)").contains("expected a vector or point"));
         assert!(err(&mut c, "a = Translate(r, u)").contains("`r` is a number"));
         assert!(err(&mut c, "a = Ray(A, l)").contains("expected a point"));
         assert!(err(&mut c, "a = Length(l)").contains("expected a segment"));

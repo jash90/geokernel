@@ -1,0 +1,208 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomparity-pathfunction-001",
+      "group": "geomparity",
+      "script": [
+        "f(x) = x^2 / 4",
+        "A = Point(f)",
+        "a = 0.3",
+        "B = Point(f, a)",
+        "p = PathParameter(A)",
+        "q = PathParameter(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 5.0 },
+        { "action": "set_number", "label": "a", "value": 0.8 },
+        { "action": "move", "label": "A", "x": -3.0, "y": 1.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 16.0],
+              [-4.0, 4.0],
+              [-2.0, 1.0],
+              [-1.0, 0.25],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 0.25],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 16.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.3 },
+          "B": { "type": "point", "defined": true, "x": 0.5000000000000004, "y": 0.06250000000000011 },
+          "p": { "type": "number", "defined": true, "value": 0.26875 },
+          "q": { "type": "number", "defined": true, "value": 0.30000000000000004 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 16.0],
+              [-4.0, 4.0],
+              [-2.0, 1.0],
+              [-1.0, 0.25],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 0.25],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 16.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.3 },
+          "B": { "type": "point", "defined": true, "x": 0.5000000000000004, "y": 0.06250000000000011 },
+          "p": { "type": "number", "defined": true, "value": 0.51875 },
+          "q": { "type": "number", "defined": true, "value": 0.30000000000000004 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 16.0],
+              [-4.0, 4.0],
+              [-2.0, 1.0],
+              [-1.0, 0.25],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 0.25],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 16.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.8 },
+          "B": { "type": "point", "defined": true, "x": 8.500000000000002, "y": 18.062500000000007 },
+          "p": { "type": "number", "defined": true, "value": 0.51875 },
+          "q": { "type": "number", "defined": true, "value": 0.8 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 16.0],
+              [-4.0, 4.0],
+              [-2.0, 1.0],
+              [-1.0, 0.25],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 0.25],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 16.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.426823325524459, "y": 1.4723678633273987 },
+          "a": { "type": "number", "defined": true, "value": 0.8 },
+          "B": { "type": "point", "defined": true, "x": 8.500000000000002, "y": 18.062500000000007 },
+          "p": { "type": "number", "defined": true, "value": 0.1170735421547213 },
+          "q": { "type": "number", "defined": true, "value": 0.8 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 16.0],
+              [-4.0, 4.0],
+              [-2.0, 1.0],
+              [-1.0, 0.25],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 0.25],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 16.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.426823325524459, "y": 1.4723678633273987 },
+          "a": { "type": "number", "defined": true, "value": 0.8 },
+          "B": { "type": "point", "defined": true, "x": 8.500000000000002, "y": 18.062500000000007 },
+          "p": { "type": "number", "defined": true, "value": 0.1170735421547213 },
+          "q": { "type": "number", "defined": true, "value": 0.8 }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-pathfunction-002",
+      "group": "geomparity",
+      "script": [
+        "f(x) = sin(x) + 2",
+        "A = Point(f, 0)",
+        "B = Point(f, 1)",
+        "C = Point(f, 0.5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.3, "y": 2.916165936749455 },
+          "B": { "type": "point", "defined": true, "x": 11.700000000000001, "y": 1.238016416080968 },
+          "C": { "type": "point", "defined": true, "x": 3.7000000000000006, "y": 1.4701638590915063 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.3, "y": 2.916165936749455 },
+          "B": { "type": "point", "defined": true, "x": 11.700000000000001, "y": 1.238016416080968 },
+          "C": { "type": "point", "defined": true, "x": 3.7000000000000006, "y": 1.4701638590915063 }
+        }
+      ]
+    }
+  ]
+}

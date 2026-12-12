@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -924,21 +924,21 @@
           "action": "edit",
           "cell": "A1",
           "input": "A2",
-          "cells": { "A1": "A2" },
+          "cells": { "A1": "?" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "A2",
           "input": "=\"A1\"",
-          "cells": { "A1": "A2", "A2": "A1" },
+          "cells": { "A1": "A1", "A2": "A1" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "B1",
           "input": "=A1 + A2",
-          "cells": { "A1": "A2", "A2": "A1", "B1": "A2A1" },
+          "cells": { "A1": "A1", "A2": "A1", "B1": "A1A1" },
           "outputs": {}
         },
         {
@@ -946,9 +946,9 @@
           "cell": "A1",
           "target": "A1",
           "labels": [],
-          "definitions": { "B2": "A2 + A3" },
+          "definitions": { "A2": "A3", "B2": "A2 + A3" },
           "shown": {},
-          "cells": { "A2": "A2", "A3": "A1", "B2": "A2A1" },
+          "cells": { "A2": "A1", "A3": "A1", "B2": "A1A1" },
           "outputs": {}
         }
       ]

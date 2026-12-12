@@ -66,9 +66,6 @@ public final class GoldenGenerator {
             Map<?, ?> input = (Map<?, ?>) c;
             String id = (String) input.get("id");
             String group = (String) input.get("group");
-            if (("cas".equals(group) || "cascell".equals(group) || "casview".equals(group) || "curvepairs".equals(group)) && !GiacOracle.enabled()) {
-                throw new IllegalStateException("CAS fixtures require the native Giac oracle");
-            }
             if (!ids.add(id)) {
                 throw new IllegalArgumentException("duplicate case id " + id);
             }
@@ -79,6 +76,10 @@ public final class GoldenGenerator {
             String topic = id.substring(prefix.length(), id.lastIndexOf('-'));
             if (!selector.isEmpty() && (excluded ? selected.contains(topic) : !selected.contains(topic))) {
                 continue;
+            }
+            // a `nocas` topic is recorded without the CAS on purpose
+            if (("cas".equals(group) || "cascell".equals(group) || "casview".equals(group) || "curvepairs".equals(group)) && !"nocas".equals(topic) && !GiacOracle.enabled()) {
+                throw new IllegalStateException("CAS fixtures require the native Giac oracle");
             }
             count++;
             GiacOracle.currentCase = id;

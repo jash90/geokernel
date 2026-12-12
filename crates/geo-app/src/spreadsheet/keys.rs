@@ -1,10 +1,9 @@
 //! The keys of the grid (`SpreadsheetKeyListenerD`) and the menu of a block.
-//! The formula bar keeps the focus; until its text is edited the keys move
-//! and edit the selected cells.
+//! The grid keeps focus until a cell is edited.
 
 use crate::App;
 use eframe::egui::{
-    Event, Id, Key, Modifiers, Popup, PopupKind, Pos2, Ui, ViewportCommand, WidgetText,
+    Event, Id, ImeEvent, Key, Modifiers, Popup, PopupKind, Pos2, Ui, ViewportCommand, WidgetText,
 };
 use geo_app_core::spreadsheet::{Insert, Move, Selection, SelectionKind};
 
@@ -13,6 +12,7 @@ enum Command {
     Tab(bool),
     All,
     Edit,
+    Enter,
     Copy,
     Cut,
     Paste(String),
@@ -48,6 +48,7 @@ fn key_command(key: Key, modifiers: Modifiers, text: bool) -> Option<Command> {
         Key::End => Some(Command::Move(Move::End, shift)),
         Key::A if ctrl => Some(Command::All),
         Key::F2 => Some(Command::Edit),
+        Key::Enter if !ctrl => Some(Command::Enter),
         Key::Delete | Key::Backspace => Some(Command::Delete),
         Key::Z if ctrl && shift => Some(Command::Redo),
         Key::Z if ctrl => Some(Command::Undo),
@@ -57,14 +58,15 @@ fn key_command(key: Key, modifiers: Modifiers, text: bool) -> Option<Command> {
 }
 
 /// Takes the keys of the grid before the formula bar reads them.
-pub(super) fn handle(app: &mut App, ui: &Ui, input: Id) {
+pub(super) fn handle(app: &mut App, ui: &Ui, input: Id, inline: bool) {
     let busy = app.spreadsheet_editor.as_ref().is_none_or(|editor| {
         editor.create.is_some() || editor.trace.is_some() || editor.auto_target.is_some()
     });
     if busy || !ui.memory(|memory| memory.has_focus(input)) {
         return;
     }
-    let mut text = app.spreadsheet_text_active();
+    let active = app.spreadsheet_text_active();
+    let mut text = active;
     let commands = ui.input_mut(|state| {
         let mut commands = Vec::new();
         state.events.retain(|event| {
@@ -79,7 +81,11 @@ pub(super) fn handle(app: &mut App, ui: &Ui, input: Id) {
                 Event::Cut if !text => Some(Command::Cut),
                 Event::Paste(pasted) if !text => Some(Command::Paste(pasted.clone())),
                 // the rest of the events of this frame are for the text
-                Event::Text(_) | Event::Ime(_) => {
+                Event::Text(inserted)
+                | Event::Ime(ImeEvent::Commit(inserted))
+                | Event::Ime(ImeEvent::Preedit { text: inserted, .. })
+                    if !inserted.is_empty() =>
+                {
                     text = true;
                     None
                 }
@@ -91,6 +97,9 @@ pub(super) fn handle(app: &mut App, ui: &Ui, input: Id) {
         });
         commands
     });
+    if inline && text && !active {
+        app.spreadsheet_editor.as_mut().unwrap().editing = true;
+    }
     for command in commands {
         match command {
             Command::Move(to, extend) => app.move_spreadsheet_selection(to, extend),
@@ -101,6 +110,7 @@ pub(super) fn handle(app: &mut App, ui: &Ui, input: Id) {
                     editor.editing = true;
                 }
             }
+            Command::Enter => app.submit_spreadsheet_input(),
             Command::Copy => {
                 if let Some(text) = app.copy_spreadsheet() {
                     ui.ctx().copy_text(text);
@@ -134,6 +144,8 @@ enum Entry {
     Insert(Insert),
     DeleteColumns,
     DeleteRows,
+    ImportDataFile,
+    StyleBar,
 }
 
 fn entries(selection: Selection) -> Vec<(Entry, String)> {
@@ -179,12 +191,26 @@ fn entries(selection: Selection) -> Vec<(Entry, String)> {
             (Entry::DeleteRows, range),
         ]);
     }
+    entries.push(named(Entry::StyleBar, "Pasek stylu"));
     entries
 }
 
-fn choose(ui: &mut Ui, selection: Selection) -> Option<Entry> {
+/// Whether no cell of the selection holds an object
+/// (`SpreadsheetContextMenu.isEmptySelection`).
+fn empty(app: &App, selection: Selection) -> bool {
+    let c = app.wb.construction();
+    !c.spreadsheet_cells()
+        .any(|(address, _)| selection.contains(address))
+}
+
+fn choose(ui: &mut Ui, selection: Selection, empty: bool) -> Option<Entry> {
+    let mut entries = entries(selection);
+    // `enableDataImport`
+    if empty {
+        entries.push((Entry::ImportDataFile, "Importuj plik danych".to_owned()));
+    }
     let mut chosen = None;
-    for (entry, title) in entries(selection) {
+    for (entry, title) in entries {
         if ui.button(WidgetText::from(title)).clicked() {
             chosen = Some(entry);
             ui.close();
@@ -212,6 +238,12 @@ fn run(app: &mut App, ui: &Ui, entry: Entry) {
         Entry::Insert(insert) => app.insert_spreadsheet_cells(insert),
         Entry::DeleteColumns => app.delete_spreadsheet_columns(),
         Entry::DeleteRows => app.delete_spreadsheet_rows(),
+        Entry::ImportDataFile => app.files.data_path = Some(String::new()),
+        Entry::StyleBar => {
+            let panel = geo_app_core::dock::SPREADSHEET;
+            let shown = app.wb.panel_style_bar(panel);
+            app.wb.set_panel_style_bar(panel, !shown);
+        }
     }
     if let Some(editor) = &mut app.spreadsheet_editor {
         editor.focus = true;
@@ -224,7 +256,8 @@ pub(super) fn menu(app: &mut App, ui: &mut Ui) {
     let Some(selection) = app.spreadsheet_selection() else {
         return;
     };
-    let menu = ui.menu_button("Edycja", |ui| choose(ui, selection));
+    let empty = empty(app, selection);
+    let menu = ui.menu_button("Edycja", |ui| choose(ui, selection, empty));
     super::modes::named(&menu.response, "Edycja komórek");
     if let Some(entry) = menu.inner.flatten() {
         run(app, ui, entry);
@@ -248,11 +281,12 @@ pub(super) fn popup(app: &mut App, ui: &Ui) {
     let Some(selection) = app.spreadsheet_selection() else {
         return;
     };
+    let empty = empty(app, selection);
     let mut open = true;
     let chosen = Popup::new(id, ui.ctx().clone(), at, ui.layer_id())
         .kind(PopupKind::Menu)
         .open_bool(&mut open)
-        .show(|ui| choose(ui, selection))
+        .show(|ui| choose(ui, selection, empty))
         .and_then(|shown| shown.inner);
     if !open || chosen.is_some() {
         ui.data_mut(|data| data.remove_temp::<Pos2>(id));

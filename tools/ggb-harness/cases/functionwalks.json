@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "functionwalks-commands-001", "group": "functionwalks", "script": ["n = 3", "l = Sequence(Derivative(x^k), k, 1, n)", "q = Zip(Integral(a x), a, {2, n})", "m = Sequence(Polynomial((0, k), (1, 2k)), k, 1, 2)", "e = Element(l, 2)", "v = e(2)", "s = Length(l)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 4.0}, {"action": "set_number", "label": "n", "value": 1.0}]}
+  ]
+}

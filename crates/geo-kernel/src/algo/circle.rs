@@ -84,6 +84,12 @@ pub(crate) fn invalid_record(c: &Construction, def: Def) -> Option<(f64, f64, f6
                 .unwrap_or(f64::NAN),
         ),
         Def::Conic(ConicDef::LiteralRadius { center, radius }) => (center, radius),
+        Def::Conic(ConicDef::SegmentRadius { center, segment }) => {
+            let Value::Segment { x1, y1, x2, y2 } = c.value(segment) else {
+                return None;
+            };
+            (center, length(x2 - x1, y2 - y1))
+        }
         Def::CircleThrough { center, through } => {
             let (x, y) = c.cartesian_point(center)?;
             let (px, py) = c.point(through)?;

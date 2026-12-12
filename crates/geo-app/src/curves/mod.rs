@@ -31,7 +31,7 @@
 //!   a view whose pixels the coordinates cannot tell apart draws nothing.
 
 mod key;
-mod parts;
+pub(crate) mod parts;
 
 use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::{PathShape, Tessellator};
@@ -411,6 +411,7 @@ pub struct Drawn {
     pub dot: Option<Pos2>,
     /// Relative to the area.
     pub label: Option<(f64, f64)>,
+    pub line_labels: [Option<(f64, f64)>; 2],
 }
 
 impl Drawn {
@@ -434,6 +435,7 @@ struct Entry {
     /// The last drawing handed out (`None`: nothing of it in the area), the
     /// view it was for and where on the screen that view's area was.
     shown: Option<(Frame, Pos2, Option<Arc<Drawn>>)>,
+    line_labels: [Option<(f64, f64)>; 2],
     /// The frame it was last asked for in.
     seen: u64,
 }
@@ -636,6 +638,7 @@ impl Curves {
                     color,
                     plotted: Arc::new(self.plot(c, id, color)),
                     shown: None,
+                    line_labels: entry.line_labels,
                     seen: self.now,
                 };
                 self.show(entry)
@@ -646,6 +649,7 @@ impl Curves {
                     color,
                     plotted: Arc::new(self.plot(c, id, color)),
                     shown: None,
+                    line_labels: [None; 2],
                     seen: self.now,
                 });
                 self.show(entry)
@@ -695,7 +699,13 @@ impl Curves {
         };
         let wants = moved || p.pixels_per_point != self.pixels_per_point;
         // A function's graph in the area is a plot of this view only.
-        let other_view = p.function && p.frame != self.frame;
+        let view_shape = p.conic.is_some_and(|d| {
+            matches!(
+                d.ty,
+                geo_kernel::ConicType::Hyperbola | geo_kernel::ConicType::Parabola
+            )
+        });
+        let other_view = (p.function || view_shape) && p.frame != self.frame;
         (wants || (other_view && self.still), wants || other_view)
     }
 
@@ -713,7 +723,7 @@ impl Curves {
         drawn
     }
 
-    fn place(&self, entry: &Entry) -> Option<Arc<Drawn>> {
+    fn place(&self, entry: &mut Entry) -> Option<Arc<Drawn>> {
         let p = &entry.plotted;
         let (w, h) = (self.frame.width() as f32, self.frame.height() as f32);
         let area = Rect::from_min_size(self.origin, vec2(w, h));
@@ -742,7 +752,25 @@ impl Curves {
         // plotter's when the plot was made for this view, otherwise its
         // first drawn point in the area. A conic's comes in the frame's
         // pixels and goes to the canvas like any plotted point.
+        let line_labels = p.conic.as_ref().map_or([None; 2], |d| {
+            plot::conic::line_labels(d, &self.frame, self.affine, entry.line_labels)
+        });
+        for (old, new) in entry.line_labels.iter_mut().zip(line_labels) {
+            if new.is_some() {
+                *old = new;
+            }
+        }
         let label = match &p.conic {
+            Some(d)
+                if matches!(
+                    d.ty,
+                    geo_kernel::ConicType::DoubleLine
+                        | geo_kernel::ConicType::IntersectingLines
+                        | geo_kernel::ConicType::ParallelLines
+                ) =>
+            {
+                line_labels.into_iter().flatten().next()
+            }
             Some(d) => plot::conic::label(d, &self.frame).map(|q| self.to_canvas(q)),
             None if p.frame == self.frame => p.label,
             None => self.function_label(p, &place),
@@ -807,6 +835,7 @@ impl Curves {
             point: p.point.map(place),
             dot: p.dot.map(place),
             label,
+            line_labels,
         }))
     }
 
@@ -881,7 +910,7 @@ impl Curves {
         let (paths, point, dot, label, conic, function) = match c.value(id) {
             Value::Conic { .. } => match c.conic(id) {
                 Some(d) => {
-                    let p = plot::conic::plot(&d, &self.frame.grown(margin));
+                    let p = plot::conic::plot_for_area(&d, &self.frame, &self.frame.grown(margin));
                     let back = |(x, y): (f64, f64)| at((x - margin, y - margin));
                     let paths: Vec<Vec<Pos2>> = p
                         .paths
@@ -901,7 +930,9 @@ impl Curves {
             },
             Value::Curve { .. } => {
                 let grown = self.frame.grown(margin);
-                let paths: Vec<Vec<Pos2>> = plot::cartesian(c, id, &grown)
+                let p = plot::cartesian_plot(c, id, &grown);
+                let paths: Vec<Vec<Pos2>> = p
+                    .paths
                     .into_iter()
                     .map(|path| {
                         path.into_iter()
@@ -909,30 +940,21 @@ impl Curves {
                             .collect()
                     })
                     .collect();
-                let label = paths
-                    .iter()
-                    .flatten()
-                    .next()
-                    .map(|p| (f64::from(p.x), f64::from(p.y)));
+                let label = p
+                    .label
+                    .map(|(x, y)| self.to_canvas((x - margin, y - margin)));
                 (paths, None, None, label, None, false)
             }
             Value::ImplicitCurve => {
                 // The element type is stated here: the label lookup below
                 // reads it before the tuple fixes it, and the search for a
                 // type that fits does not end on every target.
-                let paths: Vec<Vec<Pos2>> =
-                    c.implicit_coefficients(id)
-                        .map_or_else(Vec::new, |coefficients| {
-                            let grown = self.frame.grown(margin);
-                            plot::implicit::plot(coefficients, &grown)
-                                .into_iter()
-                                .map(|path| {
-                                    path.into_iter()
-                                        .map(|(x, y)| at((x - margin, y - margin)))
-                                        .collect()
-                                })
-                                .collect()
-                        });
+                // `DrawLocus` of `GeoImplicitCurve.getLocus`, traced in the
+                // view's window
+                let paths: Vec<Vec<Pos2>> = plot::implicit::traced(c, id, &self.frame)
+                    .into_iter()
+                    .map(|path| path.into_iter().map(at).collect())
+                    .collect();
                 let label = paths
                     .iter()
                     .flatten()
@@ -941,8 +963,7 @@ impl Curves {
                 (paths, None, None, label, None, false)
             }
             Value::Function => {
-                let mut f = |x: f64| c.function_value(id, x).unwrap_or(f64::NAN);
-                let p = plot::function::plot_with_margin(&mut f, &self.frame, margin);
+                let p = plot::function::object(c, id, &self.frame, margin);
                 let paths = p
                     .paths
                     .into_iter()

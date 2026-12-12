@@ -18,13 +18,14 @@ impl Log {
     pub(crate) fn move_cells(
         &self,
         to: &dyn Fn(Address) -> Option<Address>,
+        c: &Construction,
     ) -> Result<Log, String> {
         let mut log = self.clone();
         log.ops = Default::default();
         for op in self.ops.items() {
             let mut op = op.clone();
             match &mut op {
-                Op::Define(entry) => move_entry(entry, to)?,
+                Op::Define(entry) => move_entry(entry, to, c)?,
                 Op::Set { label, .. }
                 | Op::Freeze { label, .. }
                 | Op::EquationStyle { label, .. } => move_label(label, to),
@@ -68,7 +69,7 @@ impl Log {
     }
 
     /// Removes many cells, and the objects that depend on them, at once.
-    /// Every cell must be the only object of its line.
+    /// An algorithm loses its other outputs when one of them is deleted.
     pub(crate) fn remove_cells(
         &mut self,
         cells: &[String],
@@ -77,23 +78,33 @@ impl Log {
         let mut labels: BTreeSet<String> = cells.iter().cloned().collect();
         let mut pending: Vec<_> = cells.iter().filter_map(|label| c.id(label)).collect();
         let mut seen = BTreeSet::new();
+        let owners: std::collections::BTreeMap<&str, &[String]> = self
+            .entries()
+            .flat_map(|entry| {
+                entry
+                    .labels
+                    .iter()
+                    .map(|label| (label.as_str(), entry.labels.as_slice()))
+            })
+            .collect();
+        let mut groups = BTreeSet::new();
         let mut budget = 4_000_000usize;
         while let Some(id) = pending.pop() {
             if !seen.insert(id) {
                 continue;
             }
             labels.insert(c.label(id).to_owned());
+            if let Some(group) = owners
+                .get(c.label(id))
+                .filter(|group| group.len() > 1 && groups.insert(group[0].as_str()))
+            {
+                pending.extend(group.iter().filter_map(|label| c.id(label)));
+            }
             for child in c.direct_dependents(id) {
                 budget = budget.checked_sub(1).ok_or("too many dependents")?;
                 if !c.spreadsheet_watch_only(child, id, &mut budget)? {
                     pending.push(child);
                 }
-            }
-        }
-        // A line that makes several objects goes with any of them.
-        for entry in self.entries() {
-            if entry.labels.len() > 1 && entry.labels.iter().any(|l| labels.contains(l)) {
-                labels.extend(entry.labels.iter().cloned());
             }
         }
         let mut defined = BTreeSet::new();
@@ -124,7 +135,11 @@ fn move_label(label: &mut String, to: &dyn Fn(Address) -> Option<Address>) {
     }
 }
 
-fn move_entry(entry: &mut Entry, to: &dyn Fn(Address) -> Option<Address>) -> Result<(), String> {
+fn move_entry(
+    entry: &mut Entry,
+    to: &dyn Fn(Address) -> Option<Address>,
+    c: &Construction,
+) -> Result<(), String> {
     if is_fill_line(&entry.line) {
         return Err("a fill command keeps its range".into());
     }
@@ -135,7 +150,10 @@ fn move_entry(entry: &mut Entry, to: &dyn Fn(Address) -> Option<Address>) -> Res
         .and_then(|(name, source)| Some((Address::parse(name.trim())?, stored_input(source)?)));
     let mut next = match edit {
         Some((address, input)) => {
-            let input = move_input(&input, to)?;
+            let text = c
+                .id(&address.label())
+                .is_some_and(|id| c.is_independent_text(id));
+            let input = move_input(&input, to, text)?;
             edit_line(to(address).unwrap_or(address), &input)
         }
         None => {
@@ -164,16 +182,24 @@ fn move_entry(entry: &mut Entry, to: &dyn Fn(Address) -> Option<Address>) -> Res
     Ok(())
 }
 
-fn move_input(input: &str, to: &dyn Fn(Address) -> Option<Address>) -> Result<String, String> {
-    let Some(formula) = input.strip_prefix('=') else {
-        return Ok(input.to_owned());
+/// The input of a cell that moves. Any input but a text is a formula of
+/// the desktop editor (`equalsRequired` off), whose cells move with it.
+fn move_input(
+    input: &str,
+    to: &dyn Fn(Address) -> Option<Address>,
+    text: bool,
+) -> Result<String, String> {
+    let (prefix, formula) = match input.strip_prefix('=') {
+        Some(formula) => ("=", formula),
+        None if !text => ("", input),
+        None => return Ok(input.to_owned()),
     };
     // A formula that does not read is an undefined cell.
     let next = move_references(formula, to).unwrap_or_else(|_| formula.to_owned());
     if next.len() >= MAX_INPUT_BYTES {
         return Err("a formula gets too long".into());
     }
-    Ok(format!("={next}"))
+    Ok(format!("{prefix}{next}"))
 }
 
 fn move_property(
@@ -189,11 +215,18 @@ fn move_property(
     match property {
         Property::CellInput { label, input } => {
             move_label(label, to);
-            *input = move_input(input, to)?;
+            // The editor text a file saved: its object moves by its definition.
+            *input = move_input(input, to, true)?;
         }
         Property::SliderBounds { label, bounds } => {
             move_label(label, to);
             bounds.iter_mut().try_for_each(source)?;
+        }
+        Property::SliderOptions { label, options } => {
+            move_label(label, to);
+            for value in options {
+                *value = move_references(value, to)?;
+            }
         }
         Property::SliderAnimation {
             label,
@@ -204,6 +237,10 @@ fn move_property(
             move_label(label, to);
             source(speed_source)?;
             source(step_source)?;
+        }
+        Property::InputBoxLink { label, linked } => {
+            move_label(label, to);
+            move_label(linked, to);
         }
         Property::Appearance { label, style } => {
             move_label(label, to);
@@ -224,6 +261,7 @@ fn move_property(
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
         | Property::OutlyingIntersections { label, .. }
+        | Property::ArbitraryConstant { label }
         | Property::RegularVertex { label, .. }
         | Property::TurtleCoords { label, .. }
         | Property::PathPoint { label, .. }
@@ -232,12 +270,16 @@ fn move_property(
         | Property::SliderStepText { label, .. }
         | Property::SliderStyle { label, .. }
         | Property::InputBoxStyle { label, .. }
+        | Property::InputBoxDraft { label, .. }
         | Property::CheckboxStyle { label, .. }
         | Property::ObjectScripts { label, .. }
-        | Property::SliderRandom { label, .. } => move_label(label, to),
+        | Property::SliderRandom { label, .. }
+        | Property::RandomValues { label, .. } => move_label(label, to),
         Property::ImageAsset { .. }
         | Property::Tool(_)
         | Property::NumberRounding(_)
+        | Property::DeletedArbitraryConstant { .. }
+        | Property::FreedListPoint { .. }
         | Property::ResetCircleRecords
         | Property::ResetArcRecords
         | Property::ResetTransposeFlags

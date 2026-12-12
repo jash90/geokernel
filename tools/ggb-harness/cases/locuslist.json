@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "locuslist-open-001", "group": "locuslist", "script": ["A = (0, 0)", "B = (2, 0)", "C = (2, 2)", "D = (4, 2)", "a = Segment(A, B)", "b = Segment(C, D)", "s = {a, b}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)"], "steps": [{"action": "initial"}, {"action": "move", "label": "D", "x": 3.0, "y": 3.0}]},
+    {"id": "locuslist-named-001", "group": "locuslist", "script": ["A = (0, 0)", "B = (2, 0)", "C = (2, 2)", "D = (0, 2)", "a = Segment(A, B)", "b = Segment(C, B)", "c = Segment(C, D)", "d = Segment(D, A)", "r = Segment((4, 3), (6, 3))", "t = {a, d, b, c}", "s = {t, r}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)", "R = Point(t, 0.375)"], "steps": [{"action": "initial"}, {"action": "move", "label": "C", "x": 3.0, "y": 2.0}]},
+    {"id": "locuslist-inline-001", "group": "locuslist", "script": ["A = (0, 0)", "B = (2, 0)", "C = (2, 2)", "D = (0, 2)", "a = Segment(A, B)", "b = Segment(C, B)", "c = Segment(C, D)", "d = Segment(D, A)", "r = Segment((4, 3), (6, 3))", "s = {{a, d, b, c}, r}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)"], "steps": [{"action": "initial"}, {"action": "move", "label": "C", "x": 3.0, "y": 2.0}]}
+  ]
+}

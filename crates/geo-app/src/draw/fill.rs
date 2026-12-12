@@ -34,10 +34,13 @@ impl Look {
 pub(super) fn faded(color: Color32, opacity: f64) -> Color32 {
     if opacity >= 1.0 {
         color
-    } else if opacity <= 0.0 {
+    } else if opacity <= 0.0 || color.a() == 0 {
         Color32::TRANSPARENT
     } else {
-        color.gamma_multiply(opacity as f32)
+        // Java2D composites with an eight-bit alpha. Premultiply the colour
+        // after rounding alpha so the two contributions add to the same pixel.
+        let alpha = f64::from(color.a());
+        color.gamma_multiply(((opacity * alpha).round() / alpha) as f32)
     }
 }
 

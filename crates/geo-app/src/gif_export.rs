@@ -69,6 +69,21 @@ pub(crate) fn area(app: &App, (w, h): (f32, f32)) -> Area {
     }
 }
 
+/// The desktop exports the selection rectangle before considering the
+/// two named crop points.
+fn animation_area(app: &App, view: (f32, f32)) -> Area {
+    if let Some((_, selection)) = app.kept_rectangle {
+        let (x1, y1, x2, y2) = selection.bounds();
+        return Area {
+            x: x1.trunc(),
+            y: y1.trunc(),
+            width: (x2.trunc() - x1.trunc()) as usize,
+            height: (y2.trunc() - y1.trunc()) as usize,
+        };
+    }
+    area(app, view)
+}
+
 /// Draws the view with its own egui context, so that the window and its
 /// caches stay as they are.
 pub(crate) struct ViewRenderer {
@@ -106,8 +121,9 @@ impl ViewRenderer {
         }
     }
 
-    /// The picture over `fill` where nothing is painted.
-    pub(crate) fn render_on(&mut self, app: &mut App, fill: [u8; 3]) -> &Frame {
+    /// The input of a frame of the area, and the rectangle of the view in
+    /// it.
+    fn input(&mut self) -> (egui::RawInput, Rect) {
         self.time += 1.0;
         let size = vec2(self.area.width as f32, self.area.height as f32);
         let mut input = egui::RawInput {
@@ -126,6 +142,35 @@ impl ViewRenderer {
             pos2(-self.area.x as f32, -self.area.y as f32),
             vec2(self.view.0, self.view.1),
         );
+        (input, rect)
+    }
+
+    /// The shapes `paint` paints in the view's rectangle, in the points of
+    /// the area, before they become triangles; the pictures they show stay
+    /// in `texture` until the next frame.
+    pub(crate) fn shapes(
+        &mut self,
+        app: &mut App,
+        mut paint: impl FnMut(&mut App, &mut egui::Ui, Rect),
+    ) -> Vec<egui::epaint::ClippedShape> {
+        let (input, rect) = self.input();
+        let overlays = std::mem::take(&mut app.button_overlays);
+        let sampled = app.locus_sample_time.take();
+        let mut out = self.ctx.run_ui(input, |ui| paint(app, ui, rect));
+        app.button_overlays = overlays;
+        app.locus_sample_time = sampled;
+        self.textures.set(&mut out.textures_delta);
+        out.shapes
+    }
+
+    /// The pixels of a texture the last frame drew.
+    pub(crate) fn texture(&self, id: egui::TextureId) -> Option<&egui::ColorImage> {
+        self.textures.get(id)
+    }
+
+    /// The picture over `fill` where nothing is painted.
+    pub(crate) fn render_on(&mut self, app: &mut App, fill: [u8; 3]) -> &Frame {
+        let (input, rect) = self.input();
         let overlays = std::mem::take(&mut app.button_overlays);
         let sampled = app.locus_sample_time.take();
         let background = self.background;
@@ -145,13 +190,14 @@ impl ViewRenderer {
     /// The picture of the drawing as it is: what the window paints without
     /// the selection, the pointer and the widgets over it.
     pub(crate) fn render(&mut self, app: &mut App) -> &Frame {
+        let _detail = crate::draw::raster_detail(true);
         self.render_on(app, [255; 3])
     }
 }
 
 /// An export that writes into a file beside the target, which takes its
 /// place when it is complete.
-pub(crate) struct GifJob {
+struct GifJob {
     label: String,
     frames: Frames,
     total: usize,
@@ -164,17 +210,24 @@ pub(crate) struct GifJob {
     replace: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ExistingFile {
+    Keep,
+    ReplaceConfirmed,
+    ReplaceFromCommandLine,
+}
+
 impl GifJob {
     /// Starts the export of the slider `label` into `target`. The timer
     /// stops; nothing else changes yet.
-    pub(crate) fn start(
+    fn start(
         app: &mut App,
         label: &str,
         view: (f32, f32),
         delay: u32,
         repeat: bool,
         target: &Path,
-        replace: bool,
+        existing: ExistingFile,
     ) -> Result<GifJob, String> {
         let id = app
             .wb
@@ -186,19 +239,20 @@ impl GifJob {
             .wb
             .export_frames(id)
             .map_err(|e| e.message().to_owned())?;
-        let area = area(app, view);
+        let area = animation_area(app, view);
         frames
             .check_size(area.width, area.height)
             .map_err(|e| e.message().to_owned())?;
+        let replace = existing != ExistingFile::Keep;
         if !replace && target.exists() {
             return Err(format!("Plik już istnieje: {}", target.display()));
         }
         let mut part = target.as_os_str().to_owned();
         part.push(".part");
         let part = PathBuf::from(part);
-        // A replacing export takes over the part an interrupted one left;
-        // otherwise the part may belong to an export still running.
-        let file = if replace {
+        // The command line can take over a partial file left by an interrupted
+        // run. Confirmation in the window concerns the destination alone.
+        let file = if existing == ExistingFile::ReplaceFromCommandLine {
             std::fs::OpenOptions::new()
                 .write(true)
                 .create(true)
@@ -320,10 +374,11 @@ pub(crate) fn dialog(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let running = dialog.job.is_some();
+    let confirming = dialog.overwrite.is_some();
     let response = egui::Modal::new(egui::Id::unique("export-gif")).show(ctx, |ui| {
         ui.set_min_width(360.0);
         ui.heading("Eksport animowanego GIF-a");
-        let ready = !dialog.sliders.is_empty() && !running;
+        let ready = !dialog.sliders.is_empty() && !running && !confirming;
         if dialog.sliders.is_empty() {
             ui.label("Konstrukcja nie ma suwaka z przedziałem.");
         }
@@ -366,14 +421,36 @@ pub(crate) fn dialog(app: &mut App, ctx: &egui::Context) {
         .inner
     });
     let (export, cancel) = response.inner;
-    if cancel || response.should_close() {
+    if !confirming && (cancel || response.should_close()) {
         // the job goes with the dialog, and its unfinished file
         return;
     }
-    if export {
+    let start = if confirming {
+        let path = dialog.overwrite.take().expect("pending overwrite");
+        match crate::files::confirm_overwrite(ctx, &path, "overwrite-gif") {
+            Some(true) => Some((path, ExistingFile::ReplaceConfirmed)),
+            Some(false) => None,
+            None => {
+                dialog.overwrite = Some(path);
+                None
+            }
+        }
+    } else if export {
+        let path = gif_path(Path::new(dialog.path.trim()));
+        if path.exists() {
+            dialog.overwrite = Some(path);
+            ctx.request_repaint();
+            None
+        } else {
+            Some((path, ExistingFile::Keep))
+        }
+    } else {
+        None
+    };
+    if let Some((path, existing)) = start {
         dialog.progress = 0.0;
         dialog.error = None;
-        match start(app, &dialog) {
+        match start_dialog_job(app, &dialog, &path, existing) {
             Ok(job) => dialog.job = Some(Box::new(job)),
             Err(error) => dialog.error = Some(error),
         }
@@ -392,14 +469,18 @@ pub(crate) fn dialog(app: &mut App, ctx: &egui::Context) {
     app.animation_export = Some(dialog);
 }
 
-fn start(app: &mut App, dialog: &Dialog) -> Result<GifJob, String> {
+fn start_dialog_job(
+    app: &mut App,
+    dialog: &Dialog,
+    path: &Path,
+    existing: ExistingFile,
+) -> Result<GifJob, String> {
     let delay = animation_export::delay(&dialog.delay)
         .ok_or("Czas między klatkami musi być dodatnią liczbą całkowitą.")?;
     let label = dialog.slider().ok_or("Nie wybrano suwaka.")?.to_owned();
     let (rect, _) = app.view.ok_or("Widok nie jest gotowy.")?;
-    let path = gif_path(Path::new(dialog.path.trim()));
     let view = (rect.width(), rect.height());
-    GifJob::start(app, &label, view, delay, dialog.repeat, &path, false)
+    GifJob::start(app, &label, view, delay, dialog.repeat, path, existing)
 }
 
 /// What the command line asked for.
@@ -415,7 +496,8 @@ pub struct CommandLine {
 /// window. An existing file is replaced.
 pub fn export(wb: Workbench, command: &CommandLine) -> Result<(), String> {
     let mut app = App::new(wb, None);
-    app.wb.tool_pictures = Some(crate::tool_icons::picture);
+    app.wb
+        .set_tool_picture_renderer(crate::tool_icons::picture, false);
     let size = app
         .wb
         .file_view()
@@ -433,7 +515,7 @@ pub fn export(wb: Workbench, command: &CommandLine) -> Result<(), String> {
         command.delay,
         command.repeat,
         &command.target,
-        true,
+        ExistingFile::ReplaceFromCommandLine,
     )?;
     while job.advance(&mut app)? != Progress::Done {}
     Ok(())

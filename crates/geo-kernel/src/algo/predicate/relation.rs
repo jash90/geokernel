@@ -460,7 +460,12 @@ fn intersection_incident(
     on_path(c, id, p, stop)
 }
 
-fn on_path(c: &Construction, id: Id, p: (f64, f64), stop: &impl Fn(u64) -> bool) -> Option<bool> {
+pub(super) fn on_path(
+    c: &Construction,
+    id: Id,
+    p: (f64, f64),
+    stop: &impl Fn(u64) -> bool,
+) -> Option<bool> {
     let on_line = |(a, b, d)| algo::intersect::on_full_line([a, b, d], p, STANDARD_PRECISION);
     let on_segment = |start, end| {
         let g = algo::join(start, end);

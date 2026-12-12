@@ -12,6 +12,7 @@ use geo_import::layout::{Layout, Pane, Panel};
 
 /// The longest text that is read.
 const MAX_CODE: usize = 64;
+pub(crate) const PROPERTIES: i32 = 4097;
 
 /// A perspective of the program.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +137,7 @@ fn panel_of(code: &str) -> Option<i32> {
         "C" => CAS,
         "L" => PROTOCOL,
         "D" => GRAPHICS_2,
-        "P" => 4097,
+        "P" => PROPERTIES,
         "T" => 512,
         "B" => 64,
         "R" => 70,
@@ -158,7 +159,7 @@ pub fn read(code: &str) -> Request {
         return Request::Nothing;
     }
     if let Some(name) = code.strip_prefix(['+', '-']) {
-        return match panel_of(name).filter(|id| super::PANELS.contains(id)) {
+        return match panel_of(name).filter(|id| super::PANELS.contains(id) || *id == PROPERTIES) {
             Some(id) => Request::Panel(id, code.starts_with('+')),
             None => Request::Nothing,
         };
@@ -250,7 +251,7 @@ fn decode(code: &str) -> Option<Layout> {
     if layout
         .panels
         .iter()
-        .any(|panel| !super::PANELS.contains(&panel.id))
+        .any(|panel| !super::PANELS.contains(&panel.id) && panel.id != PROPERTIES)
         || layout.panels.is_empty()
     {
         return None;

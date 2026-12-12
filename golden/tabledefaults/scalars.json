@@ -1,0 +1,28 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "tabledefaults-scalars-001",
+      "group": "tabledefaults",
+      "script": [
+        "a = 3",
+        "q = true",
+        "α = 45°",
+        "table = TableText({{a, q, α}})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "boolean", "defined": true, "value": true },
+          "α": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{lll}\\textcolor{#1C1C1F}{3}&\\textcolor{#1C1C1F}{true}&\\textcolor{#006400}{45°} \\\\ \\end{array}}" }
+        }
+      ]
+    }
+  ]
+}

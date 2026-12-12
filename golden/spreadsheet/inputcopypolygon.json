@@ -1,0 +1,108 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputcopypolygon-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "P = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "Q = (4, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "R = (0, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "poly1 = Polygon(P, Q, R)",
+          "observe": [
+            "poly1"
+          ],
+          "cells": {},
+          "outputs": {
+            "poly1": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.0, 0.0],
+                [4.0, 0.0],
+                [0.0, 3.0]
+              ],
+              "area": 6.0,
+              "signed_area": 6.0
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "poly2 = CopyFreeObject(poly1)",
+          "observe": [
+            "poly1",
+            "poly2"
+          ],
+          "cells": {},
+          "outputs": {
+            "poly1": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.0, 0.0],
+                [4.0, 0.0],
+                [0.0, 3.0]
+              ],
+              "area": 6.0,
+              "signed_area": 6.0
+            },
+            "poly2": { "type": "number", "defined": true, "value": 6.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(Q, 8, 0)",
+          "observe": [
+            "poly1",
+            "poly2"
+          ],
+          "cells": {},
+          "outputs": {
+            "poly1": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.0, 0.0],
+                [8.0, 0.0],
+                [0.0, 3.0]
+              ],
+              "area": 12.0,
+              "signed_area": 12.0
+            },
+            "poly2": { "type": "number", "defined": true, "value": 6.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

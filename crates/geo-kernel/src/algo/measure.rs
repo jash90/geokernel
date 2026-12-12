@@ -2,6 +2,7 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdLength.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLengthSegment.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLengthLocus.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLengthVector.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoLengthFunction.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoLengthFunction2Points.java
@@ -63,7 +64,7 @@ use std::f64::consts::PI;
 /// Numbers measured on objects.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MeasureDef {
-    /// `Length(segment)`, `Length(point)` or the sample count of a locus.
+    /// `Length(segment)`, `Length(point)` or a locus or freehand sample count.
     Length(Id),
     TextLength(usize),
     /// A Cartesian curve with two coordinate functions and an interval.
@@ -234,7 +235,7 @@ pub(crate) fn angle_of_points(pa: (f64, f64), pb: (f64, f64), pd: (f64, f64)) ->
 }
 
 /// Distance of a point to a segment: to the closest point of the segment.
-fn point_segment_distance(p: (f64, f64), x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
+pub(super) fn point_segment_distance(p: (f64, f64), x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
     let length = segment_length(x1, y1, x2, y2);
     if length == 0.0 {
         return my_length(p.0 - x1, p.1 - y1);
@@ -352,20 +353,59 @@ fn parse_construction_step(
     }
 }
 
-/// `EuclidianView.setAxesIntervals` with the automatic grid of the default
-/// configuration: the axis numbering step at `scale` pixels per unit, one
-/// number per 100 pixels, cleaned of binary noise; the grid distance is
-/// the same (`DEFAULT_GRID_DIST_FACTOR` 1). The y axis copies the x step
-/// when both scales agree.
-fn axis_grid_step(view: [f64; 6], y: bool) -> f64 {
-    let [_xmin, _xmax, _ymin, _ymax, xscale, yscale] = view;
-    // each axis has its own grid distance, from its own scale
-    // (`getGridDistances`)
-    if y {
-        numbering_step(yscale)
-    } else {
-        numbering_step(xscale)
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct GridSpacing {
+    grid: [Option<f64>; 2],
+    ticks: [Option<f64>; 2],
+    pi: [bool; 2],
+}
+
+impl Construction {
+    /// Publishes the grid and numbering settings of graphics view 1.
+    pub fn set_grid_spacing(
+        &mut self,
+        grid: [Option<f64>; 2],
+        ticks: [Option<f64>; 2],
+        pi: [bool; 2],
+    ) {
+        let valid = |d: Option<f64>| d.filter(|v| v.is_finite() && *v > 0.0);
+        let spacing = GridSpacing {
+            grid: grid.map(valid),
+            ticks: ticks.map(valid),
+            pi,
+        };
+        if self.grid_spacing != spacing {
+            self.grid_spacing = spacing;
+            self.update_view_readers();
+        }
     }
+}
+
+/// `EuclidianView.setAxesIntervals`: the grid follows the numbering unless
+/// the view provides its own spacing.
+fn axis_grid_step(c: &Construction, y: bool) -> f64 {
+    let axis = usize::from(y);
+    let GridSpacing { grid, ticks, pi } = c.grid_spacing;
+    if let Some(distance) = grid[axis].or(ticks[axis]) {
+        return distance;
+    }
+    let [.., xscale, yscale] = c.view();
+    let automatic = |scale, pi| {
+        if pi {
+            std::f64::consts::PI
+        } else {
+            numbering_step(scale)
+        }
+    };
+    if y && ticks[0].is_none() && (xscale - yscale).abs() < STANDARD_PRECISION {
+        let x = automatic(xscale, pi[0]);
+        return match pi {
+            [true, false] => x / std::f64::consts::PI,
+            [false, true] => x * std::f64::consts::PI,
+            _ => x,
+        };
+    }
+    automatic(if y { yscale } else { xscale }, pi[axis])
 }
 
 /// `setAxesIntervals`: with `units = maxPix / scale`, `pot` its power of
@@ -472,6 +512,11 @@ impl Group for MeasureDef {
                 }
                 Ok(())
             }
+            MeasureDef::Length(s)
+                if c.exists(s) && super::calculus::freehand_list(c, s).is_some() =>
+            {
+                Ok(())
+            }
             MeasureDef::Length(s) => c.expect(s, &[Kind::Segment, Kind::Point, Kind::Locus]),
             MeasureDef::LocusPerimeter(locus) => c.expect(locus, &[Kind::Locus]),
             MeasureDef::FunctionLength {
@@ -547,7 +592,7 @@ impl Group for MeasureDef {
                 };
                 number(f64::from(step + 1))
             }
-            MeasureDef::AxisStep { y } => number(axis_grid_step(c.view(), y)),
+            MeasureDef::AxisStep { y } => number(axis_grid_step(c, y)),
             MeasureDef::Attach(def) => def.compute(c),
             MeasureDef::CartesianCurve {
                 coordinates,
@@ -565,6 +610,10 @@ impl Group for MeasureDef {
             MeasureDef::Length(s) => match c.value(s) {
                 Value::Segment { x1, y1, x2, y2 } => number(segment_length(x1, y1, x2, y2)),
                 Value::Locus { len, .. } => number(f64::from(len)),
+                Value::Function => {
+                    let samples = c.elements(super::calculus::freehand_list(c, s)?)?;
+                    number(samples.len().checked_sub(2)? as f64)
+                }
                 _ => {
                     let (x, y) = c.point(s)?;
                     number(my_length(x, y))
@@ -858,6 +907,21 @@ mod tests {
         close(num(&c, "d"), 5.0);
         c.move_point(c.id("A").unwrap(), -5.0, 12.0).unwrap();
         close(num(&c, "d"), 13.0);
+    }
+
+    #[test]
+    fn freehand_length_counts_samples_and_follows_the_data() {
+        let mut c =
+            load("n = 7\nl = First({0, 4, 10, 20, 30, 40, 50}, n)\nf = Function(l)\nd = Length(f)")
+                .unwrap();
+        let n = c.id("n").unwrap();
+        close(num(&c, "d"), 5.0);
+        c.set_number(n, 5.0).unwrap();
+        close(num(&c, "d"), 3.0);
+        c.set_number(n, 3.0).unwrap();
+        assert_eq!(num(&c, "d"), None);
+        c.set_number(n, 7.0).unwrap();
+        close(num(&c, "d"), 5.0);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Optional presentation overrides and numeric expressions owned by color channels.
 
-use super::{Construction, Id};
+use super::{AngleStyle, Construction, Def, Id, Kind, Value};
 use crate::expr;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -18,9 +18,16 @@ pub struct Appearance {
     pub point_style: Option<i32>,
     pub line_type: Option<i32>,
     pub line_opacity: Option<i32>,
+    #[serde(with = "saved_opacity")]
     pub fill_opacity: Option<f64>,
     pub fill: Option<FillStyle>,
+    /// The fill read from a construction file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_fill: Option<SavedFill>,
     pub text_background: Option<[u8; 4]>,
+    /// The foreground read from the file, available to commands such as TableText.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_foreground: Option<[u8; 3]>,
     pub angle_radius: Option<i32>,
     pub right_angle: Option<bool>,
     pub label_offset: [Option<i32>; 2],
@@ -34,6 +41,9 @@ pub struct Appearance {
     /// Whether the object leaves a trace.
     pub trace: Option<bool>,
     pub input_rounding: Option<super::control::NumberRounding>,
+    /// An explicit reset overrides the rounding of an imported text.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub default_rounding: bool,
     /// The selected element of a drop-down list, from 0.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected_index: Option<i32>,
@@ -47,6 +57,9 @@ pub struct Appearance {
     /// `<algebra labelVisible=>`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub algebra_label: Option<bool>,
+    /// The saved slider control flag, independent of the row label.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slider_show_algebra: Option<bool>,
     /// `<fixedSize val=>`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fixed_size: Option<bool>,
@@ -73,10 +86,108 @@ pub struct Appearance {
     pub dynamic: DynamicColor,
 }
 
+// JSON numbers cannot encode the opacity of an undefined numeric argument.
+mod saved_opacity {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(untagged)]
+    enum Opacity {
+        Number(f64),
+        Undefined(Undefined),
+    }
+
+    #[derive(Serialize, Deserialize)]
+    enum Undefined {
+        #[serde(rename = "NaN")]
+        Value,
+    }
+
+    pub(super) fn serialize<S: Serializer>(value: &Option<f64>, s: S) -> Result<S::Ok, S::Error> {
+        value
+            .map(|alpha| {
+                if alpha.is_nan() {
+                    Opacity::Undefined(Undefined::Value)
+                } else {
+                    Opacity::Number(alpha)
+                }
+            })
+            .serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+        Ok(
+            Option::<Opacity>::deserialize(d)?.map(|opacity| match opacity {
+                Opacity::Number(value) => value,
+                Opacity::Undefined(_) => f64::NAN,
+            }),
+        )
+    }
+}
+
 impl Appearance {
     /// Archives use code 9. Older native snapshots stored the dialog index 4.
     pub fn label_mode(&self) -> Option<i32> {
         self.label_mode.map(|mode| if mode == 4 { 9 } else { mode })
+    }
+
+    /// GeoList.setAngleStyle leaves the original member styles alone until
+    /// the first change from the list's initial anticlockwise interval.
+    pub(crate) fn list_angle_override(&self) -> Option<AngleStyle> {
+        let mut applied = None;
+        if let Some(saved) = self.saved_tags.as_ref().filter(|tags| tags.class == "list") {
+            for tag in &saved.tags {
+                if self.file_tags.contains_key(&tag.name) {
+                    continue;
+                }
+                let val = tag
+                    .attributes
+                    .iter()
+                    .find(|[key, _]| key == "val")
+                    .map(|attr| attr[1].as_str());
+                let previous = applied.unwrap_or_default();
+                let next = match tag.name.as_str() {
+                    "angleStyle" => val
+                        .and_then(|s| s.parse().ok())
+                        .map_or(previous, AngleStyle::from_xml),
+                    "allowReflexAngle" if val == Some("true") => AngleStyle::Anticlockwise,
+                    "allowReflexAngle" => AngleStyle::NotReflex,
+                    "forceReflexAngle" if val == Some("true") => AngleStyle::Reflex,
+                    "forceReflexAngle" if previous == AngleStyle::Reflex => {
+                        AngleStyle::Anticlockwise
+                    }
+                    _ => continue,
+                };
+                if next != previous {
+                    applied = Some(next);
+                }
+            }
+        }
+        // The dialog writes a modern angleStyle after any legacy flags.
+        self.file_tags
+            .get("angleStyle")
+            .and_then(|attrs| attrs.iter().find(|(key, _)| key == "val"))
+            .and_then(|(_, value)| value.parse().ok())
+            .map(AngleStyle::from_xml)
+            .or(applied)
+    }
+
+    fn list_selection(&self) -> i32 {
+        self.selected_index
+            .or_else(|| {
+                if let Some(attrs) = self.file_tags.get("selectedIndex") {
+                    return attrs.iter().find(|(key, _)| key == "val")?.1.parse().ok();
+                }
+                let tags = self.saved_tags.as_ref()?.tags.iter();
+                tags.rev()
+                    .find(|tag| tag.name == "selectedIndex")?
+                    .attributes
+                    .iter()
+                    .find(|[key, _]| key == "val")?[1]
+                    .parse()
+                    .ok()
+            })
+            .unwrap_or(0)
     }
 }
 
@@ -109,6 +220,13 @@ impl FillStyle {
     pub fn is_hatch(&self) -> bool {
         self.pattern != 0 && self.pattern != Self::IMAGE
     }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SavedFill {
+    #[serde(with = "saved_opacity")]
+    pub opacity: Option<f64>,
+    pub style: Option<FillStyle>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -154,20 +272,25 @@ pub struct Playback {
     pub playing: bool,
 }
 
+/// Only literal finite bounds can be checked without evaluating a draw.
+/// The file reader normalizes the command brackets before validation.
+pub fn random_color_bounds(source: &str) -> Option<[f64; 2]> {
+    let (name, args) = crate::script::split_call(source)?;
+    let ("Random" | "RandomBetween", [lo, hi]) = (name, args.as_slice()) else {
+        return None;
+    };
+    let bounds = [
+        lo.trim().parse::<f64>().ok()?,
+        hi.trim().parse::<f64>().ok()?,
+    ];
+    bounds.iter().all(|n| n.is_finite()).then_some(bounds)
+}
+
 pub(super) enum Channel {
+    Random([f64; 2], i32),
     Literal(f64),
     Object(Id),
     Expression(Box<expr::Entry>),
-}
-
-impl Channel {
-    pub(super) fn inputs(&self) -> &[Id] {
-        match self {
-            Self::Literal(_) => &[],
-            Self::Object(id) => std::slice::from_ref(id),
-            Self::Expression(entry) => expr::presentation_inputs(entry),
-        }
-    }
 }
 
 impl DynamicColor {
@@ -216,7 +339,9 @@ static DEFAULT: Appearance = Appearance {
     line_opacity: None,
     fill_opacity: None,
     fill: None,
+    saved_fill: None,
     text_background: None,
+    saved_foreground: None,
     angle_radius: None,
     right_angle: None,
     label_offset: [None; 2],
@@ -229,10 +354,12 @@ static DEFAULT: Appearance = Appearance {
     playback: None,
     trace: None,
     input_rounding: None,
+    default_rounding: false,
     selected_index: None,
     ordering: None,
     saved_tags: None,
     algebra_label: None,
+    slider_show_algebra: None,
     fixed_size: None,
     saved_animation: None,
     show_trimmed: None,
@@ -249,6 +376,80 @@ static DEFAULT: Appearance = Appearance {
     },
 };
 
+pub const FREE_POINT_SIZE: i32 = 5;
+pub const DEPENDENT_POINT_SIZE: i32 = 4;
+pub const DEFAULT_LINE_OPACITY: i32 = 178;
+
+/// The size assigned when a point or list has no saved style.
+pub fn default_point_size(c: &Construction, id: Id) -> i32 {
+    use crate::algo::path::PathDef;
+    let def = c.def(id);
+    if c.kind(id) == Kind::List
+        || def.is_free()
+        || matches!(
+            def,
+            Def::Path(PathDef::On { .. } | PathDef::OnParam { .. } | PathDef::InRegion { .. })
+        )
+    {
+        FREE_POINT_SIZE
+    } else {
+        DEPENDENT_POINT_SIZE
+    }
+}
+
+/// The default opacity of the outline, in the native 0 to 255 range.
+pub fn default_line_opacity(c: &Construction, id: Id) -> Option<i32> {
+    match c.kind(id) {
+        Kind::Point
+        | Kind::Text
+        | Kind::Boolean
+        | Kind::FunctionNVar
+        | Kind::List
+        | Kind::PieChart => None,
+        Kind::Function if c.is_boolean_function(id) || matches!(c.def(id), Def::Chart(_)) => None,
+        Kind::Number | Kind::Angle if c.has_slider_bounds(id) => Some(100),
+        Kind::Number => Some(204),
+        _ => Some(DEFAULT_LINE_OPACITY),
+    }
+}
+
+/// The class default for the native hidden-line style.
+pub fn default_hidden_line_type(kind: Kind) -> i32 {
+    if kind == Kind::Angle {
+        2
+    } else {
+        1
+    }
+}
+
+/// The native label mode before a file or a style edit selects one.
+///
+/// `GeoNumeric.setLabelModeDefault` gives a number or an angle its name and
+/// value when the labeling style is not off (`LABEL_NAME_VALUE`); every other
+/// class keeps `GeoElement`'s field default, and only `GeoPieChart`, which is
+/// not a `GeoNumeric`, saves the default mode 4.
+pub fn default_label_mode(c: &Construction, id: Id) -> i32 {
+    match c.kind(id) {
+        Kind::PieChart => 4,
+        Kind::Number | Kind::Angle => 1,
+        _ => 0,
+    }
+}
+
+/// ConstructionDefaults fixes one-variable functions from the function style.
+pub fn default_fixed(c: &Construction, id: Id) -> bool {
+    c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none()
+}
+
+/// The default background set on interactive controls by ConstructionDefaults.
+pub fn default_control_background(kind: Kind) -> Option<[u8; 4]> {
+    match kind {
+        Kind::Button => Some([101, 87, 210, 255]),
+        Kind::InputBox => Some([255, 255, 255, 255]),
+        _ => None,
+    }
+}
+
 impl Construction {
     pub fn angle_radius(&self, id: Id, angle: super::angle::AngleGeometry, scale: f64) -> f64 {
         self.appearance(id).angle_radius.map_or_else(
@@ -263,6 +464,31 @@ impl Construction {
 
     pub fn appearances(&self) -> impl Iterator<Item = (Id, &Appearance)> {
         self.appearances.iter().map(|(&id, style)| (id, style))
+    }
+
+    /// The selected element of a list, from zero.
+    pub(crate) fn list_selected_index(&self, id: Id) -> usize {
+        let count = match self.value(id) {
+            super::Value::List { len } => len as usize,
+            _ => 0,
+        };
+        usize::try_from(self.appearance(id).list_selection())
+            .ok()
+            .filter(|&index| index < count)
+            .unwrap_or(0)
+    }
+
+    pub(super) fn clamp_list_selection(&mut self, id: Id) {
+        let super::Value::List { len } = self.value(id) else {
+            return;
+        };
+        if let Some(style) = self.appearances.get_mut(&id) {
+            let index = style.list_selection();
+            if index != 0 && (index < 0 || index as u32 >= len) {
+                style.selected_index = Some(0);
+                self.last_update_requires_replay = true;
+            }
+        }
     }
 
     pub fn set_appearance(&mut self, id: Id, style: Appearance) -> Result<(), String> {
@@ -293,7 +519,10 @@ impl Construction {
                 *update = Some(None);
                 continue;
             };
-            if let Some(channel) = self.prepare_color_channel(source) {
+            if let Some(bounds) = random_color_bounds(source) {
+                // Don't advance the stream until the other channels validate.
+                *update = Some(Some(Channel::Random(bounds, 0)));
+            } else if let Some(channel) = self.prepare_color_channel(source) {
                 *update = Some(Some(channel));
             } else if tolerate_missing {
                 style.dynamic.channels[i] = None;
@@ -302,10 +531,16 @@ impl Construction {
                 return Err("invalid numeric color channel".into());
             }
         }
+        if style.dynamic != self.appearance(id).dynamic {
+            self.edit_tool_color(id);
+        }
         if changed.iter().any(Option::is_some) {
             let channels = self.appearance_channels.entry(id).or_default();
             for (channel, update) in channels.iter_mut().zip(changed) {
-                if let Some(update) = update {
+                if let Some(mut update) = update {
+                    if let Some(Channel::Random([lo, hi], value)) = &mut update {
+                        *value = expr::integer_between(&self.random, *lo, *hi);
+                    }
                     *channel = update;
                 }
             }
@@ -344,6 +579,9 @@ impl Construction {
                 };
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
                 let mut animation = Animation::saved(step, playback.speed, mode, playback.playing);
+                if let Some(previous) = self.animations.get(&id) {
+                    animation.resume_direction_from(previous);
+                }
                 // A speed object is not a value of the dialog: it stays
                 // while the speed shown is the one the animation reads.
                 if let Some(old) = self
@@ -365,10 +603,65 @@ impl Construction {
                 }
             }
         }
-        let rounding_changed = style.input_rounding != self.appearance(id).input_rounding;
+        let previous_speed = self
+            .appearance(id)
+            .saved_animation
+            .as_ref()
+            .and_then(|animation| animation.speed.as_deref());
+        if let Some(saved) = &style.saved_animation {
+            if let Some(source) = saved
+                .speed
+                .as_deref()
+                .filter(|&source| Some(source) != previous_speed)
+            {
+                if style.playback.is_some() {
+                    self.set_animation_speed(id, source)?;
+                } else if !saved.playing
+                    && self.is_animatable(id)
+                    && self.set_animation_speed(id, source).is_ok()
+                {
+                    self.set_animation_mode(id, saved.mode);
+                }
+            }
+        }
+        let rounding_changed = style.input_rounding != self.appearance(id).input_rounding
+            || style.default_rounding != self.appearance(id).default_rounding;
+        let point_size_changed = style.point_size != self.appearance(id).point_size;
+        let angle_changed = self.kind(id) == Kind::List
+            && style.list_angle_override() != self.appearance(id).list_angle_override();
+        let selection_changed = self.kind(id) == super::Kind::List
+            && style.list_selection() != self.appearance(id).list_selection();
+        let background_changed = style.text_background != self.appearance(id).text_background;
+        let dynamic_color_changed = style.dynamic != self.appearance(id).dynamic;
         self.appearances.insert(id, style);
-        if rounding_changed {
+        let angles_updated =
+            angle_changed && matches!(self.def(id), Def::Expr(def) if self.update_expr(id.0, def));
+        if selection_changed {
+            self.clamp_list_selection(id);
+        }
+        if selection_changed || angles_updated {
+            self.propagate(id);
+        }
+        if background_changed || dynamic_color_changed {
+            self.refresh_tables_for_style(id);
+        }
+        if rounding_changed && !angle_changed {
             self.refresh_text_rounding(id);
+        }
+        match self.def(id) {
+            super::Def::Chart(def)
+                if point_size_changed
+                    && self
+                        .chart(id)
+                        .is_some_and(|chart| chart.dot_stack.is_some())
+                    && self.update_chart(id, def)
+                    && self
+                        .chart(id)
+                        .is_some_and(|chart| chart.dot_views.is_none()) =>
+            {
+                self.propagate(id);
+            }
+            _ => {}
         }
         Ok(())
     }
@@ -378,7 +671,8 @@ impl Construction {
             return value.is_finite().then_some(Channel::Literal(value));
         }
         if let Some(id) = self.id(source) {
-            return self.kind(id).is_number().then_some(Channel::Object(id));
+            let kind = self.kind(id);
+            return (kind.is_number() || kind == Kind::Boolean).then_some(Channel::Object(id));
         }
         expr::presentation_number(self, source).map(Channel::Expression)
     }
@@ -386,13 +680,17 @@ impl Construction {
     pub(super) fn channel_value(&self, channel: &Channel) -> Option<f64> {
         match channel {
             Channel::Literal(value) => Some(*value),
-            Channel::Object(id) => self.number(*id),
+            Channel::Random(_, value) => Some(f64::from(*value)),
+            Channel::Object(id) => match self.value(*id) {
+                Value::Number(value) => Some(value),
+                Value::Bool(value) => Some(f64::from(u8::from(value))),
+                _ => None,
+            },
             Channel::Expression(entry) => expr::presentation_value(self, entry),
         }
     }
 
-    fn color_channel(&self, channel: Option<&Channel>) -> Option<f64> {
-        let value = self.channel_value(channel?)?;
+    fn color_channel(value: f64) -> Option<f64> {
         value.is_finite().then(|| {
             let x = value.rem_euclid(2.0);
             x.min(2.0 - x)
@@ -400,20 +698,28 @@ impl Construction {
     }
 
     /// The channels that colour `id` and their colour space.
-    fn color_channels(&self, id: Id) -> Option<(&[Option<Channel>; 4], u8)> {
-        match self.tool_looks.get(&id) {
-            Some(look) if look.channels.iter().any(Option::is_some) => {
-                Some((&look.channels, look.space))
-            }
-            _ => Some((
-                self.appearance_channels.get(&id)?,
+    fn color_channels(&self, id: Id) -> Option<([Option<f64>; 4], u8)> {
+        self.tool_color_values(id).or_else(|| {
+            let channels = self.appearance_channels.get(&id)?;
+            Some((
+                std::array::from_fn(|i| {
+                    let value = self.channel_value(channels[i].as_ref()?);
+                    // GeoElement.getRGBFromList starts each supplied component
+                    // at zero. An omitted channel keeps the base colour, and
+                    // an undefined alpha still falls back to the saved opacity.
+                    if i < 3 {
+                        Some(value.filter(|v| v.is_finite()).unwrap_or(0.0))
+                    } else {
+                        value
+                    }
+                }),
                 self.appearance(id).dynamic.space,
-            )),
-        }
+            ))
+        })
     }
 
     pub fn dynamic_fill_opacity(&self, id: Id) -> Option<f64> {
-        self.color_channel(self.color_channels(id)?.0[3].as_ref())
+        self.color_channels(id)?.0[3].and_then(Self::color_channel)
     }
 
     pub fn dynamic_color(&self, id: Id, rgb: [u8; 3]) -> Option<[u8; 3]> {
@@ -427,7 +733,7 @@ impl Construction {
         };
         let base = dynamic.components(rgb);
         let [x, y, z] =
-            std::array::from_fn(|i| self.color_channel(channels[i].as_ref()).unwrap_or(base[i]));
+            std::array::from_fn(|i| channels[i].and_then(Self::color_channel).unwrap_or(base[i]));
         let rgb = match space {
             1 | 2 => {
                 let chroma = if space == 1 {

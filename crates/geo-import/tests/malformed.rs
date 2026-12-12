@@ -222,10 +222,9 @@ fn outputs_that_do_not_fit() {
     assert_eq!(r.skipped.len(), 2);
     // outputs that have no label at all
     let r = ok("<command name=\"Line\"><input a0=\"A\" a1=\"B\"/><output a0=\"\"/></command>");
-    assert_eq!(r.skipped.len(), 1);
-    assert_eq!(r.skipped[0].label, "");
+    assert!(r.skipped.is_empty());
     let r = ok("<command name=\"Line\"><input a0=\"A\" a1=\"B\"/></command>");
-    assert_eq!(r.skipped.len(), 1);
+    assert!(r.skipped.is_empty());
 }
 
 #[test]

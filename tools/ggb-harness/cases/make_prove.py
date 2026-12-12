@@ -112,6 +112,17 @@ proof("relation", ["A = (0, 0)", "B = (4, 2)", "M = Midpoint(A, B)", "c = Circle
                    "P = Point(c, 0.25)", "f = Line(A, P)", "g = Line(B, P)"],
       "ArePerpendicular(f, g)", relation=True)
 proof("relation", TRI, "AreCollinear(A, B, C)", relation=True)
+# Labels with indices, as the sentences render them, and a triangle condition.
+proof("relation", ["A_1 = (0, 0)", "B_{12} = (5, 1)", "C = (2, 4)", "D = Midpoint(A_1, B_{12})",
+                   "E = Midpoint(A_1, C)", "f = Line(D, E)", "g = Line(B_{12}, C)"],
+      "AreParallel(f, g)", relation=True)
+proof("relation", ["A_1 = (0, 0)", "B_{12} = (5, 1)", "C = (2, 4)", "D = Midpoint(B_{12}, C)",
+                   "E = Midpoint(A_1, C)", "f = Line(A_1, D)", "g = Line(B_{12}, E)",
+                   "G = Intersect(f, g)", "a = Line(B_{12}, C)", "d = Line(A_1, C)",
+                   "k = PerpendicularLine(A_1, a)", "l = PerpendicularLine(B_{12}, d)",
+                   "H = Intersect(k, l)", "m = PerpendicularBisector(A_1, B_{12})",
+                   "n = PerpendicularBisector(B_{12}, C)", "O = Intersect(m, n)"],
+      "AreCollinear(G, H, O)", relation=True)
 
 # Intersections of a line and a circle, and of two circles.
 cases.topic("intersect")

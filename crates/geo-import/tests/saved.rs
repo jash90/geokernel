@@ -517,6 +517,45 @@ fn saved_dragged_path_points_restore_their_positions_and_follow_edits() {
 }
 
 #[test]
+fn saved_inline_path_list_restores_the_selected_segment() {
+    use geo_import::export::{ggb, Definition, Presentation};
+
+    let (snap, imported) = fixture("saved-inline-path-list-001");
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+    let mut live = script::load(&imported.script.join("\n")).unwrap();
+    check_review_values(&snap, &live, &[]);
+
+    let definitions = [
+        ("A = (0, 0)", "A"),
+        ("B = (4, 0)", "B"),
+        ("C = (0, 4)", "C"),
+        ("D = (4, 4)", "D"),
+        ("s = Segment(A, B)", "s"),
+        ("t = Segment(C, D)", "t"),
+        ("P = Point({s, t})", "P"),
+        ("N = Point({3, 5})", "N"),
+        ("k = PathParameter(P)", "k"),
+    ]
+    .map(|(line, label)| (line, [label.to_owned()]));
+    let file = ggb(
+        &live,
+        definitions
+            .iter()
+            .map(|(line, outputs)| Definition { line, outputs }),
+        &Presentation::default(),
+    )
+    .unwrap();
+    let reimported = import(&file).unwrap();
+    assert!(reimported.skipped.is_empty(), "{:?}", reimported.skipped);
+    let reopened = script::load(&reimported.script.join("\n")).unwrap();
+    check_review_values(&snap, &reopened, &[]);
+
+    live.move_point(live.id("D").unwrap(), 8.0, 4.0).unwrap();
+    assert_eq!(live.point(live.id("P").unwrap()), Some((4.0, 4.0)));
+}
+
+#[test]
 fn saved_angles_and_if_keep_their_semantics() {
     let (snap, imported) = fixture(REVIEW_FIXTURES[2]);
     assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
@@ -742,6 +781,9 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 .chain(&[
                     "saved-controls-001",
                     "saved-controls-002",
+                    // A button and an input box are outside the generic
+                    // snapshot schema; the export oracle checks their style.
+                    "saved-class-defaults-001",
                     // Rays, an input box and a list that commands inside it
                     // make are outside this comparison; geo-app's property
                     // window tests compare these fixtures.
@@ -1022,4 +1064,87 @@ fn coordinate_read_after_reloading_an_overflowing_point() {
     let mut c = script::load(&imported.script.join("\n")).unwrap();
     script::exec(&mut c, "q = y(P)").unwrap();
     assert_eq!(c.value(c.id("q").unwrap()), Value::Number(0.0));
+}
+
+#[test]
+fn the_symbolic_mode_of_numbers_and_lists_is_saved_and_read_again() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    use geo_kernel::kernel::text::ValueTemplate;
+    use std::io::Read;
+
+    let mut c = Construction::new();
+    let lines = [
+        ("a = sqrt(8)", "a"),
+        ("b = 1/2 + 1/3", "b"),
+        ("e = 9/4", "e"),
+        ("l = {1/2, 1/3}", "l"),
+    ];
+    for (line, _) in lines {
+        script::exec_symbolic(&mut c, line).unwrap();
+    }
+    let id = |c: &Construction, label| c.id(label).unwrap();
+    assert!(c.symbolic_mode(id(&c, "a")));
+    assert!(c.symbolic_mode(id(&c, "b")));
+    assert!(!c.symbolic_mode(id(&c, "e")));
+    assert!(c.symbolic_mode(id(&c, "l")));
+
+    let definitions = lines.map(|(line, label)| (line, vec![label.to_owned()]));
+    let file = ggb(
+        &c,
+        definitions
+            .iter()
+            .map(|(line, outputs)| Definition { line, outputs }),
+        &Presentation::default(),
+    )
+    .unwrap();
+    let mut xml = String::new();
+    zip::ZipArchive::new(std::io::Cursor::new(&file))
+        .unwrap()
+        .by_name("geogebra.xml")
+        .unwrap()
+        .read_to_string(&mut xml)
+        .unwrap();
+    let element = |label: &str| {
+        let start = xml
+            .find(&format!("label=\"{label}\""))
+            .unwrap_or_else(|| panic!("no element {label}"));
+        let end = start + xml[start..].find("</element>").unwrap();
+        &xml[start..end]
+    };
+    // `GeoNumeric.getStyleXML` writes the flag right after the value
+    let a = element("a");
+    let value_end = a
+        .find("<value")
+        .map(|at| at + a[at..].find('\n').unwrap() + 1);
+    assert!(
+        a[value_end.unwrap()..]
+            .trim_start()
+            .starts_with("<symbolic val=\"true\"/>"),
+        "{a}"
+    );
+    assert!(element("b").contains("<symbolic val=\"true\"/>"));
+    assert!(!element("e").contains("<symbolic"));
+    assert!(element("l").contains("<symbolic val=\"true\"/>"));
+
+    let reimported = import(&file).unwrap();
+    assert!(reimported.skipped.is_empty(), "{:?}", reimported.skipped);
+    let reopened = script::load(&reimported.script.join("\n")).unwrap();
+    for (label, symbolic) in [("a", true), ("b", true), ("e", false), ("l", true)] {
+        assert_eq!(
+            reopened.symbolic_mode(id(&reopened, label)),
+            symbolic,
+            "{label}"
+        );
+    }
+    // a reopened surd has no cached resolution, as in the reference
+    assert_eq!(
+        reopened.symbolic_value_string(id(&reopened, "a"), ValueTemplate::Algebra),
+        None
+    );
+    assert_eq!(
+        reopened
+            .symbolic_value_string(id(&reopened, "b"), ValueTemplate::Algebra)
+            .as_deref(),
+        Some("5 / 6")
+    );
 }

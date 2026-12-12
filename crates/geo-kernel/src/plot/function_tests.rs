@@ -29,6 +29,29 @@ fn run(f: impl Fn(f64) -> f64, frame: &Frame) -> Plot {
     plot(&mut g, frame)
 }
 
+#[test]
+fn an_integral_contour_joins_across_a_undefined_interval() {
+    let fr = standard();
+    let mut outline = vec![(-2.0, 0.0)];
+    super::function::append_area_side(
+        &mut |x| if x.abs() < 1.0 { f64::NAN } else { 2.0 },
+        &fr,
+        -2.0,
+        2.0,
+        &mut outline,
+    );
+    assert!(outline.windows(2).any(|pair| {
+        let [(ax, ay), (bx, by)] = [pair[0], pair[1]];
+        ax <= -1.0 && bx >= 1.0 && ay == 2.0 && by == 2.0
+    }));
+    let end = outline.len();
+    super::function::append_area_side(&mut |x| x * x, &fr, 2.0, -2.0, &mut outline);
+    assert!(outline[end..].windows(2).all(|pair| pair[0].0 >= pair[1].0));
+    assert!(outline[end..]
+        .iter()
+        .any(|&(x, y)| x.abs() < 0.1 && y < 0.1));
+}
+
 fn points(p: &Plot) -> impl Iterator<Item = (f64, f64)> + '_ {
     p.paths.iter().flatten().copied()
 }
@@ -77,6 +100,15 @@ fn distance_to_graph(f: impl Fn(f64) -> f64, frame: &Frame, (sx, sy): (f64, f64)
 
 fn crosses(p: &Plot, sx: f64) -> bool {
     segments(p).any(|(a, b)| (a.0 - sx) * (b.0 - sx) < 0.0)
+}
+
+#[test]
+fn a_cartesian_curve_with_constant_x_does_not_join_a_jump_in_y() {
+    let frame = standard();
+    let mut f = |t: f64| [0.0, if t < 0.2 { t - 3.0 } else { t + 3.0 }];
+    let plot = super::function::parametric(&mut f, &frame, (-1.0, 1.0));
+    assert_eq!(plot.paths.len(), 2);
+    assert!(segments(&plot).all(|(a, b)| (a.1 - H / 2.0) * (b.1 - H / 2.0) > 0.0));
 }
 
 #[test]

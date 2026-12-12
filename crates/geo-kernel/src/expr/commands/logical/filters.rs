@@ -86,7 +86,12 @@ pub(super) fn independent_coordinates<const M: bool>(ctx: &Ctx<'_, M>, root: u32
             Node::Tuple(..) | Node::Polar(..) | Node::Bin(..) | Node::Un(..) => {
                 pending.extend(crate::expr::children(&node));
             }
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Bool(_) => (),
+            Node::Num(_)
+            | Node::MinusOne
+            | Node::Degree
+            | Node::AngleLiteral(_)
+            | Node::Imaginary
+            | Node::Bool(_) => (),
             _ => return false,
         }
     }
@@ -200,7 +205,9 @@ impl<const M: bool> Ctx<'_, M> {
                 run: slot.run(),
                 vector: slot.kind == Kind::Vector,
                 text: None,
+                object: None,
                 up: self.locals,
+                position: i,
             };
             let ctx = Ctx {
                 locals: Some(&local),

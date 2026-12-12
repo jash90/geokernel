@@ -1,172 +1,224 @@
-//! The 256 colours of a frame: its own colours when there are no more, else
-//! a median cut over its colours at five bits a channel.
+/*
+ * NeuQuant Neural-Net Quantization Algorithm
+ * ------------------------------------------
+ *
+ * Copyright (c) 1994 Anthony Dekker
+ *
+ * NEUQUANT Neural-Net quantization algorithm by Anthony Dekker, 1994. See
+ * "Kohonen neural networks for optimal colour quantization" in "Network:
+ * Computation in Neural Systems" Vol. 5 (1994) pp 351-367. for a discussion of
+ * the algorithm.
+ *
+ * Any party obtaining a copy of these files from the author, directly or
+ * indirectly, is granted, free of charge, a full and unrestricted irrevocable,
+ * world-wide, paid up, royalty-free, nonexclusive right and license to deal in
+ * this software and documentation files (the "Software"), including without
+ * limitation the rights to use, copy, modify, merge, publish, distribute,
+ * sublicense, and/or sell copies of the Software, and to permit persons who
+ * receive copies from any such party to do so, with the only requirement being
+ * that this copyright notice remain intact.
+ */
+
+//! NeuQuant as used by the desktop GIF encoder at quality 1.
+//!
+//! Port of `desktop/gui/util/NeuQuant.java` at 112919f2d450ec7430a5cd3b65dba226fdc43b74.
+//! Swapping the outer channels leaves Manhattan distance and the green index unchanged.
 
 const COLORS: usize = 256;
-const BITS: u32 = 5;
-const CELLS: usize = 1 << (3 * BITS);
-const SLOTS: usize = 1 << 10;
+const BIAS: i32 = 1 << 16;
+const COLOR_SHIFT: u32 = 4;
+const ALPHA: i32 = 1 << 10;
+const RADIUS: usize = 32;
 
-#[derive(Clone, Copy, Default)]
-struct Cell {
-    count: u64,
-    sum: [u64; 3],
+struct Network {
+    colors: [[i32; 3]; COLORS],
+    frequency: [i32; COLORS],
+    bias: [i32; COLORS],
 }
 
-#[derive(Default)]
+fn distance(a: [i32; 3], b: [i32; 3]) -> i32 {
+    (a[0] - b[0]).abs() + (a[1] - b[1]).abs() + (a[2] - b[2]).abs()
+}
+
+fn move_towards(color: &mut [i32; 3], sample: [i32; 3], weight: i32, divisor: i32) {
+    for (channel, sample) in color.iter_mut().zip(sample) {
+        *channel -= weight * (*channel - sample) / divisor;
+    }
+}
+
+impl Network {
+    fn new() -> Self {
+        Self {
+            colors: std::array::from_fn(|i| [(i as i32) << COLOR_SHIFT; 3]),
+            frequency: [BIAS / COLORS as i32; COLORS],
+            bias: [0; COLORS],
+        }
+    }
+
+    fn winner(&mut self, sample: [i32; 3]) -> usize {
+        let (mut closest, mut best_distance) = (0, i32::MAX);
+        let (mut winner, mut best_biased) = (0, i32::MAX);
+        for (i, &color) in self.colors.iter().enumerate() {
+            let distance = distance(color, sample);
+            if distance < best_distance {
+                (closest, best_distance) = (i, distance);
+            }
+            let biased = distance - (self.bias[i] >> (16 - COLOR_SHIFT));
+            if biased < best_biased {
+                (winner, best_biased) = (i, biased);
+            }
+            let decay = self.frequency[i] >> 10;
+            self.frequency[i] -= decay;
+            self.bias[i] += decay << 10;
+        }
+        self.frequency[closest] += BIAS >> 10;
+        self.bias[closest] -= BIAS;
+        winner
+    }
+
+    fn learn(&mut self, pixels: &[[u8; 3]]) {
+        let step = if pixels.len() < 503 {
+            1
+        } else {
+            [499, 491, 487]
+                .into_iter()
+                .find(|&prime| !pixels.len().is_multiple_of(prime))
+                .unwrap_or(503)
+        };
+
+        let mut position = 0;
+        let delta = (pixels.len() / 100).max(1);
+        let mut alpha = ALPHA;
+        let mut radius = RADIUS * 64;
+        let mut powers = [0; RADIUS];
+        let mut neighbours = RADIUS;
+        let update = |powers: &mut [i32; RADIUS], radius: usize, alpha| {
+            let square = (radius * radius) as i32;
+            for (offset, weight) in powers.iter_mut().take(radius).enumerate() {
+                *weight = alpha * ((square - (offset * offset) as i32) * 256 / square);
+            }
+        };
+        update(&mut powers, neighbours, alpha);
+
+        for i in 1..=pixels.len() {
+            let sample = pixels[position].map(|channel| i32::from(channel) << COLOR_SHIFT);
+            let winner = self.winner(sample);
+            move_towards(&mut self.colors[winner], sample, alpha, ALPHA);
+            let start = winner.saturating_sub(neighbours.saturating_sub(1));
+            let end = (winner + neighbours.max(1)).min(COLORS);
+            for (index, color) in self.colors.iter_mut().enumerate().take(end).skip(start) {
+                if index != winner {
+                    move_towards(color, sample, powers[index.abs_diff(winner)], ALPHA * 256);
+                }
+            }
+
+            position = (position + step) % pixels.len();
+            if i.is_multiple_of(delta) {
+                alpha -= alpha / 30;
+                radius -= radius / 30;
+                neighbours = radius / 64;
+                update(&mut powers, neighbours, alpha);
+            }
+        }
+    }
+}
+
 pub(super) struct Palette {
-    colors: Vec<[u8; 3]>,
-    /// A hash table of the exact colours, with the index of each.
-    slots: Vec<Option<([u8; 3], u8)>>,
-    cells: Vec<Cell>,
-    cell_index: Vec<u8>,
-}
-
-fn cell_of([r, g, b]: [u8; 3]) -> usize {
-    let part = |v: u8| usize::from(v >> (8 - BITS));
-    part(r) << (2 * BITS) | part(g) << BITS | part(b)
-}
-
-/// The channels of a cell.
-fn channels(cell: usize) -> [usize; 3] {
-    let mask = (1 << BITS) - 1;
-    [cell >> (2 * BITS), cell >> BITS & mask, cell & mask]
+    table: [u8; 3 * COLORS],
+    sorted: [[i32; 3]; COLORS],
+    original: [u8; COLORS],
+    green: [usize; COLORS],
 }
 
 impl Palette {
-    /// The colours padded to 256.
-    pub(super) fn table(&self) -> [u8; 3 * COLORS] {
+    pub(super) fn train(pixels: &[[u8; 3]]) -> Self {
+        let mut network = Network::new();
+        network.learn(pixels);
+        let mut sorted = network
+            .colors
+            .map(|color| color.map(|channel| channel >> COLOR_SHIFT));
         let mut table = [0; 3 * COLORS];
-        for (to, from) in table.as_chunks_mut::<3>().0.iter_mut().zip(&self.colors) {
-            to.copy_from_slice(from);
+        for (bytes, color) in table.as_chunks_mut::<3>().0.iter_mut().zip(sorted) {
+            *bytes = color.map(|channel| channel as u8);
         }
-        table
+
+        // Match NeuQuant's selection sort so ties resolve in the same order.
+        let mut original = std::array::from_fn(|i| i as u8);
+        let mut green = [0; COLORS];
+        let (mut previous, mut start) = (0, 0);
+        for i in 0..COLORS {
+            let min = (i..COLORS).min_by_key(|&j| sorted[j][1]).unwrap();
+            sorted.swap(i, min);
+            original.swap(i, min);
+            let channel = sorted[i][1] as usize;
+            if channel != previous {
+                green[previous] = (start + i) / 2;
+                green[previous + 1..channel].fill(i);
+                previous = channel;
+                start = i;
+            }
+        }
+        green[previous] = (start + COLORS - 1) / 2;
+        green[previous + 1..].fill(COLORS - 1);
+        Self {
+            table,
+            sorted,
+            original,
+            green,
+        }
     }
 
-    /// Chooses the colours of `pixels` and gives each pixel its index.
-    pub(super) fn index(&mut self, pixels: &[[u8; 3]], indices: &mut Vec<u8>) {
+    pub(super) fn table(&self) -> &[u8; 3 * COLORS] {
+        &self.table
+    }
+
+    pub(super) fn index(&self, pixels: &[[u8; 3]], indices: &mut Vec<u8>) {
         indices.clear();
         indices.reserve(pixels.len());
-        if self.exact(pixels, indices) {
-            return;
-        }
-        indices.clear();
-        self.cut(pixels);
-        indices.extend(pixels.iter().map(|&p| self.cell_index[cell_of(p)]));
-    }
-
-    /// Whether at most 256 colours were enough.
-    fn exact(&mut self, pixels: &[[u8; 3]], indices: &mut Vec<u8>) -> bool {
-        self.colors.clear();
-        self.slots.clear();
-        self.slots.resize(SLOTS, None);
-        let mut last = None;
+        let mut last_pixel = None;
+        let mut index = 0;
         for &pixel in pixels {
-            if let Some((color, index)) = last {
-                if color == pixel {
-                    indices.push(index);
-                    continue;
-                }
+            if Some(pixel) != last_pixel {
+                index = self.closest(pixel);
+                last_pixel = Some(pixel);
             }
-            let [r, g, b] = pixel.map(u32::from);
-            let hash = (r << 16 | g << 8 | b).wrapping_mul(0x9E37_79B1) >> 22;
-            let mut slot = hash as usize & (SLOTS - 1);
-            let index = loop {
-                match self.slots[slot] {
-                    Some((color, index)) if color == pixel => break index,
-                    Some(_) => slot = (slot + 1) & (SLOTS - 1),
-                    None => {
-                        if self.colors.len() == COLORS {
-                            return false;
-                        }
-                        let index = self.colors.len() as u8;
-                        self.colors.push(pixel);
-                        self.slots[slot] = Some((pixel, index));
-                        break index;
-                    }
-                }
-            };
-            last = Some((pixel, index));
             indices.push(index);
         }
-        true
     }
 
-    fn cut(&mut self, pixels: &[[u8; 3]]) {
-        self.cells.clear();
-        self.cells.resize(CELLS, Cell::default());
-        for &pixel in pixels {
-            let cell = &mut self.cells[cell_of(pixel)];
-            cell.count += 1;
-            for (sum, v) in cell.sum.iter_mut().zip(pixel) {
-                *sum += u64::from(v);
-            }
-        }
-        let used: Vec<usize> = (0..CELLS).filter(|&c| self.cells[c].count > 0).collect();
-        let mut boxes = vec![used];
-        while boxes.len() < COLORS {
-            // the box with the most pixels times its longest side
-            let mut best: Option<(u64, usize, usize)> = None;
-            for (i, cells) in boxes.iter().enumerate() {
-                if cells.len() < 2 {
-                    continue;
-                }
-                let (channel, side) = longest(cells);
-                let count: u64 = cells.iter().map(|&c| self.cells[c].count).sum();
-                let weight = count * side as u64;
-                if best.is_none_or(|(most, _, _)| weight > most) {
-                    best = Some((weight, i, channel));
+    fn closest(&self, pixel: [u8; 3]) -> u8 {
+        let target = pixel.map(i32::from);
+        let start = self.green[usize::from(pixel[1])];
+        let mut up = start;
+        let mut down = start;
+        let mut best = 0;
+        let mut best_distance = 1000;
+        while up < COLORS || down > 0 {
+            if up < COLORS {
+                let i = up;
+                up += 1;
+                if self.sorted[i][1] - target[1] >= best_distance {
+                    up = COLORS;
+                } else {
+                    let distance = distance(self.sorted[i], target);
+                    if distance < best_distance {
+                        (best, best_distance) = (i, distance);
+                    }
                 }
             }
-            let Some((_, i, channel)) = best else {
-                break;
-            };
-            let mut cells = std::mem::take(&mut boxes[i]);
-            cells.sort_by_key(|&c| (channels(c)[channel], c));
-            let half = cells.iter().map(|&c| self.cells[c].count).sum::<u64>() / 2;
-            let mut seen = 0;
-            let mut at = 0;
-            while at + 1 < cells.len() && (at == 0 || seen < half) {
-                seen += self.cells[cells[at]].count;
-                at += 1;
-            }
-            let upper = cells.split_off(at);
-            boxes[i] = cells;
-            boxes.push(upper);
-        }
-        self.colors.clear();
-        self.cell_index.clear();
-        self.cell_index.resize(CELLS, 0);
-        for (i, cells) in boxes.iter().enumerate() {
-            let mut total = Cell::default();
-            for &c in cells {
-                total.count += self.cells[c].count;
-                for (sum, v) in total.sum.iter_mut().zip(self.cells[c].sum) {
-                    *sum += v;
+            if down > 0 {
+                down -= 1;
+                let i = down;
+                if target[1] - self.sorted[i][1] >= best_distance {
+                    down = 0;
+                } else {
+                    let distance = distance(self.sorted[i], target);
+                    if distance < best_distance {
+                        (best, best_distance) = (i, distance);
+                    }
                 }
-                self.cell_index[c] = i as u8;
             }
-            let half = total.count / 2;
-            self.colors.push(
-                total
-                    .sum
-                    .map(|sum| ((sum + half) / total.count.max(1)) as u8),
-            );
         }
+        self.original[best]
     }
-}
-
-/// The channel the cells spread most in, and how far.
-fn longest(cells: &[usize]) -> (usize, usize) {
-    let mut low = [usize::MAX; 3];
-    let mut high = [0; 3];
-    for &cell in cells {
-        for (i, v) in channels(cell).into_iter().enumerate() {
-            low[i] = low[i].min(v);
-            high[i] = high[i].max(v);
-        }
-    }
-    (0..3)
-        .map(|i| (i, high[i] - low[i]))
-        .max_by_key(|&(i, side)| (side, 3 - i))
-        .unwrap_or((0, 0))
 }

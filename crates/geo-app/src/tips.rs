@@ -61,28 +61,45 @@ pub(crate) fn object(
     if lines.is_empty() {
         return;
     }
-    let mut job = LayoutJob::default();
     let font = egui::TextStyle::Body.resolve(&response.ctx.global_style());
     let plain = response.ctx.global_style().visuals.text_color();
-    let mut add = |text: &str, color: Color32| {
+    let (job, names) = jobs(&lines, &font, plain);
+    response.clone().on_hover_ui_at_pointer(|ui| {
+        let galley = ui.painter().layout_job(job);
+        let bold = ui.painter().layout_job(names);
+        let (rect, shown) = ui.allocate_exact_size(galley.size(), egui::Sense::hover());
+        let text = galley.text().to_owned();
+        shown.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
+        ui.painter().galley(rect.min, galley, plain);
+        // the label bold, as the canvas draws a bold text: a second pass
+        ui.painter()
+            .galley(rect.min + egui::vec2(0.7, 0.0), bold, plain);
+    });
+}
+
+/// The text of the tooltip, and the same layout with only the labels
+/// visible, which goes over it once more to make them bold.
+fn jobs(lines: &[Line], font: &egui::FontId, plain: Color32) -> (LayoutJob, LayoutJob) {
+    let (mut job, mut names) = (LayoutJob::default(), LayoutJob::default());
+    let mut add = |text: &str, color: Color32, name: bool| {
         job.append(text, 0.0, TextFormat::simple(font.clone(), color));
+        let over = if name { color } else { Color32::TRANSPARENT };
+        names.append(text, 0.0, TextFormat::simple(font.clone(), over));
     };
     for (n, line) in lines.iter().enumerate() {
         if n > 0 {
-            add("\n", plain);
+            add("\n", plain, false);
         }
         match line {
-            Line::Plain(text) => add(text, plain),
+            Line::Plain(text) => add(text, plain, false),
             Line::Words(words, [r, g, b]) => {
-                add(&format!("{} ", words.kind), plain);
-                add(&words.name, Color32::from_rgb(*r, *g, *b));
-                add(&words.rest, plain);
+                add(&format!("{} ", words.kind), plain, false);
+                add(&words.name, Color32::from_rgb(*r, *g, *b), true);
+                add(&words.rest, plain, false);
             }
         }
     }
-    response.clone().on_hover_ui_at_pointer(|ui| {
-        ui.label(job);
-    });
+    (job, names)
 }
 
 /// A line of a tooltip: the words of an object with the colour of its
@@ -185,5 +202,76 @@ mod tests {
         assert_eq!(top_hits(&c, vec![id("A"), id("g"), id("h")]), vec![id("A")]);
         // two lines that cross have a line each
         assert_eq!(top_hits(&c, vec![id("g"), id("h")]), vec![id("g"), id("h")]);
+    }
+
+    #[test]
+    fn the_label_of_a_tooltip_is_drawn_twice() {
+        let words = tooltip::Words {
+            kind: "Punkt",
+            name: "A".into(),
+            rest: " = (1, 2)".into(),
+        };
+        let lines = [Line::Plain("tekst".into()), Line::Words(words, [0, 0, 255])];
+        let font = egui::FontId::proportional(14.0);
+        let (job, names) = jobs(&lines, &font, Color32::BLACK);
+        assert_eq!(job.text, names.text);
+        let shown: Vec<&str> = names
+            .sections
+            .iter()
+            .filter(|section| section.format.color != Color32::TRANSPARENT)
+            .map(|section| &names.text[section.byte_range.start.0..section.byte_range.end.0])
+            .collect();
+        assert_eq!(shown, ["A"]);
+    }
+
+    /// A button and an input box are objects of the construction, so the
+    /// tooltip modes reach them like any other object (`GeoElement
+    /// .getTooltipText`).
+    #[test]
+    fn the_tooltip_modes_reach_a_button_and_an_input_box() {
+        use geo_app_core::properties::Field;
+
+        let mut app = App::new(
+            crate::workbench::Workbench::from_script(
+                "a = 1\nb = Button(\"go\")\nf = $inputBox(a, _)",
+            )
+            .unwrap(),
+            None,
+        );
+        let (b, f) = {
+            let c = app.wb.construction();
+            (c.id("b").unwrap(), c.id("f").unwrap())
+        };
+        let mode = |app: &mut App, label: &str, mode: &str| {
+            app.wb
+                .edit_property(&[label.to_owned()], Field::Tooltip, mode, None)
+                .unwrap();
+        };
+        let kind = |app: &App, id, always, algebra| match line(app, id, always, algebra, false) {
+            Some(Line::Words(words, _)) => Some(words.kind),
+            _ => None,
+        };
+        // automatic: only while the algebra view is shown
+        assert!(line(&app, b, false, false, false).is_none());
+        assert!(line(&app, f, false, false, false).is_none());
+        assert_eq!(kind(&app, b, false, true), Some("Przycisk"));
+        assert_eq!(kind(&app, f, false, true), Some("Pole tekstowe"));
+        // on
+        assert_eq!(kind(&app, b, true, false), Some("Przycisk"));
+        // off wins over on
+        mode(&mut app, "b", "2");
+        assert!(line(&app, b, true, true, false).is_none());
+        // caption, falling back to the label
+        mode(&mut app, "b", "3");
+        assert!(
+            matches!(line(&app, b, false, false, false), Some(Line::Plain(text)) if text == "go")
+        );
+        mode(&mut app, "f", "3");
+        assert!(
+            matches!(line(&app, f, false, false, false), Some(Line::Plain(text)) if text == "f")
+        );
+        // next cell: there is no object to the right
+        mode(&mut app, "f", "4");
+        assert!(line(&app, f, true, true, false).is_none());
     }
 }

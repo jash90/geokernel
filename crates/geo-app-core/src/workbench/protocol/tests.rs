@@ -127,6 +127,39 @@ fn a_line_cannot_name_an_object_after_the_step() {
 }
 
 #[test]
+fn typed_assignment_at_an_earlier_step_uses_the_next_free_index() {
+    use crate::app::App;
+    use crate::protocol::StepMove;
+    use geo_kernel::Value;
+
+    let mut app = App::new(
+        workbench("P = (0, 0)\nC_1 = (8, 8)\nC = (4, 4)\nk = 20\nA7 = 4"),
+        None,
+    );
+    assert!(app.go_to_step(StepMove::First));
+    app.set_input_draft("C = (2, 1)".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+    assert_eq!(order(&app.wb), "P C_{2} C_1 C k A7");
+    app.set_input_draft("l = Sequence(k^2, k, 1, 5)".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+    for line in ["n = x(C)", "n = x(C_{1})", "n = A$7 + 1", "C"] {
+        app.set_input_draft(line.into());
+        app.submit_input();
+        assert!(app.input_error.is_some(), "{line}");
+        assert!(app.wb.construction().id("n").is_none(), "{line}");
+    }
+
+    let wb = reopened(&app.wb);
+    assert_eq!(wb.file_import_losses(), (0, 0));
+    assert_eq!(order(&wb), "P C_{2} l C_1 C k A7");
+    let c = wb.construction();
+    assert_eq!(c.value(id(&wb, "C")), Value::Point { x: 4.0, y: 4.0 });
+    assert_eq!(c.value(id(&wb, "C_{2}")), Value::Point { x: 2.0, y: 1.0 });
+}
+
+#[test]
 fn the_variable_of_a_function_may_have_a_label_after_the_step() {
     let mut w = workbench("A = (1, 1)\nt = 5\nk = 2");
     w.set_construction_step(0);
@@ -142,13 +175,35 @@ fn the_variable_of_a_function_may_have_a_label_after_the_step() {
 }
 
 #[test]
+fn cells_beyond_the_step_are_empty() {
+    let mut w = workbench("P = (1, 1)\nA1 = 3\nB1 = A1 + 1\n");
+    let cell = |w: &Workbench, label: &str| {
+        w.spreadsheet_cell_text(geo_kernel::spreadsheet::Address::parse(label).unwrap())
+    };
+    assert!(w.set_construction_step(1));
+    assert_eq!(
+        (cell(&w, "A1"), cell(&w, "B1")),
+        ("3".into(), String::new())
+    );
+    assert!(w.set_construction_step(0));
+    assert_eq!(cell(&w, "A1"), "");
+    assert!(w.set_construction_step(2));
+    assert_eq!(cell(&w, "B1"), "4");
+}
+
+#[test]
 fn breakpoints_are_undone_and_survive_saving() {
     let mut w = workbench(FIVE);
+    // A breakpoint stores no checkpoint (the recording `breakpoint-undo`):
+    // it waits for the next step, and an undo of that step takes it back
+    // with it.
     w.toggle_breakpoint(id(&w, "B"));
-    w.toggle_breakpoint(id(&w, "s"));
+    assert!(!w.undo() && w.is_breakpoint(id(&w, "B")));
+    w.run_line("q = 1").unwrap();
     assert!(w.undo());
-    assert!(w.is_breakpoint(id(&w, "B")) && !w.is_breakpoint(id(&w, "s")));
-    assert!(w.redo() && w.is_breakpoint(id(&w, "s")));
+    assert!(!w.is_breakpoint(id(&w, "B")));
+    assert!(w.redo() && w.is_breakpoint(id(&w, "B")));
+    w.toggle_breakpoint(id(&w, "s"));
     w.toggle_breakpoint(id(&w, "B"));
     for again in [restored(&w), reopened(&w)] {
         assert!(again.is_breakpoint(id(&again, "s")));
@@ -159,7 +214,9 @@ fn breakpoints_are_undone_and_survive_saving() {
     again.toggle_breakpoint(id(&again, "s"));
     let last = reopened(&again);
     assert!(!last.is_breakpoint(id(&last, "s")));
-    // It goes with its object and comes back with it.
+    // Once a later step is stored, it goes with its object and comes back
+    // with it.
+    w.run_line("r = 2").unwrap();
     assert!(w.delete(id(&w, "s")) && w.undo());
     assert!(w.is_breakpoint(id(&w, "s")));
 }
@@ -216,6 +273,30 @@ fn the_settings_and_the_step_survive_saving() {
     // Without a bar the file holds no step.
     again.edit_protocol_settings(|settings| settings.navigation = None);
     assert_eq!(reopened(&again).construction_step(), 4);
+}
+
+#[test]
+fn protocol_colors_are_written_and_opening_uses_the_view_setting() {
+    let mut w = workbench(FIVE);
+    assert!(w.protocol_uses_colors());
+    w.edit_protocol_settings(|settings| settings.visible = Some(true));
+    let save = |w: &Workbench| w.export_ggb(None).unwrap();
+    let colored = save(&w);
+    let color_tag = |bytes: &[u8], value| {
+        let xml = geo_import::archive::extract_xml(bytes).unwrap();
+        assert!(xml.contains(&format!("<consProtocol useColors=\"{value}\"")));
+    };
+    color_tag(&colored, true);
+
+    w.edit_protocol_settings(|settings| {
+        settings.options.get_or_insert_default().use_colors = false
+    });
+    let monochrome = save(&w);
+    color_tag(&monochrome, false);
+    assert!(reopened(&w).protocol_uses_colors());
+    w.load_bytes(&colored, "colored.ggb").unwrap();
+    assert!(!w.protocol_uses_colors());
+    color_tag(&save(&w), false);
 }
 
 #[test]

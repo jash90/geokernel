@@ -4,6 +4,71 @@
 use super::Frame;
 use crate::{Construction, Id};
 
+/// The paths of the borders in a planar inequality. The flag marks a
+/// strict comparison, which uses a dashed stroke.
+pub fn planar_borders(c: &Construction, id: Id, frame: &Frame) -> Vec<(super::Path, bool)> {
+    let deadline = crate::expr::work_done().saturating_add(super::DRAW_DEADLINE);
+    crate::expr::with_work_deadline(deadline, || {
+        crate::expr::inequality::draw_borders(c, id, frame)
+    })
+}
+
+mod borders;
+mod linear;
+
+#[derive(Default)]
+pub struct Drawing {
+    /// Convex polygons in screen coordinates. Their interiors are disjoint.
+    pub fill: Vec<super::Path>,
+    /// Border paths paired with whether the inequality is strict.
+    pub borders: Vec<(super::Path, bool)>,
+}
+
+// Select the other cells without changing the boundary or the function.
+// An undefined sample is neither true nor false and must stay unpainted.
+fn fill_value(c: &Construction, id: Id) -> f64 {
+    let appearance = c.appearance(id);
+    let inverse = appearance
+        .fill
+        .as_ref()
+        .and_then(|f| f.inverse)
+        .or_else(|| appearance.saved_fill.as_ref()?.style.as_ref()?.inverse)
+        .unwrap_or(false);
+    if inverse {
+        0.0
+    } else {
+        1.0
+    }
+}
+
+pub fn draw(c: &Construction, id: Id, frame: &Frame) -> Drawing {
+    if !frame.resolves() {
+        return Drawing::default();
+    }
+    if c.is_plane_inequality(id) {
+        let start = crate::expr::work_done();
+        let deadline = start.saturating_add(super::DRAW_DEADLINE);
+        return crate::expr::with_work_deadline(deadline, || {
+            let analytic = crate::expr::with_work_deadline(
+                start.saturating_add(super::DRAW_DEADLINE / 2),
+                || linear::draw(c, id, frame).or_else(|| borders::draw(c, id, frame)),
+            );
+            analytic.unwrap_or_else(|| tiled(c, id, frame))
+        });
+    }
+    tiled(c, id, frame)
+}
+
+fn tiled(c: &Construction, id: Id, frame: &Frame) -> Drawing {
+    Drawing {
+        fill: tiles(c, id, frame)
+            .into_iter()
+            .map(|[a, b, x, y]| vec![(a, b), (x, b), (x, y), (a, y)])
+            .collect(),
+        borders: Vec::new(),
+    }
+}
+
 /// Screen rectangles covering the positive cells, with consecutive cells
 /// in a row combined in one rectangle. Numeric functions define no region.
 pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
@@ -39,6 +104,7 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
             rows = (rows * 7 / 8).max(8);
         }
         let (dx, dy) = (frame.width() / columns as f64, frame.height() / rows as f64);
+        let target = fill_value(c, id);
         for row in 0..rows {
             let y = row as f64 * dy;
             let mut start = None;
@@ -46,7 +112,7 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
                 let x = column as f64 * dx;
                 let inside = column < columns && {
                     let (wx, wy) = frame.screen_to_world(x + dx / 2.0, y + dy / 2.0);
-                    work.sample_system(c, id, wx, &[wy]) == 1.0
+                    work.sample_system(c, id, wx, &[wy]) == target
                 };
                 if inside {
                     start.get_or_insert(x);
@@ -55,10 +121,85 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
                 }
             }
             if work.exhausted() {
-                return Vec::new();
+                // The probes saw a cheaper sample than part of the grid
+                // costs: keep the rows sampled inside the allowance.
+                break;
             }
         }
         tiles
+    })
+}
+
+/// The parts of an inequality displayed on the x-axis, in screen coordinates.
+#[derive(Default)]
+pub struct Axis {
+    /// Each run has an inset at a finite endpoint, where its marker goes.
+    pub runs: Vec<[(f64, bool); 2]>,
+    /// The Boolean records whether the boundary point belongs to the region.
+    pub endpoints: Vec<(f64, bool)>,
+}
+
+/// The intervals and endpoints along a one-variable inequality's axis.
+pub fn axis(c: &Construction, id: Id, frame: &Frame) -> Axis {
+    let deadline = crate::expr::work_done().saturating_add(super::DRAW_DEADLINE);
+    crate::expr::with_work_deadline(deadline, || {
+        let mut axis = Axis::default();
+        if !frame.resolves() {
+            return axis;
+        }
+        let Some(borders) = c.inequality_borders(id) else {
+            return axis;
+        };
+        let of_y = c.line_inequality(id) == Some(true);
+        let (lo, hi) = if of_y {
+            (
+                frame.screen_to_world(0.0, frame.height() + 16.0).1,
+                frame.screen_to_world(0.0, -16.0).1,
+            )
+        } else {
+            (
+                frame.screen_to_world(-16.0, 0.0).0,
+                frame.screen_to_world(frame.width() + 16.0, 0.0).0,
+            )
+        };
+        let holds = |x| c.function_value(id, x) == Some(1.0);
+        let screen = |at| {
+            if of_y {
+                frame.world_to_screen(0.0, at).1
+            } else {
+                frame.world_to_screen(at, 0.0).0
+            }
+        };
+        let mut cuts = vec![lo];
+        cuts.extend(borders.into_iter().filter(|&x| x > lo && x < hi));
+        cuts.push(hi);
+
+        let mut left = cuts[0];
+        let mut left_is_endpoint = false;
+        let mut before = holds(left.midpoint(cuts[1]));
+        for window in cuts[1..].windows(2) {
+            let at = window[0];
+            let after = holds(at.midpoint(window[1]));
+            let closed = holds(at);
+            if before != after || before != closed {
+                if before {
+                    axis.runs
+                        .push([(screen(left), left_is_endpoint), (screen(at), true)]);
+                }
+                axis.endpoints.push((screen(at), closed));
+                left = at;
+                left_is_endpoint = true;
+            }
+            before = after;
+        }
+        if before {
+            axis.runs
+                .push([(screen(left), left_is_endpoint), (screen(hi), false)]);
+        }
+        if crate::expr::work_done() > deadline {
+            return Axis::default();
+        }
+        axis
     })
 }
 
@@ -91,8 +232,9 @@ fn bands(c: &Construction, id: Id, of_y: bool, frame: &Frame) -> Vec<[f64; 4]> {
         }
     };
     let mut bands: Vec<[f64; 4]> = Vec::new();
+    let target = fill_value(c, id);
     for pair in cuts.windows(2) {
-        if c.function_value(id, 0.5 * (pair[0] + pair[1])) != Some(1.0) {
+        if c.function_value(id, 0.5 * (pair[0] + pair[1])) != Some(target) {
             continue;
         }
         let (a, b) = (to_screen(pair[0]), to_screen(pair[1]));

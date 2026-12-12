@@ -1,0 +1,148 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-copy-001",
+      "group": "scriptparity",
+      "script": [
+        "n = 2",
+        "c = Curve(n t, t^2, t, 0, 3)",
+        "A = (0, 0)",
+        "B = Point(xAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetColor(A, \"Red\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetPointSize(A, 8)", "reported": false, "message": null },
+        { "action": "run", "line": "P = CopyFreeObject(A)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "P",
+          "fields": [
+            "color",
+            "point_size"
+          ],
+          "seen": {
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "point_size": 8
+          }
+        },
+        { "action": "run", "line": "d = CopyFreeObject(c)", "reported": false, "message": null },
+        { "action": "run", "line": "D = d(2)", "reported": false, "message": null },
+        { "action": "run", "line": "SetCoords(B, ?, ?)", "reported": false, "message": null },
+        { "action": "run", "line": "Q = CopyFreeObject(B)", "reported": false, "message": null },
+        { "action": "run", "line": "M = CopyFreeObject((3, 4))", "reported": false, "message": null },
+        { "action": "set_number", "label": "n", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "Q": { "type": "point", "defined": false },
+          "M": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "Q": { "type": "point", "defined": false },
+          "M": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        }
+      ]
+    }
+  ]
+}

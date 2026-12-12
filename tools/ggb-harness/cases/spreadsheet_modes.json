@@ -936,7 +936,7 @@
         {
           "action": "edit",
           "cell": "B3",
-          "input": "text"
+          "input": "word"
         },
         {
           "action": "edit",
@@ -1235,7 +1235,7 @@
         {
           "action": "edit",
           "cell": "B1",
-          "input": "x"
+          "input": "word"
         },
         {
           "action": "edit",
@@ -3545,7 +3545,7 @@
         {
           "action": "edit",
           "cell": "A2",
-          "input": "text"
+          "input": "word"
         },
         {
           "action": "edit",

@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "matrixdefined-constant-001", "group": "matrixdefined", "script": ["M = {{0/0, 0/0}, {0/0, 0/0}}", "n = IsDefined(M)", "s = SVD(M)", "P = {{0/0, 1}}", "m = IsDefined(P)"], "steps": [{"action": "initial"}]},
+    {"id": "matrixdefined-dependent-001", "group": "matrixdefined", "script": ["a = 1", "M = {{0/a}}", "n = IsDefined(M)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 0.0}, {"action": "set_number", "label": "a", "value": 1.0}]}
+  ]
+}

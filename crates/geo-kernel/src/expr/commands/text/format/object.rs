@@ -1,6 +1,7 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/Kernel.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoFunction.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLine.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoCurveCartesian.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLocusND.java
@@ -8,20 +9,127 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::Format;
-use crate::algo::calculus::CalculusDef;
+use crate::algo::analysis::AnalysisDef;
+use crate::algo::calculus::{self, CalculusDef};
 use crate::algo::conic_nd::ConicData;
+use crate::algo::discrete::{DiscreteDef, PointGraph};
 use crate::algo::measure::MeasureDef;
+use crate::algo::path::PathDef;
 use crate::equation;
 use crate::expr::eval::{Ctx, Env, Lists};
-use crate::expr::{self, Entry, Node};
-use crate::kernel::locus::LocusDef;
+use crate::expr::{self, Entry, Node, Slot};
+use crate::kernel::control::NumberRounding;
+use crate::kernel::locus::{LocusDef, NumericLocus};
+use crate::kernel::text::{TextRounding, ValueTemplate};
 use crate::kernel::{Construction, Def, EquationForm, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 
+pub(in crate::expr) fn conic_index_equation(c: &Construction, slot: &Slot) -> Option<String> {
+    let format = Format::new(false).rounded(Some(TextRounding {
+        rounding: NumberRounding::SignificantFigures(15),
+        own: true,
+    }));
+    if let Some(id) = slot.object_id() {
+        return format.equation::<false>(c, id, None);
+    }
+    if let Value::Circle { cx, cy, r } = slot.value {
+        if r.abs() >= STANDARD_PRECISION {
+            return Some(format.circle(cx, cy, r));
+        }
+    }
+    slot.conic(c).map(|conic| format.conic_equation(&conic))
+}
+
+fn xml_angle(value: f64) -> String {
+    let degrees = value.to_degrees();
+    let rounded = (degrees * 1e8).round() / 1e8;
+    let degrees = if (degrees - rounded).abs() < 1e-12 {
+        rounded
+    } else {
+        degrees
+    };
+    format!("{}*°", super::xml_number(degrees))
+}
+
 impl Construction {
+    /// Formats a style expression like the XML label of an anonymous object.
+    pub fn presentation_expression_xml(&self, source: &str) -> Option<String> {
+        if self.id(source).is_some() {
+            return Some(source.to_owned());
+        }
+        let parsed = expr::parse::parse_argument(self, source).ok()?;
+        // Write the definition only for the nodes that have an expression
+        // form. Some of the value printer's other branches evaluate objects.
+        if !parsed
+            .nodes
+            .iter()
+            .zip(&parsed.lits)
+            .all(|(node, literal)| {
+                if let (Node::Num(value), expr::Lit::Special(exact, spelling)) = (node, literal) {
+                    if *value == std::f64::consts::PI {
+                        return spelling.is_none();
+                    }
+                    if *value == std::f64::consts::E {
+                        return false;
+                    }
+                    return exact.as_ref().is_some_and(|exact| {
+                        expr::Dec::parse(&super::xml_number(*value)).as_ref() == Some(exact)
+                    });
+                }
+                matches!(
+                    node,
+                    Node::Num(_)
+                        | Node::MinusOne
+                        | Node::Degree
+                        | Node::AngleLiteral(_)
+                        | Node::Obj(_)
+                        | Node::Bool(_)
+                        | Node::ObjectDefined(_)
+                        | Node::Defined(..)
+                        | Node::Un(..)
+                        | Node::If(..)
+                ) || matches!(node, Node::Bin(op, ..) if *op != expr::Bin::FoldCount)
+            })
+        {
+            return None;
+        }
+        let entry = Entry::new(self, parsed, false);
+        let meter = Lists::new(Vec::new());
+        let ctx = Ctx {
+            meter: Some(&meter),
+            ..Ctx::<true>::new(self, &entry, &Env::None)
+        };
+        Format {
+            style_xml: true,
+            ..Format::xml()
+        }
+        .expression(&ctx, entry.root, false, 0)
+    }
+
     /// A line, ray or conic equation in the object's current display form.
     pub fn formatted_equation(&self, id: Id) -> Option<String> {
         Format::new(false).equation::<false>(self, id, None)
+    }
+
+    /// `formatted_equation` in the rounding of the document, as the algebra
+    /// view prints it (`StringTemplate.defaultTemplate` takes the kernel's
+    /// `nf` and `sf`).
+    pub fn displayed_equation(&self, id: Id) -> Option<String> {
+        Format::new(false)
+            .rounded(self.document_text_rounding())
+            .equation::<false>(self, id, None)
+    }
+
+    /// The default equation of a ray generated inside a list.
+    pub fn displayed_ray_equation(&self, a: f64, b: f64, c: f64) -> String {
+        Format::new(false)
+            .rounded(self.document_text_rounding())
+            .line(a, b, c, None)
+    }
+
+    /// The LaTeX value of a function (`GeoFunction.toLaTeXString(false)`).
+    pub(crate) fn function_latex(&self, id: Id) -> Option<String> {
+        Format::new(true).function_text(self, id)
     }
 
     /// The value string of a function, or of an object with an equation.
@@ -42,30 +150,204 @@ impl Construction {
         format.object_value(&ctx, id)
     }
 
+    /// The default-template value of a compound spreadsheet cell for %c.
+    pub(crate) fn caption_object_value(&self, id: Id) -> Option<String> {
+        let format = Format::new(false).rounded(self.document_text_rounding());
+        if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
+            return format.function_text(self, id);
+        }
+        let meter = Lists::new(Vec::new());
+        let entry = Entry::new(self, expr::parse::parse(self, "0").ok()?, false);
+        let ctx = Ctx::<true> {
+            meter: Some(&meter),
+            lists: Some(&meter),
+            ..Ctx::new(self, &entry, &Env::None)
+        };
+        let text = if let Value::List { len } = self.value(id) {
+            format.list(&ctx, Some((meter.object(id)?, len)), 0)?
+        } else {
+            format.object_value(&ctx, id)?
+        };
+        (!meter.over()).then_some(text)
+    }
+
+    /// The value of an object in GeoGebra's algebra, XML or test template.
+    pub fn template_value_string(&self, id: Id, template: ValueTemplate) -> Option<String> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.template_value_string(output, template);
+        }
+        let format = match template {
+            ValueTemplate::Algebra => Format::new(false),
+            ValueTemplate::Xml | ValueTemplate::Test => Format::xml(),
+        };
+        if let Some(symbolic) = self.symbolic_value_string(id, template) {
+            return Some(symbolic);
+        }
+        match self.kind(id) {
+            // `GeoNumeric.toValueString` with an exact value. A whole one
+            // whose definition is compound or a wrapped fraction (`250.0`)
+            // prints its `toFractionString`, the number itself; any other
+            // prints the exact value (`a = 250` gives `2.5E+2`)
+            Kind::Number if template == ValueTemplate::Xml => match self.value(id) {
+                Value::Number(v)
+                    if crate::expr::math::is_integer(v)
+                        && crate::expr::free_fraction(self, id).is_some() =>
+                {
+                    None
+                }
+                Value::Number(_) => crate::expr::exact_decimal(self, id).map(super::xml_decimal),
+                _ => None,
+            },
+            Kind::Point | Kind::Vector if template == ValueTemplate::Xml => {
+                let mode = self.coordinate_mode(id);
+                match self.value(id) {
+                    Value::Point { x, y } | Value::Vector { x, y }
+                        if mode == Some(crate::algo::point::CoordMode::Polar) =>
+                    {
+                        let angle = xml_angle(y.atan2(x));
+                        Some(format!(
+                            "({}; {angle})",
+                            super::xml_number(crate::expr::eval::length(x, y))
+                        ))
+                    }
+                    value @ (Value::Point { .. } | Value::Vector { .. }) => {
+                        Some(format.shown_complex(self.kind(id), value, mode))
+                    }
+                    _ if mode == Some(crate::algo::point::CoordMode::Complex) => Some("?".into()),
+                    _ => Some("(NaN, NaN)".into()),
+                }
+            }
+            Kind::Angle if template == ValueTemplate::Xml => {
+                Some(self.number(id).map_or_else(|| "?".into(), xml_angle))
+            }
+            Kind::Boolean if template == ValueTemplate::Xml => Some(match self.value(id) {
+                Value::Bool(value) => value.to_string(),
+                _ => "?".into(),
+            }),
+            Kind::Segment | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
+                if template == ValueTemplate::Xml =>
+            {
+                let value = match self.value(id) {
+                    Value::Segment { x1, y1, x2, y2 } => {
+                        crate::algo::measure::segment_length(x1, y1, x2, y2)
+                    }
+                    Value::Polygon { area } | Value::Sector { area } => area.abs(),
+                    Value::PolyLine { length } | Value::Arc { length } => length,
+                    _ => f64::NAN,
+                };
+                Some(super::xml_number(value))
+            }
+            Kind::List if template == ValueTemplate::Xml => {
+                let Value::List { len } = self.value(id) else {
+                    return Some("?".into());
+                };
+                let meter = Lists::new(Vec::new());
+                let start = meter.object(id)?;
+                let entry = Entry::new(self, expr::parse::parse(self, "0").ok()?, false);
+                let ctx = Ctx::<true> {
+                    meter: Some(&meter),
+                    lists: Some(&meter),
+                    ..Ctx::new(self, &entry, &Env::None)
+                };
+                format.list(&ctx, Some((start, len)), 0)
+            }
+            Kind::Text if template == ValueTemplate::Xml => {
+                Some(self.text(id).unwrap_or_default().into())
+            }
+            Kind::Button if template == ValueTemplate::Xml => Some(String::new()),
+            Kind::InputBox if template == ValueTemplate::Xml => {
+                Some(self.input_box_value_text(id).into_owned())
+            }
+            Kind::Image if template == ValueTemplate::Xml => Some(self.label(id).to_owned()),
+            Kind::Function | Kind::FunctionNVar if template == ValueTemplate::Test => {
+                Format::test().function_text(self, id)
+            }
+            Kind::Function | Kind::FunctionNVar => format.function_text(self, id),
+            Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic | Kind::ImplicitCurve
+                if template == ValueTemplate::Xml =>
+            {
+                format.equation::<false>(self, id, None)
+            }
+            Kind::Curve if template == ValueTemplate::Xml => {
+                let meter = Lists::new(Vec::new());
+                self.curve_text_in::<false>(format, id, Some(&meter))
+            }
+            Kind::Locus if template == ValueTemplate::Xml => {
+                let mut remaining = crate::expr::MAX_DEPTH;
+                format.locus_definition(self, id, &mut remaining)
+            }
+            // `testTemplate` prints a line as the XML template does
+            Kind::Line if template == ValueTemplate::Test => {
+                format.equation::<false>(self, id, None)
+            }
+            _ => None,
+        }
+    }
+
+    /// The exact tuple the symbolic editor shows for a free point.
+    pub(crate) fn input_box_point_definition(&self, id: Id) -> Option<String> {
+        let source = self.construction_source(id)?;
+        let entry = Entry::new(self, expr::parse::parse(self, source).ok()?, false);
+        if !matches!(entry.nodes[entry.root as usize], Node::Tuple(..)) {
+            return None;
+        }
+        let meter = Lists::new(Vec::new());
+        Format::new(false).entry_value::<true>(self, &entry, Some(&meter), false)
+    }
+
+    pub(crate) fn symbolic_input_box_definition(&self, id: Id) -> Option<String> {
+        let entry = if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
+            expr::function_object_entry(self, id)?
+        } else if let Def::Expr(def) = self.def(id) {
+            expr::source_entry(self, def)
+        } else {
+            return self.formatted_equation(id);
+        };
+        let meter = Lists::new(Vec::new());
+        Format::new(false).entry_value::<true>(self, entry, Some(&meter), false)
+    }
+
     /// The value string of a Cartesian curve, `(x(t), y(t))`, as `Text`
     /// writes it (`GeoCurveCartesian.toValueString`); `None` for any other
     /// object.
     pub fn curve_text(&self, id: Id) -> Option<String> {
-        let format = Format::new(false);
         let meter = Lists::new(Vec::new());
+        self.curve_text_in::<false>(Format::new(false), id, Some(&meter))
+    }
+
+    fn curve_text_in<const M: bool>(
+        &self,
+        format: Format,
+        id: Id,
+        meter: Option<&Lists>,
+    ) -> Option<String> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.curve_text_in::<M>(format, output, meter);
+        }
         let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = self.def(id) else {
-            // the image of a curve shows its transformed coordinate trees
-            let [x, y] = super::curve_image::image_coordinates(self, id)?;
-            let [x, y] = [x, y].map(|e| format.entry_value::<false>(self, &e, Some(&meter), true));
+            let [x, y] = match self.def(id) {
+                Def::Analysis(AnalysisDef::ParametricDerivative(_)) => {
+                    let parameter = calculus::curve_parameter(self, id)?;
+                    calculus::parametric_derivative_coordinates(self, id)?.map(|mut entry| {
+                        entry.curve_parameter = Some(parameter.into());
+                        entry
+                    })
+                }
+                _ => super::curve_image::image_coordinates(self, id)?,
+            };
+            let [x, y] = [x, y].map(|e| format.entry_value::<M>(self, &e, meter, true));
             return Some(format!("({}, {})", x?, y?));
         };
-        let mut values = coordinates.into_iter().map(|coordinate| {
-            let Def::Expr(def) = self.def(Id(coordinate as usize)) else {
-                return None;
-            };
-            format.entry_value::<false>(self, expr::entry(self, def), Some(&meter), true)
-        });
-        Some(format!("({}, {})", values.next()??, values.next()??))
+        let [x, y] = format.cartesian_curve_coordinates::<M>(self, coordinates, meter, true)?;
+        Some(format!("({x}, {y})"))
     }
 
     /// The parameter the Cartesian curve `id` is written in
     /// (`VarString.getVarString` of a curve).
     pub fn curve_parameter(&self, id: Id) -> Option<&str> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.curve_parameter(output);
+        }
         let Def::Measure(MeasureDef::CartesianCurve {
             coordinates: [x, _],
             ..
@@ -82,6 +364,9 @@ impl Construction {
     /// The name the variable of the function `id` prints as; the names of
     /// several are `u, v`.
     pub fn function_variable(&self, id: Id) -> Option<&str> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.function_variable(output);
+        }
         match (self.kind(id), self.def(id)) {
             (Kind::Function, _) => {
                 Some(expr::function_object_entry(self, id).map_or("x", |e| e.variable(self)))
@@ -90,20 +375,69 @@ impl Construction {
                 "x" => Some("x, y"),
                 names => Some(names),
             },
+            // the tree a command keeps (`ParseToFunction(text, list)`)
+            (Kind::FunctionNVar, Def::Calculus(_)) => {
+                match expr::function_object_entry(self, id).map(|e| e.variable(self)) {
+                    Some("x") | None => Some("x, y"),
+                    names => names,
+                }
+            }
             _ => None,
         }
     }
 
-    /// The body of a function's tree in LaTeX, without its variables.
-    fn function_body(&self, entry: &Entry) -> Option<String> {
+    /// GeoFunction enables coefficient simplification by default. A dialog
+    /// edit overrides the tag kept from the file or a native snapshot.
+    pub fn simplifies_coefficients(&self, id: Id) -> bool {
+        let style = self.appearance(id);
+        const TAG: &str = "simplifyCoefficients";
+        if let Some(attrs) = style.file_tags.get(TAG) {
+            return !attrs
+                .iter()
+                .any(|(key, value)| key == "val" && value == "false");
+        }
+        !style
+            .saved_tags
+            .as_ref()
+            .filter(|tags| tags.class == "function")
+            .and_then(|tags| tags.tags.iter().rev().find(|tag| tag.name == TAG))
+            .is_some_and(|tag| {
+                tag.attributes
+                    .iter()
+                    .any(|[key, value]| key == "val" && value == "false")
+            })
+    }
+
+    /// The dependencies of a typed function whose values enter its formula.
+    /// A command's computed function tree can also change independently.
+    pub fn function_formula_inputs(&self, id: Id) -> Option<&[Id]> {
+        match self.def(id) {
+            Def::Expr(def) if def.kind() == Kind::Function => Some(&expr::entry(self, def).inputs),
+            _ => None,
+        }
+    }
+
+    fn function_body(&self, id: Id, entry: &Entry, substitute: bool) -> Option<String> {
         let meter = Lists::new(Vec::new());
-        Format::new(true).entry_value::<true>(self, entry, Some(&meter), false)
+        // GeoFunction.getFormulaString always prints the value of an
+        // independent function. A dependent definition keeps its symbols.
+        let substitute = self.kind(id) == Kind::Function && (substitute || entry.inputs.is_empty());
+        let format = Format {
+            simplify_coefficients: substitute && self.simplifies_coefficients(id),
+            ..Format::new(true).rounded(self.document_text_rounding())
+        };
+        format.entry_value::<true>(self, entry, Some(&meter), substitute)
     }
 }
 
 impl Construction {
-    /// Mathematical definitions and rectangular numeric list values for the algebra panel.
+    /// Mathematical values for the algebra panel.
     pub fn algebra_formula(&self, id: Id) -> Option<String> {
+        self.algebra_formula_with_substitution(id, true)
+    }
+
+    /// In definition mode dependent functions keep their symbolic inputs.
+    pub fn algebra_formula_with_substitution(&self, id: Id, substitute: bool) -> Option<String> {
         let format = Format::new(true);
         match self.def(id) {
             Def::Expr(def) if matches!(def.kind(), Kind::Function | Kind::FunctionNVar) => {
@@ -111,7 +445,7 @@ impl Construction {
                     Kind::Function => expr::function_object_entry(self, id)?,
                     _ => expr::entry(self, def),
                 };
-                let body = self.function_body(entry)?;
+                let body = self.function_body(id, entry, substitute)?;
                 let variables = match self.function_variable(id) {
                     Some("x, y") | None => "x,y".into(),
                     Some(names) => names.replace(", ", ","),
@@ -125,7 +459,7 @@ impl Construction {
             // record, unless the command keeps it secret
             Def::Calculus(d) if d.has_record() && !d.keeps_tree_secret() => {
                 let entry = expr::function_object_entry(self, id)?;
-                let body = self.function_body(entry)?;
+                let body = self.function_body(id, entry, substitute)?;
                 Some(format!(
                     r"{}\left({} \right) = {body}",
                     Format::label(self.label(id), true),
@@ -172,12 +506,133 @@ impl Construction {
 }
 
 impl Format {
+    fn cartesian_curve_coordinates<const M: bool>(
+        self,
+        c: &Construction,
+        coordinates: [u32; 2],
+        meter: Option<&Lists>,
+        substitute: bool,
+    ) -> Option<[String; 2]> {
+        let [x, y] = coordinates.map(|coordinate| {
+            let Def::Expr(def) = c.def(Id(coordinate as usize)) else {
+                return None;
+            };
+            self.entry_value::<M>(c, expr::entry(c, def), meter, substitute)
+        });
+        Some([x?, y?])
+    }
+
+    /// `GeoCurveCartesianND.toLaTeXString` for curves given by x(t), y(t).
+    pub(super) fn cartesian_curve_formula<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        id: Id,
+        substitute: bool,
+    ) -> Option<String> {
+        let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = ctx.c.def(id) else {
+            return None;
+        };
+        let Value::Curve { start, end } = ctx.c.value(id) else {
+            return Some("?".into());
+        };
+        let [x, y] =
+            self.cartesian_curve_coordinates::<M>(ctx.c, coordinates, ctx.meter, substitute)?;
+        let parameter = ctx.c.curve_parameter(id).unwrap_or("t");
+        Some(format!(
+            r"\left.\begin{{array}}{{lll}}x = {x}\\ y = {y} \end{{array}}\right\}} \; {} \le {parameter} \le {}",
+            self.number(start),
+            self.number(end)
+        ))
+    }
+
+    fn locus_definition(self, c: &Construction, id: Id, remaining: &mut u32) -> Option<String> {
+        *remaining = remaining.checked_sub(1)?;
+        let (command, first, second) = match c.def(id) {
+            Def::Locus(LocusDef::Path { point, mover }) => ("Locus", point, Some(mover)),
+            Def::Locus(LocusDef::Slider { point, slider }) => ("Locus", point, Some(slider)),
+            Def::Locus(LocusDef::Ode { point, source }) => ("Locus", source, Some(point)),
+            Def::Locus(LocusDef::SlopeField(source)) => ("SlopeField", source, None),
+            Def::Locus(LocusDef::Hull(list)) => ("ConvexHull", list, None),
+            Def::Locus(LocusDef::Numeric(def)) => {
+                let command = match def {
+                    NumericLocus::Slope { .. } => "SlopeField",
+                    NumericLocus::System { .. } => "NSolveODE",
+                    _ => "SolveODE",
+                };
+                return self.locus_command(c, command, def.inputs(), remaining);
+            }
+            Def::Discrete(DiscreteDef::Points { graph, list }) => {
+                let command = match graph {
+                    PointGraph::Hull => "ConvexHull",
+                    PointGraph::Delaunay => "DelauneyTriangulation",
+                    PointGraph::Voronoi => "Voronoi",
+                    PointGraph::SpanningTree => "MinimumSpanningTree",
+                    PointGraph::Tour => "TravelingSalesman",
+                };
+                (command, list, None)
+            }
+            Def::Path(PathDef::On { path }) => ("Point", path, None),
+            Def::Path(PathDef::OnParam { path, param }) => ("Point", path, Some(param)),
+            _ => return None,
+        };
+        let args = [Some(first), second].into_iter().flatten();
+        self.locus_command(c, command, args, remaining)
+    }
+
+    fn locus_command(
+        self,
+        c: &Construction,
+        command: &str,
+        args: impl Iterator<Item = Id>,
+        remaining: &mut u32,
+    ) -> Option<String> {
+        let args = args
+            .map(|id| self.locus_argument(c, id, remaining))
+            .collect::<Option<Vec<_>>>()?;
+        Some(self.command(command, &args))
+    }
+
+    fn locus_argument(self, c: &Construction, id: Id, remaining: &mut u32) -> Option<String> {
+        let label = c.label(id);
+        if !label.starts_with('\0') {
+            return Some(label.to_owned());
+        }
+        match c.kind(id) {
+            Kind::Locus => self.locus_definition(c, id, remaining),
+            Kind::Point
+                if matches!(
+                    c.def(id),
+                    Def::Path(PathDef::On { .. } | PathDef::OnParam { .. })
+                ) =>
+            {
+                self.locus_definition(c, id, remaining)
+            }
+            Kind::Function | Kind::FunctionNVar => self.function_text(c, id),
+            Kind::List => {
+                let Def::Expr(def) = c.def(id) else {
+                    return None;
+                };
+                let meter = Lists::new(Vec::new());
+                self.entry_value::<true>(c, expr::source_entry(c, def), Some(&meter), false)
+            }
+            kind @ (Kind::Point | Kind::Number | Kind::Angle | Kind::Boolean) => {
+                Some(self.shown(kind, c.value(id)))
+            }
+            _ => self.equation::<false>(c, id, None),
+        }
+    }
+
     pub(super) fn object_value<const M: bool>(self, ctx: &Ctx<'_, M>, id: Id) -> Option<String> {
         let value = ctx.c.value(id);
         // a point in the style `COORD_COMPLEX` or `COORD_POLAR` prints in it
         let style = ctx.c.coordinate_mode(id);
         if !value.is_defined() {
-            return Some(self.shown(ctx.c.kind(id), value));
+            let kind = ctx.c.kind(id);
+            return Some(if self.xml && !self.xml_test && kind.is_number() {
+                self.number(f64::NAN)
+            } else {
+                self.shown(kind, value)
+            });
         }
         if let Some(eq) = self.equation::<M>(ctx.c, id, ctx.meter) {
             return Some(eq);
@@ -186,15 +641,25 @@ impl Format {
         if let Some(source) = expr::copied_object(ctx.c, id) {
             return self.object_value(ctx, source);
         }
+        if value == Value::Function {
+            if let Some(entry) = expr::element_slot(ctx.c, id)
+                .and_then(|slot| slot.image())
+                .and_then(|image| super::translated_function::entry(ctx.c, image))
+            {
+                return self.entry_value::<M>(ctx.c, &entry, ctx.meter, false);
+            }
+        }
         match ctx.c.def(id) {
             Def::Expr(def) if def.kind() == Kind::Function => {
                 let entry = expr::entry(ctx.c, def);
+                // the tree a CAS command built (`Polynomial`)
+                let entry = cas_tree(entry).unwrap_or(entry);
                 // a function that calls other functions shows them expanded
                 let expanded = super::expand::calls_functions(ctx.c, entry)
                     .then(|| super::expand::expanded(ctx.c, entry))
                     .flatten();
                 let format = Self {
-                    simplify_coefficients: true,
+                    simplify_coefficients: !self.xml && ctx.c.simplifies_coefficients(id),
                     expanded: expanded.is_some(),
                     ..self
                 };
@@ -210,7 +675,7 @@ impl Format {
             }
             Def::Calculus(d) if d.has_record() => {
                 let format = Self {
-                    simplify_coefficients: true,
+                    simplify_coefficients: !self.xml && ctx.c.simplifies_coefficients(id),
                     ..self
                 };
                 format.entry_value::<M>(
@@ -230,23 +695,27 @@ impl Format {
                     let (lhs, rhs) = display.split_once(self.equals())?;
                     return Some(if left { lhs } else { rhs }.to_owned());
                 }
-                Some("?".into())
+                let entry = cas_tree(entry).unwrap_or(entry);
+                // the calls of other functions show expanded
+                let expanded = super::expand::calls_functions(ctx.c, entry)
+                    .then(|| super::expand::expanded(ctx.c, entry))
+                    .flatten();
+                let format = Self {
+                    expanded: expanded.is_some(),
+                    ..self
+                };
+                format.entry_value::<M>(ctx.c, expanded.as_ref().unwrap_or(entry), ctx.meter, true)
             }
-            Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) => {
-                let mut values = coordinates.into_iter().map(|id| {
-                    let Def::Expr(def) = ctx.c.def(Id(id as usize)) else {
-                        return None;
-                    };
-                    self.entry_value::<M>(ctx.c, expr::entry(ctx.c, def), ctx.meter, true)
-                });
-                Some(format!("({}, {})", values.next()??, values.next()??))
-            }
+            _ if ctx.c.kind(id) == Kind::Curve => ctx
+                .c
+                .curve_text_in::<M>(self, id, ctx.meter)
+                .or_else(|| Some(self.shown_complex(Kind::Curve, value, style))),
             Def::Locus(locus) => {
                 let (command, objects) = match locus {
                     LocusDef::Path { point, mover } => ("Locus", [Some(point), Some(mover)]),
                     LocusDef::Slider { point, slider } => ("Locus", [Some(point), Some(slider)]),
                     LocusDef::Ode { point, source } => ("Locus", [Some(source), Some(point)]),
-                    LocusDef::Numeric(_) => {
+                    LocusDef::Frozen | LocusDef::Numeric(_) => {
                         return Some(self.shown_complex(ctx.c.kind(id), value, style))
                     }
                     LocusDef::SlopeField(source) => ("SlopeField", [Some(source), None]),
@@ -270,11 +739,51 @@ impl Format {
         }
     }
 
+    /// The value string of the function `id` (`GeoFunction.toValueString`).
+    fn function_text(self, c: &Construction, id: Id) -> Option<String> {
+        if !c.value(id).is_defined() {
+            // `GeoFunctionNVar.toValueString` prints the tree of a function
+            // it holds, which undefined numbers leave undefined (`NaN`)
+            if let (true, Def::Expr(def)) = (self.xml, c.def(id)) {
+                let entry = expr::entry(c, def);
+                // a CAS command leaves no function behind
+                // (`AlgoPolynomialFromFunctionNVar` sets it undefined)
+                if def.kind() == Kind::FunctionNVar && entry.cas_root().is_none() {
+                    let meter = Lists::new(Vec::new());
+                    return self.entry_value::<true>(c, entry, Some(&meter), true);
+                }
+            }
+            return Some("?".into());
+        }
+        let parsed;
+        let entry = match expr::function_object_entry(c, id) {
+            Some(entry) => entry,
+            None => {
+                // a function without a tree reads no context
+                parsed = Entry::new(c, expr::parse::parse(c, "0").ok()?, false);
+                &parsed
+            }
+        };
+        let meter = Lists::new(Vec::new());
+        let ctx = Ctx {
+            meter: Some(&meter),
+            ..Ctx::<true>::new(c, entry, &Env::None)
+        };
+        self.object_value(&ctx, id)
+    }
+
     /// An argument of a command in a definition: the label, or the value of
     /// an unlabelled literal argument.
     fn argument_label(self, c: &Construction, id: Id) -> String {
         let label = c.label(id);
         if label.starts_with('\0') {
+            // an unlabelled function prints its value (`getLabel` gives
+            // `toOutputValueString`)
+            if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) {
+                if let Some(text) = self.function_text(c, id) {
+                    return text;
+                }
+            }
             self.shown(c.kind(id), c.value(id))
         } else {
             Self::label(label, self.latex)
@@ -285,6 +794,36 @@ impl Format {
     /// the command with its arguments (`AlgoDerivative.getDefinition`),
     /// and the integral of `AlgoIntegral.toString` in LaTeX.
     pub(super) fn secret_definition(self, c: &Construction, d: &CalculusDef) -> String {
+        if let CalculusDef::PartialIntegral {
+            function,
+            parameter,
+        } = *d
+        {
+            let id = Id(function as usize);
+            let name = c
+                .function_variable(id)
+                .and_then(|names| names.split(", ").nth(parameter as usize))
+                .unwrap_or("?");
+            let body = self.argument_label(c, id);
+            if self.latex {
+                return format!(r"\int {body}\,\mathrm{{d}}{name}");
+            }
+            return self.command("NIntegral", &[body, name.to_owned()]);
+        }
+        if let CalculusDef::PartialDerivative {
+            function,
+            variable,
+            order,
+            ..
+        } = *d
+        {
+            let mut args = vec![
+                self.argument_label(c, Id(function as usize)),
+                c.text(Id(variable as usize)).unwrap_or("?").to_owned(),
+            ];
+            args.extend(order.map(|id| self.argument_label(c, Id(id as usize))));
+            return self.command("NDerivative", &args);
+        }
         let args: Vec<String> = d
             .argument_labels()
             .into_iter()
@@ -317,17 +856,31 @@ impl Format {
         substitute: bool,
     ) -> Option<String> {
         let side = |left| {
+            let entry = expr::equation::user_side_entry(c, id, left)?;
             let format = Self {
                 simplify_coefficients: false,
                 ..self
             };
-            format.entry_value::<M>(
-                c,
-                expr::equation::side_entry(c, id, left)?,
-                meter,
-                substitute,
-            )
+            // ExpressionSerializer expands a multivariable call in value
+            // form and brackets the substituted body in plain text.
+            if substitute && matches!(entry.nodes[entry.root as usize], Node::Apply2(..)) {
+                if let Some(expanded) = super::expand::expanded(c, entry) {
+                    if !matches!(expanded.nodes[expanded.root as usize], Node::Apply2(..)) {
+                        let text = format.entry_value::<M>(c, &expanded, meter, true)?;
+                        return Some(if self.latex {
+                            text
+                        } else {
+                            self.parenthesize(text)
+                        });
+                    }
+                }
+            }
+            format.entry_value::<M>(c, entry, meter, substitute)
         };
+        if c.is_parametric_line(id) {
+            let pair = self.pair(&side(true)?, &side(false)?);
+            return Some(format!("X{}{pair}", self.equals()));
+        }
         Some(format!("{}{}{}", side(true)?, self.equals(), side(false)?))
     }
 
@@ -340,7 +893,7 @@ impl Format {
         }
     }
 
-    fn entry_value<const M: bool>(
+    pub(super) fn entry_value<const M: bool>(
         self,
         c: &Construction,
         entry: &Entry,
@@ -362,9 +915,9 @@ impl Format {
     ) -> Option<String> {
         let kind = c.kind(id);
         if kind == Kind::ImplicitCurve {
-            if !c.value(id).is_defined() {
-                return Some("?".into());
-            }
+            // The typed equation shows even while the curve is undefined:
+            // `GeoImplicitCurve.toOutputValueString` of a list element
+            // prints its definition.
             if c.equation_form(id) == Some(&EquationForm::User) {
                 // the image of a transformation has no definition to print
                 if expr::equation::implicit::is_image(c, id) {
@@ -381,6 +934,9 @@ impl Format {
                     return Some(text);
                 }
             }
+            if !c.value(id).is_defined() {
+                return Some("?".into());
+            }
             return Some(expr::equation::implicit::raw_equation(
                 c.implicit_coefficients(id)?,
                 |v| self.number(v),
@@ -394,6 +950,14 @@ impl Format {
             return Some("?".into());
         }
         let form = c.equation_form(id);
+        if let (None, Def::Expr(def)) = (form, c.def(id)) {
+            let entry = expr::entry(c, def);
+            if let (Node::ItemObject(_), Some(source)) =
+                (entry.nodes[entry.root as usize], expr::copied_object(c, id))
+            {
+                return self.equation::<M>(c, source, meter);
+            }
+        }
         if form == Some(&EquationForm::User) {
             if let Some(text) = self.user_equation::<M>(c, id, meter, true) {
                 return Some(text);
@@ -432,6 +996,11 @@ impl Format {
                     ));
                 }
                 Some(self.line(a, b, d, form))
+            }
+            // a zero radius makes the circle a single point
+            // (`GeoQuadricND.setSphereNDMatrix`), shown by its implicit equation
+            Value::Circle { r, .. } if r.abs() < crate::tol::STANDARD_PRECISION => {
+                Some(self.conic_equation(&c.conic(id)?))
             }
             Value::Circle { cx, cy, r } if matches!(form, None | Some(EquationForm::Specific)) => {
                 Some(self.circle(cx, cy, r))
@@ -522,11 +1091,12 @@ impl Format {
 
     pub(super) fn circle(self, cx: f64, cy: f64, r: f64) -> String {
         let square = |var: &str, center: f64| {
-            let center = self.number(center);
-            let base = match center.as_str() {
-                "0" => var.to_owned(),
-                s if s.starts_with('-') => format!("({var} + {})", &s[1..]),
-                s => format!("({var} - {s})"),
+            // `GeoQuadricND.buildSphereNDString` tests the raw coordinate.
+            let base = if center.abs() < crate::tol::STANDARD_PRECISION {
+                var.to_owned()
+            } else {
+                let sign = if center < 0.0 { '+' } else { '-' };
+                format!("({var} {sign} {})", self.number(center.abs()))
             };
             format!("{base}{}", if self.latex { "^{2}" } else { "²" })
         };
@@ -536,5 +1106,14 @@ impl Format {
             square("y", cy),
             self.number(r * r)
         )
+    }
+}
+
+/// The tree a CAS command keeps for the function it computed
+/// (`AlgoPolynomialFromFunctionNVar`), printed in place of the command.
+fn cas_tree(entry: &Entry) -> Option<&Entry> {
+    match &entry.extra {
+        expr::StoredExtra::Cas(form) => form.tree(),
+        _ => None,
     }
 }

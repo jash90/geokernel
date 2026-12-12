@@ -1,0 +1,30 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "deliberate-reservedlabels-001",
+      "group": "deliberate",
+      "script": [
+        "e: inf = 3",
+        "f: NaN = 3",
+        "g: Undefined = 3",
+        "h: Infinity = 2",
+        "k: infinity = 1"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "e": { "type": "line", "defined": false },
+          "f": { "type": "line", "defined": false },
+          "g": { "type": "line", "defined": false },
+          "h": { "type": "line", "defined": false },
+          "k": { "type": "line", "defined": false }
+        }
+      ]
+    }
+  ]
+}

@@ -25,8 +25,64 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use super::eval::{Ctx, Env};
-use super::{children, Node};
+use super::eval::{Ctx, Env, Lists};
+use super::{children, Entry, Node};
+
+/// Function and sequence algorithms keep scalar commands that have no
+/// local parameter as separate numeric helpers.
+pub(super) fn scalar_helpers(nodes: &[Node]) -> Box<[u32]> {
+    let mut reads_parameter = Vec::with_capacity(nodes.len());
+    let mut helpers = Vec::new();
+    for (i, node) in nodes.iter().enumerate() {
+        let local = matches!(node, Node::Var | Node::VarY | Node::Local(..))
+            || children(node).any(|child| reads_parameter[child as usize]);
+        reads_parameter.push(local);
+        if !local
+            && matches!(node, Node::Probability(op, ..)
+                if super::commands::probability::kept_distribution(*op).is_some())
+        {
+            helpers.push(i as u32);
+        }
+    }
+    helpers.into_boxed_slice()
+}
+
+/// AlgoSequence updates the expression's own algorithm again after it
+/// updates the local variable's cascade.
+pub(super) fn sequence_distributions(nodes: &[Node]) -> Box<[u32]> {
+    let mut direct: Vec<u32> = nodes
+        .iter()
+        .filter_map(|node| match *node {
+            Node::Seq(expression, ..)
+                if matches!(nodes[expression as usize], Node::Probability(op, ..)
+                    if super::commands::probability::kept_distribution(op).is_some()) =>
+            {
+                Some(expression)
+            }
+            _ => None,
+        })
+        .collect();
+    direct.sort_unstable();
+    direct.dedup();
+    direct.into_boxed_slice()
+}
+
+pub(super) fn refresh_helpers(c: &crate::Construction, entry: &Entry) {
+    if entry.distribution_helpers.is_empty() {
+        return;
+    }
+    let meter = Lists::new(Vec::new());
+    let ctx = Ctx::<true> {
+        meter: Some(&meter),
+        ..Ctx::new(c, entry, &Env::None)
+    };
+    for &node in &entry.distribution_helpers {
+        if ctx.stop(1) {
+            break;
+        }
+        ctx.full_number(node);
+    }
+}
 
 /// The commons-math distribution a command builds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,12 +128,19 @@ pub(crate) struct State {
     armed: bool,
     /// The result of the last compute.
     out: f64,
+    /// The last compute of a command of [`kept`] left the result as it
+    /// was.
+    kept: bool,
 }
 
 impl State {
     /// Whether the state depends on more than the current parameters, so
     /// that a later compute can differ from the compute of a new algorithm.
     fn historical(&self) -> bool {
+        if self.kept {
+            // A new algorithm's output starts at zero.
+            return self.out.to_bits() != 0;
+        }
         match (self.key, self.built) {
             (Some(key), Some(built)) => key.map(f64::to_bits) != built.map(f64::to_bits),
             _ => false,
@@ -99,6 +162,7 @@ impl State {
             built: None,
             armed: false,
             out: f64::NAN,
+            kept: false,
         });
         next.inputs = inputs;
         if !defined {
@@ -245,6 +309,7 @@ impl Cascade {
             let hit = match *node {
                 Node::Obj(id)
                 | Node::ObjectDefined(id)
+                | Node::IntervalBound(_, id)
                 | Node::FunctionObject(id)
                 | Node::CellItem(id)
                 | Node::CellWatch(id)
@@ -275,12 +340,43 @@ pub(super) fn compute<const M: bool>(
     inputs: [u64; 4],
     evaluate: impl FnOnce([f64; 2]) -> f64,
 ) -> f64 {
-    if ctx.e.function || ctx.locals.is_some() || !matches!(ctx.env, Env::None) {
-        // A function's samples and a sequence's elements are not modelled
-        // as computes of one algorithm: each is the result of a new one.
+    let helper = ctx.e.distribution_helpers.binary_search(&node).is_ok();
+    let records = &ctx.e.distributions;
+    if !helper && ctx.locals.is_some() && matches!(ctx.env, Env::None) {
+        let mut records = records.records();
+        let mut previous = get(&records.staged, node).or_else(|| get(&records.committed, node));
+        if ctx.e.sequence_distributions.binary_search(&node).is_ok() {
+            previous = Some(State::step(
+                previous,
+                family,
+                params,
+                defined,
+                inputs,
+                |_| f64::NAN,
+            ));
+        }
+        let next = State::step(previous, family, params, defined, inputs, evaluate);
+        put(&mut records.staged, node, next);
+        return next.out;
+    }
+    if ctx.locals.is_some() || !matches!(ctx.env, Env::None) {
+        if helper {
+            let records = records.records();
+            let staged = matches!(ctx.env, Env::None)
+                .then(|| get(&records.staged, node))
+                .flatten();
+            if let Some(state) = staged.or_else(|| get(&records.committed, node)) {
+                if state.inputs == inputs {
+                    return state.out;
+                }
+            }
+        }
+        // A parameter-dependent command is evaluated at the current sample.
         return State::step(None, family, params, defined, inputs, evaluate).out;
     }
-    let records = &ctx.e.distributions;
+    if (ctx.e.function || matches!(ctx.node(ctx.e.root), Node::SystemFunction(..))) && !helper {
+        return State::step(None, family, params, defined, inputs, evaluate).out;
+    }
     let previous = get(&records.records().committed, node);
     let steps = previous.is_none_or(|s| {
         s.inputs != inputs || s.armed && ctx.c.exprs.cascade.reaches(ctx.c, ctx.e, node)
@@ -291,4 +387,33 @@ pub(super) fn compute<const M: bool>(
     let next = State::step(previous, family, params, defined, inputs, evaluate);
     put(&mut records.records().staged, node, next);
     next.out
+}
+
+/// The result of the command at `node` whose compute can leave its output
+/// as it was (`AlgoMedian`, `AlgoQ1`, `AlgoQ3`): `compute` gives `None`
+/// then, and a new output is zero. Kept like a distribution state, so a
+/// rebuild forgets it.
+pub(super) fn kept<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    node: u32,
+    compute: impl FnOnce() -> Option<f64>,
+) -> f64 {
+    let result = compute();
+    if ctx.e.function || ctx.locals.is_some() || !matches!(ctx.env, Env::None) {
+        // Each sample or element is the output of a new algorithm.
+        return result.unwrap_or(0.0);
+    }
+    let records = &ctx.e.distributions;
+    let out =
+        result.unwrap_or_else(|| get(&records.records().committed, node).map_or(0.0, |s| s.out));
+    let state = State {
+        inputs: [0; 4],
+        key: None,
+        built: None,
+        armed: false,
+        out,
+        kept: result.is_none(),
+    };
+    put(&mut records.records().staged, node, state);
+    out
 }

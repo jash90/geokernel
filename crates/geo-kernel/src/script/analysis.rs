@@ -83,7 +83,14 @@ fn add_analysis_outputs(c: &mut Construction, label: &str, defs: Vec<Def>) -> Re
     let start = c.checkpoint();
     let mut first = None;
     for def in defs {
-        match c.add(&index_label(c, prefix), def) {
+        let label = index_label(c, prefix);
+        let added = match first {
+            Some(owner) if matches!(def, Def::Analysis(AnalysisDef::Root { .. })) => {
+                c.add_output(&label, def, owner)
+            }
+            _ => c.add(&label, def),
+        };
+        match added {
             Ok(id) => {
                 first.get_or_insert(id);
             }
@@ -110,18 +117,67 @@ pub(super) fn exec_slots(
         ("NSolveODE", _) => resolve_system(c, &args),
         _ => resolve_outputs(c, command, &args)?,
     }
-    .and_then(|defs| add_named_outputs(c, slots, defs));
+    .and_then(|mut defs| {
+        if let Some(Def::Analysis(AnalysisDef::Root { input, .. })) = defs.first().copied() {
+            if input.grows() {
+                defs.extend((defs.len()..slots.len()).filter_map(|slot| input.slot(slot)));
+            }
+        }
+        add_named_outputs(c, slots, defs)
+    });
     if result.is_err() {
         c.discard_since(start);
     }
     Some(result)
 }
 
-fn is_analysis(command: &str) -> bool {
+pub(crate) fn is_analysis(command: &str) -> bool {
     matches!(
         command,
-        "Root" | "Roots" | "Extremum" | "TurningPoint" | "ComplexRoot" | "RemovableDiscontinuity"
+        "Root"
+            | "Roots"
+            | "Extremum"
+            | "TurningPoint"
+            | "InflectionPoint"
+            | "ComplexRoot"
+            | "RemovableDiscontinuity"
     )
+}
+
+/// A coordinate accessor consumes only the first result of the command.
+pub(super) fn first_point(c: &mut Construction, source: &str) -> Option<String> {
+    let (command, args) = split_call(source)?;
+    let first = resolve_outputs(c, command, &args)?
+        .ok()?
+        .into_iter()
+        .next()?;
+    let label = format!("\0arg{}", c.len());
+    c.add(&label, first).ok()?;
+    Some(label)
+}
+
+/// A point command used directly inside braces contributes all of its
+/// current output slots, including undefined slots of a restricted polynomial.
+pub(super) fn list_points(c: &mut Construction, source: &str) -> Option<String> {
+    let (command, args) = split_call(source)?;
+    let defs = resolve_outputs(c, command, &args)?.ok()?;
+    hidden_points(c, defs)
+}
+
+pub(super) fn hidden_points(c: &mut Construction, defs: Vec<Def>) -> Option<String> {
+    let mut labels = Vec::with_capacity(defs.len());
+    let mut first = None;
+    for def in defs {
+        let label = format!("\0arg{}", c.len());
+        let id = match first {
+            Some(owner) => c.add_output(&label, def, owner),
+            None => c.add(&label, def),
+        }
+        .ok()?;
+        first.get_or_insert(id);
+        labels.push(label);
+    }
+    Some(labels.join(", "))
 }
 
 pub(super) fn existing_outputs(
@@ -201,7 +257,9 @@ fn outputs(
         ("Roots", [a, b]) => Mode::Roots(Some((number(a)?, number(b)?))),
         ("Extremum", []) => Mode::Extremum(None),
         ("Extremum", [a, b]) => Mode::Extremum(Some((number(a)?, number(b)?))),
-        ("TurningPoint", []) => Mode::TurningPoint,
+        // `InflectionPoint` is another name of the command
+        // (`Commands.englishToInternal`)
+        ("TurningPoint" | "InflectionPoint", []) => Mode::TurningPoint,
         ("ComplexRoot", []) => Mode::Complex,
         ("RemovableDiscontinuity", []) => Mode::Discontinuity,
         _ => return Err(format!("unsupported {command} arguments")),
@@ -266,13 +324,143 @@ pub(super) fn data_function(
     expr::define_function_at(c, label, data, value)
 }
 
+/// A saved definition can use a data function on its own or beside other
+/// terms. Its anonymous arguments belong to the completed definition.
+pub(super) fn data_function_expression(
+    c: &mut Construction,
+    label: &str,
+    rhs: &str,
+    variable: &str,
+) -> Result<Option<Id>, String> {
+    if !rhs.contains("DataFunction") {
+        return Ok(None);
+    }
+    let before = c.checkpoint();
+    let result = if let Some(("DataFunction", args)) = split_call(rhs.trim()) {
+        data_function(c, label, &args).map(Some)
+    } else {
+        inline_data_functions(c, rhs, variable).and_then(|lowered| {
+            lowered
+                .map(|body| expr::define_function(c, label, &body, variable))
+                .transpose()
+        })
+    };
+    if result.is_err() {
+        c.discard_since(before);
+    }
+    result
+}
+
+/// `CmdDataFunction.simplify`: each `DataFunction(xs, ys[, value])` of an
+/// expression becomes a hidden data function applied to `value`, in which
+/// `x` stands for the variable of the function defined (`replaceVariables`),
+/// or to that variable. `None` when the expression names no such command.
+fn inline_data_functions(
+    c: &mut Construction,
+    rhs: &str,
+    variable: &str,
+) -> Result<Option<String>, String> {
+    const NAME: &str = "DataFunction";
+    let mut out = String::with_capacity(rhs.len());
+    let mut rest = rhs;
+    let mut found = false;
+    while let Some(at) = command_at(rest, NAME) {
+        let open = at + NAME.len();
+        let Some(close) = closing_bracket(&rest[open..])?.map(|i| open + i) else {
+            break;
+        };
+        let call = format!("{NAME}({})", &rest[open + 1..close]);
+        let Some((_, args)) = split_call(&call) else {
+            break;
+        };
+        let (data, value) = match *args {
+            [""] => (Def::Calculus(CalculusDef::EmptyData), None),
+            [xs, ys] => (data_of(c, xs, ys)?, None),
+            [xs, ys, value] => (data_of(c, xs, ys)?, Some(value)),
+            _ => return Err("DataFunction needs two lists".into()),
+        };
+        let value = match value {
+            Some(value) => {
+                let value =
+                    inline_data_functions(c, value, variable)?.unwrap_or_else(|| value.to_owned());
+                if variable == "x" {
+                    value
+                } else {
+                    expr::rename_x(&value, variable)
+                }
+            }
+            None => variable.to_owned(),
+        };
+        let hidden = format!("\0arg{}", c.len());
+        c.add(&hidden, data).map_err(|e| e.to_string())?;
+        out.push_str(&rest[..at]);
+        out.push_str(&format!("{hidden}({value})"));
+        rest = &rest[close + 1..];
+        found = true;
+    }
+    if !found {
+        return Ok(None);
+    }
+    out.push_str(rest);
+    Ok(Some(out))
+}
+
+fn data_of(c: &mut Construction, xs: &str, ys: &str) -> Result<Def, String> {
+    Ok(Def::Calculus(CalculusDef::Data {
+        xs: packed(argument(c, xs, Kind::List)?)?,
+        ys: packed(argument(c, ys, Kind::List)?)?,
+    }))
+}
+
+/// The byte offset of the first unquoted call of `name` followed by `(` or
+/// `[` that is not the end of a longer name.
+fn command_at(text: &str, name: &str) -> Option<usize> {
+    super::unquoted(text).find_map(|(i, _)| {
+        let tail = text[i..].strip_prefix(name)?;
+        let before = text[..i].chars().next_back();
+        // `2DataFunction[...]` is a product
+        (before.is_none_or(|ch| !(ch.is_alphabetic() || ch == '_')) && tail.starts_with(['(', '[']))
+            .then_some(i)
+    })
+}
+
+/// The offset of the bracket that closes the one `text` starts with.
+fn closing_bracket(text: &str) -> Result<Option<usize>, String> {
+    let mut depth = 0;
+    for (i, ch) in super::unquoted(text) {
+        match ch {
+            '(' | '{' | '[' => {
+                depth += 1;
+                if depth > expr::MAX_DEPTH {
+                    return Err("data function argument is nested too deeply".into());
+                }
+            }
+            ')' | '}' | ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok(Some(i));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(None)
+}
+
 fn restrict(c: &mut Construction, label: &str, args: &[&str], legacy: bool) -> Result<Id, String> {
-    let (source, variable, a, b) = match *args {
+    let (source, name, a, b) = match *args {
         [source, a, b] => (source, "x", a, b),
-        [source, variable, a, b] if super::is_identifier(variable) => (source, variable, a, b),
+        [source, variable, a, b] if !variable.is_empty() => (source, variable, a, b),
         _ => {
             return Err("Function needs a function, optional local variable and two bounds".into())
         }
+    };
+    // CmdFunction names the variable with the printed argument. Only a
+    // name that can be parsed as a variable binds occurrences in the input.
+    let variable = if super::is_identifier(name) {
+        name
+    } else {
+        "x"
     };
     let value = if is_function(c, source) {
         format!("{source}({variable})")
@@ -280,13 +468,18 @@ fn restrict(c: &mut Construction, label: &str, args: &[&str], legacy: bool) -> R
         source.to_owned()
     };
     let body = format!("If(({a}) <= {variable} <= ({b}), {value})");
-    if legacy {
+    let id = if legacy {
         let id = expr::define_function_interval(c, label, &body, variable)?;
         c.remember_construction_source(id, &format!("$functionInterval({})", args.join(", ")));
-        Ok(id)
+        id
     } else {
-        expr::define_parametric_coordinate(c, label, &body, variable)
+        expr::define_parametric_coordinate(c, label, &body, variable)?
+    };
+    if variable != name {
+        let printed = expr::parameter_expression(c, name);
+        expr::set_function_parameter_name(c, id, printed.as_deref().unwrap_or(name));
     }
+    Ok(id)
 }
 
 fn packed(id: Id) -> Result<u32, String> {
@@ -368,12 +561,40 @@ fn add_ode(c: &mut Construction, label: &str, command: &str, args: &[&str]) -> R
             Some(point) => Some(packed(argument(c, point, Kind::Point)?)?),
             None => None,
         };
-        return c
-            .add(
-                label,
-                Def::Calculus(CalculusDef::SymbolicOde { source, point }),
-            )
-            .map_err(|e| e.to_string());
+        // the arbitrary constant of the general solution is a free number
+        // (`ArbitraryConstantRegistry`): one a saved file brought, else a
+        // new `c_n` with its start value
+        let checkpoint = c.checkpoint();
+        let mut constant = None;
+        if point.is_none() {
+            if let Some(start) =
+                crate::algo::calculus::symbolic_ode_constant(c, Id(source as usize))
+            {
+                constant = Some(match c.claim_arbitrary_constant() {
+                    Some(claimed) => claimed,
+                    None => {
+                        let name = super::index_label(c, "c");
+                        let id = c
+                            .add(&name, Def::Number(start))
+                            .map_err(|e| e.to_string())?;
+                        c.mark_arbitrary_constant(id);
+                        crate::algo::calculus::OdeConstant::Object(packed(id)?)
+                    }
+                });
+            }
+        }
+        let added = c.add(
+            label,
+            Def::Calculus(CalculusDef::SymbolicOde {
+                source,
+                point,
+                constant,
+            }),
+        );
+        if added.is_err() {
+            c.discard_since(checkpoint);
+        }
+        return added.map_err(|e| e.to_string());
     }
     let functions = match (command, args.len()) {
         ("SlopeField", 2 | 3 | 7) | ("SolveODE", 5) => 1,
@@ -543,9 +764,14 @@ fn derived_curve(
                 let id = argument(c, p, Kind::Point)?;
                 points.push(c.label(id).to_string());
             }
+            // `AlgoBezierCurve.buildFunction`: each coefficient is one
+            // number, the inner points weighted by 3
             let coordinate = |axis| {
-                let [a, b, c, d] = std::array::from_fn(|i| format!("{axis}({})", points[i]));
-                format!("{a}*t^3 + 3*{b}*t^2*(1-t) + 3*{c}*t*(1-t)^2 + {d}*(1-t)^3")
+                let [a, b, c, d] = [0, 1, 2, 3].map(|i| match i {
+                    1 | 2 => format!("{axis}(3*{})", points[i]),
+                    _ => format!("{axis}({})", points[i]),
+                });
+                format!("{a}*t^3 + {b}*((1-t)*t^2) + {c}*((1-t)^2*t) + {d}*(1-t)^3")
             };
             return define_cartesian_curve(
                 c,

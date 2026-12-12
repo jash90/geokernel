@@ -1,0 +1,46 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "randomcommands-uniform-001",
+      "group": "randomcommands",
+      "script": [
+        "n = 2",
+        "a = RandomUniform(n, n)",
+        "b = RandomUniform(1, 0/0)",
+        "e = RandomUniform(0, 1) < 1",
+        "r = Random() < 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "set_number", "label": "n", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": false },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "number", "defined": false },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "b": { "type": "number", "defined": false },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

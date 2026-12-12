@@ -1,0 +1,78 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptangles-animation-001",
+      "group": "scriptangles",
+      "script": [
+        "h = 0.25",
+        "v = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "a = Slider(0, 5, h, v, 120, true)", "reported": false, "message": null },
+        {
+          "action": "slider_animation",
+          "label": "a",
+          "options": { "step": "h", "speed": "v" }
+        },
+        { "action": "set_number", "label": "h", "value": 0.5 },
+        { "action": "set_number", "label": "v", "value": 3.0 },
+        {
+          "action": "slider_animation",
+          "label": "a",
+          "options": { "step": "h", "speed": "v" }
+        },
+        { "action": "reload" },
+        {
+          "action": "slider_animation",
+          "label": "a",
+          "options": { "step": "h", "speed": "v" }
+        }
+      ],
+      "snapshots": [
+        {
+          "h": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.25 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "h": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

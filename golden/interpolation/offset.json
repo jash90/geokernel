@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "interpolation-offset-001",
+      "group": "interpolation",
+      "script": [
+        "p = Polynomial((10000, 1), (10001, 3), (10002, 7), (10003, 13), (10004, 21))",
+        "L = Coefficients(p)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.00150057E8],
+              [-4.0, 1.00070013E8],
+              [-2.0, 1.00030003E8],
+              [-1.0, 1.00010001E8],
+              [-0.5, 1.0000000075E8],
+              [0.0, 9.9990001E7],
+              [0.5, 9.998000175E7],
+              [1.0, 9.9970003E7],
+              [2.0, 9.9950007E7],
+              [4.0, 9.9910021E7],
+              [8.0, 9.9830073E7]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -1.0E-50 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": -19999.0 },
+              { "type": "number", "defined": true, "value": 9.9990001E7 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

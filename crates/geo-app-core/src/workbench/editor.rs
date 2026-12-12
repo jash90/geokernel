@@ -14,9 +14,13 @@ impl Workbench {
         view: &crate::interact::ViewTransform,
         function_only: bool,
     ) -> Result<Option<Id>, String> {
-        let Some((lines, hidden)) =
-            crate::tools::freehand::recognize(self.construction(), points, view, function_only)
-        else {
+        let Some((lines, hidden)) = crate::tools::freehand::recognize(
+            &self.construction,
+            points,
+            view,
+            function_only,
+            &mut self.freehand_edges,
+        ) else {
             return Ok(None);
         };
         self.run_tool_lines(&lines)?;
@@ -25,6 +29,11 @@ impl Workbench {
         }
         self.end_tool_use();
         Ok(self.construction().ids().last())
+    }
+
+    /// Drops the straight pieces kept from earlier freehand strokes.
+    pub(crate) fn forget_freehand_edges(&mut self) {
+        self.freehand_edges = Default::default();
     }
 
     pub(crate) fn insert_image(
@@ -41,13 +50,17 @@ impl Workbench {
         });
         let name = Arc::<str>::from(label.as_str());
         let mut lines = Vec::new();
-        let (first, (x, y)) = match &request.anchor {
-            Some(anchor) => {
-                let Some(Value::Point { x, y }) = c.id(anchor).map(|id| c.value(id)) else {
-                    return Err("image anchor is unavailable".into());
-                };
-                (anchor.clone(), (x, y))
-            }
+        let point = |label: &String| match c.id(label).map(|id| c.value(id)) {
+            Some(Value::Point { x, y }) => Ok((x, y)),
+            _ => Err("image corner is unavailable".to_owned()),
+        };
+        let corners: Vec<(String, (f64, f64))> = request
+            .corners
+            .iter()
+            .map(|label| Ok((label.clone(), point(label)?)))
+            .collect::<Result<_, String>>()?;
+        let (first, (x, y)) = match corners.first() {
+            Some(first) => first.clone(),
             None => {
                 let (x, y) = request.at;
                 let label = next_label(Kind::Point, |label| c.id(label).is_some());
@@ -55,7 +68,6 @@ impl Workbench {
                 (label, (x, y))
             }
         };
-
         self.construction.reserve_image_input(bytes.len() as u64)?;
         let asset = self
             .construction
@@ -68,24 +80,28 @@ impl Workbench {
             asset: asset.clone(),
         });
         self.tool_use.as_mut().expect("tool use open").changed = true;
-        let [width, height] = asset.size().map(f64::from);
-        let natural_width = width / request.scale;
-        let right = x + natural_width;
-        let right = if right > request.xmax && request.xmax > x {
-            x + 0.9 * (request.xmax - x)
-        } else {
-            right
+        let second = match corners.get(1) {
+            Some((label, _)) => label.clone(),
+            None => {
+                // `calculateCornerPoint`, `ensure2ndCornerOnScreen` and
+                // `ensureImageHeightFitsInScreen`
+                let [width, height] = asset.size().map(f64::from);
+                let mut right = x + width / request.scale;
+                if right > request.xmax {
+                    right = (x + 9.0 * request.xmax) / 10.0;
+                }
+                let factor = (height / request.yscale) / (width / request.scale);
+                if y + (right - x) * factor > request.ymax {
+                    right = x + (request.ymax - y) * 0.9 / factor;
+                }
+                let second = next_label(Kind::Point, |label| {
+                    label == first || self.construction.id(label).is_some()
+                });
+                lines.push(format!("{second} = ({right}, {y})"));
+                second
+            }
         };
-        let available_height = request.ymax - y;
-        let right = if available_height > 0.0 {
-            right.min(x + available_height * width / height)
-        } else {
-            right
-        };
-        let second = next_label(Kind::Point, |label| {
-            label == first || self.construction.id(label).is_some()
-        });
-        lines.push(format!("{second} = ({right}, {y})"));
+        let third = corners.get(2).map(|(label, _)| label.as_str());
         let definition = image::definition(
             &label,
             ImagePlacement::World {
@@ -94,7 +110,7 @@ impl Workbench {
                 corners: [
                     Some(ImageCorner::Point(first.as_str())),
                     Some(ImageCorner::Point(second.as_str())),
-                    None,
+                    third.map(ImageCorner::Point),
                 ],
             },
             ImageStyle::default(),

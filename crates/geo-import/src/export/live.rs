@@ -14,7 +14,43 @@ use geo_kernel::algo::{
 };
 use geo_kernel::{script, Def, Id, LocusDef};
 
+pub(super) fn is_rigid_vertex(def: Def) -> bool {
+    matches!(
+        def,
+        Def::Path(PathDef::RigidEndpoint { .. })
+            | Def::Polygon(PolygonDef::RigidFrameVertex { .. })
+    )
+}
+
 impl Writer<'_> {
+    /// The reference saves the replacement point's own definition.
+    pub(super) fn live_rigid_vertex(&mut self, id: Id, def: Def) -> Result<(), ExportError> {
+        let c = self.c;
+        match def {
+            Def::Path(PathDef::RigidEndpoint { anchor, radius, .. }) => {
+                let circle = format!("Circle[{}, {}]", c.label(anchor), number(radius));
+                self.command("Point", &[&circle], &[id])?;
+            }
+            Def::Polygon(PolygonDef::RigidFrameVertex {
+                anchor,
+                pivot,
+                along,
+                across,
+            }) => {
+                let (anchor, pivot) = (c.label(anchor), c.label(pivot));
+                let dx = format!("(x({pivot}) - x({anchor}))");
+                let dy = format!("(y({pivot}) - y({anchor}))");
+                let length = format!("sqrt({dx}^2 + {dy}^2)");
+                let (along, across) = (number(along), number(across));
+                let x = format!("x({anchor}) + (({along}) * {dx} - ({across}) * {dy}) / {length}");
+                let y = format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
+                self.expression(id, &format!("({x}, {y})"))?;
+            }
+            _ => unreachable!("a replacement rigid vertex"),
+        }
+        Ok(())
+    }
+
     pub(super) fn live_definition(
         &mut self,
         def: Def,
@@ -72,7 +108,9 @@ impl Writer<'_> {
             Transform(TransformDef::MirrorLine { src, mirror, .. }) => {
                 command("Mirror", &[src, mirror])
             }
-            Transform(TransformDef::Invert { src, circle }) => command("Mirror", &[src, circle]),
+            Transform(TransformDef::Invert { src, circle, .. }) => {
+                command("Mirror", &[src, circle])
+            }
             Transform(TransformDef::Rotate {
                 src, angle, center, ..
             }) => match center {

@@ -70,29 +70,68 @@ pub fn plot(f: &mut dyn FnMut(f64) -> f64, frame: &Frame) -> Plot {
     plot_sampled(f, frame, min_samples)
 }
 
+/// Draws a supported construction function with the interval plotter and
+/// uses CurvePlotter for other functions.
+pub fn object(c: &crate::Construction, id: crate::Id, frame: &Frame, margin: f64) -> Plot {
+    let mut f = |x| c.function_value(id, x).unwrap_or(f64::NAN);
+    let Some(mut out) = super::function_interval::plot(c, id, frame) else {
+        return plot_with_margin(&mut f, frame, margin);
+    };
+    plot_strips(&mut out, frame, margin, |strip, samples| {
+        // The margin must not add another independently joined interval
+        // inside the visible graph.
+        plot_sampled_with_padding(&mut f, strip, samples, -0.001)
+    });
+    out
+}
+
 /// [`plot`] starting from `min_samples` samples across the range.
 fn plot_sampled(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, min_samples: f64) -> Plot {
+    plot_sampled_with_padding(f, frame, min_samples, super::PAD)
+}
+
+fn plot_sampled_with_padding(
+    f: &mut dyn FnMut(f64) -> f64,
+    frame: &Frame,
+    min_samples: f64,
+    padding: f64,
+) -> Plot {
     let v = frame.visible(0.0);
-    let (min, max) = (v.xmin, v.xmax);
+    plot_range(
+        &mut |x| [x, f(x)],
+        frame,
+        (v.xmin, v.xmax),
+        min_samples,
+        true,
+        padding,
+    )
+}
+
+pub(crate) fn parametric(
+    f: &mut dyn FnMut(f64) -> [f64; 2],
+    frame: &Frame,
+    range: (f64, f64),
+) -> Plot {
+    let min_samples = MIN_SAMPLE_POINTS.max(((frame.width() as i64) / 6) as f64);
+    plot_range(f, frame, range, min_samples, false, super::PAD)
+}
+
+fn plot_range(
+    f: &mut dyn FnMut(f64) -> [f64; 2],
+    frame: &Frame,
+    (min, max): (f64, f64),
+    min_samples: f64,
+    function_in_x: bool,
+    padding: f64,
+) -> Plot {
     if !(min.is_finite() && max.is_finite() && frame.scale().is_finite() && frame.scale() > 0.0) {
         return Plot::default();
     }
-    let mut p = Plotter {
-        f,
-        frame,
-        xmin: v.xmin,
-        xmax: v.xmax,
-        ymin: v.ymin,
-        ymax: v.ymax,
-        scale: frame.scale(),
-        max_bend: (10.0 * (std::f64::consts::PI / 180.0)).tan(),
-        max_bend_off_screen: (45.0 * (std::f64::consts::PI / 180.0)).tan(),
-        gp: Gp::default(),
-    };
+    let mut p = Plotter::new(f, frame, false, function_in_x);
     if is_equal(min, max, STANDARD_PRECISION) {
         // `DrawParametricCurve`: a single point only places the label.
-        let y = (p.f)(min);
-        let (sx, sy) = frame.world_to_screen(min, y);
+        let [x, y] = p.eval(min);
+        let (sx, sy) = frame.world_to_screen(x, y);
         return Plot {
             paths: Vec::new(),
             label: Some((java_int(sx), java_int(sy))),
@@ -100,7 +139,7 @@ fn plot_sampled(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, min_samples: f64) 
     }
     let max_param_step = (max - min).abs() / min_samples;
     let label = p.segment(min, max, 0, max_param_step, true);
-    let mut cutter = Cutter::new(frame);
+    let mut cutter = Cutter::with_padding(frame, padding);
     for (point, line) in p.gp.points {
         if line {
             cutter.line_to(point);
@@ -112,6 +151,28 @@ fn plot_sampled(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, min_samples: f64) 
         paths: cutter.finish(),
         label,
     }
+}
+
+/// Append a function as one side of a filled contour, using `Gap.LINE_TO`
+/// to join across jumps and to continue the existing outline.
+pub(super) fn append_area_side(
+    f: &mut dyn FnMut(f64) -> f64,
+    frame: &Frame,
+    from: f64,
+    to: f64,
+    path: &mut Path,
+) {
+    let mut g = |t: f64| [t, f(t)];
+    let mut p = Plotter::new(&mut g, frame, true, true);
+    if let Some(&last) = path.last() {
+        p.gp.points.push((last, true));
+        p.gp.line_drawn = true;
+    }
+    let start = p.gp.points.len();
+    let min_samples = MIN_SAMPLE_POINTS.max(((frame.width() as i64) / 6) as f64);
+    let max_step = (to - from).abs() / min_samples;
+    p.segment(from, to, 0, max_step, false);
+    path.extend(p.gp.points.into_iter().skip(start).map(|(point, _)| point));
 }
 
 /// The graph as [`plot`] draws it in `frame`, together with what lies up to
@@ -127,9 +188,22 @@ fn plot_sampled(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, min_samples: f64) 
 pub fn plot_with_margin(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, margin: f64) -> Plot {
     let min_samples = MIN_SAMPLE_POINTS.max(((frame.width() as i64) / 6) as f64);
     let mut out = plot_sampled(f, frame, min_samples);
+    plot_strips(&mut out, frame, margin, |strip, samples| {
+        plot_sampled(f, strip, samples)
+    });
+    out
+}
+
+fn plot_strips(
+    out: &mut Plot,
+    frame: &Frame,
+    margin: f64,
+    mut plot_strip: impl FnMut(&Frame, f64) -> Plot,
+) {
     if !(margin > 0.0 && margin.is_finite()) {
-        return out;
+        return;
     }
+    let min_samples = MIN_SAMPLE_POINTS.max(((frame.width() as i64) / 6) as f64);
     let (w, h, m) = (frame.width(), frame.height(), margin);
     for (x0, y0, x1, y1) in [
         (-m, -m, 0.0, h + m),
@@ -152,7 +226,7 @@ pub fn plot_with_margin(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, margin: f6
         // A strip starts from as many samples a pixel as the area: a strip
         // of the area's width from as many as it, a narrow one from fewer.
         let samples = (min_samples * (x1 - x0) / w).max(2.0);
-        for path in plot_sampled(f, &strip, samples).paths {
+        for path in plot_strip(&strip, samples).paths {
             out.paths.push(
                 path.into_iter()
                     .map(|(sx, sy)| {
@@ -163,7 +237,6 @@ pub fn plot_with_margin(f: &mut dyn FnMut(f64) -> f64, frame: &Frame, margin: f6
             );
         }
     }
-    out
 }
 
 /// Java's `(int)` of a double: towards zero, saturating, `NaN` to 0.
@@ -199,7 +272,8 @@ struct Gp {
 }
 
 struct Plotter<'a, 'f> {
-    f: &'a mut (dyn FnMut(f64) -> f64 + 'f),
+    f: &'a mut (dyn FnMut(f64) -> [f64; 2] + 'f),
+    function_in_x: bool,
     frame: &'a Frame,
     xmin: f64,
     xmax: f64,
@@ -208,6 +282,7 @@ struct Plotter<'a, 'f> {
     scale: f64,
     max_bend: f64,
     max_bend_off_screen: f64,
+    join_gaps: bool,
     gp: Gp,
 }
 
@@ -235,10 +310,33 @@ struct Item {
     eval: [f64; 2],
 }
 
-impl Plotter<'_, '_> {
-    /// `GeoFunction.evaluateCurve`: `(t, f(t))`.
+impl<'a, 'f> Plotter<'a, 'f> {
+    fn new(
+        f: &'a mut (dyn FnMut(f64) -> [f64; 2] + 'f),
+        frame: &'a Frame,
+        join_gaps: bool,
+        function_in_x: bool,
+    ) -> Self {
+        let view = frame.visible(0.0);
+        Self {
+            f,
+            function_in_x,
+            frame,
+            xmin: view.xmin,
+            xmax: view.xmax,
+            ymin: view.ymin,
+            ymax: view.ymax,
+            scale: frame.scale(),
+            max_bend: (10.0 * (std::f64::consts::PI / 180.0)).tan(),
+            max_bend_off_screen: (45.0 * (std::f64::consts::PI / 180.0)).tan(),
+            join_gaps,
+            gp: Gp::default(),
+        }
+    }
+
+    /// `CurveEvaluable.evaluateCurve`.
     fn eval(&mut self, t: f64) -> [f64; 2] {
-        [t, (self.f)(t)]
+        (self.f)(t)
     }
 
     /// `EuclidianView.isOnView`.
@@ -272,7 +370,7 @@ impl Plotter<'_, '_> {
         };
         Info {
             off_screen,
-            reached_min_step: diff[0].abs() < MIN_DIST_X,
+            reached_min_step: self.function_in_x && diff[0].abs() < MIN_DIST_X,
             distance_ok,
             angle_ok: angle_ok(prev, diff, bend),
         }
@@ -283,7 +381,7 @@ impl Plotter<'_, '_> {
     /// drawing and moving.
     fn draw_to(&mut self, e: [f64; 2], line: bool) {
         let (x, y) = (e[0], e[1]);
-        if y.is_nan() {
+        if x.is_nan() || y.is_nan() {
             // `GeneralPathClipped.addPoint`.
             return;
         }
@@ -312,6 +410,9 @@ impl Plotter<'_, '_> {
         if !undefined2(e) {
             let e = self.eval(t - eps);
             if !undefined2(e) {
+                if !self.function_in_x {
+                    return true;
+                }
                 if (oldy - e[1]).abs() * self.scale < MAX_JUMP {
                     eval_t[1] = (oldy + e[1]) * 0.5;
                     return true;
@@ -363,13 +464,13 @@ impl Plotter<'_, '_> {
     }
 
     /// `RealRootUtil.getDefinitionBorder`.
-    fn definition_border(&mut self, a: f64, b: f64) -> f64 {
+    fn definition_border(&mut self, a: f64, b: f64, axis: usize) -> f64 {
         let (mut left, mut right) = (a, b);
         let mut left_def = false;
         let mut iter = 0;
         while iter < ITER_MAX && left != right {
-            let fl = (self.f)(left);
-            let fr = (self.f)(right);
+            let fl = self.eval(left)[axis];
+            let fr = self.eval(right)[axis];
             left_def = !undefined(fl);
             let right_def = !undefined(fr);
             if left_def == right_def {
@@ -377,7 +478,7 @@ impl Plotter<'_, '_> {
             }
             iter += 1;
             let m = (left + right) * 0.5;
-            let m_def = !undefined((self.f)(m));
+            let m_def = !undefined(self.eval(m)[axis]);
             if m_def == left_def {
                 left = m;
             } else {
@@ -392,20 +493,23 @@ impl Plotter<'_, '_> {
     }
 
     /// `RealRootUtil.getDefinedInterval`.
-    fn defined_interval_of(&mut self, a: f64, b: f64) -> (f64, f64) {
-        let fa_nan = undefined((self.f)(a));
-        let fb_nan = undefined((self.f)(b));
+    fn defined_interval_of(&mut self, a: f64, b: f64, axis: usize) -> (f64, f64) {
+        let fa_nan = undefined(self.eval(a)[axis]);
+        let fb_nan = undefined(self.eval(b)[axis]);
         if fa_nan && fb_nan {
             let m = (a + b) * 0.5;
-            if (self.f)(m).is_nan() {
+            if self.eval(m)[axis].is_nan() {
                 (f64::NAN, f64::NAN)
             } else {
-                (self.definition_border(a, m), self.definition_border(m, b))
+                (
+                    self.definition_border(a, m, axis),
+                    self.definition_border(m, b, axis),
+                )
             }
         } else if fa_nan {
-            (self.definition_border(a, b), b)
+            (self.definition_border(a, b, axis), b)
         } else if fb_nan {
-            (a, self.definition_border(a, b))
+            (a, self.definition_border(a, b, axis))
         } else {
             (a, b)
         }
@@ -416,7 +520,12 @@ impl Plotter<'_, '_> {
         let a_def = !undefined2(self.eval(a));
         let b_def = !undefined2(self.eval(b));
         if a_def != b_def {
-            let (i0, i1) = self.defined_interval_of(a, b);
+            let (mut i0, mut i1) = self.defined_interval_of(a, b, 1);
+            if !self.function_in_x {
+                let (x0, x1) = self.defined_interval_of(a, b, 0);
+                i0 = x0.max(i0);
+                i1 = x1.min(i1);
+            }
             (
                 if undefined(i0) { a } else { i0 },
                 if undefined(i1) { b } else { i1 },
@@ -454,8 +563,7 @@ impl Plotter<'_, '_> {
             return seg.problem_interval(self, t_min);
         }
         let on_screen = self.on_view(eval_right);
-        // `firstPoint` with `Gap.MOVE_TO`.
-        self.draw_to(eval_left, false);
+        self.draw_to(eval_left, self.join_gaps);
         // `plot`
         match seg.bisect(self, eval_left, eval_right, on_screen) {
             Some(left) => seg.problem_interval(self, left),
@@ -527,7 +635,7 @@ impl Segment {
             let mut info = p.info(eval_left, eval_right, diff, prev_diff);
             while depth < MAX_DEFINED_BISECTIONS
                 && !info.reached_min_step
-                && (info.invalid() || divisors[depth] > self.max_param_step)
+                && (info.invalid() || divisors[depth].abs() > self.max_param_step)
                 && zeros < MAX_ZERO_COUNT
             {
                 stack[top] = Item {
@@ -552,8 +660,10 @@ impl Segment {
                 zeros = if zero { zeros + 1 } else { 0 };
                 info = p.info(eval_left, eval_right, diff, prev_diff);
             }
-            // `drawSegment` with `isLineTo` for `Gap.MOVE_TO`.
-            let line_to = if info.off_screen {
+            // `CurveSegmentPlotter.isLineTo`.
+            let line_to = if p.join_gaps {
+                true
+            } else if info.off_screen {
                 false
             } else if info.invalid() {
                 p.continuous(left, t, MAX_CONTINUITY_BISECTIONS)

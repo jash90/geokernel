@@ -5,7 +5,7 @@ use geo_app_core::hit::{part_at, part_axis_crossings};
 use geo_kernel::algo::arc::ArcData;
 use geo_kernel::plot::{conic::FLATNESS, Frame};
 
-pub(super) fn plot(part: &ArcData, frame: &Frame, margin: f64) -> Vec<Vec<Pos2>> {
+pub(crate) fn plot(part: &ArcData, frame: &Frame, margin: f64) -> Vec<Vec<Pos2>> {
     let bounds = frame.visible(margin + geo_kernel::plot::PAD);
     let inside = |(x, y): (f64, f64)| {
         (bounds.xmin..=bounds.xmax).contains(&x) && (bounds.ymin..=bounds.ymax).contains(&y)

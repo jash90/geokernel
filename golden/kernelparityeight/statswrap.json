@@ -1,0 +1,155 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityeight-statswrap-001",
+      "group": "kernelparityeight",
+      "script": [
+        "a = Mean(1 + ί, 2 + 3ί)",
+        "b = SD(1 + ί, 2 + 3ί, 4 + 0ί)",
+        "c = SigmaXX(1 + ί, 2 + 3ί)",
+        "d = Sxx(1 + ί, 2 + 3ί)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "e = Sxx({})" },
+        { "action": "reject", "line": "f = SigmaXX({})" },
+        { "action": "reject", "line": "g = Mean(30°, 60°)" },
+        { "action": "reject", "line": "h = SD(1 + ί, 2 + 3ί, 4)" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityeight-statswrap-002",
+      "group": "kernelparityeight",
+      "script": [
+        "L = {{(1, 2), (3, 5)}, {(2, 2), (4, 1), (0, 0)}}",
+        "a = Zip(Sxx(p), p, L)",
+        "b = Zip(SigmaXX(p), p, L)",
+        "M = {{1, 2}, {3, 4, 5}}",
+        "c = Zip(Sxx(p), p, M)",
+        "d = Sequence(SigmaXX(M(k)), k, 1, 2)",
+        "e = SigmaXX({}, {})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+                  { "type": "point", "defined": true, "x": 3.0, "y": 5.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+                  { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+                  { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+                ]
+              }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 8.0 }
+            ]
+          },
+          "b": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              }
+            ]
+          },
+          "c": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.5 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 50.0 }
+            ]
+          },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

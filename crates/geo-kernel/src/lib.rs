@@ -18,6 +18,7 @@ pub mod equation;
 pub mod expr;
 pub use expr::CasRow;
 pub mod kernel;
+pub mod language;
 pub mod plot;
 pub mod script;
 pub mod spreadsheet;

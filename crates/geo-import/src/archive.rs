@@ -1,9 +1,9 @@
 //! Finds the XML text of a construction in the bytes of a file.
 //!
-//! A `.ggb` file is a zip archive. Only what GeoGebra's writer produces is
-//! read: the central directory, and entries that are stored (method 0) or
-//! deflated (method 8). Zip64, encryption, split archives and every other
-//! method are refused. All sizes are checked against the limits below before
+//! A `.ggb` file is a zip archive. The reader uses the central directory
+//! (ZIP or ZIP64) for stored (method 0) and deflated (method 8) entries.
+//! Encryption, split archives and every other method are refused.
+//! All sizes are checked against the limits below before
 //! anything is allocated, and the decompressor is given the declared size as
 //! its output limit, so a deflate bomb stops at the limit.
 
@@ -21,6 +21,8 @@ pub const MAX_ZIP_ENTRIES: usize = 4096;
 /// The name of the construction in a `.ggb` archive.
 pub const XML_FILE: &str = "geogebra.xml";
 pub(crate) const JAVASCRIPT_FILE: &str = "geogebra_javascript.js";
+/// `MyXMLio.XML_FILE_THUMBNAIL`.
+pub const THUMBNAIL_FILE: &str = "geogebra_thumbnail.png";
 pub(crate) const MAX_JAVASCRIPT_BYTES: u64 = 1 << 20;
 
 /// Whether `bytes` start like a zip archive.
@@ -67,7 +69,19 @@ fn u32_at(b: &[u8], at: usize) -> Result<u64, ImportError> {
         .ok_or_else(|| zip_error("truncated"))
 }
 
+fn u64_at(b: &[u8], at: usize) -> Result<u64, ImportError> {
+    at.checked_add(8)
+        .and_then(|end| b.get(at..end))
+        .and_then(|s| s.try_into().ok())
+        .map(u64::from_le_bytes)
+        .ok_or_else(|| zip_error("truncated zip64 field"))
+}
+
 const EOCD: u32 = 0x0605_4b50;
+const ZIP64_END: u64 = 0x0606_4b50;
+const ZIP64_LOCATOR: u64 = 0x0706_4b50;
+const ZIP64_U16: usize = u16::MAX as usize;
+const ZIP64_U32: u64 = u32::MAX as u64;
 const CENTRAL: u32 = 0x0201_4b50;
 const LOCAL: u32 = 0x0403_4b50;
 
@@ -81,7 +95,7 @@ pub(crate) struct Entry {
 
 /// The end-of-central-directory record: the offset and the entry count of the
 /// central directory.
-fn find_end(bytes: &[u8]) -> Result<(usize, usize), ImportError> {
+fn find_end(bytes: &[u8]) -> Result<(usize, u64), ImportError> {
     let sig = EOCD.to_le_bytes();
     let lowest = bytes.len().saturating_sub(22 + 0xFFFF);
     let mut at = bytes
@@ -92,15 +106,7 @@ fn find_end(bytes: &[u8]) -> Result<(usize, usize), ImportError> {
         if bytes[at..at + 4] == sig {
             let comment = u16_at(bytes, at + 20)?;
             if at + 22 + comment == bytes.len() {
-                let entries = u16_at(bytes, at + 10)?;
-                let offset = u32_at(bytes, at + 16)?;
-                if entries == 0xFFFF || offset == 0xFFFF_FFFF {
-                    return Err(zip_error("zip64 archives are not supported"));
-                }
-                if u16_at(bytes, at + 4)? != 0 || u16_at(bytes, at + 6)? != 0 {
-                    return Err(zip_error("split archives are not supported"));
-                }
-                return Ok((offset as usize, entries));
+                return central_directory(bytes, at);
             }
         }
         if at == lowest {
@@ -110,13 +116,73 @@ fn find_end(bytes: &[u8]) -> Result<(usize, usize), ImportError> {
     }
 }
 
+fn central_directory(bytes: &[u8], at: usize) -> Result<(usize, u64), ImportError> {
+    let disk = u16_at(bytes, at + 4)?;
+    let central_disk = u16_at(bytes, at + 6)?;
+    let disk_entries = u16_at(bytes, at + 8)?;
+    let entries = u16_at(bytes, at + 10)?;
+    let size = u32_at(bytes, at + 12)?;
+    let offset = u32_at(bytes, at + 16)?;
+    if [disk, central_disk]
+        .into_iter()
+        .any(|disk| disk != 0 && disk != ZIP64_U16)
+    {
+        return Err(zip_error("split archives are not supported"));
+    }
+    if [disk, central_disk, disk_entries, entries].contains(&ZIP64_U16)
+        || [size, offset].contains(&ZIP64_U32)
+    {
+        return zip64_directory(bytes, at);
+    }
+    if disk_entries != entries {
+        return Err(zip_error("split archives are not supported"));
+    }
+    Ok((offset as usize, entries as u64))
+}
+
+fn zip64_directory(bytes: &[u8], legacy_end: usize) -> Result<(usize, u64), ImportError> {
+    let locator = legacy_end
+        .checked_sub(20)
+        .filter(|&at| u32_at(bytes, at).ok() == Some(ZIP64_LOCATOR))
+        .ok_or_else(|| zip_error("missing zip64 locator"))?;
+    if u32_at(bytes, locator + 4)? != 0 || u32_at(bytes, locator + 16)? != 1 {
+        return Err(zip_error("split archives are not supported"));
+    }
+    let end = usize::try_from(u64_at(bytes, locator + 8)?)
+        .ok()
+        .filter(|&at| at.checked_add(56).is_some_and(|minimum| minimum <= locator))
+        .ok_or_else(|| zip_error("bad zip64 record offset"))?;
+    let record_size = u64_at(bytes, end + 4)?;
+    if u32_at(bytes, end)? != ZIP64_END || record_size != (locator - end - 12) as u64 {
+        return Err(zip_error("damaged zip64 end record"));
+    }
+    let entries = u64_at(bytes, end + 32)?;
+    if u32_at(bytes, end + 16)? != 0
+        || u32_at(bytes, end + 20)? != 0
+        || u64_at(bytes, end + 24)? != entries
+    {
+        return Err(zip_error("split archives are not supported"));
+    }
+    let size = u64_at(bytes, end + 40)?;
+    let offset = u64_at(bytes, end + 48)?;
+    if offset
+        .checked_add(size)
+        .is_none_or(|limit| limit > end as u64)
+    {
+        return Err(zip_error("bad zip64 directory bounds"));
+    }
+    Ok((offset as usize, entries))
+}
+
 fn scan_entries<'a>(
     bytes: &'a [u8],
     mut visit: impl FnMut(&'a [u8], usize) -> bool,
 ) -> Result<(), ImportError> {
     let (mut at, count) = find_end(bytes)?;
-    if count > MAX_ZIP_ENTRIES {
-        return Err(ImportError::TooManyEntries(count));
+    if count > MAX_ZIP_ENTRIES as u64 {
+        return Err(ImportError::TooManyEntries(
+            usize::try_from(count).unwrap_or(usize::MAX),
+        ));
     }
     for _ in 0..count {
         if u32_at(bytes, at)? != CENTRAL as u64 {
@@ -143,17 +209,60 @@ fn read_entry(bytes: &[u8], at: usize) -> Result<Entry, ImportError> {
     if flags & 1 != 0 {
         return Err(zip_error("encrypted entries are not supported"));
     }
-    let entry = Entry {
+    let mut entry = Entry {
         method: u16_at(bytes, at + 10)?,
         crc: u32_at(bytes, at + 16)? as u32,
         compressed: u32_at(bytes, at + 20)?,
         size: u32_at(bytes, at + 24)?,
         local_offset: u32_at(bytes, at + 42)?,
     };
-    if [entry.compressed, entry.size, entry.local_offset].contains(&0xFFFF_FFFF) {
-        return Err(zip_error("zip64 entries are not supported"));
+    let mut disk = u16_at(bytes, at + 34)? as u64;
+    if [entry.size, entry.compressed, entry.local_offset].contains(&ZIP64_U32)
+        || disk == ZIP64_U16 as u64
+    {
+        let start = at
+            .checked_add(46 + u16_at(bytes, at + 28)?)
+            .ok_or_else(|| zip_error("bad zip64 extra field offset"))?;
+        let end = start
+            .checked_add(u16_at(bytes, at + 30)?)
+            .ok_or_else(|| zip_error("bad zip64 extra field offset"))?;
+        let extra = bytes
+            .get(start..end)
+            .ok_or_else(|| zip_error("truncated zip64 extra field"))?;
+        let mut extra = zip64_extra(extra)?;
+        for field in [
+            &mut entry.size,
+            &mut entry.compressed,
+            &mut entry.local_offset,
+        ] {
+            if *field == ZIP64_U32 {
+                *field = u64_at(extra, 0)?;
+                extra = &extra[8..];
+            }
+        }
+        if disk == ZIP64_U16 as u64 {
+            disk = u32_at(extra, 0)?;
+        }
+    }
+    if disk != 0 {
+        return Err(zip_error("split archives are not supported"));
     }
     Ok(entry)
+}
+
+fn zip64_extra(mut extra: &[u8]) -> Result<&[u8], ImportError> {
+    while extra.len() >= 4 {
+        let tag = u16_at(extra, 0)?;
+        let end = 4 + u16_at(extra, 2)?;
+        let data = extra
+            .get(4..end)
+            .ok_or_else(|| zip_error("truncated zip64 extra field"))?;
+        if tag == 1 {
+            return Ok(data);
+        }
+        extra = &extra[end..];
+    }
+    Err(zip_error("missing zip64 extra field"))
 }
 
 /// Index optional entries, keeping those located before a damaged entry.
@@ -312,8 +421,9 @@ fn entry_data<'a>(bytes: &'a [u8], entry: &Entry, name: &[u8]) -> Result<&'a [u8
     let start = name_end
         .checked_add(u16_at(bytes, at + 28)?)
         .ok_or_else(|| zip_error("bad offset"))?;
+    let compressed = usize::try_from(entry.compressed).map_err(|_| zip_error("bad size"))?;
     let end = start
-        .checked_add(entry.compressed as usize)
+        .checked_add(compressed)
         .ok_or_else(|| zip_error("bad offset"))?;
     bytes
         .get(start..end)
@@ -321,7 +431,7 @@ fn entry_data<'a>(bytes: &'a [u8], entry: &Entry, name: &[u8]) -> Result<&'a [u8
 }
 
 pub(crate) fn extract_entry(entry: Entry, data: &[u8]) -> Result<Vec<u8>, ImportError> {
-    let size = entry.size as usize;
+    let size = usize::try_from(entry.size).map_err(|_| ImportError::TooLarge)?;
     let out = match entry.method {
         0 => {
             if data.len() != size {

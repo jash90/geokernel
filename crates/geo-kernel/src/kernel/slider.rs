@@ -9,7 +9,8 @@ use std::collections::HashSet;
 pub(super) enum Bound {
     Literal(f64),
     Object(Id),
-    /// An endpoint that reads the slider is evaluated without a listener edge.
+    /// An endpoint that reads the slider: no edge in the dependency order,
+    /// its update resolves the slider afterwards.
     Passive(Id),
 }
 
@@ -128,10 +129,7 @@ impl Construction {
         bounds: [Option<&str>; 2],
     ) -> Result<(), String> {
         // a free angle takes an interval too (`GeoAngle` is a `GeoNumeric`)
-        let Some(value) = self.defs.get(id.index()).and_then(|def| match *def {
-            Def::Number(value) | Def::Angle(value) => Some(value),
-            _ => None,
-        }) else {
+        let Some(value) = self.defs.get(id.index()).and_then(Def::free_scalar) else {
             return Err("slider bounds need a free number".into());
         };
         let checkpoint = self.checkpoint();
@@ -316,12 +314,12 @@ impl Construction {
         while let Some(parent) = parents.pop() {
             if parent == owner {
                 // The live expression can be read during a set. A listener
-                // edge here would make a cycle in the construction graph.
-                return if self.replacement_target == Some(owner) {
-                    Ok(Bound::Passive(id))
-                } else {
-                    Err("slider endpoint is circular".into())
-                };
+                // edge here would make a cycle in the construction graph, so
+                // the endpoint notifies the slider after its own update
+                // (`Construction::resolve_passive_sliders`). A file's
+                // endpoint pass registers it the same way
+                // (`ConsElementXMLHandler.processMinMaxList`).
+                return Ok(Bound::Passive(id));
             }
             if seen.insert(parent) {
                 let reads = self.reads(parent);
@@ -490,7 +488,7 @@ impl Construction {
             .animations
             .remove(&id)
             .is_some_and(|animation| animation.playing)
-            && !self.animations.values().any(|animation| animation.playing)
+            && !self.has_animations()
         {
             self.animation_running = false;
         }
@@ -566,6 +564,10 @@ impl Construction {
 fn free_scalar(def: Def, value: f64) -> Def {
     match def {
         Def::Angle(_) => Def::Angle(value),
+        Def::AngleObject(d) if d.is_free() => Def::AngleObject(super::angle::AngleDef {
+            source: super::angle::AngleSource::Free(value),
+            ..d
+        }),
         _ => Def::Number(value),
     }
 }

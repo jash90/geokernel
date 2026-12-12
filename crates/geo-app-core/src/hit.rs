@@ -168,6 +168,62 @@ fn line_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> boo
     (nx * (p.0 - a.0) + ny * (p.1 - a.1)).abs() <= t * (nx.abs() + ny.abs())
 }
 
+/// Screen geometry from DrawVectorModel and DefaultVectorShape.
+pub fn vector_head(
+    from: (f64, f64),
+    tip: (f64, f64),
+    thickness: f64,
+    open: bool,
+) -> Option<[(f64, f64); 3]> {
+    let (dx, dy) = (tip.0 - from.0, tip.1 - from.1);
+    let length = dx.hypot(dy);
+    if length <= 0.0 || !length.is_finite() {
+        return None;
+    }
+    let (depth, half_width) = if open {
+        (thickness, thickness)
+    } else {
+        let depth = length.min(if thickness < 8.0 {
+            12.0 + thickness
+        } else {
+            3.0 * thickness
+        });
+        (depth, depth / 4.0)
+    };
+    let (ux, uy) = (dx / length, dy / length);
+    let (bx, by) = (tip.0 - depth * ux, tip.1 - depth * uy);
+    Some([
+        (bx - half_width * uy, by + half_width * ux),
+        tip,
+        (bx + half_width * uy, by - half_width * ux),
+    ])
+}
+
+fn vector_meets_square(
+    c: &Construction,
+    style: Id,
+    from: (f64, f64),
+    tip: (f64, f64),
+    p: (f64, f64),
+    t: f64,
+) -> bool {
+    if ![from.0, from.1, tip.0, tip.1].iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    let thickness = f64::from(c.drawing_style(style).line_thickness);
+    let open = c.appearance(style).vector_arrow.unwrap_or(false);
+    let reach = t + thickness / 4.0;
+    segment_meets_square(from, tip, p, reach)
+        || vector_head(from, tip, thickness, open).is_some_and(|head| {
+            if open {
+                segment_meets_square(head[0], tip, p, reach)
+                    || segment_meets_square(tip, head[2], p, reach)
+            } else {
+                polygon_hit(&head, p, t, &Reach::square(t))
+            }
+        })
+}
+
 /// Shape preparation and vertex reads allowed across one hit query.
 pub(crate) const SHAPE_HIT_WORK: usize = 4096;
 
@@ -236,12 +292,60 @@ fn hit_with_work(
 ) -> Option<HitType> {
     let to_screen = |x: f64, y: f64| tr.world_to_screen(x, y);
     let boundary = |hit: bool| hit.then_some(HitType::Boundary);
+    if c.kind(id) == Kind::Number && c.is_function_area(id) {
+        let window = [
+            tr.screen_to_world(p.0 - t, p.1).0,
+            tr.screen_to_world(p.0 + t, p.1).0,
+        ];
+        let mut found = false;
+        if c.sum_area(id).is_some() {
+            geo_kernel::plot::area::sum(c, id, window, |world| {
+                let points = world.map(|(x, y)| to_screen(x, y));
+                found |= polygon_hit(&points, p, t, reach);
+            });
+        } else if let Some(([a, b], _, _)) = c.integral_area(id) {
+            if a > window[1] || b < window[0] {
+                return None;
+            }
+            let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
+                shape_work.refused = true;
+                return None;
+            };
+            shape_work.left = left;
+            let view = tr.view();
+            let frame = geo_kernel::plot::Frame::fit(
+                view,
+                (view.xmax - view.xmin) * tr.xscale(),
+                (view.ymax - view.ymin) * tr.yscale(),
+            );
+            if let Some(mut contour) = geo_kernel::plot::area::integral(c, id, &frame) {
+                for position in &mut contour {
+                    *position = to_screen(position.0, position.1);
+                }
+                found = polygon_hit(&contour, p, t, reach);
+            }
+        }
+        return found.then_some(HitType::Filling);
+    }
     match c.value(id) {
         Value::List { .. } => {
             use std::ops::ControlFlow;
             let mut result = None;
+            let angle_style = crate::properties::file_tags(c, None, id).list_angle_style();
             c.elements(id)?.canvas_members(list_items_left, |member| {
                 let found = if let Some(object) = member.object {
+                    let cost = match member.value {
+                        Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 32,
+                        Value::PenStroke { len } => len as usize / 8,
+                        Value::ImplicitCurve => 256,
+                        Value::Function | Value::FunctionNVar => CURVE_HIT_COST,
+                        _ => 0,
+                    };
+                    let Some(left) = shape_work.left.checked_sub(cost) else {
+                        shape_work.refused = true;
+                        return ControlFlow::Break(());
+                    };
+                    shape_work.left = left;
                     hit_with_work(
                         c,
                         object,
@@ -251,14 +355,69 @@ fn hit_with_work(
                         reach,
                         (&mut { geo_kernel::expr::MAX_CANVAS_LIST_ITEMS }, shape_work),
                     )
+                } else if let Some(part) = member.part() {
+                    if part_meets_square(&part, tr, p, t + CURVE_STROKE / 2.0) {
+                        Some(HitType::Boundary)
+                    } else {
+                        (filled(c, id) && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
+                            .then_some(HitType::Filling)
+                    }
+                } else if let Some(vertices) = member.vertices() {
+                    let Some(left) = shape_work.left.checked_sub(vertices.len()) else {
+                        shape_work.refused = true;
+                        return ControlFlow::Break(());
+                    };
+                    shape_work.left = left;
+                    let polyline = vertices.windows(2).any(|pair| {
+                        let [Some(a), Some(b)] = pair else {
+                            return false;
+                        };
+                        segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, t)
+                    });
+                    match member.value {
+                        Value::Polygon { .. } if vertices.iter().all(Option::is_some) => {
+                            let points: Vec<_> = vertices
+                                .iter()
+                                .flatten()
+                                .map(|&(x, y)| to_screen(x, y))
+                                .collect();
+                            (polygon_hit(&points, p, t, reach)).then_some(HitType::Filling)
+                        }
+                        _ => boundary(polyline),
+                    }
+                } else if matches!(member.value, Value::Circle { .. } | Value::Conic { .. }) {
+                    let conic = member.conic(c);
+                    let on_boundary = match member.value {
+                        Value::Circle { .. } => {
+                            primitive_meets_square(member.value, tr, p, t, reach)
+                        }
+                        _ => conic
+                            .as_ref()
+                            .is_some_and(|d| conic_meets_square(d, tr, p, t + CURVE_STROKE / 2.0)),
+                    };
+                    boundary(on_boundary).or_else(|| {
+                        (filled(c, id) && in_region(c, member.value, id, conic.as_ref(), tr, p))
+                            .then_some(HitType::Filling)
+                    })
+                } else if matches!(member.value, Value::Curve { .. }) {
+                    curve_hit(
+                        tr,
+                        p,
+                        t + CURVE_STROKE / 2.0,
+                        filled(c, id),
+                        inverse_fill(c, id),
+                        |visit| {
+                            member.curve_samples(c, visit);
+                        },
+                    )
                 } else {
                     boundary(match member.value {
+                        Value::Number(_) => member.angle(c).is_some_and(|angle| {
+                            angle_hit(c, id, angle.with_style(angle_style), tr, p)
+                        }),
                         Value::Vector { x, y } => {
-                            segment_meets_square(to_screen(0.0, 0.0), to_screen(x, y), p, t)
+                            vector_meets_square(c, id, to_screen(0.0, 0.0), to_screen(x, y), p, t)
                         }
-                        Value::Conic { .. } => member
-                            .conic(c)
-                            .is_some_and(|d| conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0)),
                         value => primitive_meets_square(value, tr, p, t, reach),
                     })
                 };
@@ -271,9 +430,8 @@ fn hit_with_work(
             });
             result
         }
-        // `DrawConic.hit`: the inside of a circle or conic the dialog
-        // filled is hit.
-        value @ (Value::Circle { .. } | Value::Conic { .. }) if filled_by_edit(c, id) => {
+        // `DrawConic.hit`: a filled circle or conic is hit inside.
+        value @ (Value::Circle { .. } | Value::Conic { .. }) if filled(c, id) => {
             let boundary = match value {
                 Value::Circle { .. } => primitive_meets_square(value, tr, p, t, reach),
                 Value::Conic { .. } => c
@@ -281,9 +439,9 @@ fn hit_with_work(
                     .is_some_and(|d| conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0)),
                 _ => unreachable!("a circle or a conic"),
             };
-            boundary
-                .then_some(HitType::Boundary)
-                .or_else(|| in_region(c, value, id, tr, p).then_some(HitType::Filling))
+            boundary.then_some(HitType::Boundary).or_else(|| {
+                in_region(c, value, id, c.conic(id).as_ref(), tr, p).then_some(HitType::Filling)
+            })
         }
         // `DrawTurtle.hit`: the path, not the animal
         Value::Point { .. } if c.turtle(id).is_some() => {
@@ -311,7 +469,9 @@ fn hit_with_work(
                 Some(start) => start?,
                 None => vector::start_with_work(c, id, &mut shape_work.left)?,
             };
-            boundary(segment_meets_square(
+            boundary(vector_meets_square(
+                c,
+                id,
                 to_screen(x0, y0),
                 to_screen(x0 + x, y0 + y),
                 p,
@@ -324,33 +484,42 @@ fn hit_with_work(
             if part_meets_square(&part, tr, p, t + CURVE_STROKE / 2.0) {
                 Some(HitType::Boundary)
             } else {
-                // A hatch of the dialog fills too (`isFilled`).
-                let hatch = c
-                    .appearance(id)
-                    .fill
-                    .as_ref()
-                    .is_some_and(|fill| fill.is_hatch());
-                ((!c.drawing_style(id).sector_outline_only || hatch)
-                    && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
-                .then_some(HitType::Filling)
+                (filled(c, id) && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
+                    .then_some(HitType::Filling)
             }
         }
         Value::Conic { .. } => {
             let d = c.conic(id)?;
             boundary(conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0))
         }
+        // `DrawLocus.hit`: the drawn pieces of the traced curve
         Value::ImplicitCurve => {
-            let coefficients = c.implicit_coefficients(id)?;
+            let v = tr.view();
+            let window = [v.xmin, v.xmax, v.ymin, v.ymax, tr.xscale(), tr.yscale()];
+            let points = c.implicit_locus(id, window)?;
             let t = t + CURVE_STROKE / 2.0;
-            let lo = tr.screen_to_world(p.0 - t, p.1 + t);
-            let hi = tr.screen_to_world(p.0 + t, p.1 - t);
-            boundary(geo_kernel::plot::implicit::meets_box(coefficients, lo, hi))
+            let met = points.windows(2).any(|pair| {
+                pair[1].line_to
+                    && segment_meets_square(
+                        tr.world_to_screen(pair[0].x, pair[0].y),
+                        tr.world_to_screen(pair[1].x, pair[1].y),
+                        p,
+                        t,
+                    )
+            });
+            boundary(met)
         }
         // `DrawInequality.hit` for a Boolean function of one variable, which
         // has no graph; the view does not show one with other borders than
         // polynomials.
         Value::Function if c.is_boolean_function(id) => {
-            c.line_inequality(id)?;
+            let of_y = c.line_inequality(id)?;
+            if !of_y
+                && crate::properties::file_tag(c, None, id, "showOnAxis", "val") == Some("true")
+                && (p.1 - to_screen(0.0, 0.0).1).abs() > t
+            {
+                return None;
+            }
             region_hit(c, id, tr, p)
         }
         Value::Function => boundary(function_meets_square(c, id, tr, p, t + CURVE_STROKE / 2.0)),
@@ -361,7 +530,16 @@ fn hit_with_work(
                 return None;
             };
             shape_work.left = left;
-            curve_hit(c, id, tr, p, t + CURVE_STROKE / 2.0, filled_by_edit(c, id))
+            curve_hit(
+                tr,
+                p,
+                t + CURVE_STROKE / 2.0,
+                filled(c, id),
+                inverse_fill(c, id),
+                |visit| {
+                    geo_kernel::plot::cartesian_samples(c, id, visit);
+                },
+            )
         }
         // `DrawInequality.hit`: the region at the pointer or 4 px beside it.
         // A numeric function of two variables is no region and is not hit.
@@ -370,15 +548,7 @@ fn hit_with_work(
         // `GeoAngle` as it draws a `GeoNumeric`).
         Value::Number(_) if c.kind(id) == Kind::Angle && !is_slider(c, id) => {
             let angle = c.angle_geometry(id)?;
-            let center = to_screen(angle.center.0, angle.center.1);
-            angle
-                .contains_with_decoration(
-                    (p.0 - center.0, center.1 - p.1),
-                    c.angle_radius(id, angle, (tr.xscale() * tr.yscale()).sqrt()),
-                    c.appearance(id).right_angle.unwrap_or(true)
-                        && crate::describe::right_angle_style() != 0,
-                )
-                .then_some(HitType::Filling)
+            angle_hit(c, id, angle, tr, p).then_some(HitType::Filling)
         }
         Value::Number(_) if c.kind(id) == Kind::Number || is_slider(c, id) => {
             let slider =
@@ -423,12 +593,14 @@ fn hit_with_work(
             boundary(locus_meets_square(&locus.points, to_screen, p, half))
         }
         Value::InputBox => {
-            let [x, y, width, height] = c.input_box_rect(id);
+            let look = crate::widget::Look::of(c, None, id);
+            let [x, y, width, height] = look.input_box_rect(c, id);
             ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
                 .then_some(HitType::Filling)
         }
         Value::Button => {
-            let [x, y, width, height] = c.button_rect(id);
+            let look = crate::widget::Look::of(c, None, id);
+            let [x, y, width, height] = look.button_rect(c, id);
             ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
                 .then_some(HitType::Filling)
         }
@@ -441,34 +613,7 @@ fn hit_with_work(
         }
         Value::Polygon { .. } => {
             let pts = hit_vertices(c, id, tr, shape_work)?;
-            // `DrawPolygon.hit`: polygons are drawn filled.
-            let (mut xmin, mut xmax) = (f64::INFINITY, f64::NEG_INFINITY);
-            for q in &pts {
-                xmin = xmin.min(q.0);
-                xmax = xmax.max(q.0);
-            }
-            let eps = if xmax - xmin > MIN_HITTING_SIZE {
-                reach.mouse
-            } else {
-                t
-            };
-            let n = pts.len();
-            let edge = (0..n).any(|i| segment_meets_square(pts[i], pts[(i + 1) % n], p, eps));
-            let corners = [
-                (p.0 - eps, p.1 - eps),
-                (p.0 + eps, p.1 - eps),
-                (p.0 + eps, p.1 + eps),
-                (p.0 - eps, p.1 + eps),
-            ];
-            let inside = corners
-                .iter()
-                .filter(|&&q| crate::shape::contains(&pts, q))
-                .count();
-            let contains = inside == 4 && !edge;
-            let intersects = inside > 0 || edge;
-            // Filled and the square inside: hit; else the square crosses
-            // the outline. Either way a polygon counts as a filling.
-            (contains || intersects).then_some(HitType::Filling)
+            polygon_hit(&pts, p, t, reach).then_some(HitType::Filling)
         }
         Value::PolyLine { .. } => {
             let pts = hit_vertices(c, id, tr, shape_work)?;
@@ -495,21 +640,79 @@ fn hit_with_work(
     }
 }
 
-/// Whether a dialog edit fills the inside of `id` (`GeoElement.isFilled`):
-/// an opacity, a dynamic opacity or a pattern. What the file of the
-/// document saved is not read here.
-fn filled_by_edit(c: &Construction, id: Id) -> bool {
+/// `DrawPolygon.hit`: the hit square reaches the region or its boundary.
+fn polygon_hit(points: &[(f64, f64)], p: (f64, f64), t: f64, reach: &Reach) -> bool {
+    let (xmin, xmax) = points
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), &(x, _)| {
+            (min.min(x), max.max(x))
+        });
+    let eps = if xmax - xmin > MIN_HITTING_SIZE {
+        reach.mouse
+    } else {
+        t
+    };
+    let n = points.len();
+    let edge = (0..n).any(|i| segment_meets_square(points[i], points[(i + 1) % n], p, eps));
+    edge || [
+        (p.0 - eps, p.1 - eps),
+        (p.0 + eps, p.1 - eps),
+        (p.0 + eps, p.1 + eps),
+        (p.0 - eps, p.1 + eps),
+    ]
+    .into_iter()
+    .any(|q| crate::shape::contains(points, q))
+}
+
+fn angle_hit(
+    c: &Construction,
+    id: Id,
+    angle: geo_kernel::kernel::angle::AngleGeometry,
+    tr: &ViewTransform,
+    p: (f64, f64),
+) -> bool {
+    let center = tr.world_to_screen(angle.center.0, angle.center.1);
+    angle.contains_with_decoration(
+        (p.0 - center.0, center.1 - p.1),
+        c.angle_radius(id, angle, (tr.xscale() * tr.yscale()).sqrt()),
+        c.appearance(id).right_angle.unwrap_or(true) && crate::describe::right_angle_style() != 0,
+    )
+}
+
+/// Whether the drawable has a visible opacity or hatch (`GeoElement.isFilled`).
+fn filled(c: &Construction, id: Id) -> bool {
     let appearance = c.appearance(id);
-    appearance.fill_opacity.is_some_and(|alpha| alpha > 0.0)
-        || appearance.fill.as_ref().is_some_and(|fill| fill.is_hatch())
-        || c.dynamic_fill_opacity(id).is_some_and(|alpha| alpha > 0.0)
+    let opacity = crate::fill::opacity(c, None, id);
+    let hatch = appearance
+        .fill
+        .as_ref()
+        .or_else(|| appearance.saved_fill.as_ref()?.style.as_ref())
+        .is_some_and(|fill| fill.is_hatch());
+    opacity > 0.0 || hatch
+}
+
+fn inverse_fill(c: &Construction, id: Id) -> bool {
+    let appearance = c.appearance(id);
+    appearance
+        .fill
+        .as_ref()
+        .and_then(|fill| fill.inverse)
+        .or_else(|| appearance.saved_fill.as_ref()?.style.as_ref()?.inverse)
+        .unwrap_or(false)
 }
 
 /// `DrawConic.hit` for a filled circle or conic: whether the square around
 /// `p` reaches the region the fill covers, which is where `isInRegion`
 /// holds: inside a circle, an ellipse or a parabola, and outside the
 /// branches of a hyperbola; the other way round for an inverse fill.
-fn in_region(c: &Construction, value: Value, id: Id, tr: &ViewTransform, p: (f64, f64)) -> bool {
+fn in_region(
+    c: &Construction,
+    value: Value,
+    id: Id,
+    conic: Option<&ConicData>,
+    tr: &ViewTransform,
+    p: (f64, f64),
+) -> bool {
     // The centre and its four neighbours, three pixels apart.
     let inside = |q: (f64, f64)| {
         let (x, y) = tr.screen_to_world(q.0, q.1);
@@ -523,8 +726,8 @@ fn in_region(c: &Construction, value: Value, id: Id, tr: &ViewTransform, p: (f64
                 let (dx, dy) = (q.0 - sx, q.1 - sy);
                 (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry) <= 1.0
             }
-            _ => match c.conic(id) {
-                Some(d) if d.defined => conic_side(&d, x, y),
+            _ => match conic {
+                Some(d) if d.defined => conic_side(d, x, y),
                 _ => false,
             },
         }
@@ -537,13 +740,7 @@ fn in_region(c: &Construction, value: Value, id: Id, tr: &ViewTransform, p: (f64
         (p.0, p.1 + 3.0),
     ];
     let count = neighbours.iter().filter(|&&q| inside(q)).count();
-    let inverse = c
-        .appearance(id)
-        .fill
-        .as_ref()
-        .and_then(|fill| fill.inverse)
-        .unwrap_or(false);
-    if inverse {
+    if inverse_fill(c, id) {
         count < 5
     } else {
         count > 0
@@ -906,23 +1103,23 @@ fn function_meets_square(
 /// Work units of one curve hit: the samples of a plot, a few units each.
 const CURVE_HIT_COST: usize = 16;
 
-/// Whether the plotted samples of the curve `id` meet the square of
+/// Whether the plotted samples of the curve meet the square of
 /// half-width `t` around `p`, joined as the plot joins them (a sample that
 /// is not finite breaks the path). A filled curve is also hit inside its
 /// closed path.
 fn curve_hit(
-    c: &Construction,
-    id: Id,
     tr: &ViewTransform,
     p: (f64, f64),
     t: f64,
     filled: bool,
+    inverse: bool,
+    samples: impl FnOnce(&mut dyn FnMut((f64, f64)) -> std::ops::ControlFlow<()>),
 ) -> Option<HitType> {
     use std::ops::ControlFlow;
     let mut previous: Option<(f64, f64)> = None;
     let mut met = false;
     let mut outline = Vec::new();
-    geo_kernel::plot::cartesian_samples(c, id, |(x, y)| {
+    samples(&mut |(x, y)| {
         let at = (x.is_finite() && y.is_finite()).then(|| tr.world_to_screen(x, y));
         if let (Some(a), Some(b)) = (previous, at) {
             if segment_meets_square(a, b, p, t) {
@@ -939,7 +1136,7 @@ fn curve_hit(
     if met {
         Some(HitType::Boundary)
     } else {
-        (filled && outline.len() >= 3 && crate::shape::contains(&outline, p))
+        (filled && outline.len() >= 3 && crate::shape::contains(&outline, p) != inverse)
             .then_some(HitType::Filling)
     }
 }
@@ -1038,9 +1235,7 @@ pub(crate) fn polygon_boundary(
 pub fn is_slider(c: &Construction, id: Id) -> bool {
     match c.kind(id) {
         Kind::Number => c.slider_interval(id).is_some(),
-        Kind::Angle => {
-            matches!(c.def(id), geo_kernel::Def::Angle(_)) && c.slider_interval(id).is_some()
-        }
+        Kind::Angle => c.is_free_scalar(id) && c.slider_interval(id).is_some(),
         _ => false,
     }
 }
@@ -1617,7 +1812,7 @@ mod control_tests {
         let mut c = geo_kernel::script::load("a = Slider(0, 10)\na = 5").unwrap();
         let slider = c.id("a").unwrap();
         let view = ViewTransform::new(geo_kernel::svg::View::fit(&c), 400.0, 300.0);
-        let at = (130.0, 50.0);
+        let at = (138.0, 58.0);
         let (x, y) = view.screen_to_world(at.0, at.1);
         let point = c.add("P", geo_kernel::Def::FreePoint { x, y }).unwrap();
         let reach = Reach::square(3.0);
@@ -1639,29 +1834,29 @@ mod control_tests {
     fn a_selected_track_wins_over_an_overlapping_knob() {
         let c = geo_kernel::script::load(
             "a = Slider(0, 10)\na = 5\nb = Slider(0, 10)\n\
-             $sliderStyle(_62, true, 30, 50, 200, true, false, _, _)",
+             $sliderStyle(_62, true, 38, 58, 200, true, false, _, _)",
         )
         .unwrap();
         let (a, b) = (c.id("a").unwrap(), c.id("b").unwrap());
         let view = ViewTransform::new(geo_kernel::svg::View::fit(&c), 400.0, 300.0);
         let reach = Reach::square(3.0);
         assert_eq!(
-            hit(&c, a, &view, (130.0, 50.0), 3.0, &reach),
+            hit(&c, a, &view, (138.0, 58.0), 3.0, &reach),
             Some(HitType::SliderKnob)
         );
         assert_eq!(
-            hit(&c, b, &view, (130.0, 50.0), 3.0, &reach),
+            hit(&c, b, &view, (138.0, 58.0), 3.0, &reach),
             Some(HitType::Boundary)
         );
         assert_eq!(
-            pick(&c, &view, (130.0, 50.0), &reach, Some(b), |_| true),
+            pick(&c, &view, (138.0, 58.0), &reach, Some(b), |_| true),
             Some(b)
         );
         let mut c = c;
-        let (x, y) = view.screen_to_world(130.0, 50.0);
+        let (x, y) = view.screen_to_world(138.0, 58.0);
         let point = c.add("P", geo_kernel::Def::FreePoint { x, y }).unwrap();
         assert_eq!(
-            pick(&c, &view, (130.0, 50.0), &reach, Some(b), |_| true),
+            pick(&c, &view, (138.0, 58.0), &reach, Some(b), |_| true),
             Some(point)
         );
     }
@@ -1690,6 +1885,71 @@ fn canvas_list_hits_member_shapes() {
     assert_eq!(test("l", 1.5, 0.0), Some(HitType::Boundary));
     assert_eq!(test("l", 1.5, 2.0), None);
     assert_eq!(test("n", 0.0, 0.0), None);
+}
+
+#[test]
+fn picking_a_list_angle_follows_the_selected_interval() {
+    use crate::{properties::Field, workbench::Workbench};
+    let mut wb =
+        Workbench::from_script("A = (3, 0)\nO = (0, 0)\nB = (1, 3)\nL = {Angle(A, O, B)}").unwrap();
+    let probe = |wb: &Workbench, dx, dy| {
+        let c = wb.construction();
+        let tr = ViewTransform::new(geo_kernel::svg::View::fit(c), 400.0, 400.0);
+        let origin = tr.world_to_screen(0.0, 0.0);
+        hit(
+            c,
+            c.id("L").unwrap(),
+            &tr,
+            (origin.0 + dx, origin.1 - dy),
+            3.0,
+            &Reach::square(3.0),
+        )
+        .is_some()
+    };
+    assert!(probe(&wb, 8.0, 4.0));
+    assert!(!probe(&wb, -8.0, -4.0));
+    wb.edit_property(&["L".into()], Field::AngleInterval, "2", None)
+        .unwrap();
+    assert!(!probe(&wb, 8.0, 4.0));
+    assert!(probe(&wb, -8.0, -4.0));
+}
+
+#[test]
+fn list_angle_updates_its_sector_when_the_arms_move() {
+    let mut c =
+        geo_kernel::script::load("A = (3, 0)\nO = (0, 0)\nB = (1, 3)\nL = {Angle(A, O, B)}")
+            .unwrap();
+    let list = c.elements(c.id("L").unwrap()).unwrap();
+    assert!(matches!(
+        list.get(0),
+        Some(geo_kernel::expr::Element::Value(Kind::Angle, _))
+    ));
+    let mut geometry = None;
+    let mut budget = geo_kernel::expr::MAX_CANVAS_LIST_ITEMS;
+    list.canvas_members(&mut budget, |member| {
+        geometry = member.angle(&c);
+        std::ops::ControlFlow::Continue(())
+    });
+    assert!(
+        geometry.is_some(),
+        "member source: {:?}",
+        list.object(0).map(|id| c.def(id))
+    );
+    let tr = ViewTransform::new(geo_kernel::svg::View::fit(&c), 400.0, 400.0);
+    let origin = tr.world_to_screen(0.0, 0.0);
+    let probe = |c: &Construction| {
+        hit(
+            c,
+            c.id("L").unwrap(),
+            &tr,
+            (origin.0 + 8.0, origin.1 - 4.0),
+            3.0,
+            &Reach::square(3.0),
+        )
+    };
+    assert!(probe(&c).is_some());
+    c.move_point(c.id("B").unwrap(), 3.0, 0.0).unwrap();
+    assert!(probe(&c).is_none());
 }
 
 #[cfg(test)]

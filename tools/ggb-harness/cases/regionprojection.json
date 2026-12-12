@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id": "regionprojection-circle-001", "group": "regionprojection", "script": ["A = (0, 0)", "r = 2", "c = Circle(A, r)", "P = (1, 0)", "b = IsInRegion(P, c)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 4.0, "y": 3.0}, {"action": "move", "label": "A", "x": 3.0, "y": 3.0}, {"action": "set_number", "label": "r", "value": -1.0}, {"action": "set_number", "label": "r", "value": 1.0}]},
+    {"id": "regionprojection-polygon-001", "group": "regionprojection", "script": ["A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "q = Polygon({A, B, C})", "P = (5, 1)", "b = IsInRegion(P, q)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 1.0, "y": 1.0}, {"action": "move", "label": "C", "x": 0.0, "y": 0.0}, {"action": "move", "label": "C", "x": 0.0, "y": 4.0}]},
+    {"id": "regionprojection-inequality-001", "group": "regionprojection", "script": ["P = (1, 1)", "r: x + y >= 0", "b = IsInRegion(P, r)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": -3.0, "y": 1.0}, {"action": "move", "label": "P", "x": 3.0, "y": -1.0}]},
+    {"id": "regionprojection-inline-001", "group": "regionprojection", "script": ["b = IsInRegion((3, 0), Circle((0, 0), 2))"], "steps": [{"action": "initial"}]}
+  ]
+}

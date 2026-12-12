@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -54,8 +54,8 @@
         {
           "action": "edit",
           "cell": "B1",
-          "input": "text",
-          "cells": { "A1": "2", "B1": "text" },
+          "input": "word",
+          "cells": { "A1": "2", "B1": "word" },
           "outputs": {
             "n": { "type": "number", "defined": true, "value": 1.0 },
             "v": { "type": "number", "defined": true, "value": 2.0 }

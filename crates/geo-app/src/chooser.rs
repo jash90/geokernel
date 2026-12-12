@@ -1,32 +1,21 @@
-//! The file chooser of the system for File, Open (`GuiManagerD.openFile`).
-//
-// Reference (GeoGebra rev 112919f2d450ec7430a5cd3b65dba226fdc43b74):
-//   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/GuiManagerD.java (openFile)
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/GuiManagerD.java (openFile, getDataFile, getImageFromFile, saveAs)
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! The file chooser of the system. The desktop program asks the system;
+//! the tests and the window without a screen keep the dialogs of the window,
+//! which take paths.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Asks for one or more files (`setMultiSelectionEnabled(true)`), starting
-/// in `folder` (`getCurrentPath`) with the file of the document selected.
-/// Nothing when the user cancels.
-pub fn choose_files(folder: Option<&Path>, current: Option<&Path>) -> Option<Vec<PathBuf>> {
-    let mut dialog = rfd::FileDialog::new()
-        .set_title("Otwórz")
-        // GeoGebra files, and the scripts and tables the window also reads.
-        .add_filter("Pliki GeoGebra", &["ggb", "ggt", "geo"])
-        .add_filter("Tabele", &["csv", "txt", "dat"]);
-    // The macOS panel takes the union of the filters; elsewhere this is the
-    // choice of the file chooser that accepts everything.
-    if !cfg!(target_os = "macos") {
-        dialog = dialog.add_filter("Wszystkie pliki", &["*"]);
-    }
-    if let Some(folder) = folder {
-        dialog = dialog.set_directory(folder);
-    }
-    if let Some(name) = current.and_then(Path::file_name) {
-        dialog = dialog.set_file_name(name.to_string_lossy());
-    }
-    // A cancelled zenity dialog answers with no files.
-    dialog.pick_files().filter(|files| !files.is_empty())
+static SYSTEM: AtomicBool = AtomicBool::new(false);
+
+/// The program asks the system for files from now on.
+pub fn use_system_chooser() {
+    SYSTEM.store(true, Ordering::Relaxed);
 }
 
 /// Whether the system has a file chooser to ask. macOS and Windows always
@@ -42,6 +31,109 @@ pub fn available() -> bool {
     {
         true
     }
+}
+
+/// What is chosen, and where the chooser starts.
+pub(crate) enum Chooser<'a> {
+    /// Documents, tools and web pages, several at once (`openFile`).
+    Open(Option<&'a Path>, Option<&'a Path>),
+    /// One picture (`getImageFromFile`).
+    Image(Option<&'a Path>),
+    /// A table for the spreadsheet (`getDataFile`).
+    Data(Option<&'a Path>),
+    /// The file to save to; the system asks before it replaces one.
+    Save(&'a Path),
+}
+
+pub(crate) enum Chosen {
+    Files(Vec<PathBuf>),
+    Cancelled,
+    /// The window asks with a dialog of its own.
+    NotAsked,
+}
+
+pub(crate) fn choose(chooser: Chooser<'_>) -> Chosen {
+    if !SYSTEM.load(Ordering::Relaxed) || !available() {
+        return Chosen::NotAsked;
+    }
+    system(chooser)
+}
+
+/// The extensions of the pictures the Image tool reads.
+pub(crate) const IMAGES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "bmp", "svg"];
+
+/// The system chooser for `Files::choose_files`: documents, tools and web
+/// pages, several at once, starting in `folder`.
+pub fn choose_files(folder: Option<&Path>, current: Option<&Path>) -> Option<Vec<PathBuf>> {
+    match choose(Chooser::Open(folder, current)) {
+        Chosen::Files(files) => Some(files),
+        Chosen::Cancelled | Chosen::NotAsked => None,
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn system(chooser: Chooser<'_>) -> Chosen {
+    let dialog = rfd::FileDialog::new();
+    let start = |dialog: rfd::FileDialog, folder: Option<&Path>| match folder {
+        Some(folder) => dialog.set_directory(folder),
+        None => dialog,
+    };
+    let files = match chooser {
+        Chooser::Open(folder, current) => {
+            let dialog = start(
+                dialog,
+                current
+                    .and_then(Path::parent)
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .or(folder),
+            );
+            let dialog = match current.and_then(Path::file_name) {
+                Some(name) => dialog.set_file_name(name.to_string_lossy()),
+                None => dialog,
+            };
+            let dialog = dialog
+                .set_title("Otwórz")
+                .add_filter("Pliki GeoGebry", &["ggb", "ggt", "html", "htm"])
+                .add_filter("Skrypty", &["geo", "txt"])
+                .add_filter("Tabele", &["csv", "dat"]);
+            // The macOS chooser takes the union of the extensions. Other
+            // systems offer a separate filter for files without an extension.
+            if cfg!(target_os = "macos") {
+                dialog.pick_files()
+            } else {
+                dialog.add_filter("Wszystkie pliki", &["*"]).pick_files()
+            }
+        }
+        Chooser::Image(folder) => start(dialog, folder)
+            .add_filter("Obraz", &IMAGES)
+            .pick_file()
+            .map(|file| vec![file]),
+        Chooser::Data(folder) => start(dialog, folder)
+            .set_title("Otwórz")
+            .add_filter("Dane", &["txt", "csv", "dat"])
+            .pick_file()
+            .map(|file| vec![file]),
+        Chooser::Save(path) => {
+            let dialog = start(dialog, path.parent().filter(|p| !p.as_os_str().is_empty()));
+            let dialog = match path.file_name() {
+                Some(name) => dialog.set_file_name(name.to_string_lossy()),
+                None => dialog,
+            };
+            dialog
+                .add_filter("Pliki GeoGebry", &["ggb"])
+                .save_file()
+                .map(|file| vec![file])
+        }
+    };
+    match files {
+        Some(files) if !files.is_empty() => Chosen::Files(files),
+        _ => Chosen::Cancelled,
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+fn system(_: Chooser<'_>) -> Chosen {
+    Chosen::NotAsked
 }
 
 #[cfg(target_os = "linux")]

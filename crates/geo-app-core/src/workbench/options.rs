@@ -56,6 +56,12 @@ impl Workbench {
         if !option.set(&mut options, raw) {
             return Err(EditError::InvalidValue);
         }
+        if matches!(option, Opt::GridX | Opt::GridY) {
+            let scales = self
+                .camera
+                .map_or([50.0; 2], |camera| [camera.xscale, camera.yscale]);
+            crate::options::pair_grid_distances(&mut options, raw.trim().is_empty(), scales);
+        }
         if self.tool_use.is_some() {
             self.cancel_tool_use();
         }
@@ -65,12 +71,35 @@ impl Workbench {
         } else {
             let mut before = self.state(self.copy(&self.log));
             before.cas_only = true;
+            if matches!(option, Opt::XShow | Opt::YShow) {
+                let axes = crate::options::Plane::of(&options)
+                    .shown_axes()
+                    .into_iter()
+                    .any(|shown| shown);
+                self.restore_decor(Some(crate::app::Decor {
+                    axes,
+                    ..self.decor()
+                }));
+            }
             self.take_options_at(options);
             self.record_undo(before);
+            // `OptionsAdvancedD` calls no `setUnsaved` for the coordinates:
+            // the document is marked when the options close.
+            if option == Opt::Coordinates {
+                self.undo.unstore_last();
+            }
         }
         self.apply_options();
         self.version += 1;
         Ok(())
+    }
+
+    pub(super) fn set_axes_options(&mut self, shown: bool) {
+        let mut options = self.options().clone();
+        let raw = if shown { "true" } else { "false" };
+        Opt::XShow.set(&mut options, raw);
+        Opt::YShow.set(&mut options, raw);
+        self.take_options_at(options);
     }
 
     /// Changes an option of the document in the undo step of the last change.
@@ -118,6 +147,15 @@ impl Workbench {
     /// Hands the options to the construction and the settings of the file,
     /// after a change and after the construction was made anew.
     pub(super) fn apply_options(&mut self) {
+        let sheet = self
+            .options
+            .section(Section::Spreadsheet)
+            .tag("layout", None);
+        if self.file_spreadsheet_view.is_some() || sheet.is_some() {
+            self.file_spreadsheet_view
+                .get_or_insert_with(Default::default)
+                .set_layout_options(sheet);
+        }
         let kernel = |tag| self.options.get(Section::Kernel, tag, None, "val");
         let digits = |tag| kernel(tag)?.parse::<u32>().ok();
         let settings = &mut self.file_settings;
@@ -137,6 +175,8 @@ impl Workbench {
         }
         self.construction
             .set_conic_intersections_continuous(self.file_settings.continuous);
+        self.options.apply_path_parameters(&mut self.construction);
+        self.options.apply_grid_spacing(&mut self.construction);
         // every row may read differently now
         if self.rows_format != format {
             self.rows_format = format;
@@ -200,14 +240,31 @@ impl Workbench {
     pub fn take_preferred_options(&mut self) {
         self.take_options(self.preferred.clone());
         self.take_preferred_window();
+        self.take_preferred_panels();
+        self.take_preferred_graphics();
         self.set_toolbars((*self.preferred_toolbars).clone());
+        self.take_preferred_tools();
+        self.apply_options();
+        self.version += 1;
+    }
+
+    fn take_preferred_tools(&mut self) {
         // `loadXMLPreferences` adds the saved tools to the new window.
         if self.custom_tools().is_empty() && !self.preferred_tools.is_empty() {
             let tools = self.preferred_tools.clone();
             let _ = self.open_custom_tools(&tools);
         }
-        self.apply_options();
-        self.version += 1;
+    }
+
+    /// File > New clears the construction and reloads the saved settings
+    /// (`AppD.fileNew`).
+    pub fn new_document(&mut self) -> Result<(), String> {
+        self.load_script("")?;
+        if !self.ignores_layout() {
+            self.take_preferred_panels();
+        }
+        self.take_preferred_tools();
+        Ok(())
     }
 
     /// "Restore defaults": the document, the program and the default styles
@@ -216,9 +273,34 @@ impl Workbench {
         if self.tool_use.is_some() {
             self.cancel_tool_use();
         }
+        let first = crate::views::ViewId::First;
+        let axes = self.with_view(first, |wb| {
+            if wb.decor().axes {
+                crate::options::Plane::of(wb.options()).shown_axes()
+            } else {
+                [false; 2]
+            }
+        });
         let mut before = self.state(self.copy(&self.log));
+        self.stamp_decor(&mut before);
         before.cas_only = !self.restore_sliders();
-        self.take_options(Arc::default());
+        let mut options = Options::default();
+        for (option, shown) in [Opt::XShow, Opt::YShow].into_iter().zip(axes) {
+            if !shown {
+                option.set(&mut options, "false");
+            }
+        }
+        self.take_options(Arc::new(options));
+        for view in crate::views::ViewId::ALL {
+            self.with_view(view, |wb| {
+                wb.restore_decor(Some(crate::app::Decor {
+                    axes: view != first || axes.into_iter().any(|shown| shown),
+                    // `resetNoFire` hides the grid. The factory preferences
+                    // show it again in the first view.
+                    grid: view == first,
+                }));
+            });
+        }
         self.program = Arc::default();
         self.preferred = Arc::default();
         self.preferred_toolbars = Arc::default();
@@ -230,6 +312,9 @@ impl Workbench {
             start_animation: self.file_settings.start_animation,
             ..Default::default()
         };
+        // `Settings.resetSettings` drops the spreadsheet settings; the
+        // construction defaults are made anew, not the view's camera.
+        self.file_spreadsheet_view = None;
         self.record_undo(before);
         self.apply_options();
         self.version += 1;

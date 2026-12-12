@@ -203,6 +203,7 @@ fn on_path(c: &Construction, id: Id) -> bool {
                 | PathDef::InRegion { .. }
                 | PathDef::FixedEndpoint { .. }
                 | PathDef::RigidEndpoint { .. }
+                | PathDef::RigidCopyEndpoint { .. }
         )
     )
 }
@@ -350,6 +351,47 @@ fn text_drag_origin(c: &Construction, id: Id) -> Option<TextMove> {
 const MAX_ROTATION_INPUTS: usize = 256;
 const MAX_ROTATION_DEPENDENCIES: usize = 2048;
 
+/// Whether `id` is locked for the pointer (`GeoElement.isLocked`): its
+/// fixed flag, which an equation the user typed has unless it is cleared
+/// (`AlgebraProcessor.setEquationLabelAndVisualStyle`).
+fn locked(c: &Construction, id: Id) -> bool {
+    c.appearance(id)
+        .fixed
+        .unwrap_or(matches!(c.def(id), Def::Equation(_)))
+}
+
+/// Whether Move Rotate turns `id` by its own definition: independent,
+/// unlocked and `Rotatable` (`isRotateMoveable`, `rotateElement`), as a
+/// free vector or a line or conic given by an equation that reads no
+/// object. A free point turns by its coordinates ([`rotation_points`]).
+pub(crate) fn turns_itself(c: &Construction, id: Id) -> bool {
+    id.index() < c.len() && c.turns_by_definition(id) && !locked(c, id)
+}
+
+/// Whether the centre depends on `id` (`isParentOf`), with the walk
+/// bounded by [`MAX_ROTATION_DEPENDENCIES`]: a centre whose independence
+/// cannot be proved counts as a dependent.
+fn is_parent_of(c: &Construction, id: Id, center: Id) -> bool {
+    let mut pending = vec![id];
+    let mut seen = std::collections::HashSet::new();
+    let mut remaining = MAX_ROTATION_DEPENDENCIES;
+    while let Some(next) = pending.pop() {
+        if next == center {
+            return true;
+        }
+        if seen.insert(next) {
+            for dependent in c.direct_dependents(next) {
+                if remaining == 0 {
+                    return true;
+                }
+                remaining -= 1;
+                pending.push(dependent);
+            }
+        }
+    }
+    false
+}
+
 pub(crate) fn rotation_points(c: &Construction, id: Id) -> Option<Vec<Id>> {
     if c.appearance(id).fixed.unwrap_or(false) {
         return None;
@@ -357,9 +399,15 @@ pub(crate) fn rotation_points(c: &Construction, id: Id) -> Option<Vec<Id>> {
     if free_point(c, id) {
         return Some(vec![id]);
     }
-    if c.inputs(id).take(MAX_ROTATION_INPUTS + 1).count() > MAX_ROTATION_INPUTS
-        || !moves_by_input_points(c, id)
-    {
+    if c.inputs(id).take(MAX_ROTATION_INPUTS + 1).count() > MAX_ROTATION_INPUTS {
+        return None;
+    }
+    // `Hits.getMoveables(ROTATEMOVEABLE)` asks `hasMoveableInputPoints`,
+    // which also takes an arc or sector whose inputs are all free points
+    // (`CONICPART`).
+    let all_free = || c.inputs(id).next().is_some() && c.inputs(id).all(|p| free_point(c, p));
+    let conic_part = matches!(c.kind(id), Kind::Arc | Kind::Sector) && all_free();
+    if !conic_part && !moves_by_input_points(c, id) {
         return None;
     }
     Some(free_input_points(c, id))
@@ -367,6 +415,9 @@ pub(crate) fn rotation_points(c: &Construction, id: Id) -> Option<Vec<Id>> {
 
 /// Refuse a rotation if any point it would move can change the centre.
 pub(crate) fn can_rotate(c: &Construction, id: Id, center: Id) -> bool {
+    if turns_itself(c, id) {
+        return !is_parent_of(c, id, center);
+    }
     let Some(mut pending) = rotation_points(c, id) else {
         return false;
     };
@@ -551,7 +602,8 @@ impl Drag {
             }
 
             Hold::Rotation { center, angle } => {
-                let (x, y) = t.screen_to_world(sx, sy);
+                // `rotateObject` reads the pointer captured to the grid
+                let (x, y) = snap.capture(t.screen_to_world(sx, sy), (0.0, 0.0));
                 let next = (y - center.1).atan2(x - center.0);
                 let delta = next - *angle;
                 *angle = next;
@@ -867,4 +919,24 @@ fn a_rotate_drag_rejects_objects_with_too_many_inputs() {
     let poly = c.id("poly").unwrap();
     assert!(movable(&c, poly));
     assert!(Drag::rotation(&c, poly, c.id("C").unwrap(), (0.0, 0.0), (1.0, 3.0)).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn a_rotate_drag_takes_an_arc_or_sector_of_free_points() {
+    // `hasMoveableInputPoints` lets `CONICPART` rotate by its free inputs
+    let c = geo_kernel::script::load(
+        "C = (0, 0)\nA = (1, 0)\nB = (2, 0)\nD = (2, 1)\nM = (5, 5)\n\
+         arc = CircularArc(A, B, D)\nsector = CircularSector(A, B, D)\n\
+         N = Midpoint(A, M)\ndep = CircularArc(N, B, D)",
+    )
+    .unwrap_or_else(|e| panic!("{e:?}"));
+    let center = c.id("C").unwrap();
+    for label in ["arc", "sector"] {
+        let id = c.id(label).unwrap();
+        assert_eq!(rotation_points(&c, id).map(|p| p.len()), Some(3), "{label}");
+        assert!(Drag::rotation(&c, id, center, (0.0, 0.0), (1.0, 3.0)).is_some());
+    }
+    // an input that is not a free point keeps the arc in place
+    assert!(rotation_points(&c, c.id("dep").unwrap()).is_none());
 }

@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "curvatureprecision-curve-001", "group": "curvatureprecision", "script": ["c = Curve(t^2, (t^2 - 1) (t^2 - t + 2), t, -2, 2)", "n = -1", "P = c(n)", "k = Curvature(P, c)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "set_number", "label": "n", "value": 0.75}]}
+  ]
+}

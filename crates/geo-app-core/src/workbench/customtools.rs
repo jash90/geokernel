@@ -14,6 +14,7 @@ use geo_import::tools::draft::Draft;
 use geo_kernel::kernel::tools::{Tool, Tools};
 use geo_kernel::script::saved::Property;
 use geo_kernel::Id;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// The number the toolbar of the window has among those of the panels.
@@ -22,6 +23,23 @@ const GENERAL: i32 = -1;
 /// The mode of the custom tool at a place of the list.
 fn mode_of(at: usize) -> i32 {
     definition::FIRST_CUSTOM + i32::try_from(at).unwrap_or(0)
+}
+
+fn include_tool(
+    tool: &Arc<Tool>,
+    tools: &Tools,
+    included: &mut BTreeSet<u32>,
+    saved: &mut Vec<Arc<Tool>>,
+) {
+    if !included.insert(tool.uid) {
+        return;
+    }
+    for (_, uid) in &tool.uses {
+        if let Some(dependency) = tools.iter().find(|other| other.uid == *uid) {
+            include_tool(dependency, tools, included, saved);
+        }
+    }
+    saved.push(tool.clone());
 }
 
 impl Workbench {
@@ -73,24 +91,11 @@ impl Workbench {
     /// (`ToolManagerDialogModel.getAllTools`).
     pub fn save_custom_tools(&self, commands: &[String]) -> Result<Vec<u8>, String> {
         let tools = self.custom_tools();
-        let mut needed: std::collections::BTreeSet<u32> = tools
-            .iter()
-            .filter(|tool| commands.contains(&tool.command))
-            .map(|tool| tool.uid)
-            .collect();
-        // a tool only runs tools with a smaller number
-        let mut by_uid: Vec<_> = tools.iter().collect();
-        by_uid.sort_by_key(|tool| std::cmp::Reverse(tool.uid));
-        for tool in by_uid {
-            if needed.contains(&tool.uid) {
-                needed.extend(tool.uses.iter().map(|(_, uid)| *uid));
-            }
+        let mut included = BTreeSet::new();
+        let mut saved = Vec::new();
+        for tool in tools.iter().filter(|tool| commands.contains(&tool.command)) {
+            include_tool(tool, tools, &mut included, &mut saved);
         }
-        let saved: Vec<Arc<Tool>> = tools
-            .iter()
-            .filter(|tool| needed.contains(&tool.uid))
-            .cloned()
-            .collect();
         geo_import::export::tools::ggt(&saved).map_err(|e| e.to_string())
     }
 
@@ -204,12 +209,13 @@ impl Workbench {
             .into_iter()
             .nth(at)
             .flatten();
-        if let Some(style) = style {
+        if let Some(mut style) = style {
             let label = self.construction.label(id).to_owned();
             let mut drawn = self.construction.drawing_style(id);
+            style.layer = Some(drawn.layer);
             drawn.show_label = style.show_label.unwrap_or(drawn.show_label);
             if let Some(thickness) = style.line.as_ref().and_then(|line| line.thickness) {
-                drawn.line_thickness = thickness.clamp(0, 13) as u8;
+                drawn.line_thickness = thickness.clamp(0, 13);
             }
             if drawn != self.construction.drawing_style(id) {
                 self.construction.set_drawing_style(id, drawn);
@@ -244,9 +250,11 @@ impl Workbench {
     /// Whether an object or another tool was made with `tool`
     /// (`Macro.isUsed`).
     pub fn custom_tool_used(&self, tool: &Tool) -> bool {
-        self.custom_tools()
-            .iter()
-            .any(|other| other.uses.iter().any(|(_, uid)| *uid == tool.uid))
+        self.used_by_removed_tools.contains(&tool.uid)
+            || self
+                .custom_tools()
+                .iter()
+                .any(|other| other.uses.iter().any(|(_, uid)| *uid == tool.uid))
             || !self.custom_tool_objects(tool).is_empty()
     }
 
@@ -255,6 +263,7 @@ impl Workbench {
     /// where a deleted tool was used.
     pub fn delete_custom_tools(&mut self, commands: &[String]) -> Vec<Arc<Tool>> {
         let mut tools = self.custom_tools().to_vec();
+        let mut used_by_removed_tools = self.used_by_removed_tools.clone();
         let mut used = Vec::new();
         let mut deleted = Vec::new();
         for command in commands {
@@ -264,18 +273,24 @@ impl Workbench {
             else {
                 continue;
             };
-            let in_tools = tools
-                .iter()
-                .any(|other| other.uses.iter().any(|(_, uid)| *uid == tools[at].uid));
+            let uid = tools[at].uid;
+            let in_tools = used_by_removed_tools.contains(&uid)
+                || tools
+                    .iter()
+                    .any(|other| other.uses.iter().any(|(_, used)| *used == uid));
             if in_tools || !self.custom_tool_objects(&tools[at]).is_empty() {
                 used.push(tools[at].clone());
             } else {
-                tools.remove(at);
+                // MacroManager removes the tool from its list. Its
+                // algorithms remain registered with the tools they use.
+                let removed = tools.remove(at);
+                used_by_removed_tools.extend(removed.uses.iter().map(|(_, uid)| *uid));
                 // the place it had after the ones before it were gone
                 deleted.push(at);
             }
         }
         if !deleted.is_empty() && self.replace_custom_tools(tools).is_ok() {
+            self.used_by_removed_tools = used_by_removed_tools;
             self.undo.clear();
             self.step_decor = None;
             for at in deleted {
@@ -349,11 +364,7 @@ impl Workbench {
         };
         for at in order {
             let other = if up { at - 1 } else { at + 1 };
-            // a tool stays after the tools it runs, which a file needs
-            let (first, second) = (at.min(other), at.max(other));
-            let uid = tools[first].uid;
-            let runs = tools[second].uses.iter().any(|(_, used)| *used == uid);
-            if !runs && selected(&tools[at]) && !selected(&tools[other]) {
+            if selected(&tools[at]) && !selected(&tools[other]) {
                 tools.swap(at, other);
             }
         }

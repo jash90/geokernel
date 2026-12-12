@@ -156,6 +156,19 @@ fn a_lookup_observes_the_initial_address_even_when_created_later() {
 }
 
 #[test]
+fn rolling_back_a_later_cell_restores_its_lookup_and_dependents() {
+    let mut c = script::load("n = 1\nA1 = 2\nv = Cell(n, 1)\nw = v + 1").unwrap();
+    c.set_number(c.id("n").unwrap(), 5.0).unwrap();
+    let before = c.checkpoint();
+    script::exec(&mut c, "E1 = 9").unwrap();
+    assert_number(&c, "w", 10.0);
+    c.rollback(before).unwrap();
+    assert_number(&c, "w", f64::NAN);
+    script::exec(&mut c, "E1 = 2").unwrap();
+    assert_number(&c, "w", 3.0);
+}
+
+#[test]
 fn a_row_or_column_fill_sets_the_value_of_an_existing_slider() {
     // `setSpreadsheetCell` ends in `processReplace`, which sets the value of
     // an independent number instead of redefining the slider.
@@ -451,4 +464,19 @@ fn fill_counts_distinct_source_cells_across_shifted_formulas() {
     script::exec(&mut c, "FillCells(B1:B2,Sum(C1:C600))").unwrap();
     assert_eq!(c.spreadsheet_display(Address::parse("B1").unwrap()), "0");
     assert_eq!(c.spreadsheet_display(Address::parse("B2").unwrap()), "0");
+}
+
+#[test]
+fn a_table_text_prints_a_function_cell_as_latex() {
+    // `AlgoTableText` writes `toLaTeXString(false)` of each object.
+    let mut c = Construction::new();
+    for (cell, input) in [("A1", "name"), ("B1", "x^2"), ("A2", "p"), ("B2", "=1/3")] {
+        c.edit_spreadsheet_cell(Address::parse(cell).unwrap(), input)
+            .unwrap();
+    }
+    assert_eq!(c.kind(c.id("B1").unwrap()), Kind::Function);
+    script::exec(&mut c, "t = TableText({{A1, B1}, {A2, B2}}, \"|_ll\")").unwrap();
+    let text = c.text(c.id("t").unwrap()).unwrap();
+    assert!(text.contains("{x^{2}}"), "{text}");
+    assert!(!text.contains('?'), "{text}");
 }

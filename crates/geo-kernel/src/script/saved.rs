@@ -56,6 +56,23 @@ pub enum Property {
         label: String,
         angle: f64,
     },
+    /// A free number that is the arbitrary constant of a CAS answer, for
+    /// the next command to take (`arbitraryConstant` of `<slider>`).
+    ArbitraryConstant {
+        label: String,
+    },
+    /// The last value of an arbitrary constant the user deleted while its
+    /// solution stayed, for the next command to read. Only the session
+    /// keeps it: the reference's files and undo steps have no such number.
+    DeletedArbitraryConstant {
+        value: f64,
+    },
+    /// The first output of `Point(list)` the user deleted while its later
+    /// outputs stay (`AlgoPointsFromList.remove`): it loses its label and
+    /// stays as the hidden owner of the others.
+    FreedListPoint {
+        label: String,
+    },
     /// Whether intersections with the segment, ray, arc or sector may lie
     /// outside it (`<outlyingIntersections>`).
     OutlyingIntersections {
@@ -93,6 +110,10 @@ pub enum Property {
         label: String,
         step: String,
     },
+    SliderOptions {
+        label: String,
+        options: [String; 2],
+    },
     SliderStyle {
         label: String,
         style: SliderStyle,
@@ -100,6 +121,16 @@ pub enum Property {
     InputBoxStyle {
         label: String,
         style: InputBoxStyle,
+    },
+    InputBoxDraft {
+        label: String,
+        input: Option<String>,
+    },
+    /// An input box of an older file linked to the object its `<linkedGeo>`
+    /// names, once the construction was read (`processLinkedGeoList`).
+    InputBoxLink {
+        label: String,
+        linked: String,
     },
     CheckboxStyle {
         label: String,
@@ -129,6 +160,12 @@ pub enum Property {
         label: String,
         random: bool,
     },
+    /// The numbers a random command at the root of an object drew, kept
+    /// when the document loads (`SetRandomValue.setRandomValue`).
+    RandomValues {
+        label: String,
+        values: Vec<f64>,
+    },
 }
 
 impl Property {
@@ -140,6 +177,7 @@ impl Property {
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
             | Self::OutlyingIntersections { label, .. }
+            | Self::ArbitraryConstant { label }
             | Self::RegularVertex { label, .. }
             | Self::TurtleCoords { label, .. }
             | Self::PathPoint { label, .. }
@@ -148,15 +186,21 @@ impl Property {
             | Self::SliderLabel { label, .. }
             | Self::SliderIncrement { label, .. }
             | Self::SliderStepText { label, .. }
+            | Self::SliderOptions { label, .. }
             | Self::SliderStyle { label, .. }
             | Self::InputBoxStyle { label, .. }
+            | Self::InputBoxDraft { label, .. }
+            | Self::InputBoxLink { label, .. }
             | Self::CheckboxStyle { label, .. }
             | Self::ObjectScripts { label, .. }
             | Self::SliderAnimation { label, .. }
-            | Self::SliderRandom { label, .. } => Some(label),
+            | Self::SliderRandom { label, .. }
+            | Self::RandomValues { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
+            | Self::DeletedArbitraryConstant { .. }
+            | Self::FreedListPoint { .. }
             | Self::ResetCircleRecords
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
@@ -235,6 +279,16 @@ impl Property {
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
+            Self::ArbitraryConstant { label } => c
+                .restore_arbitrary_constant(object(c, label)?)
+                .map_err(|e| e.to_string()),
+            Self::DeletedArbitraryConstant { value } => {
+                c.restore_deleted_arbitrary_constant(*value);
+                Ok(())
+            }
+            Self::FreedListPoint { label } => c
+                .free_list_point(object(c, label)?)
+                .map_err(|e| e.to_string()),
             Self::OutlyingIntersections { label, allowed } => c
                 .set_allow_outlying_intersections(object(c, label)?, *allowed)
                 .map(|_| ())
@@ -245,8 +299,20 @@ impl Property {
             Self::TurtleCoords { label, x, y } => c.restore_turtle(object(c, label)?, *x, *y),
             Self::PathPoint { label, x, y } => {
                 let id = object(c, label)?;
-                if !matches!(c.def(id), crate::kernel::Def::Path(_)) {
+                let def = c.def(id);
+                if !matches!(def, crate::kernel::Def::Path(_)) && c.path_state(id).is_none() {
                     return Err(format!("`{label}` is not a point on a path"));
+                }
+                if x.is_nan()
+                    || y.is_nan()
+                    || !(x.is_finite() && y.is_finite()
+                        || matches!(
+                            def,
+                            crate::kernel::Def::Path(crate::algo::path::PathDef::On { .. })
+                        ))
+                {
+                    let _ = c.set_undefined_until_computed(id);
+                    return Ok(());
                 }
                 c.move_point(id, *x, *y)
                     .map(drop)
@@ -269,10 +335,14 @@ impl Property {
                 let id = object(c, label)?;
                 c.set_animation_step(id, step)
             }
+            Self::SliderOptions { label, options } => {
+                let id = object(c, label)?;
+                c.set_slider_command_options(id, options.each_ref().map(String::as_str))
+            }
             Self::SliderStyle { label, style } => {
                 let id = object(c, label)?;
                 // a free angle is a slider too (`GeoAngle` is a `GeoNumeric`)
-                if !matches!(c.def(id), crate::Def::Number(_) | crate::Def::Angle(_)) {
+                if c.def(id).free_scalar().is_none() {
                     return Err("slider style needs a free number".into());
                 }
                 c.set_slider_style(id, style.clone());
@@ -285,6 +355,15 @@ impl Property {
                 }
                 c.set_input_box_style(id, *style);
                 Ok(())
+            }
+            Self::InputBoxDraft { label, input } => {
+                let id = object(c, label)?;
+                c.set_input_box_draft(id, input.as_deref())
+            }
+            Self::InputBoxLink { label, linked } => {
+                let id = object(c, label)?;
+                let linked = object(c, linked)?;
+                c.link_input_box(id, linked)
             }
             Self::CheckboxStyle { label, style } => {
                 let id = object(c, label)?;
@@ -309,12 +388,12 @@ impl Property {
             } => {
                 use crate::kernel::animation::{Animation, AnimationMode};
                 let id = object(c, label)?;
-                if !matches!(
-                    c.def(id),
-                    crate::Def::Number(_)
-                        | crate::Def::Angle(_)
-                        | crate::Def::Path(crate::algo::path::PathDef::On { .. })
-                ) {
+                if c.def(id).free_scalar().is_none()
+                    && !matches!(
+                        c.def(id),
+                        crate::Def::Path(crate::algo::path::PathDef::On { .. })
+                    )
+                {
                     return Err("an animation needs a free number or a point on a path".into());
                 }
                 let mode = AnimationMode::from_code(i64::from(*mode));
@@ -326,8 +405,11 @@ impl Property {
                     let _ = c.set_animation_speed(id, source);
                 }
                 if let Some(source) = step_source.as_deref().filter(|_| step.is_none()) {
-                    if matches!(c.def(id), crate::Def::Number(_) | crate::Def::Angle(_)) {
+                    if c.def(id).free_scalar().is_some() {
+                        // The step text the animation options keep, and the
+                        // expression the slider stays live through.
                         let _ = c.set_animation_step(id, source);
+                        c.restore_animation_step_source(id, source);
                     }
                 }
                 Ok(())
@@ -337,6 +419,12 @@ impl Property {
                 c.set_slider_random(id, *random)
                     .then_some(())
                     .ok_or_else(|| "a random slider needs a free number".into())
+            }
+            Self::RandomValues { label, values } => {
+                let id = object(c, label)?;
+                c.set_random_root_values(id, values, true)
+                    .then_some(())
+                    .ok_or_else(|| "random values need a random command".into())
             }
         }
     }
@@ -474,6 +562,15 @@ impl fmt::Display for Property {
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
             }
+            Self::ArbitraryConstant { label } => {
+                write!(f, "$arbitraryConstant({})", encode_text(label))
+            }
+            Self::DeletedArbitraryConstant { value } => {
+                write!(f, "$deletedArbitraryConstant({value:?})")
+            }
+            Self::FreedListPoint { label } => {
+                write!(f, "$freedListPoint({})", encode_text(label))
+            }
             Self::OutlyingIntersections { label, allowed } => {
                 write!(
                     f,
@@ -534,6 +631,13 @@ impl fmt::Display for Property {
             Self::SliderRandom { label, random } => {
                 write!(f, "$sliderRandom({}, {random})", encode_text(label))
             }
+            Self::RandomValues { label, values } => {
+                write!(f, "$randomValues({}", encode_text(label))?;
+                for v in values {
+                    write!(f, ", {v:?}")?;
+                }
+                f.write_str(")")
+            }
             Self::SliderIncrement { label, step } => write!(
                 f,
                 "$sliderIncrement({}, {})",
@@ -545,6 +649,16 @@ impl fmt::Display for Property {
                 "$sliderStepText({}, {})",
                 encode_text(label),
                 encode_text(step)
+            ),
+            Self::SliderOptions {
+                label,
+                options: [step, speed],
+            } => write!(
+                f,
+                "$sliderOptions({}, {}, {})",
+                encode_text(label),
+                encode_text(step),
+                encode_text(speed)
             ),
             Self::SliderStyle { label, style } => {
                 let field = |v: Option<f64>| v.map_or_else(|| "_".into(), |v| format!("{v:?}"));
@@ -575,6 +689,18 @@ impl fmt::Display for Property {
                     style.length
                 )
             }
+            Self::InputBoxDraft { label, input } => write!(
+                f,
+                "$inputBoxDraft({}, {})",
+                encode_text(label),
+                input.as_deref().map_or_else(|| "_".to_owned(), encode_text),
+            ),
+            Self::InputBoxLink { label, linked } => write!(
+                f,
+                "$linkInputBox({}, {})",
+                encode_text(label),
+                encode_text(linked)
+            ),
             Self::CheckboxStyle { label, style } => {
                 let field = |v: Option<i32>| v.map_or_else(|| "_".into(), |v| v.to_string());
                 let (x, y) = style.position.map(|[x, y]| (x, y)).unzip();
@@ -646,6 +772,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     if !line.starts_with("$sliderBounds(")
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
+        && !line.starts_with("$randomValues(")
         && !line.starts_with("$numberRounding(")
         && !line.starts_with("$textRounding(")
         && !line.starts_with("$sliderLabel(")
@@ -653,8 +780,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$turtleCoords(")
         && !line.starts_with("$sliderIncrement(")
         && !line.starts_with("$sliderStepText(")
+        && !line.starts_with("$sliderOptions(")
         && !line.starts_with("$checkboxStyle(")
         && !line.starts_with("$inputBoxStyle(")
+        && !line.starts_with("$inputBoxDraft(")
+        && !line.starts_with("$linkInputBox(")
         && !line.starts_with("$objectScripts(")
         && !line.starts_with("$drawingStyle(")
         && !line.starts_with("$objectAppearance(")
@@ -662,6 +792,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
         && !line.starts_with("$outlyingIntersections(")
+        && !line.starts_with("$arbitraryConstant(")
+        && !line.starts_with("$deletedArbitraryConstant(")
+        && !line.starts_with("$freedListPoint(")
         && !line.starts_with("$regularVertex(")
         && !line.starts_with("$pathPoint(")
     {
@@ -765,6 +898,15 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
             }),
+            ("$arbitraryConstant", [label]) => Ok(Property::ArbitraryConstant {
+                label: decode_text(label)?,
+            }),
+            ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
+                label: decode_text(label)?,
+            }),
+            ("$deletedArbitraryConstant", [value]) => Ok(Property::DeletedArbitraryConstant {
+                value: value.parse().map_err(|_| "invalid arbitrary constant")?,
+            }),
             ("$outlyingIntersections", [label, allowed]) => Ok(Property::OutlyingIntersections {
                 label: decode_text(label)?,
                 allowed: allowed
@@ -802,6 +944,10 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             ("$sliderStepText", [label, step]) => Ok(Property::SliderStepText {
                 label: decode_text(label)?,
                 step: decode_text(step)?,
+            }),
+            ("$sliderOptions", [label, step, speed]) => Ok(Property::SliderOptions {
+                label: decode_text(label)?,
+                options: [decode_text(step)?, decode_text(speed)?],
             }),
             ("$sliderStyle", [label, absolute, x, y, width, horizontal, fixed, knob, step]) => {
                 let number = |field: &str| {
@@ -844,6 +990,14 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     },
                 })
             }
+            ("$inputBoxDraft", [label, input]) => Ok(Property::InputBoxDraft {
+                label: decode_text(label)?,
+                input: (*input != "_").then(|| decode_text(input)).transpose()?,
+            }),
+            ("$linkInputBox", [label, linked]) => Ok(Property::InputBoxLink {
+                label: decode_text(label)?,
+                linked: decode_text(linked)?,
+            }),
             ("$checkboxStyle", [label, x, y, fixed]) => {
                 let coordinate = |field: &str| {
                     (field != "_")
@@ -893,6 +1047,13 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             ("$sliderRandom", [label, random]) => Ok(Property::SliderRandom {
                 label: decode_text(label)?,
                 random: random.parse().map_err(|_| "invalid random slider flag")?,
+            }),
+            ("$randomValues", [label, values @ ..]) => Ok(Property::RandomValues {
+                label: decode_text(label)?,
+                values: values
+                    .iter()
+                    .map(|v| v.parse::<f64>().map_err(|_| "invalid random value"))
+                    .collect::<Result<_, _>>()?,
             }),
             ("$objectScripts", [label, scripts @ ..]) => Ok(Property::ObjectScripts {
                 label: decode_text(label)?,

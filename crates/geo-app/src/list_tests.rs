@@ -270,3 +270,190 @@ fn off_screen_rows_ask_for_no_layout() {
         "{asked} layouts asked for {shown} rows in view"
     );
 }
+
+/// A saved `<algebra labelVisible="false"/>` hides the row's label but
+/// keeps its value and the value field, as the reference's
+/// `getLaTeXDescriptionRHS` does (`GeoElement.java:4150`).
+#[test]
+fn a_saved_hidden_algebra_label_hides_the_label_and_keeps_the_value() {
+    use eframe::egui::Shape;
+    use geo_kernel::kernel::Value;
+
+    let xml = br#"<geogebra format="5.0"><construction>
+        <expression label="A" exp="(1, 2)" type="point"/>
+        <element type="point" label="A">
+            <coords x="1" y="2" z="1"/><algebra labelVisible="false"/>
+        </element>
+        <expression label="B" exp="(3, 4)" type="point"/>
+        <element type="point" label="B">
+            <coords x="3" y="4" z="1"/>
+        </element>
+        <expression label="s" exp="Segment(A, B)" type="segment"/>
+        <element type="segment" label="s">
+            <algebra labelVisible="false"/>
+        </element>
+        <expression label="n" exp="5" type="numeric"/>
+        <element type="numeric" label="n">
+            <value val="5"/><algebra labelVisible="false"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml, "hidden-labels.ggb").unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1400.0, 900.0), 1.0);
+    for _ in 0..4 {
+        frame(&mut h, false, vec![]);
+    }
+    let painted: Vec<String> = h
+        .last_output()
+        .unwrap()
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Text(text) => Some(text.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect();
+    assert!(!painted.iter().any(|t| t == "A = (1, 2)"), "{painted:?}");
+    assert!(painted.iter().any(|t| t == "(1, 2)"), "{painted:?}");
+    assert!(painted.iter().any(|t| t == "B = (3, 4)"), "{painted:?}");
+    // A dependent row keeps its definition on the right of the hidden
+    // label, and its value line.
+    assert!(
+        !painted.iter().any(|t| t == "s = Segment(A, B)"),
+        "{painted:?}"
+    );
+    assert!(painted.iter().any(|t| t == "Segment(A, B)"), "{painted:?}");
+    // The hidden number keeps its editable field, and typing into it
+    // still sets the value.
+    let field = h
+        .widgets()
+        .into_iter()
+        .find(|w| w.kind == WidgetKind::RowValue && w.object.as_deref() == Some("n"))
+        .expect("the value field of n");
+    click(&mut h, false, field.rect.center());
+    frame(&mut h, false, vec![]);
+    frame(&mut h, false, vec![Event::Text("7".into())]);
+    frame(
+        &mut h,
+        false,
+        vec![key(Key::Enter, true), key(Key::Enter, false)],
+    );
+    frame(&mut h, false, vec![]);
+    let c = h.app.wb.construction();
+    match c.value(c.id("n").unwrap()) {
+        Value::Number(v) => assert_eq!(v, 7.0),
+        v => panic!("n is {v:?}"),
+    }
+}
+
+/// Plain text in the selected box and the menu uses the scaled plain
+/// face, even when the list stores a different face for formatted items.
+#[test]
+fn drop_down_box_and_options_use_the_scaled_plain_face() {
+    use eframe::egui::{FontFamily, Shape};
+    use geo_app_core::properties::Field;
+    let mut h = window("L = {1.25, 2.5, 3.75}");
+    for (field, value) in [
+        (Field::ListAsCombo, "true"),
+        (Field::TextSerif, "true"),
+        (Field::TextBold, "true"),
+        (Field::TextItalic, "true"),
+        (Field::TextSize, "125"),
+    ] {
+        h.app
+            .wb
+            .edit_property(&["L".to_owned()], field, value, None)
+            .unwrap();
+    }
+    frame(&mut h, false, vec![]);
+    let list = h.app.wb.construction().id("L").unwrap();
+    let look = geo_app_core::widget::Look::of(
+        h.app.wb.construction(),
+        h.app.wb.palette().imported_style(list),
+        list,
+    );
+    assert!(look.serif && look.bold && look.italic, "{look:?}");
+    let size = (geo_app_core::describe::font_size() * look.multiplier as f32).trunc();
+    let bounds = h
+        .app
+        .input_box_rects
+        .iter()
+        .find(|(id, _)| *id == list)
+        .map(|&(_, rect)| rect.egui())
+        .expect("the box is painted");
+    let check_text = |h: &Headless, item: &str, in_box: bool| {
+        let mut matches = h.last_output().unwrap().shapes.iter().filter_map(|s| {
+            let Shape::Text(text) = &s.shape else {
+                return None;
+            };
+            let at = text.pos;
+            let inside = if in_box {
+                bounds.contains(at)
+            } else {
+                at.y > bounds.bottom() && at.x >= bounds.left()
+            };
+            (inside && text.galley.text() == item).then_some(text)
+        });
+        let text = matches
+            .next()
+            .unwrap_or_else(|| panic!("missing {item}, in_box={in_box}"));
+        assert!(matches.next().is_none(), "extra bold pass for {item}");
+        let format = &text.galley.job.sections[0].format;
+        assert_eq!(format.font_id.family, FontFamily::Proportional, "{item}");
+        assert_eq!(format.font_id.size, size, "{item}");
+        assert!(!format.italics, "{item}");
+    };
+    check_text(&h, "1.25", true);
+    click(&mut h, false, bounds.center());
+    assert_eq!(h.app.open_drop_down, Some(list));
+    for item in ["1.25", "2.5", "3.75"] {
+        check_text(&h, item, false);
+    }
+}
+
+#[test]
+fn drop_down_box_and_options_follow_document_rounding() {
+    use eframe::egui::Shape;
+    use geo_app_core::options::Opt;
+    let xml = br#"<geogebra format="5.0">
+        <kernel><decimals val="2"/></kernel>
+        <construction>
+            <expression label="L" exp="{12.34567, 0.123456}"/>
+            <element type="list" label="L">
+                <show object="true" label="false"/>
+                <labelOffset x="100" y="100"/>
+                <comboBox val="true"/><decimals val="4"/>
+            </element>
+        </construction>
+    </geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml, "rounding.ggb").unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1400.0, 900.0), 1.0);
+    let list = h.app.wb.construction().id("L").unwrap();
+    let count = |h: &Headless, value: &str| {
+        h.last_output()
+            .unwrap()
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, Shape::Text(text) if text.galley.text() == value))
+            .count()
+    };
+    for _ in 0..3 {
+        frame(&mut h, false, vec![]);
+    }
+    assert_eq!(count(&h, "12.35"), 1);
+    h.app.wb.set_option(Opt::Rounding, "10").unwrap();
+    frame(&mut h, false, vec![]);
+    assert_eq!(count(&h, "12.346"), 1);
+    let bounds = h
+        .app
+        .input_box_rects
+        .iter()
+        .find(|(id, _)| *id == list)
+        .map(|&(_, rect)| rect.egui())
+        .expect("the box is painted");
+    click(&mut h, false, bounds.center());
+    assert_eq!(h.app.open_drop_down, Some(list));
+    assert_eq!(count(&h, "12.346"), 2);
+    assert_eq!(count(&h, "0.12346"), 1);
+}

@@ -12,6 +12,7 @@
 //! Controls carried by an imported construction. The kernel keeps script
 //! text as data; the application decides whether a script runs.
 
+use crate::algo::path::PathDef;
 use crate::{Construction, Def, Id, Kind};
 
 #[path = "control/label.rs"]
@@ -278,7 +279,7 @@ pub const MAX_INPUT_BOX_CHARS: usize = 256;
 
 /// The characters of a caption a button shows, and their size in pixels.
 pub const MAX_BUTTON_CHARS: usize = 128;
-pub const BUTTON_FONT_SIZE: f32 = 14.0;
+pub const BUTTON_FONT_SIZE: f32 = 12.0;
 
 pub fn bounded_input_box_text(text: &str) -> &str {
     text.char_indices()
@@ -347,33 +348,205 @@ impl Construction {
         [f64::from(x), f64::from(y), width, 28.0]
     }
 
+    /// `processLinkedGeoList`: links an input box without a link to the
+    /// object an older file names once the whole construction is read. The
+    /// box keeps its place in the construction order and stays free, so a
+    /// file saved from it holds no link (`GeoInputBox` writes none).
+    pub fn link_input_box(&mut self, id: Id, linked: Id) -> Result<(), String> {
+        if !matches!(self.defs.get(id.index()), Some(Def::InputBox(None))) {
+            return Err(format!(
+                "`{}` is no input box without a link",
+                self.label(id)
+            ));
+        }
+        if linked == id || linked.index() >= self.len() {
+            return Err("an input box cannot link to this object".into());
+        }
+        self.late_input_links.insert(id, linked);
+        Ok(())
+    }
+
+    /// The object an input box edits: the one it was made with, or the one
+    /// an older file linked it to later.
+    pub fn input_box_link(&self, id: Id) -> Option<Id> {
+        match self.defs.get(id.index())? {
+            Def::InputBox(Some(link)) => Some(*link),
+            Def::InputBox(None) => self.late_input_links.get(&id).copied(),
+            _ => None,
+        }
+    }
+
+    pub fn editable_input_box_link(&self, id: Id) -> Option<Id> {
+        let link = self.input_box_link(id)?;
+        let editable = matches!(
+            self.def(link),
+            Def::Number(_) | Def::Angle(_) | Def::Boolean(_)
+        ) || self.is_independent_text(link)
+            || self.symbolic_mode(id)
+                && matches!(
+                    self.kind(link),
+                    Kind::Number
+                        | Kind::Angle
+                        | Kind::Boolean
+                        | Kind::Text
+                        | Kind::Point
+                        | Kind::Vector
+                        | Kind::Function
+                        | Kind::FunctionNVar
+                        | Kind::Line
+                        | Kind::List
+                        | Kind::Conic
+                        | Kind::Circle
+                );
+        editable.then_some(link)
+    }
+
+    /// Symbolic input edits keep the type of the linked object.
+    pub fn with_input_box_replacement<T>(
+        &mut self,
+        field: Id,
+        edit: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let linked = self.input_box_link(field);
+        let previous = std::mem::replace(&mut self.input_box_replacement, linked);
+        let result = edit(self);
+        self.input_box_replacement = previous;
+        result
+    }
+
+    /// The input boxes linked after they were made, with their objects.
+    pub fn late_input_links(&self) -> impl Iterator<Item = (Id, Id)> + '_ {
+        self.late_input_links
+            .iter()
+            .map(|(&id, &linked)| (id, linked))
+    }
+
     /// The preview used by the canvas, algebra panel and SVG.
     pub fn input_box_text(&self, id: Id) -> std::borrow::Cow<'_, str> {
-        if let Def::InputBox(Some(link)) = self.def(id) {
+        if let Some(link) = self.input_box_link(id).filter(|_| !self.symbolic_mode(id)) {
+            if let Some(rounded) = self.input_box_rounded_number(id, link) {
+                return rounded.into();
+            }
+            if let crate::Value::Point { x, y } = self.value(link) {
+                let uses_coordinates = match self.def(link) {
+                    Def::Path(PathDef::On { .. } | PathDef::InRegion { .. }) => true,
+                    Def::FreePoint { .. } => self.input_box_point_definition(link).is_none(),
+                    _ => false,
+                };
+                if uses_coordinates {
+                    // `InputBoxRenderer` uses the edit template for point values.
+                    let rounding = match self.number_rounding() {
+                        NumberRounding::Decimals(places) => NumberRounding::Decimals(places.max(5)),
+                        NumberRounding::SignificantFigures(figures) => {
+                            NumberRounding::SignificantFigures(figures.max(5))
+                        }
+                    };
+                    return format!("({}, {})", rounding.text(x), rounding.text(y)).into();
+                }
+            }
+        }
+        match self.input_box_edit_text(id) {
+            std::borrow::Cow::Borrowed(text) => bounded_input_box_text(text).into(),
+            std::borrow::Cow::Owned(mut text) => {
+                text.truncate(bounded_input_box_text(&text).len());
+                text.into()
+            }
+        }
+    }
+
+    /// The complete text shown when starting an edit.
+    pub fn input_box_edit_text(&self, id: Id) -> std::borrow::Cow<'_, str> {
+        if let Some(link) = self.input_box_link(id) {
             if let Some(rounded) = self.input_box_rounded_number(id, link) {
                 return rounded.into();
             }
         }
-        match self.input_box_value_text(id) {
-            std::borrow::Cow::Borrowed(text) => bounded_input_box_text(text).into(),
-            owned => owned,
+        self.input_box_value_text(id)
+    }
+
+    /// The submitted text kept by GeoInputBox when its linked object is undefined.
+    pub fn input_box_temporary_text(&self, id: Id) -> Option<&str> {
+        let link = self.input_box_link(id)?;
+        if self.value(link).is_defined() {
+            return None;
         }
+        self.appearance(id)
+            .saved_tags
+            .as_ref()?
+            .tags
+            .iter()
+            .find(|tag| tag.name == "tempUserInput")?
+            .attributes
+            .iter()
+            .find_map(|[name, text]| (name == "eval").then_some(text.as_str()))
+    }
+
+    /// The journal and the file use the same representation for a failed edit.
+    pub(crate) fn set_input_box_draft(
+        &mut self,
+        id: Id,
+        input: Option<&str>,
+    ) -> Result<(), String> {
+        use crate::kernel::appearance::{SavedTag, SavedTags};
+        if input.is_some_and(|text| text.char_indices().nth(16_384).is_some()) {
+            return Err("the input box entry exceeds 16,384 characters".into());
+        }
+        let link = self
+            .input_box_link(id)
+            .ok_or("the input box has no linked object")?;
+        let mut style = self.appearance(id).clone();
+        if let Some(tags) = &mut style.saved_tags {
+            tags.tags.retain(|tag| tag.name != "tempUserInput");
+        }
+        if let Some(input) = input {
+            let input = input.replace("{?}", "{}");
+            let tags = style.saved_tags.get_or_insert_with(|| SavedTags {
+                class: "textfield".into(),
+                tags: Vec::new(),
+            });
+            tags.tags.push(SavedTag {
+                name: "tempUserInput".into(),
+                attributes: vec![["eval".into(), input.clone()], ["display".into(), input]],
+                children: Vec::new(),
+            });
+            if self.value(link).is_defined() {
+                self.set_undefined_until_computed(link);
+            }
+        }
+        self.set_appearance(id, style)
     }
 
     /// The complete linked value, for editing and comparison.
     pub fn input_box_value_text(&self, id: Id) -> std::borrow::Cow<'_, str> {
-        let Def::InputBox(Some(link)) = self.def(id) else {
+        let Some(link) = self.input_box_link(id) else {
             return "".into();
         };
+        if let Some(input) = self.input_box_temporary_text(id) {
+            return input.into();
+        }
+        if self.symbolic_mode(id)
+            && self.kind(link) != Kind::Text
+            && self.value(link).is_defined()
+            && !matches!(self.def(link), Def::Path(_))
+        {
+            if let Some(source) = self.construction_source(link) {
+                return source.into();
+            }
+            if let Some(definition) = self.symbolic_input_box_definition(link) {
+                return definition.into();
+            }
+        }
         match self.value(link) {
             crate::Value::Number(n) if self.kind(link) == Kind::Angle => {
                 format!("{}°", self.format_display_number(n.to_degrees())).into()
             }
             crate::Value::Number(n) => n.to_string().into(),
             crate::Value::Bool(b) => if b { "true" } else { "false" }.into(),
-            crate::Value::Point { x, y } | crate::Value::Vector { x, y } => {
-                format!("({x}, {y})").into()
-            }
+            crate::Value::Point { x, y } => self
+                .input_box_point_definition(link)
+                .unwrap_or_else(|| format!("({x}, {y})"))
+                .into(),
+            crate::Value::Vector { x, y } => format!("({x}, {y})").into(),
             crate::Value::Text => self.text(link).unwrap_or_default().into(),
             crate::Value::Undefined | crate::Value::InputBox => "".into(),
             _ => self.construction_source(link).unwrap_or_default().into(),
@@ -420,9 +593,11 @@ impl SliderGeometry {
 
 impl Construction {
     pub fn set_slider_style(&mut self, id: Id, style: SliderStyle) {
-        if self.slider_style(id).step != style.step {
+        if self.slider_style(id).step != style.step
+            || self.slider_style(id).step_expression != style.step_expression
+        {
             if let Some(animation) = self.animations.get_mut(&id) {
-                animation.auto_step = style.step.is_none();
+                animation.auto_step = style.step.is_none() && style.step_expression.is_none();
                 if let Some(step) = style.step {
                     animation.step = step;
                 }
@@ -453,8 +628,10 @@ impl Construction {
     /// The classic desktop placement in GeoNumeric.initScreenLocation.
     pub fn default_slider_position(absolute: bool, count: usize) -> Position {
         if absolute {
-            let y = 50 + 40 * count;
-            (30.0, (y / 400 * 10 + y % 400) as f64)
+            // EuclidianView.MINIMUM_SAFE_AREA is applied before the y wrap.
+            const INSET: usize = 8;
+            let y = INSET + 50 + 40 * count;
+            ((INSET + 30) as f64, (y / 400 * 10 + y % 400) as f64)
         } else {
             (-5.0, 10.0 - count as f64)
         }
@@ -540,8 +717,12 @@ impl Construction {
             .filter(|step| step.is_finite())
             .or(style.step)
             .or_else(|| {
-                self.arithmetic_value(style.step_expression.as_deref()?)
-                    .filter(|step| step.is_finite())
+                crate::expr::numeric_style_value(
+                    self,
+                    style.step_expression.as_deref()?,
+                    crate::expr::MAX_PRESENTATION_WORK,
+                )
+                .filter(|step| step.is_finite())
             })
             .or_else(|| animation.filter(|a| !a.auto_step).map(|a| a.step))
             .unwrap_or_else(|| {

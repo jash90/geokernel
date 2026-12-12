@@ -1,6 +1,7 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoCurveCartesian.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/kernelND/GeoCurveCartesianND.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/Function.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -14,14 +15,15 @@
 //! The kernel keeps no tree for an image; the text rebuilds it from the
 //! trees of the source and the transformations as they are now.
 
-use crate::algo::analysis::AnalysisDef;
 use crate::algo::measure::MeasureDef;
 use crate::algo::transform::{Map, TransformDef};
 use crate::algo::vector::matrix::Matrix;
 use crate::algo::vector::VectorDef;
+use crate::algo::{analysis::AnalysisDef, calculus};
 use crate::expr::list::ImageTransform;
-use crate::expr::{children, map_children, types, Bin, Entry, Lit, Node, Parsed};
+use crate::expr::{shift_children, types, Bin, Entry, IfMode, Lit, Node, Parsed, NONE};
 use crate::kernel::{Construction, Def, Id, Kind};
+use std::rc::Rc;
 
 /// The most nodes the rebuilt trees of an image may have.
 const MAX_NODES: usize = 4096;
@@ -33,23 +35,51 @@ const MAX_LINKS: u8 = 32;
 #[derive(Clone)]
 enum Tree<'a> {
     /// A subtree of a coordinate function of the source curve.
-    Source(&'a Entry, u32),
+    Source(Source<'a>, u32),
     Num(f64),
     /// GeoGebra's `MinusOne`, which `ExpressionNode.multiply` puts in front.
     MinusOne,
     /// A number object (`AlgoDilate` passes its factor).
     Obj(Id),
-    /// The parameter of the curve of a function graph.
+    /// The parameter of a function graph or polygonal boundary.
     Var,
+    /// The change of slope at a boundary vertex, abs(t - knot).
+    AbsAt(u32),
     Bin(Bin, Box<Tree<'a>>, Box<Tree<'a>>),
+    If(IfMode, Box<Tree<'a>>, Box<Tree<'a>>, Option<Box<Tree<'a>>>),
+}
+
+#[derive(Clone)]
+enum Source<'a> {
+    Borrowed(&'a Entry),
+    Built(Rc<Entry>),
+}
+
+impl Source<'_> {
+    fn entry(&self) -> &Entry {
+        match self {
+            Self::Borrowed(entry) => entry,
+            Self::Built(entry) => entry,
+        }
+    }
+}
+
+impl<'a> Tree<'a> {
+    fn borrowed(entry: &'a Entry) -> Self {
+        Self::Source(Source::Borrowed(entry), entry.root)
+    }
+
+    fn built(entry: Entry) -> Self {
+        let root = entry.root;
+        Self::Source(Source::Built(Rc::new(entry)), root)
+    }
 }
 
 struct Builder<'a> {
     c: &'a Construction,
     /// Nodes made so far, against [`MAX_NODES`].
     made: usize,
-    /// Whether the trees start from a function graph, whose variable is
-    /// renamed `t` (`GeoFunction.toGeoCurveCartesian`).
+    /// A function graph or polygonal boundary introduces the parameter `t`.
     graph: bool,
 }
 
@@ -64,13 +94,65 @@ impl<'a> Builder<'a> {
         Some(Tree::Bin(op, Box::new(a), Box::new(b)))
     }
 
+    fn graph_coordinates(&mut self, id: Id) -> Option<[Tree<'a>; 2]> {
+        let function = crate::expr::function_object_entry(self.c, id)?;
+        self.graph = true;
+        Some([Tree::Var, Tree::borrowed(function)])
+    }
+
+    /// GeoCurveCartesianND.setFromPolyLine and buildAbsExpression. Each
+    /// vertex contributes half the change in slope times abs(t - knot).
+    fn boundary(&mut self, id: Id, closed: bool) -> Option<[Tree<'a>; 2]> {
+        let mut work = MAX_NODES - self.made;
+        let vertices = self.c.vertices_with_work(id, &mut work)?;
+        self.made = MAX_NODES - work;
+        // The coordinate tree grows one nested addition per segment. Leave
+        // room for the maps applied to it and bound recursive tree copies.
+        if !(2..=crate::expr::parse::MAX_NESTING as usize).contains(&vertices.len()) {
+            return None;
+        }
+        let points = vertices.collect::<Option<Vec<_>>>()?;
+        self.graph = true;
+        let coordinate = |builder: &mut Self, get: fn((f64, f64)) -> f64| {
+            let first = get(points[0]);
+            let mut value = Tree::Num(first);
+            if points.len() == 2 {
+                let slope = Tree::Num(get(points[1]) - first);
+                let term = builder.bin(Bin::Mul, slope, Tree::Var)?;
+                return builder.plus(value, term);
+            }
+            let mut cumulative = 0.0;
+            let mut sum = 0.0;
+            let mut knot = 0;
+            let mut previous = points[0];
+            for &point in points[1..].iter().chain(closed.then_some(&points[0])) {
+                if point == previous {
+                    continue;
+                }
+                let coefficient = 0.5 * get(point) - 0.5 * get(previous) - cumulative;
+                sum += coefficient * f64::from(knot);
+                cumulative += coefficient;
+                let absolute = Tree::AbsAt(knot);
+                builder.charge(size(&absolute))?;
+                let term = builder.multiply(absolute, coefficient)?;
+                value = builder.plus(value, term)?;
+                previous = point;
+                knot += 1;
+            }
+            let linear = builder.bin(Bin::Mul, Tree::Var, Tree::Num(cumulative))?;
+            value = builder.plus(value, linear)?;
+            builder.plus(value, Tree::Num(-sum))
+        };
+        Some([coordinate(self, |p| p.0)?, coordinate(self, |p| p.1)?])
+    }
+
     /// The constant a tree is, if it is a `MyDouble`
     /// (`ExpressionNode.isConstantDouble`).
     fn constant(tree: &Tree<'_>) -> Option<f64> {
         match *tree {
             Tree::Num(x) => Some(x),
             Tree::MinusOne => Some(-1.0),
-            Tree::Source(e, i) => match e.nodes[i as usize] {
+            Tree::Source(ref e, i) => match e.entry().nodes[i as usize] {
                 Node::Num(x) => Some(x),
                 Node::MinusOne => Some(-1.0),
                 _ => None,
@@ -83,9 +165,9 @@ impl<'a> Builder<'a> {
     fn split(tree: &Tree<'a>) -> Option<(Bin, Tree<'a>, Tree<'a>)> {
         match tree {
             Tree::Bin(op, a, b) => Some((*op, (**a).clone(), (**b).clone())),
-            Tree::Source(e, i) => match e.nodes[*i as usize] {
+            Tree::Source(e, i) => match e.entry().nodes[*i as usize] {
                 Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul), a, b) => {
-                    Some((op, Tree::Source(e, a), Tree::Source(e, b)))
+                    Some((op, Tree::Source(e.clone(), a), Tree::Source(e.clone(), b)))
                 }
                 _ => None,
             },
@@ -99,7 +181,7 @@ impl<'a> Builder<'a> {
         // a constant leaf other than the variable (`NumberValue`)
         let leaf = match tree {
             Tree::Obj(id) => self.c.number(id),
-            Tree::Source(e, i) => match e.nodes[i as usize] {
+            Tree::Source(ref e, i) => match e.entry().nodes[i as usize] {
                 Node::Obj(id) if matches!(self.c.kind(id), Kind::Number | Kind::Angle) => {
                     self.c.number(id)
                 }
@@ -109,6 +191,33 @@ impl<'a> Builder<'a> {
         };
         if let Some(x) = leaf {
             return Some(Tree::Num(check_decimal_fraction(x + v)));
+        }
+        let conditional = match &tree {
+            Tree::Source(entry, root) => match entry.entry().nodes[*root as usize] {
+                Node::If(mode, condition, yes, no) => {
+                    let source = |node| Box::new(Tree::Source(entry.clone(), node));
+                    Some((
+                        mode,
+                        source(condition),
+                        source(yes),
+                        (no != NONE).then(|| source(no)),
+                    ))
+                }
+                _ => None,
+            },
+            Tree::If(mode, condition, yes, no) => {
+                Some((*mode, condition.clone(), yes.clone(), no.clone()))
+            }
+            _ => None,
+        };
+        if let Some((mode, condition, yes, no)) = conditional {
+            self.charge(1)?;
+            let yes = Box::new(self.translate(*yes, v)?);
+            let no = match no {
+                Some(no) => Some(Box::new(self.translate(*no, v)?)),
+                None => None,
+            };
+            return Some(Tree::If(mode, condition, yes, no));
         }
         if let Some((op, a, b)) = Self::split(&tree) {
             let shifted = match op {
@@ -223,15 +332,52 @@ impl<'a> Builder<'a> {
                 let xy = self.matrix(xy, [cos, sin, sin, -cos])?;
                 self.translate_both(xy, (-qx, -qy))
             }
+            ImageTransform::Affine(Map::Matrix { qx, qy, m }) => {
+                let xy = self.translate_both(xy, (qx, qy))?;
+                let xy = self.matrix(xy, m)?;
+                self.translate_both(xy, (-qx, -qy))
+            }
+            ImageTransform::Invert { center, radius } => self.invert(xy, center, radius),
             _ => None,
         }
     }
 
-    /// `ApplyMatrix` with a 2 by 2 matrix.
+    /// `GeoCurveCartesian.matrixTransform` in Cartesian or homogeneous coordinates.
     fn apply_matrix(&mut self, xy: [Tree<'a>; 2], matrix: Matrix) -> Option<[Tree<'a>; 2]> {
-        let [a, b, c, d, ..] = matrix.data();
-        (matrix.size() == 2).then_some(())?;
-        self.matrix(xy, [a, b, c, d])
+        let [a, b, c, d, e, f, g, h, i] = matrix.data();
+        if matrix.size() == 2 {
+            return self.matrix(xy, [a, b, c, d]);
+        }
+        self.charge(2 * (size(&xy[0]) + size(&xy[1])))?;
+        let [x, y] = self.matrix(xy.clone(), [a, b, d, e])?;
+        let x = self.plus(x, Tree::Num(c))?;
+        let y = self.plus(y, Tree::Num(f))?;
+        let [u, v] = xy;
+        let left = self.multiply(u, g)?;
+        let right = self.multiply(v, h)?;
+        let z = self.plus(left, right)?;
+        let z = self.plus(z, Tree::Num(i))?;
+        self.charge(size(&z))?;
+        Some([self.bin(Bin::Div, x, z.clone())?, self.bin(Bin::Div, y, z)?])
+    }
+
+    /// `GeoCurveCartesianND.applyCircleInversion`.
+    fn invert(
+        &mut self,
+        xy: [Tree<'a>; 2],
+        (cx, cy): (f64, f64),
+        radius: f64,
+    ) -> Option<[Tree<'a>; 2]> {
+        let [x, y] = self.translate_both(xy, (-cx, -cy))?;
+        self.charge(size(&x) + size(&y))?;
+        let xx = self.bin(Bin::Pow, x.clone(), Tree::Num(2.0))?;
+        let yy = self.bin(Bin::Pow, y.clone(), Tree::Num(2.0))?;
+        let norm = self.plus(xx, yy)?;
+        let scale = self.bin(Bin::Div, Tree::Num(radius * radius), norm)?;
+        self.charge(size(&scale))?;
+        let x = self.bin(Bin::Mul, scale.clone(), x)?;
+        let y = self.bin(Bin::Mul, scale, y)?;
+        self.translate_both([x, y], (cx, cy))
     }
 
     /// The coordinate trees of the curve `id`, the images it is read
@@ -239,16 +385,33 @@ impl<'a> Builder<'a> {
     fn coordinates(&mut self, id: Id, links: u8) -> Option<[Tree<'a>; 2]> {
         let links = links.checked_sub(1)?;
         let c = self.c;
+        let id = c.conditional_source(id)?;
         match c.def(id) {
             Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) => {
                 let tree = |coordinate: u32| match c.def(Id(coordinate as usize)) {
                     Def::Expr(def) => {
                         let e = crate::expr::entry(c, def);
-                        Some(Tree::Source(e, e.root))
+                        Some(Tree::borrowed(e))
                     }
                     _ => None,
                 };
                 Some([tree(coordinates[0])?, tree(coordinates[1])?])
+            }
+            Def::Analysis(AnalysisDef::Spline(input)) => {
+                let (x, y) = calculus::spline_coordinates(c, input)?;
+                Some([x, y].map(|mut entry| {
+                    entry.curve_parameter = Some("t".into());
+                    Tree::built(entry)
+                }))
+            }
+            Def::Analysis(AnalysisDef::ParametricDerivative(_))
+            | Def::Calculus(calculus::CalculusDef::CurveDerivative { .. }) => {
+                let parameter = calculus::curve_parameter(c, id)?;
+                let coordinates = calculus::parametric_derivative_coordinates(c, id)?;
+                Some(coordinates.map(|mut entry| {
+                    entry.curve_parameter = Some(parameter.into());
+                    Tree::built(entry)
+                }))
             }
             Def::Transform(TransformDef::Dilate {
                 kind: Kind::Curve,
@@ -273,11 +436,7 @@ impl<'a> Builder<'a> {
             Def::Vector(VectorDef::ApplyMatrix { matrix, src, kind }) => {
                 let xy = match kind {
                     Kind::Curve => self.coordinates(src, links)?,
-                    Kind::Function => {
-                        let e = crate::expr::function_object_entry(c, src)?;
-                        self.graph = true;
-                        [Tree::Var, Tree::Source(e, e.root)]
-                    }
+                    Kind::Function => self.graph_coordinates(src)?,
                     _ => return None,
                 };
                 let matrix = Matrix::read_numbers(c.elements(matrix)?)?;
@@ -292,6 +451,25 @@ impl<'a> Builder<'a> {
                             xy = self.apply(xy, transform)?;
                         }
                         Some(xy)
+                    }
+                    Some(image) if matches!(image.kind, Kind::Polygon | Kind::PolyLine) => {
+                        let xy = self.boundary(image.source, image.kind == Kind::Polygon)?;
+                        image
+                            .transforms()
+                            .try_fold(xy, |xy, transform| self.apply(xy, transform))
+                    }
+                    Some(image) if image.kind == Kind::Function => {
+                        let xy = self.graph_coordinates(image.source)?;
+                        let mut transforms = image.transforms();
+                        // The first transformation must convert the function
+                        // to a curve, so its original variable becomes t.
+                        let first = transforms.next()?;
+                        if crate::algo::curve::keeps_function(first) {
+                            return None;
+                        }
+                        transforms.try_fold(self.apply(xy, first)?, |xy, transform| {
+                            self.apply(xy, transform)
+                        })
                     }
                     Some(_) => None,
                     None => self.coordinates(slot.object_id()?, links),
@@ -309,14 +487,19 @@ fn is_helper(label: &str) -> bool {
 
 fn size(tree: &Tree<'_>) -> usize {
     match tree {
+        Tree::AbsAt(0) => 2,
+        Tree::AbsAt(_) => 4,
         Tree::Bin(_, a, b) => 1 + size(a) + size(b),
+        Tree::If(_, condition, yes, no) => {
+            1 + size(condition) + size(yes) + no.as_deref().map_or(0, size)
+        }
         _ => 1,
     }
 }
 
 /// `DoubleUtil.checkDecimalFraction`: a value within `STANDARD_PRECISION`
 /// of five decimals is rounded to them.
-fn check_decimal_fraction(x: f64) -> f64 {
+pub(super) fn check_decimal_fraction(x: f64) -> f64 {
     let fraction = x * 1e5;
     let round = (fraction + 0.5).floor();
     if (fraction - round).abs() <= crate::tol::STANDARD_PRECISION {
@@ -330,7 +513,7 @@ fn check_decimal_fraction(x: f64) -> f64 {
 struct Arena<'a> {
     nodes: Vec<Node>,
     lits: Vec<Lit>,
-    source: Option<&'a Entry>,
+    sources: Vec<(&'a Entry, u32)>,
 }
 
 impl<'a> Arena<'a> {
@@ -343,42 +526,54 @@ impl<'a> Arena<'a> {
         Some(self.nodes.len() as u32 - 1)
     }
 
-    fn copy(&mut self, e: &'a Entry, i: u32, depth: u32) -> Option<u32> {
-        if depth > crate::expr::MAX_DEPTH {
+    fn copy(&mut self, entry: &'a Entry, root: u32) -> Option<u32> {
+        for &(source, offset) in &self.sources {
+            if std::ptr::eq(source, entry) {
+                return Some(offset + root);
+            }
+        }
+        if entry.nodes.len() > MAX_NODES - self.nodes.len() {
             return None;
         }
-        self.source.get_or_insert(e);
-        let node = e.nodes[i as usize];
-        if matches!(
-            node,
-            Node::List(..) | Node::CellRange(..) | Node::TextCmd(..) | Node::Call(..)
-        ) {
-            // contiguous children are not rebuilt here
-            return None;
-        }
-        let old: Vec<u32> = children(&node).collect();
-        let copied = old
-            .iter()
-            .map(|&child| self.copy(e, child, depth + 1))
-            .collect::<Option<Vec<_>>>()?;
-        let mut copy = node;
-        map_children(&mut copy, |child| {
-            copied[old.iter().position(|&old| old == child).expect("a child")]
-        });
-        self.push(copy, e.lits[i as usize].clone())
+        let offset = self.nodes.len() as u32;
+        self.nodes.extend(entry.nodes.iter().map(|&node| {
+            let mut node = node;
+            shift_children(&mut node, offset);
+            node
+        }));
+        self.lits.extend_from_slice(&entry.lits);
+        self.sources.push((entry, offset));
+        Some(offset + root)
     }
 
-    fn put(&mut self, tree: &Tree<'a>, depth: u32) -> Option<u32> {
+    fn put(&mut self, tree: &'a Tree<'_>) -> Option<u32> {
         match tree {
-            Tree::Source(e, i) => self.copy(e, *i, depth),
+            Tree::Source(e, i) => self.copy(e.entry(), *i),
             Tree::Num(x) => self.push(Node::Num(*x), Lit::default()),
             Tree::MinusOne => self.push(Node::MinusOne, Lit::default()),
             Tree::Obj(id) => self.push(Node::Obj(*id), Lit::default()),
             Tree::Var => self.push(Node::Var, Lit::default()),
+            Tree::AbsAt(knot) => {
+                let mut arg = self.push(Node::Var, Lit::Plain)?;
+                if *knot != 0 {
+                    let offset = self.push(Node::Num(f64::from(*knot)), Lit::Plain)?;
+                    arg = self.push(Node::Bin(Bin::Sub, arg, offset), Lit::Plain)?;
+                }
+                self.push(Node::Un(crate::expr::Un::Abs, arg), Lit::Plain)
+            }
             Tree::Bin(op, a, b) => {
-                let a = self.put(a, depth + 1)?;
-                let b = self.put(b, depth + 1)?;
+                let a = self.put(a)?;
+                let b = self.put(b)?;
                 self.push(Node::Bin(*op, a, b), Lit::default())
+            }
+            Tree::If(mode, condition, yes, no) => {
+                let condition = self.put(condition)?;
+                let yes = self.put(yes)?;
+                let no = match no {
+                    Some(no) => self.put(no)?,
+                    None => NONE,
+                };
+                self.push(Node::If(*mode, condition, yes, no), Lit::default())
             }
         }
     }
@@ -389,11 +584,11 @@ fn entry(c: &Construction, tree: &Tree<'_>, graph: bool) -> Option<Entry> {
     let mut arena = Arena {
         nodes: Vec::new(),
         lits: Vec::new(),
-        source: None,
+        sources: Vec::new(),
     };
-    let root = arena.put(tree, 0)?;
+    let root = arena.put(tree)?;
     let (tys, depth, cost, vars) = types::check(c, &arena.nodes, root).ok()?;
-    let source = arena.source;
+    let source = arena.sources.first().map(|&(entry, _)| entry);
     let mut rebuilt = Entry::new(
         c,
         Parsed {
@@ -442,4 +637,43 @@ pub(super) fn image_coordinates(c: &Construction, id: Id) -> Option<[Entry; 2]> 
     };
     let [x, y] = builder.coordinates(id, MAX_LINKS)?;
     Some([entry(c, &x, builder.graph)?, entry(c, &y, builder.graph)?])
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{kernel::text::ValueTemplate, script, Value};
+
+    #[test]
+    fn inverted_polygon_writes_its_piecewise_coordinates_in_the_xml_template() {
+        let c = script::load("a = Reflect[ Polygon[(1,1),(2,1/2),4], x^2+y^2=1 ]").unwrap();
+        let id = c.id("a").unwrap();
+        assert_eq!(
+            c.value(id),
+            Value::Curve {
+                start: 0.0,
+                end: 4.0
+            }
+        );
+        let x = "1 + (0.5 * abs(t)) + (-0.25 * abs(t - 1)) + (-0.7499999999999999 * abs(t - 2)) + (0.24999999999999978 * abs(t - 3)) + (t * (-0.2500000000000001)) + 1";
+        let y = "1 + (-0.25 * abs(t)) + (0.75 * abs(t - 1)) + (-0.25 * abs(t - 2)) + (-0.75 * abs(t - 3)) + (t * (-0.5)) + 2";
+        let scale = format!("1 / (({x})^(2) + ({y})^(2))");
+        assert_eq!(
+            c.template_value_string(id, ValueTemplate::Xml),
+            Some(format!("(({scale} * ({x})), ({scale} * ({y})))"))
+        );
+    }
+
+    #[test]
+    fn inverted_polyline_text_tracks_its_vertices_without_a_closing_segment() {
+        let mut c =
+            script::load("A=(1,1)\nB=(3,2)\nC=(2,3)\np=PolyLine(A,B,C)\na=Reflect(p,x^2+y^2=1)")
+                .unwrap();
+        let id = c.id("a").unwrap();
+        let before = c.template_value_string(id, ValueTemplate::Xml).unwrap();
+        assert!(before.contains("abs(t - 1)") && !before.contains("abs(t - 2)"));
+        c.move_point(c.id("B").unwrap(), 4.0, 3.0).unwrap();
+        let after = c.template_value_string(id, ValueTemplate::Xml).unwrap();
+        assert_ne!(before, after);
+        assert!(after.contains("1.5 * abs(t)"));
+    }
 }

@@ -147,39 +147,61 @@ pub fn numbers_in(v: &Value) -> Vec<f64> {
 }
 
 /// Whether a value holds only numbers it may hold. Numbers, point and
-/// vector coordinates and circle radii can be infinite. NaN is never a value.
+/// vector coordinates, circle radii and degenerate conic part measures can
+/// be infinite. NaN is never a value.
 pub fn is_all_finite(v: &Value) -> bool {
     match *v {
         Value::Number(n) => !n.is_nan(),
         Value::Point { x, y } | Value::Vector { x, y } => !(x.is_nan() || y.is_nan()),
         Value::Circle { cx, cy, r } => cx.is_finite() && cy.is_finite() && !r.is_nan(),
+        // GeoConicPartParameters gives sectors and two-ray arcs of a
+        // degenerate conic a positive infinite measure.
+        Value::Arc { length } | Value::Sector { area: length } => {
+            length.is_finite() || length == f64::INFINITY
+        }
         _ => numbers_in(v).iter().all(|n| n.is_finite()),
     }
 }
 
 /// The first object whose value holds a number it may not hold.
 pub fn first_non_finite(c: &Construction) -> Option<String> {
-    c.ids().find_map(|id| {
+    c.ids().find_map(|id| non_finite(c, id))
+}
+
+/// The value of `id` written out when it is not finite where the reference
+/// keeps it defined only with finite numbers.
+pub fn non_finite(c: &Construction, id: Id) -> Option<String> {
+    {
         let v = c.value(id);
         if is_all_finite(&v) {
             return None;
         }
+        // `GeoPoint.updateCoords` keeps a point of weight 1 with an infinite
+        // coordinate defined: a point on a path at a pole, and a midpoint.
+        if let Value::Point { x, y } = v {
+            if !x.is_nan() && !y.is_nan() && matches!(c.def(id), Def::Path(..) | Def::Midpoint(..))
+            {
+                return None;
+            }
+        }
         if let Value::Line { a, b, c: offset } = v {
             let coords = [a, b, offset];
-            // A typed line uses GeoLine's raw-coefficient definedness rule.
-            if matches!(c.def(id), Def::Equation(def) if !def.is_conic())
+            // Typed lines and expression copies keep GeoLine's raw coefficients.
+            if (matches!(c.def(id), Def::Equation(def) if !def.is_conic())
+                || matches!(c.def(id), Def::Expr(_)))
                 && geo_kernel::algo::line_is_defined(coords)
             {
                 return None;
             }
             // So does a line along a vector with an infinite coordinate
-            // (`GeoVec3D.lineThroughPointVector`).
+            // (`GeoVec3D.lineThroughPointVector`), and a line through two
+            // points (`lineThroughPoints`).
             if matches!(
                 c.def(id),
                 Def::Vector(
                     geo_kernel::algo::vector::VectorDef::LineVector(..)
                         | geo_kernel::algo::vector::VectorDef::OrthoLineVector(..)
-                )
+                ) | Def::Line(..)
             ) && geo_kernel::algo::line_is_defined(coords)
             {
                 return None;
@@ -196,7 +218,7 @@ pub fn first_non_finite(c: &Construction) -> Option<String> {
             }
         }
         Some(format!("`{}` = {v:?}", c.label(id)))
-    })
+    }
 }
 
 /// The value of an object together with its conic record

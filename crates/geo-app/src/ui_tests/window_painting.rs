@@ -79,3 +79,55 @@ fn a_click_on_a_drop_down_list_opens_its_options_and_one_selects_it() {
     assert_eq!(h.state().open_drop_down, None);
     assert_eq!(h.state().wb.undo_depth().0, steps + 1);
 }
+
+/// `wrapMousePressed` hands a press on the box of a drop-down list to the
+/// list in every tool (`getComboBoxHit`): the point tool opens the options
+/// and places no point.
+#[test]
+fn a_drop_down_list_opens_in_any_tool() {
+    let mut h = harness("L = {7, 8, 9}");
+    h.state_mut()
+        .wb
+        .edit_property(
+            &["L".to_owned()],
+            geo_app_core::properties::Field::ListAsCombo,
+            "true",
+            None,
+        )
+        .unwrap();
+    h.state_mut().tool.set_tool(Tool::Point);
+    h.run();
+    let list = h.state().wb.construction().id("L").unwrap();
+    let rect = h
+        .state()
+        .input_box_rects
+        .iter()
+        .find(|(id, _)| *id == list)
+        .map(|&(_, rect)| rect)
+        .expect("the box is painted in the point tool");
+    let centre = Pos2::new(
+        (rect.min.x + rect.max.x) / 2.0,
+        (rect.min.y + rect.max.y) / 2.0,
+    );
+    click(&mut h, centre);
+    h.run();
+    assert_eq!(h.state().open_drop_down, Some(list));
+    assert_eq!(labels(&h), ["L"], "no point is placed");
+    assert_eq!(h.state().selected_labels(), ["L"]);
+    click(&mut h, centre);
+    h.run();
+    assert_eq!(h.state().open_drop_down, None);
+    assert_eq!(labels(&h), ["L"]);
+    // an option the pointer chooses over the canvas places no point either
+    click(&mut h, centre);
+    h.run();
+    let (steps, _) = h.state().wb.undo_depth();
+    let option = h.get_by_label("9").rect().center();
+    click(&mut h, option);
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.appearance(list).selected_index, Some(2));
+    assert_eq!(h.state().open_drop_down, None);
+    assert_eq!(labels(&h), ["L"]);
+    assert_eq!(h.state().wb.undo_depth().0, steps + 1);
+}

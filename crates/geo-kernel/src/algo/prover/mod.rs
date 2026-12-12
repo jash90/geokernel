@@ -39,8 +39,9 @@ mod translate;
 use std::cell::Cell;
 
 use crate::algo::{predicate::PredicateDef, Group};
-use crate::expr::Slot;
-use crate::kernel::{Construction, Id, Kind, Value};
+use crate::expr::{Bin, Operand, Slot};
+use crate::kernel::{Construction, Def, Id, Kind, Value};
+use crate::language::Language;
 /// The work allowance of one proof, in term operations weighted by the
 /// size of the coefficients involved.
 const PROOF_WORK: u64 = 30_000_000;
@@ -112,6 +113,9 @@ fn decide(
     question: Question,
     intersections: &mut IntersectionTranslations,
 ) -> Outcome {
+    if question == Question::Prove && recio_lines_through_origin(c, statement) {
+        return Outcome::True(Vec::new());
+    }
     let budget = Budget::new(PROOF_WORK);
     let system = match translate::System::build(c, statement, &budget, intersections) {
         Ok(system) => system,
@@ -120,6 +124,34 @@ fn decide(
     system
         .decide(c, question, &budget)
         .unwrap_or(Outcome::Undecided)
+}
+
+/// Recio fixes the first named free point at the origin. Its congruence
+/// test uses the two homogeneous minors against the constant coefficient,
+/// so both minors vanish when both lines go through that point.
+fn recio_lines_through_origin(c: &Construction, statement: Id) -> bool {
+    let (a, b) = match c.def(statement) {
+        Def::Predicate(PredicateDef::Congruent(a, b)) => (a, b),
+        _ => match crate::expr::comparison(c, statement) {
+            Some((Bin::Equal, [Operand::Object(a), Operand::Object(b)])) => (a, b),
+            _ => return false,
+        },
+    };
+    let (Def::Line(a1, a2), Def::Line(b1, b2)) = (c.def(a), c.def(b)) else {
+        return false;
+    };
+    let points = [a1, a2, b1, b2];
+    if !points
+        .iter()
+        .all(|&id| matches!(c.def(id), Def::FreePoint { .. }) && !c.label(id).starts_with('\0'))
+    {
+        return false;
+    }
+    let origin = points
+        .into_iter()
+        .min_by(|&a, &b| c.label(a).encode_utf16().cmp(c.label(b).encode_utf16()))
+        .expect("the lines have endpoints");
+    [a1, a2].contains(&origin) && [b1, b2].contains(&origin)
 }
 
 impl translate::System {
@@ -262,7 +294,7 @@ impl translate::System {
                 for m in meanings {
                     score += match m {
                         conditions::Meaning::Text { score, .. } => *score,
-                        conditions::Meaning::Lines => 3,
+                        conditions::Meaning::Lines | conditions::Meaning::Congruent(_) => 3,
                         conditions::Meaning::Hidden { .. } => return None,
                     };
                 }
@@ -278,10 +310,15 @@ impl translate::System {
             .map(|(_, meanings)| *meanings)
             .collect();
         let texts = |meanings: &Vec<conditions::Meaning>| -> Option<Vec<String>> {
+            let mut assigned = std::collections::BTreeMap::new();
+            let mut reserved = std::collections::HashSet::new();
             meanings
                 .iter()
                 .map(|m| match m {
                     conditions::Meaning::Text { text, .. } => Some(text.clone()),
+                    conditions::Meaning::Congruent(ends) => {
+                        conditions::congruent_text(c, *ends, &mut assigned, &mut reserved, budget)
+                    }
                     _ => None,
                 })
                 .collect()
@@ -539,18 +576,10 @@ impl ProveDef {
             Outcome::Undecided => return (Value::Undefined, Vec::new()),
             Outcome::Unknown => (Vec::new(), Vec::new(), false),
             Outcome::False => (vec![Slot::boolean(false)], Vec::new(), false),
-            Outcome::True(texts) => {
-                if self.relation && !texts.is_empty() {
-                    // The relation tool can render localized conditions.
-                    return (Value::Undefined, Vec::new());
-                }
-                (vec![Slot::boolean(true)], texts.clone(), false)
-            }
-            Outcome::TrueFormula { texts, geometric } => {
-                if self.relation && *geometric {
-                    return (Value::Undefined, Vec::new());
-                }
-                (vec![Slot::boolean(true)], texts.clone(), false)
+            Outcome::True(texts) | Outcome::TrueFormula { texts, .. } => {
+                let language = crate::language::interface_language();
+                let texts = worded_conditions(texts, self.relation, language);
+                (vec![Slot::boolean(true)], texts, false)
             }
             Outcome::TrueUnreadable => (vec![Slot::boolean(true)], vec![ELLIPSIS.into()], false),
             Outcome::TrueOnComponents => (vec![Slot::boolean(true)], vec![ELLIPSIS.into()], true),
@@ -570,6 +599,68 @@ impl ProveDef {
         top.extend(nested);
         (Value::List { len }, top)
     }
+}
+
+/// The conditions in the interface language, sorted again as texts
+/// (`AlgoProveDetails`). A condition `Name[A,B]` is written with the
+/// language's command name (`getCommand`); with `relation`, the relation
+/// tool's sentence (`RelationNumerical`), the labels in `<strong>` with
+/// their indices in HTML, and `not Name[A,B]` for a kind it has none for.
+/// A condition of quantities keeps its text.
+fn worded_conditions(texts: &[String], relation: bool, language: Language) -> Vec<String> {
+    let mut worded: Vec<String> = texts
+        .iter()
+        .map(|text| {
+            let Some((name, labels)) = text
+                .split_once('[')
+                .and_then(|(name, rest)| Some((name, rest.strip_suffix(']')?)))
+            else {
+                return text.clone();
+            };
+            let labels: Vec<&str> = labels.split(',').collect();
+            let strong = |label: &str| {
+                format!(
+                    "<strong>{}</strong>",
+                    crate::language::indices_to_html(label)
+                )
+            };
+            let plain = |key: &str, args: &[&str]| crate::language::plain(language, key, args);
+            let sentence = match (relation, name, labels.as_slice()) {
+                (true, "AreEqual", [a, b]) => {
+                    Some(plain("AandBareNotEqual", &[&strong(a), &strong(b)]))
+                }
+                (true, "AreCollinear", [a, b, c]) => {
+                    let triangle = format!("{}{}{}", strong(a), strong(b), strong(c));
+                    Some(plain("TriangleABCnonDegenerate", &[&triangle]))
+                }
+                // non-parallel lines of the plane intersect
+                (true, "AreParallel", [a, b]) => {
+                    Some(plain("AIntersectsWithB", &[&strong(a), &strong(b)]))
+                }
+                (true, "ArePerpendicular", [a, b]) => {
+                    Some(plain("AandBareNotPerpendicular", &[&strong(a), &strong(b)]))
+                }
+                (true, "AreCongruent", [a, b]) => Some(plain(
+                    "AdoesNothaveTheSameLengthAsB",
+                    &[&strong(a), &strong(b)],
+                )),
+                _ => None,
+            };
+            sentence.unwrap_or_else(|| {
+                let command = crate::language::command(language, name);
+                let text = format!("{command}[{}]", labels.join(","));
+                // `getMenu("not")`, a key without a translation
+                if relation {
+                    format!("{} {text}", plain("not", &[]))
+                } else {
+                    text
+                }
+            })
+        })
+        .collect();
+    worded.sort_by(|a, b| condition_order(a, b));
+    worded.dedup();
+    worded
 }
 
 /// `label = Prove(b)`, `ProveDetails(b)` or `ProveDetails(b, flag)`.
@@ -1124,10 +1215,65 @@ mod tests {
                 "{formula}"
             );
         }
-        // The relation tool localizes the geometric condition.
+        // The relation tool words the geometric condition and keeps the
+        // condition of quantities.
         let c = crate::script::load(&format!("{centroid}b = 2s == t\nr = ProveDetails(b, true)"))
             .unwrap();
-        assert_eq!(c.value(c.id("r").unwrap()), Value::Undefined);
+        assert_eq!(c.value(c.id("r").unwrap()), Value::List { len: 2 });
+        let texts = ["AreCollinear[A,B,C]", "s * 2 = t"].map(String::from);
+        assert_eq!(
+            worded_conditions(&texts, true, Language::English),
+            [
+                "s * 2 = t",
+                "Triangle <strong>A</strong><strong>B</strong><strong>C</strong> is non-degenerate",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_relation_tool_words_the_conditions_it_covers() {
+        let words = |texts: &[&str], relation: bool, language: Language| {
+            let texts: Vec<String> = texts.iter().map(|t| t.to_string()).collect();
+            worded_conditions(&texts, relation, language)
+        };
+        assert_eq!(
+            words(&["AreEqual[A,B]"], true, Language::English),
+            ["<strong>A</strong> and <strong>B</strong> are not equal"]
+        );
+        // indices in HTML, as the harness's reference writes them
+        assert_eq!(
+            words(&["AreEqual[A_1,B_{12}]"], true, Language::English),
+            [
+                "<strong>A<sub><font size=\"-1\">1</font></sub></strong> and \
+              <strong>B<sub><font size=\"-1\">12</font></sub></strong> are not equal"
+            ]
+        );
+        assert_eq!(
+            words(&["AreCollinear[A,B,C]", "AreEqual[A,B]"], true, Language::Polish),
+            [
+                "<strong>A</strong> i <strong>B</strong> nie są równe",
+                "Trójkąt <strong>A</strong><strong>B</strong><strong>C</strong> jest niezdegenerowany",
+            ]
+        );
+        // the other kinds of `RelationNumerical`, and `not` with the command
+        // for a kind without a sentence
+        assert_eq!(
+            words(&["AreParallel[f,g]"], true, Language::English),
+            ["<strong>f</strong> intersects with <strong>g</strong>"]
+        );
+        assert_eq!(
+            words(&["AreConcyclic[A,B,C,D]"], true, Language::English),
+            ["not AreConcyclic[A,B,C,D]"]
+        );
+        // without the relation tool only the command name is translated
+        assert_eq!(
+            words(&["AreCollinear[A,B,C]"], false, Language::English),
+            ["AreCollinear[A,B,C]"]
+        );
+        assert_ne!(
+            words(&["AreCollinear[A,B,C]"], false, Language::Polish),
+            ["AreCollinear[A,B,C]"]
+        );
     }
 
     #[test]
@@ -1281,11 +1427,16 @@ mod tests {
             relation: true,
             ..def
         };
+        let (value, slots) = relation.details_value(&Outcome::True(vec!["AreEqual[A,B]".into()]));
+        assert_eq!(value, Value::List { len: 2 });
         assert_eq!(
-            relation
-                .details_value(&Outcome::True(vec!["AreEqual[A,B]".into()]))
-                .0,
-            Value::Undefined
+            slots[2].text_value(),
+            Some("<strong>A</strong> and <strong>B</strong> are not equal")
+        );
+        let (_, slots) = relation.details_value(&Outcome::True(vec!["AreParallel[f,g]".into()]));
+        assert_eq!(
+            slots[2].text_value(),
+            Some("<strong>f</strong> intersects with <strong>g</strong>")
         );
         assert_eq!(
             relation.details_value(&Outcome::False).0,

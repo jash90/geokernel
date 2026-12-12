@@ -157,12 +157,13 @@ fn frame_counts_are_unchanged() {
             },
         ),
         (
-            // With the tooltip of the point under the resting pointer.
+            // With the tooltip of the point under the resting pointer, its
+            // label drawn twice to be bold.
             "hover",
             Counts {
-                shapes: 535,
-                vertices: 12820,
-                indices: 52863,
+                shapes: 536,
+                vertices: 12864,
+                indices: 52929,
                 immediate_repaints: 3,
             },
         ),

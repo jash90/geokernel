@@ -31,10 +31,8 @@ OUT_OF_SCOPE_GROUPS = {"3d", "probability", "scripting", "statistics"}
 # a statistics pair (var, cov), 3D objects (Polyhedron, CornerThreeD), a
 # command of the CAS view (Evaluate) and whiteboard-only objects (Stadium,
 # TableToChart).
-# `SelectedElement`, `SelectedIndex` read the UI selection state and
-# `RandomElement` a random value, so no golden data can pin them down.
 OUT_OF_SCOPE_COMMANDS = {"var", "cov", "Polyhedron", "CornerThreeD", "Evaluate", "Stadium",
-                         "TableToChart", "SelectedElement", "SelectedIndex", "RandomElement"}
+                         "TableToChart"}
 EXCLUDED_ALGEBRA = {
     "PenStrokeBezier": "A pen stroke reads the pointing device and the tablet state, not the construction.",
     "ImplicitSurface": "Implicit surfaces are 3D-only objects.",
@@ -71,6 +69,7 @@ FORM_NOTES = {
     "IFactor": "Polynomial and rational functions are in scope for the 1.0 CAS, with bounded radical forms. A list, a line and a conic are refused as in the reference.",
     "Simplify": "Polynomial and rational functions, number inputs and formula texts are in scope for the 1.0 CAS. A list is refused as in the reference.",
     "CompleteSquare": "Quadratic polynomials, including quadratic polynomials in a power of x.",
+    "Mod": "Numeric remainder and polynomial remainder. The gap in funcrest-splinelong-003 affects the spline coefficients, which are computed after the remainders.",
     "IsFactored": "Number and univariate polynomial inputs with the reference degree limit.",
     "Solve": "Real polynomial equations and small systems are in scope for the 1.0 CAS.",
     "Solutions": "Real polynomial equations and small systems are in scope for the 1.0 CAS.",
@@ -81,11 +80,17 @@ FORM_NOTES = {
     "Asymptote": "Conics, functions and implicit polynomials.",
     "RemovableDiscontinuity": "Rational holes have reference evidence. Other expressions use a bounded numerical estimate.",
     "Factors": "Polynomial factors or integer prime factors, each paired with its exponent.",
-    "Root": "Seed, interval, polynomial factors and legacy function intersection. Growing additional output labels after creation is pending.",
-    "Roots": "Numerical crossings in a supplied interval or the active sampling window. Growing additional output labels after creation is pending.",
-    "Extremum": "Polynomial extrema or a bounded numerical search. Growing additional output labels after creation is pending.",
+    "Root": "Seed, interval, polynomial factors and legacy function intersection. Additional results acquire labels when an edit reveals them.",
+    "Roots": "Numerical crossings in a supplied interval or the active sampling window. Additional results acquire labels when an edit reveals them.",
+    "Extremum": "Polynomial extrema or a bounded numerical search. Additional results acquire labels when an edit reveals them.",
     "Function": "Domain restrictions with an optional local variable, the empty data function and freehand functions of a list.",
-    "SolveODE": "Numeric first-order, parametric and second-order systems. The local symbolic solver handles polynomial slopes in x, with or without an initial point.",
+    "SolveODE": "Numeric first-order, parametric and second-order systems. The symbolic function forms use Giac, with or without an initial point.",
+    "SolveQuartic": "The preview translation is disabled at the pinned revision. The CAS row matches the reference error.",
+    "ExtendedGCD": "Forced: documented resource bounds. The integer witness cascell-stackclose-007 exceeds the 64 KiB Giac template limit.",
+    "Degree": "Forced: no JVM. The recording for calculus-degree-010 depends on the reference exhausting its heap.",
+    "MinimumSpanningTree": "Forced: nondeterminism of the reference itself. Identity-hash iteration controls edge order and equal-weight choices.",
+    "DelauneyTriangulation": "Forced: no JVM. The cocircular comparison in discrete-upstream-019 depends on the JVM-specific result of cos(6).",
+    "ShortestDistance": "Forced: nondeterminism of the reference itself. Identity-hash iteration chooses among equal-cost paths.",
     "ComplexRoot": "Numeric polynomial roots, returned as points with real and imaginary coordinates.",
 
     "CommonDenominator": "Number pairs and rational-function pairs.",
@@ -107,6 +112,19 @@ KNOWN_GROUPS = OUT_OF_SCOPE_GROUPS | P1_GROUPS | {
 # (derived from crates/geo-kernel/src/script.rs and the group files in
 # crates/geo-kernel/src/algo/). The note lists the supported forms.
 PARTIAL = {
+    "Random": "random(), Random(a, b) and Random(a, b, fixed) with the generator of the reference; Random(a, b, n) makes a list.",
+    "RandomUniform": "A uniform number between two bounds, and a list of n of them.",
+    "RandomElement": "A random element of a list.",
+    "RandomDiscrete": "A value of a list drawn with the weights of a second list.",
+    "RandomNormal": "A normal number of a mean and a deviation (polar method of the reference).",
+    "RandomBinomial": "A binomial number of n trials and a probability.",
+    "RandomPoisson": "A Poisson number of a mean.",
+    "RandomPolynomial": "A polynomial of a degree with integer coefficients between two bounds, drawn again at every update.",
+    "RandomPointIn": "A point in a polygon, a conic, a list of points, separate points or a box of four bounds.",
+    "Shuffle": "The elements of a list, or of numbers or points, in a random order.",
+    "Sample": "Elements of a list drawn with or without replacement.",
+    "ParseToNumber": "A number that follows its text, and the script form that sets a free number.",
+    "ParseToFunction": "A function that follows its text, a function of the variables a list of texts names, and the script form that sets a free function.",
     "Normal": "Numeric density, cumulative probability and interval, and the explicit distribution function in x.",
     "InverseNormal": "Normal quantile for a numeric probability.",
     "Exponential": "Numeric density, cumulative probability and the explicit distribution function in x.",
@@ -132,7 +150,7 @@ PARTIAL = {
     "Line": "Line(point, point); Line(point, line, segment or ray); Line(point, vector)",
     "Segment": "Segment(point, point); Segment(point, length); Segment(point, point, polygon) creates no output",
     "Midpoint": "Midpoint(point, point); Midpoint(segment); Midpoint(circle or conic)",
-    "Distance": "Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers",
+    "Distance": "Distance(point, point); point and path in either order (line, segment, ray, vector, conic, arc, sector, polygon, polyline, function, Cartesian curve, locus, implicit curve or compound list); two line carriers",
     "OrthogonalLine": "OrthogonalLine(point, line, segment or ray); OrthogonalLine(point, vector); OrthogonalLine(point, conic or conic part)",
     "Circle": "Circle(centre, point); Circle(centre, radius); Circle(centre, segment); "
               "Circle(point, point, point)",
@@ -149,7 +167,7 @@ PARTIAL = {
     "Circumference": "Conic, conic part, polygon or locus",
     "Perimeter": "Polygon, conic, conic part or locus",
     "Area": "Area(conic, arc, sector or polygon); Area of three or more points",
-    "Point": "Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or Cartesian curve with an optional path parameter",
+    "Point": "Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector, Cartesian curve, function graph, locus, implicit curve or compound list with an optional path parameter",
     "PathParameter": "PathParameter(point on a path)",
     "CircleArc": "CircularArc(centre, point, point)",
     "CircleSector": "CircularSector(centre, point, point)",
@@ -193,7 +211,7 @@ PARTIAL = {
     "AreEqual": "Numeric equality by object kind, including cyclic vertex equality and polynomial equality through degree four",
     "AreCongruent": "Numeric congruence by object kind, including cyclic or reversed polygon congruence",
     "IsTangent": "IsTangent(line, segment or ray, conic or conic part)",
-    "ClosestPoint": "Path and point in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers except line with segment",
+    "ClosestPoint": "Path and point in either order (line, segment, ray, vector, conic, arc, sector, polygon, polyline, function, Cartesian curve, locus, implicit curve or compound list); two line carriers except line with segment",
     "Trilinear": "Trilinear(point, point, point, number, number, number)",
     "Polygon": "Live list of points, separate points, or two points and a regular polygon vertex count",
     "PolyLine": "Live list with optional Boolean or separate points with an optional false flag",
@@ -278,7 +296,7 @@ PARTIAL = {
     "Parameter": "Parameter(parabola)",
     "RigidPolygon": "Copy of a polygon with optional offsets or rigid polygon from three or more points",
     "TriangleCenter": "TriangleCenter(point, point, point, index)",
-    "PointIn": "PointIn(polygon, conic or conic part as a single region argument)",
+    "PointIn": "PointIn(polygon, conic, conic part, inequality or Boolean function as a single region argument)",
     "IntersectPath": "Polygons with lines, segments, rays or other polygons. Conics with segments, polylines and polygon boundaries within the clipping work budget.",
     "Difference": "Difference(polygon, polygon); Difference(polygon, polygon, boolean)",
 }
@@ -408,6 +426,23 @@ def classify(group, command, alias_of):
     return "P2", "todo", ""
 
 
+def deferred_note(group, command):
+    """Return a phase-2 reason for a command outside the kernel inventory."""
+    if group == "3d" or command in {"CornerThreeD", "ImplicitSurface", "Polyhedron"}:
+        return "Phase 2 (step 5): Requires 3D geometry or views."
+    if group == "probability":
+        return "Phase 2 (step 1): Further probability distributions and quantiles."
+    if group == "statistics" or command in EXCLUDED_CHARTS or command in {"cov", "var"}:
+        return "Phase 2 (step 2): Further statistics and charts."
+    if command in EXCLUDED_FUNCTION or command in {
+        "CASLoaded", "CSolutions", "CSolve", "Evaluate", "TaylorPolynomial",
+    }:
+        return "Phase 2 (step 4): Requires symbolic CAS support or the CAS view."
+    if command in {"Stadium", "TableToChart"}:
+        return "Phase 2 (step 9): Requires Notes objects."
+    return ""
+
+
 def build_rows(commands_java, constants_java, forms=None, done=None, giac=None):
     """Rows of the matrix. `forms` maps an in-scope command to (group, list of
     its 2D forms), `done` maps a command to its number of done forms and
@@ -450,6 +485,8 @@ def build_rows(commands_java, constants_java, forms=None, done=None, giac=None):
             listed = ", ".join("%s(%s)" % (name, f.replace(",", ", ")) for f in giac[name])
             notes = (notes + " " if notes else "") + (
                 "Done only with the giac feature (docs/cas-giac.md): %s." % listed)
+        if status == "out_of_scope" and (deferred := deferred_note(group, name)):
+            notes = " ".join(filter(None, (deferred, notes)))
         rows[name] = (group, priority, status, total, got, notes)
     out = []
     for name, _ in entries:
@@ -457,7 +494,8 @@ def build_rows(commands_java, constants_java, forms=None, done=None, giac=None):
         real = target or name
         group, priority, status, total, got, notes = rows[real]
         if target:
-            total = got = notes = ""
+            total = got = ""
+            notes = deferred_note(group, real) if status == "out_of_scope" else ""
         out.append([name, target, group, priority, status, total, got, notes])
     declared = {}
     for _, args in entries:

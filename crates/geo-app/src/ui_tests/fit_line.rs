@@ -458,3 +458,27 @@ fn a_transformation_chosen_after_the_alt_rectangle_takes_what_it_encloses() {
         }
     }
 }
+
+/// The move tool's rectangle (a right drag) stays drawn after the release,
+/// whether it encloses anything or not, as the default branch of
+/// `processSelectionRectangle` leaves `view.getSelectionRectangle()`; a press
+/// on empty space ends it.
+#[test]
+fn the_move_rectangle_stays_drawn_after_the_release() {
+    for (from, to) in [
+        (world(0.5, -0.5), world(2.5, -3.5)),
+        (world(6.0, 3.0), world(7.0, 2.0)),
+    ] {
+        let mut h = harness(POINTS);
+        drag_button(&mut h, from, to, PointerButton::Secondary);
+        h.run();
+        assert!(h.state().rectangle.is_none());
+        assert!(h.state().kept_rectangle.is_some());
+        let (min, max) = (from.min(to), from.max(to));
+        assert!(painted(&h, min, max));
+        click(&mut h, world(-6.0, 4.0));
+        h.run();
+        assert!(h.state().kept_rectangle.is_none());
+        assert!(!painted(&h, min, max));
+    }
+}

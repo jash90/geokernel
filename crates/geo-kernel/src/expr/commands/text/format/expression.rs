@@ -73,6 +73,7 @@ impl Format {
             | Node::VarY
             | Node::MinusOne
             | Node::Degree
+            | Node::AngleLiteral(_)
             | Node::Bool(_)
             | Node::Tuple(..)
             | Node::Polar(..)
@@ -142,7 +143,9 @@ impl Format {
             "1" => Some("1"),
             "-1" => Some("-1"),
             "0" | "-0"
-                if value.abs() < crate::tol::MAX_PRECISION && polynomial_expression(ctx, b)? =>
+                if value.abs() < crate::tol::MAX_PRECISION
+                    && !matches!(ctx.e.lits[a as usize], Lit::LineSlope { keep_zero: true })
+                    && polynomial_expression(ctx, b)? =>
             {
                 Some("0")
             }
@@ -193,6 +196,8 @@ impl Format {
             Node::Num(x) if x == std::f64::consts::PI => {
                 if self.latex {
                     r"\pi ".into()
+                } else if self.xml && !self.xml_test {
+                    "pi".into()
                 } else {
                     "π".into()
                 }
@@ -205,7 +210,16 @@ impl Format {
                     "ℯ".into()
                 }
             }
-            Node::Num(x) => self.number(x),
+            Node::Num(x) => match &ctx.e.lits[i as usize] {
+                Lit::Special(_, Some(spelling))
+                    if self.style_xml
+                        && spelling.contains('.')
+                        && spelling.parse::<f64>() == Ok(x) =>
+                {
+                    spelling.to_string()
+                }
+                _ => self.number(x),
+            },
             Node::MinusOne => "-1".into(),
             // `GeoVec2D.toString` of the imaginary unit: the template's
             // imaginary sign (`ί`, `i` in LaTeX)
@@ -223,7 +237,17 @@ impl Format {
                     "°".into()
                 }
             }
+            Node::AngleLiteral(v) => match &ctx.e.lits[i as usize] {
+                Lit::Angle(text) => text.to_string(),
+                _ => format!("{} rad", self.number(v)),
+            },
             Node::Bool(b) => b.to_string(),
+            Node::ObjectDefined(id) if self.xml && !substitute => {
+                self.command("Defined", &[ctx.c.label(id).to_owned()])
+            }
+            Node::Defined(arg, _) if self.xml && !substitute => {
+                self.command("Defined", &[term(arg, 0)?])
+            }
             Node::Var => ctx.e.variable(ctx.c).into(),
             Node::VarY => "y".into(),
             // an anonymous argument of a saved command (`$arg(r - 1)`)
@@ -247,7 +271,7 @@ impl Format {
                 if !substitute && named_list(ctx, list).is_some() =>
             {
                 let name = Self::label(named_list(ctx, list)?, self.latex);
-                self.command(&name, &[term(index, 0)?])
+                self.function(&name, &[term(index, 0)?])
             }
             Node::ItemObject(id) if substitute => self.object_value(ctx, id)?,
             Node::ItemObject(id) => Self::label(ctx.c.label(id), self.latex),
@@ -270,8 +294,8 @@ impl Format {
             } => {
                 let (p, q, r) = (term(a, 0)?, term(b, 0)?, term(x, 0)?);
                 let function = match (self.latex, regularized) {
-                    (false, true) => self.command("betaRegularized", &[p, q, r]),
-                    (false, false) => self.command("beta", &[p, q, r]),
+                    (false, true) => self.function("betaRegularized", &[p, q, r]),
+                    (false, false) => self.function("beta", &[p, q, r]),
                     (true, true) => format!(r"\operatorname{{I}} \left( {p}, {q}, {r} \right)"),
                     (true, false) => format!(r"\Beta \left( {p}, {q}, {r} \right)"),
                 };
@@ -280,7 +304,9 @@ impl Format {
             // `notString`: `¬` before a leaf, brackets around anything else
             Node::Un(Un::Not, a) => {
                 let inner = term(a, 0)?;
-                let arg = if is_leaf(ctx.node(a)) {
+                let arg = if is_leaf(ctx.node(a))
+                    || self.xml && matches!(ctx.node(a), Node::ObjectDefined(_) | Node::Defined(..))
+                {
                     inner
                 } else {
                     self.parenthesize(&inner)
@@ -307,22 +333,77 @@ impl Format {
             Node::Apply(id, a) if self.expanded && super::expand::is_freehand(ctx.c, id) => {
                 format!("freehand({})", term(a, 0)?)
             }
-            Node::Apply(id, a) if self.expanded && super::expand::is_data(ctx.c, id) => {
+            Node::Apply(id, a)
+                if (self.expanded || ctx.c.label(id).starts_with('\0'))
+                    && super::expand::is_data(ctx.c, id) =>
+            {
                 Self::data_operation(&term(a, 0)?, self.latex)
             }
             Node::Apply(id, a) => {
-                self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
+                self.function(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }
-            Node::Apply2(id, a, b) => self.command(
-                &Self::label(ctx.c.label(id), self.latex),
-                &[term(a, 0)?, term(b, 0)?],
-            ),
-            Node::If(_, cond, a, b) => {
+            Node::Apply2(id, a, b) => {
+                if self.xml && substitute {
+                    if let Some(expanded) = super::expand::expanded_at(ctx.c, ctx.e, i) {
+                        if !matches!(expanded.nodes[expanded.root as usize], Node::Apply2(..)) {
+                            if ctx.stop(expanded.nodes.len() as u64) {
+                                return None;
+                            }
+                            let text = self.entry_value::<M>(ctx.c, &expanded, ctx.meter, true)?;
+                            return Some(self.parenthesize(text));
+                        }
+                    }
+                }
+                let label = Self::label(ctx.c.label(id), self.latex);
+                match (ctx.node(a), ctx.node(b)) {
+                    (Node::Un(Un::X, p), Node::Un(Un::Y, q)) if p == q => {
+                        self.function(&label, &[term(p, 0)?])
+                    }
+                    _ => self.function(&label, &[term(a, 0)?, term(b, 0)?]),
+                }
+            }
+            Node::If(mode, cond, a, b) => {
                 let mut args = vec![term(cond, 0)?, term(a, 0)?];
-                if b != NONE {
-                    args.push(term(b, 0)?);
+                // `IF_LIST`: the further conditions and values in one call
+                let mut rest = b;
+                while matches!(mode, expr::IfMode::List | expr::IfMode::ListNext) && rest != NONE {
+                    let Node::If(expr::IfMode::ListNext, cond, a, b) = ctx.node(rest) else {
+                        break;
+                    };
+                    args.push(term(cond, 0)?);
+                    args.push(term(a, 0)?);
+                    rest = b;
+                }
+                if rest != NONE {
+                    args.push(term(rest, 0)?);
                 }
                 self.command("If", &args)
+            }
+            // `NInvert` keeps its function secret: the command prints
+            // (`AlgoFunctionInvert` sets the secret masking algo)
+            Node::Inverse(a) => {
+                let argument = match ctx.node(a) {
+                    Node::Apply(id, x) if matches!(ctx.node(x), Node::Var) => {
+                        Self::label(ctx.c.label(id), self.latex)
+                    }
+                    Node::FunctionObject(id) => Self::label(ctx.c.label(id), self.latex),
+                    _ => term(a, 0)?,
+                };
+                self.command("NInvert", &[argument])
+            }
+            Node::PolynomialPart(..) if self.xml => self.polynomial(ctx.e.polynomial()?)?,
+            // the function a sum over a local variable makes: the sum of
+            // the expression at each value (`FunctionFold`)
+            Node::Local(depth, expr::Elem::Num)
+                if self.local.is_some_and(|(local, _)| local == depth) =>
+            {
+                self.number(self.local?.1)
+            }
+            Node::Call(expr::CallOp::SumFold, first, 4)
+                if matches!(ctx.node(first + 1), Node::Local(..))
+                    && reads_function_variable(ctx, first)? =>
+            {
+                return self.function_sum(ctx, first, substitute, outer);
             }
             Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
                 (true, Some(cols)) => {
@@ -959,6 +1040,11 @@ impl Format {
                 }
             }
             Node::Item(a) => return term(a, outer),
+            // a function of several variables prints its body
+            Node::SystemFunction(_, body) => return term(body, outer),
+            Node::Local(depth, _) if system_parameter(ctx, depth).is_some() => {
+                system_parameter(ctx, depth)?.to_owned()
+            }
             _ => self.value(ctx, i)?,
         };
         Some(text)
@@ -1045,7 +1131,7 @@ impl Format {
         if is_function_op(op) {
             let (x, y) = (term(a, 0)?, term(b, 0)?);
             let function = if !self.latex {
-                self.command(binary_name(op), &[x, y])
+                self.function(binary_name(op), &[x, y])
             } else {
                 match op {
                     Bin::LogB => format!(r"\log_{{{x}}}\left({y} \right)"),
@@ -1055,6 +1141,9 @@ impl Format {
                         format!(r"\operatorname{{P}} \left( {x}, {y} \right)")
                     }
                     Bin::Beta => format!(r"\Beta \left( {x}, {y} \right)"),
+                    Bin::LambertW => {
+                        format!(r"\operatorname{{LambertW}}\left({x}, {y} \right)")
+                    }
                     _ => format!(
                         r"\operatorname{{{}}} \left( {x}, {y} \right)",
                         binary_name(op)
@@ -1078,6 +1167,26 @@ impl Format {
             Bin::Mul if matches!(ctx.node(b), Node::Degree) => {
                 (80, format!("{}{}", term(a, 80)?, term(b, 0)?))
             }
+            Bin::Mul if self.xml => (50, self.xml_product(ctx, a, b, substitute)?),
+            Bin::Div if self.xml => {
+                // `divideString`: the left side bracketed below a quotient,
+                // the right one below a power
+                let left = term(a, 0)?;
+                let right = term(b, 0)?;
+                let left = if before_quotient(ctx.node(a)) {
+                    self.parenthesize(left)
+                } else {
+                    self.fraction_operand(ctx, a, left)
+                };
+                let right = if before_quotient(ctx.node(b))
+                    || matches!(ctx.node(b), Node::Bin(Bin::Div, ..))
+                {
+                    self.parenthesize(right)
+                } else {
+                    self.fraction_operand(ctx, b, right)
+                };
+                (50, format!("{left} / {right}"))
+            }
             Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => {
                 // with the simplifications on, `handleSpecialMultiplier` reads
                 // the printed `-1` and appends the right side at the order of
@@ -1088,12 +1197,17 @@ impl Format {
             }
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
             Bin::Pow | Bin::RootPow => {
-                // `sin(x)^2` prints as `sin²(x)`
-                if let Some(power) = self.trig_power(ctx, a, b, substitute)? {
-                    return self.finish(power, 70, outer);
+                // `sin(x)^2` prints as `sin²(x)`, but not in the XML template
+                if !self.xml {
+                    if let Some(power) = self.trig_power(ctx, a, b, substitute)? {
+                        return self.finish(power, 70, outer);
+                    }
                 }
                 let exponent = term(b, 0)?;
-                let power = if self.latex {
+                let power = if self.xml {
+                    // the exponent always in brackets
+                    format!("^{}", self.parenthesize(&exponent))
+                } else if self.latex {
                     // LaTeX prints `x^1` as `x`, and brackets a power
                     if exponent == "1" {
                         String::new()
@@ -1135,7 +1249,14 @@ impl Format {
                 if substitute && self.simplify_coefficients {
                     match self.multiplier(ctx, a, b)? {
                         Some("1") => return term(b, outer),
-                        Some("-1") => return Some(format!("-{}", term(b, 60)?)),
+                        Some("-1") => {
+                            let level = if matches!(ctx.e.lits[a as usize], Lit::LineSlope { .. }) {
+                                50
+                            } else {
+                                60
+                            };
+                            return Some(format!("-{}", term(b, level)?));
+                        }
                         Some("0") => return Some("0".into()),
                         _ => (),
                     }
@@ -1170,7 +1291,8 @@ impl Format {
                     Node::Obj(id) => ctx.c.value(id) == crate::Value::Number(0.0),
                     _ => false,
                 };
-                if substitute {
+                // the XML template drops a zero of a sum only
+                if substitute && !(self.xml && op == Bin::Sub) {
                     if zero(b) {
                         return term(a, outer);
                     }
@@ -1273,6 +1395,144 @@ impl Format {
         self.finish(expr, precedence, outer)
     }
 
+    /// `AlgoPolynomialFromCoordinates.buildPolyFunctionExpression` of the
+    /// coefficients (lowest power first), printed: the leading term with
+    /// its sign, every other one added or subtracted with its absolute
+    /// coefficient, a unit coefficient left out.
+    fn polynomial(self, coefficients: &[f64]) -> Option<String> {
+        let mut text: Option<String> = None;
+        for (k, &coefficient) in coefficients.iter().enumerate().rev() {
+            if !coefficient.is_finite() {
+                return None;
+            }
+            if coefficient == 0.0 {
+                continue;
+            }
+            let power = match k {
+                0 => None,
+                1 => Some("x".to_owned()),
+                _ => Some(format!("x^({k})")),
+            };
+            let near = |v: f64| (coefficient - v).abs() <= crate::tol::STANDARD_PRECISION;
+            let part = if near(1.0) || text.is_some() && near(-1.0) {
+                power.unwrap_or_else(|| "1".into())
+            } else {
+                let shown = if text.is_some() {
+                    coefficient.abs()
+                } else {
+                    coefficient
+                };
+                match power {
+                    None => self.number(shown),
+                    // `MinusOne` times the power
+                    Some(power) if shown == -1.0 => format!("(-{power})"),
+                    Some(power) => format!("({} * {power})", self.number(shown)),
+                }
+            };
+            text = Some(match text {
+                None => part,
+                Some(sum) if coefficient < 0.0 => format!("{sum} - {part}"),
+                Some(sum) => format!("{sum} + {part}"),
+            });
+            if text.as_ref().is_some_and(|t| t.len() > MAX_TEXT_BYTES) {
+                return None;
+            }
+        }
+        Some(text.unwrap_or_else(|| "0".into()))
+    }
+
+    /// `Sum(f, k, a, b)` of a function: the expression at `k = a, a + 1,
+    /// ..., b` added left to right (`plusString`).
+    fn function_sum<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        first: u32,
+        substitute: bool,
+        outer: u8,
+    ) -> Option<String> {
+        let (Node::Item(body), Node::Local(depth, _)) = (ctx.node(first), ctx.node(first + 1))
+        else {
+            return None;
+        };
+        let (from, to) = (ctx.full_number(first + 2), ctx.full_number(first + 3));
+        if !from.is_finite() || !to.is_finite() || to < from {
+            return None;
+        }
+        let mut sum: Option<String> = None;
+        let mut k = from;
+        while k <= to + crate::tol::STANDARD_PRECISION {
+            if ctx.stop(1) {
+                return None;
+            }
+            let format = Self {
+                local: Some((depth, k)),
+                ..self
+            };
+            let term = format.expression(ctx, body, substitute, 40)?;
+            sum = Some(match sum {
+                None => term,
+                Some(sum) => match term.strip_prefix('-') {
+                    Some(rest) => format!("{sum} - {rest}"),
+                    None => format!("{sum} + {term}"),
+                },
+            });
+            if sum.as_ref().is_some_and(|s| s.len() > MAX_TEXT_BYTES) {
+                return None;
+            }
+            k += 1.0;
+        }
+        self.finish(sum?, 40, outer)
+    }
+
+    /// `multiplyString` in the XML template: the product in brackets of its
+    /// own, ` * ` between the factors, a factor bracketed below a product
+    /// (`requiresBrackets`) and a right factor that starts with a minus; a
+    /// unary minus brackets a product or anything looser on its right.
+    fn xml_product<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        a: u32,
+        b: u32,
+        substitute: bool,
+    ) -> Option<String> {
+        let right = self.expression(ctx, b, substitute, 0)?;
+        let right_node = ctx.node(b);
+        if matches!(ctx.node(a), Node::MinusOne) {
+            let bracket = right.starts_with('-')
+                || !is_leaf(right_node)
+                    && (product_brackets(right_node)
+                        || matches!(right_node, Node::Bin(Bin::Mul | Bin::Div, ..)));
+            let right = if bracket {
+                self.parenthesize(right)
+            } else {
+                right
+            };
+            let minus = format!("-{right}");
+            return Some(if self.xml_test {
+                minus
+            } else {
+                self.parenthesize(minus)
+            });
+        }
+        let left = self.expression(ctx, a, substitute, 0)?;
+        let left = if product_brackets(ctx.node(a)) {
+            self.parenthesize(left)
+        } else {
+            left
+        };
+        let right = if product_brackets(right_node) || right.starts_with('-') {
+            self.parenthesize(right)
+        } else {
+            right
+        };
+        let product = format!("{left} * {right}");
+        Some(if self.xml_test {
+            product
+        } else {
+            self.parenthesize(product)
+        })
+    }
+
     /// The text of a node of level `precedence`: `None` past the size
     /// bound, in brackets where an operand of level `outer` needs them.
     fn finish(self, expr: String, precedence: u8, outer: u8) -> Option<String> {
@@ -1318,11 +1578,24 @@ impl Format {
     ) -> Option<String> {
         let node = ctx.node(a);
         let arg = self.expression(ctx, a, substitute, 0)?;
-        let name = unary_name(op);
+        // `ExpressionSerializer` prints an inverse function in the XML
+        // template under its internal name (`asin`), not the localized
+        // `sin⁻¹` the test template shows.
+        let name = match (self.xml && !self.xml_test, op) {
+            (true, Un::Asin) => "asin",
+            (true, Un::Acos) => "acos",
+            (true, Un::Atan) => "atan",
+            (true, Un::Asinh) => "asinh",
+            (true, Un::Acosh) => "acosh",
+            (true, Un::Atanh) => "atanh",
+            _ => unary_name(op),
+        };
         Some(match (self.latex, op) {
             // `tpl.appendWithBrackets` puts no space before the bracket
             (true, Un::Erf) => format!(r"\operatorname{{erf}}\left({arg} \right)"),
             (true, Un::Psi) => format!(r"\psi\left({arg} \right)"),
+            (true, Un::Zeta) => format!(r"\zeta\left( {arg} \right)"),
+            (true, Un::LambertW) => format!(r"\operatorname{{LambertW}}\left({arg} \right)"),
             (true, Un::Dirac) => format!(r" Dirac \left( {arg} \right)"),
             (true, Un::Heaviside) => format!(r" Heaviside \left( {arg} \right)"),
             (true, Un::Sqrt) => format!(r"\sqrt{{{arg}}}"),
@@ -1341,6 +1614,7 @@ impl Format {
                 };
                 format!("{arg}!")
             }
+            (false, Un::Exp) if self.xml => format!("exp({arg})"),
             // `ℯ^x`; LaTeX brackets a power in the exponent
             (false, Un::Exp) => {
                 if is_leaf(node) {
@@ -1368,7 +1642,8 @@ impl Format {
             (true, Un::Gamma) => format!(r" \Gamma \left( {arg} \right)"),
             (true, Un::X) => format!(r" x \left( {arg} \right)"),
             (true, Un::Y) => format!(r" y \left( {arg}\right)"),
-            (false, _) => self.command(name, &[arg]),
+            (true, Un::Z) => format!(r" z \left( {arg}\right)"),
+            (false, _) => self.function(name, &[arg]),
             (true, _) => format!(
                 r"\operatorname{{{}}} \left( {arg} \right)",
                 unary_latex_name(op)
@@ -1426,9 +1701,23 @@ fn single_operand<const M: bool>(ctx: &Ctx<'_, M>, i: u32, substitute: bool) -> 
     }
 }
 
+/// The name of the parameter `depth` of a function of several variables.
+fn system_parameter<'a, const M: bool>(ctx: &Ctx<'a, M>, depth: u32) -> Option<&'a str> {
+    let Node::SystemFunction(count, _) = ctx.e.nodes[ctx.e.root as usize] else {
+        return None;
+    };
+    if depth >= u32::from(count) {
+        return None;
+    }
+    match ctx.e.variable(ctx.c) {
+        "x" => ["x", "y"].get(depth as usize).copied(),
+        names => names.split(", ").nth(depth as usize),
+    }
+}
+
 /// Whether the subtree at `i` reads a variable (`containsFunctionVariable`).
 fn reads_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
-    if ctx.e.vars == 0 {
+    if ctx.e.vars == 0 && !matches!(ctx.e.nodes[ctx.e.root as usize], Node::SystemFunction(..)) {
         return Some(false);
     }
     let mut stack = vec![i];
@@ -1438,6 +1727,21 @@ fn reads_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
         }
         match ctx.node(i) {
             Node::Var | Node::VarY | Node::Local(..) => return Some(true),
+            node => stack.extend(expr::children(&node)),
+        }
+    }
+    Some(false)
+}
+
+/// Whether the subtree at `i` reads the function variable itself.
+fn reads_function_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
+    let mut stack = vec![i];
+    while let Some(i) = stack.pop() {
+        if ctx.stop(1) {
+            return None;
+        }
+        match ctx.node(i) {
+            Node::Var => return Some(true),
             node => stack.extend(expr::children(&node)),
         }
     }
@@ -1492,12 +1796,23 @@ fn product_brackets(node: Node) -> bool {
     }
 }
 
+/// Whether an operand of a quotient is an operation before `DIVIDE` in the
+/// order of `Operation`: a product or anything looser.
+fn before_quotient(node: Node) -> bool {
+    product_brackets(node) || matches!(node, Node::Bin(Bin::Mul, ..))
+}
+
 /// `ExpressionNode.endsInNumber`: a number written in digits (not `π` or
 /// `ℯ`), or a product that ends in one (`2x`).
 fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
     match ctx.node(i) {
         Node::MinusOne => true,
-        Node::Num(x) => x.is_finite() && x != std::f64::consts::PI && x != std::f64::consts::E,
+        Node::Num(x) => {
+            x.is_finite()
+                && x != std::f64::consts::PI
+                && x != std::f64::consts::E
+                && !matches!(ctx.e.lits[i as usize], Lit::NondigitNumber)
+        }
         Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right),
         _ => false,
     }
@@ -1560,6 +1875,9 @@ fn polynomial_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool
     if ctx.stop(1) {
         return None;
     }
+    if matches!(ctx.e.lits[i as usize], Lit::WrappedVariable) {
+        return Some(false);
+    }
     Some(match ctx.node(i) {
         Node::Bin(Bin::Add | Bin::Sub | Bin::Mul, a, b) => {
             polynomial_expression(ctx, a)? && polynomial_expression(ctx, b)?
@@ -1578,7 +1896,12 @@ fn constant_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> 
         return None;
     }
     Some(match ctx.node(i) {
-        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Bool(_) => true,
+        Node::Num(_)
+        | Node::MinusOne
+        | Node::Degree
+        | Node::AngleLiteral(_)
+        | Node::Imaginary
+        | Node::Bool(_) => true,
         Node::Bin(_, a, b) => constant_expression(ctx, a)? && constant_expression(ctx, b)?,
         Node::Un(_, a) => constant_expression(ctx, a)?,
         Node::If(crate::expr::IfMode::Algo | crate::expr::IfMode::AlgoNext, test, yes, no) => {
@@ -1662,6 +1985,7 @@ fn is_function_op(op: Bin) -> bool {
             | Bin::GammaIncomplete
             | Bin::GammaRegularized
             | Bin::Beta
+            | Bin::LambertW
     )
 }
 
@@ -1770,8 +2094,11 @@ fn unary_name(op: Un) -> &'static str {
         Un::Si => "sinIntegral",
         Un::Ci => "cosIntegral",
         Un::Ei => "expIntegral",
+        Un::Zeta => "zeta",
+        Un::LambertW => "LambertW",
         Un::X => "x",
         Un::Y => "y",
+        Un::Z => "z",
         Un::Real => "real",
         Un::Imaginary => "imaginary",
         Un::Conjugate => "conjugate",
@@ -1803,6 +2130,7 @@ fn binary_name(op: Bin) -> &'static str {
         Bin::Polygamma => "polygamma",
         Bin::GammaIncomplete => "gamma",
         Bin::GammaRegularized => "gammaRegularized",
+        Bin::LambertW => "LambertW",
         Bin::Beta => "beta",
         Bin::Mod => "Mod",
         Bin::IntDiv => "Div",

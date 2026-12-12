@@ -1,0 +1,110 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "rootgrowth-hole-001",
+      "group": "rootgrowth",
+      "script": [
+        "a = 1",
+        "f(x) = ((x - 1) * (x - 2 + a)) / ((x - 1) * (x - 2))",
+        "R = RemovableDiscontinuity(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "append", "line": "p = Distance(A, (0, 0))" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.9],
+              [-4.0, 0.8333333333333334],
+              [-2.0, 0.75],
+              [-1.0, 0.6666666666666666],
+              [-0.5, 0.6],
+              [0.0, 0.5],
+              [0.5, 0.3333333333333333],
+              [1.0, null],
+              [2.0, { "infinity": 1 }],
+              [4.0, 1.5],
+              [8.0, 1.1666666666666667]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 1.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.0],
+              [0.0, 1.0],
+              [0.5, 1.0],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 1.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.0],
+              [0.0, 1.0],
+              [0.5, 1.0],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 2.23606797749979 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.9],
+              [-4.0, 0.8333333333333334],
+              [-2.0, 0.75],
+              [-1.0, 0.6666666666666666],
+              [-0.5, 0.6],
+              [0.0, 0.5],
+              [0.5, 0.3333333333333333],
+              [1.0, null],
+              [2.0, { "infinity": 1 }],
+              [4.0, 1.5],
+              [8.0, 1.1666666666666667]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "p": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

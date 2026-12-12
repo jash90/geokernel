@@ -3,6 +3,8 @@
 // org/geogebra/common/euclidian/draw/AlignDrawText.java and DrawText.java,
 // org/geogebra/common/euclidian/EuclidianStatic.java, and
 // org/geogebra/common/util/StringUtil.java.
+// The definedness of anchored text follows org/geogebra/common/kernel/geos/GeoText.java
+// at the same revision.
 // Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
 
 //! The presentation of a text, alongside its separately stored string.
@@ -53,6 +55,20 @@ impl<P> TextPosition<P> {
             Self::Undefined => TextPosition::Undefined,
         })
     }
+}
+
+/// A `StringTemplate` that `toValueString` can print an object in, besides
+/// the Algebra view's own text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ValueTemplate {
+    /// `algebraTemplate`: the default template's expression syntax.
+    Algebra,
+    /// `xmlTemplate`: full-precision numbers, commands in square brackets
+    /// and a bracket around every product.
+    Xml,
+    /// `testTemplate`: the XML string type with localized commands; only
+    /// lines print here, as in the XML template.
+    Test,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -335,32 +351,52 @@ impl Construction {
         id: Id,
         to_pixels: impl Fn(f64, f64) -> (f64, f64),
     ) -> Option<[f32; 4]> {
+        self.text_pixel_rect_with_font(id, to_pixels, 16.0)
+    }
+
+    fn text_pixel_rect_with_font(
+        &self,
+        id: Id,
+        to_pixels: impl Fn(f64, f64) -> (f64, f64),
+        font: f32,
+    ) -> Option<[f32; 4]> {
         let source = self.text(id).filter(|text| !text.is_empty())?;
         let source = &source[..source.floor_char_boundary(source.len().min(4096))];
         let style = self.text_presentation(id)?;
         let (x, y) = style.pixel_anchor(self, to_pixels)?;
-        let size = style.drawing_size(16.0);
+        let size = style.drawing_size(font);
         let face = geo_latex::Face {
             bold: style.bold,
             italic: style.italic,
             monospace: false,
         };
-        let (extent, baseline) = if style.latex {
+        let (extent, first_height, baseline) = if style.latex {
             (
                 geo_latex::layout(source, size, geo_latex::Style::Display, face).size(),
                 0.0,
+                0.0,
             )
         } else {
-            let lines = geo_latex::plain_lines(source, size, face);
-            let width = lines
-                .iter()
-                .map(|(width, ..)| *width)
-                .fold(0.0_f32, f32::max);
-            ([width, size * 1.2 * lines.len() as f32], size * 1.2)
+            let metrics =
+                geo_latex::plain_metrics(source, size, style.serif, style.bold, style.italic);
+            (
+                [metrics.width, metrics.height],
+                metrics.line_height,
+                metrics.baseline,
+            )
         };
-        let [x, y] = style.aligned_top_left([x as f32, y as f32], extent, baseline, 0.0);
+        let [x, y] = style.aligned_top_left([x as f32, y as f32], extent, first_height, baseline);
         let [width, height] = extent;
         (width > 0.0 && height > 0.0).then_some([x, y, x + width, y + height])
+    }
+
+    /// Publishes the canvas base font for objects that read text bounds.
+    pub fn set_text_layout_font(&mut self, font: f32) -> bool {
+        if !font.is_finite() || font <= 0.0 || self.text_layout_font == Some(font) {
+            return false;
+        }
+        self.text_layout_font = Some(font);
+        self.update_view_readers()
     }
 
     /// How to display a text. An anchor point is read from the live construction.
@@ -461,7 +497,21 @@ impl Construction {
         let view = self.view();
         let [xmin, _, _, ymax, xs, ys] = view;
         let (x_zero, y_zero) = (-xmin * xs, ymax * ys);
-        let (x, y) = style.pixel_anchor(self, |x, y| (x_zero + x * xs, y_zero - y * ys))?;
+        let project = |x, y| (x_zero + x * xs, y_zero - y * ys);
+        if let Some([left, top, right, bottom]) = self
+            .text_layout_font
+            .and_then(|font| self.text_pixel_rect_with_font(id, project, font))
+        {
+            return Some(TextBox {
+                left: f64::from(left) - MARGIN,
+                top: f64::from(top) - MARGIN,
+                width: f64::from(right - left) + 2.0 * MARGIN,
+                height: f64::from(bottom - top) + 2.0 * MARGIN,
+                view,
+                stale: false,
+            });
+        }
+        let (x, y) = style.pixel_anchor(self, project)?;
         let size = (HEADLESS_FONT_SIZE * style.size).max(4.0).trunc();
         let (width, height) = headless_box(text, size, style.latex);
         let width = width + 2.0 * MARGIN;
@@ -484,7 +534,7 @@ impl Construction {
         })
     }
 
-    /// The world-coordinate corners of the headless text drawable, from
+    /// The world-coordinate corners of the text drawable, from
     /// bottom left counter-clockwise.
     pub(crate) fn text_corner(&self, id: Id, index: i32) -> Option<(f64, f64)> {
         if self.text_presentation(id)?.on_screen() {
@@ -510,6 +560,22 @@ impl Construction {
         (point.0.is_finite() && point.1.is_finite()).then_some(point)
     }
 
+    /// GeoText.isDefined also tests the start point. Keep the underlying
+    /// string so that a point recovering can reveal it again.
+    pub(super) fn text_anchor_defined(&self, id: Id) -> bool {
+        match self
+            .text_presentations
+            .get(&id)
+            .and_then(|props| props.position)
+        {
+            Some(TextPosition::Point(point) | TextPosition::ScreenPoint(point)) => {
+                self.stored_value(point).is_defined()
+            }
+            Some(TextPosition::Undefined) => false,
+            _ => true,
+        }
+    }
+
     pub(super) fn saved_text_anchor(&self, id: Id) -> Option<Id> {
         self.text_presentations.get(&id)?.position?.point()
     }
@@ -527,7 +593,11 @@ impl Construction {
         if !self.is_text(id) || self.is_independent_text(id) {
             return None;
         }
-        self.appearance(id)
+        let appearance = self.appearance(id);
+        if appearance.default_rounding {
+            return None;
+        }
+        appearance
             .input_rounding
             .or_else(|| self.text_presentations.get(&id)?.rounding)
     }
@@ -564,10 +634,59 @@ impl Construction {
 
     /// Prints a text again after its rounding changed.
     pub(crate) fn refresh_text_rounding(&mut self, id: Id) {
-        if self.is_text(id)
-            && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def))
+        let Some(&super::Def::Expr(def)) = self.defs.get(id.0) else {
+            return;
+        };
+        if (def.kind() == Kind::Text
+            || (def.kind() == Kind::List && crate::expr::has_literal_text_items(self, def)))
+            && self.update_expr(id.0, def)
         {
             self.propagate(id);
+        }
+    }
+
+    /// File colours are applied after the expressions that display them.
+    pub fn refresh_table_text_colors(&mut self) {
+        let tables: Vec<_> = self
+            .ids()
+            .filter(|&id| {
+                matches!(self.def(id), super::Def::Expr(def) if def.kind() == Kind::Text
+                    && crate::expr::uses_table_text(self, def))
+            })
+            .collect();
+        for id in tables {
+            self.refresh_text_rounding(id);
+        }
+    }
+
+    /// `AlgoTableText.dependsOnInputStyle`: a named cell can be reached
+    /// through one or more list inputs whose values did not change.
+    pub(super) fn refresh_tables_for_style(&mut self, id: Id) {
+        let Some(children) = self.children.get(id.0) else {
+            return;
+        };
+        let mut pending: Vec<_> = children.iter().collect();
+        let mut seen = std::collections::BTreeSet::new();
+        let mut tables = Vec::new();
+        while let Some(child) = pending.pop() {
+            if !seen.insert(child) {
+                continue;
+            }
+            let def = self.def(child);
+            if matches!(def, super::Def::Expr(d) if crate::expr::contains_table_text(self, d)) {
+                tables.push(child);
+            }
+            if def.kind() == Kind::List {
+                pending.extend(self.children[child.0].iter());
+            }
+        }
+        if !tables.is_empty() {
+            let mut dirty = std::mem::take(&mut self.dirty);
+            dirty.fit(self.len());
+            for table in tables {
+                dirty.insert(self.evaluation_rank(table));
+            }
+            self.propagate_dirty(dirty, 0);
         }
     }
 
@@ -615,22 +734,39 @@ impl Construction {
                 }
             }
         }
+        let anchor_was_defined = self.text_anchor_defined(id);
         let current = self.text_presentations.entry(id).or_default();
-        let template_changed = props.latex.is_some() && props.latex != current.latex
-            || props.rounding.is_some() && props.rounding != current.rounding;
+        let font_changed = props.font.is_some() && props.font != current.font;
+        let latex_changed = props.latex.is_some() && props.latex != current.latex;
+        let template_changed =
+            latex_changed || props.rounding.is_some() && props.rounding != current.rounding;
         current.position = props.position.or(current.position);
         current.latex = props.latex.or(current.latex);
         current.font = props.font.or(current.font);
         current.offset = props.offset.or(current.offset);
         current.rounding = props.rounding.or(current.rounding);
-        let value_changed = template_changed
-            && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def));
+        let value_changed = if template_changed {
+            matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def))
+        } else if anchor_was_defined != self.text_anchor_defined(id) {
+            let previous = self.values[id.0];
+            self.values[id.0] = if !anchor_was_defined && self.text(id).is_some() {
+                Value::Text
+            } else {
+                Value::Undefined
+            };
+            self.values[id.0] != previous
+        } else {
+            false
+        };
         let has_corner = self.has_text_corner(id);
         if has_corner {
             self.place_text(id);
         }
         if value_changed || has_corner {
             self.propagate(id);
+        }
+        if font_changed || latex_changed {
+            self.refresh_tables_for_style(id);
         }
         Ok(())
     }
@@ -661,4 +797,99 @@ impl Construction {
             true
         });
     }
+}
+
+#[test]
+fn table_text_follows_font_edits_through_a_named_row() {
+    let mut c =
+        crate::script::load("cell = \"hello world\"\nrow = {cell}\nt = TableText(row)").unwrap();
+    let cell = c.id("cell").unwrap();
+    let table = c.id("t").unwrap();
+    assert!(c.text(table).unwrap().contains(r"\text{hello world}"));
+
+    c.apply_text_properties(
+        cell,
+        TextOverrides {
+            font: Some(TextFont {
+                bold: true,
+                italic: true,
+                ..TextFont::default()
+            }),
+            ..TextOverrides::default()
+        },
+    )
+    .unwrap();
+    assert!(c
+        .text(table)
+        .unwrap()
+        .contains(r"\textit{\textbf{hello world}}"));
+}
+
+#[test]
+fn text_corners_follow_the_canvas_formula_metrics_and_font_size() {
+    let mut c = crate::script::load(
+        r#"T = Text("\frac{1}{2}", (0, 0), false, true)
+A = Corner(T, 1)
+B = Corner(T, 3)"#,
+    )
+    .unwrap();
+    let a = c.id("A").unwrap();
+    let b = c.id("B").unwrap();
+    let t = c.id("T").unwrap();
+    let headless = c.point(b).unwrap();
+    assert!(c.set_text_layout_font(20.0));
+    assert_ne!(c.point(b).unwrap(), headless);
+    let [xmin, _, _, ymax, xs, ys] = c.view();
+    let [left, top, right, bottom] = c
+        .text_pixel_rect_with_font(t, |x, y| ((x - xmin) * xs, (ymax - y) * ys), 20.0)
+        .unwrap();
+    let (ax, ay) = c.point(a).unwrap();
+    let (bx, by) = c.point(b).unwrap();
+    assert!(((bx - ax) * xs - (f64::from(right - left) + 6.0)).abs() < 1e-8);
+    assert!(((by - ay) * ys - (f64::from(bottom - top) + 6.0)).abs() < 1e-8);
+    assert!(c.set_text_layout_font(30.0));
+    assert!(c.point(b).unwrap().0 > bx);
+}
+
+#[test]
+fn saved_text_anchor_controls_definedness_and_recovers_after_live_edits() {
+    let mut c =
+        crate::script::load("n=1\nP=(sqrt(n),0)\nv=2\ns=\"sample: \"+v\nb=IsDefined(s)").unwrap();
+    let (n, p, v, s, b) = (
+        c.id("n").unwrap(),
+        c.id("P").unwrap(),
+        c.id("v").unwrap(),
+        c.id("s").unwrap(),
+        c.id("b").unwrap(),
+    );
+    let position = |c: &mut Construction, pos| {
+        c.apply_text_properties(
+            s,
+            TextOverrides {
+                position: Some(pos),
+                ..TextOverrides::default()
+            },
+        )
+        .unwrap();
+    };
+    let check = |c: &Construction, defined| {
+        assert_eq!(c.value(s).is_defined(), defined);
+        assert_eq!(c.value(b), Value::Bool(defined));
+    };
+    c.set_number(n, -1.0).unwrap();
+    position(&mut c, TextPosition::Point(p));
+    check(&c, false);
+    c.set_number(v, 3.0).unwrap();
+    check(&c, false);
+    c.set_number(n, 4.0).unwrap();
+    check(&c, true);
+    assert_eq!(c.text(s), Some("sample: 3"));
+    c.set_number(n, -1.0).unwrap();
+    check(&c, false);
+    position(&mut c, TextPosition::Origin);
+    check(&c, true);
+    position(&mut c, TextPosition::ScreenPoint(p));
+    check(&c, false);
+    c.set_number(n, 9.0).unwrap();
+    check(&c, true);
 }

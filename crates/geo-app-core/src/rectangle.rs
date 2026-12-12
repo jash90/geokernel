@@ -17,8 +17,10 @@
 
 use crate::interact::ViewTransform;
 use crate::style::{self, Palette};
+use geo_kernel::algo::{arc::ArcData, vector};
 use geo_kernel::expr::{Element, MAX_CANVAS_LIST_ITEMS};
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
+use geo_kernel::ConicType;
 use std::ops::ControlFlow;
 
 /// The rectangle a tool drags out.
@@ -89,6 +91,11 @@ impl Selection {
         self.started
     }
 
+    /// The corner the pointer pulls.
+    pub fn to(&self) -> (f64, f64) {
+        self.to
+    }
+
     /// The corners of the rectangle: (min x, min y, max x, max y).
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
         let (x0, x1) = if self.from.0 <= self.to.0 {
@@ -139,11 +146,8 @@ fn radius(c: &Construction, palette: &Palette, id: Id) -> f64 {
 }
 
 /// Whether the drawn shape of `id` lies inside the screen rectangle
-/// `bounds` (`Drawable.isInside`): a point with its whole disc, a segment
-/// by its end points, a circle by its bounding box, a polygon or a polyline
-/// by its vertices. Anything else is never inside, a list among them (a
-/// list of points is asked with [`point_list_encloses`]). `work_left` pays
-/// for the vertices read; `None` says it ran out before the answer.
+/// `bounds` (`Drawable.isInside`). `work_left` pays for chained geometry and
+/// vertices, and `None` says it ran out before the answer.
 pub fn encloses(
     c: &Construction,
     palette: &Palette,
@@ -153,7 +157,15 @@ pub fn encloses(
     work_left: &mut usize,
 ) -> Option<bool> {
     let screen = |x: f64, y: f64| t.world_to_screen(x, y);
+    let world_inside = |(x, y)| holds(bounds, screen(x, y));
+    let rect_inside = |[x, y, width, height]: [f64; 4]| {
+        holds(bounds, (x, y)) && holds(bounds, (x + width, y + height))
+    };
+    let world_bounds_inside = |[xmin, xmax, ymin, ymax]: [f64; 4]| {
+        world_inside((xmin, ymin)) && world_inside((xmax, ymax))
+    };
     Some(match c.value(id) {
+        Value::List { .. } => return list_encloses(c, palette, id, t, bounds, work_left),
         // `DrawTurtle.isInside`: the path and the bounds of the animal
         Value::Point { .. } if c.turtle(id).is_some() => {
             let turtle = c.turtle(id)?;
@@ -170,19 +182,309 @@ pub fn encloses(
                 })
         }
         Value::Point { x, y } => disc_holds(t, bounds, (x, y), radius(c, palette, id)),
-        Value::Segment { x1, y1, x2, y2 } => [(x1, y1), (x2, y2)]
-            .iter()
-            .all(|&p| holds(bounds, screen(p.0, p.1))),
-        Value::Circle { cx, cy, r } => {
-            holds(bounds, screen(cx - r, cy + r)) && holds(bounds, screen(cx + r, cy - r))
+        Value::Segment { x1, y1, x2, y2 } => [(x1, y1), (x2, y2)].into_iter().all(world_inside),
+        Value::Vector { x, y } => {
+            let start = match crate::start_point::vector(c, id) {
+                Some(start) => start,
+                None => vector::start_with_vertex_work(c, id, &mut Some(work_left))?,
+            };
+            start.is_some_and(|(sx, sy)| {
+                vector_encloses(c, id, bounds, screen(sx, sy), screen(sx + x, sy + y))
+            })
         }
+        Value::Circle { cx, cy, r } => {
+            world_inside((cx - r, cy - r)) && world_inside((cx + r, cy + r))
+        }
+        Value::Conic { ty } => c
+            .conic(id)
+            .is_some_and(|conic| conic_encloses(t, bounds, ty, &conic, radius(c, palette, id))),
+        Value::Arc { .. } | Value::Sector { .. } => c
+            .arc(id)
+            .is_some_and(|part| encloses_part(&part, world_inside)),
         Value::Polygon { .. } | Value::PolyLine { .. } => {
             let mut vertices = c.vertices_with_work(id, work_left)?;
-            vertices.size_hint().0 > 0
-                && vertices.all(|p| p.is_some_and(|(x, y)| holds(bounds, screen(x, y))))
+            vertices.size_hint().0 > 0 && vertices.all(|p| p.is_some_and(world_inside))
         }
+        Value::Text => c
+            .text_pixel_rect(id, screen)
+            .is_some_and(|[x, y, right, bottom]| {
+                holds(bounds, (f64::from(x), f64::from(y)))
+                    && holds(bounds, (f64::from(right), f64::from(bottom)))
+            }),
+        Value::InputBox => rect_inside(c.input_box_rect(id)),
+        Value::Button => rect_inside(c.button_rect(id)),
+        Value::Bool(_) => c.checkbox_position(id).is_some_and(|(x, y)| {
+            let size = geo_kernel::kernel::control::CHECKBOX_HIT_SIZE;
+            rect_inside([x, y, size, size])
+        }),
+        Value::Locus { .. } => c
+            .locus(id)
+            .and_then(|locus| locus.bounds())
+            .is_some_and(world_bounds_inside),
+        Value::PenStroke { .. } => {
+            let stroke = c.stroke(id)?;
+            *work_left = work_left.checked_sub(1 + stroke.points.len() / 32)?;
+            stroke.bounds().is_some_and(world_bounds_inside)
+        }
+        Value::Image => {
+            let image = c.image(id)?;
+            !image.style.background
+                && c.image_quad_with_scales(id, t.xscale(), t.yscale())
+                    .is_some_and(|quad| {
+                        quad.into_iter().all(|[x, y]| {
+                            if image.placement.is_screen() {
+                                holds(bounds, (x, y))
+                            } else {
+                                world_inside((x, y))
+                            }
+                        })
+                    })
+        }
+        Value::PieChart => c
+            .chart(id)
+            .and_then(|chart| chart.bounds())
+            .is_some_and(world_bounds_inside),
+        Value::Curve { .. } => {
+            // DrawParametricCurve.isInside uses the path's bounds. Use the
+            // same samples as painting, before clipping clips an outside arm.
+            *work_left = work_left.checked_sub(64)?;
+            curve_encloses(world_inside, |visit| {
+                geo_kernel::plot::cartesian_samples_complete(c, id, visit)
+            })
+        }
+        Value::ImplicitCurve => {
+            *work_left = work_left.checked_sub(256)?;
+            let view = t.view();
+            let window = [
+                view.xmin,
+                view.xmax,
+                view.ymin,
+                view.ymax,
+                t.xscale(),
+                t.yscale(),
+            ];
+            c.implicit_locus(id, window).is_some_and(|points| {
+                !points.is_empty() && points.iter().all(|p| world_inside((p.x, p.y)))
+            })
+        }
+        Value::Number(_) if c.kind(id) == Kind::Angle => c
+            .angle_geometry(id)
+            .is_some_and(|angle| angle_encloses(c, id, t, bounds, angle)),
+        Value::Number(_) if crate::hit::is_slider(c, id) => c
+            .slider_geometry(id, (t.xscale(), t.yscale()), |(x, y)| screen(x, y))
+            .is_some_and(|slider| {
+                let (x, y) = slider.knob;
+                let r = slider.radius;
+                rect_inside([x - r, y - r, 2.0 * r, 2.0 * r])
+            }),
         _ => false,
     })
+}
+
+fn angle_encloses(
+    c: &Construction,
+    style: Id,
+    t: &ViewTransform,
+    bounds: (f64, f64, f64, f64),
+    angle: geo_kernel::kernel::angle::AngleGeometry,
+) -> bool {
+    use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
+    let (x, y) = t.world_to_screen(angle.center.0, angle.center.1);
+    let radius = c.angle_radius(style, angle, (t.xscale() * t.yscale()).sqrt());
+    let at = |direction: f64, distance| {
+        let (sin, cos) = direction.sin_cos();
+        (x + distance * cos, y - distance * sin)
+    };
+    if radius <= 0.0 || !holds(bounds, (x, y)) {
+        return false;
+    }
+    if angle.is_right()
+        && c.appearance(style).right_angle.unwrap_or(true)
+        && crate::describe::right_angle_style() != 0
+    {
+        return [
+            at(angle.start, radius * FRAC_1_SQRT_2),
+            at(angle.start + FRAC_PI_2 / 2.0, radius),
+            at(angle.start + FRAC_PI_2, radius * FRAC_1_SQRT_2),
+        ]
+        .into_iter()
+        .all(|p| holds(bounds, p));
+    }
+    let extrema = (0..4)
+        .map(|quarter| f64::from(quarter) * FRAC_PI_2)
+        .filter(|direction| (*direction - angle.start).rem_euclid(TAU) <= angle.sweep);
+    [angle.start, angle.start + angle.sweep]
+        .into_iter()
+        .chain(extrema)
+        .all(|direction| holds(bounds, at(direction, radius)))
+}
+
+fn conic_encloses(
+    t: &ViewTransform,
+    bounds: (f64, f64, f64, f64),
+    ty: ConicType,
+    conic: &geo_kernel::ConicData,
+    radius: f64,
+) -> bool {
+    let [x, y] = conic.midpoint;
+    match ty {
+        ConicType::SinglePoint => disc_holds(t, bounds, (x, y), radius),
+        ConicType::Circle | ConicType::Ellipse => {
+            let [a, b] = conic.half_axes;
+            let [[ux, uy], [vx, vy]] = conic.eigenvec;
+            let (dx, dy) = ((a * ux).hypot(b * vx), (a * uy).hypot(b * vy));
+            holds(bounds, t.world_to_screen(x - dx, y - dy))
+                && holds(bounds, t.world_to_screen(x + dx, y + dy))
+        }
+        _ => false,
+    }
+}
+
+fn vector_encloses(
+    c: &Construction,
+    style: Id,
+    bounds: (f64, f64, f64, f64),
+    from: (f64, f64),
+    tip: (f64, f64),
+) -> bool {
+    let thickness = f64::from(c.drawing_style(style).line_thickness);
+    let open = c.appearance(style).vector_arrow.unwrap_or(false);
+    let includes = |(x, y): (f64, f64), margin: f64| {
+        holds(bounds, ((x - margin).floor(), (y - margin).floor()))
+            && holds(bounds, ((x + margin).ceil(), (y + margin).ceil()))
+    };
+    let stroke = thickness / 4.0;
+    if let Some(head) = crate::hit::vector_head(from, tip, thickness, open) {
+        let body_end = if open {
+            tip
+        } else {
+            ((head[0].0 + head[2].0) / 2.0, (head[0].1 + head[2].1) / 2.0)
+        };
+        let head_margin = if open { stroke } else { 0.0 };
+        includes(from, stroke)
+            && includes(body_end, stroke)
+            && head.into_iter().all(|p| includes(p, head_margin))
+    } else {
+        includes(from, stroke) && includes(tip, stroke)
+    }
+}
+
+/// DrawList.isInside requires a nonempty drawable list and every drawable.
+fn list_encloses(
+    c: &Construction,
+    palette: &Palette,
+    id: Id,
+    t: &ViewTransform,
+    bounds: (f64, f64, f64, f64),
+    work_left: &mut usize,
+) -> Option<bool> {
+    let Some(list) = c.elements(id) else {
+        return Some(false);
+    };
+    if list.len() > MAX_CANVAS_LIST_ITEMS {
+        return Some(false);
+    }
+    let outside = |(x, y)| !holds(bounds, t.world_to_screen(x, y));
+    let mut items = MAX_CANVAS_LIST_ITEMS;
+    let mut result = Some(false);
+    let mut visited = false;
+    let complete = list.canvas_members(&mut items, |member| {
+        visited = true;
+        if let Some(object) = member.object {
+            result = encloses(c, palette, object, t, bounds, work_left);
+        } else {
+            result = Some(match member.value {
+                Value::Point { x, y } => {
+                    disc_holds(t, bounds, (x, y), style::DEPENDENT_POINT_RADIUS)
+                }
+                Value::Vector { x, y } => vector_encloses(
+                    c,
+                    id,
+                    bounds,
+                    t.world_to_screen(0.0, 0.0),
+                    t.world_to_screen(x, y),
+                ),
+                Value::Segment { x1, y1, x2, y2 } => !outside((x1, y1)) && !outside((x2, y2)),
+                Value::Circle { cx, cy, r } => {
+                    !outside((cx - r, cy - r)) && !outside((cx + r, cy + r))
+                }
+                Value::Conic { ty } => member.conic(c).is_some_and(|conic| {
+                    conic_encloses(t, bounds, ty, &conic, style::DEPENDENT_POINT_RADIUS)
+                }),
+                Value::Curve { .. } => {
+                    curve_encloses(|p| !outside(p), |visit| member.curve_samples(c, visit))
+                }
+                Value::Number(_) => member
+                    .angle(c)
+                    .is_some_and(|angle| angle_encloses(c, id, t, bounds, angle)),
+                Value::Arc { .. } | Value::Sector { .. } => member
+                    .part()
+                    .is_some_and(|part| encloses_part(&part, |p| !outside(p))),
+                Value::Polygon { .. } | Value::PolyLine { .. } => {
+                    let Some(vertices) = member.vertices() else {
+                        result = Some(false);
+                        return ControlFlow::Break(());
+                    };
+                    let Some(left) = work_left.checked_sub(vertices.len()) else {
+                        result = None;
+                        return ControlFlow::Break(());
+                    };
+                    *work_left = left;
+                    !vertices.is_empty() && vertices.iter().all(|p| p.is_some_and(|p| !outside(p)))
+                }
+                _ => false,
+            });
+        }
+        if result == Some(true) {
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
+    });
+    *work_left = work_left.checked_sub(MAX_CANVAS_LIST_ITEMS - items)?;
+    Some(result? && complete && visited)
+}
+
+fn curve_encloses(
+    inside: impl Fn((f64, f64)) -> bool,
+    samples: impl FnOnce(&mut dyn FnMut((f64, f64)) -> ControlFlow<()>) -> bool,
+) -> bool {
+    let mut seen = false;
+    let complete = samples(&mut |p| {
+        if p.0.is_finite() && p.1.is_finite() {
+            seen = true;
+            if !inside(p) {
+                return ControlFlow::Break(());
+            }
+        }
+        ControlFlow::Continue(())
+    });
+    complete && seen
+}
+
+fn encloses_part(part: &ArcData, inside: impl Fn((f64, f64)) -> bool) -> bool {
+    use crate::hit::part_at;
+    use std::f64::consts::{PI, TAU};
+    if let Some(ends) = part.segment() {
+        return part.defined && part.positive && ends.into_iter().all(inside);
+    }
+    if !part.defined || !part.is_curved() {
+        return false;
+    }
+    let [a, b] = part.conic.half_axes;
+    let [[ux, uy], [vx, vy]] = part.conic.eigenvec;
+    let x = (b * vx).atan2(a * ux);
+    let y = (b * vy).atan2(a * uy);
+    let extrema = [x, x + PI, y, y + PI]
+        .into_iter()
+        .map(|angle| (angle - part.start).rem_euclid(TAU))
+        .filter(|&offset| offset <= part.extent);
+    let [cx, cy] = part.conic.midpoint;
+    (!part.sector || inside((cx, cy)))
+        && [0.0, part.extent]
+            .into_iter()
+            .chain(extrema)
+            .all(|offset| inside(part_at(part, part.start + offset)))
 }
 
 /// Whether the list `id` of points lies inside `bounds` with every point it
@@ -230,6 +532,123 @@ pub fn point_list_encloses(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mixed_list_requires_the_entire_vector_head() {
+        let wb = crate::workbench::Workbench::from_script(
+            "A = (0, 0)\nB = (3, 0)\nu = Vector(A, B)\nP = (1, 0)\nQ = (2, 0)\ns = Segment(P, Q)\nL = {u, s}",
+        )
+        .unwrap();
+        let c = wb.construction();
+        let id = c.id("L").unwrap();
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        let palette = wb.palette();
+        assert_eq!(
+            encloses(c, &palette, id, &t, (190.0, 194.0, 355.0, 206.0), &mut 32),
+            Some(true),
+        );
+        assert_eq!(
+            encloses(c, &palette, id, &t, (190.0, 197.0, 355.0, 203.0), &mut 32),
+            Some(false),
+        );
+        assert_eq!(
+            crate::hit::hit(
+                c,
+                id,
+                &t,
+                (225.0, 200.0),
+                3.0,
+                &crate::hit::Reach::square(3.0),
+            ),
+            Some(crate::hit::HitType::Boundary),
+        );
+    }
+
+    #[test]
+    fn a_list_rectangle_checks_the_bounds_of_its_named_curve() {
+        let wb = crate::workbench::Workbench::from_script(
+            "c = Curve(t, t(2 - t), t, 0, 2)\nL = {c, (1, 0)}\nM = Dilate(L, 2, (0, 0))",
+        )
+        .unwrap();
+        let c = wb.construction();
+        let list = c.id("L").unwrap();
+        let image = c.id("M").unwrap();
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        let palette = wb.palette();
+        assert_eq!(
+            encloses(
+                c,
+                &palette,
+                list,
+                &t,
+                (195.0, 145.0, 305.0, 205.0),
+                &mut 128
+            ),
+            Some(true),
+        );
+        assert_eq!(
+            encloses(
+                c,
+                &palette,
+                list,
+                &t,
+                (195.0, 158.0, 305.0, 205.0),
+                &mut 128
+            ),
+            Some(false),
+        );
+        assert_eq!(
+            encloses(
+                c,
+                &palette,
+                image,
+                &t,
+                (195.0, 95.0, 405.0, 205.0),
+                &mut 128
+            ),
+            Some(true),
+        );
+        assert_eq!(
+            encloses(
+                c,
+                &palette,
+                image,
+                &t,
+                (195.0, 113.0, 405.0, 205.0),
+                &mut 128
+            ),
+            Some(false),
+        );
+        assert_eq!(
+            crate::hit::hit(
+                c,
+                image,
+                &t,
+                (300.0, 100.0),
+                3.0,
+                &crate::hit::Reach::square(3.0),
+            ),
+            Some(crate::hit::HitType::Boundary),
+        );
+    }
 
     fn selection(from: (f64, f64), to: (f64, f64)) -> Selection {
         let mut s = Selection::start(from);

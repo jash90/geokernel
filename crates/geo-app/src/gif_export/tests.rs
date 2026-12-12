@@ -56,21 +56,6 @@ fn run(app: &mut App, job: &mut GifJob) -> Result<usize, String> {
     Ok(frames)
 }
 
-/// The same colours, or near ones where the frame has more than fit.
-fn assert_same(rendered: &Frame, read: &Frame) {
-    assert_eq!((rendered.width, rendered.height), (read.width, read.height));
-    let colors: HashSet<[u8; 3]> = rendered.pixels.iter().copied().collect();
-    let allowed = if colors.len() <= 256 { 0 } else { 16 };
-    for (i, (a, b)) in rendered.pixels.iter().zip(&read.pixels).enumerate() {
-        let off = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
-        assert!(
-            off <= allowed,
-            "pixel {i}: {a:?} {b:?}, {} colours",
-            colors.len()
-        );
-    }
-}
-
 #[test]
 fn the_file_holds_the_rendered_frames() {
     let folder = Folder::new("frames");
@@ -78,7 +63,8 @@ fn the_file_holds_the_rendered_frames() {
     let mut app = app(SCRIPT);
     let view = (240.0, 160.0);
     let before = app.wb.undo_depth();
-    let mut job = GifJob::start(&mut app, "a", view, 500, true, &target, false).unwrap();
+    let mut job =
+        GifJob::start(&mut app, "a", view, 500, true, &target, ExistingFile::Keep).unwrap();
     // there and back: the slider oscillates
     assert_eq!(run(&mut app, &mut job), Ok(9));
     drop(job);
@@ -98,11 +84,129 @@ fn the_file_holds_the_rendered_frames() {
     for (value, (frame, delay)) in values.iter().zip(&read) {
         app.wb.set_export_frame(slider, *value);
         let rendered = renderer.render(&mut app);
-        assert_same(rendered, frame);
+        let pixel_count = rendered.width * rendered.height;
+        assert_eq!(
+            (rendered.width, rendered.height),
+            (frame.width, frame.height)
+        );
+        let total_error: usize = rendered
+            .pixels
+            .iter()
+            .zip(&frame.pixels)
+            .map(|(a, b)| {
+                a.iter()
+                    .zip(b)
+                    .map(|(a, b)| usize::from(a.abs_diff(*b)))
+                    .sum::<usize>()
+            })
+            .sum();
+        assert!(
+            total_error < pixel_count * 3,
+            "mean channel error above one"
+        );
         assert_eq!(*delay, (500, 1));
         pictures.insert(rendered.pixels.clone());
     }
     assert_eq!(pictures.len(), 5, "every value has its picture");
+}
+
+#[test]
+fn the_animated_construction_matches_the_reference_view() {
+    let source = include_str!("../../tests/fixtures/gif/construction.txt");
+    let mut app = app("");
+    for line in source.lines() {
+        app.wb
+            .run_line(line)
+            .unwrap_or_else(|error| panic!("{line}: {error}"));
+    }
+    app.decor.axes = false;
+    app.decor.grid = false;
+    app.wb
+        .edit_property(
+            &["a".to_owned()],
+            geo_app_core::properties::Field::AnimationMode,
+            "1",
+            None,
+        )
+        .unwrap();
+    let folder = Folder::new("reference");
+    let target = folder.0.join("construction.gif");
+    let mut job = GifJob::start(
+        &mut app,
+        "a",
+        (160.0, 120.0),
+        50,
+        true,
+        &target,
+        ExistingFile::Keep,
+    )
+    .unwrap();
+    let sources = [
+        include_bytes!("../../tests/fixtures/gif/reference-0.png").as_slice(),
+        include_bytes!("../../tests/fixtures/gif/reference-1.png").as_slice(),
+        include_bytes!("../../tests/fixtures/gif/reference-2.png").as_slice(),
+    ];
+    for (i, source) in sources.into_iter().enumerate() {
+        assert!(matches!(
+            job.advance(&mut app).unwrap(),
+            Progress::Written(_)
+        ));
+        let frame = job.renderer.canvas.frame();
+        let reference = image::load_from_memory(source).unwrap().to_rgb8();
+        assert_eq!(
+            (frame.width as u32, frame.height as u32),
+            reference.dimensions()
+        );
+        let mean = mean_channel_difference(&frame.pixels, reference.pixels().map(|p| p.0));
+        eprintln!("GIF source frame {i}: mean channel difference {mean:.3}");
+        assert_eq!(mean, 0.0, "source frame {i}: mean RGB channel difference");
+        let x = 55 + i * 25;
+        // The circle's solid fill and the moving point agree before NeuQuant.
+        for y in [30, 47] {
+            assert_eq!(
+                frame.pixels[y * frame.width + x],
+                reference[(x as u32, y as u32)].0
+            );
+        }
+    }
+    assert_eq!(job.advance(&mut app).unwrap(), Progress::Done);
+    let actual = decode(&std::fs::read(&target).unwrap());
+    let reference = decode(include_bytes!("../../tests/fixtures/gif/reference.gif"));
+    assert_eq!(reference.len(), 3);
+    assert_eq!(actual.len(), reference.len());
+    for (i, ((got, delay), (want, reference_delay))) in actual.iter().zip(&reference).enumerate() {
+        assert_eq!(
+            (got.width, got.height, delay),
+            (want.width, want.height, reference_delay)
+        );
+        let mean = mean_channel_difference(&got.pixels, want.pixels.iter().copied());
+        eprintln!("GIF reference frame {i}: mean channel difference {mean:.3}");
+        assert_eq!(mean, 0.0, "decoded frame {i}: mean RGB channel difference");
+        let at = |frame: &Frame, x, y| frame.pixels[y * frame.width + x];
+        for (x, y) in [(30, 85), (55 + i * 25, 47)] {
+            let got = at(got, x, y);
+            let want = at(want, x, y);
+            assert!(want[0] < 120, "reference point ({x}, {y}): {want:?}");
+            assert!(
+                got.iter().zip(want).all(|(a, b)| a.abs_diff(b) < 32),
+                "point ({x}, {y}): {got:?}, reference {want:?}"
+            );
+        }
+    }
+}
+
+fn mean_channel_difference(actual: &[[u8; 3]], expected: impl IntoIterator<Item = [u8; 3]>) -> f64 {
+    let difference: usize = actual
+        .iter()
+        .zip(expected)
+        .map(|(a, b)| {
+            a.iter()
+                .zip(b)
+                .map(|(a, b)| usize::from(a.abs_diff(b)))
+                .sum::<usize>()
+        })
+        .sum();
+    difference as f64 / (3 * actual.len()) as f64
 }
 
 #[test]
@@ -155,18 +259,38 @@ fn two_points_cut_the_picture_out() {
 }
 
 #[test]
+fn the_selection_rectangle_takes_precedence_over_the_named_export_points() {
+    let source = "a = Slider(0, 1, 0.5)\nA = (0, 0)\nExport_1 = (-1, -1)\nExport_2 = (2, 1)";
+    let mut app = app(source);
+    let view = (200.0, 100.0);
+    let camera = app.camera.unwrap();
+    let mut selection = geo_app_core::rectangle::Selection::start((120.75, 70.0));
+    selection.drag_to((80.25, 30.0));
+    app.kept_rectangle = Some((camera.transform(200.0, 100.0), selection));
+    let folder = Folder::new("selection");
+    let target = folder.0.join("a.gif");
+    let mut job =
+        GifJob::start(&mut app, "a", view, 50, false, &target, ExistingFile::Keep).unwrap();
+    run(&mut app, &mut job).unwrap();
+    let frames = decode(&std::fs::read(target).unwrap());
+    assert_eq!((frames[0].0.width, frames[0].0.height), (40, 40));
+}
+
+#[test]
 fn an_export_that_stops_leaves_no_file() {
     let folder = Folder::new("stopped");
     let target = folder.0.join("a.gif");
     let mut app = app(SCRIPT);
     let view = (60.0, 40.0);
-    let mut job = GifJob::start(&mut app, "a", view, 10, false, &target, false).unwrap();
+    let mut job =
+        GifJob::start(&mut app, "a", view, 10, false, &target, ExistingFile::Keep).unwrap();
     job.advance(&mut app).unwrap();
     assert_eq!(folder.files(), ["a.gif.part"]);
     drop(job);
     assert!(folder.files().is_empty());
     // the slider goes away in the middle
-    let mut job = GifJob::start(&mut app, "a", view, 10, false, &target, false).unwrap();
+    let mut job =
+        GifJob::start(&mut app, "a", view, 10, false, &target, ExistingFile::Keep).unwrap();
     job.advance(&mut app).unwrap();
     let slider = id(&app, "a");
     app.wb.delete(slider);
@@ -182,7 +306,7 @@ fn an_existing_file_is_not_replaced_from_the_window() {
     std::fs::write(&target, b"old").unwrap();
     let mut app = app(SCRIPT);
     let view = (60.0, 40.0);
-    assert!(GifJob::start(&mut app, "a", view, 10, false, &target, false).is_err());
+    assert!(GifJob::start(&mut app, "a", view, 10, false, &target, ExistingFile::Keep).is_err());
     assert_eq!(std::fs::read(&target).unwrap(), b"old");
     assert_eq!(folder.files(), ["a.gif"]);
 }
@@ -195,12 +319,21 @@ fn a_part_left_by_an_interrupted_export_is_named_or_taken_over() {
     std::fs::write(&part, b"stale").unwrap();
     let mut app = app(SCRIPT);
     let view = (60.0, 40.0);
-    let error = GifJob::start(&mut app, "a", view, 10, false, &target, false)
+    let error = GifJob::start(&mut app, "a", view, 10, false, &target, ExistingFile::Keep)
         .err()
         .unwrap();
     assert!(error.contains("a.gif.part"), "{error}");
     assert_eq!(std::fs::read(&part).unwrap(), b"stale");
-    let mut job = GifJob::start(&mut app, "a", view, 10, false, &target, true).unwrap();
+    let mut job = GifJob::start(
+        &mut app,
+        "a",
+        view,
+        10,
+        false,
+        &target,
+        ExistingFile::ReplaceFromCommandLine,
+    )
+    .unwrap();
     run(&mut app, &mut job).unwrap();
     assert_eq!(folder.files(), ["a.gif"]);
     assert!(!decode(&std::fs::read(&target).unwrap()).is_empty());
@@ -220,7 +353,7 @@ fn hostile_sliders_and_sizes_are_refused_without_a_file() {
     ] {
         let mut app = app(script);
         let view = (60.0, 40.0);
-        let job = GifJob::start(&mut app, "a", view, 10, false, &target, false);
+        let job = GifJob::start(&mut app, "a", view, 10, false, &target, ExistingFile::Keep);
         assert!(job.is_err(), "{script}");
         assert!(folder.files().is_empty(), "{script}");
     }
@@ -317,7 +450,16 @@ fn a_sample_to_look_at() {
     };
     let mut app = app(SCRIPT);
     let target = PathBuf::from(path);
-    let mut job = GifJob::start(&mut app, "a", (600.0, 400.0), 500, true, &target, true).unwrap();
+    let mut job = GifJob::start(
+        &mut app,
+        "a",
+        (600.0, 400.0),
+        500,
+        true,
+        &target,
+        ExistingFile::ReplaceFromCommandLine,
+    )
+    .unwrap();
     run(&mut app, &mut job).unwrap();
 }
 

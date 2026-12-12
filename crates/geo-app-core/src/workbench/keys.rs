@@ -2,6 +2,8 @@
 // source/shared/common/src/main/java/org/geogebra/common/main/GlobalKeyDispatcher.java
 // source/shared/common/src/main/java/org/geogebra/common/main/App.java
 // source/shared/common/src/main/java/org/geogebra/common/kernel/geos/MoveGeos.java
+// source/shared/common/src/main/java/org/geogebra/common/util/MyMath.java
+// source/shared/common/src/main/java/org/geogebra/common/util/DoubleUtil.java
 // Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
 
 //! The keys that change the selected objects: arrows move points and step
@@ -11,9 +13,11 @@
 use super::Workbench;
 use crate::animation_export::{FrameError, Frames};
 use crate::interact;
+use crate::options::{Opt, Plane};
 use crate::properties::{EditError, Field};
 use crate::snap::check_decimal_fraction;
-use geo_kernel::kernel::{Def, Id, Value};
+use geo_kernel::kernel::{Def, Id, Kind, Value};
+use geo_kernel::tol::STANDARD_PRECISION;
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,10 +63,14 @@ impl MoveKey {
     }
 
     /// How an arrow moves points, in increments.
-    fn direction(self, base: f64) -> Option<(f64, f64)> {
+    fn direction(self, base: f64, isometric: bool) -> Option<(f64, f64)> {
         match self {
             Self::Up => Some((0.0, base)),
             Self::Down => Some((0.0, -base)),
+            Self::Left if isometric => Some((-base, -base)),
+            Self::Right if isometric => Some((base, base)),
+            Self::Plus | Self::Equals if isometric => Some((-base, base)),
+            Self::Minus if isometric => Some((base, -base)),
             Self::Left => Some((-base, 0.0)),
             Self::Right => Some((base, 0.0)),
             _ => None,
@@ -100,6 +108,22 @@ fn check_decimal_fraction_to(value: f64, precision: f64) -> f64 {
     }
 }
 
+/// `MyMath.signedNextMultiple`: round away from zero after removing
+/// arithmetic noise around integral step counts.
+fn grid_multiple(delta: f64, step: f64) -> f64 {
+    if step.abs() < STANDARD_PRECISION {
+        return 0.0;
+    }
+    let count = (delta / step).abs();
+    let nearest = count.round();
+    let steps = if (count - nearest).abs() < STANDARD_PRECISION {
+        nearest
+    } else {
+        count.ceil()
+    };
+    (steps * step).copysign(delta)
+}
+
 impl Workbench {
     /// A key on the selected objects `labels`. `run` is the undo depth the
     /// press before left while the key stays down: its changes join the
@@ -133,7 +157,7 @@ impl Workbench {
             return false;
         }
         let base = key.base(modifiers);
-        let arrow = key.direction(base);
+        let arrow = key.direction(base, Opt::GridType.code(self.options()) == 1);
         if let Some(direction) = arrow {
             if self.move_by_arrow(&ids, direction) {
                 return true;
@@ -206,7 +230,7 @@ impl Workbench {
         let Some((horizontal, vertical)) = self.arrow_increment(ids[0]) else {
             return false;
         };
-        let by = (dx * horizontal, dy * vertical);
+        let by = self.arrow_translation(ids, (dx * horizontal, dy * vertical));
         let mut free: Vec<Id> = Vec::new();
         let mut on_path: Vec<Id> = Vec::new();
         for &id in ids {
@@ -244,6 +268,46 @@ impl Workbench {
             }
         }
         moved
+    }
+
+    /// `handleArrowKeyMovement` snaps the displacement, so an off-grid
+    /// point keeps its offset. Only the fixed-to-grid mode changes the step.
+    fn arrow_translation(&self, ids: &[Id], (dx, dy): (f64, f64)) -> (f64, f64) {
+        if Opt::PointCapturing.code(self.options()) != 2 {
+            return (dx, dy);
+        }
+        let plane = Plane::of(self.options());
+        let [.., xs, ys] = self.construction.view();
+        let numbering = plane.numbering([xs, ys], crate::metrics::Metrics::default().numbering_px);
+        let [gx, gy] = plane.grid_steps(numbering);
+        match plane.grid {
+            1 if dx.abs() < STANDARD_PRECISION => (dx, grid_multiple(dy, gy)),
+            1 => (
+                grid_multiple(dx, gx * (3.0_f64.sqrt() / 2.0)),
+                grid_multiple(dy, gy * 0.5),
+            ),
+            2 => {
+                let Value::Point { x, y } = self.construction.value(ids[0]) else {
+                    return (dx, dy);
+                };
+                let radius = x.hypot(y);
+                let angle = y.atan2(x);
+                // The dispatcher zeros both components for a group before
+                // choosing the radial direction from the first point.
+                if ids.len() != 1 || dx.abs() < STANDARD_PRECISION {
+                    let step = if ids.len() == 1 && dy > 0.0 { gx } else { -gx };
+                    if radius < STANDARD_PRECISION {
+                        (step, 0.0)
+                    } else {
+                        (step * angle.cos(), step * angle.sin())
+                    }
+                } else {
+                    let next = angle - plane.grid_angle.copysign(dx);
+                    (radius * next.cos() - x, radius * next.sin() - y)
+                }
+            }
+            _ => (grid_multiple(dx, gx), grid_multiple(dy, gy)),
+        }
     }
 
     /// Changes a free boolean: a check box, or one typed as a value.
@@ -304,11 +368,16 @@ impl Workbench {
         let mut new = if change.is_finite() {
             value + change * step
         } else {
-            // an object without that end stays where it is
+            // GlobalKeyDispatcher.changeSliderValue assigns the requested
+            // endpoint even when it is absent (NaN). Use the same journal
+            // representation as SetValue(a, ?) rather than a drag value.
             let end = if change > 0.0 { max } else { min };
             match end {
                 Some(end) => end,
-                None => return false,
+                None => {
+                    let label = self.construction.label(id).to_owned();
+                    return self.set_value(&label, "?").is_ok();
+                }
             }
         };
         if step > MIN_PRECISION {
@@ -393,6 +462,32 @@ impl Workbench {
         let label = self.construction.label(id).to_owned();
         Ok(self.click(&label, None).unwrap_or(false))
     }
+
+    /// Ctrl+Shift+D: when any object may not be selected, every object
+    /// may; otherwise none may. Buttons, input boxes, drop-down lists, free
+    /// numbers, booleans and unfixed points stay selectable, and the free
+    /// numbers' sliders are fixed while the others may not be selected. The
+    /// reference stores no undo point.
+    pub fn toggle_selection_allowed(&mut self) {
+        let ids: Vec<Id> = self.object_ids().collect();
+        let allowed = ids.iter().any(|&id| !self.selection_allowed(id));
+        self.without_checkpoint(|wb| {
+            for &id in &ids {
+                let c = &wb.construction;
+                let kind = c.kind(id);
+                let free_number = kind.is_number() && c.def(id).is_free();
+                let stays = matches!(kind, Kind::Button | Kind::InputBox | Kind::Boolean)
+                    || crate::widget::is_drop_down(c, id)
+                    || free_number
+                    || kind == Kind::Point && wb.property_value(id, Field::Fixed) != "true";
+                wb.style_property(id, Field::Selectable, &(stays || allowed).to_string());
+                if free_number {
+                    wb.style_property(id, Field::SliderFixed, &(!allowed).to_string());
+                }
+            }
+        });
+        self.version += 1;
+    }
 }
 
 #[cfg(test)]
@@ -436,6 +531,66 @@ mod tests {
         // Alt wins over Shift
         assert!(press_with(&mut w, &["A"], MoveKey::Up, ALT));
         assert_eq!(value(&w, "A"), Value::Point { x: 1.1, y: 2.99 });
+    }
+
+    #[test]
+    fn only_fixed_grid_keys_round_the_step_and_keep_the_points_offset() {
+        let mut w = document("A = (0.25, 0.25)");
+        w.set_option(Opt::GridX, "0.04").unwrap();
+        w.set_option(Opt::GridY, "0.5").unwrap();
+        w.set_option(Opt::PointCapturing, "1").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Right));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.35, y: 0.25 });
+        w.set_option(Opt::PointCapturing, "2").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Left));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: 0.25 });
+        assert!(press_with(&mut w, &["A"], MoveKey::Down, SHIFT));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: -0.25 });
+        assert!(w.undo());
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: 0.25 });
+        assert!((grid_multiple(0.1 + 0.2, 0.1) - 0.3).abs() < 1e-12);
+    }
+
+    #[test]
+    fn isometric_keys_follow_both_diagonals_and_the_vertical() {
+        let mut w = document("A = (0, 0)");
+        w.set_option(Opt::GridType, "1").unwrap();
+        w.set_option(Opt::PointCapturing, "2").unwrap();
+        w.set_option(Opt::GridX, "1").unwrap();
+        w.set_option(Opt::GridY, "1").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Right));
+        assert_eq!(
+            value(&w, "A"),
+            Value::Point {
+                x: 3.0_f64.sqrt() / 2.0,
+                y: 0.5
+            }
+        );
+        assert!(press(&mut w, &["A"], MoveKey::Plus));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 1.0 });
+        assert!(press(&mut w, &["A"], MoveKey::Down));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.0 });
+    }
+
+    #[test]
+    fn polar_keys_step_out_of_the_origin_and_turn_by_one_ray() {
+        let mut w = document("A = (0, 0)");
+        w.set_option(Opt::GridType, "2").unwrap();
+        w.set_option(Opt::PointCapturing, "2").unwrap();
+        w.set_option(Opt::GridX, "2").unwrap();
+        w.set_option(Opt::GridAngle, "90").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 2.0, y: 0.0 });
+        assert!(press(&mut w, &["A"], MoveKey::Right));
+        let Value::Point { x, y } = value(&w, "A") else {
+            panic!()
+        };
+        assert!(x.abs() < 1e-12 && (y + 2.0).abs() < 1e-12);
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        let Value::Point { x, y } = value(&w, "A") else {
+            panic!()
+        };
+        assert!(x.abs() < 1e-12 && (y + 4.0).abs() < 1e-12);
     }
 
     /// `getIncrement`: up and down go by the vertical increment of the
@@ -488,6 +643,26 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_vertical_increment_can_sum_an_inline_sequence() {
+        let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/>
+<element type="numeric" label="n"><value val="2"/></element>
+<element type="point" label="A">
+  <coords x="0" y="0" z="1"/><incrementY val="Sum[Sequence(n, k, 1, 2)]"/>
+</element>
+</construction></geogebra>"#;
+        let mut w = Workbench::default();
+        w.load_bytes(xml, "construction.xml").unwrap();
+        let exported = w.export_ggb(None).unwrap();
+        w.load_bytes(&exported, "construction.ggb").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 4.0 });
+        assert!(w.set_number(w.construction().id("n").unwrap(), 4.0));
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 12.0 });
+    }
+
+    #[test]
     fn arrows_move_a_dependent_object_by_its_free_points() {
         let mut w = document("A = (0, 0)\nB = (2, 1)\ns = Segment(A, B)");
         assert!(press(&mut w, &["s"], MoveKey::Left));
@@ -520,6 +695,23 @@ mod tests {
         assert_eq!(value(&w, "a"), Value::Number(0.0));
         assert!(press_with(&mut w, &["a"], MoveKey::Equals, SHIFT));
         assert_eq!(value(&w, "a"), Value::Number(0.5));
+    }
+
+    #[test]
+    fn home_and_end_without_the_requested_bound_undefine_the_number() {
+        for key in [MoveKey::Home, MoveKey::End] {
+            let mut w = document("a = 3\nb = a+1");
+            let before = w.undo_depth().0;
+            assert!(press(&mut w, &["a"], key));
+            assert_eq!(w.undo_depth().0, before + 1);
+            for name in ["a", "b"] {
+                assert!(!value(&w, name).is_defined(), "{name}");
+            }
+            assert!(w.undo());
+            assert_eq!(value(&w, "b"), Value::Number(4.0));
+            assert!(w.redo());
+            assert!(!value(&w, "b").is_defined());
+        }
     }
 
     #[test]

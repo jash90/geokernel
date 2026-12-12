@@ -22,7 +22,7 @@ in this directory.
 - `alias_of`: empty for a real command; for an alias, the command it points to.
   Aliases are the `case` labels of `Commands.englishToInternal`; chains are
   followed to a real command. An alias inherits group, priority and status
-  from its target (notes stay empty).
+  from its target. Deferred aliases also carry their target's phase-2 marker.
 - `group`: the table constant without `TABLE_`, lower case (`geometry`, `3d`).
   The group `english` is the table of renamed commands that are not aliases;
   it has no topic, so those rows fall under the unclassified rule below.
@@ -61,9 +61,12 @@ a disposition, with the exception of transformation forms whose cases cover
 all supported core geometry kinds. Cases can document supported inputs
 alongside a disposition.
 
-A form is done only when every recorded line that may call it agrees: the
-same test fails when a case of `crates/geo-golden/known-gaps.toml` may call a
-form that has a row on a line its mismatches speak against. Those are the
+A form needs agreement on every recorded line that may call it. If there
+is a deterministic agreeing recording and a separate recording contains a
+forced difference, list the latter's id in `forced_gaps`. The test verifies
+that each listed case speaks against the form and has a reason starting
+with `Forced:` in the relevant golden ledger. The lines that a mismatch
+speaks against are the
 lines that make a disagreeing object, and those that make an object they read
 unless the recording compares that object and it agrees. A line
 that moves an object and evaluates what depends on it (`Locus`, `Maximize`,
@@ -111,3 +114,8 @@ To list candidate cases for new rows:
    command with no 2D form is never `done`. A hand-listed partial whose
    forms are not done yet (for example forms with a wildcard argument) is
    `todo`; its `notes` still list what the kernel covers.
+
+The `Phase 2 (step N):` prefix in `notes` identifies deferred commands
+in the [phase 2 register](../../docs/phase-2-register.md). The kernel
+inventory also uses `out_of_scope` for script forms tracked in
+`docs/script-commands.csv` and commands tied to UI selection state.

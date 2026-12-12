@@ -51,9 +51,13 @@ use super::arc::ArcData;
 use super::conic_nd::{my_length, ConicData, ConicType};
 use super::polygon::Count;
 use super::{join, Group, Parents, NUMBER_OR_ANGLE, POINT};
+use crate::expr::{carrier_deadline, charge_carrier, with_work_deadline, Element, List};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::script::object;
 use crate::tol::STANDARD_PRECISION;
+
+pub(crate) mod list_order;
+pub(crate) use list_order::ListPaths;
 
 /// `PathMover.OPEN_BORDER_OFFSET`.
 const OPEN_BORDER_OFFSET: f64 = 1e-5;
@@ -73,6 +77,9 @@ pub(crate) const PATH: &[Kind] = &[
     Kind::Arc,
     Kind::Sector,
     Kind::Curve,
+    Kind::Locus,
+    Kind::List,
+    Kind::ImplicitCurve,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,6 +94,10 @@ pub enum PathDef {
         radius: f64,
         bearing: f64,
     },
+    /// The second vertex of a rigid copy of `poly`: on the circle about
+    /// `anchor` with the length of the source's first side, moved to turn
+    /// the copy (`PolygonFactory.rigidPolygon`).
+    RigidCopyEndpoint { poly: Id, anchor: Id, bearing: f64 },
     /// `Point(path)`: a point on `path` that the user can move along it.
     On { path: Id },
     /// `Point(path, t)`: the point at the parameter `t` from 0 to 1 along
@@ -128,6 +139,9 @@ enum RegionState {
     Boundary,
     PartEdge,
     Conic(f64, f64),
+    /// The region parameters of a point in a Boolean function
+    /// (`RegionParameters.t1`, `t2`).
+    Plane(f64, f64),
     Polygon {
         second: usize,
         third: usize,
@@ -141,7 +155,9 @@ impl RegionState {
         let same = |a: f64, b: f64| a.to_bits() == b.to_bits();
         match (self, other) {
             (Self::Boundary, Self::Boundary) | (Self::PartEdge, Self::PartEdge) => true,
-            (Self::Conic(u, v), Self::Conic(x, y)) => same(u, x) && same(v, y),
+            (Self::Conic(u, v), Self::Conic(x, y)) | (Self::Plane(u, v), Self::Plane(x, y)) => {
+                same(u, x) && same(v, y)
+            }
             (
                 Self::Polygon {
                     second,
@@ -190,7 +206,13 @@ impl PathState {
     ) -> Self {
         let mut state = Self::new();
         state.function_bounds = bounds;
-        state.set_coords(&geom(c, path), x, y);
+        let path = geom(c, path);
+        state.set_coords(&path, x, y);
+        // `AlgoPointOnPath.compute` after the saved coordinates: a list
+        // rounds the parameter of its point to the element's index
+        if matches!(path, Geom::List { .. }) {
+            path.path_changed(&mut state);
+        }
         state
     }
 
@@ -308,16 +330,19 @@ impl PathState {
         }
     }
 
-    /// The value of the point: undefined when a coordinate is NaN, when the
-    /// point is at infinity and when a coordinate is infinite (the end of a
-    /// line at the parameter 0 or 1), which the kernel does not represent.
+    /// The value of the point, including its projective coordinates at
+    /// infinity. A finite weight can also have an infinite Cartesian
+    /// coordinate, as at a function pole or on a horizontal or vertical line.
     pub(crate) fn value(&self) -> Option<Value> {
         let (x, y, z) = (self.x, self.y, self.z);
-        if x.is_nan() || y.is_nan() || z.is_nan() || is_epsilon(z, x, y) {
+        if !self.is_defined() {
             return None;
         }
+        if is_epsilon(z, x, y) {
+            return Some(Value::homogeneous_point(x, y, z));
+        }
         let (x, y) = if z == 1.0 { (x, y) } else { (x / z, y / z) };
-        (x.is_finite() && y.is_finite()).then_some(Value::Point { x, y })
+        (!x.is_nan() && !y.is_nan()).then_some(Value::Point { x, y })
     }
 
     /// The homogeneous coordinates.
@@ -393,7 +418,7 @@ impl PathState {
 
     /// `GeoPoint.setUndefined`: NaN coordinates, and the path parameter of
     /// the last `setCoords`.
-    fn set_undefined(&mut self) {
+    pub(crate) fn set_undefined(&mut self) {
         self.set_coords_2d(f64::NAN, f64::NAN, f64::NAN);
         self.t = self.temp_t;
         self.ty = self.temp_ty;
@@ -535,14 +560,10 @@ pub(crate) enum Geom<'a> {
     Conic(ConicData),
     /// A polygon with `n` defined vertices, read from the construction.
     Polygon {
-        c: &'a Construction,
-        id: Id,
-        n: usize,
+        vertices: super::polygon::Vertices<'a>,
     },
     PolyLine {
-        c: &'a Construction,
-        id: Id,
-        n: usize,
+        vertices: super::polygon::Vertices<'a>,
     },
     /// An arc or sector (`GeoConicPart`) with its record.
     Arc(ArcData),
@@ -550,11 +571,44 @@ pub(crate) enum Geom<'a> {
         c: &'a Construction,
         id: Id,
     },
+    ListFunction {
+        c: &'a Construction,
+        list: List<'a>,
+        index: usize,
+    },
     Curve {
         c: &'a Construction,
         id: Id,
         start: f64,
         end: f64,
+    },
+    ListCurve {
+        c: &'a Construction,
+        list: List<'a>,
+        index: usize,
+        range: (f64, f64),
+    },
+    /// A locus (`GeoLocus`) with its points; `slider` for a locus of a
+    /// slider (`AlgoLocusSliderInterface`).
+    Locus {
+        points: &'a [crate::kernel::locus::LocusPoint],
+        slider: bool,
+    },
+    /// A compound path. The depth also bounds chains of lists built by edits
+    /// or by separate commands, which can exceed the parser's depth limit.
+    List {
+        c: &'a Construction,
+        list: List<'a>,
+        depth: u32,
+        order: Option<&'a list_order::Order>,
+    },
+    /// An implicit curve (`GeoImplicitCurve`): its traced locus, on which a
+    /// point is placed and then polished onto the curve.
+    Implicit {
+        c: &'a Construction,
+        id: Id,
+        points: std::sync::Arc<[crate::kernel::locus::LocusPoint]>,
+        window: super::implicit::quadtree::Window,
     },
 }
 
@@ -729,10 +783,20 @@ impl Geom<'_> {
             Geom::Ray { .. } => (0.0, f64::INFINITY),
             Geom::Segment(_) => (0.0, 1.0),
             Geom::Conic(d) => super::conic_path::range(d),
-            Geom::Polygon { n, .. } => (0.0, *n as f64),
-            Geom::PolyLine { n, .. } => (0.0, *n as f64 - 1.0),
+            Geom::Polygon { vertices } => (0.0, vertices.len() as f64),
+            Geom::PolyLine { vertices } => (0.0, vertices.len() as f64 - 1.0),
             Geom::Arc(a) => a.range(),
             Geom::Curve { start, end, .. } => (*start, *end),
+            Geom::ListCurve { range, .. } => *range,
+            Geom::Locus { points, .. } => (0.0, points.len() as f64 - 1.0),
+            Geom::Implicit { points, .. } => (0.0, points.len() as f64 - 1.0),
+            Geom::List { list, .. } => (0.0, list.len() as f64),
+            Geom::ListFunction { c, .. } => {
+                let [min, max, ..] = c
+                    .locus_view()
+                    .unwrap_or(crate::kernel::locus::HEADLESS_VIEW);
+                (min, max)
+            }
             Geom::Function { c, id } => {
                 let [min, max, ..] = c
                     .locus_view()
@@ -762,27 +826,63 @@ impl Geom<'_> {
             }
             Geom::Segment(s) => s.point_changed(p),
             Geom::Conic(d) => super::conic_path::point_changed(d, p),
-            &Geom::Polygon { c, id, n } => {
-                polygonal_point_changed(c.vertices(id).take(n).map(vertex_or_nan), true, p)
-            }
-            &Geom::PolyLine { c, id, n } => {
-                polygonal_point_changed(c.vertices(id).take(n).map(vertex_or_nan), false, p)
-            }
+            Geom::Polygon { vertices } => polygonal_point_changed(
+                (0..vertices.len()).map(|i| vertex_or_nan(vertices.at(i))),
+                true,
+                p,
+            ),
+            Geom::PolyLine { vertices } => polygonal_point_changed(
+                (0..vertices.len()).map(|i| vertex_or_nan(vertices.at(i))),
+                false,
+                p,
+            ),
             Geom::Arc(a) => a.point_changed(p),
             Geom::Curve { c, id, .. } => {
-                let (x, y) = (p.x / p.z, p.y / p.z);
                 if let Some(curve) = super::curve::Cartesian::new(c, *id) {
-                    // Keep the current branch when its parameter already fits the point.
-                    let (px, py) = curve.value(p.t);
-                    let distance = (px - x).hypot(py - y);
-                    if !distance.is_finite() || distance >= crate::tol::MIN_PRECISION {
-                        p.t = curve.closest_from((x, y), p.t);
-                    }
+                    curve_point_parameter(&curve, p);
                 }
+                self.path_changed(p);
+            }
+            &Geom::ListCurve {
+                c,
+                list,
+                index,
+                range,
+            } => {
+                if let Some(curve) = super::curve::Cartesian::list_image(c, list, index, range) {
+                    curve_point_parameter(&curve, p);
+                }
+                self.path_changed(p);
+            }
+            Geom::Locus { points, .. } => locus_point_changed(points, p),
+            Geom::Implicit { .. } => self.implicit_changed(p, true),
+            &Geom::List {
+                c,
+                list,
+                depth,
+                order,
+            } => {
+                let deadline = carrier_deadline();
+                with_work_deadline(deadline, || {
+                    list_point_changed(c, list, p, depth, deadline, order)
+                });
+            }
+            Geom::ListFunction { c, list, index } => {
+                let (x, y) = (p.x / p.z, p.y / p.z);
+                let work = crate::expr::IntersectionWork::new();
+                p.t = list
+                    .function_tree_at(*index)
+                    .and_then(|entry| work.fraction_of(c, entry))
+                    .and_then(|fraction| closest_polynomial_x(&work, fraction, x, y))
+                    .unwrap_or(x);
                 self.path_changed(p);
             }
             Geom::Function { c, id } => {
                 let (x, y) = (p.x / p.z, p.y / p.z);
+                if let Some(of_y) = crate::expr::inequality::line_inequality(c, *id) {
+                    boolean_point_changed(c, *id, of_y, x, y, p);
+                    return;
+                }
                 if let Some((a, b)) = c.chart(*id).and_then(|d| d.function_domain()) {
                     p.t = x.clamp(a, b);
                     self.path_changed(p);
@@ -804,16 +904,57 @@ impl Geom<'_> {
     /// `Path.pathChanged`: puts the point at its parameter.
     pub(crate) fn path_changed(&self, p: &mut PathState) {
         match self {
+            &Geom::List {
+                c,
+                list,
+                depth,
+                order,
+            } => {
+                let deadline = carrier_deadline();
+                with_work_deadline(deadline, || {
+                    list_path_changed(c, list, p, depth, deadline, order)
+                });
+            }
+            Geom::Implicit { .. } => self.implicit_changed(p, false),
+            &Geom::Locus { points, slider } => {
+                if slider {
+                    locus_point_changed(points, p);
+                } else {
+                    locus_path_changed(points, p);
+                }
+            }
             Geom::Curve { c, id, start, end } => {
                 p.t = p.t.clamp(*start, *end);
                 let (x, y) = c.curve_point(*id, p.t).unwrap_or((f64::NAN, f64::NAN));
                 p.set_coords_2d(x, y, 1.0);
             }
+            Geom::ListCurve {
+                c,
+                list,
+                index,
+                range: (start, end),
+            } => {
+                p.t = p.t.clamp(*start, *end);
+                let (x, y) = list
+                    .curve_sample_at(c, *index, p.t)
+                    .unwrap_or((f64::NAN, f64::NAN));
+                p.set_coords_2d(x, y, 1.0);
+            }
             Geom::Function { c, id } => {
+                if let Some(of_y) = crate::expr::inequality::line_inequality(c, *id) {
+                    // `GeoFunction.pathChanged`: x from the parameter, the
+                    // rest as `pointChanged`
+                    boolean_point_changed(c, *id, of_y, p.t, p.y / p.z, p);
+                    return;
+                }
                 if let Some((a, b)) = c.chart(*id).and_then(|d| d.function_domain()) {
                     p.t = p.t.clamp(a, b);
                 }
                 p.set_coords_2d(p.t, c.function_value(*id, p.t).unwrap_or(f64::NAN), 1.0);
+            }
+            Geom::ListFunction { c, list, index } => {
+                let y = list.function_sample_at(c, *index, p.t).unwrap_or(f64::NAN);
+                p.set_coords_2d(p.t, y, 1.0);
             }
             Geom::Undefined => p.set_coords_2d(f64::NAN, f64::NAN, f64::NAN),
             Geom::Line { g, start } => line_path_changed(*g, *start, p),
@@ -825,23 +966,28 @@ impl Geom<'_> {
             }
             Geom::Segment(s) => s.path_changed(p),
             Geom::Conic(d) => super::conic_path::path_changed(d, p),
-            &Geom::Polygon { c, id, n } => {
+            Geom::Polygon { vertices } => {
                 // `GeoPolygon.pathChanged`: the parameter runs from 0 to the
                 // number of sides; its whole part is the side
+                let n = vertices.len();
                 let length = n as f64;
                 p.t %= length;
                 if p.t < 0.0 {
                     p.t += length;
                 }
                 let index = p.t.floor() as usize;
-                let seg = Seg::new(vertex(c, id, index), vertex(c, id, (index + 1) % n));
+                let seg = Seg::new(
+                    vertex_or_nan(vertices.at(index)),
+                    vertex_or_nan(vertices.at((index + 1) % n)),
+                );
                 let (x, y) = seg.point_at(p.t - index as f64);
                 p.set_coords_2d(x, y, 1.0);
             }
-            &Geom::PolyLine { c, id, n } => {
+            Geom::PolyLine { vertices } => {
                 // `GeoPolyLine.pathChanged`
+                let n = vertices.len();
                 if n == 1 {
-                    let (x, y) = vertex(c, id, 0);
+                    let (x, y) = vertex_or_nan(vertices.at(0));
                     p.set_coords_2d(x, y, 1.0);
                     return;
                 }
@@ -855,7 +1001,10 @@ impl Geom<'_> {
                     }
                     (p.t.floor() as usize).min(n - 2)
                 };
-                let seg = Seg::new(vertex(c, id, index), vertex(c, id, index + 1));
+                let seg = Seg::new(
+                    vertex_or_nan(vertices.at(index)),
+                    vertex_or_nan(vertices.at(index + 1)),
+                );
                 let (x, y) = seg.point_at(p.t - index as f64);
                 p.set_coords_2d(x, y, 1.0);
             }
@@ -864,11 +1013,399 @@ impl Geom<'_> {
     }
 }
 
+fn curve_point_parameter(curve: &super::curve::Cartesian<'_>, p: &mut PathState) {
+    // Keep the current branch when its parameter already fits the point.
+    let (x, y) = (p.x / p.z, p.y / p.z);
+    let (px, py) = curve.value(p.t);
+    let distance = (px - x).hypot(py - y);
+    if !distance.is_finite() || distance >= crate::tol::MIN_PRECISION {
+        p.t = curve.closest_from((x, y), p.t);
+    }
+}
+
+impl Geom<'_> {
+    /// `GeoImplicitCurve.locusPointChanged` and `locusPathChanged`: the point
+    /// is put on the traced locus, then polished onto the curve; an empty
+    /// locus leaves it as it is.
+    fn implicit_changed(&self, p: &mut PathState, point: bool) {
+        let Geom::Implicit {
+            c,
+            id,
+            points,
+            window,
+        } = self
+        else {
+            return;
+        };
+        if points.is_empty() {
+            return;
+        }
+        if point {
+            locus_point_changed(points, p);
+        } else {
+            locus_path_changed(points, p);
+        }
+        if let Some(surface) = c.implicit_surface(*id) {
+            let (x, y) =
+                super::implicit::quadtree::polish(&surface, *window, (p.x / p.z, p.y / p.z));
+            p.set_coords_2d(x, y, 1.0);
+        }
+    }
+}
+
+/// The point of a list element that is a path (`PathOrPoint`): `None` for
+/// the elements that are not, `Some` (possibly undefined) for points.
+fn list_point(e: crate::expr::Element<'_>) -> Option<(f64, f64)> {
+    match e {
+        crate::expr::Element::Value(Kind::Point, Value::Point { x, y }) => Some((x, y)),
+        crate::expr::Element::Value(Kind::Point, _) => Some((f64::NAN, f64::NAN)),
+        _ => None,
+    }
+}
+
+/// The geometry an element contributes to a compound path.
+pub(crate) fn list_element_path<'a>(
+    c: &'a Construction,
+    list: List<'a>,
+    k: usize,
+    element: Element<'a>,
+    depth: u32,
+    deadline: u64,
+) -> Option<Geom<'a>> {
+    match element {
+        Element::List(nested) => Some(Geom::List {
+            c,
+            list: nested,
+            depth: depth.checked_sub(1)?,
+            order: list
+                .object(k)
+                .and_then(|id| c.list_paths.order(id, nested.len())),
+        }),
+        Element::Value(kind, value) if PATH.contains(&kind) || kind == Kind::Function => {
+            if let Some(id) = list.object(k) {
+                return Some(geom(c, id));
+            }
+            if let Some(arc) = list.part_at(c, k) {
+                return Some(Geom::Arc(arc));
+            }
+            if let Some(conic) = list.conic_at(c, k) {
+                return Some(Geom::Conic(conic));
+            }
+            match value {
+                Value::Line { a, b, c } => Some(Geom::Line {
+                    g: (a, b, c),
+                    start: None,
+                }),
+                Value::Ray { x, y, a, b, c } => Some(Geom::Ray {
+                    g: (a, b, c),
+                    start: (x, y),
+                }),
+                Value::Segment { x1, y1, x2, y2 } => {
+                    Some(Geom::Segment(Seg::new((x1, y1), (x2, y2))))
+                }
+                Value::Polygon { .. } | Value::PolyLine { .. } => {
+                    let vertices = list.shape_vertices_at(c, k)?;
+                    if !crate::expr::charge_carrier_units(deadline, vertices.len() as u64) {
+                        return Some(Geom::Undefined);
+                    }
+                    Some(polygonal_geom(kind, vertices))
+                }
+                Value::Function => Some(Geom::ListFunction { c, list, index: k }),
+                Value::Curve { start, end } if list.curve_image_at(k).is_some() => {
+                    Some(Geom::ListCurve {
+                        c,
+                        list,
+                        index: k,
+                        range: (start, end),
+                    })
+                }
+                Value::Undefined => Some(Geom::Undefined),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// `GeoElement.distance(GeoPoint)`, used by `GeoList.getNearestPoint`.
+fn element_distance(
+    c: &Construction,
+    list: List<'_>,
+    k: usize,
+    element: Element<'_>,
+    p: (f64, f64),
+    depth: u32,
+    deadline: u64,
+) -> f64 {
+    match element {
+        Element::Value(Kind::Point, Value::Point { x, y }) => my_length(x - p.0, y - p.1),
+        Element::Value(Kind::Point, _) => f64::NAN,
+        Element::List(nested) if depth > 0 => list_distance(c, nested, p, depth - 1, deadline),
+        Element::Value(kind, value) => match list.object(k) {
+            Some(id) => object_distance(c, id, kind, p, deadline),
+            None if kind == Kind::Polygon => list
+                .shape_vertices_at(c, k)
+                .map_or(f64::INFINITY, |vertices| {
+                    polygon_distance(vertices, p, deadline)
+                }),
+            None => match list_element_path(c, list, k, element, depth, deadline) {
+                Some(g @ (Geom::Arc(_) | Geom::Conic(_))) => projection_distance(&g, p),
+                Some(Geom::ListFunction { .. }) => {
+                    (list.function_sample_at(c, k, p.0).unwrap_or(f64::NAN) - p.1).abs()
+                }
+                Some(Geom::ListCurve { range, .. }) => {
+                    curve_distance(super::curve::Cartesian::list_image(c, list, k, range), p)
+                }
+                _ => value_distance(value, p),
+            },
+        },
+        _ => f64::INFINITY,
+    }
+}
+
+/// `GeoList.distance`: the least distance of its elements.
+fn list_distance(
+    c: &Construction,
+    list: List<'_>,
+    p: (f64, f64),
+    depth: u32,
+    deadline: u64,
+) -> f64 {
+    let mut best = f64::INFINITY;
+    for (k, element) in list.iter().enumerate() {
+        if !charge_carrier(deadline) {
+            return f64::NAN;
+        }
+        let d = element_distance(c, list, k, element, p, depth, deadline);
+        if d < best {
+            best = d;
+        }
+    }
+    best
+}
+
+fn projection_distance(path: &Geom<'_>, (x, y): (f64, f64)) -> f64 {
+    if !path.is_defined() {
+        return f64::NAN;
+    }
+    let mut st = PathState::new();
+    st.set_coords_2d(x, y, 1.0);
+    path.point_changed(&mut st);
+    st.update_coords();
+    let (qx, qy, qz) = st.coords();
+    my_length(qx / qz - x, qy / qz - y)
+}
+
+fn line_distance((a, b, z): (f64, f64, f64), (x, y): (f64, f64)) -> f64 {
+    ((a * x + b * y + z) / super::measure::my_length(a, b)).abs()
+}
+
+fn object_distance(c: &Construction, id: Id, kind: Kind, p: (f64, f64), deadline: u64) -> f64 {
+    let (x, y) = p;
+    match (kind, c.value(id)) {
+        // `GeoRay` keeps `GeoLine.distance`: the distance to its whole line
+        (Kind::Line, Value::Line { a, b, c: z }) | (Kind::Ray, Value::Ray { a, b, c: z, .. }) => {
+            line_distance((a, b, z), p)
+        }
+        (Kind::Segment, Value::Segment { x1, y1, x2, y2 }) => {
+            super::measure::point_segment_distance(p, x1, y1, x2, y2)
+        }
+        // `GeoPolygon.distance`: the nearest side
+        (Kind::Polygon, Value::Polygon { .. }) => polygon_distance(c.vertices(id), p, deadline),
+        // `GeoFunction.distance`: the vertical distance to the graph
+        (Kind::Function, Value::Function) => {
+            (c.function_value(id, x).unwrap_or(f64::NAN) - y).abs()
+        }
+        // `GeoCurveCartesian.distance`: from the closest parameter
+        (Kind::Curve, Value::Curve { .. }) => {
+            curve_distance(super::curve::Cartesian::new(c, id), p)
+        }
+        // `GeoConicND.distance`: to the point `pointChanged` puts it at
+        (Kind::Circle | Kind::Conic | Kind::Arc | Kind::Sector, value) if value.is_defined() => {
+            projection_distance(&geom(c, id), p)
+        }
+        (_, value) if !value.is_defined() => f64::NAN,
+        _ => f64::INFINITY,
+    }
+}
+
+fn curve_distance(curve: Option<super::curve::Cartesian<'_>>, (x, y): (f64, f64)) -> f64 {
+    let Some(curve) = curve else { return f64::NAN };
+    let t = curve.closest_from((x, y), 0.0);
+    let (qx, qy) = curve.value(t);
+    super::measure::my_length(qx - x, qy - y)
+}
+
+fn polygon_distance(vertices: super::polygon::Vertices<'_>, p: (f64, f64), deadline: u64) -> f64 {
+    let mut vertices = vertices.map(vertex_or_nan);
+    let Some(first) = vertices.next() else {
+        return f64::INFINITY;
+    };
+    let mut a = first;
+    let mut best = f64::INFINITY;
+    for b in vertices.chain(std::iter::once(first)) {
+        if !charge_carrier(deadline) {
+            return f64::NAN;
+        }
+        best = best.min(super::measure::point_segment_distance(
+            p, a.0, a.1, b.0, b.1,
+        ));
+        a = b;
+    }
+    best
+}
+
+fn value_distance(value: Value, p: (f64, f64)) -> f64 {
+    match value {
+        Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => line_distance((a, b, c), p),
+        Value::Segment { x1, y1, x2, y2 } => {
+            super::measure::point_segment_distance(p, x1, y1, x2, y2)
+        }
+        Value::Undefined => f64::NAN,
+        _ => f64::INFINITY,
+    }
+}
+
+/// `GeoList.pointChanged`: the nearest element that is a path or a point
+/// (`getNearestPoint`, the first of equal distances) places the point; the
+/// parameter is its index plus the normalized parameter on it
+/// (`STANDARD_PRECISION` on a point).
+fn list_point_changed(
+    c: &Construction,
+    list: List<'_>,
+    p: &mut PathState,
+    depth: u32,
+    deadline: u64,
+    order: Option<&list_order::Order>,
+) {
+    p.update_coords();
+    let (x, y) = (p.x / p.z, p.y / p.z);
+    let mut best = None;
+    let mut distance = f64::INFINITY;
+    for (k, e) in list.iter().enumerate() {
+        if !charge_carrier(deadline) {
+            p.set_undefined();
+            return;
+        }
+        let d = element_distance(c, list, k, e, (x, y), depth, deadline);
+        if d < distance {
+            distance = d;
+            best = Some((k, e));
+        }
+    }
+    if crate::expr::work_done() >= deadline {
+        p.set_undefined();
+        return;
+    }
+    let Some((k, e)) = best else {
+        if p.is_defined() {
+            p.set_undefined();
+        }
+        return;
+    };
+    if let Some(q) = list_point(e) {
+        // `GeoPoint.pointChanged`
+        p.set_coords_2d(q.0, q.1, 1.0);
+        p.t = k as f64 + crate::tol::STANDARD_PRECISION;
+        return;
+    }
+    let Some(path) = list_element_path(c, list, k, e, depth, deadline) else {
+        return;
+    };
+    let ty = p.ty;
+    path.point_changed(p);
+    p.ty = ty;
+    let (min, max) = path.range();
+    let (index, forward) = order.map_or((k, true), |order| order.position(k));
+    let t = to_normalized(p.t, min, max);
+    p.t = if forward {
+        index as f64 + t
+    } else {
+        index as f64 + 1.0 - t
+    };
+}
+
+/// `GeoList.pathChanged`: the element at the parameter's index (rounded
+/// for a list of points only, else its whole part) places the point at the
+/// rest of the parameter.
+fn list_path_changed(
+    c: &Construction,
+    list: List<'_>,
+    p: &mut PathState,
+    depth: u32,
+    deadline: u64,
+    order: Option<&list_order::Order>,
+) {
+    let size = list.len();
+    if size == 0 {
+        p.set_undefined();
+        return;
+    }
+    let mut points_only = true;
+    for element in list.iter() {
+        if !charge_carrier(deadline) {
+            p.set_undefined();
+            return;
+        }
+        if !matches!(element, Element::Value(Kind::Point, _)) {
+            points_only = false;
+            break;
+        }
+    }
+    let t = p.t;
+    let rounded = if points_only { t.round() } else { t.floor() };
+    // `(int)` of the rounded parameter, then `Math.min(.., size - 1)`
+    let n = if t < 0.0 {
+        0
+    } else {
+        (rounded as i32).clamp(0, size as i32 - 1) as usize
+    };
+    let (index, forward) = order.map_or((n, true), |order| order.member(n));
+    let Some(e) = list.get(index) else {
+        return;
+    };
+    if let Some(q) = list_point(e) {
+        p.set_coords_2d(q.0, q.1, 1.0);
+        p.t = n as f64;
+        return;
+    }
+    // an element that is no path leaves the point as it is
+    let Some(path) = list_element_path(c, list, index, e, depth, deadline) else {
+        return;
+    };
+    let ty = p.ty;
+    // a conic or a part of one is given its own type (`GeoQuadricND`)
+    match &path {
+        Geom::Conic(d) => p.set_type(super::conic_path::type_number(d.ty)),
+        Geom::Arc(a) => p.set_type(super::conic_path::type_number(a.conic.ty)),
+        _ => {}
+    }
+    let (min, max) = path.range();
+    let fraction = if forward {
+        t - n as f64
+    } else {
+        n as f64 - t + 1.0
+    };
+    p.t = to_parent(fraction, min, max);
+    path.path_changed(p);
+    let fraction = to_normalized(p.t, min, max);
+    p.t = n as f64 + if forward { fraction } else { 1.0 - fraction };
+    p.ty = ty;
+}
+
 /// `AlgoDistancePointObject.closestValPoly`: minimize the squared distance
 /// by solving `(t - x) + (f(t) - y) f'(t) = 0`.
 fn closest_function_x(c: &Construction, id: Id, x: f64, y: f64) -> Option<f64> {
     let work = crate::expr::IntersectionWork::new();
-    let (mut coefficients, denominator) = work.fraction(c, id)?;
+    closest_polynomial_x(&work, work.fraction(c, id)?, x, y)
+}
+
+fn closest_polynomial_x(
+    work: &crate::expr::IntersectionWork,
+    (mut coefficients, denominator): (Vec<f64>, Vec<f64>),
+    x: f64,
+    y: f64,
+) -> Option<f64> {
     let &[scale] = denominator.as_slice() else {
         return None;
     };
@@ -902,12 +1439,86 @@ fn closest_function_x(c: &Construction, id: Id, x: f64, y: f64) -> Option<f64> {
     closest
 }
 
-/// Vertex `i` of a polygon or polyline whose vertices are all defined.
-fn vertex(c: &Construction, id: Id, i: usize) -> (f64, f64) {
-    c.vertices(id)
-        .nth(i)
-        .flatten()
-        .unwrap_or((f64::NAN, f64::NAN))
+/// `GeoLocus.pointChanged`: the closest point of the closest drawn piece
+/// (`getClosestLine`, `getClosestPoint`), with the index of its first point
+/// plus the parameter on it as the path parameter.
+fn locus_point_changed(points: &[crate::kernel::locus::LocusPoint], p: &mut PathState) {
+    let (px, py) = (p.x / p.z, p.y / p.z);
+    // `GeoSegment.setCoords(MyPoint, MyPoint)` and `getParameter`
+    let parameter = |a: &crate::kernel::locus::LocusPoint, b: &crate::kernel::locus::LocusPoint| {
+        let (x, y, z) = (a.y - b.y, b.x - a.x, a.x * b.y - a.y * b.x);
+        let t = -(z + x * px + y * py) / (x * x + y * y);
+        let (fx, fy) = (px + t * x, py + t * y);
+        let param = if x.abs() <= y.abs() {
+            (fx - a.x) / y
+        } else {
+            (a.y - fy) / x
+        };
+        (param, (x, y, z))
+    };
+    let mut best = None;
+    let mut best_distance = f64::MAX;
+    for (i, pair) in points.windows(2).enumerate() {
+        let (a, b) = (&pair[0], &pair[1]);
+        if !b.line_to {
+            continue;
+        }
+        // `GeoSegment.distance(x, y)`
+        let (t, (x, y, z)) = parameter(a, b);
+        let distance = if t < 0.0 {
+            super::conic_nd::my_length(px - a.x, py - a.y)
+        } else if t > 1.0 {
+            super::conic_nd::my_length(px - b.x, py - b.y)
+        } else {
+            ((x * px + y * py + z) / super::conic_nd::my_length(x, y)).abs()
+        };
+        if distance < best_distance {
+            best_distance = distance;
+            best = Some(i);
+        }
+    }
+    let Some(i) = best else {
+        return;
+    };
+    let (a, b) = (&points[i], &points[i + 1]);
+    let t = parameter(a, b).0.clamp(0.0, 1.0);
+    p.set_coords_2d((1.0 - t) * a.x + t * b.x, (1.0 - t) * a.y + t * b.y, 1.0);
+    p.t = i as f64 + t;
+}
+
+/// `GeoLocusND.pathChanged`: the same piece and the same proportion along
+/// it.
+fn locus_path_changed(points: &[crate::kernel::locus::LocusPoint], p: &mut PathState) {
+    let len = points.len();
+    if len == 0 {
+        p.set_coords_2d(f64::NAN, f64::NAN, f64::NAN);
+        return;
+    }
+    if len == 1 {
+        p.set_coords_2d(points[0].x, points[0].y, 1.0);
+        return;
+    }
+    let floor = p.t.floor();
+    let t = p.t - floor;
+    // `(int) Math.floor(pp.t)`: `as` saturates and maps NaN to 0, as Java
+    let mut n = i64::from(floor as i32);
+    if n >= len as i64 || n < 0 {
+        n = if n < 0 { 0 } else { len as i64 - 1 };
+    }
+    let n = n as usize;
+    let (a, b) = (&points[n], &points[(n + 1) % len]);
+    p.set_coords_2d((1.0 - t) * a.x + t * b.x, (1.0 - t) * a.y + t * b.y, 1.0);
+}
+
+fn polygonal_geom(kind: Kind, vertices: super::polygon::Vertices<'_>) -> Geom<'_> {
+    let count = vertices.len();
+    if count == 0 || !(0..count).all(|i| vertices.at(i).is_some()) {
+        Geom::Undefined
+    } else if kind == Kind::Polygon {
+        Geom::Polygon { vertices }
+    } else {
+        Geom::PolyLine { vertices }
+    }
 }
 
 /// `GeoPoint.pointChanged(GeoPolygon)` and `GeoPolyLine.pointChanged`: the
@@ -1109,9 +1720,15 @@ impl Construction {
     }
 }
 
-/// Whether a function is a scalar graph usable as a point's path.
+/// A one-variable GeoFunction is a path, including a Boolean inequality.
 pub fn function_is_path(c: &Construction, id: Id) -> bool {
-    crate::expr::function_signature(c, id).is_some_and(|sig| !sig.boolean)
+    crate::expr::function_signature(c, id).is_some()
+}
+
+/// Whether `Point(id)` of the list `id` is a point on it (`GeoList` as a
+/// path) rather than the point of a coordinate list (`AlgoPointsFromList`).
+pub fn list_is_path(c: &Construction, id: Id) -> bool {
+    c.kind(id) == Kind::List && crate::expr::coordinate_rows(c, id).is_none()
 }
 
 /// The path `path` as the path code reads it now.
@@ -1137,10 +1754,6 @@ pub(crate) fn geom(c: &Construction, path: Id) -> Geom<'_> {
     if !value.is_defined() {
         return Geom::Undefined;
     }
-    let polygonal = || {
-        let n = c.vertices(path).count();
-        (n > 0 && c.vertices(path).all(|v| v.is_some())).then_some(n)
-    };
     match (c.kind(path), value) {
         (_, Value::Line { a, b, c: z }) => Geom::Line {
             g: (a, b, z),
@@ -1162,14 +1775,7 @@ pub(crate) fn geom(c: &Construction, path: Id) -> Geom<'_> {
             Some(d) if d.defined => Geom::Conic(d),
             _ => Geom::Undefined,
         },
-        (Kind::Polygon, _) => match polygonal() {
-            Some(n) => Geom::Polygon { c, id: path, n },
-            None => Geom::Undefined,
-        },
-        (Kind::PolyLine, _) => match polygonal() {
-            Some(n) => Geom::PolyLine { c, id: path, n },
-            None => Geom::Undefined,
-        },
+        (kind @ (Kind::Polygon | Kind::PolyLine), _) => polygonal_geom(kind, c.vertices(path)),
         (Kind::Function, Value::Function) if function_is_path(c, path) => {
             Geom::Function { c, id: path }
         }
@@ -1178,6 +1784,34 @@ pub(crate) fn geom(c: &Construction, path: Id) -> Geom<'_> {
             id: path,
             start,
             end,
+        },
+        (Kind::List, _) => match c.elements(path) {
+            Some(list) => Geom::List {
+                c,
+                list,
+                depth: crate::expr::MAX_DEPTH,
+                order: c.list_paths.order(path, list.len()),
+            },
+            None => Geom::Undefined,
+        },
+        (Kind::ImplicitCurve, _) => match c.implicit_path(path) {
+            Some((points, window)) => Geom::Implicit {
+                c,
+                id: path,
+                points,
+                window,
+            },
+            None => Geom::Undefined,
+        },
+        (Kind::Locus, _) => match c.locus(path) {
+            Some(d) if d.defined => Geom::Locus {
+                points: &d.points,
+                slider: matches!(
+                    c.def(path),
+                    Def::Locus(crate::kernel::locus::LocusDef::Slider { .. })
+                ),
+            },
+            _ => Geom::Undefined,
         },
         _ => Geom::Undefined,
     }
@@ -1215,7 +1849,24 @@ fn follow(c: &Construction, path: &Geom<'_>, param: Option<Id>, st: &mut PathSta
     }
     if !path.is_defined() {
         st.set_undefined();
+    } else if c.project_constrained_points() && st.is_defined() {
+        // `Kernel.usePathAndRegionParameters`: only a defined point has
+        // coordinates that can be projected onto the changed path.
+        path.point_changed(st);
+        st.update_coords();
     } else {
+        if matches!(path, Geom::Function { .. }) {
+            // `GeoFunction.pathChanged` puts the parameter in as the point's
+            // x and reads the point back over its own coordinates: when they
+            // are undefined (the last update gave no y), a point that can
+            // move comes back at x = 0 (TRAC-3494).
+            let (x, y) = (st.t / st.z, st.y / st.z);
+            if x.is_nan() || y.is_nan() {
+                st.put_t(if param.is_none() { 0.0 } else { x });
+            } else {
+                st.put_t(x);
+            }
+        }
         path.path_changed(st);
         st.update_coords();
     }
@@ -1230,7 +1881,8 @@ impl PathDef {
             PathDef::Parameter { .. }
             | PathDef::InRegion { .. }
             | PathDef::FixedEndpoint { .. }
-            | PathDef::RigidEndpoint { .. } => None,
+            | PathDef::RigidEndpoint { .. }
+            | PathDef::RigidCopyEndpoint { .. } => None,
         }
     }
 
@@ -1269,6 +1921,20 @@ impl PathDef {
                 st.temp_ty = st.ty;
                 return st;
             }
+            PathDef::RigidCopyEndpoint {
+                poly,
+                anchor,
+                bearing,
+            } => {
+                // placed at the bearing of the source's first side
+                let circle = copy_circle(c, poly, anchor);
+                let r = super::polygon::first_side(c, poly)
+                    .map_or(f64::NAN, |(p, q)| (q.0 - p.0).hypot(q.1 - p.1));
+                let (x, y) = c.point(anchor).unwrap_or((f64::NAN, f64::NAN));
+                let (sin, cos) = bearing.sin_cos();
+                st.set_coords(&circle, x + r * cos, y + r * sin);
+                return st;
+            }
             PathDef::FixedEndpoint { start, length } => {
                 let (x, y) = c.point(start).unwrap_or((f64::NAN, f64::NAN));
                 st.set_coords(&fixed_circle(c, start, length), x + length.value(c), y);
@@ -1303,6 +1969,9 @@ impl PathDef {
                     None,
                     &mut st,
                 );
+            }
+            PathDef::RigidCopyEndpoint { poly, anchor, .. } => {
+                follow(c, &copy_circle(c, poly, anchor), None, &mut st);
             }
             PathDef::FixedEndpoint { start, length } => {
                 follow(c, &fixed_circle(c, start, length), None, &mut st);
@@ -1341,6 +2010,9 @@ impl PathDef {
             PathDef::RigidEndpoint { anchor, radius, .. } => {
                 st.set_coords(&fixed_circle(c, anchor, Count::Literal(radius)), x, y)
             }
+            PathDef::RigidCopyEndpoint { poly, anchor, .. } => {
+                st.set_coords(&copy_circle(c, poly, anchor), x, y)
+            }
             PathDef::FixedEndpoint { start, length } => {
                 st.set_coords(&fixed_circle(c, start, length), x, y)
             }
@@ -1366,6 +2038,14 @@ fn path_parameter(c: &Construction, point: Id) -> Option<Value> {
             (c.path_state(point)?, path)
         }
         Def::Point(PointDef::Closest { path, point: q }) => {
+            if let Some(circle) = super::point::circle_geometry(c, path) {
+                if !c.stored_value(point).is_defined() {
+                    return None;
+                }
+                let (min, max) = super::conic_path::range(&circle);
+                let t = c.closest_circle_angle(point);
+                return Some(Value::Number(to_normalized(t, min, max)));
+            }
             let (qx, qy) = c.point(q)?;
             let g = geom(c, path);
             if !g.is_defined() {
@@ -1379,9 +2059,12 @@ fn path_parameter(c: &Construction, point: Id) -> Option<Value> {
         }
         _ => return None,
     };
-    // A point with an infinite coordinate is undefined in this kernel, and
-    // so is its parameter (GeoGebra counts such a point as defined).
-    if !st.is_defined() || st.value().is_none() {
+    // At the two-ray degeneration GeoGebra retains the path state but
+    // reports no PathParameter for the resulting point at infinity.
+    if !st.is_defined()
+        || c.arc(path)
+            .is_some_and(|part| part.conic.ty == ConicType::ParallelLines && !part.positive)
+    {
         return None;
     }
     let (min, max) = st
@@ -1428,6 +2111,13 @@ pub(crate) fn hidden_parents(c: &Construction, def: &Def) -> Vec<Id> {
             }
             _ => Vec::new(),
         },
+        // `curve(t)` gives the tangent its parameter, which can move while
+        // the point stays where it was (a curve crossing itself)
+        Def::Lines(super::lines::LineDef::TangentCurvePoint { point, curve })
+            if crate::expr::curve_call_argument(c, point, curve).is_some() =>
+        {
+            c.read_ids(&c.def(point))
+        }
         _ => Vec::new(),
     }
 }
@@ -1439,7 +2129,8 @@ impl Group for PathDef {
             | PathDef::OnParam { .. }
             | PathDef::InRegion { .. }
             | PathDef::FixedEndpoint { .. }
-            | PathDef::RigidEndpoint { .. } => Kind::Point,
+            | PathDef::RigidEndpoint { .. }
+            | PathDef::RigidCopyEndpoint { .. } => Kind::Point,
             PathDef::Parameter { .. } => Kind::Number,
         }
     }
@@ -1449,6 +2140,7 @@ impl Group for PathDef {
             PathDef::On { path }
             | PathDef::InRegion { region: path }
             | PathDef::RigidEndpoint { anchor: path, .. } => Parents::of(&[path]),
+            PathDef::RigidCopyEndpoint { poly, anchor, .. } => Parents::of(&[poly, anchor]),
             PathDef::FixedEndpoint { start, length } => {
                 if let Some(length) = length.id() {
                     Parents::of(&[start, length])
@@ -1463,7 +2155,7 @@ impl Group for PathDef {
 
     fn check(&self, c: &Construction) -> Result<(), Error> {
         match *self {
-            PathDef::InRegion { region } => c.expect(region, REGIONS),
+            PathDef::InRegion { region } => check_region(c, region),
             PathDef::RigidEndpoint {
                 anchor,
                 radius,
@@ -1471,6 +2163,19 @@ impl Group for PathDef {
             } => {
                 c.expect(anchor, POINT)?;
                 if radius.is_finite() && radius >= 0.0 && bearing.is_finite() {
+                    Ok(())
+                } else {
+                    Err(Error::NotFinite)
+                }
+            }
+            PathDef::RigidCopyEndpoint {
+                poly,
+                anchor,
+                bearing,
+            } => {
+                c.expect(poly, &[Kind::Polygon])?;
+                c.expect(anchor, POINT)?;
+                if bearing.is_finite() {
                     Ok(())
                 } else {
                     Err(Error::NotFinite)
@@ -1484,7 +2189,8 @@ impl Group for PathDef {
                 .expect(path, &[Kind::Function])
                 .or_else(|_| c.expect(path, PATH)),
             PathDef::OnParam { path, param } => {
-                c.expect(path, PATH)?;
+                c.expect(path, &[Kind::Function])
+                    .or_else(|_| c.expect(path, PATH))?;
                 c.expect(param, NUMBER_OR_ANGLE)
             }
             PathDef::Parameter { point } => c.expect(point, POINT),
@@ -1551,6 +2257,25 @@ pub(super) const REGIONS: &[Kind] = &[
     Kind::Sector,
 ];
 
+pub(super) fn check_region(c: &Construction, region: Id) -> Result<(), Error> {
+    if boolean_region(c, region).is_some() {
+        Ok(())
+    } else {
+        c.expect(region, REGIONS)
+    }
+}
+
+/// The circle of a rigid copy's second vertex: about `anchor`, with the
+/// length of the first side of `poly` (`Circle(p0, Segment(A, B))`).
+fn copy_circle(c: &Construction, poly: Id, anchor: Id) -> Geom<'_> {
+    let r =
+        super::polygon::first_side(c, poly).map_or(f64::NAN, |(p, q)| (q.0 - p.0).hypot(q.1 - p.1));
+    match c.point(anchor) {
+        Some((x, y)) if r.is_finite() => Geom::Conic(ConicData::circle(x, y, r)),
+        _ => Geom::Undefined,
+    }
+}
+
 fn fixed_circle(c: &Construction, start: Id, length: Count) -> Geom<'_> {
     let r = length.value(c);
     match c.point(start) {
@@ -1562,6 +2287,10 @@ fn fixed_circle(c: &Construction, start: Id, length: Count) -> Geom<'_> {
 impl PathState {
     fn place_in_region(&mut self, c: &Construction, region: Id, p: (f64, f64)) {
         self.set_coords_2d(p.0, p.1, 1.0);
+        if let Some(of_xy) = boolean_region(c, region) {
+            self.boolean_region_changed(c, region, of_xy);
+            return;
+        }
         if c.kind(region) == Kind::Polygon {
             if let Some(vertices) = region_polygon(c, region) {
                 self.place_in_polygon(&vertices, p);
@@ -1654,9 +2383,20 @@ impl PathState {
     }
 
     fn follow_region(&mut self, c: &Construction, region: Id) {
+        if let Some(of_xy) = boolean_region(c, region) {
+            self.boolean_region_changed(c, region, of_xy);
+            self.update_coords();
+            return;
+        }
         if c.kind(region) == Kind::Polygon {
             if let Some(vertices) = region_polygon(c, region) {
-                self.follow_polygon_region(&vertices);
+                if let Some(Value::Point { x, y }) =
+                    self.value().filter(|_| c.project_constrained_points())
+                {
+                    self.place_in_polygon(&vertices, (x, y));
+                } else {
+                    self.follow_polygon_region(&vertices);
+                }
                 self.update_coords();
             } else {
                 self.set_undefined();
@@ -1666,6 +2406,12 @@ impl PathState {
         let path = geom(c, region);
         if !path.is_defined() {
             self.set_undefined();
+            return;
+        }
+        if let Some(Value::Point { x, y }) = self.value().filter(|_| c.project_constrained_points())
+        {
+            self.place_in_region(c, region, (x, y));
+            self.update_coords();
             return;
         }
         match self.region {
@@ -1694,10 +2440,120 @@ impl PathState {
                     }
                 }
             }
-            RegionState::Polygon { .. } => unreachable!("polygon regions were handled above"),
+            RegionState::Polygon { .. } | RegionState::Plane(..) => {
+                unreachable!("polygon and function regions were handled above")
+            }
         }
         self.update_coords();
     }
+}
+
+impl PathState {
+    /// `pointChangedForRegion` of a Boolean function of x and y
+    /// (`GeoFunctionNVar`) or of one variable (`GeoFunction`).
+    fn boolean_region_changed(&mut self, c: &Construction, region: Id, of_xy: bool) {
+        if of_xy {
+            self.plane_region_changed(c, region);
+        } else {
+            self.line_region_changed(c, region);
+        }
+    }
+
+    /// `GeoFunctionNVar.pointChangedForRegion` of a Boolean function: a
+    /// point outside goes to the closest candidate of its borders that is
+    /// inside, else to the first point inside found on the diagonal of the
+    /// view (`tryLocateInEV`).
+    fn plane_region_changed(&mut self, c: &Construction, region: Id) {
+        if !self.is_defined() {
+            return;
+        }
+        let inside = |x: f64, y: f64| c.function_value_xy(region, x, y) == Some(1.0);
+        let (x, y) = (self.x / self.z, self.y / self.z);
+        if inside(x, y) {
+            self.region = RegionState::Plane(x, y);
+            return;
+        }
+        let (mut best_x, mut best_y) = match self.region {
+            RegionState::Plane(t1, t2) => (t1, t2),
+            _ => (f64::NAN, f64::NAN),
+        };
+        let mut best = (best_y - y) * (best_y - y) + (best_x - x) * (best_x - x);
+        if is_zero(best) {
+            best = f64::INFINITY;
+        }
+        let candidates =
+            crate::expr::inequality::region_candidates(c, region, (x, y)).unwrap_or_default();
+        for (px, py) in candidates {
+            let distance = (py - y) * (py - y) + (px - x) * (px - x);
+            if best_x.is_nan() || best_y.is_nan() || distance < best && inside(px, py) {
+                best = distance;
+                best_x = px;
+                best_y = py;
+            }
+        }
+        if inside(best_x, best_y) {
+            self.region = RegionState::Plane(best_x, best_y);
+            self.set_coords_2d(best_x, best_y, 1.0);
+            return;
+        }
+        // `tryLocateInEV`, which reads the same sample index for both
+        // coordinates
+        const SEARCH_SAMPLES: u32 = 70;
+        let [xmin, xmax, ymin, ymax, ..] = c
+            .locus_view()
+            .unwrap_or(crate::kernel::locus::HEADLESS_VIEW);
+        for i in 0..SEARCH_SAMPLES {
+            let p = f64::from(i) / f64::from(SEARCH_SAMPLES);
+            let (rx, ry) = (p * xmin + (1.0 - p) * xmax, p * ymin + (1.0 - p) * ymax);
+            if inside(rx, ry) {
+                self.set_coords_2d(rx, ry, 1.0);
+                return;
+            }
+        }
+        self.set_coords_2d(f64::NAN, f64::NAN, f64::NAN);
+    }
+
+    /// `GeoFunction.pointChangedForRegion` of a Boolean function of one
+    /// variable: a point outside moves along that coordinate to the
+    /// closest zero of a border.
+    fn line_region_changed(&mut self, c: &Construction, region: Id) {
+        let of_y = crate::expr::function_signature(c, region).is_some_and(|s| s.of_y);
+        let (mut x, mut y) = (self.x, self.y);
+        // only x is divided (`pointChangedForRegion`)
+        if self.z != 1.0 {
+            x /= self.z;
+        }
+        let at = if of_y { y } else { x };
+        if c.function_value(region, at) != Some(1.0) {
+            let mut best = f64::MAX;
+            for zero in c.inequality_borders(region).unwrap_or_default() {
+                if (zero - at).abs() < best {
+                    best = (zero - at).abs();
+                    if of_y {
+                        y = zero;
+                    } else {
+                        x = zero;
+                    }
+                }
+            }
+            if best == f64::MAX {
+                (x, y) = (f64::NAN, f64::NAN);
+            }
+        }
+        self.set_coords_2d(x, y, 1.0);
+        self.region = RegionState::Plane(x, y);
+    }
+}
+
+/// `Some(true)` for a Boolean function of x and y, `Some(false)` for one of
+/// one variable: the regions that are functions.
+pub(super) fn boolean_region(c: &Construction, region: Id) -> Option<bool> {
+    if c.kind(region) == Kind::FunctionNVar {
+        return crate::expr::inequality::is_inequality(c, region).then_some(true);
+    }
+    crate::expr::function_signature(c, region)
+        .is_some_and(|s| s.boolean)
+        .then_some(false)
 }
 
 const REGION_VERTEX_WORK: usize = 4096;
@@ -1862,6 +2718,54 @@ pub(crate) fn polygon_contains(vertices: &[(f64, f64)], p: (f64, f64)) -> bool {
         prev = next;
     }
     inside
+}
+
+/// `GeoFunction.pointChangedBoolean` with its projection: a point on a
+/// Boolean function of one variable lies on the axis of the other variable,
+/// and where the function is false it goes to the nearest zero of a border
+/// (undefined without one).
+pub(crate) fn boolean_closest(c: &Construction, id: Id, of_y: bool, x: f64, y: f64) -> (f64, f64) {
+    let (mut x, mut y) = if of_y { (0.0, y) } else { (x, 0.0) };
+    let px = if of_y { y } else { x };
+    if c.function_value(id, px) != Some(1.0) {
+        let mut best = f64::MAX;
+        for zero in c.inequality_borders(id).unwrap_or_default() {
+            if (zero - px).abs() < best {
+                best = (zero - px).abs();
+                if of_y {
+                    y = zero;
+                } else {
+                    x = zero;
+                }
+            }
+        }
+        if best == f64::MAX {
+            (x, y) = (f64::NAN, f64::NAN);
+        }
+    }
+    (x, y)
+}
+
+/// [`boolean_closest`] for a point on the path; the path parameter is the
+/// x coordinate, as `GeoFunction.pointChanged` sets it.
+fn boolean_point_changed(c: &Construction, id: Id, of_y: bool, x: f64, y: f64, p: &mut PathState) {
+    let (x, y) = boolean_closest(c, id, of_y, x, y);
+    p.set_coords_2d(x, y, 1.0);
+    p.t = x;
+}
+
+#[cfg(test)]
+#[test]
+fn a_boolean_function_is_a_point_path() {
+    let c = crate::script::load(
+        "A = Point(0x < 1)\nB = Point(0x > 1)\nf(x) = x > 2\nP = Point(f)\nQ = Point(f, 0.25)",
+    )
+    .unwrap();
+    let point = |label| c.point(c.id(label).unwrap());
+    assert_eq!(point("A"), Some((0.0, 0.0)));
+    assert_eq!(point("B"), None);
+    assert_eq!(point("P"), Some((2.0, 0.0)));
+    assert_eq!(point("Q"), Some((2.0, 0.0)));
 }
 
 #[cfg(test)]

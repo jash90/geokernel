@@ -64,9 +64,11 @@ impl Parser<'_> {
 
     fn parse_solve(&mut self, name: &str) -> Result<u32, String> {
         let commas = self.argument_commas();
+        // Giac adds the one-argument PlotSolve overloads. For forms it
+        // does not add, keep the same script diagnostic as the base kernel.
+        let unsupported_plot = || format!("unknown command `{name}`");
         if name == "PlotSolve" && !commas.is_empty() {
-            // `CmdSolve.process`: PlotSolve takes one argument.
-            return Err(format!("invalid arguments to `{name}`"));
+            return Err(unsupported_plot());
         }
         // The Giac translation prints the second argument from its text, and
         // takes forms the kernel's own solver refuses (`x = 1`, a number).
@@ -154,19 +156,35 @@ impl Parser<'_> {
             .iter()
             .any(|n| matches!(n, Node::Var | Node::VarY | Node::CasVariable(_)));
         (self.uses_var, self.uses_y) = (outer_x, outer_y);
-        if name == "PlotSolve" && !is_list {
-            // `CmdSolve.solve` takes a list, an equation or a function only.
-            let arg = equations[0];
-            let equation = matches!(&self.lits[arg as usize], super::Lit::Text(t) if &**t == "=");
-            let object = matches!(self.node(arg), Node::Obj(_) | Node::FunctionObject(_));
-            if !equation && !object && !reads_variable {
-                return Err(format!("invalid arguments to `{name}`"));
-            }
-        }
         if equations.len() > 8 {
             return Err("at most eight polynomial equations can be solved together".into());
         }
         let is_list = is_list || matches!(equations.as_slice(), [arg] if self.is_list(*arg));
+        if name == "PlotSolve" && !is_list && !reads_variable {
+            // CmdSolve.solve accepts a list, EquationValue or GeoFunction.
+            // A named scalar or point is no more an equation than a literal.
+            use crate::Kind;
+            let arg = equations[0];
+            let equation = matches!(&self.lits[arg as usize], super::Lit::Text(t) if &**t == "=");
+            let object = match self.node(arg) {
+                Node::FunctionObject(_) => true,
+                Node::Obj(id) => matches!(
+                    self.c.kind(id),
+                    Kind::Line
+                        | Kind::Segment
+                        | Kind::Ray
+                        | Kind::Circle
+                        | Kind::Conic
+                        | Kind::Arc
+                        | Kind::Sector
+                        | Kind::ImplicitCurve
+                ),
+                _ => false,
+            };
+            if !equation && !object {
+                return Err(unsupported_plot());
+            }
+        }
         let equations = self.wrap_list(&equations);
         let op = Op::Solve {
             assignments: matches!(name, "Solve" | "NSolve"),

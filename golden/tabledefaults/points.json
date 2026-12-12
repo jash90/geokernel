@@ -1,0 +1,41 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "tabledefaults-points-001",
+      "group": "tabledefaults",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, B)",
+        "P = Point(s, 0.25)",
+        "table = TableText({{A, M, P}})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 8.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{lll}\\textcolor{#4D4DFF}{\\left(0,\\;0 \\right)}&\\textcolor{#6E6D73}{\\left(2,\\;0 \\right)}&\\textcolor{#7D7DFF}{\\left(1,\\;0 \\right)} \\\\ \\end{array}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{lll}\\textcolor{#4D4DFF}{\\left(0,\\;0 \\right)}&\\textcolor{#6E6D73}{\\left(4,\\;0 \\right)}&\\textcolor{#7D7DFF}{\\left(2,\\;0 \\right)} \\\\ \\end{array}}" }
+        }
+      ]
+    }
+  ]
+}

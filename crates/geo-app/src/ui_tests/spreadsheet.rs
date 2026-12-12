@@ -65,6 +65,219 @@ fn analysis(window: &Headless) -> &Analysis {
 }
 
 #[test]
+fn a_hidden_formula_bar_edits_cells_in_place_and_survives_reopen() {
+    let mut window = sheet(Profile::Desktop, (1000.0, 800.0));
+    let no_editor = |window: &Headless| {
+        !window
+            .widgets()
+            .iter()
+            .any(|w| w.visible && w.label == "Wartość lub formuła")
+    };
+    assert!(no_editor(&window));
+    activate(&mut window, "A1");
+    let cell = widget(&window, "A1").rect;
+    press_key(&mut window, Key::F2);
+    let editor = widget(&window, "Wartość lub formuła").rect;
+    assert!(editor.intersects(cell));
+    window.frame(DT, vec![Event::Text("12".into())]);
+    press_key(&mut window, Key::Enter);
+    assert!(no_editor(&window));
+    let address = Address::parse("A1").unwrap();
+    assert_eq!(window.app.wb.spreadsheet_display(address), "12");
+
+    let bytes = window.app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "inline.ggb").unwrap();
+    assert!(!reopened.spreadsheet_grid().layout.formula_bar);
+    assert_eq!(reopened.spreadsheet_display(address), "12");
+}
+
+#[test]
+fn the_saved_formula_bar_and_command_completion_are_shown_when_enabled() {
+    let wb = Workbench::from_script("A1 = (0, 0)\nA2 = (2, 0)").unwrap();
+    let mut window = Headless::new(wb, None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    for opt in [
+        geo_app_core::options::Opt::SheetFormulaBar,
+        geo_app_core::options::Opt::SheetAutocomplete,
+    ] {
+        window.app.wb.set_option(opt, "true").unwrap();
+    }
+    let bytes = window.app.wb.export_ggb(None).unwrap();
+    let mut wb = Workbench::default();
+    wb.load_bytes(&bytes, "bar.ggb").unwrap();
+    assert!(wb.spreadsheet_grid().layout.autocomplete);
+    assert!(wb.spreadsheet_grid().layout.formula_bar);
+    let mut window = Headless::new(wb, None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    window.app.show_spreadsheet = true;
+    window.frame(DT, Vec::new());
+    window.frame(DT, Vec::new());
+    activate(&mut window, "A3");
+    assert!(
+        widget(&window, "Wartość lub formuła").rect.bottom() < widget(&window, "A1").rect.top()
+    );
+    activate(&mut window, "Wartość lub formuła");
+    window.frame(DT, vec![Event::Text("=Midp".into())]);
+    window.frame(DT, Vec::new());
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=Midp"
+    );
+    assert!(window
+        .widgets()
+        .iter()
+        .any(|w| w.label == "Midpoint( <Point>, <Point> )"));
+    press_key(&mut window, Key::Escape);
+    assert!(!window
+        .widgets()
+        .iter()
+        .any(|w| w.visible && w.label.starts_with("Midpoint(")));
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=Midp"
+    );
+    window.frame(DT, vec![Event::Text("oint".into())]);
+    window.frame(DT, Vec::new());
+    activate(&mut window, "Midpoint( <Point>, <Point> )");
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=Midpoint( <Point>, <Point> )"
+    );
+    window.frame(DT, vec![Event::Text("A1".into())]);
+    press_key(&mut window, Key::Tab);
+    window.frame(DT, vec![Event::Text("A2".into())]);
+    press_key(&mut window, Key::Enter);
+    let address = Address::parse("A3").unwrap();
+    let c = window.app.wb.construction();
+    assert_eq!(
+        c.value(c.spreadsheet_cell(address).unwrap()),
+        geo_kernel::Value::Point { x: 1.0, y: 0.0 }
+    );
+
+    activate(&mut window, "A4");
+    window.frame(DT, vec![Event::Text("=1+Len+3".into())]);
+    press_key(&mut window, Key::ArrowLeft);
+    press_key(&mut window, Key::ArrowLeft);
+    for _ in 0..2 {
+        press_key(&mut window, Key::Tab);
+    }
+    press_key(&mut window, Key::Enter);
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=1+Length( <List> )+3"
+    );
+    window.frame(DT, vec![Event::Text("{2,3}".into())]);
+    press_key(&mut window, Key::Enter);
+    assert_eq!(
+        window
+            .app
+            .wb
+            .spreadsheet_display(Address::parse("A4").unwrap()),
+        "6"
+    );
+
+    window
+        .app
+        .wb
+        .set_option(geo_app_core::options::Opt::SheetFormulaBar, "false")
+        .unwrap();
+    window.frame(DT, Vec::new());
+    activate(&mut window, "A5");
+    press_key(&mut window, Key::F2);
+    window.frame(DT, vec![Event::Text("=Midp".into())]);
+    window.frame(DT, Vec::new());
+    activate(&mut window, "Midpoint( <Segment> )");
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=Midpoint( <Segment> )"
+    );
+}
+
+#[test]
+fn special_cell_editors_choose_list_items_and_run_button_scripts() {
+    use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT};
+    let fields = ["Run", GGBSCRIPT, CLICK, "SetValue(B1, B1 + 1)"]
+        .map(encode_text)
+        .join(", ");
+    let script = format!("A1 = {{10, 20}}\nA2 = $button({fields})\nB1 = 0");
+    let mut wb = Workbench::from_script(&script).unwrap();
+    wb.set_option(geo_app_core::options::Opt::SheetSpecialEditor, "true")
+        .unwrap();
+    wb.set_scripts_allowed(true);
+    let mut window = Headless::new(wb, None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    window.app.show_spreadsheet = true;
+    window.frame(DT, Vec::new());
+    window.frame(DT, Vec::new());
+    activate(&mut window, "A1");
+    activate(&mut window, "20");
+    let index = |wb: &Workbench| wb.selected_index(wb.construction().id("A1").unwrap());
+    assert_eq!(index(&window.app.wb), 1);
+    activate(&mut window, "A2");
+    let result = Address::parse("B1").unwrap();
+    assert_eq!(window.app.wb.spreadsheet_display(result), "1");
+
+    let bytes = window.app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "special.ggb").unwrap();
+    assert!(reopened.spreadsheet_grid().layout.special_editor);
+    assert_eq!(index(&reopened), 1);
+    assert_eq!(reopened.spreadsheet_display(result), "1");
+}
+
+#[test]
+fn control_click_keeps_disjoint_spreadsheet_ranges_and_delete_uses_the_latest() {
+    let mut window = sheet(Profile::Desktop, (1000.0, 800.0));
+    activate(&mut window, "A1");
+    let pos = widget(&window, "A3").rect.center();
+    window.frame(
+        DT,
+        vec![
+            Event::ModifiersChanged(Modifiers::COMMAND),
+            Event::PointerMoved(pos),
+        ],
+    );
+    for pressed in [true, false] {
+        window.frame(
+            DT,
+            vec![Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::COMMAND,
+            }],
+        );
+    }
+    window.frame(DT, vec![Event::ModifiersChanged(Modifiers::NONE)]);
+    let ranges = window
+        .app
+        .spreadsheet_editor
+        .as_ref()
+        .unwrap()
+        .ranges()
+        .map(|range| range.anchor.label())
+        .collect::<Vec<_>>();
+    assert_eq!(ranges, ["A3", "A1"]);
+    press_key(&mut window, Key::Delete);
+    let archive = window.app.wb.export_ggb(None).unwrap();
+    let mut wb = Workbench::default();
+    wb.load_bytes(&archive, "sheet.ggb").unwrap();
+    assert_eq!(wb.spreadsheet_display(Address::parse("A1").unwrap()), "1");
+    assert_eq!(wb.spreadsheet_display(Address::parse("A2").unwrap()), "3");
+    assert_eq!(wb.spreadsheet_display(Address::parse("A3").unwrap()), "");
+
+    activate(&mut window, "A2");
+    assert_eq!(
+        window
+            .app
+            .spreadsheet_editor
+            .as_ref()
+            .unwrap()
+            .ranges()
+            .count(),
+        1
+    );
+}
+
+#[test]
 fn touch_extends_a_spreadsheet_range_once_and_analyzes_it() {
     let mut window = sheet(Profile::Touch, (450.0, 800.0));
     let a1 = Address::parse("A1").unwrap();
@@ -411,8 +624,252 @@ fn choose(window: &mut Headless, menu: &str, entry: &str) {
     window.frame(DT, Vec::new());
 }
 
+/// Drags a header edge by `delta`, starting at `edge`.
+fn drag_header_edge(window: &mut Headless, edge: eframe::egui::Pos2, delta: eframe::egui::Vec2) {
+    window.frame(DT, vec![Event::PointerMoved(edge)]);
+    window.frame(
+        DT,
+        vec![headless::press(edge, PointerButton::Primary, true)],
+    );
+    for part in [0.25, 0.5, 1.0] {
+        window.frame(DT, vec![Event::PointerMoved(edge + delta * part)]);
+    }
+    window.frame(
+        DT,
+        vec![headless::press(edge + delta, PointerButton::Primary, false)],
+    );
+    window.frame(DT, Vec::new());
+}
+
+#[test]
+fn dragging_a_header_edge_resizes_a_column_and_a_row() {
+    let mut window = sheet(Profile::Desktop, (1000.0, 800.0));
+    let a1 = widget(&window, "A1").rect;
+    let handle = widget(&window, "Szerokość kolumny A").rect;
+    assert_eq!(handle.center().x, a1.right());
+    assert_eq!(window.app.wb.spreadsheet_grid().columns.edge(1), 74.0);
+    assert_eq!(window.app.wb.spreadsheet_grid().rows.edge(1), 24.0);
+    drag_header_edge(
+        &mut window,
+        eframe::egui::pos2(a1.right(), a1.top() - 8.0),
+        eframe::egui::vec2(30.0, 0.0),
+    );
+    assert_eq!(window.app.wb.spreadsheet_grid().columns.edge(1), 104.0);
+    drag_header_edge(
+        &mut window,
+        eframe::egui::pos2(a1.left() - 8.0, a1.bottom()),
+        eframe::egui::vec2(0.0, 10.0),
+    );
+    assert_eq!(window.app.wb.spreadsheet_grid().rows.edge(1), 34.0);
+    let bytes = window.app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "resized.ggb").unwrap();
+    assert_eq!(reopened.spreadsheet_grid().columns.edge(1), 104.0);
+    assert_eq!(reopened.spreadsheet_grid().rows.edge(1), 34.0);
+    // The other cells keep the preferred size.
+    assert_eq!(reopened.spreadsheet_grid().columns.edge(2), 104.0 + 74.0);
+}
+
+#[test]
+fn a_saved_scroll_position_opens_the_grid_there_and_is_saved_back() {
+    let xml = r#"<geogebra format="5.0"><spreadsheetView>
+        <dimensions rows="100" columns="26"/>
+        <selection hScroll="120" vScroll="240" column="4" row="6"/>
+        </spreadsheetView><construction/></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "scrolled.ggb").unwrap();
+    let mut window = Headless::new(wb, None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    window.app.show_spreadsheet = true;
+    window.frame(DT, Vec::new());
+    window.frame(DT, Vec::new());
+    assert_eq!(
+        window.app.spreadsheet_scroll,
+        geo_app_core::geom::Point::new(120.0, 240.0)
+    );
+    // The selected cell is read too (zero-based column 4, row 6 is E7).
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().selected,
+        Address::parse("E7").unwrap()
+    );
+    let bytes = crate::app::file_bytes(&window.app).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "again.ggb").unwrap();
+    assert_eq!(reopened.spreadsheet_view().unwrap().scroll(), [120, 240]);
+}
+
+#[test]
+fn the_style_bar_formats_the_selected_cells_and_saves_them() {
+    use geo_app_core::spreadsheet::{CellAlign, CellBorders, CellFormat};
+
+    let mut window = sheet(Profile::Desktop, (1000.0, 800.0));
+    let panel = geo_app_core::dock::SPREADSHEET;
+    assert!(!window.app.wb.panel_style_bar(panel));
+    window.app.wb.set_panel_style_bar(panel, true);
+    window.frame(DT, Vec::new());
+    drag_cells(&mut window, "A1", "A2");
+    activate(&mut window, "B");
+    activate(&mut window, "I");
+    activate(&mut window, "⟵");
+    activate(&mut window, "Obramowanie");
+    activate(&mut window, "Wszystkie");
+    let wanted = CellFormat {
+        align: Some(CellAlign::Left),
+        borders: Some(CellBorders {
+            left: true,
+            top: true,
+            right: true,
+            bottom: true,
+        }),
+        font: Some((true, true)),
+        ..Default::default()
+    };
+    for cell in ["A1", "A2"] {
+        assert_eq!(
+            window.app.wb.spreadsheet_cell_format(at(cell)),
+            wanted,
+            "{cell}"
+        );
+    }
+    let bytes = window.app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "styled.ggb").unwrap();
+    for cell in ["A1", "A2"] {
+        assert_eq!(
+            reopened
+                .spreadsheet_grid()
+                .formats
+                .as_ref()
+                .unwrap()
+                .get(at(cell)),
+            wanted,
+            "{cell}"
+        );
+    }
+    // A second click takes the format away again.
+    activate(&mut window, "B");
+    assert_eq!(
+        window.app.wb.spreadsheet_cell_format(at("A1")).font,
+        Some((false, true))
+    );
+}
+
+#[test]
+fn a_saved_view_size_sizes_the_spreadsheet_panel() {
+    let xml = r#"<geogebra format="5.0"><spreadsheetView>
+        <size width="420" height="300"/>
+        </spreadsheetView><construction/></geogebra>"#;
+    let load = || {
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "sized.ggb").unwrap();
+        wb
+    };
+    let mut window = Headless::new(load(), None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    window.app.show_spreadsheet = true;
+    window.frame(DT, Vec::new());
+    assert_eq!(window.app.regions.algebra.width(), 420.0);
+    // A narrow window puts the sheet under the drawing, where the height counts.
+    let mut narrow = Headless::new(load(), None, Profile::Touch, (500.0, 800.0), 1.0);
+    narrow.app.show_spreadsheet = true;
+    narrow.frame(DT, Vec::new());
+    assert!(narrow.app.regions.portrait);
+    assert_eq!(narrow.app.regions.algebra.height(), 300.0);
+    // The size is kept as the file had it: the reference never measures it back.
+    let bytes = crate::app::file_bytes(&window.app).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "again.ggb").unwrap();
+    assert_eq!(
+        reopened.spreadsheet_view().unwrap().size(),
+        [Some(420), Some(300)]
+    );
+}
+
+#[test]
+fn the_grid_spans_the_saved_dimensions_and_grows_with_the_cells() {
+    let xml = r#"<geogebra format="5.0"><spreadsheetView>
+        <dimensions rows="36" columns="18"/>
+        </spreadsheetView><construction/></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "sized.ggb").unwrap();
+    assert_eq!(wb.spreadsheet_grid().rows.count(), 36);
+    assert_eq!(wb.spreadsheet_grid().columns.count(), 18);
+    // A cell beyond the saved dimensions still shows, as the table grows.
+    wb.edit_spreadsheet_cell(Address::parse("A100").unwrap(), "7")
+        .unwrap();
+    assert_eq!(wb.spreadsheet_grid().rows.count(), 100);
+    assert_eq!(wb.spreadsheet_grid().columns.count(), 18);
+}
+
+#[test]
+fn a_typed_comma_moves_to_the_next_argument_placeholder() {
+    let wb = Workbench::from_script("A1 = (0, 0)\nA2 = (2, 0)").unwrap();
+    let mut window = Headless::new(wb, None, Profile::Desktop, (1000.0, 800.0), 1.0);
+    for opt in [
+        geo_app_core::options::Opt::SheetFormulaBar,
+        geo_app_core::options::Opt::SheetAutocomplete,
+    ] {
+        window.app.wb.set_option(opt, "true").unwrap();
+    }
+    window.app.show_spreadsheet = true;
+    window.frame(DT, Vec::new());
+    window.frame(DT, Vec::new());
+    activate(&mut window, "A3");
+    activate(&mut window, "Wartość lub formuła");
+    window.frame(DT, vec![Event::Text("=Midpoint".into())]);
+    window.frame(DT, Vec::new());
+    activate(&mut window, "Midpoint( <Point>, <Point> )");
+    window.frame(DT, vec![Event::Text("A1".into())]);
+    // The comma before the saved one jumps into the second placeholder
+    // instead of being typed (moveToNextArgument).
+    window.frame(DT, vec![Event::Text(",".into())]);
+    assert_eq!(
+        window.app.spreadsheet_editor.as_ref().unwrap().draft,
+        "=Midpoint(A1, <Point> )"
+    );
+    window.frame(DT, vec![Event::Text("A2".into())]);
+    press_key(&mut window, Key::Enter);
+    let address = Address::parse("A3").unwrap();
+    let c = window.app.wb.construction();
+    assert_eq!(
+        c.value(c.spreadsheet_cell(address).unwrap()),
+        geo_kernel::Value::Point { x: 1.0, y: 0.0 }
+    );
+}
+
 fn shown(window: &Headless, cell: &str) -> String {
     window.app.wb.spreadsheet_display(at(cell))
+}
+
+#[test]
+fn create_modes_use_disjoint_ranges_and_save_their_cell_references() {
+    for (from, to, entry, definition) in [
+        ("A2", "A4", "Lista", "{A2, A3, A1}"),
+        ("C2", "C4", "Lista punktów", "{A, B}"),
+    ] {
+        let mut window = table(&[("C2", "7"), ("C3", "9"), ("C4", "11")]);
+        drag_cells(&mut window, "A1", "A3");
+        window.frame(DT, vec![Event::ModifiersChanged(Modifiers::COMMAND)]);
+        drag_cells(&mut window, from, to);
+        window.frame(DT, vec![Event::ModifiersChanged(Modifiers::NONE)]);
+        choose(&mut window, CREATE, entry);
+        activate(&mut window, "OK");
+        assert_eq!(window.app.wb.definition("l1"), Some(definition));
+
+        let bytes = window.app.wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "ranges.ggb").unwrap();
+        let c = reopened.construction();
+        let list = c.id("l1").unwrap();
+        if entry == "Lista punktów" {
+            for (name, x, y) in [("A", 3.0, 7.0), ("B", 5.0, 9.0)] {
+                let id = c.id(name).unwrap();
+                assert_eq!(c.value(id), geo_kernel::Value::Point { x, y });
+            }
+            assert_eq!(c.value(list), geo_kernel::Value::List { len: 2 });
+        } else {
+            assert_eq!(c.value(list), geo_kernel::Value::List { len: 3 });
+            assert_eq!(reopened.definition("l1"), Some(definition));
+        }
+    }
 }
 
 #[test]
@@ -717,8 +1174,11 @@ fn keys_move_extend_delete_and_edit_the_selection() {
     press_key(&mut window, Key::Home);
     press_with(&mut window, Key::End, Modifiers::NONE);
     assert_eq!(selected_block(&window), (at("C3"), at("C3")));
+    // Ctrl+A is general in the grid too: the global dispatcher selects
+    // every object before the table sees the key (`handleCtrlKeys`, `A`).
     press_with(&mut window, Key::A, Modifiers::COMMAND);
-    assert_eq!(selected_block(&window), (at("A1"), at("C3")));
+    let objects = window.app.wb.object_ids().count();
+    assert_eq!(window.app.selected_labels().len(), objects);
     activate(&mut window, "B1");
     press_with(&mut window, Key::ArrowDown, Modifiers::SHIFT);
     press_key(&mut window, Key::Delete);
@@ -781,7 +1241,7 @@ fn the_fill_handle_continues_a_series_and_a_double_click_fills_down() {
 
 #[test]
 fn headers_select_and_their_menu_inserts_and_deletes() {
-    let mut window = table(&[("B1", "=A1+1"), ("C1", "x")]);
+    let mut window = table(&[("B1", "=A1+1"), ("C1", "word")]);
     activate(&mut window, "Kolumna A");
     let selection = window.app.spreadsheet_selection().unwrap();
     assert!(selection.contains(at("A40")) && !selection.contains(at("B1")));
@@ -789,8 +1249,8 @@ fn headers_select_and_their_menu_inserts_and_deletes() {
     activate(&mut window, "Wstaw kolumnę z lewej");
     undo_and_reopen(
         &mut window,
-        &[("B1", ""), ("C1", "2"), ("D1", "x")],
-        &[("B1", "2"), ("C1", "x"), ("D1", "")],
+        &[("B1", ""), ("C1", "2"), ("D1", "word")],
+        &[("B1", "2"), ("C1", "word"), ("D1", "")],
     );
     right_click(&mut window, "Wiersz 1");
     activate(&mut window, "Usuń wiersz 1");
@@ -811,14 +1271,47 @@ fn headers_select_and_their_menu_inserts_and_deletes() {
     assert_eq!(window.app.wb.construction().spreadsheet_cells().count(), 0);
 }
 
-/// Drops a file with the content on the window.
+/// Imports a file with the content through Import Data File.
 fn drop_file(window: &mut Headless, name: &str, content: &[u8]) {
     let folder = std::env::temp_dir().join(format!("geokernel-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join(name);
     std::fs::write(&path, content).unwrap();
+    window.app.files.data_path = Some(path.to_string_lossy().into_owned());
+    // a new area is drawn from its second frame
+    window.frame(DT, Vec::new());
+    window.frame(DT, Vec::new());
+    activate(window, "Otwórz");
+    window.frame(DT, Vec::new());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn import_data_file_is_in_the_menu_of_empty_cells() {
+    let mut window = table(&[]);
+    let has = |window: &Headless| {
+        window
+            .widgets()
+            .iter()
+            .any(|w| w.visible && w.label == "Importuj plik danych")
+    };
+    right_click(&mut window, "A1");
+    assert!(!has(&window), "`enableDataImport` needs an empty selection");
+    press_key(&mut window, Key::Escape);
+    right_click(&mut window, "D5");
+    assert!(has(&window));
+    activate(&mut window, "Importuj plik danych");
+    assert_eq!(window.app.files.data_path.as_deref(), Some(""));
+    // a table dropped on the window is passed over (`FileDropTargetListener`)
+    window.app.files.data_path = None;
+    let folder = std::env::temp_dir().join(format!("geokernel-{}-dropped", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("t.csv");
+    std::fs::write(&path, "7,8\n").unwrap();
     window.drop_files(DT, vec![path]);
     window.frame(DT, Vec::new());
+    assert_eq!(shown(&window, "A1"), "1");
+    assert_eq!(window.app.load_error, None);
     std::fs::remove_dir_all(folder).unwrap();
 }
 
@@ -958,5 +1451,60 @@ fn saved_cell_formats_are_drawn_and_kept() {
     assert_eq!(
         reopened.spreadsheet_grid(),
         window.app.wb.spreadsheet_grid()
+    );
+}
+
+#[test]
+fn cells_beyond_the_construction_step_are_empty_in_the_editor() {
+    let mut window = table(&[("A1", "3"), ("B1", "=A1+1")]);
+    assert!(window.app.wb.set_construction_step(0));
+    window.frame(DT, Vec::new());
+    let text = |window: &Headless, cell: &str| window.app.wb.spreadsheet_cell_text(at(cell));
+    assert_eq!(
+        (text(&window, "A1"), text(&window, "B1")),
+        ("3".into(), String::new())
+    );
+    for (cell, input) in [("B1", ""), ("A1", "3")] {
+        window.app.select_spreadsheet_cell(at(cell));
+        assert_eq!(window.app.spreadsheet_editor.as_ref().unwrap().draft, input);
+    }
+}
+
+#[test]
+fn the_grid_leaves_the_general_shortcuts_general() {
+    // `GlobalKeyDispatcherD` sees the keys of the `JTable` first: F5 puts
+    // the label of the selected object into the input bar, Ctrl+Z undoes.
+    let mut window = table(&[("B1", "4")]);
+    activate(&mut window, "B1");
+    let b1 = window.app.wb.construction().id("B1");
+    window.app.select_only(b1);
+    press_key(&mut window, Key::F5);
+    assert_eq!(window.app.input.trim(), "B1");
+    let depth = window.app.wb.undo_depth().0;
+    press_with(&mut window, Key::Z, Modifiers::COMMAND);
+    assert_eq!(window.app.wb.undo_depth().0, depth - 1);
+}
+
+#[test]
+fn a_cell_tooltip_is_the_long_description_of_its_object() {
+    // `SpreadsheetMouseListenerD`: `getLongDescriptionHTML(true, true)`
+    let mut window = table(&[("B1", "=A1 + A2")]);
+    let at_cell = widget(&window, "B1").rect.center();
+    window.frame(DT, vec![Event::PointerMoved(at_cell)]);
+    for _ in 0..90 {
+        window.frame(DT, Vec::new());
+    }
+    let out = window.last_output().unwrap();
+    let texts: Vec<String> = out
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            eframe::egui::Shape::Text(text) => Some(text.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        texts.iter().any(|t| t.starts_with("Liczba B1")),
+        "{texts:?}"
     );
 }

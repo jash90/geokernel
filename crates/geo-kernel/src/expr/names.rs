@@ -17,7 +17,11 @@ pub(crate) fn builtin_name(name: &str) -> bool {
 /// spellings of `nroot`, the operation `Operation.NROOT` that `commands`
 /// reads.
 pub(crate) fn is_builtin(name: &str) -> bool {
-    builtin_name(name) || name == "x" || name == "y" || matches!(name, "nroot" | "NRoot")
+    builtin_name(name)
+        || name == "x"
+        || name == "y"
+        // `random()`, the function of no argument
+        || matches!(name, "nroot" | "NRoot" | "random")
 }
 
 /// One-argument functions of `ParserFunctionsFactory`.
@@ -59,6 +63,8 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "gamma" => Un::Gamma,
         "erf" => Un::Erf,
         "psi" => Un::Psi,
+        "zeta" => Un::Zeta,
+        "LambertW" => Un::LambertW,
         "Dirac" => Un::Dirac,
         "Heaviside" => Un::Heaviside,
         "cosIntegral" => Un::Ci,
@@ -85,6 +91,7 @@ pub(crate) fn binary_builtin(name: &str) -> Option<Bin> {
         "round" => Bin::Round2,
         "polygamma" => Bin::Polygamma,
         "gamma" => Bin::GammaIncomplete,
+        "LambertW" => Bin::LambertW,
         "gammaRegularized" => Bin::GammaRegularized,
         "beta" => Bin::Beta,
         // commands of two numbers, computed in place

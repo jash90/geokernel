@@ -128,7 +128,7 @@ pub(super) fn near_roots(poly: &[f64], tolerance: f64, work: &IntersectionWork) 
 }
 
 pub(super) fn contact_roots(poly: &[f64], work: &IntersectionWork) -> Vec<f64> {
-    near_roots_with(poly, 0.1, work, projected_roots)
+    near_roots_with(poly, 0.1, work, projected_roots::<false>)
 }
 
 fn near_roots_with(
@@ -196,8 +196,10 @@ fn near_roots_with(
     found
 }
 
-fn projected_roots(poly: &[f64], work: &IntersectionWork) -> Vec<f64> {
-    use super::super::intersect::conics::{bracketed_root, complex_roots, polynomial_newton};
+fn projected_roots<const BOUNDED: bool>(poly: &[f64], work: &IntersectionWork) -> Vec<f64> {
+    use super::super::intersect::conics::{
+        bounded_complex_roots, bracketed_root, complex_roots, polynomial_newton,
+    };
 
     let Some(first) = poly.iter().position(|&v| v != 0.0) else {
         return Vec::new();
@@ -213,7 +215,11 @@ fn projected_roots(poly: &[f64], work: &IntersectionWork) -> Vec<f64> {
         .skip(1)
         .map(|(i, c)| i as f64 * c)
         .collect::<Vec<_>>();
-    let mut candidates = complex_roots(poly, &|n| work.charge(n));
+    let mut candidates = if BOUNDED {
+        bounded_complex_roots(poly, &|n| work.charge(n))
+    } else {
+        complex_roots(poly, &|n| work.charge(n))
+    };
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
     let sample = |p: &[f64], x| {
         if work.charge(p.len() as u64) {
@@ -280,12 +286,12 @@ pub(super) fn elimination_roots(poly: &[f64], work: &IntersectionWork) -> Vec<f6
     found
 }
 
-/// Use the reference's bounded deflation for the larger projections.
+/// Use the reference's bounded deflation for projections.
 /// EquationSolver.laguerreAll discards an incomplete deflation after 100
 /// evaluations. Exact zero roots are factored out first.
 pub(super) fn pair_roots(poly: &[f64], work: &IntersectionWork) -> Vec<f64> {
     if poly.len() <= MAX_DEGREE + 1 {
-        return elimination_roots(poly, work);
+        return near_roots_with(poly, 0.1, work, projected_roots::<true>);
     }
     near_roots_with(poly, 0.1, work, |p, work| {
         let mut roots =

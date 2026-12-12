@@ -26,7 +26,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 case "${1:-}" in
-  ""|build|fetch-giac)
+  ""|build|fetch-giac|fetch-desktop-prover)
     echo "usage: GEOGEBRA_SRC=<checkout> $0 <a harness.sh command except build>" >&2
     exit 2
     ;;
@@ -43,6 +43,13 @@ image="${GGB_HARNESS_IMAGE:-eclipse-temurin:17-jdk}"
 
 # The Giac library of the container's platform is fetched and checked here.
 GGB_HARNESS_GIAC_PLATFORM=Linux:x86_64 GEOGEBRA_SRC="$ggb" "$here/harness.sh" fetch-giac > /dev/null
+if [ "$1" = golden ]; then
+  case " $* " in
+    " golden "|*" prove "*|*" relationdetails "*)
+      GEOGEBRA_SRC="$ggb" "$here/harness.sh" fetch-desktop-prover > /dev/null
+      ;;
+  esac
+fi
 
 exec "$runtime" run --rm --platform linux/amd64 \
   -v "$ggb:/geogebra:ro" -v "$gradle:/gradle:ro" -v "$repo:/geokernel" -w /geokernel \
@@ -52,4 +59,6 @@ exec "$runtime" run --rm --platform linux/amd64 \
   -e "GGB_HARNESS_JAVA_OPTS=${GGB_HARNESS_JAVA_OPTS:--Djava.awt.headless=true}" \
   ${GGB_HARNESS_TOPICS:+-e GGB_HARNESS_TOPICS} \
   ${GGB_HARNESS_CAS:+-e GGB_HARNESS_CAS} \
+  ${GGB_TPAIRS_SCRIPTS:+-e GGB_TPAIRS_SCRIPTS} \
+  ${GGB_TPAIRS_OUT:+-e GGB_TPAIRS_OUT} \
   "$image" bash tools/ggb-harness/harness.sh "$@"

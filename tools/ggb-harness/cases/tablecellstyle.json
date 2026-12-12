@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "tablecellstyle-colors-001", "group": "tablecellstyle", "script": ["s = \"hello world\"", "A = (1, 2)", "row = {s, A}", "cells = {row, {1, 2}}", "table = TableText(cells)"], "steps": [{"action": "initial"}, {"action": "run", "line": "SetColor(A, \"#1266AD\")"}, {"action": "run", "line": "SetBackgroundColor(s, \"#FEDE80\")"}, {"action": "run", "line": "SetColor(s, \"#202040\")"}, {"action": "move", "label": "A", "x": 3.0, "y": 4.0}, {"action": "run", "line": "SetColor(A, \"black\")"}]}
+  ]
+}

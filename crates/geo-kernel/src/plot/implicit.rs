@@ -13,19 +13,56 @@ pub fn evaluate(coefficients: &[Vec<f64>], x: f64, y: f64) -> f64 {
     })
 }
 
+/// The pieces of the implicit curve `id` as `DrawLocus` draws its locus
+/// (`GeoImplicitCurve.getLocus`): traced in the frame's window, in screen
+/// coordinates. A piece of one point is a circle of radius 0.
+pub fn traced(c: &crate::Construction, id: crate::Id, frame: &Frame) -> Vec<Path> {
+    if !frame.resolves() {
+        return Vec::new();
+    }
+    let (xmin, ymax) = frame.screen_to_world(0.0, 0.0);
+    let (xmax, ymin) = frame.screen_to_world(frame.width(), frame.height());
+    let view = [xmin, xmax, ymin, ymax, frame.scale(), frame.scale()];
+    let Some(points) = c.implicit_locus(id, view) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<Path> = Vec::new();
+    for p in points.iter() {
+        let q = frame.world_to_screen(p.x, p.y);
+        match paths.last_mut() {
+            Some(path) if p.line_to => path.push(q),
+            _ => paths.push(vec![q]),
+        }
+    }
+    paths.retain(|path| path.len() > 1);
+    paths
+}
+
 /// Returns the piecewise linear approximation to the visible contour.
 /// Adjacent cells reuse their shared edge endpoints.
 pub fn plot(coefficients: &[Vec<f64>], frame: &Frame) -> Vec<Path> {
-    if !frame.resolves() || coefficients.iter().flatten().all(|&c| c == 0.0) {
+    if coefficients.iter().flatten().all(|&c| c == 0.0) {
+        return Vec::new();
+    }
+    let cost = coefficients.iter().map(Vec::len).sum::<usize>();
+    plot_sampled(frame, cost, |x, y| evaluate(coefficients, x, y))
+}
+
+/// Traces a normal form with the cost of each sample priced by its caller.
+pub(crate) fn plot_sampled(
+    frame: &Frame,
+    cost: usize,
+    mut sample: impl FnMut(f64, f64) -> f64,
+) -> Vec<Path> {
+    if !frame.resolves() {
         return Vec::new();
     }
     const MAX_CELLS_PER_AXIS: usize = 112;
     let cells = |pixels: f64| ((pixels / 7.0).ceil() as usize).clamp(1, MAX_CELLS_PER_AXIS);
     let (mut nx, mut ny) = (cells(frame.width()), cells(frame.height()));
     const MAX_COEFFICIENT_EVALUATIONS: usize = 750_000;
-    let cost = coefficients.iter().map(Vec::len).sum::<usize>().max(1);
     // A cell can evaluate its centre in addition to the shared grid.
-    let samples = MAX_COEFFICIENT_EVALUATIONS / cost / 2;
+    let samples = MAX_COEFFICIENT_EVALUATIONS / cost.max(1) / 2;
     let ratio = (samples as f64 / ((nx + 1) * (ny + 1)) as f64).sqrt();
     if ratio < 1.0 {
         nx = ((nx as f64 * ratio) as usize).max(1);
@@ -37,9 +74,9 @@ pub fn plot(coefficients: &[Vec<f64>], frame: &Frame) -> Vec<Path> {
             frame.height() * j as f64 / ny as f64,
         )
     };
-    let value = |(sx, sy)| {
+    let mut value = |(sx, sy)| {
         let (x, y) = frame.screen_to_world(sx, sy);
-        evaluate(coefficients, x, y)
+        sample(x, y)
     };
     let stride = nx + 1;
     let mut values = Vec::with_capacity(stride * (ny + 1));
@@ -157,4 +194,49 @@ pub fn meets_box(coefficients: &[Vec<f64>], lo: (f64, f64), hi: (f64, f64)) -> b
         }
     }
     positive && negative
+}
+
+#[cfg(test)]
+mod traced_tests {
+    use super::*;
+    use crate::svg::View;
+
+    #[test]
+    fn the_drawn_pieces_are_the_traced_locus_with_isolated_points() {
+        let mut c = crate::Construction::default();
+        // a circle of radius 2 times a circle of radius 0 at (1, 1)
+        crate::script::exec(&mut c, "q: (x^2 + y^2 - 4)((x - 1)^2 + (y - 1)^2) = 0").unwrap();
+        let id = c.id("q").unwrap();
+        let view = View {
+            xmin: -4.0,
+            ymin: -3.0,
+            xmax: 4.0,
+            ymax: 3.0,
+        };
+        let frame = Frame::fit(view, 400.0, 300.0);
+        let paths = traced(&c, id, &frame);
+        let world: Vec<Vec<(f64, f64)>> = paths
+            .iter()
+            .map(|p| {
+                p.iter()
+                    .map(|&(x, y)| frame.screen_to_world(x, y))
+                    .collect()
+            })
+            .collect();
+        let dot = world
+            .iter()
+            .filter(|p| {
+                p.iter()
+                    .all(|&(x, y)| (x - 1.0).abs() < 1e-9 && (y - 1.0).abs() < 1e-9)
+            })
+            .count();
+        assert_eq!(dot, 1, "{world:?}");
+        for &(x, y) in world.iter().flatten() {
+            let r = x.hypot(y);
+            assert!(
+                (r - 2.0).abs() < 1e-2 || (x - 1.0).hypot(y - 1.0) < 1e-9,
+                "({x}, {y})"
+            );
+        }
+    }
 }

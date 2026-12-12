@@ -1,0 +1,57 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "shellconicrelation-parabola-001",
+      "group": "shellconicrelation",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 1)",
+        "C = (-1, 1)",
+        "D = (2, 4)",
+        "E = (-2, 4)",
+        "c = Conic(A, B, C, D, E)",
+        "P = Point(c)",
+        "founder = ProveDetails(A ∈ c, true)",
+        "member = ProveDetails(P ∈ c, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "E": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-288.0, 0.0, 0.0, 0.0, 0.0, 144.0],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "founder": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "member": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    }
+  ]
+}

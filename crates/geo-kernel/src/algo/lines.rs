@@ -436,7 +436,10 @@ fn curve_tangent_parameter(
         Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == source => {
             c.path_state(point)?.parameter()
         }
-        _ => curve.closest(input),
+        _ => match crate::expr::curve_call_argument(c, point, source) {
+            Some(t) => t,
+            None => curve.closest(input),
+        },
     };
     Some((curve, t))
 }

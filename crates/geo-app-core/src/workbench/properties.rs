@@ -1,6 +1,8 @@
 use super::*;
 use crate::geom::Rgba;
-use crate::properties::{EditError, Field, Input, MAX_EDIT_TARGETS};
+use crate::properties::{
+    EditError, Field, Input, DECIMAL_PLACES, MAX_EDIT_TARGETS, SIGNIFICANT_FIGURES,
+};
 use crate::views::ViewId;
 use geo_import::export::ObjectStyle;
 use geo_kernel::algo::point::CoordMode;
@@ -54,6 +56,19 @@ fn rgb(raw: &str) -> Option<[u8; 3]> {
     }
     let [_, r, g, b] = u32::from_str_radix(raw, 16).ok()?.to_be_bytes();
     Some([r, g, b])
+}
+
+pub(super) fn saved_number_rounding(
+    rounding: geo_import::export::Rounding,
+) -> Option<NumberRounding> {
+    use geo_import::export::Rounding;
+    match rounding {
+        Rounding::Decimals(digits) => u32::try_from(digits).ok().map(NumberRounding::Decimals),
+        Rounding::SignificantFigures(digits) => u32::try_from(digits)
+            .ok()
+            .filter(|&digits| digits > 0)
+            .map(NumberRounding::SignificantFigures),
+    }
 }
 
 fn coords(position: TextPosition) -> (f64, f64) {
@@ -115,6 +130,17 @@ fn dynamic_channel(field: Field) -> usize {
 }
 
 impl Workbench {
+    pub(super) fn fixed(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.appearance(id)
+            .fixed
+            .or_else(|| self.file_object_styles.get(c.label(id))?.fixed)
+            .unwrap_or_else(|| {
+                geo_kernel::kernel::appearance::default_fixed(c, id)
+                    || c.text_presentation(id).is_some_and(|t| t.fixed)
+            })
+    }
+
     pub fn property_value(&self, id: Id, field: Field) -> String {
         use Field::*;
         let c = &self.construction;
@@ -163,13 +189,14 @@ impl Workbench {
                 .or_else(|| c.control(id).map(|s| s.caption.as_str()))
                 .unwrap_or_default()
                 .to_owned(),
+            UseDynamicCaption => crate::style::uses_dynamic_caption(c, saved_style, id).to_string(),
             DynamicCaption => self.dynamic_caption(id).unwrap_or_default().to_owned(),
             Visible => self.is_visible(id).to_string(),
             InFirstView => self.in_view(id, ViewId::First).to_string(),
             InSecondView => self.in_view(id, ViewId::Second).to_string(),
             ShowLabel => drawing.show_label.to_string(),
             LabelMode => {
-                let default = i32::from(c.kind(id) == Kind::Angle || c.has_slider_bounds(id));
+                let default = geo_kernel::kernel::appearance::default_label_mode(c, id);
                 let mode = a.label_mode().or_else(|| saved.and_then(|s| s.label_mode));
                 match mode.map_or(default, |mode| resolve_label_mode(mode, default)) {
                     9 => 4,
@@ -183,11 +210,7 @@ impl Workbench {
                 .or_else(|| saved.and_then(|s| s.trace))
                 .unwrap_or(false)
                 .to_string(),
-            Fixed => a
-                .fixed
-                .or_else(|| saved.and_then(|s| s.fixed))
-                .unwrap_or(text.fixed)
-                .to_string(),
+            Fixed => self.fixed(id).to_string(),
             Auxiliary => a
                 .auxiliary
                 .or_else(|| saved.and_then(|s| s.auxiliary))
@@ -201,6 +224,9 @@ impl Workbench {
                 _ => "0",
             }
             .to_owned(),
+            AngleInterval if c.kind(id) == Kind::List => {
+                self.file_tags(id).list_angle_style().xml_code().to_string()
+            }
             AngleInterval => c.angle_style(id).unwrap_or_default().xml_code().to_string(),
             RightAngle => a
                 .right_angle
@@ -401,6 +427,10 @@ impl Workbench {
             ConicEquation => match c.equation_form(id) {
                 Some(EquationForm::Specific) => "1",
                 Some(EquationForm::Parametric(_)) => "2",
+                Some(EquationForm::Explicit) => "3",
+                Some(EquationForm::User) => "4",
+                Some(EquationForm::Vertex) => "5",
+                Some(EquationForm::Conic) => "6",
                 _ => "0",
             }
             .to_owned(),
@@ -415,6 +445,15 @@ impl Workbench {
                 .unwrap_or(false)
                 .to_string(),
             ButtonFixedSize => self.button_fixed(id).to_string(),
+            // Numbers and lists read the mode set by the file or input bar.
+            Symbolic
+                if matches!(
+                    c.kind(id),
+                    Kind::Number | Kind::Angle | Kind::List | Kind::InputBox | Kind::Text
+                ) =>
+            {
+                c.symbolic_mode(id).to_string()
+            }
             ListAsCombo | ShowOnAxis | Symbolic => {
                 let name = match field {
                     ListAsCombo => "comboBox",
@@ -449,19 +488,32 @@ impl Workbench {
                     _ => c.slider_bound_sources(id)[end].clone().unwrap_or_default(),
                 }
             }
-            DecimalPlaces | SignificantFigures => {
-                // the rounding of the window, else the one the file saved
-                let rounding = a.input_rounding.or_else(|| {
-                    Some(match saved?.rounding? {
-                        geo_import::export::Rounding::Decimals(digits) => {
-                            NumberRounding::Decimals(u32::try_from(digits).ok()?)
-                        }
-                        geo_import::export::Rounding::SignificantFigures(digits) => {
-                            NumberRounding::SignificantFigures(u32::try_from(digits).ok()?)
-                        }
-                    })
-                });
+            Rounding | DecimalPlaces | SignificantFigures => {
+                let rounding = if a.default_rounding {
+                    None
+                } else {
+                    a.input_rounding
+                        .or_else(|| c.text_rounding(id))
+                        .or_else(|| saved_number_rounding(saved?.rounding?))
+                };
                 match (field, rounding) {
+                    (Rounding, None) => "0".to_owned(),
+                    (Rounding, Some(NumberRounding::Decimals(digits))) => DECIMAL_PLACES
+                        .iter()
+                        .position(|&n| n == digits)
+                        .map_or_else(
+                            || format!("{digits} miejsc po przecinku"),
+                            |i| (1 + i).to_string(),
+                        ),
+                    (Rounding, Some(NumberRounding::SignificantFigures(digits))) => {
+                        SIGNIFICANT_FIGURES
+                            .iter()
+                            .position(|&n| n == digits)
+                            .map_or_else(
+                                || format!("{digits} cyfr znaczących"),
+                                |i| (DECIMAL_PLACES.len() + 1 + i).to_string(),
+                            )
+                    }
                     (DecimalPlaces, Some(NumberRounding::Decimals(digits)))
                     | (SignificantFigures, Some(NumberRounding::SignificantFigures(digits))) => {
                         digits.to_string()
@@ -485,7 +537,9 @@ impl Workbench {
                     show(step)
                 }
             }
-            AnimationSpeed => show(playback(c, id, file_animation).speed),
+            AnimationSpeed => c
+                .animation_speed_source(id)
+                .unwrap_or_else(|| show(playback(c, id, file_animation).speed)),
             // `GeoElement` starts every object with a step of 0.1
             AnimationStep => a
                 .saved_animation
@@ -540,11 +594,20 @@ impl Workbench {
         match (field, c.kind(id)) {
             (Field::Fixed, Kind::Boolean) => {
                 let checkbox = matches!(c.def(id), geo_kernel::Def::Boolean(_));
-                !(checkbox && self.is_visible(id))
+                !(checkbox && self.show_flag(id))
                     && self.log.condition_source(c.label(id)).is_none()
             }
-            (Field::Fixed, Kind::Number) => !(c.has_slider_bounds(id) && self.is_visible(id)),
-            (Field::Fixed, Kind::Angle) => !self.is_visible(id),
+            // `GeoNumeric.isFixable`: a number drawn in the graphics view
+            // (a slider, an area, a chart) is not fixable while its show flag
+            // is on, a box plot always is. `isSetEuclidianVisible` is the
+            // show flag, not the condition-aware visibility.
+            (Field::Fixed, Kind::Number) => {
+                let drawn =
+                    c.has_slider_bounds(id) || c.is_function_area(id) || c.chart(id).is_some();
+                matches!(c.def(id), geo_kernel::Def::Chart(chart) if chart.is_box_plot())
+                    || !(drawn && self.show_flag(id))
+            }
+            (Field::Fixed, Kind::Angle) => !self.show_flag(id),
             (Field::ButtonWidth | Field::ButtonHeight, _) => self.button_fixed(id),
             _ => true,
         }
@@ -571,6 +634,32 @@ impl Workbench {
     /// without a live field, edits of the window included.
     pub fn file_tag(&self, id: Id, name: &str, key: &str) -> Option<&str> {
         self.file_tags(id).attr(name, key)
+    }
+
+    /// Dismiss the saved unfinished edit when the linked object accepts new input.
+    pub fn clear_input_box_draft(&mut self, label: &str) {
+        use geo_kernel::script::saved::Property;
+        let Some(id) = self.construction.id(label) else {
+            return;
+        };
+        if self.file_tag(id, "tempUserInput", "eval").is_none() {
+            return;
+        }
+        let mut style = self.construction.appearance(id).clone();
+        style
+            .file_tags
+            .insert("tempUserInput".to_owned(), Vec::new());
+        if super::file::fit_appearance(label, &mut style) {
+            self.note_change();
+            if self.construction.set_appearance(id, style.clone()).is_err() {
+                return;
+            }
+            self.log.record_saved_property(Property::Appearance {
+                label: label.to_owned(),
+                style: Box::new(style),
+            });
+            self.version += 1;
+        }
     }
 
     /// The start point of a vector or a list (`<startPoint>`): the point
@@ -696,7 +785,7 @@ impl Workbench {
         // the content of a text keeps its spaces
         let typed = raw;
         let raw = raw.trim();
-        if raw.len() > MAX_INPUT {
+        if raw.len() > MAX_INPUT || (field == Field::TextContent && typed.len() > MAX_INPUT) {
             return Err(EditError::InvalidValue);
         }
         use Field::*;
@@ -714,9 +803,6 @@ impl Workbench {
             let result = if field == Name {
                 self.rename_object(label, raw)
             } else if field == TextContent {
-                if typed.contains('\n') {
-                    return Err(EditError::InvalidValue);
-                }
                 if typed == self.property_value(id, TextContent) {
                     Ok(())
                 } else {
@@ -737,7 +823,9 @@ impl Workbench {
                 // label before a colon, as in the input bar (`f: y = 3x`)
                 self.run_line(&format!("{label}: {raw}"))
             } else {
-                self.run_line(&format!("{label} = {raw}"))
+                let line = format!("{label} = {raw}");
+                let forced = self.point_redefinition(&line);
+                self.run_line(forced.as_deref().unwrap_or(&line))
             };
             return result.map_err(|_| EditError::InvalidValue);
         }
@@ -815,6 +903,9 @@ impl Workbench {
             | DynamicBlue
             | DynamicAlpha
             | Anchor
+            | Rounding
+            | DecimalPlaces
+            | SignificantFigures
             | TextSize
             | TextBold
             | TextItalic
@@ -837,6 +928,21 @@ impl Workbench {
         if self.tool_use.is_some() {
             self.cancel_tool_use();
         }
+        if field == ConicEquation {
+            let mut ids = Vec::with_capacity(labels.len());
+            for label in labels {
+                ids.push(
+                    self.construction
+                        .id(label)
+                        .ok_or(EditError::MissingTarget)?,
+                );
+            }
+            let choice = raw.parse::<usize>().map_err(|_| EditError::InvalidValue)?;
+            if !crate::properties::ConicForms::for_selection(&self.construction, ids).allows(choice)
+            {
+                return Err(EditError::InvalidValue);
+            }
+        }
         let mut changes = Vec::new();
         for label in labels {
             let id = self
@@ -849,7 +955,12 @@ impl Workbench {
             {
                 return Err(EditError::InvalidValue);
             }
-            if self.property_value(id, field) != raw {
+            let differs = if field == Symbolic && self.construction.kind(id) == Kind::List {
+                self.construction.list_symbolic_setting(id).to_string() != raw
+            } else {
+                self.property_value(id, field) != raw
+            };
+            if differs {
                 changes.push((
                     id,
                     label.as_str(),
@@ -888,7 +999,23 @@ impl Workbench {
             .collect();
         let mut changed = false;
         for (id, label) in sliders {
+            // A numeric slider has saved alpha even though its inspector
+            // has no fill opacity control.
+            if self.construction.kind(id) == Kind::Number
+                && self
+                    .construction
+                    .appearance(id)
+                    .fill_opacity
+                    .or_else(|| self.saved_style(&label).and_then(|style| style.alpha))
+                    != Some(0.1)
+            {
+                changed |= self
+                    .edit_appearance(id, |style| style.fill_opacity = Some(0.1))
+                    .is_ok();
+            }
+            // `OptionsMenuD`: `setAlphaValue(DEFAULT_NUMBER_ALPHA)` too
             for (field, raw) in [
+                (Field::FillOpacity, "10"),
                 (Field::Thickness, "10"),
                 (Field::SliderWidth, "200"),
                 (Field::SliderKnob, "5"),
@@ -908,6 +1035,80 @@ impl Workbench {
 
     /// Makes one prepared change and writes it to the journal.
     fn apply_property(
+        &mut self,
+        id: Id,
+        label: &str,
+        field: Field,
+        change: Change<'_>,
+    ) -> Result<(), String> {
+        self.apply_property_change(id, label, field, change)?;
+        if field == Field::TrimmedLines {
+            let hidden = self.construction.appearance(id).show_trimmed == Some(true);
+            for path in self
+                .construction
+                .inputs(id)
+                .take(2)
+                .filter(|path| path.index() < self.construction.len())
+            {
+                let path = self.construction.label(path);
+                if hidden {
+                    self.log.hidden.insert(path.to_owned());
+                } else {
+                    self.log.hidden.remove(path);
+                }
+            }
+        }
+        // `ListAsComboBoxProperty.initializeVisualProperties` shows the list
+        // and gives a dropdown with the factory list colors its own colors.
+        if field == Field::ListAsCombo && crate::widget::is_drop_down(&self.construction, id) {
+            self.log.hidden.remove(label);
+            let style = self.construction.drawing_style(id);
+            let saved = self.saved_style(label);
+            let rgb = style.color.or_else(|| saved.and_then(|s| s.color));
+            let background = self
+                .construction
+                .appearance(id)
+                .text_background
+                .or_else(|| saved.and_then(|s| s.background));
+            if rgb.is_none_or(|rgb| rgb == [0, 100, 0])
+                && background.is_none_or(|rgba| rgba[3] == 0)
+            {
+                for (field, value) in [
+                    (Field::Color, "#1C1C1F"),
+                    (Field::TextBackground, "#FFFFFF"),
+                ] {
+                    let change = self
+                        .prepare_property(id, label, field, value, None)
+                        .map_err(|error| format!("{error:?}"))?;
+                    self.apply_property_change(id, label, field, change)?;
+                }
+            }
+        }
+        // The kernel keeps the mode for the value string and the file.
+        if field == Field::Symbolic
+            && matches!(
+                self.construction.kind(id),
+                Kind::Number | Kind::Angle | Kind::List | Kind::InputBox | Kind::Text
+            )
+        {
+            let on = self.file_tag(id, "symbolic", "val") == Some("true");
+            let current = if self.construction.kind(id) == Kind::List {
+                self.construction.list_symbolic_setting(id)
+            } else {
+                self.construction.symbolic_mode(id)
+            };
+            if current != on {
+                self.construction
+                    .set_symbolic_mode(id, on)
+                    .map_err(|error| error.to_string())?;
+                self.log
+                    .record_style(label, crate::scriptlog::Setting::Symbolic(on));
+            }
+        }
+        Ok(())
+    }
+
+    fn apply_property_change(
         &mut self,
         id: Id,
         label: &str,
@@ -1065,10 +1266,32 @@ impl Workbench {
         let mut checked = false;
         match field.input_for(c, id) {
             Input::Integer(min, max) => integral = integer(min, max)?,
-            Input::Number(min, max) => numeric = number(min, max)?,
+            Input::Number(min, max) => {
+                numeric = if matches!(
+                    field,
+                    SliderWidth | SliderKnob | SliderStep | Thickness | AnimationSpeed
+                ) {
+                    if field == SliderStep && raw.is_empty() {
+                        0.0
+                    } else {
+                        let value = c.numeric_value(raw).ok_or(invalid)?;
+                        let value = if field == SliderKnob && value <= 0.0 {
+                            1.0
+                        } else {
+                            value
+                        };
+                        if !(min..=max).contains(&value) {
+                            return Err(invalid);
+                        }
+                        value
+                    }
+                } else {
+                    number(min, max)?
+                };
+            }
             Input::Choice(choices) => integral = integer(0, choices.len() as i32 - 1)?,
             Input::Check => checked = raw.parse().map_err(|_| invalid)?,
-            Input::Text | Input::Color => {}
+            Input::Text | Input::Multiline | Input::Color => {}
         }
         let saved = |p| Ok(Change::Saved(p));
         let file_animation = self.file_slider_animation.get(label).or(self
@@ -1126,6 +1349,9 @@ impl Workbench {
             InFirstView => return Ok(Change::View(ViewId::First, checked)),
             InSecondView => return Ok(Change::View(ViewId::Second, checked)),
             Condition => return Ok(Change::Condition(raw)),
+            AngleInterval if c.kind(id) == Kind::List => {
+                set_tag("angleStyle", &[("val", integral.to_string())]);
+            }
             AngleInterval => return Ok(Change::Angle(AngleStyle::from_xml(integral))),
             CoordStyle => {
                 return Ok(Change::Coordinates(match integral {
@@ -1147,6 +1373,10 @@ impl Workbench {
                     (LineEquation, 4) => EquationForm::User,
                     (LineEquation | ConicEquation, 2) => EquationForm::Parametric("t".to_owned()),
                     (ConicEquation, 1) => EquationForm::Specific,
+                    (ConicEquation, 3) => EquationForm::Explicit,
+                    (ConicEquation, 4) => EquationForm::User,
+                    (ConicEquation, 5) => EquationForm::Vertex,
+                    (ConicEquation, 6) => EquationForm::Conic,
                     _ => EquationForm::Implicit,
                 };
                 return saved(Property::EquationForm {
@@ -1178,7 +1408,7 @@ impl Workbench {
                 drawing.line_thickness = if numeric <= 0.0 {
                     2
                 } else {
-                    (numeric * 2.0).round() as u8
+                    (numeric * 2.0).round() as i32
                 };
             }
             Thickness => {
@@ -1190,7 +1420,7 @@ impl Workbench {
                 {
                     return Err(invalid);
                 }
-                drawing.line_thickness = integral as u8;
+                drawing.line_thickness = integral;
             }
             Layer => drawing.layer = integral as u8,
             Caption => {
@@ -1301,16 +1531,20 @@ impl Workbench {
             LabelX | LabelY => {
                 appearance.label_offset[usize::from(field == LabelY)] = Some(integral)
             }
-            // the name of a text, or none to take the caption again
-            DynamicCaption => {
-                if raw.is_empty() {
-                    set_tag(DYNAMIC_CAPTION, &[]);
+            UseDynamicCaption => {
+                if checked {
+                    set_tag(DYNAMIC_CAPTION, &[("val", String::new())]);
                 } else {
-                    c.id(raw)
-                        .filter(|&text| c.kind(text) == Kind::Text && text != id)
-                        .ok_or(invalid)?;
-                    set_tag(DYNAMIC_CAPTION, &[("val", raw.to_owned())]);
+                    set_tag(DYNAMIC_CAPTION, &[]);
                 }
+            }
+            DynamicCaption => {
+                if !raw.is_empty() {
+                    c.id(raw)
+                        .filter(|&text| c.kind(text) == Kind::Text)
+                        .ok_or(invalid)?;
+                }
+                set_tag(DYNAMIC_CAPTION, &[("val", raw.to_owned())]);
             }
             SegmentStart | SegmentEnd => {
                 appearance.segment_ends[usize::from(field == SegmentEnd)] = Some(integral as u8)
@@ -1341,26 +1575,34 @@ impl Workbench {
                 });
                 saved.step = Some(raw.to_owned());
             }
-            // none moves by the increment
-            // `StartPointModel.applyChanges`: the name of a point, or none
+            // StartPointModel.applyChanges evaluates a point expression.
+            // Keep its source so that edits of the inputs move the anchor.
             StartPoint => {
                 if raw.is_empty() {
                     set_tag("startPoint", &[]);
                 } else {
-                    c.id(raw)
-                        .filter(|&point| point != id && c.kind(point) == Kind::Point)
-                        .ok_or(invalid)?;
-                    // a list writes the place of its drop-down list too
+                    let source = if let Some(point) = c.id(raw) {
+                        if c.kind(point) != Kind::Point {
+                            return Err(invalid);
+                        }
+                        raw.to_owned()
+                    } else {
+                        let source =
+                            geo_import::convert::expression_line(raw).map_err(|_| invalid)?;
+                        geo_kernel::expr::arithmetic_point_inputs(c, &source).ok_or(invalid)?;
+                        source
+                    };
                     if c.kind(id) == Kind::List {
                         set_tag(
                             "startPoint",
-                            &[("exp", raw.to_owned()), ("absolute", "true".to_owned())],
+                            &[("exp", source), ("absolute", "true".to_owned())],
                         );
                     } else {
-                        set_tag("startPoint", &[("exp", raw.to_owned())]);
+                        set_tag("startPoint", &[("exp", source)]);
                     }
                 }
             }
+            // none moves by the increment
             VerticalIncrement => {
                 if raw.is_empty() {
                     set_tag("incrementY", &[]);
@@ -1373,15 +1615,27 @@ impl Workbench {
             }
             Animating | AnimationSpeed | AnimationMode => {
                 let mut value = playback(c, id, file_animation);
+                let mut speed_source = c.animation_speed_source(id);
                 match field {
                     Animating => value.playing = checked,
-                    AnimationSpeed => value.speed = numeric,
+                    AnimationSpeed => {
+                        value.speed = numeric;
+                        speed_source = Some(raw.to_owned());
+                    }
                     _ => value.mode = integral as u8,
                 }
                 appearance.playback = Some(value);
                 // the animation a file saved for an object that is no slider
-                if let Some(saved) = appearance.saved_animation.as_mut() {
-                    saved.speed = Some(value.speed.to_string());
+                if field == AnimationSpeed || appearance.saved_animation.is_some() {
+                    let saved = appearance.saved_animation.get_or_insert(
+                        geo_kernel::kernel::appearance::SavedAnimation {
+                            step: None,
+                            speed: None,
+                            mode: value.mode,
+                            playing: value.playing,
+                        },
+                    );
+                    saved.speed = speed_source.or_else(|| Some(value.speed.to_string()));
                     saved.mode = value.mode;
                     saved.playing = value.playing;
                 }
@@ -1562,12 +1816,23 @@ impl Workbench {
                     slider.position = Some(replace(c.slider_position(id, &slider)));
                 }
             }
-            DecimalPlaces => {
-                appearance.input_rounding = Some(NumberRounding::Decimals(integral as u32))
-            }
-            SignificantFigures => {
-                appearance.input_rounding =
-                    Some(NumberRounding::SignificantFigures(integral as u32))
+            Rounding | DecimalPlaces | SignificantFigures => {
+                appearance.input_rounding = match field {
+                    DecimalPlaces => Some(NumberRounding::Decimals(integral as u32)),
+                    SignificantFigures => Some(NumberRounding::SignificantFigures(integral as u32)),
+                    _ if integral == 0 => None,
+                    _ => {
+                        let index = integral as usize - 1;
+                        Some(if let Some(&digits) = DECIMAL_PLACES.get(index) {
+                            NumberRounding::Decimals(digits)
+                        } else {
+                            NumberRounding::SignificantFigures(
+                                SIGNIFICANT_FIGURES[index - DECIMAL_PLACES.len()],
+                            )
+                        })
+                    }
+                };
+                appearance.default_rounding = appearance.input_rounding.is_none();
             }
             SliderWidth => slider.width = numeric,
             SliderHorizontal => slider.horizontal = checked,

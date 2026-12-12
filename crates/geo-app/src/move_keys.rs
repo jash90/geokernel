@@ -78,8 +78,9 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
         if pressed > MAX_PRESSES_PER_FRAME {
             continue;
         }
-        // Several sliders take their keys in construction order.
-        let ids = app.selected_ids_in_order();
+        // Several sliders take their keys in the order they were selected
+        // (`handleArrowKeysForGeos`).
+        let ids = app.selected_ids();
         let c = app.wb.construction();
         let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
         let run = app.key_run;

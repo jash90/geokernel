@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "chartdensity-normal-001", "group": "chartdensity", "script": ["dots = DotPlot({1, 1.15}, true)", "P = Element(dots, 2)"], "steps": [{"action": "initial"}], "view": [-8.0, 8.0, -6.0, 6.0, 50, 50]},
+    {"id": "chartdensity-zoomed-001", "group": "chartdensity", "script": ["dots = DotPlot({1, 1.15}, true)", "P = Element(dots, 2)"], "steps": [{"action": "initial"}], "view": [-4.0, 4.0, -3.0, 3.0, 100, 100]}
+  ]
+}

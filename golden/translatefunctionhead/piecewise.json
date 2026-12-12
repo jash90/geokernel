@@ -1,0 +1,197 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "translatefunctionhead-piecewise-001",
+      "group": "translatefunctionhead",
+      "script": [
+        "k = 1",
+        "f(x) = If(0 < x < k, 2 + x, 1 < x < 2, -1)",
+        "A = (4, 0)",
+        "u = Vector((0, 0), A)",
+        "g(x) = Translate(f, u)",
+        "a = g(4.5)",
+        "b = g(5.5)",
+        "s = Text(g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 3.0, "y": 2.0 },
+        { "action": "set_number", "label": "k", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, 2.5],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "u": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 2.5 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "s": { "type": "text", "defined": true, "text": "If(0 < x - 4 < k, 2 + x - 4, 1 < x - 4 < 2, -1)" }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "u": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 2.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "s": { "type": "text", "defined": true, "text": "If(0 < x - 4 < k, 2 + x - 4, 1 < x - 4 < 2, -1)" }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 3.0, "y": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, 5.0],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 5.5 },
+          "b": { "type": "number", "defined": false },
+          "s": { "type": "text", "defined": true, "text": "If(0 < x - 3 < k, 2 + x - 1, 1 < x - 3 < 2, 1)" }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, 2.5],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 3.0, "y": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": false },
+          "s": { "type": "text", "defined": true, "text": "If(0 < x - 3 < k, 2 + x - 1, 1 < x - 3 < 2, 1)" }
+        }
+      ]
+    }
+  ]
+}

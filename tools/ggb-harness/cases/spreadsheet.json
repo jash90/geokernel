@@ -717,7 +717,7 @@
         {
           "action": "edit",
           "cell": "B1",
-          "input": "text"
+          "input": "word"
         }
       ]
     },

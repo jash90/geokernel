@@ -1582,7 +1582,12 @@ fn list_graphics_circles() {
 
 #[test]
 fn list_graphics_conics() {
-    list_graphics("conicmembers", Some("<polyline"), (4.0, 0.0), true);
+    list_graphics(
+        "conicmembers",
+        Some(r#"<path fill="none" d="M "#),
+        (4.0, 0.0),
+        true,
+    );
 }
 
 #[test]
@@ -1629,7 +1634,7 @@ fn list_graphics_expensive_members_charge_the_shared_budget() {
     assert_eq!(list.len(), 40);
     let view = View::fit(&c);
     let svg = svg::render_visible(&c, view, 400, 300, |candidate| candidate == id);
-    assert_eq!(svg.matches("<polyline ").count(), 4);
+    assert_eq!(svg.matches(r#"<path fill="none" d="M "#).count(), 4);
 
     let tr = ViewTransform::new(view, 400.0, 300.0);
     let reach = Reach::square(3.0);
@@ -1652,7 +1657,7 @@ fn axis_view_settings_round_trip_without_axis_kind() {
     );
     let canvas = code_only(&read("crates/geo-app/src/canvas.rs"));
     assert!(canvas.contains("grid::paint("));
-    assert!(canvas.contains("axis_under(&pt, (sx, sy))"));
+    assert!(canvas.contains("axis_under(app, &pt, (sx, sy), true)"));
     assert!(canvas.contains("camera::axis_scale("));
     assert!(canvas.contains("tool == Tool::MoveView"));
     let mut wb = Workbench::default();
@@ -1680,10 +1685,7 @@ fn formula_is_latex_text_on_the_canvas_and_in_files() {
         .into_iter()
         .find(|r| r["kind"] == "Formula")
         .unwrap();
-    assert_eq!(
-        CELLS.map(|col| row[col].as_str()),
-        ["yes", "yes", "yes", "yes", "no", "yes", "yes", "yes"]
-    );
+    assert_eq!(CELLS.map(|col| row[col].as_str()), ["yes"; 8]);
     let draw = code_only(&read("crates/geo-app/src/draw.rs"));
     assert!(draw.contains("Value::Text"));
     let text_draw = code_only(&read("crates/geo-app/src/draw/text.rs"));
@@ -1816,6 +1818,7 @@ fn editor_tool_cells_match_the_toolbar() {
         ("Image", &["Image"][..]),
         ("Function", &["FunctionInspector", "FreehandFunction"][..]),
         ("Number", &["Slider"][..]),
+        ("Formula", &["Text"][..]),
         ("Button", &["Button"][..]),
         ("Segment", &["Segment", "FreehandShape"][..]),
         ("Conic", &["Ellipse", "FreehandShape"][..]),

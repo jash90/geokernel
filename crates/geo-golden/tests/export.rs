@@ -18,6 +18,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "export/frozen.rs"]
+mod frozen;
 #[path = "export/options.rs"]
 mod options;
 #[path = "export/toolbars.rs"]
@@ -50,6 +52,7 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("commandtexts-tangents-001", 2),
     ("commandtexts-vectors-001", 2),
     ("expr-apply-001", 1),
+    ("keptvalues-pointgrowth-004", 3),
     ("export-geometry-001", 0),
     ("export-transforms-001", 0),
     ("export-conics-001", 0),
@@ -140,6 +143,10 @@ const SAVED_CASES: &[&str] = &[
     "saved-element-properties-004.xml",
     "saved-element-properties-005.xml",
     "saved-element-properties-extra-001.xml",
+    // Class defaults: a function saved without a `<fixed>` tag.
+    "saved-class-defaults-002.xml",
+    // The defaults of the core classes, saved by the reference application.
+    "saved-class-defaults-001.xml",
     "saved-element-raster-properties-001.ggb",
     // Styled objects that are undefined in the saved state.
     "saved-styles-009.xml",
@@ -158,6 +165,39 @@ const SAVED_CASES: &[&str] = &[
     "saved-angle-slider-002.xml",
     "saved-angle-slider-003.xml",
 ];
+
+#[test]
+fn a_curve_with_a_free_parameter_and_its_coordinate_reopen() {
+    let wb = Workbench::from_script("f: (cos(t), sin(t + 1))\ng = x(f)").unwrap();
+    let (_, reopened) = round_trip("parametric", &wb, None);
+    let c = reopened.construction();
+    let curve = c.id("f").unwrap();
+    assert_eq!(c.curve_parameter(curve), Some("t"));
+    let g = c.id("g").unwrap();
+    assert!(numbers_agree(
+        c.function_value(g, -1.0).unwrap(),
+        1.0_f64.cos()
+    ));
+}
+
+#[test]
+fn a_conditional_conic_reopens_with_its_line_branch() {
+    let wb =
+        Workbench::from_script("n = 1\nl: 2x - 3y = 6\ne: x^2 + 4y^2 = 4\ng = If(n > 0, l, e)")
+            .unwrap();
+    let (_, mut reopened) = round_trip("conditional-conic", &wb, None);
+    let g = reopened.construction().id("g").unwrap();
+    let n = reopened.construction().id("n").unwrap();
+    assert_eq!(
+        reopened.construction().conic(g).unwrap().ty,
+        geo_kernel::ConicType::DoubleLine
+    );
+    assert!(reopened.set_number(n, -1.0));
+    assert_eq!(
+        reopened.construction().conic(g).unwrap().ty,
+        geo_kernel::ConicType::Ellipse
+    );
+}
 
 const STYLED_FILE: &[u8] = br#"<geogebra format="5.0">
   <euclidianView>
@@ -216,35 +256,29 @@ enum Origin {
     /// A file the reference application reads without reporting anything.
     File(Vec<u8>),
     /// A hand-written file with tags the reference application does not
-    /// write. It may make the reader report a problem and read on, or give
-    /// up the whole file; `applied` is then the same file with the tag it
-    /// gives up at cut down to what it had applied by then.
-    Hand {
-        source: Vec<u8>,
-        applied: Option<Vec<u8>>,
-    },
+    /// write, which may make the reader report a problem and read on. A file
+    /// at which the reader gives up is refused by the import and left out.
+    Hand { source: Vec<u8> },
 }
 
 /// A document to export: its name, the live workbench, the view of a golden
 /// case, and where it comes from.
 type Case = (String, Workbench, Option<FileView>, Origin);
 
-/// Hand-written files: `<name>.xml`, and `<name>.applied.xml` beside it.
-fn hand_written() -> Vec<(String, Vec<u8>, Option<Vec<u8>>)> {
+/// Hand-written files: `<name>.xml`.
+fn hand_written() -> Vec<(String, Vec<u8>)> {
     let dir = repo_root().join("crates/geo-golden/tests/fixtures/export");
     let mut names: Vec<String> = fs::read_dir(&dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".xml") && !name.ends_with(".applied.xml"))
+        .filter(|name| name.ends_with(".xml"))
         .collect();
     names.sort();
     names
         .into_iter()
         .map(|file| {
             let stem = file.strip_suffix(".xml").unwrap();
-            let source = fs::read(dir.join(&file)).unwrap();
-            let applied = fs::read(dir.join(format!("{stem}.applied.xml"))).ok();
-            (format!("hand-{stem}"), source, applied)
+            (format!("hand-{stem}"), fs::read(dir.join(&file)).unwrap())
         })
         .collect()
 }
@@ -280,8 +314,11 @@ fn corpus() -> Vec<Case> {
                 }
                 Step::Undo => assert!(wb.undo(), "{name}: cannot undo"),
                 Step::Redo => assert!(wb.redo(), "{name}: cannot redo"),
+                Step::Delete { label, .. } => {
+                    let id = wb.construction().id(label).unwrap();
+                    assert!(wb.delete(id), "{name}: cannot delete {label}");
+                }
                 Step::Reject { .. }
-                | Step::Delete { .. }
                 | Step::SetSliderBounds { .. }
                 | Step::OutlyingIntersections { .. }
                 | Step::SliderAnimation { .. }
@@ -328,10 +365,12 @@ fn corpus() -> Vec<Case> {
         let name = file.split_once('.').unwrap().0;
         out.push((name.into(), wb, None, Origin::File(bytes)));
     }
-    for (name, source, applied) in hand_written() {
+    for (name, source) in hand_written() {
         let mut wb = Workbench::default();
-        wb.load_for_export(&source, &name).unwrap();
-        out.push((name, wb, None, Origin::Hand { source, applied }));
+        if wb.load_for_export(&source, &name).is_err() {
+            continue;
+        }
+        out.push((name, wb, None, Origin::Hand { source }));
     }
     out.push((
         "live-fixed-segment".into(),
@@ -424,8 +463,9 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
             );
         }
         // A free number without bounds gets no `<show>` tag, and the
-        // reference reader hides a number that its element tag creates.
-        let hidden_free_number = matches!(original.def(id), Def::Number(_))
+        // reference reader hides a number that its element tag creates; a
+        // free angle without bounds is saved hidden, as it is no slider.
+        let hidden_free_number = original.def(id).free_scalar().is_some()
             && original.slider_bounds(id).iter().all(Option::is_none)
             && !again.is_visible(new_id);
         assert!(
@@ -464,9 +504,55 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
     );
     if !before.object_styles.is_empty() {
         for (label, style) in &before.object_styles {
+            let mut expected = (*style).clone();
+            if let Some(after) = after.object_styles.get(label) {
+                let id = original.id(label).unwrap();
+                let kind = original.kind(id);
+                // The reference writes these defaults even when the file left
+                // them implicit. Keep checking every non-default style value.
+                if let Some(line) = expected
+                    .line
+                    .as_mut()
+                    .filter(|line| line.thickness.is_some())
+                {
+                    line.hidden_kind
+                        .get_or_insert(if kind == Kind::Angle { 2 } else { 1 });
+                }
+                if kind == Kind::List {
+                    expected.point_style.get_or_insert(0);
+                }
+                if expected.animation.is_none()
+                    && matches!(original.def(id), Def::Number(_))
+                    && original
+                        .slider_bound_sources(id)
+                        .iter()
+                        .all(Option::is_none)
+                    && expected.slider.is_none()
+                {
+                    expected.animation = Some(Box::new(geo_import::export::SliderAnimation {
+                        step: None,
+                        speed: None,
+                        mode: 0,
+                        playing: false,
+                    }));
+                }
+                if expected.animation.is_none() && kind == Kind::Point {
+                    if let Some(animation) = after.animation.as_ref().filter(|animation| {
+                        animation.mode == 1
+                            && !animation.playing
+                            && animation.speed.is_none()
+                            && matches!(animation.step.as_deref(), Some("0.1" | "1"))
+                    }) {
+                        expected.animation = Some(animation.clone());
+                    }
+                }
+                if expected.literal_expression && kind == Kind::Number {
+                    expected.label_mode = expected.label_mode.filter(|&mode| mode != 1);
+                }
+            }
             // By their text: a width read as NaN equals itself here.
             assert_eq!(
-                format!("{:?}", Some(style)),
+                format!("{:?}", Some(expected)),
                 format!("{:?}", after.object_styles.get(label)),
                 "{name}: {label}"
             );
@@ -486,6 +572,17 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
         "{name}"
     );
     (bytes, again)
+}
+
+#[test]
+fn function_equations_and_conic_cell_copies_reopen_as_conics() {
+    let wb = Workbench::from_script("f(x,y) = xx + y\nB20: f(x,y) = 0\nD20 = B20").unwrap();
+    let (_, reopened) = round_trip("conic equation and cell copy", &wb, None);
+    let c = reopened.construction();
+    for label in ["B20", "D20"] {
+        let conic = c.conic(c.id(label).unwrap()).unwrap();
+        assert_eq!(conic.matrix, [1.0, 0.0, 0.0, 0.0, 0.0, 0.5]);
+    }
 }
 
 #[test]
@@ -715,6 +812,32 @@ fn a_session_slider_keeps_its_expression_bound_in_the_archive() {
 }
 
 #[test]
+fn a_saved_show_condition_keeps_its_decimal_literal() {
+    let source = r#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="a"><value val="1"/></element>
+        <element type="point" label="P">
+            <coords x="2" y="3" z="1"/><condition showObject="a ≤ 2.0"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_for_export(source.as_bytes(), "decimal-condition")
+        .unwrap();
+    let output = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&output).unwrap();
+    assert!(xml.contains(r#"<condition showObject="a ≤ 2.0""#), "{xml}");
+
+    let mut reopened = Workbench::default();
+    reopened
+        .load_for_export(&output, "decimal-condition")
+        .unwrap();
+    let a = reopened.construction().id("a").unwrap();
+    let p = reopened.construction().id("P").unwrap();
+    assert!(reopened.is_visible(p));
+    assert!(reopened.set_number(a, 3.0));
+    assert!(!reopened.is_visible(p));
+}
+
+#[test]
 fn archive_preserves_view_kernel_settings_and_application_edits() {
     let mut wb = Workbench::default();
     wb.load_for_export(STYLED_FILE, "settings").unwrap();
@@ -785,12 +908,9 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
                         .unwrap_or_else(|e| panic!("{name}: {e}"));
                     write(&plain, &name, &bytes);
                 }
-                Origin::Hand { source, applied } => {
+                Origin::Hand { source } => {
                     write(&hand, &name, &zipped(source));
                     write(&hand, &format!("{name}.export"), &bytes);
-                    if let Some(applied) = applied {
-                        write(&sources, &name, &zipped(applied));
-                    }
                 }
             }
             (name, wb, again, view, origin, bytes)
@@ -819,7 +939,6 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
     let mut tag_proof = BTreeMap::new();
     let mut limit_proof = BTreeMap::new();
     let mut limit_failures = Vec::new();
-    let mut gave_up = Vec::new();
     // Per fixture: the styles of the source and of the export without the
     // saved presentation, for the witnesses.
     let mut saved_styles: BTreeMap<&str, (Value, Value)> = BTreeMap::new();
@@ -867,22 +986,14 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
                 }
                 saved_styles.insert(name, (source["styles"].clone(), stripped["styles"].clone()));
             }
-            Origin::Hand { applied, .. } => {
+            Origin::Hand { .. } => {
                 let source = read(&hand, name);
-                if source.get("failed").is_some() {
-                    // The reference gives up the file at the tag. The export
-                    // loads without a report and holds what the tag had
-                    // applied by then, which the twin spells out.
-                    assert!(
-                        applied.is_some(),
-                        "{name}: the reference gives up the file ({}); add the twin",
-                        source["failed"]
-                    );
-                    assert_eq!(snap["reported"], json!([]), "{name}");
-                    compare_presentation(name, live, &read(&sources, name), &snap, bytes);
-                    gave_up.push(name.as_str());
-                } else {
-                    assert!(applied.is_none(), "{name}: the reference reads the file");
+                assert!(
+                    source.get("failed").is_none(),
+                    "{name}: the reference gives up a file the import reads ({})",
+                    source["failed"]
+                );
+                {
                     // A stroke is what the reference reads from the file:
                     // older vertices smoothed in the file's view, Bezier
                     // points as written.
@@ -931,6 +1042,19 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
                 }
             } else if matches!(kind, Kind::Image | Kind::Button | Kind::InputBox) {
                 assert_json(snap, &special(c, id), &format!("{name}: {label}"));
+            } else if kind == Kind::PenStroke {
+                use geo_kernel::algo::stroke::{parse_saved_coords, saved_coords, StrokeData};
+
+                let expected = expected_from_json(snap).unwrap();
+                let stroke = c.stroke(id).unwrap();
+                let value = c.value(id);
+                let saved = value.is_defined().then(|| {
+                    StrokeData::from_triplets(&parse_saved_coords(&saved_coords(stroke)).unwrap())
+                });
+                geo_golden::compare::compare_stroke(&expected, kind, &value, saved.as_ref())
+                    .unwrap_or_else(|why| panic!("{name}: {label}: {why}"));
+                compare_construction_object(&expected, reconstructed, restored)
+                    .unwrap_or_else(|why| panic!("{name}: {label}: {why}"));
             } else {
                 let expected = expected_from_json(snap).unwrap();
                 for (kernel, id) in [(c, id), (reconstructed, restored)] {
@@ -941,8 +1065,6 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
             count += 1;
         }
     }
-    // The files of `HAND_GIVEN_UP`, and no other, stop the reference reader.
-    assert_eq!(gave_up, HAND_GIVEN_UP);
     assert!(limit_failures.is_empty(), "{}", limit_failures.join("\n"));
 
     // The proof: for every kind and property an object of a named fixture
@@ -1043,10 +1165,9 @@ fn geogebra_reloads_exports_and_matches_the_kernel() {
     let pairs = proof.values().map(BTreeMap::len).sum::<usize>() - element_tags;
     println!(
         "{} exported files, {count} objects, {} kinds, {pairs} proven kind and property pairs, \
-         {element_tags} element tags, {} files the reference gives up",
+         {element_tags} element tags",
         constructions.len(),
         WITNESSES.len(),
-        gave_up.len()
     );
 }
 
@@ -1100,7 +1221,8 @@ fn labels_of(snapshot: &Value) -> impl Iterator<Item = &String> {
     snapshot["styles"].as_object().unwrap().keys()
 }
 
-/// Hand-written files at which the reference reader gives up the whole file.
+/// Hand-written files at which the reference reader gives up the whole file,
+/// and which the import refuses.
 const HAND_GIVEN_UP: &[&str] = &[
     "hand-fill-alpha-not-a-number",
     "hand-fill-angle-not-a-number",
@@ -1270,7 +1392,14 @@ const WITNESSES: &[(&str, &[(&str, &str)])] = &[
     ),
     (
         "Function",
-        &[("saved-styles-004", "f"), ("saved-styles-004", "f2")],
+        &[
+            ("saved-styles-004", "f"),
+            ("saved-styles-004", "f2"),
+            // A function saved without a `<fixed>` tag: the reference reads
+            // a function without the tag as not fixed, while a new one takes
+            // the class default of ConstructionDefaults (fixed).
+            ("saved-class-defaults-002", "f"),
+        ],
     ),
     (
         "Polygon",
@@ -1981,11 +2110,12 @@ fn record_tag_witnesses(
     {
         for &tag in tags {
             if tag == "tempUserInput" {
-                // The reference clears this linked field's pending input on
-                // reload of its own file. Preserve both saved attributes.
+                // `AlgoInputBox.compute` clears the pending input of a field
+                // whose linked object is defined when the file is read, and
+                // so does the import.
                 let input = &source["elementTags"][label][tag];
                 assert!(input[0]["eval"].is_string() && input[0]["display"].is_string());
-                assert_eq!(export["elementTags"][label][tag], *input);
+                assert!(export["elementTags"][label][tag].is_null());
                 assert!(source["reloadedTags"][label][tag].is_null());
                 assert!(export["reloadedTags"][label][tag].is_null());
             } else {
@@ -2353,6 +2483,29 @@ fn geogebra_reloads_shadowed_point_list_sum() {
 }
 
 #[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_increments_that_combine_sum_and_length() {
+    let fixture = "saved-export-point-increment-sum-shadow-001.xml";
+    let expression = "Sum[L] + Length[L]";
+    let input = review_xml(fixture, &[("Sum[L]", expression)]);
+    let wb = review_workbench(&input);
+    let check = |wb: &Workbench| {
+        assert_eq!(
+            geo_kernel::expr::point_increment_value(wb.construction(), expression),
+            Some(17.0)
+        );
+        assert!(exported_xml(wb).contains(expression));
+    };
+    check(&wb);
+    let bytes = wb.export_ggb(None).unwrap();
+    check(&review_workbench(&bytes));
+    let (source, exported) = review_oracle(&input, &bytes);
+    for snapshot in [&source, &exported] {
+        assert_eq!(snapshot["pointIncrements"]["P"].as_f64(), Some(17.0));
+    }
+}
+
+#[test]
 fn point_list_increments_require_the_list_at_export() {
     let mut wb = review_workbench(&saved_review_file(LIST_POINT_INCREMENTS));
     assert_eq!(exported_xml(&wb).matches("<incrementY ").count(), 3);
@@ -2447,6 +2600,51 @@ fn review_oracle_with(source: &[u8], exported: &[u8], args: &[&str]) -> (Value, 
     (read("source"), read("export"))
 }
 
+const SAVED_SPREADSHEET_TRACE: &[u8] = br#"<geogebra format="5.0">
+<construction>
+  <element type="numeric" label="n">
+    <value val="7"/>
+    <autocolor val="true"/>
+    <spreadsheetTrace val="true" traceColumn1="1" traceColumn2="1"
+        traceRow1="2" traceRow2="6" tracingRow="4" numRows="4" headerOffset="1"
+        doColumnReset="false" doRowLimit="true" showLabel="true"
+        showTraceList="false" doTraceGeoCopy="false"/>
+  </element>
+</construction>
+</geogebra>"#;
+
+#[test]
+fn the_export_preserves_active_spreadsheet_traces() {
+    let source = review_workbench(SAVED_SPREADSHEET_TRACE);
+    let bytes = source.export_ggb(None).unwrap();
+    let mut again = review_workbench(&bytes);
+    let trace = again.trace("n").unwrap();
+    assert_eq!(trace, source.trace("n").unwrap());
+    assert_eq!((trace.column1, trace.tracing_row), (1, 4));
+    let n = again.construction().id("n").unwrap();
+    assert!(again.trace_test_frame(n, 12.0));
+    let c = again.construction();
+    assert_eq!(
+        c.value(c.id("B6").unwrap()),
+        geo_kernel::Value::Number(12.0)
+    );
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn exported_trace_and_automatic_colour_tags_open_in_the_reference() {
+    let bytes = review_workbench(SAVED_SPREADSHEET_TRACE)
+        .export_ggb(None)
+        .unwrap();
+    let (source, exported) = review_oracle(SAVED_SPREADSHEET_TRACE, &bytes);
+    assert_json(&source["objects"], &exported["objects"], "trace object");
+    for tag in ["spreadsheetTrace", "autocolor"] {
+        let expected = &source["elementTags"]["n"][tag];
+        assert!(expected.is_array(), "{tag}: {expected}");
+        assert_json(expected, &exported["elementTags"]["n"][tag], tag);
+    }
+}
+
 fn compare_saved_regression(file: &str, script: &str, labels: &[&str]) {
     let live = Workbench::from_script(script).unwrap();
     let archive = live
@@ -2498,7 +2696,7 @@ fn ray_and_multivariable_function_export_notes_follow_the_xml() {
         let document = parse(&xml).unwrap();
         assert!(document.items.iter().any(|item| matches!(
             item,
-            Item::Command { name, inputs, outputs }
+            Item::Command { name, inputs, outputs, .. }
                 if name == "Ray" && inputs == &["A", "B"] && outputs == &["r"]
         )));
         assert!(document.items.iter().any(|item| matches!(
@@ -2886,6 +3084,70 @@ fn archive_entry(bytes: &[u8], name: &str) -> Vec<u8> {
 }
 
 #[test]
+fn an_image_corner_keeps_its_live_expression_through_save_and_reopen() {
+    use geo_kernel::kernel::image::{ImageCorner, ImagePlacement};
+    use std::io::{Cursor, Write};
+
+    let xml = br#"<geogebra format="5.0"><construction>
+        <element type="point" label="A"><coords x="1" y="2" z="1"/></element>
+        <element type="image" label="pic">
+            <file name="tile.png"/>
+            <startPoint number="0" exp="(x(A) + 1, y(A))"/>
+        </element>
+    </construction></geogebra>"#;
+    let source = saved_review_file("saved-property-review-003.ggb");
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    zip.start_file("geogebra.xml", options).unwrap();
+    zip.write_all(xml).unwrap();
+    zip.start_file("tile.png", options).unwrap();
+    zip.write_all(&archive_entry(&source, "tile.png")).unwrap();
+    let input = zip.finish().unwrap().into_inner();
+    let mut wb = review_workbench(&input);
+    let saved = wb.export_ggb(None).unwrap();
+    assert!(geo_import::archive::extract_xml(&saved)
+        .unwrap()
+        .contains(r#"exp="(x(A) + 1, y(A))""#));
+    wb.load_bytes(&saved, "image-reopened.ggb").unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetCoords(A, 3, 4)").unwrap();
+    let c = wb.construction();
+    let pic = c.id("pic").unwrap();
+    let ImagePlacement::World { corners, .. } = c.image(pic).unwrap().placement else {
+        panic!("expected a world image");
+    };
+    let Some(ImageCorner::Point(point)) = corners[0] else {
+        panic!("expected a live corner");
+    };
+    assert_eq!(c.point(point), Some((4.0, 4.0)));
+}
+
+#[test]
+fn a_world_positioned_slider_saves_without_an_absolute_screen_flag() {
+    let input = br#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="a"><show object="true" label="true"/>
+            <value val="1"/><slider min="0" max="5" x="2" y="3" width="4" horizontal="true"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut wb = review_workbench(input);
+    let saved = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&saved).unwrap();
+    let slider = xml
+        .split_once("<slider ")
+        .unwrap()
+        .1
+        .split_once('>')
+        .unwrap()
+        .0;
+    assert!(!slider.contains("absoluteScreenLocation"), "{slider}");
+    wb.load_bytes(&saved, "world-slider-reopened.ggb").unwrap();
+    let c = wb.construction();
+    let style = c.slider_style(c.id("a").unwrap());
+    assert!(!style.absolute);
+    assert_eq!(style.position, Some((2.0, 3.0)));
+}
+
+#[test]
 fn image_fills_are_read_kept_and_written() {
     use geo_import::export::{Fill, FillImage};
     let input = saved_review_file("saved-fill-image-001.ggb");
@@ -2988,8 +3250,8 @@ fn chart_images_obey_the_raster_entry_limit_and_report_missing_assets() {
     assert!(!geo_import::archive::extract_xml(&export)
         .unwrap()
         .contains(r#"key="barImage""#));
-    // the document and its default styles, and no image
-    assert_eq!(zip::ZipArchive::new(Cursor::new(export)).unwrap().len(), 2);
+    // the document, its library and its default styles, and no image
+    assert_eq!(zip::ZipArchive::new(Cursor::new(export)).unwrap().len(), 3);
 }
 
 const RASTER_BUDGET_FILE: &str = "saved-export-raster-budget-001.ggb";
@@ -3011,9 +3273,10 @@ fn save_rejects_images_that_together_would_evict_a_chart_texture_on_reload() {
     let mut app = App::new(review_workbench(&input), None);
     let before = app.wb.export_ggb(None).unwrap();
     let request = ImageRequest {
-        anchor: None,
+        corners: Vec::new(),
         at: (0.0, 0.0),
         scale: 50.0,
+        yscale: 50.0,
         xmax: 8.0,
         ymax: 6.0,
     };
@@ -3024,6 +3287,9 @@ fn save_rejects_images_that_together_would_evict_a_chart_texture_on_reload() {
     });
     assert!(err.to_string().contains("memory limit"), "{err}");
 
+    // `GuiManagerD.loadImage` stores no undo step: the next step takes the
+    // image back with it.
+    app.wb.run_line("m = 1").unwrap();
     assert!(app.wb.undo());
     assert_eq!(app.wb.export_ggb(None).unwrap(), before);
     let mut image_only = App::new(Workbench::default(), None);
@@ -3152,7 +3418,7 @@ fn a_saved_plain_flag_of_a_latex_command_text_does_not_survive_reload() {
 
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
-fn malformed_chart_property_is_dropped_before_reference_reload() {
+fn malformed_chart_property_refuses_the_file_as_the_reference_reader() {
     let input = review_xml(
         "saved-property-review-001.xml",
         &[(
@@ -3171,24 +3437,8 @@ fn malformed_chart_property_is_dropped_before_reference_reload() {
         .as_str()
         .unwrap()
         .contains("NumberFormatException"));
-    let clean = saved_review_file("saved-property-review-001.xml");
-    let (source, exported) =
-        review_oracle(&clean, &review_workbench(&input).export_ggb(None).unwrap());
-    let colors = |snapshot: &Value| {
-        snapshot["reloadedTags"]["pie"]["tags/tag"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|tag| tag["key"] == "barColor")
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(colors(&source), colors(&exported));
-    assert!(!exported["reloadedTags"]["pie"]["tags/tag"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|tag| tag["key"] == "barFillType"));
+    let error = geo_import::import(&input).unwrap_err().to_string();
+    assert!(error.contains("`<tag>` of `pie`"), "{error}");
 }
 
 fn recorded_legacy_xml(id: &str) -> String {
@@ -3554,15 +3804,20 @@ fn check_styles(name: &str, wb: &Workbench, view: Option<FileView>, snap: &Value
                 _ => text.offset,
             },
         );
-        // A free number without bounds is left to the reader, which keeps
-        // it out of the view: shown, it would become a slider.
-        let plain_number =
-            matches!(c.def(id), Def::Number(_)) && c.slider_bounds(id) == [None, None];
+        // A free number or angle without bounds is saved out of the view:
+        // shown, it would become a slider.
+        let plain_number = c.def(id).free_scalar().is_some() && c.slider_bounds(id) == [None, None];
+        // `GeoNumeric.setLabelModeDefault` gives a number or an angle its
+        // name and value in the default labeling style, whether the element
+        // writes `<labelMode>` (`XMLBuilder.getXMLVisualTags`) or the reader
+        // supplies it. Every other class keeps the field default; a saved 4
+        // of a pie chart reads back as the name (`GeoElement.setLabelMode`).
+        let label_mode = i32::from(matches!(c.kind(id), Kind::Number | Kind::Angle));
         let mut expected = json!({
             "shown": !presentation.hidden.contains(label) && !plain_number,
             "label_shown": drawing.show_label,
             "layer": drawing.layer,
-            "label_mode": i32::from(c.kind(id) == Kind::Number && c.slider_bounds(id) != [None, None]),
+            "label_mode": label_mode,
             "label_offset": offset,
             "caption": caption,
             "color": presentation.colors[label],
@@ -3773,21 +4028,35 @@ fn opacities_are_written_as_the_shortest_decimal_of_the_stored_value() {
 }
 
 #[test]
-fn imported_library_is_omitted_from_export() {
+fn the_library_of_the_file_is_saved_again() {
+    // `MyXMLioJre.writeGeoGebraFile` writes the library of the kernel: the
+    // one the file brought, or `Kernel.defaultLibraryJavaScript`.
     let library = b"function ggbOnInit() { throw Error('unexpected execution'); }";
     let source = archive(b"<geogebra><construction/></geogebra>", Some(library));
     assert_eq!(geo_import::import(&source).unwrap().javascript, library);
+    let saved = |wb: &Workbench| {
+        let exported = wb.export_ggb(None).unwrap();
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(exported)).unwrap();
+        let mut text = String::new();
+        std::io::Read::read_to_string(
+            &mut archive.by_name("geogebra_javascript.js").unwrap(),
+            &mut text,
+        )
+        .unwrap();
+        text
+    };
     let mut wb = Workbench::default();
     wb.load_for_export(&source, "library.ggb").unwrap();
+    assert_eq!(saved(&wb).as_bytes(), library);
     let exported = wb.export_ggb(None).unwrap();
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(exported.as_slice())).unwrap();
-    assert!(matches!(
-        archive.by_name("geogebra_javascript.js"),
-        Err(zip::result::ZipError::FileNotFound)
-    ));
+    let mut again = Workbench::default();
+    again.load_for_export(&exported, "again.ggb").unwrap();
+    assert_eq!(saved(&again).as_bytes(), library);
     // the flags of scripting are those of the source (`App.getScriptingXML`)
     let xml = geo_import::archive::extract_xml(&exported).unwrap();
     assert!(xml.contains("<scripting blocked=\"false\" disabled=\"false\"/>"));
+    let made = Workbench::from_script("A = (1, 2)").unwrap();
+    assert_eq!(saved(&made), geo_import::export::DEFAULT_LIBRARY_JAVASCRIPT);
 }
 
 /// Attributes the reference reader hands to its command processor, filled
@@ -3904,6 +4173,29 @@ fn a_running_slow_plot_animation_is_saved_and_restarts_on_load() {
 /// tags as it writes them: an interval and an increment typed in degrees
 /// stay `0°`, `360°`, `5°`, radian ones stay as typed (`0.5`, `pi`).
 #[test]
+fn explicit_degree_products_reopen_as_literal_angle_labels() {
+    let source = r#"<geogebra format="5.0"><construction>
+        <element type="angle" label="α"><value val="0.5"/>
+          <slider min="-45*°" max="90*°" width="100" horizontal="true"/>
+          <animation step="0.25*°" type="0" playing="false"/>
+        </element></construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(source.as_bytes(), "angle-label").unwrap();
+    let xml = exported_xml(&wb);
+    for attr in [r#"min="-45°""#, r#"max="90°""#, r#"step="0.25°""#] {
+        assert!(xml.contains(attr), "{attr}: {xml}");
+    }
+    let mut restored = Workbench::default();
+    restored
+        .load_for_export(xml.as_bytes(), "angle-label")
+        .unwrap();
+    let c = restored.construction();
+    let (lo, hi) = c.slider_interval(c.id("α").unwrap()).unwrap();
+    assert!((lo.to_degrees() + 45.0).abs() < 1e-9);
+    assert!((hi.to_degrees() - 90.0).abs() < 1e-9);
+}
+
+#[test]
 fn angle_sliders_keep_their_degrees_as_the_reference_saves_them() {
     let elements = |text: &str| {
         geo_import::xml::parse(text)
@@ -4008,20 +4300,16 @@ fn an_object_its_element_tag_creates_stays_hidden_without_a_show_tag() {
         let start = xml.find(&format!(r#"label="{label}">"#)).unwrap();
         xml[start..start + xml[start..].find("</element>").unwrap()].to_owned()
     };
-    // The reader hides A without the tag. The export writes B, a free point,
-    // without its expression, so B needs the tag, as C does.
+    // The reader hides A without the tag, while B keeps its expression and
+    // stays visible. C needs an explicit tag after it is shown by the user.
     assert!(!element("A").contains("<show"), "{}", element("A"));
-    assert!(
-        element("B").contains(r#"<show object="true""#),
-        "{}",
-        element("B")
-    );
+    assert!(xml.contains(r#"<expression label="B" exp="(3, 4)" type="point"/>"#));
+    assert!(!element("B").contains("<show"), "{}", element("B"));
     assert!(
         element("C").contains(r#"<show object="true""#),
         "{}",
         element("C")
     );
-    // The full round trip would compare B's saved style, which gains the tag.
     let again = review_workbench(&wb.export_ggb(None).unwrap());
     assert!(!again.is_visible(id(&again, "A")));
     assert!(again.is_visible(id(&again, "B")));
@@ -4703,85 +4991,416 @@ fn a_style_expression_over_undefined_inputs_is_imported_and_written() {
     check(&wb, "undefined again");
 }
 
-/// Without the Java reader: a file with a tag the reference gives up at is
-/// imported as its twin, which spells out what the tag had applied by then,
-/// and the import says so.
 #[test]
-fn a_tag_the_reference_gives_up_at_keeps_what_it_had_applied() {
-    let mut twins = 0;
-    for (name, source, applied) in hand_written() {
-        let Some(applied) = applied else { continue };
-        twins += 1;
-        let (given_up, twin) = (
-            geo_import::import(&source).unwrap(),
-            geo_import::import(&applied).unwrap(),
-        );
-        assert_eq!(
-            format!("{:?}", given_up.object_styles),
-            format!("{:?}", twin.object_styles),
-            "{name}"
-        );
-        assert!(
-            given_up
-                .notes
-                .iter()
-                .any(|note| note.contains("gives up the file")),
-            "{name}: {:?}",
-            given_up.notes
-        );
-        assert!(twin.notes.is_empty(), "{name}: {:?}", twin.notes);
-        // The export has the well-formed tag of the twin.
-        let export = |bytes: &[u8]| {
-            let mut wb = Workbench::default();
-            wb.load_for_export(bytes, &name).unwrap();
-            exported_xml(&wb)
-        };
-        assert_eq!(export(&source), export(&applied), "{name}");
+fn saved_style_expressions_use_the_xml_template_and_remain_live() {
+    let source = r#"<geogebra format="5.0"><construction>
+      <expression label="a" exp="30°" type="angle"/>
+      <element type="angle" label="a"><value val="0.5235987755982988"/></element>
+      <element type="point" label="P"><coords x="1" y="2" z="1"/>
+        <condition showObject="If[a &gt; (0)°, true, false]"/>
+        <objColor r="0" g="0" b="0" alpha="0" dynamicr="sin(a) * 100" dynamicg="a / 2" dynamicb="0"/>
+      </element>
+      <element type="point" label="Q"><coords x="2" y="3" z="1"/>
+        <condition showObject="!Defined(P) ∧ (a &lt; π / 2)"/>
+      </element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_for_export(source.as_bytes(), "style-source")
+        .unwrap();
+    let saved = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&saved).unwrap();
+    assert!(
+        xml.contains(r#"showObject="If[a &gt; 0°, true, false]""#),
+        "{xml}"
+    );
+    assert!(xml.contains(r#"dynamicr="(sin(a) * 100)""#), "{xml}");
+    assert!(
+        xml.contains(r#"showObject="(¬Defined[P]) ∧ a &lt; pi / 2""#),
+        "{xml}"
+    );
+    wb.load_for_export(&saved, "style-export").unwrap();
+    let point = wb.construction().id("P").unwrap();
+    let angle = wb.construction().id("a").unwrap();
+    assert!(wb.is_visible(point));
+    assert!(wb.set_number(angle, 0.0));
+    assert!(!wb.is_visible(point));
+}
+
+/// Without the Java reader: the import refuses the files of
+/// `HAND_GIVEN_UP`, at which the reference gives up, and reads the others.
+#[test]
+fn a_file_the_reference_gives_up_is_refused() {
+    for (name, source) in hand_written() {
+        let refused = geo_import::import(&source).is_err();
+        assert_eq!(refused, HAND_GIVEN_UP.contains(&name.as_str()), "{name}");
     }
-    assert_eq!(twins, HAND_GIVEN_UP.len());
+}
+
+/// The reference gives up exactly the hand-written files the import refuses.
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_gives_up_the_files_the_import_refuses() {
+    let scratch = Scratch::new("given-up");
+    let files = hand_written();
+    for (name, source) in &files {
+        fs::write(scratch.0.join(format!("{name}.ggb")), archive(source, None)).unwrap();
+    }
+    let output = lenient_java_snapshots(&scratch.0);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for (name, source) in &files {
+        let snapshot: Value = serde_json::from_slice(
+            &fs::read(scratch.0.join(format!("{name}.ggb.snapshot"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            snapshot.get("failed").is_some(),
+            geo_import::import(source).is_err(),
+            "{name}: {snapshot}"
+        );
+    }
 }
 
 #[test]
-fn export_refuses_a_document_opened_with_skips() {
+fn a_document_opened_with_skips_saves_what_it_holds() {
+    // `MyXMLHandler.endDocument` reports the elements it could not read and
+    // keeps the others, which the document then saves.
     let source = br#"<geogebra><construction>
       <element type="point" label="A"><coords x="1" y="2" z="1"/></element>
       <element type="unsupported" label="B"/>
     </construction></geogebra>"#;
     let mut wb = Workbench::default();
     wb.load_bytes(source, "partial.ggb").unwrap();
-    assert!(wb.construction().id("A").is_some());
-    assert!(wb
-        .export_ggb(None)
-        .unwrap_err()
-        .to_string()
-        .contains("1 skipped"));
-    wb.load_script("A = (1, 2)").unwrap();
-    assert!(wb.export_ggb(None).is_ok());
+    assert_eq!(wb.file_import_losses(), (1, 0));
+    let saved = wb.export_ggb(None).unwrap();
+    let mut again = Workbench::default();
+    again.load_for_export(&saved, "saved.ggb").unwrap();
+    let c = again.construction();
+    assert_eq!(
+        c.value(c.id("A").unwrap()),
+        geo_kernel::Value::Point { x: 1.0, y: 2.0 }
+    );
+    assert_eq!(labelled(c).len(), 1);
 }
 
 #[test]
-fn export_refuses_a_curve_intersection_with_unlabelled_slots() {
-    let wb =
-        Workbench::from_script("c = Curve(t, t^2, t, -2, 2)\ng: y = 1\n{, P} = Intersect(g, c)")
-            .unwrap();
-    assert!(wb
-        .export_ggb(None)
-        .unwrap_err()
-        .to_string()
-        .contains("unlabelled output slot"));
-}
-
-#[test]
-fn export_refuses_a_curve_intersection_with_noncontiguous_replay_slots() {
+fn newly_drawn_objects_save_their_default_appearance() {
     let wb = Workbench::from_script(
-        "c = Curve(t, t^2, t, -2, 2)\ng: y = 0\nP = Intersect(g, c)\nQ = $boundarySlot(P_{1}, 3)",
+        "A = (0, 0)\nB = (1, 0)\nC = (0, 1)\nM = Midpoint(A, B)\ns = Segment(A, B)\n\
+        a = Angle(B, A, C)\nl = {(0, 0), (1, 2)}",
     )
     .unwrap();
-    assert!(wb
-        .export_ggb(None)
-        .unwrap_err()
-        .to_string()
-        .contains("$boundarySlot"));
+    let (bytes, _) = round_trip("new-default-appearance", &wb, None);
+    let imported = geo_import::import(&bytes).unwrap();
+    let saved = &imported.object_styles;
+    for (name, radius) in [("A", 5), ("M", 4), ("l", 5)] {
+        assert_eq!(saved[name].point_size, Some(radius), "{name}");
+        assert_eq!(saved[name].point_style, Some(0), "{name}");
+    }
+    assert_eq!(saved["s"].line.unwrap().opacity, Some(178));
+    assert_eq!(saved["a"].arc_size, Some(30), "{}", exported_xml(&wb));
+}
+
+#[test]
+fn newly_entered_objects_save_the_reference_class_defaults() {
+    let path = repo_root().join("golden/ggb/saved/saved-class-defaults-001");
+    let witness: Value =
+        serde_json::from_slice(&fs::read(path.with_extension("snapshot")).unwrap()).unwrap();
+    let native = geo_import::import(&fs::read(path.with_extension("xml")).unwrap()).unwrap();
+    let mut wb = Workbench::default();
+    for line in witness["script"].as_array().unwrap() {
+        wb.run_line(line.as_str().unwrap()).unwrap();
+    }
+
+    let saved = geo_import::import(&wb.export_ggb(None).unwrap()).unwrap();
+    for label in [
+        "A", "P", "Q", "l", "s", "p", "points", "shapes", "empty", "angle", "f", "g", "curve1",
+        "curve2", "h", "v", "surface", "slider", "bars", "chart", "go", "field",
+    ] {
+        let expected = &native.object_styles[label];
+        let actual = saved
+            .object_styles
+            .get(label)
+            .unwrap_or_else(|| panic!("missing {label}: {:?}", saved.skipped));
+        assert_eq!(actual.color, expected.color, "{label} color");
+        assert!(
+            (actual.alpha.unwrap_or(0.0) - expected.alpha.unwrap_or(0.0)).abs() < 1e-8,
+            "{label} alpha: {:?} vs {:?}",
+            actual.alpha,
+            expected.alpha
+        );
+        assert_eq!(actual.line, expected.line, "{label} line");
+        assert_eq!(actual.fixed, expected.fixed, "{label} fixed");
+        assert_eq!(actual.background, expected.background, "{label} background");
+        assert_eq!(actual.auxiliary, expected.auxiliary, "{label} auxiliary");
+    }
+}
+
+#[test]
+fn omitted_colors_take_the_reference_construction_palette() {
+    let root = repo_root();
+    let cases: Value =
+        serde_json::from_slice(&fs::read(root.join("tools/ggb-harness/saved/saved.json")).unwrap())
+            .unwrap();
+    let case = |id| {
+        cases["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["id"] == id)
+            .unwrap()
+    };
+    let mut wb = Workbench::default();
+    for line in case("saved-class-defaults-001")["script"]
+        .as_array()
+        .unwrap()
+    {
+        wb.run_line(line.as_str().unwrap()).unwrap();
+    }
+    let xml = case("saved-class-defaults-002")["steps"][0]["xml"]
+        .as_str()
+        .unwrap();
+    wb.load_bytes(xml.as_bytes(), "missing-colors.xml").unwrap();
+
+    let native = geo_import::import(
+        &fs::read(root.join("golden/ggb/saved/saved-class-defaults-002.xml")).unwrap(),
+    )
+    .unwrap();
+    for label in ["A", "f", "g", "h"] {
+        let id = wb.construction().id(label).unwrap();
+        let color = wb.palette().static_color(id);
+        assert_eq!(
+            Some([color.r, color.g, color.b]),
+            native.object_styles[label].color,
+            "{label}"
+        );
+    }
+}
+
+const RETAINED_SLOTS: &[(&str, &str, &str)] = &[
+    (
+        "regular-polygon",
+        "A = (0, 0)\nB = (2, 0)\nn = 3\np = Polygon(A, B, n)",
+        "n",
+    ),
+    (
+        "polygon-boundary",
+        "A = (-1, -1)\nB = (1, -1)\nC = (1, 1)\nD = (-1, 1)\n\
+        p = Polygon(A, B, C, D)\nn = 3\ng: y = n\nR = Intersect(g, p)\nQ = $boundarySlot(R_{1}, 2)",
+        "n",
+    ),
+];
+
+#[test]
+fn the_file_keeps_inactive_polygon_output_slots() {
+    for &(name, script, parameter) in RETAINED_SLOTS {
+        let mut wb = Workbench::from_script(script).unwrap();
+        let initial = if name == "regular-polygon" { 3.0 } else { 4.0 };
+        let number = wb.construction().id(parameter).unwrap();
+        if name == "regular-polygon" {
+            assert!(wb.set_number(number, 5.0));
+        }
+        assert!(wb.set_number(number, initial));
+        let (_, mut reopened) = round_trip(name, &wb, None);
+        let reopened_number = reopened.construction().id(parameter).unwrap();
+        for update in [initial, if name == "regular-polygon" { 5.0 } else { 0.0 }] {
+            if update != initial {
+                assert!(wb.set_number(number, update));
+                assert!(reopened.set_number(reopened_number, update));
+            }
+            let original = wb.construction();
+            let reloaded = reopened.construction();
+            assert_eq!(
+                labelled(original).keys().collect::<Vec<_>>(),
+                labelled(reloaded).keys().collect::<Vec<_>>()
+            );
+            for (label, id) in labelled(original) {
+                assert_eq!(
+                    original.value(id),
+                    reloaded.value(reloaded.id(label).unwrap()),
+                    "{name}: {label} at {update}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_inactive_polygon_output_slots() {
+    let dir = Scratch::new("polygon-slots");
+    let mut cases = Vec::new();
+    for &(name, script, parameter) in RETAINED_SLOTS {
+        let mut wb = Workbench::from_script(script).unwrap();
+        if name == "regular-polygon" {
+            let number = wb.construction().id(parameter).unwrap();
+            assert!(wb.set_number(number, 5.0));
+            assert!(wb.set_number(number, 3.0));
+        }
+        fs::write(
+            dir.0.join(format!("{name}.ggb")),
+            wb.export_ggb(None).unwrap(),
+        )
+        .unwrap();
+        cases.push((name, wb));
+    }
+    let output = java_snapshots(&dir.0);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for (name, wb) in cases {
+        let c = wb.construction();
+        let native: Value =
+            serde_json::from_slice(&fs::read(dir.0.join(format!("{name}.ggb.snapshot"))).unwrap())
+                .unwrap();
+        for (label, id) in labelled(c) {
+            let expected = expected_from_json(&native["objects"][label]).unwrap();
+            compare_construction_object(&expected, c, id)
+                .unwrap_or_else(|error| panic!("{name}: {label}: {error}"));
+        }
+    }
+}
+
+const CURVE_INTERSECTION_HOLES: &[(&str, &str, &[&str])] = &[
+    (
+        "first-slot-empty",
+        "c = Curve(t, t^2, t, -2, 2)\ng: y = 1\n{, P} = Intersect(g, c)\nA = (9, 9)",
+        &["P", "A"],
+    ),
+    (
+        "saved-third-slot",
+        "c = Curve(t, t^2, t, -2, 2)\ng: y = 0\nP = Intersect(g, c)\nQ = $boundarySlot(P_{1}, 3)",
+        &["P_{1}", "Q"],
+    ),
+];
+
+const INFINITE_CIRCLE_CENTER: &str = "f(x) = ln(x)\nA = Point(f)\nB = (0, 0)\nC = (3, 0)\ns = Segment(B, C)\nk = Circle(A, s)\nc = Circle(A, 2)\nd = Circle(A, B)\nK = Center(k)\nM = Center(c)\nN = Center(d)\nr = Radius(k)";
+
+#[test]
+fn cartesian_infinite_circle_centres_survive_reopening() {
+    let wb = Workbench::from_script(INFINITE_CIRCLE_CENTER).unwrap();
+    let (_, reopened) = round_trip("infinite-circle-centres", &wb, None);
+    let c = reopened.construction();
+    for label in ["K", "M", "N"] {
+        assert_eq!(
+            c.value(c.id(label).unwrap()),
+            geo_kernel::Value::Point {
+                x: 0.0,
+                y: f64::NEG_INFINITY,
+            },
+            "{label}",
+        );
+    }
+    assert_eq!(c.value(c.id("r").unwrap()), geo_kernel::Value::Number(3.0));
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_cartesian_infinite_circle_centres() {
+    let wb = Workbench::from_script(INFINITE_CIRCLE_CENTER).unwrap();
+    let dir = Scratch::new("infinite-circle-centres");
+    fs::write(dir.0.join("circle.ggb"), wb.export_ggb(None).unwrap()).unwrap();
+    let output = java_snapshots(&dir.0);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let native: Value =
+        serde_json::from_slice(&fs::read(dir.0.join("circle.ggb.snapshot")).unwrap()).unwrap();
+    let c = wb.construction();
+    for label in ["K", "M", "N", "r"] {
+        let expected = expected_from_json(&native["objects"][label]).unwrap();
+        compare_construction_object(&expected, c, c.id(label).unwrap())
+            .unwrap_or_else(|error| panic!("{label}: {error}"));
+    }
+}
+
+#[test]
+fn surviving_point_list_outputs_are_saved_in_their_new_order() {
+    let mut wb =
+        Workbench::from_script("m = 1\nl = If(m == 1, {{1, 2}}, {{m, 2}, {3, 4}})\nP = Point(l)")
+            .unwrap();
+    let id = |wb: &Workbench, label| wb.construction().id(label).unwrap();
+    assert!(wb.set_number(id(&wb, "m"), 2.0));
+    assert!(wb.delete(id(&wb, "P")));
+    assert!(wb.set_number(id(&wb, "m"), 3.0));
+    let (_, mut reopened) = round_trip("point-list-after-deletion", &wb, None);
+    assert!(reopened.set_number(id(&reopened, "m"), 4.0));
+    let c = reopened.construction();
+    assert!(c.id("P").is_none());
+    assert_eq!(c.point(id(&reopened, "A")), Some((4.0, 2.0)));
+    assert_eq!(c.point(id(&reopened, "B")), Some((3.0, 4.0)));
+}
+
+#[test]
+fn curve_intersection_slots_are_retained_when_the_file_is_reopened() {
+    for &(name, script, labels) in CURVE_INTERSECTION_HOLES {
+        let wb = Workbench::from_script(script).unwrap();
+        let (_, again) = round_trip(name, &wb, None);
+        let original = wb.construction();
+        let restored = again.construction();
+        assert_eq!(
+            labelled(original).keys().collect::<Vec<_>>(),
+            labelled(restored).keys().collect::<Vec<_>>()
+        );
+        for &label in labels {
+            assert_eq!(
+                original.value(original.id(label).unwrap()),
+                restored.value(restored.id(label).unwrap())
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_curve_intersections_with_unlabelled_slots() {
+    let dir = Scratch::new("intersection-slots");
+    for &(name, script, _) in CURVE_INTERSECTION_HOLES {
+        let wb = Workbench::from_script(script).unwrap();
+        fs::write(
+            dir.0.join(format!("{name}.ggb")),
+            wb.export_ggb(None).unwrap(),
+        )
+        .unwrap();
+    }
+    let output = java_snapshots(&dir.0);
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for &(name, script, labels) in CURVE_INTERSECTION_HOLES {
+        let wb = Workbench::from_script(script).unwrap();
+        let c = wb.construction();
+        let snap: Value =
+            serde_json::from_slice(&fs::read(dir.0.join(format!("{name}.ggb.snapshot"))).unwrap())
+                .unwrap();
+        for &label in labels {
+            let expected = expected_from_json(&snap["objects"][label]).unwrap();
+            compare_construction_object(&expected, c, c.id(label).unwrap())
+                .unwrap_or_else(|e| panic!("{name} {label}: {e}"));
+        }
+        let hidden = snap["styles"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(label, _)| label.starts_with("ggbExport_"));
+        assert_eq!(hidden.count(), 1);
+        for (label, style) in snap["styles"].as_object().unwrap() {
+            if label.starts_with("ggbExport_") {
+                assert_eq!(style["shown"], false);
+                assert_eq!(style["auxiliary"], true);
+            }
+        }
+    }
 }
 
 #[test]
@@ -4848,7 +5467,7 @@ fn geogebra_reloads_a_slider_with_an_undefined_endpoint() {
     let saved_slider = &snap["styles"]["s"]["slider"];
     assert_eq!(saved_slider["min"], Value::Null);
     assert_eq!(saved_slider["max"], json!(2.0));
-    assert_eq!(saved_slider["position"], json!([30.0, 50.0]));
+    assert_eq!(saved_slider["position"], json!([38.0, 58.0]));
     assert_eq!(snap["styles"]["s"]["label_mode"], json!(1));
     assert_eq!(snap["styles"]["s"]["animation"]["step"], json!(0.5));
     assert_eq!(snap["objects"]["s"]["value"], json!(0.0));
@@ -4974,6 +5593,20 @@ fn input_box_export_keeps_both_rounding_modes() {
     let xml = exported_xml(&again);
     assert!(xml.contains(r#"<decimals val="4""#));
     assert!(xml.contains(r#"<significantfigures val="5""#));
+    for mut book in [wb, again] {
+        let a = book.construction().id("a").unwrap();
+        assert!(book.set_number(a, 0.123456));
+        let c = book.construction();
+        assert_eq!(c.input_box_text(c.id("fixedPlaces").unwrap()), "0.1235");
+        assert_eq!(
+            c.input_box_edit_text(c.id("fixedPlaces").unwrap()),
+            "0.1235"
+        );
+        assert_eq!(
+            c.input_box_text(c.id("significantDigits").unwrap()),
+            "0.12346"
+        );
+    }
 }
 
 const SPREADSHEET_EXPORT_CASE: &str = "spreadsheet-files-001";
@@ -5031,7 +5664,7 @@ fn reopens_reference_spreadsheet_settings_and_authored_cells() {
     let authored = authored_spreadsheet(&case);
     let address = Address::parse("B1").unwrap();
     let export = authored
-        .export_ggb_with_spreadsheet(None, false, true, Some(address))
+        .export_ggb_with_spreadsheet(None, false, true, Some(address), [0, 0], None)
         .unwrap();
     imported
         .load_for_export(&export, SPREADSHEET_EXPORT_CASE)
@@ -5137,6 +5770,12 @@ fn saved_widget_and_list_properties_round_trip() {
         <textAlign val="right"/>
         <tempUserInput eval="a&amp;b" display="a &lt; b"/>
       </element>
+      <expression label="u" exp="sqrt(-1)"/>
+      <element type="numeric" label="u"><value val="NaN"/></element>
+      <command name="InputBox"><input a0="u"/><output a0="pending"/></command>
+      <element type="textfield" label="pending">
+        <tempUserInput eval="c&amp;d" display="c &lt; d"/>
+      </element>
       <expression label="L" exp="{1, 2, 3}"/>
       <element type="list" label="L">
         <comboBox val="true"/>
@@ -5156,7 +5795,7 @@ fn saved_widget_and_list_properties_round_trip() {
         r#"<contentSerif val="true"/>"#,
         r#"<symbolic val="true"/>"#,
         r#"<textAlign val="right"/>"#,
-        r#"<tempUserInput eval="a&amp;b" display="a &lt; b"/>"#,
+        r#"<tempUserInput eval="c&amp;d" display="c &lt; d"/>"#,
         r#"<comboBox val="true"/>"#,
         r#"<selectedIndex val="2"/>"#,
         r#"<font serif="false" sizeM="1.25" style="2"/>"#,
@@ -5164,6 +5803,8 @@ fn saved_widget_and_list_properties_round_trip() {
     ] {
         assert!(original.contains(tag), "{tag}: {original}");
     }
+    // The field linked to a defined number loses its pending input.
+    assert!(!original.contains("a&amp;b"), "{original}");
     assert_eq!(export_widget_xml(&load(original.as_bytes())), original);
 }
 
@@ -5274,7 +5915,6 @@ fn saved_geometry_and_display_flags_round_trip() {
         r#"<incrementY val="0.250"/>"#,
         r#"<startPoint exp="P"/>"#,
         r#"<slopeTriangleSize val="3"/>"#,
-        r#"<symbolic val="false"/>"#,
         r#"<tableview column="2" points="false"/>"#,
         r#"<simplifyCoefficients val="false"/>"#,
         r#"<dimensions width="135.0" height="42"/>"#,
@@ -5284,6 +5924,8 @@ fn saved_geometry_and_display_flags_round_trip() {
     ] {
         assert!(xml.contains(tag), "{tag}: {xml}");
     }
+    // XMLBuilder.appendSymbolicMode writes a number's flag only when it is on
+    assert!(!xml.contains(r#"<symbolic val="false"/>"#), "{xml}");
 }
 
 #[test]
@@ -5345,4 +5987,34 @@ fn saved_properties_do_not_reintroduce_unchecked_expressions_or_nested_tags() {
         geo_kernel::Value::Point { x: 1.0, y: 0.0 }
     );
     assert_eq!(c.coordinate_mode(c.id("P").unwrap()), None);
+}
+
+/// An object without a `<layer>` tag goes on the highest layer used before
+/// it, in the reference reader and in the import; the export writes it.
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn untagged_layers_follow_the_reference_reader() {
+    let point = |label: &str, x: u8| {
+        format!(r#"<element type="point" label="{label}"><coords x="{x}" y="0" z="1"/></element>"#)
+    };
+    let input = format!(
+        r#"<geogebra format="5.0"><construction>{}{}<command name="Segment"><input a0="A" a1="B"/><output a0="s"/></command><element type="segment" label="s"><layer val="3"/></element>{}<command name="Segment"><input a0="A" a1="C"/><output a0="t"/></command><element type="segment" label="t"><layer val="1"/></element>{}<command name="Segment"><input a0="A" a1="D"/><output a0="u"/></command><element type="segment" label="u"><layer val="9"/></element>{}</construction></geogebra>"#,
+        point("A", 0),
+        point("B", 1),
+        point("C", 2),
+        point("D", 3),
+        point("E", 4),
+    );
+    let wb = review_workbench(input.as_bytes());
+    let output = wb.export_ggb(None).unwrap();
+    let (source, exported) = review_oracle_with(input.as_bytes(), &output, &[]);
+    let c = wb.construction();
+    for label in ["A", "B", "s", "C", "t", "D", "u", "E"] {
+        let layer = &source["styles"][label]["layer"];
+        assert_eq!(layer, &exported["styles"][label]["layer"], "{label}");
+        let kernel = c.drawing_style(c.id(label).unwrap()).layer;
+        assert_eq!(layer, &json!(kernel), "{label}");
+    }
+    assert_eq!(source["styles"]["D"]["layer"], json!(3));
+    assert_eq!(source["styles"]["E"]["layer"], json!(8));
 }

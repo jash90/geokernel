@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "tablecolor-dynamic-001", "group": "tablecolor", "script": ["a = 0.25", "A = (0, 0)", "s = \"color\"", "row = {s}", "cells = {row}", "table = TableText(cells)"], "steps": [{"action": "initial"}, {"action": "run", "line": "SetDynamicColor(s, a + x(A), 0, 1 - a)"}, {"action": "set_number", "label": "a", "value": 0.5}, {"action": "move", "label": "A", "x": 0.25, "y": 1.0}, {"action": "run", "line": "SetColor(s, \"black\")"}]}
+  ]
+}

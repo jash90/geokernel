@@ -4,20 +4,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! A conic cut to the view. Each curve is written in its eigenvector
-//! system around its midpoint (the vertex of a parabola): an ellipse as
-//! `(a cos t, b sin t)`, each branch of a hyperbola as `(±a cosh t,
-//! b sinh t)`, a parabola as `(t² / 2p, t)`. The parameter values where the
-//! curve crosses a side of the area (plus a margin) are solved for in
-//! closed form; between two crossings the curve is either inside or
-//! outside, so only the inside ranges are sampled. A curve far off the view
-//! costs four small equations, a huge one only the few points on the view.
-//!
-//! The thresholds past which a conic is not drawn and where the label goes
-//! are those of `DrawConic`; the curves themselves are polylines fine
-//! enough that no chord is more than [`FLATNESS`] pixels off the curve,
-//! where `DrawConic` hands Java2D an ellipse shape, a Bézier parabola and a
-//! hyperbola sampled at a fixed number of points.
+//! GeoGebra conic outlines in a frame, with cubic paths tessellated for the canvas.
 
 use std::f64::consts::TAU;
 
@@ -25,16 +12,16 @@ use super::{inside, Cutter, Frame, Path, PAD};
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::svg::View;
 
+mod shapes;
+pub use shapes::{Cubic, CubicPath};
+
 /// `DrawConic.HUGE_RADIUS`: an ellipse whose half axis is longer than this
 /// many pixels, or a parabola whose parameter is larger than this, is not
 /// drawn.
 pub const HUGE_RADIUS: f64 = 1e12;
 
 /// How far, in pixels, a chord may run from the curve.
-pub const FLATNESS: f64 = 0.25;
-
-/// The most points one visible range is sampled with.
-const MAX_POINTS: usize = 8192;
+pub const FLATNESS: f64 = 0.15;
 
 /// How far beyond the cut rectangle, in pixels, the visible ranges reach,
 /// so that rounding in the crossings never loses a piece of the curve
@@ -47,6 +34,7 @@ const RANGE_MARGIN: f64 = 2.0 * PAD;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plot {
     pub paths: Vec<Path>,
+    pub cubics: Vec<CubicPath>,
     pub point: Option<(f64, f64)>,
     /// An ellipse too small to show a chord: `DrawConic` still strokes its
     /// shape, which is a dot of the line width.
@@ -56,12 +44,16 @@ pub struct Plot {
 
 /// The conic `d` on the area `frame` describes.
 pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
-    let scale = frame.scale();
+    plot_for_area(d, frame, frame)
+}
+
+/// Shapes for the visible area and the frame used by the canvas cache.
+pub fn plot_for_area(d: &ConicData, area: &Frame, frame: &Frame) -> Plot {
+    let scale = area.scale();
     if !(d.defined && scale.is_finite() && scale > 0.0 && finite_data(d)) {
         return Plot::default();
     }
     let curve = Eigen::new(d);
-    let range_rect = frame.visible(RANGE_MARGIN);
     let mut out = Plot::default();
     match d.ty {
         ConicType::Circle | ConicType::Ellipse => {
@@ -69,14 +61,20 @@ pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
             if a * scale > HUGE_RADIUS || b * scale > HUGE_RADIUS || !(a > 0.0 && b > 0.0) {
                 return out;
             }
-            let c = |t: f64| curve.at(a * t.cos(), b * t.sin());
-            let ranges = ellipse_ranges(&curve, a, b, &range_rect);
-            let step = (8.0 * FLATNESS / (a.max(b) * scale)).sqrt();
-            let mut cutter = Cutter::new(frame);
-            for (t0, t1) in ranges {
-                sample_uniform(&mut cutter, &c, t0, t1, step);
+            let circle_axes = Eigen {
+                b: curve.b,
+                e0: [1.0, 0.0],
+                e1: [0.0, 1.0],
+            };
+            let axes = if d.ty == ConicType::Circle {
+                &circle_axes
+            } else {
+                &curve
+            };
+            if a.max(b) * scale >= 1.0 {
+                let shapes = shapes::ellipse(axes, a, b, frame, 5.0);
+                set_cubics(&mut out, shapes, frame);
             }
-            out.paths = cutter.finish();
             if out.paths.is_empty() && a.max(b) * scale < 1.0 {
                 let [mx, my] = d.midpoint;
                 if inside(&frame.visible(PAD), (mx, my)) {
@@ -90,14 +88,7 @@ pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
             if !(a > 0.0 && b > 0.0) {
                 return out;
             }
-            let mut cutter = Cutter::new(frame);
-            for s in [1.0, -1.0] {
-                let c = |t: f64| curve.at(s * a * t.cosh(), b * t.sinh());
-                for (t0, t1) in hyperbola_ranges(&curve, s * a, b, &range_rect) {
-                    sample_hyperbola(&mut cutter, &c, t0, t1, a.hypot(b) * scale);
-                }
-            }
-            out.paths = cutter.finish();
+            out.paths = shapes::hyperbola(&curve, a, b, area, frame);
             out.label = label_of(d, &curve, frame);
         }
         ConicType::Parabola => {
@@ -105,13 +96,8 @@ pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
             if p > HUGE_RADIUS || p.is_nan() || p <= 0.0 {
                 return out;
             }
-            let c = |t: f64| curve.at(t * t / (2.0 * p), t);
-            let step = (8.0 * FLATNESS * p / scale).sqrt();
-            let mut cutter = Cutter::new(frame);
-            for (t0, t1) in parabola_ranges(&curve, p, &range_rect) {
-                sample_uniform(&mut cutter, &c, t0, t1, step);
-            }
-            out.paths = cutter.finish();
+            let shape = shapes::parabola(&curve, p, area);
+            set_cubics(&mut out, vec![shape], frame);
             out.label = label_of(d, &curve, frame);
         }
         ConicType::IntersectingLines | ConicType::ParallelLines | ConicType::DoubleLine => {
@@ -121,7 +107,10 @@ pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
             for l in &d.lines[..count] {
                 out.paths.extend(line_paths(*l, frame));
             }
-            out.label = out.paths.first().map(lines_label);
+            out.label = line_labels(d, frame, [1.0, 0.0, 1.0, 0.0], [None; 2])
+                .into_iter()
+                .flatten()
+                .next();
         }
         ConicType::SinglePoint => {
             // `DrawConic` draws it with a `DrawPoint`.
@@ -135,6 +124,16 @@ pub fn plot(d: &ConicData, frame: &Frame) -> Plot {
     out
 }
 
+fn set_cubics(out: &mut Plot, shapes: Vec<CubicPath>, frame: &Frame) {
+    out.paths = shapes::flatten(&shapes, frame);
+    if !out.paths.is_empty() {
+        out.cubics = shapes
+            .into_iter()
+            .map(|shape| shape.screen(frame))
+            .collect();
+    }
+}
+
 /// Where [`plot`] puts the label of `d` in `frame`, without plotting it:
 /// the label of a conic other than a pair of lines is a point of the plane
 /// (`DrawConic`), so a drawing kept from another frame can be labelled for
@@ -146,10 +145,10 @@ pub fn label(d: &ConicData, frame: &Frame) -> Option<(f64, f64)> {
     }
     match d.ty {
         ConicType::IntersectingLines | ConicType::ParallelLines | ConicType::DoubleLine => {
-            let count = if d.ty == ConicType::DoubleLine { 1 } else { 2 };
-            d.lines[..count]
-                .iter()
-                .find_map(|l| line_paths(*l, frame).first().map(lines_label))
+            line_labels(d, frame, [1.0, 0.0, 1.0, 0.0], [None; 2])
+                .into_iter()
+                .flatten()
+                .next()
         }
         _ => label_of(d, &Eigen::new(d), frame),
     }
@@ -190,10 +189,118 @@ fn label_of(d: &ConicData, curve: &Eigen, frame: &Frame) -> Option<(f64, f64)> {
     }
 }
 
-/// `DrawLine`'s label: the middle of the drawn part of the line.
-fn lines_label(path: &Path) -> (f64, f64) {
-    let (a, b) = (path[0], path[path.len() - 1]);
-    (java_int((a.0 + b.0) / 2.0), java_int((a.1 + b.1) / 2.0))
+/// The two component labels of a degenerate conic, from `DrawLine`.
+/// The affine maps frame pixels to the canvas, per axis.
+pub fn line_labels(
+    d: &ConicData,
+    frame: &Frame,
+    [kx, dx, ky, dy]: [f64; 4],
+    previous: [Option<(f64, f64)>; 2],
+) -> [Option<(f64, f64)>; 2] {
+    let count = match d.ty {
+        ConicType::DoubleLine => 1,
+        ConicType::IntersectingLines | ConicType::ParallelLines => 2,
+        _ => return [None; 2],
+    };
+    if !d.defined || !finite_data(d) {
+        return [None; 2];
+    }
+    let (x, y) = frame.world_to_screen(0.0, 0.0);
+    let zero = (kx * x + dx, ky * y + dy);
+    let scale = (kx * frame.scale(), ky * frame.scale());
+    let size = (frame.width(), frame.height());
+    let mut labels = [None; 2];
+    for i in 0..count {
+        labels[i] = line_label(d.lines[i], zero, scale, size, previous[i]);
+    }
+    labels
+}
+
+fn line_label(
+    [a, b, c]: [f64; 3],
+    (ox, oy): (f64, f64),
+    (sx, sy): (f64, f64),
+    (width, height): (f64, f64),
+    previous: Option<(f64, f64)>,
+) -> Option<(f64, f64)> {
+    #[derive(Clone, Copy)]
+    enum Edge {
+        Left,
+        Right,
+        Top,
+        Bottom,
+    }
+    use Edge::*;
+
+    const CLIP: f64 = 5.0;
+    let (a, b) = (a / sx, b / sy);
+    let (xmin, ymin, xmax, ymax) = (-CLIP, -CLIP, width + CLIP, height + CLIP);
+    let shallow = a.abs() < b.abs();
+    let (slope, first, second, edges) = if shallow {
+        let k = a / b;
+        let z = oy + c / b - k * ox;
+        (k, (xmin, k * xmin + z), (xmax, k * xmax + z), [Left, Right])
+    } else {
+        let k = b / a;
+        let z = ox - c / a - k * oy;
+        (k, (k * ymax + z, ymax), (k * ymin + z, ymin), [Bottom, Top])
+    };
+    if ![first.0, first.1, second.0, second.1]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return None;
+    }
+    super::cut(
+        first,
+        second,
+        &View {
+            xmin: 0.0,
+            ymin: 0.0,
+            xmax: width,
+            ymax: height,
+        },
+    )?;
+    let (first, second, moved_first, moved_second) = super::cut(
+        first,
+        second,
+        &View {
+            xmin,
+            ymin,
+            xmax,
+            ymax,
+        },
+    )?;
+    let old = previous.unwrap_or_default();
+    let distance = |p: (f64, f64)| (old.0 - p.0).abs() + (old.1 - p.1).abs();
+    let (p, edge, moved) = if distance(first) > distance(second) {
+        (second, edges[1], moved_second)
+    } else {
+        (first, edges[0], moved_first)
+    };
+    let edge = if !moved {
+        edge
+    } else if shallow {
+        if p.1 == ymin {
+            Top
+        } else {
+            Bottom
+        }
+    } else if p.0 == xmin {
+        Left
+    } else {
+        Right
+    };
+    let (x, y) = (java_int(p.0), java_int(p.1));
+    let offset = java_int(16.0 * slope);
+    let vertical = if 2.0 * y < height { 16.0 } else { -8.0 };
+    let horizontal = if 2.0 * x < width { 8.0 } else { -16.0 };
+    Some(match edge {
+        Left => (5.0, y + vertical + offset),
+        Right => (width - 15.0, y + vertical - offset),
+        Top => (x + horizontal + offset, 15.0),
+        Bottom => (x + horizontal - offset, height - 5.0),
+    })
 }
 
 /// Java's `(int)` of a double: towards zero, saturating, `NaN` to 0.
@@ -257,6 +364,7 @@ fn finite_data(d: &ConicData) -> bool {
 
 /// The eigenvector system of a conic: `(u, v)` stands for the point
 /// `midpoint + u e0 + v e1`.
+#[derive(Clone, Copy)]
 pub(crate) struct Eigen {
     pub(crate) b: [f64; 2],
     pub(crate) e0: [f64; 2],
@@ -296,24 +404,6 @@ impl Eigen {
             (self.e0[1], self.e1[1], r.ymax - by),
         ]
     }
-}
-
-/// The real roots of `a x² + b x + c = 0`, computed without cancellation;
-/// a linear equation when `a` is zero.
-fn quadratic(a: f64, b: f64, c: f64) -> [Option<f64>; 2] {
-    if a == 0.0 {
-        return [(b != 0.0).then(|| -c / b), None];
-    }
-    let disc = b * b - 4.0 * a * c;
-    if disc.is_nan() || disc < 0.0 {
-        return [None, None];
-    }
-    let q = -0.5 * (b + b.signum() * disc.sqrt());
-    if q == 0.0 {
-        // b and c are zero
-        return [Some(0.0), None];
-    }
-    [Some(q / a), Some(c / q)]
 }
 
 /// The parameter ranges of `t` in `[0, 2pi]` for which the ellipse
@@ -375,120 +465,7 @@ pub(crate) fn ellipse_ranges(curve: &Eigen, a: f64, b: f64, r: &View) -> Vec<(f6
     merged
 }
 
-/// The ranges between consecutive crossings `cuts` whose middle `at` puts
-/// inside `r`. Before the first and after the last crossing the curve runs
-/// off to infinity, so those parts are never inside.
-fn open_ranges(mut cuts: Vec<f64>, r: &View, at: impl Fn(f64) -> (f64, f64)) -> Vec<(f64, f64)> {
-    cuts.retain(|t| t.is_finite());
-    cuts.sort_by(f64::total_cmp);
-    cuts.dedup();
-    let mut out: Vec<(f64, f64)> = Vec::new();
-    for w in cuts.windows(2) {
-        let (t0, t1) = (w[0], w[1]);
-        if inside(r, at(0.5 * (t0 + t1))) {
-            match out.last_mut() {
-                Some(last) if last.1 == t0 => last.1 = t1,
-                _ => out.push((t0, t1)),
-            }
-        }
-    }
-    out
-}
-
-/// The parameter ranges for which the branch `(a cosh t, b sinh t)` (`a`
-/// negative for the left branch) lies inside `r`.
-pub(crate) fn hyperbola_ranges(curve: &Eigen, a: f64, b: f64, r: &View) -> Vec<(f64, f64)> {
-    let mut cuts = Vec::with_capacity(8);
-    for (alpha, beta, gamma) in curve.sides(r) {
-        // With w = e^t: (alpha a + beta b) w² - 2 gamma w + (alpha a - beta b) = 0.
-        let (p, q) = (alpha * a, beta * b);
-        for w in quadratic(p + q, -2.0 * gamma, p - q).into_iter().flatten() {
-            if w > 0.0 {
-                cuts.push(w.ln());
-            }
-        }
-    }
-    open_ranges(cuts, r, |t| curve.at(a * t.cosh(), b * t.sinh()))
-}
-
-/// The parameter ranges for which the parabola `(t² / 2p, t)` lies inside
-/// `r`.
-pub(crate) fn parabola_ranges(curve: &Eigen, p: f64, r: &View) -> Vec<(f64, f64)> {
-    let mut cuts = Vec::with_capacity(8);
-    for (alpha, beta, gamma) in curve.sides(r) {
-        // alpha t² / 2p + beta t = gamma
-        cuts.extend(
-            quadratic(alpha / (2.0 * p), beta, -gamma)
-                .into_iter()
-                .flatten(),
-        );
-    }
-    open_ranges(cuts, r, |t| curve.at(t * t / (2.0 * p), t))
-}
-
-/// Samples `c` on `[t0, t1]` at steps of at most `step`.
-fn sample_uniform(
-    cutter: &mut Cutter,
-    c: &impl Fn(f64) -> (f64, f64),
-    t0: f64,
-    t1: f64,
-    step: f64,
-) {
-    let len = t1 - t0;
-    if len.is_nan() || len < 0.0 {
-        return;
-    }
-    let n = if step > 0.0 {
-        (len / step).ceil().clamp(1.0, MAX_POINTS as f64) as usize
-    } else {
-        MAX_POINTS
-    };
-    cutter.move_to(c(t0));
-    for i in 1..=n {
-        let t = if i == n {
-            t1
-        } else {
-            t0 + len * (i as f64 / n as f64)
-        };
-        cutter.line_to(c(t));
-    }
-}
-
-/// Samples a hyperbola branch on `[t0, t1]`. The second derivative of
-/// `(a cosh t, b sinh t)` is at most `hypot(a, b) cosh t` long (`size` in
-/// pixels), and a chord runs at most an eighth of that times the squared
-/// step from its arc, so the step shrinks as `1 / sqrt(cosh t)` away from
-/// the vertex.
-fn sample_hyperbola(
-    cutter: &mut Cutter,
-    c: &impl Fn(f64) -> (f64, f64),
-    t0: f64,
-    t1: f64,
-    size: f64,
-) {
-    if t1.is_nan() || t0.is_nan() || t1 < t0 {
-        return;
-    }
-    let step_at = |t: f64| (8.0 * FLATNESS / (size * t.abs().cosh())).sqrt();
-    cutter.move_to(c(t0));
-    let mut t = t0;
-    let mut count = 0;
-    while t < t1 && count < MAX_POINTS {
-        let first = step_at(t);
-        // The bend is largest at the end of the step farther from 0.
-        let far = if t >= 0.0 { t + first } else { t };
-        let step = step_at(far).min(first).max((t1 - t0) / MAX_POINTS as f64);
-        t = (t + step).min(t1);
-        cutter.line_to(c(t));
-        count += 1;
-    }
-    if t < t1 {
-        cutter.line_to(c(t1));
-    }
-}
-
-/// The line `l = [x, y, z]` (`x X + y Y + z = 0`) cut to the area.
-fn line_paths(l: [f64; 3], frame: &Frame) -> Vec<Path> {
+pub(super) fn line_paths(l: [f64; 3], frame: &Frame) -> Vec<Path> {
     let n = l[0].hypot(l[1]);
     if !(n > 0.0 && n.is_finite() && l[2].is_finite()) {
         return Vec::new();

@@ -15,7 +15,10 @@ giac = ["dep:geo-giac", "geo-giac/giac"]
 [dependencies]
 geo-giac = { path = "../geo-giac", optional = true }
 png = "0.18"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff"] }
+# SVG pictures of a document, drawn without their texts and without reading
+# other files.
+resvg = { version = "0.46", default-features = false }
 # Use the same trigonometric rounding on each target. Seeded root finding
 # can amplify a one-bit difference enough to select a different intersection.
 libm = { version = "0.2.16", default-features = false, features = ["force-soft-floats"] }

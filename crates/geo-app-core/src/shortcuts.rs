@@ -131,6 +131,13 @@ pub enum Action {
     Refresh,
     SelectNext,
     SelectPrevious,
+    /// Shift+F10: the context menu of the selected objects or of the view;
+    /// the window places it.
+    OpenContextMenu,
+    /// Ctrl+Tab, Ctrl+Shift+Tab: the keyboard focus to the next or the
+    /// previous view.
+    FocusNextPanel,
+    FocusPreviousPanel,
     InputDefinition,
     InputValue,
     InputLabel,
@@ -142,6 +149,14 @@ pub enum Action {
     TogglePanel(i32),
     /// Saves the document; the window does it.
     Save,
+    /// Puts the document as Base64 on the clipboard; the window does it
+    /// (`App.copyBase64ToClipboard`).
+    CopyBase64,
+    /// Copies the active graphics view as a picture; the window draws it
+    /// (`AppD.copyGraphicsViewToClipboard`).
+    CopyView,
+    /// Allows or forbids selecting every object at once.
+    ToggleSelectionAllowed,
     NewWindow,
     OpenFile,
     /// The next file of the folder, in the only window.
@@ -154,6 +169,15 @@ pub enum Action {
     PanView,
     /// Stretches one axis.
     StretchView,
+    /// New values of the random numbers (`Kernel.updateConstruction`).
+    Recompute,
+    /// Ctrl+1: the font of 12 points and the sizes of the objects with it
+    /// (`changeFontsAndGeoElements`).
+    DefaultSizes,
+    /// Ctrl+2: a font four points larger and bold axes.
+    LargerSizes,
+    /// Ctrl+3: black objects without filling, and bold axes.
+    BlackWhite,
 }
 
 /// What became of a shortcut of the reference.
@@ -164,6 +188,8 @@ pub enum Status {
     Selected,
     /// The feature the shortcut needs is not in this application.
     Missing(&'static str),
+    /// The desktop reference takes the keys and does nothing: why.
+    Nothing(&'static str),
 }
 
 /// A shortcut of the reference.
@@ -208,12 +234,9 @@ const fn unselected(chord: Chord, status: Status) -> Shortcut {
 
 use Action::*;
 use Key::*;
-use Status::{Does, Missing, Selected};
+use Status::{Does, Missing, Nothing, Selected};
 
-const FONT: &str = "font size of the window and black-white drawing";
 const EXPORT: &str = "export of the view";
-const RECOMPUTE: &str = "recomputing every object with new random numbers";
-const CONTEXT: &str = "context menu of an object or the view";
 
 /// Every shortcut of the reference, the general keys first. A shortcut
 /// matches its exact modifiers.
@@ -231,7 +254,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
             shift: false,
             alt: false,
         },
-        Missing("keyboard focus of the views"),
+        Does(FocusNextPanel),
     ),
     any(
         Chord {
@@ -240,38 +263,38 @@ pub const SHORTCUTS: &[Shortcut] = &[
             shift: true,
             alt: false,
         },
-        Missing("keyboard focus of the views"),
+        Does(FocusPreviousPanel),
     ),
     any(Chord::plain(F(1)), Missing("tool help")),
-    any(Chord::plain(F(9)), Missing(RECOMPUTE)),
-    any(Chord::plain(F(10)).shift(), Missing(CONTEXT)),
-    any(Chord::plain(ContextMenu), Missing(CONTEXT)),
+    any(Chord::plain(F(9)), Does(Recompute)),
+    any(Chord::plain(F(10)).shift(), Does(OpenContextMenu)),
+    any(
+        Chord {
+            key: F(10),
+            ctrl: true,
+            shift: true,
+            alt: false,
+        },
+        Nothing("`handleCtrlKeys` only logs the keys"),
+    ),
+    any(Chord::plain(ContextMenu), Does(OpenContextMenu)),
     // handleCtrlKeys, with the accelerators of the menus
-    any(Chord::ctrl('1'), Missing(FONT)),
+    any(Chord::ctrl('1'), Does(DefaultSizes)),
     any(Chord::ctrl('1').shift(), Does(TogglePanel(dock::GRAPHICS))),
-    any(Chord::ctrl('2'), Missing(FONT)),
+    any(Chord::ctrl('2'), Does(LargerSizes)),
     any(
         Chord::ctrl('2').shift(),
         Does(TogglePanel(dock::GRAPHICS_2)),
     ),
-    any(Chord::ctrl('3'), Missing(FONT)),
+    any(Chord::ctrl('3'), Does(BlackWhite)),
     any(Chord::ctrl('3').shift(), Missing("3D graphics view")),
     any(Chord::ctrl('A'), Does(SelectAll)),
     any(Chord::ctrl('A').shift(), Does(TogglePanel(dock::ALGEBRA))),
-    any(
-        Chord::ctrl('B').shift(),
-        Missing("copying the document as Base64"),
-    ),
+    any(Chord::ctrl('B').shift(), Does(CopyBase64)),
     any(Chord::ctrl('C'), Does(Copy)),
-    any(
-        Chord::ctrl('C').shift(),
-        Missing("copying the view as an image"),
-    ),
+    any(Chord::ctrl('C').shift(), Does(CopyView)),
     any(Chord::ctrl('D'), Does(NextAlgebraStyle)),
-    any(
-        Chord::ctrl('D').shift(),
-        Missing("selection allowed for every object at once"),
-    ),
+    any(Chord::ctrl('D').shift(), Does(ToggleSelectionAllowed)),
     any(Chord::ctrl('`'), Does(NextAlgebraStyle)),
     any(Chord::ctrl('E'), Does(Properties)),
     any(Chord::ctrl('F'), Does(Refresh)),
@@ -294,7 +317,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('P').shift(), Missing("probability calculator")),
     any(Chord::ctrl('Q'), Does(SelectAncestors)),
     any(Chord::ctrl('Q').shift(), Does(SelectDescendants)),
-    any(Chord::ctrl('R'), Missing(RECOMPUTE)),
+    any(Chord::ctrl('R'), Does(Recompute)),
     any(Chord::ctrl('S'), Does(Save)),
     any(
         Chord::ctrl('S').shift(),
@@ -342,7 +365,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
     selected(End, Selected),
     // keyPressedOnGeo
     selected(Char('/'), Does(ToggleVisible)),
-    selected(Char('.'), Missing("object menu of the Algebra view")),
+    selected(Char('.'), Nothing("`GuiManagerD.openMenuInAVFor` is empty")),
     // moveCoordSystem
     unselected(Chord::plain(Up), Does(PanView)),
     unselected(Chord::plain(Down), Does(PanView)),
@@ -366,6 +389,7 @@ pub const EDIT_MENU: &[Option<(Action, Chord)>] = &[
     None,
     Some((Copy, Chord::ctrl('C'))),
     Some((Paste, Chord::ctrl('V'))),
+    Some((CopyView, Chord::ctrl('C').shift())),
     None,
     Some((Properties, Chord::ctrl('E'))),
     None,
@@ -399,6 +423,7 @@ pub fn caption(action: Action) -> Option<&'static str> {
         InvertSelection => Label::InvertSelection,
         ToggleVisible => Label::ShowHide,
         ToggleLabels => Label::ShowHideLabels,
+        CopyView => Label::ViewToClipboard,
         Action::Delete => Label::Delete,
         _ => return None,
     };
@@ -406,8 +431,7 @@ pub fn caption(action: Action) -> Option<&'static str> {
 }
 
 /// Rows of the reference's Edit menu without a counterpart.
-pub const MISSING_ROWS: &[(&str, &str)] =
-    &[("Graphics View to Clipboard", "copying the view as an image")];
+pub const MISSING_ROWS: &[(&str, &str)] = &[];
 
 /// A change of the view the keyboard asked for; the drawing applies it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -525,7 +549,7 @@ pub fn action(chord: Chord, any_selected: bool) -> Option<Action> {
         .find(|row| row.chord == wanted && fits(row.selection))
         .and_then(|row| match row.status {
             Does(action) => Some(action),
-            Selected | Missing(_) => None,
+            Selected | Missing(_) | Nothing(_) => None,
         })
 }
 
@@ -600,6 +624,28 @@ impl App {
             FocusInput => self.focus_input = true,
             NextAlgebraStyle => return self.next_algebra_style(),
             Refresh => self.trace_erasures += 1,
+            Recompute => {
+                self.wb.recompute_construction();
+            }
+            DefaultSizes | LargerSizes | BlackWhite => {
+                let font = self.wb.font_size();
+                let (font, black_white, bold) = match action {
+                    DefaultSizes => (12, false, false),
+                    LargerSizes => ((font + 4).min(32), false, true),
+                    _ => (font, true, true),
+                };
+                let labels = self.selected_labels();
+                if self
+                    .wb
+                    .change_fonts_and_objects(font, black_white, bold, &labels)
+                    .is_err()
+                {
+                    return false;
+                }
+            }
+            OpenContextMenu => self.context_menu_request = true,
+            FocusNextPanel => return self.move_panel_focus(true),
+            FocusPreviousPanel => return self.move_panel_focus(false),
             SelectNext => return self.select_next(false),
             SelectPrevious => return self.select_next(true),
             InputDefinition => self.input_definitions(),
@@ -609,8 +655,7 @@ impl App {
                 let Some(id) = self.first_selected() else {
                     return false;
                 };
-                self.edit_point_definition(id);
-                return self.focus_point_definition;
+                return self.start_editing(id);
             }
             StandardView => self.view_request = Some(ViewRequest::Standard),
             ZoomIn => self.key_zoom = Some(crate::camera::KEY_ZOOM_FACTOR),
@@ -618,12 +663,20 @@ impl App {
             TogglePanel(panel) => self.toggle_panel(panel),
             NewWindow => self.files.requests.push(Request::NewWindow),
             OpenFile => self.ask_to_save(Next::AskForFiles),
+            // GlobalKeyDispatcherD.handleCtrlShiftN leaves the shortcut
+            // unhandled when there is more than one document window.
             NextFile if self.files.other_windows > 0 => return false,
             NextFile => self.ask_to_save(Next::NextInFolder),
             CloseAll => self.files.requests.push(Request::CloseAll),
             CloseWindow => self.ask_to_save(Next::Close),
+            ToggleSelectionAllowed => self.wb.toggle_selection_allowed(),
+            CopyView => {
+                // the selection is not drawn into the picture
+                self.select_only(None);
+                self.copy_view = true;
+            }
             // The window knows the path a document is saved to.
-            Save | PanView | StretchView => return false,
+            Save | CopyBase64 | PanView | StretchView => return false,
         }
         true
     }
@@ -686,13 +739,42 @@ impl App {
         self.properties = crate::properties::Dialog::open(&self.wb, ids);
     }
 
-    /// The selected object the keys of one object take.
-    fn first_selected(&self) -> Option<Id> {
-        self.selected_ids_in_order().first().copied()
+    /// F2 (`AlgebraViewD.startEditItem`): the properties of an object the
+    /// Algebra view cannot edit, the input row for a free object, the
+    /// redefine dialog for the others.
+    fn start_editing(&mut self, id: Id) -> bool {
+        use geo_kernel::Kind;
+        let c = self.wb.construction();
+        if matches!(
+            c.kind(id),
+            Kind::Image | Kind::PenStroke | Kind::Button | Kind::InputBox
+        ) {
+            self.open_properties(id);
+            return self.properties.is_some();
+        }
+        if c.def(id).is_free() {
+            self.edit_point_definition(id);
+            if self
+                .point_definition_draft
+                .as_ref()
+                .is_some_and(|draft| draft.point == id)
+            {
+                return true;
+            }
+        }
+        self.open_redefine(id);
+        self.redefine.is_some()
     }
 
-    /// What the input row takes for the object: its definition, a free
-    /// object's value.
+    /// The selected object the keys of one object take.
+    fn first_selected(&self) -> Option<Id> {
+        self.selected_ids().first().copied()
+    }
+
+    /// What the input row takes for the object
+    /// (`getDefinitionForInputBar`): a free object's value, else its
+    /// definition as the Algebra view shows it; a form of the journal the
+    /// row cannot read (`$point(1, 2)`) gives the value instead.
     fn definition_for_input(&self, id: Id) -> Option<String> {
         let c = self.wb.construction();
         if c.def(id).is_free() {
@@ -700,16 +782,42 @@ impl App {
                 return Some(value);
             }
         }
-        let definition = self.wb.definition(c.label(id))?;
-        // A form of the journal is no input.
-        (!definition.contains('$') && definition.len() <= crate::tools::MAX_PLACED_TEXT_CHARS)
-            .then(|| definition.to_owned())
+        let definition = self
+            .wb
+            .shown_definition(c.label(id))
+            .filter(|definition| !definition.contains('$'))
+            .or_else(|| self.value_for_input(id))?;
+        (definition.len() <= crate::tools::MAX_PLACED_TEXT_CHARS).then_some(definition)
+    }
+
+    /// The value of any object as the input row reads it
+    /// (`getValueForInputBar`, `toValueString` in the edit template).
+    fn value_for_input(&self, id: Id) -> Option<String> {
+        use geo_kernel::kernel::text::ValueTemplate;
+        let c = self.wb.construction();
+        let label = c.label(id);
+        let value = input_value(c.value(id))
+            .or_else(|| c.template_value_string(id, ValueTemplate::Algebra))
+            .or_else(|| {
+                (c.kind(id) == geo_kernel::Kind::Text)
+                    .then(|| c.text(id).map(str::to_owned))
+                    .flatten()
+            })
+            .or_else(|| {
+                self.wb
+                    .current_rows()
+                    .iter()
+                    .find(|row| row.label == label)
+                    .and_then(|row| row.value.clone())
+            })
+            .unwrap_or_else(|| crate::describe::value_text(&c.value(id)));
+        (value.len() <= crate::tools::MAX_PLACED_TEXT_CHARS).then_some(value)
     }
 
     /// F3: the definition of the object goes to the input row, those of
     /// several objects as a list (`copyDefinitionsToInputBarAsList`).
     fn input_definitions(&mut self) {
-        let ids = self.selected_ids_in_order();
+        let ids = self.selected_ids();
         let input = if let [id] = ids[..] {
             self.definition_for_input(id)
                 .map(|definition| format!("{} = {definition}", self.wb.construction().label(id)))
@@ -741,7 +849,7 @@ impl App {
     fn input_value(&mut self) -> bool {
         let value = self
             .first_selected()
-            .and_then(|id| input_value(self.wb.construction().value(id)));
+            .and_then(|id| self.value_for_input(id));
         self.insert_input(value)
     }
 
@@ -756,8 +864,16 @@ impl App {
     /// Puts a command at the cursor of the input row, the cursor inside its
     /// brackets.
     pub fn insert_command(&mut self, name: &str) {
-        self.insert_input(Some(format!("{name}()")));
-        self.input_cursor -= 2;
+        let cursor = self.input_cursor.min(self.input.chars().count());
+        let at = self
+            .input
+            .char_indices()
+            .nth(cursor)
+            .map_or(self.input.len(), |(at, _)| at);
+        let mut input = self.input.clone();
+        input.insert_str(at, &format!("{name}[]"));
+        self.set_input_draft(input);
+        self.input_cursor = cursor + name.chars().count() + 1;
         self.cursor_request = Some(self.input_cursor);
         self.focus_input = true;
     }

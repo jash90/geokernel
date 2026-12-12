@@ -1,0 +1,86 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "foldvariables-free-001",
+      "group": "foldvariables",
+      "script": [
+        "n = 3",
+        "g = Sum(t^k, k, 1, n)",
+        "a = g(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -456.0],
+              [-4.0, -52.0],
+              [-2.0, -6.0],
+              [-1.0, -1.0],
+              [-0.5, -0.375],
+              [0.0, 0.0],
+              [0.5, 0.875],
+              [1.0, 3.0],
+              [2.0, 14.0],
+              [4.0, 84.0],
+              [8.0, 584.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 14.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3640.0],
+              [-4.0, 204.0],
+              [-2.0, 10.0],
+              [-1.0, 0.0],
+              [-0.5, -0.3125],
+              [0.0, 0.0],
+              [0.5, 0.9375],
+              [1.0, 4.0],
+              [2.0, 30.0],
+              [4.0, 340.0],
+              [8.0, 4680.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 30.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    }
+  ]
+}

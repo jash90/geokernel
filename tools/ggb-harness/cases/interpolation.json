@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "interpolation-clustered-001", "group": "interpolation", "script": ["A = (4.18, 5.2365368)", "B = (4.178999999999999, 5.238777266100002)", "C = (4.181, 5.234293825899999)", "p = Polynomial(A, B, C)", "L = Coefficients(p)"], "steps": [{"action": "initial"}, {"action": "move", "label": "B", "x": 4.1795, "y": 5.2375}, {"action": "move", "label": "B", "x": 4.18, "y": 5.236537}]},
+    {"id": "interpolation-offset-001", "group": "interpolation", "script": ["p = Polynomial((10000, 1), (10001, 3), (10002, 7), (10003, 13), (10004, 21))", "L = Coefficients(p)"], "steps": [{"action": "initial"}]}
+  ]
+}

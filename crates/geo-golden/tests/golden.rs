@@ -5,7 +5,16 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 8830;
+const MIN_GOLDEN_CASES: usize = 9201;
+
+#[test]
+fn list_loci_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("locuslist-"));
+    assert_eq!(cases.len(), 3);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -112,6 +121,15 @@ fn distribution_cache_edits_match_geogebra() {
 }
 
 #[test]
+fn table_default_cells_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("tabledefaults-"));
+    assert_eq!(cases.len(), 4);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn spreadsheet_closing_regressions_match_geogebra() {
     let ids = [
         "spreadsheet-barerange-001",
@@ -178,8 +196,10 @@ fn animation_steps_match_geogebra() {
 #[test]
 fn function_texts_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
-    cases.retain(|case| case.id.starts_with("functexts-"));
-    assert_eq!(cases.len(), 117);
+    cases.retain(|case| {
+        case.id.starts_with("functexts-") || case.id == "multivariabletext-value-001"
+    });
+    assert_eq!(cases.len(), 118);
     let gaps: gaps::Gaps = gaps::load()
         .unwrap()
         .into_iter()
@@ -232,6 +252,61 @@ fn outlying_intersections_match_geogebra() {
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
 
+#[test]
+fn limited_and_compound_paths_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        case.id == "arcs-points-004"
+            || case.id.starts_with("listpathcopies-")
+            || case.id.starts_with("partmatrices-")
+    });
+    assert_eq!(cases.len(), 5);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn inline_curve_operands_survive_a_snapshot() {
+    use geo_app_core::workbench::Workbench;
+    use geo_kernel::Value;
+
+    let document = Workbench::from_script(
+        "k = 3\nn = Length(Curve(k*t, 4*t, t, 0, 10), 2, 3)\n\
+         g = Tangent((0, 1), Curve(cos(z), sin(z), z, 0, π))",
+    )
+    .unwrap();
+    let mut restored = Workbench::from_script(&document.snapshot_text()).unwrap();
+    let tangent = |c: &geo_kernel::Construction| c.value(c.id("g").unwrap());
+    let line = tangent(document.construction());
+    assert!(matches!(line, Value::Line { .. }));
+    assert_eq!(tangent(restored.construction()), line);
+
+    restored.run_line("k = 0").unwrap();
+    let c = restored.construction();
+    let Value::Number(length) = c.value(c.id("n").unwrap()) else {
+        panic!("the length is undefined after reopening");
+    };
+    assert!((length - 4.0).abs() < 1e-8);
+}
+
+#[test]
+fn infinite_path_coordinates_survive_a_snapshot() {
+    use geo_app_core::workbench::Workbench;
+    use geo_kernel::Value;
+
+    let mut document = Workbench::from_script("P = Point(xAxis)").unwrap();
+    document.run_line("SetCoords(P, 1/0, 0)").unwrap();
+    let restored = Workbench::from_script(&document.snapshot_text()).unwrap();
+    let c = restored.construction();
+    assert_eq!(
+        c.value(c.id("P").unwrap()),
+        Value::Point {
+            x: f64::INFINITY,
+            y: 0.0,
+        }
+    );
+}
+
 /// Statistics of separate points, numbers and freehand functions.
 #[test]
 fn wrapped_statistics_match_geogebra() {
@@ -275,6 +350,96 @@ fn applied_calculus_matches_geogebra() {
 }
 
 #[test]
+fn transformed_list_curves_write_the_reference_text() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        case.id.starts_with("listcurvetext-") || case.id.starts_with("listcurvespline-")
+    });
+    assert_eq!(cases.len(), 5);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn partial_calculus_matches_reference_values() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("partialcalculus-"));
+    assert_eq!(cases.len(), 4);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn called_conditions_and_derivative_text_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("calculusbounds-"));
+    assert_eq!(cases.len(), 4);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn nested_optimizers_cascade_during_each_trial() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        case.id == "sampledcommands-optimizers-001"
+            || case.id.starts_with("openforms-nestedoptimum-")
+            || case.id == "optimizerreview-mixedmover-002"
+    });
+    assert_eq!(cases.len(), 5);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn object_iterations_and_sampled_distributions_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        matches!(
+            case.id.as_str(),
+            "sampledcommands-polygon-001"
+                | "sampledcommands-function-001"
+                | "sampledcommands-distribution-001"
+        )
+    });
+    assert_eq!(cases.len(), 3);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn numerical_objects_match_reference_values() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("numericpresent-"));
+    assert_eq!(cases.len(), 2);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn sampled_distributions_match_the_reference_cache() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("functiondistribution-"));
+    assert_eq!(cases.len(), 2);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
+fn transformed_and_implicit_paths_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        matches!(
+            case.group.as_str(),
+            "implicitparameters" | "transformedpaths"
+        )
+    });
+    assert_eq!(cases.len(), 5);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn kernel_agrees_with_golden_data() {
     if std::env::var_os("GEO_GOLDEN_REQUIRE_GIAC").is_some() {
         require_giac();
@@ -282,6 +447,7 @@ fn kernel_agrees_with_golden_data() {
     let mut cases = model::load_all(&repo_root()).unwrap_or_else(|e| panic!("golden data:\n{e}"));
     let gaps = gaps::load().unwrap_or_else(|e| panic!("{e}"));
     apply_desktop_expectations(&mut cases);
+    apply_prover_condition_order(&mut cases);
     let r = report::evaluate(&cases, &gaps);
     println!("{}", r.summary());
     assert!(
@@ -295,6 +461,28 @@ fn kernel_agrees_with_golden_data() {
         r.summary(),
         r.failures.join("\n")
     );
+}
+
+fn apply_prover_condition_order(cases: &mut [model::Case]) {
+    use model::ExpectedData::{List, Text};
+
+    // The prover numbers these two segments in identity-hash order. Both
+    // sides have been observed first in recordings of this same equality.
+    for id in ["prove-expression-019", "prove-expression-021"] {
+        let List(details) = desktop_snapshot(cases, id, 0, "q") else {
+            panic!("{id} no longer records proof details");
+        };
+        let Some(List(conditions)) = &mut details[1].data else {
+            panic!("{id} no longer records proof conditions");
+        };
+        let Some(Text(condition)) = &mut conditions[0].data else {
+            panic!("{id} no longer records a segment equality");
+        };
+        assert!(matches!(condition.as_str(), "s = t" | "t = s"));
+        if condition == "t = s" {
+            *condition = "s = t".into();
+        }
+    }
 }
 
 #[cfg(not(feature = "giac"))]
@@ -540,4 +728,51 @@ fn a_rolled_back_addition_restores_take_slots() {
     assert_eq!(c.value(n), Value::Number(2.0));
     c.rollback(checkpoint).unwrap();
     assert_eq!(c.value(n), Value::Number(0.0));
+}
+
+/// The minimal constructions of the causes the real-file comparison found
+/// (`tools/ggb-harness/cases/make_realfiles.py`). None is a known gap.
+#[test]
+fn real_file_causes_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("realfiles-"));
+    assert!(!cases.is_empty());
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(
+        report.failures.is_empty(),
+        "{}\n{}",
+        report.summary(),
+        report.failures.join("\n")
+    );
+}
+
+/// Kernel parity 7: `l(n)` of conics and lines, free `t` in folds,
+/// `Extremum` through `ExtremumFinder`, exact `nCr` and `nPr`, iterations
+/// of objects. The cases must agree in full.
+#[test]
+fn kernel_parity_seven_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("kernelparityseven-"));
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(
+        report.failures.is_empty(),
+        "{}\n{}",
+        report.summary(),
+        report.failures.join("\n")
+    );
+}
+
+#[test]
+fn list_selections_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases
+        .retain(|case| case.id.starts_with("listconics-") || case.id.starts_with("listselection-"));
+    assert_eq!(cases.len(), 6);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(
+        report.failures.is_empty(),
+        "{}\n{}",
+        report.summary(),
+        report.failures.join("\n")
+    );
 }

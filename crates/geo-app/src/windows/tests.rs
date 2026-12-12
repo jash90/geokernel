@@ -20,7 +20,7 @@ impl Desktop {
         let app = App::new(Workbench::from_script(script).unwrap(), None);
         let mut desktop = Desktop {
             ctx,
-            windows: Windows::new(app, Metrics::desktop()),
+            windows: Windows::new(app, Metrics::desktop(), true),
             time: 0.0,
             commands: Vec::new(),
             viewports: vec![(ViewportId::ROOT, None)],
@@ -32,9 +32,17 @@ impl Desktop {
     /// One frame of the window `at`.
     fn frame(&mut self, at: usize, events: Vec<Event>, close: bool) {
         self.time += 0.1;
-        let Some((viewport, callback)) = self.viewports.get(at).cloned() else {
-            panic!("no window {at}");
-        };
+        let viewport = self.windows.lock().documents[at].viewport;
+        self.frame_viewport(viewport, events, close);
+    }
+
+    fn frame_viewport(&mut self, viewport: ViewportId, events: Vec<Event>, close: bool) {
+        let (_, callback) = self
+            .viewports
+            .iter()
+            .find(|(id, _)| *id == viewport)
+            .cloned()
+            .expect("viewport exists");
         let mut input = RawInput {
             viewport_id: viewport,
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SIZE)),
@@ -61,7 +69,10 @@ impl Desktop {
         let windows = self.windows.clone();
         let mut output = self.ctx.run_ui(input, |ui| match &callback {
             Some(callback) => callback(ui),
-            None => windows.show(ui),
+            None => {
+                windows.logic(ui.ctx());
+                windows.show(ui);
+            }
         });
         output.textures_delta.clear();
         self.viewports = output
@@ -77,17 +88,20 @@ impl Desktop {
         let documents = &self.windows.lock().documents;
         self.viewports
             .sort_by_key(|(id, _)| documents.iter().position(|d| d.viewport == *id));
-        self.viewports
-            .retain(|(id, _)| documents.iter().any(|d| d.viewport == *id));
     }
 
     /// Two rounds over all the windows.
     fn settle(&mut self) {
         for _ in 0..2 {
-            let mut at = 0;
-            while at < self.viewports.len() {
-                self.frame(at, Vec::new(), false);
-                at += 1;
+            self.frame_viewport(ViewportId::ROOT, Vec::new(), false);
+            let children: Vec<_> = self
+                .viewports
+                .iter()
+                .map(|(id, _)| *id)
+                .filter(|&id| id != ViewportId::ROOT)
+                .collect();
+            for id in children {
+                self.frame_viewport(id, Vec::new(), false);
             }
         }
     }
@@ -101,7 +115,7 @@ impl Desktop {
                 repeat: false,
                 modifiers,
             };
-            if at < self.viewports.len() {
+            if at < self.count() {
                 self.frame(at, vec![event], false);
             }
         }
@@ -145,6 +159,33 @@ impl Desktop {
 const TWO_POINTS: &str = "A = (1, 1)\nB = (3, 1)\n";
 
 #[test]
+fn startup_and_secondary_windows_show_table_files_without_a_save_target() {
+    let dir = std::env::temp_dir().join(format!("geokernel-start-tables-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let csv = dir.join("first.csv");
+    let dat = dir.join("second.dat");
+    std::fs::write(&csv, "1,2\n3,4\n").unwrap();
+    std::fs::write(&dat, "5,6\n7,8\n").unwrap();
+    let d = Desktop::new("");
+    let table = crate::cli::opens_as_table(&csv);
+    let window = crate::Window(d.windows)
+        .with_initial_file(Some(csv), table)
+        .with_windows(&[dat]);
+    let state = window.0.lock();
+    assert_eq!(state.documents.len(), 2);
+    for (document, expected) in state.documents.iter().zip([4.0, 8.0]) {
+        let app = &document.app;
+        assert!(app.show_spreadsheet && app.source_path.is_none());
+        let c = app.wb.construction();
+        assert_eq!(
+            c.value(c.id("B2").unwrap()),
+            geo_kernel::Value::Number(expected)
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn every_window_has_its_own_document_and_history() {
     let mut d = Desktop::new(TWO_POINTS);
     d.press(0, Modifiers::COMMAND, Key::N);
@@ -156,11 +197,38 @@ fn every_window_has_its_own_document_and_history() {
     d.settle();
     assert_eq!(d.app(0, |app| app.selected_ids().len()), 2);
     assert_eq!(d.app(1, |app| app.selected_ids().len()), 0);
-    assert_eq!(d.titles(), ["geokernel (1)", "*geokernel (2)"]);
+    assert_eq!(d.titles(), ["geokernel (1)", "geokernel (2)"]);
+    assert!(!d.app(1, |app| app.is_saved()));
     d.press(1, Modifiers::COMMAND, Key::Z);
     assert!(d.labels(1).is_empty());
     assert_eq!(d.labels(0), ["A", "B"]);
     assert!(!d.app(0, |app| app.wb.can_undo()));
+}
+
+#[test]
+fn next_file_shortcut_leaves_multiple_windows_alone() {
+    let mut d = Desktop::new(TWO_POINTS);
+    d.press(0, Modifiers::COMMAND, Key::N);
+    d.press(1, Modifiers::COMMAND, Key::N);
+    d.app(0, |app| app.wb.run_line("P = (0, 0)").unwrap());
+
+    for from in 0..3 {
+        d.commands.clear();
+        d.press(from, Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
+        assert!(!d
+            .commands
+            .iter()
+            .any(|(_, command)| matches!(command, ViewportCommand::Focus)));
+        assert!(d.app(from, |app| app.files.question().is_none()));
+        assert_eq!(d.count(), 3);
+        assert_eq!(d.labels(0), ["A", "B", "P"]);
+        assert!(d.labels(1).is_empty() && d.labels(2).is_empty());
+    }
+    d.close(2);
+    d.close(1);
+    assert_eq!(d.count(), 1);
+    d.press(0, Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
+    assert!(d.app(0, |app| app.files.question() == Some(&Next::NextInFolder)));
 }
 
 #[test]
@@ -179,6 +247,40 @@ fn a_new_window_is_a_little_off_the_old_one() {
         assert_eq!(builder.position, Some(place));
         assert_eq!(builder.inner_size, Some(SIZE));
     }
+}
+
+#[test]
+fn documents_and_preferences_restore_their_saved_window_size() {
+    let dir = std::env::temp_dir().join(format!("geokernel-window-size-{}", std::process::id()));
+    let store = Store::new(&dir);
+    let mut wb = Workbench::from_script(TWO_POINTS).unwrap();
+    wb.set_window_size([950, 650]);
+    let mut settings = wb.preferences();
+    geo_app_core::preferences::set_window_size(&mut settings, 880, 660);
+    store.save(&settings).unwrap();
+    let file = dir.join("sized.ggb");
+    std::fs::write(&file, wb.export_ggb(None).unwrap()).unwrap();
+
+    let mut desktop = Desktop::new(TWO_POINTS);
+    desktop.windows.set_preferences(Some(store));
+    desktop.app(0, |app| app.files.due = Some(Next::Open(vec![file])));
+    desktop.settle();
+    assert!(desktop.commands.contains(&(
+        ViewportId::ROOT,
+        ViewportCommand::InnerSize(Vec2::new(950.0, 650.0)),
+    )));
+
+    desktop.press(0, Modifiers::COMMAND, Key::N);
+    desktop.settle();
+    assert_eq!(
+        desktop.windows.lock().documents[1]
+            .builder
+            .as_ref()
+            .unwrap()
+            .inner_size,
+        Some(Vec2::new(880.0, 660.0))
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -228,16 +330,26 @@ fn closing_a_window_leaves_the_others_and_the_last_one_ends_the_program() {
         d.app(at, |app| app.wb.run_line(line).unwrap());
     }
     d.settle();
-    // The first window is in the root viewport, which may not close.
+    let survivor = d.windows.lock().documents[1].viewport;
     d.close(0);
     assert!(d
         .commands
         .contains(&(ViewportId::ROOT, ViewportCommand::CancelClose)));
     assert!(!d.ended());
-    assert_eq!((d.count(), d.viewports.len()), (2, 2));
+    assert!(d
+        .commands
+        .contains(&(ViewportId::ROOT, ViewportCommand::Visible(false))));
+    assert_eq!((d.count(), d.viewports.len()), (2, 3));
     assert_eq!(d.labels(0), ["P"]);
-    assert_eq!(d.windows.lock().documents[0].viewport, ViewportId::ROOT);
-    assert_eq!(d.titles(), ["*geokernel (1)", "*geokernel (2)"]);
+    assert_eq!(d.windows.lock().documents[0].viewport, survivor);
+    assert!(!d.commands.iter().any(|(id, command)| {
+        *id == survivor
+            && matches!(
+                command,
+                ViewportCommand::InnerSize(_) | ViewportCommand::OuterPosition(_)
+            )
+    }));
+    assert_eq!(d.titles(), ["geokernel (1)", "geokernel (2)"]);
 
     d.close(1);
     assert_eq!(d.count(), 2, "unsaved changes");
@@ -251,8 +363,8 @@ fn closing_a_window_leaves_the_others_and_the_last_one_ends_the_program() {
     d.close(1);
     d.app(1, |app| app.answer(geo_app_core::files::Answer::DontSave));
     d.settle();
-    assert_eq!((d.count(), d.viewports.len()), (1, 1));
-    assert_eq!(d.titles(), ["*geokernel"]);
+    assert_eq!((d.count(), d.viewports.len()), (1, 2));
+    assert_eq!(d.titles(), ["geokernel"]);
 
     d.close(0);
     assert!(!d.ended(), "it asks first");
@@ -260,12 +372,39 @@ fn closing_a_window_leaves_the_others_and_the_last_one_ends_the_program() {
     d.settle();
     assert!(d.ended());
     d.commands.clear();
-    d.frame(0, Vec::new(), true);
+    d.frame_viewport(ViewportId::ROOT, Vec::new(), true);
     assert!(
         d.commands.is_empty(),
         "nothing holds it back: {:?}",
         d.commands
     );
+}
+
+#[test]
+fn a_surviving_window_can_open_another_after_the_first_window_closes() {
+    let mut d = Desktop::new(TWO_POINTS);
+    d.press(0, Modifiers::COMMAND, Key::N);
+    d.app(1, |app| app.wb.run_line("P = (0, 0)").unwrap());
+
+    d.close(0);
+    d.press(0, Modifiers::COMMAND, Key::N);
+    assert_eq!((d.count(), d.viewports.len()), (2, 3));
+    assert_eq!(d.labels(0), ["P"]);
+    assert!(d.labels(1).is_empty());
+}
+
+#[test]
+fn a_backend_that_cannot_hide_its_root_keeps_the_surviving_document() {
+    let mut d = Desktop::new(TWO_POINTS);
+    d.windows.lock().root_can_hide = false;
+    d.press(0, Modifiers::COMMAND, Key::N);
+    d.app(1, |app| app.wb.run_line("P = (0, 0)").unwrap());
+    d.close(0);
+    assert_eq!((d.count(), d.viewports.len()), (1, 1));
+    assert_eq!(d.labels(0), ["P"]);
+    assert_eq!(d.windows.lock().documents[0].viewport, ViewportId::ROOT);
+    assert!(!d.ended());
+    assert_eq!(d.titles(), ["geokernel"]);
 }
 
 #[test]
@@ -277,15 +416,47 @@ fn close_all_asks_in_the_windows_with_changes() {
     d.app(1, |app| app.wb.run_line("P = (0, 0)").unwrap());
     d.settle();
     d.press(2, Modifiers::COMMAND, Key::W);
-    assert_eq!(d.count(), 1);
+    // `exitAll` goes through the windows in order: the second one asks and
+    // the third waits for the answer.
+    assert_eq!(d.count(), 2);
     assert_eq!(d.labels(0), ["P"]);
     assert_eq!(
         d.app(0, |app| app.files.question().cloned()),
         Some(Next::Close)
     );
+    assert_eq!(d.app(1, |app| app.files.question().cloned()), None);
     d.app(0, |app| app.answer(geo_app_core::files::Answer::DontSave));
     d.settle();
     assert!(d.ended());
+}
+
+#[test]
+fn close_all_asks_one_window_after_another_and_cancel_keeps_one() {
+    let mut d = Desktop::new(TWO_POINTS);
+    for _ in 0..2 {
+        d.press(0, Modifiers::COMMAND, Key::N);
+    }
+    d.app(0, |app| app.wb.run_line("P = (0, 0)").unwrap());
+    d.app(2, |app| app.wb.run_line("Q = (0, 0)").unwrap());
+    d.settle();
+    d.app(1, |app| app.files.requests.push(Request::CloseAll));
+    d.settle();
+    let question = |d: &Desktop, at| d.app(at, |app| app.files.question().cloned());
+    assert_eq!(d.count(), 3);
+    assert_eq!(question(&d, 0), Some(Next::Close));
+    assert_eq!(question(&d, 2), None, "it waits for the first answer");
+    d.app(0, |app| app.answer(geo_app_core::files::Answer::Cancel));
+    d.settle();
+    // The first stays, the second closes, the third asks.
+    assert_eq!(d.count(), 2);
+    assert_eq!(d.labels(1), ["Q"]);
+    assert_eq!(question(&d, 0), None);
+    assert_eq!(question(&d, 1), Some(Next::Close));
+    d.app(1, |app| app.answer(geo_app_core::files::Answer::DontSave));
+    d.settle();
+    assert_eq!(d.count(), 1);
+    assert_eq!(d.labels(0), ["A", "B", "P"]);
+    assert!(!d.ended());
 }
 
 #[test]
@@ -352,7 +523,9 @@ fn files_open_in_windows_of_their_own_and_once() {
         && app.source_path.is_none()));
     assert_eq!(d.titles(), ["a.geo", "b.geo", "geokernel (3)"]);
     let recent = [b.canonicalize().unwrap(), a.canonicalize().unwrap()];
-    assert_eq!(Recent::load(&store).files(), recent);
+    // The list is written when a window closes (`saveFileList`).
+    assert!(Recent::load(&store).files().is_empty());
+    assert_eq!(d.windows.lock().recent.files(), recent);
 
     d.commands.clear();
     d.app(2, |app| app.open_recent(&a));
@@ -365,6 +538,7 @@ fn files_open_in_windows_of_their_own_and_once() {
     d.app(0, |app| app.files.requests.push(Request::CloseAll));
     d.settle();
     assert!(d.ended());
+    assert_eq!(Recent::load(&store).files(), recent);
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -386,11 +560,12 @@ fn a_file_of_the_command_line_joins_the_saved_recent_list() {
     let d = Desktop::new(TWO_POINTS);
     d.windows.set_preferences(Some(store.clone()));
     d.windows.with_first(|app| app.document_loaded(Some(&c)));
+    // the list the windows share, which the first window draws next; it is
+    // written when a window closes
     assert_eq!(
-        Recent::load(&store).files(),
+        d.windows.lock().recent.files(),
         [c.clone(), b.clone(), a.clone()]
     );
-    // the list the windows share, which the first window draws next
-    assert_eq!(d.windows.lock().recent.files(), [c, b, a]);
+    assert_eq!(Recent::load(&store).files(), [b.clone(), a.clone()]);
     let _ = std::fs::remove_dir_all(&dir);
 }

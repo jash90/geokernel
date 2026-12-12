@@ -1,0 +1,132 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "conicincidence-scale-001",
+      "group": "conicincidence",
+      "script": [
+        "P = (0, 0)",
+        "Q = (3, 3)",
+        "l = Line(P, Q)",
+        "m: y = 2",
+        "A = Intersect(l, m)",
+        "B = (1, 0)",
+        "C = (0, 1)",
+        "D = (4, 1)",
+        "E = (0, -2)",
+        "c = Conic(A, B, C, D, E)",
+        "L = Coefficients(c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "Q", "x": 3.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -3.0, "b": 3.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "intersecting_lines",
+            "matrix": [0.0, 1080.0, -2160.0, -1080.0, 1080.0, 540.0],
+            "lines": [
+              [-1.1102230246251565E-16, 1.9021130325903073, -1.902113032590307],
+              [1.7013016167040798, -0.85065080835204, -1.7013016167040798]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1080.0 },
+              { "type": "number", "defined": true, "value": -2160.0 },
+              { "type": "number", "defined": true, "value": -2160.0 },
+              { "type": "number", "defined": true, "value": 2160.0 },
+              { "type": "number", "defined": true, "value": 1080.0 }
+            ]
+          }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "l": { "type": "line", "defined": true, "a": -4.0, "b": 3.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.5, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [192.0, 1584.0, -3168.0, -1872.0, 1488.0, 792.0],
+            "midpoint": [1.1997840172786176, 0.91792656587473],
+            "half_axes": [0.47673010064933974, 0.7688751803404332],
+            "eigenvectors": [
+              [0.5707502844882586, -0.821123689072829],
+              [0.821123689072829, 0.5707502844882586]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 192.0 },
+              { "type": "number", "defined": true, "value": 1584.0 },
+              { "type": "number", "defined": true, "value": -3168.0 },
+              { "type": "number", "defined": true, "value": -3744.0 },
+              { "type": "number", "defined": true, "value": 2976.0 },
+              { "type": "number", "defined": true, "value": 1584.0 }
+            ]
+          }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "l": { "type": "line", "defined": true, "a": -3.0, "b": 3.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "intersecting_lines",
+            "matrix": [0.0, 1080.0, -2160.0, -1080.0, 1080.0, 540.0],
+            "lines": [
+              [-1.1102230246251565E-16, 1.9021130325903073, -1.902113032590307],
+              [1.7013016167040798, -0.85065080835204, -1.7013016167040798]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1080.0 },
+              { "type": "number", "defined": true, "value": -2160.0 },
+              { "type": "number", "defined": true, "value": -2160.0 },
+              { "type": "number", "defined": true, "value": 2160.0 },
+              { "type": "number", "defined": true, "value": 1080.0 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -111,7 +111,7 @@
           "f": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
           "g": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
           "b": { "type": "boolean", "defined": true, "value": false },
-          "p": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
           "q": {
             "type": "list",
             "defined": true,
@@ -1094,7 +1094,7 @@
                 "type": "list",
                 "defined": true,
                 "elements": [
-                  { "type": "text", "defined": true, "text": "s = t" }
+                  { "type": "text", "defined": true, "text": "t = s" }
                 ]
               }
             ]

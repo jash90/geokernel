@@ -408,14 +408,10 @@ impl std::fmt::Write for Stack {
     }
 }
 
-/// The most factors a combinatorial product multiplies; beyond it the
-/// log-gamma value stands (upstream would multiply every factor without a
-/// bound; see `DIFFERENCES.md`).
-const COMBINATORIAL_FACTOR_LIMIT: u64 = 100_000;
-
-/// `MyMath.binomial(n, k)`: the binomial coefficient, exact through the
-/// log-gamma path for small `n` and through an exact wide product for the
-/// larger ones, `0` wherever the arguments do not make a count.
+/// `MyMath.binomial(n, k)`: the binomial coefficient, through the
+/// log-gamma path for small `n` and through the exact `BigInteger`
+/// product of `binomBig` for the larger ones, `0` wherever the arguments
+/// do not make a count.
 pub(crate) fn binomial(n0: f64, k: f64) -> f64 {
     if n0 == 0.0 && k == 0.0 {
         return 1.0;
@@ -439,40 +435,7 @@ pub(crate) fn binomial(n0: f64, k: f64) -> f64 {
     if n <= 37 {
         return ncr;
     }
-    // `binomBig`: every intermediate value is an exact integer that divides
-    // exactly, so a 128-bit product is the exact answer whenever it fits.
-    // A count of factors past the work bound keeps the log-gamma value
-    // (upstream multiplies without a bound; see `DIFFERENCES.md`).
-    if r as u64 > COMBINATORIAL_FACTOR_LIMIT {
-        return ncr;
-    }
-    let mut acc: u128 = 1;
-    let mut dd: u128 = 1;
-    let mut nn = n;
-    while dd <= r as u128 && nn > 0 {
-        acc = match acc.checked_mul(nn as u128) {
-            Some(v) => v,
-            None => return wide_product_binomial(n as f64, r as f64),
-        };
-        acc /= dd;
-        nn -= 1;
-        dd += 1;
-    }
-    acc as f64
-}
-
-/// The `binomBig` fallback beyond 128 bits: a plain product, accurate far
-/// within the comparison tolerance.
-fn wide_product_binomial(n: f64, r: f64) -> f64 {
-    let mut acc = 1.0f64;
-    let mut dd = 1.0f64;
-    let mut nn = n;
-    while dd <= r.min(COMBINATORIAL_FACTOR_LIMIT as f64) {
-        acc *= nn / dd;
-        nn -= 1.0;
-        dd += 1.0;
-    }
-    acc
+    super::exact_count::binom_big(n as f64, r as f64).unwrap_or(ncr)
 }
 
 /// `AlgoNpR.nPr(n, r)`: the number of `r`-element permutations, exact
@@ -500,32 +463,10 @@ pub(crate) fn n_pr(n: f64, r: f64) -> f64 {
     if n <= 16.0 {
         return npr;
     }
-    // `nPrBig` walks the integers from the decimal of `n - r` plus one to
-    // the decimal of `n`; the decimals come from the doubles, so once `r`
-    // is below the spacing of `n` the two are the same double and the
-    // product is empty (`nPr(1e40, 2)` is 1).
-    let from = n - r;
-    if from == n {
-        return 1.0;
-    }
-    let factors = n - from;
-    // Bound the range before converting to integers. Even the shortest
-    // nonempty range above 2^128 exceeds the factor limit.
-    if factors > COMBINATORIAL_FACTOR_LIMIT as f64 {
-        return npr;
-    }
-    super::eval::work(factors as u64);
-    let mut acc: u128 = 1;
-    let top = n as u128;
-    for factor in from as u128 + 1..=top {
-        acc = match acc.checked_mul(factor) {
-            Some(v) => v,
-            // Keep advancing the integer factors after the accumulator
-            // overflows. Adding 1.0 may not advance a factor above 2^53.
-            None => return (factor..=top).fold(acc as f64, |product, k| product * k as f64),
-        };
-    }
-    acc as f64
+    // `nPrBig` walks the integers after the decimal of `n - r` up to the
+    // decimal of `n`; once `r` is below the spacing of `n` the two are the
+    // same double and the product is empty (`nPr(1e40, 2)` is 1).
+    super::exact_count::n_pr_big(n, r).unwrap_or(npr)
 }
 
 /// The number of terms in `AlgoFoldExpression`. The first term is always

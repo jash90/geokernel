@@ -94,6 +94,7 @@ pub enum SpreadsheetAction {
     Command,
     Reload,
     DegreeMode,
+    EqualsRequired,
     Visibility,
     Show,
     Load,
@@ -1622,6 +1623,15 @@ pub fn expected_from_json(v: &serde_json::Value) -> Result<Expected, String> {
     Ok(expected)
 }
 
+/// [`expected_from_json`] for a snapshot recorded in the encoding of
+/// `schema`, such as one of a real file, whose samples keep their infinities.
+pub fn expected_from_json_in(v: &serde_json::Value, schema: u32) -> Result<Expected, String> {
+    let raw: RawObject = serde_json::from_value(v.clone()).map_err(|e| format!("object: {e}"))?;
+    let mut expected = Expected::try_from(raw)?;
+    expected.set_encoding(encoding(schema)?)?;
+    Ok(expected)
+}
+
 /// Apply the file's angle encoding to a snapshot read outside a replay case,
 /// such as a snapshot paired with an exported construction.
 pub fn set_snapshot_schema(
@@ -1739,7 +1749,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         && step.target.as_deref().is_none_or(valid_address)
                         && step.sheet.recorded()
                 }
-                SpreadsheetAction::DegreeMode => {
+                SpreadsheetAction::DegreeMode | SpreadsheetAction::EqualsRequired => {
                     index == 0
                         && step.cell.is_none()
                         && step.input.is_none()
@@ -2046,7 +2056,10 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         .map(str::to_owned),
                 );
                 let added = keys.difference(previous).cloned().collect();
-                check_keys(&added, &labels, |_| false).map_err(|e| format!("snapshot {i}: {e}"))?;
+                // the image of a polygon brings its sides (`Transform.transformPoly`)
+                let sides = transformed_arg(line).is_some();
+                check_keys(&added, &labels, |key| sides && key.ends_with('\''))
+                    .map_err(|e| format!("snapshot {i}: {e}"))?;
                 previous_keys = Some(keys);
             }
             Some(_)
@@ -2080,7 +2093,12 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 let Step::Delete { label } = &case.steps[i] else {
                     unreachable!()
                 };
-                if !previous.contains(label) || keys.contains(label) || !keys.is_subset(previous) {
+                // an arbitrary constant is not in the snapshots
+                let unrecorded = is_arbitrary_constant_label(label);
+                if !(previous.contains(label) || unrecorded)
+                    || keys.contains(label)
+                    || !keys.is_subset(previous)
+                {
                     return Err(format!("snapshot {i} has invalid labels after deletion"));
                 }
                 previous_keys = Some(keys);
@@ -2865,8 +2883,26 @@ fn restore_object(old: &mut Expected, new: &Expected, signed: bool) -> Result<us
 /// Whether two cases run the same input bit for bit: a step that sets +0
 /// instead of -0 flips the sign of a later infinity, and `==` on numbers
 /// treats them alike. The `Debug` form of an `f64` keeps its sign and bits.
-fn same_inputs(a: &Case, b: &Case) -> bool {
-    a.script == b.script
+fn same_inputs(a: &Case, b: &Case, omitted: Option<&str>) -> bool {
+    let original = match omitted {
+        None => a.script.as_slice(),
+        Some(label) => {
+            let Some((last, prefix)) = a.script.split_last() else {
+                return false;
+            };
+            // Degree reads its input but does not change it. The companion
+            // omits the last command because its expansion runs out of heap.
+            if !last.split_once(" = ").is_some_and(|(output, rhs)| {
+                output == label
+                    && geo_kernel::script::split_call(rhs)
+                        .is_some_and(|(command, args)| command == "Degree" && args.len() == 1)
+            }) {
+                return false;
+            }
+            prefix
+        }
+    };
+    original == b.script
         && format!("{:?}", a.view) == format!("{:?}", b.view)
         && format!("{:?}", a.steps) == format!("{:?}", b.steps)
 }
@@ -2878,16 +2914,25 @@ fn restore_snapshots(
     old: &mut [BTreeMap<String, Expected>],
     new: &[BTreeMap<String, Expected>],
     signed: bool,
+    omitted: Option<&str>,
 ) -> Result<usize, String> {
     if old.len() != new.len() {
         return Err("step counts differ".into());
     }
     let mut count = 0;
     for (step, (old, new)) in old.iter_mut().zip(new).enumerate() {
-        if !old.keys().eq(new.keys()) {
+        if omitted.is_some_and(|label| !old.contains_key(label))
+            || !old
+                .keys()
+                .filter(|label| Some(label.as_str()) != omitted)
+                .eq(new.keys())
+        {
             return Err(format!("step {step}: labels differ"));
         }
         for (label, expected) in old.iter_mut() {
+            if Some(label.as_str()) == omitted {
+                continue;
+            }
             count += restore_object(expected, &new[label], signed)
                 .map_err(|e| format!("`{step}:{label}`: {e}"))?;
         }
@@ -2909,7 +2954,12 @@ fn restore_legacy_infinities(cases: &mut [Case]) -> Result<(), String> {
         .map(|(i, case)| (case.id.clone(), i))
         .collect();
     for pair in PAIRS.lines() {
-        let (old, new) = pair.split_once(' ').expect("two case IDs per line");
+        let fields: Vec<_> = pair.split_ascii_whitespace().collect();
+        let (old, new, omitted) = match *fields.as_slice() {
+            [old, new] => (old, new, None),
+            [old, new, label] => (old, new, Some(label)),
+            _ => return Err(format!("invalid legacy infinity pair {pair}")),
+        };
         let (&old_pos, &new_pos) = positions
             .get(old)
             .zip(positions.get(new))
@@ -2919,7 +2969,7 @@ fn restore_legacy_infinities(cases: &mut [Case]) -> Result<(), String> {
         if recording.schema < 3 || recording.generator != "ggb-harness" {
             return Err(format!("unexpected formats in legacy infinity pair {pair}"));
         }
-        if !same_inputs(legacy, recording) {
+        if !same_inputs(legacy, recording, omitted) {
             return Err(format!("inputs differ in legacy infinity pair {pair}"));
         }
         // A legacy file re-recorded in schema 4 carries its own signs, so
@@ -2935,13 +2985,23 @@ fn restore_legacy_infinities(cases: &mut [Case]) -> Result<(), String> {
         }
         let signed = recording.schema >= 4;
         let snapshots = recording.snapshots.clone();
-        let count = restore_snapshots(&mut cases[old_pos].snapshots, &snapshots, signed)
+        let count = restore_snapshots(&mut cases[old_pos].snapshots, &snapshots, signed, omitted)
             .map_err(|e| format!("legacy infinity pair {pair}, {e}"))?;
         if count == 0 {
             return Err(format!("no legacy infinity positions verified by {pair}"));
         }
     }
     Ok(())
+}
+
+/// A label `c_n` of the arbitrary constant of a CAS answer, which the
+/// harness leaves out of the snapshots.
+fn is_arbitrary_constant_label(label: &str) -> bool {
+    let index = label
+        .strip_prefix("c_{")
+        .and_then(|rest| rest.strip_suffix('}'))
+        .or_else(|| label.strip_prefix("c_"));
+    index.is_some_and(|i| !i.is_empty() && i.bytes().all(|b| b.is_ascii_digit()))
 }
 
 #[cfg(test)]
@@ -3258,7 +3318,7 @@ mod tests {
             function(&[Some(1.0)]),
         )];
         let mut legacy = [snapshot(function(&[None]), function(&[Some(1.0)]))];
-        assert_eq!(restore_snapshots(&mut legacy, &recorded, true), Ok(1));
+        assert_eq!(restore_snapshots(&mut legacy, &recorded, true, None), Ok(1));
         // an undefined g contradicts the recording even though f verifies
         let undefined = Expected {
             kind: Kind::Function,
@@ -3266,10 +3326,10 @@ mod tests {
             legacy_angle_number: false,
         };
         let mut contradictory = [snapshot(function(&[None]), undefined)];
-        assert!(restore_snapshots(&mut contradictory, &recorded, true).is_err());
+        assert!(restore_snapshots(&mut contradictory, &recorded, true, None).is_err());
         // so does a missing label or a point that moved
         let mut missing = [BTreeMap::from([("f".to_string(), function(&[None]))])];
-        assert!(restore_snapshots(&mut missing, &recorded, true).is_err());
+        assert!(restore_snapshots(&mut missing, &recorded, true, None).is_err());
         let point = |x: f64| Expected {
             kind: Kind::Point,
             data: Some(ExpectedData::Point { x, y: 0.0 }),
@@ -3300,8 +3360,8 @@ mod tests {
             );
             parse_file(&text, "t").unwrap().cases.remove(0)
         };
-        assert!(same_inputs(&case("0.0"), &case("0.0")));
-        assert!(!same_inputs(&case("0.0"), &case("-0.0")));
+        assert!(same_inputs(&case("0.0"), &case("0.0"), None));
+        assert!(!same_inputs(&case("0.0"), &case("-0.0"), None));
     }
 
     #[test]

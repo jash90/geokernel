@@ -16,6 +16,7 @@ mod angle_slider;
 mod angle_slider_window;
 mod chrome;
 mod clipboard;
+mod context_menu;
 mod custom_tools;
 mod files;
 mod fit_line;
@@ -61,6 +62,8 @@ fn harness(script: &str) -> Harness<'static, App> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(SIZE.0 + 2.0 * MARGIN, SIZE.1 + 2.0 * MARGIN))
         .with_pixels_per_point(1.0)
+        // the fonts of the window (`theme::apply`)
+        .with_context_setup(|ctx| ctx.set_fonts(crate::theme::fonts()))
         .build_ui_state(|ui, app: &mut App| crate::app::show(app, ui), app);
     h.run();
     h
@@ -432,6 +435,39 @@ fn the_row_menu_deletes_the_object_and_its_dependents() {
 }
 
 #[test]
+fn the_row_menu_changes_the_canvas_label_independently_of_algebra() {
+    let mut h = harness("");
+    let xml = br#"<geogebra format="5.0"><construction>
+        <expression label="A" exp="(1, 2)" type="point"/>
+        <element type="point" label="A">
+            <coords x="1" y="2" z="1"/><show object="true" label="false"/>
+            <algebra labelVisible="false"/>
+        </element>
+    </construction></geogebra>"#;
+    h.state_mut().wb.load_bytes(xml, "labels.ggb").unwrap();
+    h.run();
+    let canvas = |wb: &Workbench| {
+        let c = wb.construction();
+        let a = c.id("A").unwrap();
+        assert_eq!(c.appearance(a).algebra_label, Some(false));
+        c.drawing_style(a).show_label
+    };
+    assert!(!canvas(&h.state().wb));
+    click(&mut h, row_menu(0.0, false));
+    h.get_by_label("Pokaż etykietę").click();
+    h.run();
+    assert!(canvas(&h.state().wb));
+    let bytes = h.state().wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "labels.ggb").unwrap();
+    assert!(canvas(&reopened));
+    assert!(h.state_mut().wb.undo());
+    assert!(!canvas(&h.state().wb));
+    assert!(h.state_mut().wb.redo());
+    assert!(canvas(&h.state().wb));
+}
+
+#[test]
 fn the_row_menu_hides_the_object() {
     let mut h = harness("A = (0, 0)\nB = (2, 0)\n");
     click(&mut h, row_menu(ROW, false));
@@ -728,7 +764,7 @@ fn slider_dialog_makes_a_fixed_integer_slider_of_the_given_width() {
 #[test]
 fn slider_drag_snaps_updates_dependents_and_is_one_undo_step() {
     let mut h = harness("a = Slider(0, 8, 0.5)\nb = 2 a");
-    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
     drag(&mut h, from, from + egui::vec2(94.0, 0.0));
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("a").unwrap()), Value::Number(4.0));
@@ -746,13 +782,13 @@ fn slider_drag_snaps_updates_dependents_and_is_one_undo_step() {
 fn slider_click_advances_one_notch_and_drag_multiplies_before_dividing() {
     let mut h = harness("a = Slider(0, 1, 0.1)\na = 0.25\nb = Slider(0, 10, 0.1)");
     let canvas = |x, y| at(ALGEBRA_WIDTH + SPLITTER + x, TOOLBAR_HEIGHT + y);
-    let knob = canvas(80.0, 50.0);
+    let knob = canvas(88.0, 58.0);
     moved(&mut h, knob);
     button(&mut h, knob, true);
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("a").unwrap()), Value::Number(0.35));
     button(&mut h, knob, false);
-    drag(&mut h, canvas(30.0, 90.0), canvas(77.0, 90.0));
+    drag(&mut h, canvas(38.0, 98.0), canvas(85.0, 98.0));
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("a").unwrap()), Value::Number(0.35));
     assert_eq!(c.value(c.id("b").unwrap()), Value::Number(2.4));
@@ -764,7 +800,7 @@ fn dragging_a_playing_slider_pauses_the_timer() {
     let id = h.state().wb.construction().id("a").unwrap();
     h.state_mut().wb.set_animation_running(false);
     h.state_mut().wb.set_number(id, 0.0);
-    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
     moved(&mut h, from);
     h.state_mut().wb.set_animation_running(true);
     assert!(h.state().wb.is_animating());
@@ -850,6 +886,56 @@ fn checkbox_tool_creates_a_control_that_toggles_on_canvas() {
     let c = h.state().wb.construction();
     assert_eq!(c.checkbox_position(c.id("a").unwrap()), before);
     assert_eq!(value(&h), Value::Bool(false));
+}
+
+#[test]
+fn checkbox_tool_hides_the_selected_objects_and_those_picked_in_the_view_or_the_list() {
+    let mut h = harness("A = (40, 40)\nB = (41, 41)\nD = (42, 42)");
+    // C is near the top left corner of the view, beside the dialog
+    let (rect, t) = h.state().view.unwrap();
+    let (x, y) = t.screen_to_world(60.0, 60.0);
+    h.state_mut()
+        .wb
+        .run_line(&format!("C = ({x}, {y})"))
+        .unwrap();
+    h.state_mut().select_tool(Tool::Checkbox);
+    let id = |h: &Harness<'_, App>, label: &str| h.state().wb.construction().id(label).unwrap();
+    let a = id(&h, "A");
+    h.state_mut().select_objects(&[a]);
+    click(
+        &mut h,
+        at(ALGEBRA_WIDTH + SPLITTER + 100.0, TOOLBAR_HEIGHT + 100.0),
+    );
+    // `CheckboxCreationDialog.initLists`: the selected objects are listed
+    h.get_by_label("Punkt A");
+    h.get_by_label("Wybierz obiekty w konstrukcji lub wybierz z listy")
+        .click();
+    h.run();
+    h.get_by_label("Punkt B").click();
+    h.run();
+    // the dialog leaves the view open: a click there adds the object
+    click(
+        &mut h,
+        crate::geom::ToEgui::egui(rect.min) + egui::vec2(60.0, 60.0),
+    );
+    h.get_by_label("Punkt C");
+    h.get_by_label("OK").click();
+    h.run();
+    let wb = &h.state().wb;
+    for label in ["A", "B", "C"] {
+        assert_eq!(wb.visibility_condition(label), Some("a"), "{label}");
+    }
+    assert_eq!(wb.visibility_condition("D"), None);
+    // one step after the one that defined C
+    assert_eq!(wb.undo_depth(), (2, 0));
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut reopened = crate::Workbench::default();
+    reopened.load_bytes(&bytes, "checkbox.ggb").unwrap();
+    assert_eq!(reopened.visibility_condition("B"), Some("a"));
+    assert!(h.state_mut().undo());
+    let wb = &h.state().wb;
+    assert_eq!(wb.visibility_condition("A"), None);
+    assert!(wb.construction().id("a").is_none());
 }
 
 #[test]
@@ -1050,6 +1136,55 @@ fn input_box_canvas_updates_slider_and_dependents() {
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("a").unwrap()), Value::Number(3.5));
     assert_eq!(c.value(c.id("b").unwrap()), Value::Number(7.0));
+}
+
+#[test]
+fn input_box_edits_the_rounded_number_it_displays() {
+    let mut h = harness("a = 1.234567\nfield = $inputBox(a, _)");
+    h.state_mut()
+        .wb
+        .edit_property(
+            &["field".into()],
+            geo_app_core::properties::Field::DecimalPlaces,
+            "3",
+            None,
+        )
+        .unwrap();
+    let value = |app: &App| {
+        let c = app.wb.construction();
+        c.value(c.id("a").unwrap())
+    };
+    click_canvas_input_box(&mut h, "field");
+    assert_eq!(h.state().input_box_edit.as_ref().unwrap().text, "1.235");
+    click(&mut h, world(3.0, -2.0));
+    assert_eq!(value(h.state()), Value::Number(1.234567));
+    click_canvas_input_box(&mut h, "field");
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(value(h.state()), Value::Number(1.235));
+}
+
+#[test]
+fn symbolic_canvas_input_box_edits_a_linked_function() {
+    let mut h = harness("f(t) = t + 1\nfield = $inputBox(f, _)\n$symbolic(field, true)\na = f(3)");
+    let c = h.state().wb.construction();
+    let field = c.id("field").unwrap();
+    let [x, y, ..] = c.input_box_rect(field);
+    click(
+        &mut h,
+        at(
+            ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+            TOOLBAR_HEIGHT + y as f32 + 13.0,
+        ),
+    );
+    assert_eq!(h.state().input_box_edit.as_ref().unwrap().text, "t + 1");
+    h.input_mut().events.push(Event::Text("t^2".into()));
+    h.step();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.value(c.id("a").unwrap()), Value::Number(9.0));
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
 }
 
 #[test]
@@ -1346,6 +1481,28 @@ fn input_box_commits_on_tab_and_canvas_click() {
     }
 }
 
+/// Enter in the text dialog starts a new line (`TextInputDialogD` edits in
+/// a `JTextPane`); only OK makes the text.
+#[test]
+fn enter_in_the_text_dialog_starts_a_new_line() {
+    let mut h = harness("");
+    h.state_mut().select_tool(Tool::Text);
+    click(&mut h, world(2.0, 1.0));
+    h.input_mut().events.push(Event::Text("first".into()));
+    h.step();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    h.input_mut().events.push(Event::Text("second".into()));
+    h.step();
+    assert!(h.state().wb.construction().id("text1").is_none());
+    assert_eq!(h.state().control_fields[0], "first\nsecond");
+    h.get_by_label("OK").click();
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.text(c.id("text1").unwrap()), Some("first\nsecond"));
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+}
+
 #[test]
 fn canvas_text_tool_follows_the_selected_point() {
     let mut h = harness("A = (2, 1)");
@@ -1362,6 +1519,36 @@ fn canvas_text_tool_follows_the_selected_point() {
         c.text_position(c.id("text1").unwrap()),
         Some(geo_kernel::kernel::text::TextPosition::Point(a))
     );
+}
+
+/// The LaTeX box of the text dialog (`TextInputDialogD.cbLaTeX`): typing a
+/// backslash ticks it (`guessLaTeX`), and the text is LaTeX in a serif font
+/// (`TextBuilder`). A name without quotes makes the text of that object.
+#[test]
+fn canvas_text_tool_takes_latex_and_names() {
+    let mut h = harness("a = 3");
+    h.state_mut().select_tool(Tool::Text);
+    click(&mut h, world(2.0, 1.0));
+    h.input_mut().events.push(Event::Text("\\sqrt{2}".into()));
+    h.step();
+    assert!(h.state().text_latex);
+    h.get_by_label("OK").click();
+    h.run();
+    let c = h.state().wb.construction();
+    let text = c.text_presentation(c.id("text1").unwrap()).unwrap();
+    assert!(text.latex);
+    assert!(text.serif);
+
+    h.state_mut().select_tool(Tool::Text);
+    click(&mut h, world(4.0, 1.0));
+    h.input_mut().events.push(Event::Text("a".into()));
+    h.step();
+    assert!(!h.state().text_latex);
+    h.get_by_label("OK").click();
+    h.run();
+    assert!(h.state_mut().wb.run_line("a = 5").is_ok());
+    let c = h.state().wb.construction();
+    assert_eq!(c.text(c.id("text2").unwrap()), Some("5"));
 }
 
 #[test]
@@ -1391,6 +1578,18 @@ fn canvas_create_list_filters_polygon_vertices_and_sides() {
     assert_eq!(list.len(), 2);
     assert_eq!(list.object(0), c.id("poly"));
     assert_eq!(list.object(1), c.id("D"));
+}
+
+#[test]
+fn create_list_takes_an_enclosed_arc_and_filters_its_points() {
+    let mut h = harness("A = (0, 0)\nB = (2, 0)\nC = (0, 2)\nP = (3, 1)\na = CircularArc(A, B, C)");
+    h.state_mut().select_tool(Tool::CreateList);
+    drag(&mut h, world(-0.5, 2.5), world(3.5, -0.5));
+    let c = h.state().wb.construction();
+    let list = c.elements(c.id("l1").unwrap()).unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list.object(0), c.id("a"));
+    assert_eq!(list.object(1), c.id("P"));
 }
 
 #[test]
@@ -1498,6 +1697,31 @@ fn closing_input_box_draft_stays_with_its_worksheet() {
     let c = h.state().wb.construction();
     assert_eq!(c.value(c.id("a").unwrap()), Value::Number(3.5));
     assert_eq!(h.state().wb.undo_depth(), (0, 0));
+}
+
+#[test]
+fn select_objects_focuses_the_canvas_input_box() {
+    let mut h = harness("a = 2\nfield = $inputBox(a, _)\n$inputBoxStyle(_6669656c64, 124, 88, 12)");
+    h.state_mut().wb.run_line("SelectObjects(field)").unwrap();
+    h.run();
+    assert_eq!(
+        h.state()
+            .input_box_edit
+            .as_ref()
+            .map(|edit| edit.label.as_str()),
+        Some("field")
+    );
+    assert!(h.state().wb.selected.is_none());
+}
+
+#[test]
+fn set_value_resets_the_linked_input_box_draft() {
+    let mut h = harness("a = 2\nfield = $inputBox(a, _)\n$inputBoxStyle(_6669656c64, 124, 88, 12)");
+    click_canvas_input_box(&mut h, "field");
+    h.state_mut().input_box_edit.as_mut().unwrap().text = "19".to_owned();
+    h.state_mut().wb.run_line("SetValue(a, 5)").unwrap();
+    h.run();
+    assert_eq!(h.state().input_box_edit.as_ref().unwrap().text, "5");
 }
 
 #[test]
@@ -1632,7 +1856,7 @@ fn closing_input_box_blurs_on_a_slider_drag_press() {
     click_canvas_input_box(&mut h, "field");
     assert_eq!(h.state().input_box_edit.as_ref().unwrap().text, "2");
 
-    let from = at(ALGEBRA_WIDTH + SPLITTER + 80.0, TOOLBAR_HEIGHT + 50.0);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 88.0, TOOLBAR_HEIGHT + 58.0);
     let to = from + egui::vec2(75.0, 0.0);
     moved(&mut h, from);
     button(&mut h, from, true);
@@ -1901,6 +2125,69 @@ fn a_step_made_while_show_hide_is_active_is_undone_on_its_own() {
     assert!(!visible(h.state(), "D"));
 }
 
+/// `initNewMode` changes the visibility of what the move tool selected
+/// with no undo point (`toggleModeChangedKernel` stays false): the change
+/// goes with the next step, and undo takes both back.
+#[test]
+fn the_selection_show_hide_takes_over_stores_no_step_of_its_own() {
+    let mut h = harness("A = (2, 1)\nB = (4, 1)");
+    let visible = |app: &App, label| {
+        let c = app.wb.construction();
+        app.wb.is_visible(c.id(label).unwrap())
+    };
+    let b = h.state().wb.construction().id("B").unwrap();
+    h.state_mut().select_only(Some(b));
+    h.state_mut().select_tool(Tool::ShowHide);
+    h.state_mut().select_tool(Tool::Move);
+    assert!(!visible(h.state(), "B"));
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
+    h.state_mut().wb.run_line("C = (5, 5)").unwrap();
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    assert!(h.state_mut().undo());
+    assert!(visible(h.state(), "B"), "the next step holds the change");
+    assert!(h.state().wb.construction().id("C").is_none());
+    assert!(h.state_mut().redo());
+    assert!(!visible(h.state(), "B"));
+    assert!(h.state().wb.construction().id("C").is_some());
+}
+
+/// `showHideObject` hides an axis it is clicked on at once
+/// (`setShowAxis`), and the use is one step when the tool is left.
+#[test]
+fn show_hide_hides_a_clicked_axis() {
+    use geo_app_core::options::{Opt, Plane};
+    let mut h = harness("A = (2, 1)");
+    h.state_mut().select_tool(Tool::ShowHide);
+    click(&mut h, world(3.0, 0.0));
+    let shown = |app: &App| Plane::of(app.wb.options()).shown_axes();
+    assert_eq!(shown(h.state()), [false, true]);
+    assert_eq!(h.state().wb.option_value(Opt::XShow), "false");
+    h.state_mut().select_tool(Tool::Move);
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    assert!(h.state_mut().undo());
+    assert_eq!(shown(h.state()), [true, true]);
+    // the last axis takes the axes away
+    h.state_mut().select_tool(Tool::ShowHide);
+    click(&mut h, world(3.0, 0.0));
+    click(&mut h, world(0.0, 2.5));
+    assert!(!h.state().decor.axes);
+}
+
+/// The objects the show/hide tool shows and selects are the selection of
+/// the window (`addSelectedGeo`): Delete takes them.
+#[test]
+fn the_show_hide_selection_is_the_window_selection() {
+    let mut h = harness("A = (2, 1)\nB = (4, 1)");
+    let b = h.state().wb.construction().id("B").unwrap();
+    h.state_mut().wb.toggle_visible(b);
+    h.state_mut().select_tool(Tool::ShowHide);
+    assert_eq!(h.state().selected_labels(), ["B"]);
+    assert!(h.state_mut().delete_selection());
+    assert!(h.state().wb.construction().id("B").is_none());
+    h.state_mut().select_tool(Tool::Move);
+    assert!(h.state().wb.construction().id("A").is_some());
+}
+
 #[test]
 fn copy_style_uses_the_same_source_until_it_is_clicked_again() {
     let mut h = harness("A = (2, 1)\nB = (4, 1)\nC = (6, 1)\n$drawingStyle(_41, 2, false, 7)");
@@ -1931,7 +2218,7 @@ fn copy_style_uses_the_same_source_until_it_is_clicked_again() {
 }
 
 #[test]
-fn move_rotate_picks_existing_center_and_rotates_in_place_as_one_step() {
+fn move_rotate_picks_existing_center_and_rotates_in_place_storing_no_step() {
     let mut h = harness("A = (2, 1)\nB = (4, 1)");
     h.state_mut().select_tool(Tool::MoveRotate);
     click(&mut h, world(2.0, 1.0));
@@ -1947,9 +2234,9 @@ fn move_rotate_picks_existing_center_and_rotates_in_place_as_one_step() {
         panic!("point disappeared")
     };
     assert!((x - 2.0).abs() < 1e-9 && (y - 3.0).abs() < 1e-9);
-    assert_eq!(h.state().wb.undo_depth().0, 1);
-    assert!(h.state_mut().undo());
-    assert_eq!(at(h.state()), Value::Point { x: 4.0, y: 1.0 });
+    // A rotation sets no moved object, so its release stores no step
+    // (`tool_move_rotate` and the `rotate_*` parity captures).
+    assert_eq!(h.state().wb.undo_depth().0, 0);
 }
 
 #[test]
@@ -1970,7 +2257,151 @@ fn function_inspector_selects_a_graph_and_returns_to_move_without_undo() {
 }
 
 #[test]
-fn image_tool_opens_placement_request_and_inserts_one_undo_step() {
+fn function_inspector_shows_the_interval_and_the_derivative_columns() {
+    use geo_app_core::editor::{Column, Roots, Tab};
+    let mut h = harness("f(x) = x^2 - 1");
+    h.state_mut().select_tool(Tool::FunctionInspector);
+    click(&mut h, world(0.0, -1.0));
+    // `FunctionInspectorD` opens on the interval tab
+    assert_eq!(h.state().inspector.as_ref().unwrap().tab, Tab::Interval);
+    h.state_mut().inspector.as_mut().unwrap().interval = [0.0, 3.0, 1.0];
+    h.run();
+    h.get_by_label("Pierwiastek");
+    h.get_by_label("Całka");
+    let app = h.state();
+    let report = app
+        .inspector
+        .as_ref()
+        .unwrap()
+        .interval_report(&app.wb)
+        .unwrap();
+    assert!(matches!(report.roots, Roots::One(x) if (x - 1.0).abs() < 1e-9));
+    assert!((report.integral - 6.0).abs() < 1e-9);
+    assert!((report.mean - 2.0).abs() < 1e-9);
+    assert_eq!(report.max, (3.0, 8.0));
+
+    h.get_by_label("Punkty").click();
+    h.run();
+    h.get_by_label("Dodaj kolumnę").click();
+    h.run();
+    h.get_by_label("Pochodna").click();
+    h.run();
+    h.get_by_label("Pochodna");
+    let app = h.state_mut();
+    let inspector = app.inspector.as_mut().unwrap();
+    assert_eq!(inspector.columns, [Column::Derivative]);
+    inspector.columns.push(Column::Difference);
+    let rows = inspector.rows(&app.wb, 0.0, 2.0, 1.0);
+    let columns = inspector.column_values(&app.wb, &rows);
+    let rounded: Vec<Vec<f64>> = columns
+        .iter()
+        .map(|c| c.iter().map(|v| (v * 1e6).round() / 1e6).collect())
+        .collect();
+    assert_eq!(rounded[0], [0.0, 2.0, 4.0]);
+    assert!(rounded[1][0].is_nan());
+    assert_eq!(rounded[1][1..], [2.0, 2.0]);
+    h.get_by_label("Usuń ostatnią kolumnę").click();
+    h.run();
+    assert_eq!(
+        h.state().inspector.as_ref().unwrap().columns,
+        [Column::Derivative]
+    );
+    // nothing of this is a construction step
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+}
+
+#[test]
+fn function_inspector_draws_rounds_and_copies_to_the_spreadsheet() {
+    use geo_app_core::editor::{Mark, Tab};
+    use geo_kernel::kernel::control::NumberRounding;
+    let mut h = harness("f(x) = x^2 - 1");
+    h.state_mut().select_tool(Tool::FunctionInspector);
+    click(&mut h, world(1.0, 0.0));
+    h.run();
+    // the interval tab draws the graph over the interval and its ends
+    let app = h.state();
+    let overlay = app.inspector.as_ref().unwrap().overlay(&app.wb);
+    assert!(overlay.interval.is_some());
+    assert!(overlay.points.iter().any(|p| p.2 == Mark::End));
+
+    h.get_by_label("Punkty").click();
+    h.run();
+    h.get_by_label("Pokaż styczną").click();
+    h.run();
+    h.get_by_label("Pokaż tabelę punktów").click();
+    h.run();
+    let app = h.state();
+    let inspector = app.inspector.as_ref().unwrap();
+    assert_eq!(inspector.tab, Tab::Points);
+    assert!(inspector.show_tangent && inspector.show_table && inspector.show_lines);
+    let overlay = inspector.overlay(&app.wb);
+    assert!(overlay.tangent.is_some() && overlay.dashed.len() == 2);
+    assert_eq!(
+        overlay.points.iter().filter(|p| p.2 == Mark::Table).count(),
+        9
+    );
+
+    h.get_by_label("Zaokrąglanie").click();
+    h.run();
+    h.get_by_label("1 miejsce po przecinku").click();
+    h.run();
+    assert_eq!(
+        h.state().inspector.as_ref().unwrap().rounding,
+        NumberRounding::Decimals(1)
+    );
+
+    h.get_by_label("Kopiuj do arkusza kalkulacyjnego").click();
+    h.run();
+    let app = h.state();
+    let c = app.wb.construction();
+    assert_eq!(c.text(c.id("A1").unwrap()), Some("x"));
+    assert!(c.id("B10").is_some());
+    // a copy is no step of its own
+    assert_eq!(app.wb.undo_depth().0, 0);
+}
+
+#[test]
+fn relation_more_shows_the_symbolic_answer() {
+    let mut h =
+        harness("A = (0, 0)\nB = (2, 0)\nC = (0, 1)\nD = (2, 1)\na = Line(A, B)\nb = Line(C, D)");
+    h.state_mut()
+        .apply_outcome(geo_app_core::tools::Outcome::Relation(vec![
+            "a".into(),
+            "b".into(),
+        ]));
+    h.run();
+    h.get_by_label("Proste są równoległe.");
+    h.get_by_label("Więcej…").click();
+    h.run();
+    h.get_by_label("Proste są równoległe.\n(ogólnie fałsz)");
+    assert!(h.query_by_label("Więcej…").is_none());
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+}
+
+#[test]
+fn relation_more_on_a_five_point_conic_keeps_the_numerical_answer() {
+    let mut h = harness(
+        "A = (4, 0)\nB = (0, 3)\nC = (-4, 0)\nD = (0, -3)\nE = (2.4, 2.4)\nc = Conic(A, B, C, D, E)",
+    );
+    h.state_mut().select_tool(Tool::Relation);
+    click(&mut h, world(4.0, 0.0));
+    click(&mut h, world(2.4, -2.4));
+    let report = &h.state().relation_report.as_ref().unwrap()[0];
+    assert_eq!(report.outcome, Some(true));
+    let finding = geo_app_core::text::relation_message(report.message);
+    h.get_by_label("Więcej…").click();
+    h.run();
+    let details = format!(
+        "{finding}\n{}",
+        geo_app_core::relation::checked_numerically()
+    );
+    h.get_by_label(&details);
+    assert!(h.query_by_label("Więcej…").is_none());
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+}
+
+#[test]
+fn image_tool_opens_placement_request_and_stores_no_step() {
     let mut h = harness("A = (2, 1)");
     h.state_mut().select_tool(Tool::Image);
     click(&mut h, world(2.0, 1.0));
@@ -1986,6 +2417,9 @@ fn image_tool_opens_placement_request_and_inserts_one_undo_step() {
     let (id, _) = c.images().next().unwrap();
     let quad = c.image_quad(id, 50.0).unwrap();
     assert_eq!(quad[3], [2.0, 1.0]);
+    // `loadImage` stores no checkpoint: the next step is undone with it
+    assert!(!app.undo());
+    app.wb.run_line("B = (5, 5)").unwrap();
     assert!(app.undo());
     assert_eq!(app.wb.construction().images().count(), 0);
     assert!(app.redo());
@@ -2121,6 +2555,68 @@ fn round_one_freehand_vertical_keeps_an_undefined_function() {
     assert!(!c.value(f).is_defined());
     assert!(h.state_mut().undo());
     assert!(labels(&h).is_empty());
+}
+
+fn one_pixel_png() -> Vec<u8> {
+    use image::ImageEncoder as _;
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(
+            &[0, 0, 0, 255, 0, 0, 0, 255],
+            2,
+            1,
+            image::ExtendedColorType::Rgba8,
+        )
+        .unwrap();
+    png
+}
+
+/// The Image tool chosen in the toolbar opens the chooser at once
+/// (`setMode`: `image` with `ModeSetter.TOOLBAR`); the selected points are
+/// the corners (`ImageManager.setCornersFromSelection`), and without one the
+/// first corner is a fifth into the view from its left and top.
+#[test]
+fn the_image_tool_opens_the_chooser_from_the_toolbar() {
+    let mut h = harness("A = (2, 1)\nB = (6, 1)");
+    let image_group = h.state().toolbar.group_of(Tool::Image).unwrap();
+    click(&mut h, group_button(image_group));
+    h.get_by_label(Tool::Image.caption()).click();
+    h.run();
+    assert!(h.state().image_request.is_some());
+    assert!(h.query_by_label("Otwórz").is_some());
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.state().image_request.is_none());
+    assert_eq!(h.state().tool.tool(), Tool::Move);
+
+    // no selection: a new first corner and a second one by the width
+    h.state_mut().open_image_chooser();
+    let request = h.state().image_request.clone().unwrap();
+    assert!(request.corners.is_empty());
+    let [xmin, xmax, ymin, ymax] = h.state().view_borders().unwrap();
+    assert!((request.at.0 - (xmin + (xmax - xmin) / 5.0)).abs() < 1e-9);
+    assert!((request.at.1 - (ymax - (ymax - ymin) / 5.0)).abs() < 1e-9);
+    h.state_mut().finish_image(one_pixel_png()).unwrap();
+    assert_eq!(h.state().tool.tool(), Tool::Move);
+    assert_eq!(labels(&h), ["A", "B", "C", "D", "pic1"]);
+
+    // two selected points are the two corners: no new point
+    let c = h.state().wb.construction();
+    let (a, b) = (c.id("A").unwrap(), c.id("B").unwrap());
+    h.state_mut().select_tool(Tool::Move);
+    h.state_mut().select_objects(&[a, b]);
+    h.state_mut().open_image_chooser();
+    assert_eq!(
+        h.state().image_request.as_ref().unwrap().corners,
+        ["A", "B"]
+    );
+    h.state_mut().finish_image(one_pixel_png()).unwrap();
+    let c = h.state().wb.construction();
+    assert_eq!(c.len(), 6);
+    let (id, _) = c.images().nth(1).unwrap();
+    let quad = c.image_quad(id, 50.0).unwrap();
+    assert_eq!(quad[3], [2.0, 1.0]);
+    assert_eq!(quad[2], [6.0, 1.0]);
 }
 
 #[test]

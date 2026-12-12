@@ -101,31 +101,13 @@ pub fn point_sign(label: &str) -> String {
 /// The rounding of the document, two decimals if it says nothing, with
 /// trailing zeros removed and never a negative zero.
 pub fn n2(v: f64) -> String {
-    if v.is_nan() {
-        return "?".into();
-    }
-    if v.is_infinite() {
-        return if v > 0.0 { "inf" } else { "-inf" }.into();
-    }
-    let rounding = format_in_use().rounding;
-    if rounding != NumberRounding::Decimals(2) {
-        return match v {
-            // the sign of pi stands for no other number here
-            std::f64::consts::PI => rounding.text(v.next_up()),
-            v => rounding.text(v),
-        };
-    }
-    let s = format!("{v:.2}");
-    let s = if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+    // The axes and coordinates use the numeric form of pi.
+    let value = if v == std::f64::consts::PI {
+        v.next_up()
     } else {
-        s
+        v
     };
-    if s == "-0" {
-        "0".into()
-    } else {
-        s
-    }
+    format_in_use().rounding.text(value)
 }
 
 /// `v` with every digit needed to read the same number back, never `-0`:
@@ -174,15 +156,19 @@ pub fn line_equation(a: f64, b: f64, c: f64) -> String {
     }
 }
 
-/// `(x - 1)² + (y + 2)² = 9`; a zero centre coordinate gives a bare `x²`.
+/// `(x - 1)² + (y + 2)² = 9`; a zero centre coordinate gives a bare `x²`
+/// (`GeoQuadricND.buildSphereNDString`: zero within `1e-8`, so a centre
+/// that only rounds to zero shows `(x - 0)²`).
 pub fn circle_equation(cx: f64, cy: f64, r: f64) -> String {
     fn square(var: &str, centre: f64) -> String {
-        match n2(centre).as_str() {
-            "0" => format!("{var}²"),
-            s => match s.strip_prefix('-') {
-                Some(rest) => format!("({var} + {rest})²"),
-                None => format!("({var} - {s})²"),
-            },
+        if centre.abs() < geo_kernel::tol::STANDARD_PRECISION {
+            return format!("{var}²");
+        }
+        // `Kernel.formatSigned(-centre)`
+        if centre > 0.0 {
+            format!("({var} - {})²", n2(centre))
+        } else {
+            format!("({var} + {})²", n2(-centre))
         }
     }
     format!("{} + {} = {}", square("x", cx), square("y", cy), n2(r * r))
@@ -198,6 +184,10 @@ pub fn conic_equation(d: &ConicData) -> String {
 /// the equation of a conic, whose value alone does not hold it. A function
 /// has no text of its own: its row shows its definition.
 pub fn object_text(c: &Construction, id: Id) -> String {
+    // a number in symbolic mode shows its fraction or surd
+    if let Some(value) = c.symbolic_display_string(id) {
+        return value;
+    }
     if matches!(
         c.kind(id),
         geo_kernel::Kind::Function | geo_kernel::Kind::FunctionNVar | geo_kernel::Kind::List
@@ -212,9 +202,11 @@ pub fn object_text(c: &Construction, id: Id) -> String {
             | geo_kernel::Kind::Ray
             | geo_kernel::Kind::Circle
             | geo_kernel::Kind::Conic
-    ) && c.equation_form(id).is_some()
+    ) && (c.equation_form(id).is_some()
+        || c.kind(id) == geo_kernel::Kind::Ray
+        || matches!(c.value(id), Value::Circle { r, .. } if r.abs() < geo_kernel::tol::STANDARD_PRECISION))
     {
-        if let Some(equation) = c.formatted_equation(id) {
+        if let Some(equation) = c.displayed_equation(id) {
             return equation;
         }
     }
@@ -224,7 +216,11 @@ pub fn object_text(c: &Construction, id: Id) -> String {
         return value;
     }
     match c.value(id) {
-        Value::ImplicitCurve => c.formatted_equation(id).unwrap_or_default(),
+        Value::Undefined if c.point_at_infinity(id).is_some() => {
+            // `GeoPoint.toValueString` for a projective point at infinity.
+            "?".into()
+        }
+        Value::ImplicitCurve => c.displayed_equation(id).unwrap_or_default(),
         Value::Conic { .. } => match c.conic(id) {
             Some(d) => conic_equation(&d),
             None => text::label(Label::Undefined).into(),
@@ -236,8 +232,16 @@ pub fn object_text(c: &Construction, id: Id) -> String {
         Value::List { .. } => {
             let mut text = String::new();
             if let Some(list) = c.elements(id) {
-                let mut remaining = 256;
-                list_value(c, list, &mut remaining, &mut text);
+                let mut remaining = LIST_VALUE_TEXT_WORK;
+                let fractions = c.symbolic_list_numbers(id, remaining);
+                list_value(
+                    c,
+                    list,
+                    &mut remaining,
+                    &mut text,
+                    &fractions,
+                    &mut Vec::new(),
+                );
             }
             text
         }
@@ -278,10 +282,17 @@ fn locus_text(c: &Construction, id: Id) -> String {
     }
 }
 
-fn bounded_list_text(text: &str) -> &str {
-    text.char_indices()
-        .nth(128)
-        .map_or(text, |(at, _)| &text[..at])
+const LIST_VALUE_TEXT_WORK: usize = 4096;
+const LIST_VALUE_TEXT_BYTES: usize = 32 * 1024;
+
+fn append_list_value(out: &mut String, value: &str) {
+    let remaining = LIST_VALUE_TEXT_BYTES.saturating_sub(out.len());
+    if value.len() > remaining {
+        out.push_str(&value[..value.floor_char_boundary(remaining)]);
+        out.push('…');
+    } else {
+        out.push_str(value);
+    }
 }
 
 fn list_value(
@@ -289,6 +300,8 @@ fn list_value(
     list: geo_kernel::expr::List<'_>,
     remaining: &mut usize,
     text: &mut String,
+    fractions: &std::collections::BTreeMap<Vec<usize>, String>,
+    path: &mut Vec<usize>,
 ) {
     use geo_kernel::expr::Element;
     text.push('{');
@@ -296,17 +309,38 @@ fn list_value(
         if i > 0 {
             text.push_str(", ");
         }
-        if *remaining == 0 {
+        let cost = match element {
+            Element::Value(
+                geo_kernel::Kind::Number | geo_kernel::Kind::Angle | geo_kernel::Kind::Boolean,
+                _,
+            ) => 1,
+            Element::Text(_) | Element::List(_) => 4,
+            // Preserve the work limit for longer geometric values.
+            Element::Value(..) => 16,
+        };
+        if *remaining < cost || text.len() >= LIST_VALUE_TEXT_BYTES {
             text.push('…');
             break;
         }
-        *remaining -= 1;
+        *remaining -= cost;
+        if !fractions.is_empty() {
+            path.push(i);
+        }
         match element {
-            Element::List(nested) => list_value(c, nested, remaining, text),
+            Element::List(nested) => {
+                if let Some(id) = list.object(i) {
+                    // A named list retains its own mode and definitions.
+                    let own = c.symbolic_list_numbers(id, *remaining);
+                    list_value(c, nested, remaining, text, &own, &mut Vec::new());
+                } else {
+                    list_value(c, nested, remaining, text, fractions, path);
+                }
+            }
             Element::Text(s) => {
-                use std::fmt::Write;
-                let s = bounded_list_text(s);
-                let _ = write!(text, "{s:?}");
+                // GeoText.toOutputValueString surrounds the content with quotes.
+                text.push('"');
+                append_list_value(text, s);
+                text.push('"');
             }
             Element::Value(_, Value::Bool(value)) => {
                 text.push_str(if value { "true" } else { "false" });
@@ -314,15 +348,31 @@ fn list_value(
             Element::Value(geo_kernel::Kind::Angle, Value::Number(angle)) => {
                 text.push_str(&degrees(angle));
             }
+            Element::Value(geo_kernel::Kind::Point, Value::Undefined) => {
+                use geo_kernel::algo::point::CoordMode;
+                let mode = list.object(i).and_then(|id| c.coordinate_mode(id));
+                match mode {
+                    Some(CoordMode::Complex) => text.push('?'),
+                    Some(CoordMode::Polar) => text.push_str("(?; ?)"),
+                    _ => text.push_str(&coordinates(f64::NAN, f64::NAN)),
+                }
+            }
+            Element::Value(_, Value::Undefined | Value::HomogeneousPoint { z: 0.0, .. }) => {
+                text.push('?');
+            }
             Element::Value(_, value) => {
                 if let Some(object) = list.object(i) {
-                    let value = object_text(c, object);
-                    text.push_str(bounded_list_text(&value));
+                    append_list_value(text, &object_text(c, object));
+                } else if let Some(fraction) = fractions.get(path.as_slice()) {
+                    append_list_value(text, fraction);
+                } else if let Value::Ray { a, b, c: d, .. } = value {
+                    append_list_value(text, &c.displayed_ray_equation(a, b, d));
                 } else {
-                    text.push_str(&value_text(&value));
+                    append_list_value(text, &value_text(&value));
                 }
             }
         }
+        path.pop();
     }
     text.push('}');
 }
@@ -378,6 +428,11 @@ pub fn value_text(v: &Value) -> String {
         Value::Number(n) => n2(n),
         Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => line_equation(a, b, c),
         Value::Segment { x1, y1, x2, y2 } => n2((x2 - x1).hypot(y2 - y1)),
+        // a radius within `1e-8` makes a single point, which shows its
+        // implicit equation (`GeoQuadricND.setSphereNDMatrix`)
+        Value::Circle { cx, cy, r } if r.abs() < geo_kernel::tol::STANDARD_PRECISION => {
+            conic_equation(&ConicData::circle(cx, cy, 0.0))
+        }
         Value::Circle { cx, cy, r } => circle_equation(cx, cy, r),
         // A polygon shows its area, a polyline its length.
         Value::Polygon { area } => n2(area.abs()),
@@ -395,14 +450,17 @@ pub fn value_text(v: &Value) -> String {
 pub fn degrees(radians: f64) -> String {
     match format_in_use().angle_unit {
         1 => return format!("{} rad", n2(radians)),
-        2 if radians.is_finite() => return minutes(radians),
+        2 if radians.is_finite() => {
+            return geo_kernel::kernel::angle::degrees_minutes_seconds(radians, n2)
+        }
         _ => {}
     }
     format!("{}°", n2(radians.to_degrees()))
 }
 
 /// An angle typed in the unit of the document, in radians: `45`, `45°`,
-/// `0.79 rad`, `33°41'24"` (degrees, minutes and seconds also with `''`).
+/// `0.79 rad`, `33°41'24″` (degrees, minutes and seconds also with primes,
+/// `''` or a quotation mark).
 /// A bare number is in the unit of the document.
 pub fn parse_angle(text: &str) -> Option<f64> {
     let text = text.trim().replace(',', ".");
@@ -410,6 +468,7 @@ pub fn parse_angle(text: &str) -> Option<f64> {
     if let Some(radians) = text.strip_suffix("rad") {
         return number(radians);
     }
+    let text = text.replace('\u{2032}', "'").replace('\u{2033}', "\"");
     if !text.contains(['°', '\'', '"']) {
         let value = number(&text)?;
         return Some(if format_in_use().angle_unit == 1 {
@@ -443,30 +502,6 @@ pub fn angle_unit() -> u8 {
     format_in_use().angle_unit
 }
 
-/// `MyDoubleDegreesMinutesSeconds.Value`, with a quotation mark for the
-/// sign of seconds, which the fonts of the window do not have.
-fn minutes(radians: f64) -> String {
-    let sign = if radians < -1e-12 { "-" } else { "" };
-    let value = (radians * 180.0 / std::f64::consts::PI).abs();
-    let mut degrees = value.trunc();
-    let rest = (value - degrees) * 60.0;
-    let mut minutes = rest.trunc();
-    let mut seconds = (rest - minutes) * 60.0;
-    // `DoubleUtil.checkInteger`
-    if (seconds - seconds.round()).abs() < 1e-8 {
-        seconds = seconds.round();
-    }
-    if seconds == 60.0 {
-        seconds = 0.0;
-        minutes += 1.0;
-    }
-    if minutes >= 60.0 {
-        minutes -= 60.0;
-        degrees += 1.0;
-    }
-    format!("{sign}{}°{}'{}\"", n2(degrees), n2(minutes), n2(seconds))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -487,6 +522,7 @@ mod tests {
             ),
             (2, "-1°30'", -1.5 * degree),
             (2, "2°0'36''", (2.0 + 36.0 / 3600.0) * degree),
+            (2, "2°0′36″", (2.0 + 36.0 / 3600.0) * degree),
         ] {
             let _format = in_format(Format {
                 angle_unit: unit,
@@ -498,6 +534,196 @@ mod tests {
         for wrong in ["", "x", "1°x", "rad"] {
             assert_eq!(parse_angle(wrong), None, "{wrong}");
         }
+    }
+
+    #[test]
+    fn symbolic_lists_show_anonymous_fractions_and_keep_named_numbers_independent() {
+        use crate::workbench::Workbench;
+        let xml = br#"<geogebra format="5.0">
+            <kernel><decimals val="2"/><algebraStyle val="0"/></kernel>
+            <construction>
+                <expression label="a" exp="1 / 3"/>
+                <element type="numeric" label="a"><value val="0.3333333333333333"/></element>
+                <expression label="L" exp="{1/3, 4/6, a, {3/4, -1/2}, 0.123456}"/>
+                <element type="list" label="L"><symbolic val="true"/></element>
+                <expression label="M" exp="{1/3, 4/6}"/>
+                <element type="list" label="M"/>
+                <expression label="P" exp="{1/4, M, L}"/>
+                <element type="list" label="P"/>
+            </construction>
+        </geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_for_export(xml, "symbolic list").unwrap();
+        let check = |wb: &mut Workbench| {
+            let rows = wb.rows();
+            let head = |label: &str| {
+                rows.iter()
+                    .find(|row| row.label == label)
+                    .unwrap()
+                    .head
+                    .as_str()
+            };
+            assert_eq!(head("L"), "L = {1 / 3, 2 / 3, 0.33, {3 / 4, -1 / 2}, 0.12}");
+            assert_eq!(head("M"), "M = {0.33, 0.67}");
+            assert_eq!(
+                head("P"),
+                "P = {0.25, {0.33, 0.67}, {1 / 3, 2 / 3, 0.33, {3 / 4, -1 / 2}, 0.12}}"
+            );
+        };
+        check(&mut wb);
+        let mut reopened = Workbench::default();
+        reopened
+            .load_for_export(&wb.export_ggb(None).unwrap(), "symbolic.ggb")
+            .unwrap();
+        check(&mut reopened);
+    }
+
+    #[test]
+    fn symbolic_list_property_switches_algebra_rows_and_survives_undo_and_save() {
+        use crate::properties::Field::Symbolic;
+        use crate::workbench::Workbench;
+
+        let mut wb = Workbench::from_script(
+            "L = {1/3, 2/3}\nM = {{1/3}, {2/3}}\nN = {1, true}\nP = {(0, 0), (1, 1)}\nE = {}",
+        )
+        .unwrap();
+        let c = wb.construction();
+        for label in ["L", "M"] {
+            assert!(Symbolic.supports(c, c.id(label).unwrap()));
+        }
+        for label in ["N", "P", "E"] {
+            assert!(!Symbolic.supports(c, c.id(label).unwrap()));
+        }
+        let check = |wb: &mut Workbench, label: &str, expected: &str| {
+            let row = wb.rows().iter().find(|row| row.label == label).unwrap();
+            let text = row.value.as_deref().unwrap_or(&row.head);
+            assert!(text.ends_with(expected), "{text}");
+        };
+        check(&mut wb, "L", "{0.33, 0.67}");
+        wb.edit_property(&["L".into(), "M".into()], Symbolic, "true", None)
+            .unwrap();
+        check(&mut wb, "L", "{1 / 3, 2 / 3}");
+        check(&mut wb, "M", "{{1 / 3}, {2 / 3}}");
+        assert!(wb.undo());
+        check(&mut wb, "L", "{0.33, 0.67}");
+        assert!(wb.redo());
+        check(&mut wb, "L", "{1 / 3, 2 / 3}");
+        let mut reopened = Workbench::default();
+        reopened
+            .load_for_export(&wb.export_ggb(None).unwrap(), "list.ggb")
+            .unwrap();
+        check(&mut reopened, "L", "{1 / 3, 2 / 3}");
+        reopened
+            .edit_property(&["L".into()], Symbolic, "false", None)
+            .unwrap();
+        check(&mut reopened, "L", "{0.33, 0.67}");
+    }
+
+    #[test]
+    fn symbolic_list_can_switch_off_when_its_named_first_child_is_decimal() {
+        use crate::properties::Field::Symbolic;
+        use crate::workbench::Workbench;
+
+        let mut wb = Workbench::from_script("a = 1/3\nL = {a, 2/3}").unwrap();
+        for (setting, expected) in [("true", "{0.33, 2 / 3}"), ("false", "{0.33, 0.67}")] {
+            wb.edit_property(&["L".into()], Symbolic, setting, None)
+                .unwrap();
+            let c = wb.construction();
+            let list = c.id("L").unwrap();
+            assert_eq!(wb.property_value(list, Symbolic), "false");
+            assert_eq!(object_text(c, list), expected);
+        }
+    }
+
+    /// GeoList.appendElements passes its caller's template to each number.
+    /// The list's own decimals reach only unnamed TextProperties children.
+    #[test]
+    fn numeric_list_items_follow_the_document_even_when_the_list_saves_decimals() {
+        use crate::options::Opt;
+        use crate::properties::Field;
+        use crate::workbench::Workbench;
+
+        let xml = br#"<geogebra format="5.0">
+            <kernel><decimals val="2"/><algebraStyle val="0"/></kernel>
+            <construction>
+                <expression label="L" exp="{12.34567, 0.123456}"/>
+                <element type="list" label="L"><decimals val="4"/></element>
+            </construction>
+        </geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml, "rounding.ggb").unwrap();
+        let check = |wb: &mut Workbench, expected: &str| {
+            let c = wb.construction();
+            let id = c.id("L").unwrap();
+            assert_eq!(
+                c.appearance(id).input_rounding,
+                Some(NumberRounding::Decimals(4))
+            );
+            assert!(!Field::Rounding.supports(c, id));
+            let row = wb.rows().iter().find(|row| row.label == "L").unwrap();
+            assert_eq!(row.head, expected);
+        };
+        check(&mut wb, "L = {12.35, 0.12}");
+        wb.set_option(Opt::Rounding, "10").unwrap(); // Five significant figures.
+        check(&mut wb, "L = {12.346, 0.12346}");
+        let mut reopened = Workbench::default();
+        reopened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "rounding.ggb")
+            .unwrap();
+        check(&mut reopened, "L = {12.346, 0.12346}");
+        assert!(wb.undo());
+        check(&mut wb, "L = {12.35, 0.12}");
+    }
+
+    #[test]
+    fn list_rounding_reaches_only_anonymous_dependent_texts() {
+        use crate::options::Opt;
+        use crate::workbench::Workbench;
+
+        let xml = br#"<geogebra format="5.0">
+            <kernel><decimals val="2"/></kernel>
+            <construction>
+                <element type="numeric" label="a"><value val="1.234567"/></element>
+                <expression label="T" exp="&quot;n=&quot; + a"/>
+                <element type="text" label="T"/>
+                <expression label="L" exp="{&quot;n=&quot; + a, T, a, {&quot;n=&quot; + a}}"/>
+                <element type="list" label="L"><decimals val="4"/></element>
+                <expression label="M" exp="{&quot;n=&quot; + a}"/>
+                <element type="list" label="M"><significantfigures val="3"/></element>
+                <expression label="N" exp="{&quot;n=&quot; + a}"/>
+                <element type="list" label="N"/>
+            </construction>
+        </geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml, "rounding.ggb").unwrap();
+        let show = |wb: &Workbench, label: &str| {
+            let c = wb.construction();
+            object_text(c, c.id(label).unwrap())
+        };
+        assert_eq!(
+            show(&wb, "L"),
+            r#"{"n=1.2346", "n=1.23", 1.23, {"n=1.2346"}}"#
+        );
+        let a = wb.construction().id("a").unwrap();
+        assert!(wb.set_number(a, 12.34567));
+        assert_eq!(
+            show(&wb, "L"),
+            r#"{"n=12.3457", "n=12.35", 12.35, {"n=12.3457"}}"#
+        );
+        assert_eq!(show(&wb, "M"), r#"{"n=12.3"}"#);
+        assert_eq!(show(&wb, "N"), r#"{"n=12.35"}"#);
+        wb.set_option(Opt::Rounding, "10").unwrap();
+        assert_eq!(show(&wb, "N"), r#"{"n=12.346"}"#);
+        assert_eq!(show(&wb, "M"), r#"{"n=12.3"}"#);
+
+        // GeoList writes decimals only. Its figures setting does not survive reopening.
+        let mut reopened = Workbench::default();
+        reopened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "rounding.ggb")
+            .unwrap();
+        assert_eq!(show(&reopened, "M"), r#"{"n=12.346"}"#);
+        let c = reopened.construction();
+        assert!(c.appearance(c.id("M").unwrap()).input_rounding.is_none());
     }
 
     #[test]
@@ -531,9 +757,9 @@ mod tests {
             angle_unit: 2,
             ..Format::default()
         });
-        assert_eq!(degrees(half), "30°0'0\"");
-        assert_eq!(degrees(33.69f64.to_radians()), "33°41'24\"");
-        assert_eq!(degrees(-1.0f64.to_radians()), "-1°0'0\"");
+        assert_eq!(degrees(half), "30°0'0″");
+        assert_eq!(degrees(33.69f64.to_radians()), "33°41'24″");
+        assert_eq!(degrees(-1.0f64.to_radians()), "-1°0'0″");
     }
 
     #[test]
@@ -552,6 +778,17 @@ mod tests {
         assert_eq!(n2(0.005), "0.01");
         assert_eq!(n2(1234.5678), "1234.57");
         assert_eq!(n2(f64::NAN), "?");
+    }
+
+    #[test]
+    fn high_precision_does_not_add_digits_to_a_short_decimal() {
+        let _format = in_format(Format {
+            rounding: NumberRounding::Decimals(15),
+            ..Format::default()
+        });
+        assert_eq!(n2(37.63), "37.63");
+        assert_eq!(n2(3047.0400000000004), "3047.0400000000004");
+        assert_eq!(n2(55.199999999999996), "55.199999999999996");
     }
 
     /// Was `clicked_points_round_trip_to_a_quarter_pixel` (the stored value
@@ -620,7 +857,40 @@ mod tests {
     fn circles_show_the_centre_form() {
         assert_eq!(circle_equation(1.0, -2.0, 3.0), "(x - 1)² + (y + 2)² = 9");
         assert_eq!(circle_equation(0.0, 0.0, 1.5), "x² + y² = 2.25");
-        assert_eq!(circle_equation(-0.001, 2.0, 1.0), "x² + (y - 2)² = 1");
+        assert_eq!(circle_equation(-0.001, 2.0, 1.0), "(x + 0)² + (y - 2)² = 1");
+        assert_eq!(circle_equation(1e-9, 2.0, 1.0), "x² + (y - 2)² = 1");
+        assert_eq!(
+            value_text(&Value::Circle {
+                cx: 5.55,
+                cy: -6.49,
+                r: 0.0
+            }),
+            "x² + y² - 11.1x + 12.98y = -72.92"
+        );
+    }
+
+    #[test]
+    fn rays_default_to_implicit_equations_and_limit_circles_show_their_matrix() {
+        let c = geo_kernel::script::load(
+            "A = (1, 2)\nB = (3, 5)\ng = Ray(A, B)\nk = Circle(A, 0)\n\
+             L = Sequence(Ray(A, (3, 2 + i)), i, 1, 2)",
+        )
+        .unwrap();
+        assert_eq!(object_text(&c, c.id("g").unwrap()), "-3x + 2y = 1");
+        assert_eq!(
+            object_text(&c, c.id("L").unwrap()),
+            "{-x + 2y = 3, -x + y = 1}"
+        );
+        assert_eq!(
+            object_text(&c, c.id("k").unwrap()),
+            "x² + y² - 2x - 4y = -5"
+        );
+    }
+
+    #[test]
+    fn a_projective_intersection_at_infinity_has_question_mark_value() {
+        let c = geo_kernel::script::load("g: y = 0\nh: y = 1\nP = Intersect(g, h)").unwrap();
+        assert_eq!(object_text(&c, c.id("P").unwrap()), "?");
     }
 
     #[test]
@@ -682,6 +952,45 @@ fn canvas_list_algebra_formats_members_as_values() {
 
 #[cfg(test)]
 #[test]
+fn list_algebra_keeps_latex_and_formats_several_hundred_members() {
+    let latex = r"\frac{3}{2}";
+    let literal = geo_kernel::script::text::literal(latex);
+    let c = geo_kernel::script::load(&format!("L = {{{literal}, 1..400}}")).unwrap();
+    let numbers = (1..=400)
+        .map(|n| n.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    assert_eq!(
+        object_text(&c, c.id("L").unwrap()),
+        format!("{{\"{latex}\", {{{numbers}}}}}")
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn list_algebra_prints_the_whole_3999_element_sequence() {
+    let c = geo_kernel::script::load("L = Sequence(0.01 n, n, 1, 3999)").unwrap();
+    let id = c.id("L").unwrap();
+    let expected = (1..=3999)
+        .map(|n| {
+            let fixed = format!("{}.{:02}", n / 100, n % 100);
+            fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    assert_eq!(object_text(&c, id), format!("{{{expected}}}"));
+}
+
+#[cfg(test)]
+#[test]
+fn list_algebra_still_bounds_geometry_formatting() {
+    let c = geo_kernel::script::load("L = Sequence((n, n), n, 1, 300)").unwrap();
+    let id = c.id("L").unwrap();
+    assert!(object_text(&c, id).ends_with("(256, 256), …}"));
+}
+
+#[cfg(test)]
+#[test]
 fn canvas_remaining_conic_parts_and_locus_have_algebra_values() {
     let c = geo_kernel::script::load(
         "A = (0, 0)\nB = (2, 0)\nC = (0, 2)\na = CircularArc(A, B, C)\ns = CircularSector(A, B, C)\n\
@@ -691,4 +1000,22 @@ fn canvas_remaining_conic_parts_and_locus_have_algebra_values() {
     assert_eq!(object_text(&c, c.id("a").unwrap()), "3.14");
     assert_eq!(object_text(&c, c.id("s").unwrap()), "3.14");
     assert_eq!(object_text(&c, c.id("l").unwrap()), "Locus(Q, P)");
+}
+
+#[cfg(test)]
+#[test]
+fn a_point_and_a_vector_print_in_their_coordinate_style() {
+    use geo_kernel::algo::point::CoordMode;
+    let mut c = geo_kernel::script::load("A = (1, 2)\nv = (3, 4)").unwrap();
+    let (a, v) = (c.id("A").unwrap(), c.id("v").unwrap());
+    for (mode, point, vector) in [
+        (CoordMode::Polar, "(2.24; 63.43°)", "(5; 53.13°)"),
+        (CoordMode::Complex, "1 + 2ί", "3 + 4ί"),
+        (CoordMode::Cartesian, "(1, 2)", "(3, 4)"),
+    ] {
+        c.set_coordinate_style(a, mode).unwrap();
+        c.set_coordinate_style(v, mode).unwrap();
+        assert_eq!(object_text(&c, a), point, "{mode:?}");
+        assert_eq!(object_text(&c, v), vector, "{mode:?}");
+    }
 }

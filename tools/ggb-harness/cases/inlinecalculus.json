@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "inlinecalculus-sums-001", "group": "inlinecalculus", "script": ["n = 42", "a = LeftSum(sin(x), 4, 13, n)", "b = LowerSum(sin(x), 4, 13, n)", "c = UpperSum(sin(x), 4, 13, n)", "d = TrapezoidalSum(sin(x), 4, 13, n)", "e = RectangleSum(sin(x), 4, 13, n, 0.05)", "s(x) = sin(x)", "p = LowerSum(s, 4, 13, n)", "q = UpperSum(s, 4, 13, n)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 7.0}, {"action": "set_number", "label": "n", "value": 100.0}]},
+    {"id": "inlinecalculus-integrals-001", "group": "inlinecalculus", "script": ["n = 1", "a = NIntegral(x^2, -1, n)", "b = Integral(x^3, 0, n)", "c = Integral(If(x > 2, 1, 2), 0, n)", "d = Integral(If(x^2 > 1, 1, x > 7, 0, 0), -2, n)", "e = IntegralBetween(sin(x), cos(x), 0, n)", "f = Integral(x^2, x + 1, 0, n)", "g = Integral(x^2, 0, n, false)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 2.5}, {"action": "set_number", "label": "n", "value": -1.0}]},
+    {"id": "inlinecalculus-inflection-001", "group": "inlinecalculus", "script": ["P = InflectionPoint(x^3 - 3x^2)"], "steps": [{"action": "initial"}]}
+  ]
+}

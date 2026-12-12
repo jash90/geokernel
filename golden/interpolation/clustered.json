@@ -1,0 +1,94 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "interpolation-clustered-001",
+      "group": "interpolation",
+      "script": [
+        "A = (4.18, 5.2365368)",
+        "B = (4.178999999999999, 5.238777266100002)",
+        "C = (4.181, 5.234293825899999)",
+        "p = Polynomial(A, B, C)",
+        "L = Coefficients(p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 4.1795, "y": 5.2375 },
+        { "action": "move", "label": "B", "x": 4.18, "y": 5.236537 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 4.18, "y": 5.2365368 },
+          "B": { "type": "point", "defined": true, "x": 4.178999999999999, "y": 5.238777266100002 },
+          "C": { "type": "point", "defined": true, "x": 4.181, "y": 5.234293825899999 },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -153.49322182629928],
+              [-4.0, -60.33434231177104],
+              [-2.0, -28.80290254191333],
+              [-1.0, -16.79918265383608],
+              [-0.5, -11.737822709010356],
+              [0.0, -7.303462763659898],
+              [0.5, -3.496102817784707],
+              [1.0, -0.3157428713847841],
+              [2.0, 4.163977022989261],
+              [4.0, 5.599416818034147],
+              [8.0, -21.6257035666889]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -1.2539999989505342 },
+              { "type": "number", "defined": true, "value": 8.241719891225648 },
+              { "type": "number", "defined": true, "value": -7.303462763659898 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 4.18, "y": 5.2365368 },
+          "B": { "type": "point", "defined": true, "x": 4.1795, "y": 5.2375 },
+          "C": { "type": "point", "defined": true, "x": 4.181, "y": 5.234293825899999 },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -31279.699628751787],
+              [-4.0, -14099.964191640833],
+              [-2.0, -8042.689273072237],
+              [-1.0, -5647.200013784658],
+              [-0.5, -4607.742434140049],
+              [0.0, -3673.809554494893],
+              [0.5, -2845.4013748491902],
+              [1.0, -2122.517895202941],
+              [2.0, -993.325035908802],
+              [4.0, -1.2357173139644146],
+              [8.0, -3082.2426800980493]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -211.04939999890667 },
+              { "type": "number", "defined": true, "value": 1762.3410592908588 },
+              { "type": "number", "defined": true, "value": -3673.809554494893 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 4.18, "y": 5.2365368 },
+          "B": { "type": "point", "defined": true, "x": 4.18, "y": 5.236537 },
+          "C": { "type": "point", "defined": true, "x": 4.181, "y": 5.234293825899999 },
+          "p": { "type": "function", "defined": false },
+          "L": { "type": "list", "defined": false }
+        }
+      ]
+    }
+  ]
+}

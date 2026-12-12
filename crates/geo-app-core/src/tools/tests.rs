@@ -572,7 +572,7 @@ fn the_wider_kinds_make_the_reference_commands() {
     assert!(ToolState::new(Tool::Rotate).accepts_object("pic", Image));
     assert!(ToolState::new(Tool::Dilate).accepts_object("pic", Image));
     assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("pic", Image));
-    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("u", Vector));
+    assert!(ToolState::new(Tool::ReflectCircle).accepts_object("u", Vector));
     // An implicit curve is inverted (`GeoImplicitCurve.mirror(GeoConicND)`).
     assert!(ToolState::new(Tool::ReflectCircle).accepts_object("m", ImplicitCurve));
     // The dilation's centre is an existing point (`dilateFromPoint` makes

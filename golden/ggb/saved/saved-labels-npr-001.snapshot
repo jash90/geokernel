@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-npr-001",
+  "script": [
+    "nPr = 2"
+  ],
+  "objects": {
+    "nPr_{1}": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

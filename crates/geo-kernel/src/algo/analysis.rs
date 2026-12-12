@@ -22,6 +22,7 @@ pub(crate) use spline::Spline;
 pub struct RootInput {
     function: Id,
     mode: Mode,
+    removes_outputs: bool,
 }
 
 impl RootInput {
@@ -29,6 +30,25 @@ impl RootInput {
     /// numbers whatever their imaginary part (`AlgoComplexRootsPolynomial`).
     pub(crate) fn is_complex(self) -> bool {
         self.mode == Mode::Complex
+    }
+
+    pub(crate) fn grows(self) -> bool {
+        !matches!(self.mode, Mode::Seed(_) | Mode::SingleInterval(..))
+    }
+
+    pub(super) fn removes_outputs(self) -> bool {
+        self.removes_outputs
+    }
+
+    pub(super) fn result_count(self, c: &Construction) -> usize {
+        c.analysis.roots(c, self, <[Point]>::len)
+    }
+
+    pub(crate) fn slot(self, slot: usize) -> Option<Def> {
+        Some(Def::Analysis(AnalysisDef::Root {
+            input: self,
+            slot: u32::try_from(slot).ok()?,
+        }))
     }
 }
 
@@ -60,6 +80,7 @@ pub(crate) struct SplineState {
     input: SplineInput,
     points: usize,
     expression: Option<Arc<Spline>>,
+    missing_on_copy: bool,
 }
 
 type SplineStates = HashMap<usize, SplineState>;
@@ -141,12 +162,22 @@ impl AnalysisCache {
                                 input,
                                 points,
                                 expression: None,
+                                missing_on_copy: spline_degree(c, input)
+                                    .is_some_and(|degree| degree > points),
                             },
                         )
                     })
                     .collect()
             });
         std::mem::replace(&mut *live, copy)
+    }
+
+    pub(crate) fn spline_missing_on_copy(&self, id: Id) -> bool {
+        self.spline_points
+            .lock()
+            .expect("spline states")
+            .get(&id.index())
+            .is_some_and(|state| state.missing_on_copy)
     }
 
     /// Restores the live spline states and keeps the copy's for the next
@@ -197,6 +228,7 @@ impl AnalysisCache {
             input,
             points,
             expression: None,
+            missing_on_copy: false,
         };
         let state = states.entry(owner).or_insert_with(fresh);
         if state.input != input {
@@ -258,15 +290,24 @@ pub(super) fn spline_degree(c: &Construction, input: SplineInput) -> Option<usiz
 
 impl AnalysisDef {
     pub(crate) fn outputs(c: &Construction, function: Id, mode: Mode) -> Vec<Def> {
-        let input = RootInput { function, mode };
-        let count = c.analysis.roots(c, input, |points| points.len()).max(1);
-        (0..count)
-            .map(|slot| {
-                Def::Analysis(Self::Root {
-                    input,
-                    slot: slot as u32,
-                })
-            })
+        let removes_outputs = match mode {
+            Mode::Roots(_) | Mode::Extremum(Some(_)) => true,
+            Mode::Polynomial | Mode::Extremum(None) => {
+                let work = crate::expr::IntersectionWork::new();
+                !work.analysis_is_restricted(c, function)
+                    && work
+                        .analysis_polynomials(c, function, usize::from(mode != Mode::Polynomial))
+                        .is_none()
+            }
+            _ => false,
+        };
+        let input = RootInput {
+            function,
+            mode,
+            removes_outputs,
+        };
+        (0..input.result_count(c).max(1))
+            .filter_map(|slot| input.slot(slot))
             .collect()
     }
 
@@ -296,7 +337,7 @@ impl Group for AnalysisDef {
     fn parents(&self) -> Parents {
         match *self {
             Self::Root {
-                input: RootInput { function, mode },
+                input: RootInput { function, mode, .. },
                 ..
             } => match mode {
                 Mode::Seed(seed) => Parents::of(&[function, Id(seed as usize)]),

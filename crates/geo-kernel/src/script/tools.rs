@@ -5,9 +5,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! The commands of custom tools. A call runs the lines of the tool over its
-//! arguments: the objects between inputs and outputs are anonymous objects
-//! of the construction, the outputs get the labels of the definition.
+//! The commands of custom tools. Each call runs in its own construction.
 
 use super::{check_label, exec, is_output_label, saved_argument, split_call, Property};
 use crate::expr::lex::{tokens, Tok};
@@ -391,8 +389,13 @@ fn check_count(tool: &Tool, args: &[&str]) -> Result<(), String> {
 }
 
 /// The objects the arguments name or make (`MacroProcessor.process`).
-fn inputs(c: &mut Construction, tool: &Tool, args: &[&str]) -> Result<Vec<Id>, String> {
+fn inputs(
+    c: &mut Construction,
+    tool: &Tool,
+    args: &[&str],
+) -> Result<(Vec<Id>, Option<String>), String> {
     let mut ids = Vec::with_capacity(args.len());
+    let mut expanded_call = None;
     if args.len() > crate::kernel::tools::MAX_PORTS {
         check_count(tool, args)?;
     }
@@ -411,17 +414,36 @@ fn inputs(c: &mut Construction, tool: &Tool, args: &[&str]) -> Result<Vec<Id>, S
             if count != tool.inputs.len() {
                 check_count(tool, args)?;
             }
-            let label = c.label(polygon).to_owned();
-            ids = (1..=count)
-                .map(|n| hidden(c, &format!("Vertex({label}, {n})")))
-                .collect::<Result<_, _>>()?;
+            if let crate::kernel::Def::Polygon(crate::algo::polygon::PolygonDef::Polygon(points)) =
+                c.def(polygon)
+            {
+                ids = c.list(points).to_vec();
+            } else {
+                let label = c.label(polygon).to_owned();
+                ids = (1..=count)
+                    .map(|n| hidden(c, &format!("Vertex({label}, {n})")))
+                    .collect::<Result<_, _>>()?;
+            }
+            let arguments: Option<Vec<_>> = ids
+                .iter()
+                .map(|&id| {
+                    let label = c.label(id);
+                    if label.starts_with('\0') {
+                        c.object_literal(id, false)
+                    } else {
+                        Some(label.to_owned())
+                    }
+                })
+                .collect();
+            expanded_call =
+                arguments.map(|arguments| format!("{}({})", tool.command, arguments.join(", ")));
             break;
         }
     }
     if ids.len() != tool.inputs.len() {
         check_count(tool, &args[..ids.len()])?;
     }
-    for (index, (input, id)) in tool.inputs.iter().zip(&mut ids).enumerate() {
+    for (index, (input, id)) in tool.inputs.iter().zip(&ids).enumerate() {
         let kind = c.kind(*id);
         if !input.test.accepts(kind) {
             return Err(format!(
@@ -432,14 +454,24 @@ fn inputs(c: &mut Construction, tool: &Tool, args: &[&str]) -> Result<Vec<Id>, S
                 tool.syntax()
             ));
         }
-        *id = converted(c, input.test, *id)?;
     }
-    Ok(ids)
+    Ok((ids, expanded_call))
 }
 
 fn argument(c: &mut Construction, arg: &str) -> Result<Id, String> {
     if let Some(id) = c.id(arg) {
         return Ok(id);
+    }
+    // Resolving a spreadsheet argument creates an empty numeric cell before
+    // MacroProcessor checks the input kind.
+    if let Some(address) = Address::parse(arg).filter(|_| c.tool_depth() == 0) {
+        let label = address.label();
+        if c.id(&label).is_none() {
+            c.add_blank_cell(&label)?;
+        }
+        return c
+            .id(&label)
+            .ok_or_else(|| format!("unknown cell `{label}`"));
     }
     let lifted = match calls(c, arg) {
         Some(found) if call(c, arg).is_none() => Some(lift(c, arg, &found)?),
@@ -453,7 +485,7 @@ fn argument(c: &mut Construction, arg: &str) -> Result<Id, String> {
 /// The input of a tool has the type it was made with: a segment is the line
 /// through it, an arc its conic and an angle its number (`GeoElement.set`
 /// of the input).
-fn converted(c: &mut Construction, test: InputTest, id: Id) -> Result<Id, String> {
+pub(crate) fn converted(c: &mut Construction, test: InputTest, id: Id) -> Result<Id, String> {
     let source = c.label(id).to_owned();
     let definition = match (test, c.kind(id)) {
         (InputTest::Line, Kind::Segment | Kind::Ray) => {
@@ -473,6 +505,12 @@ fn converted(c: &mut Construction, test: InputTest, id: Id) -> Result<Id, String
             } else {
                 format!("Conic({})", labels.join(", "))
             }
+        }
+        (InputTest::ConicPart, Kind::Arc | Kind::Sector) => {
+            // GeoConicPartParameters.set copies the part and its value, but
+            // leaves the separate arc length at its initial zero.
+            c.copy_conic_part_for_tool(id);
+            return Ok(id);
         }
         (InputTest::Number, Kind::Angle) => {
             let point = hidden(c, &format!("({source}, 0)"))?;
@@ -494,7 +532,7 @@ fn hidden(c: &mut Construction, definition: &str) -> Result<Id, String> {
 fn run(
     c: &mut Construction,
     slots: &[&str],
-    tool: &Tool,
+    tool: &Arc<Tool>,
     args: &[&str],
     rhs: &str,
 ) -> Result<Option<Id>, String> {
@@ -524,14 +562,14 @@ fn run(
     let work_start = crate::expr::work_done();
     let end = crate::expr::deadline_from(work_start);
     let result = crate::expr::with_work_deadline(end, || {
-        let ids = inputs(c, tool, args)?;
-        let outputs = expand(c, tool, &ids)?;
+        let (ids, expanded_call) = inputs(c, tool, args)?;
         let labels = labels(c, slots, count)?;
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let outputs = c.run_tool(tool, &ids)?;
         c.name_tool_outputs(&outputs, &labels)?;
         for (&id, output) in outputs.iter().zip(&tool.outputs) {
             if !c.label(id).starts_with('\0') {
-                c.remember_construction_source(id, rhs);
+                c.remember_construction_source(id, expanded_call.as_deref().unwrap_or(rhs));
                 if output.hidden {
                     c.request_hidden(id);
                 }
@@ -545,17 +583,6 @@ fn run(
     result
 }
 
-/// `GeoElement.getFreeLabel`.
-fn free_label(c: &Construction, label: String) -> String {
-    if c.resolve_label(&label).is_none() {
-        return label;
-    }
-    (1..)
-        .map(|n| format!("{label}_{{{n}}}"))
-        .find(|label| c.resolve_label(label).is_none())
-        .expect("a label is free")
-}
-
 /// `LabelManager.setLabels`.
 fn labels(c: &Construction, slots: &[&str], count: usize) -> Result<Vec<String>, String> {
     let hidden = |index: usize| format!("\0mo{}_{index}", c.len());
@@ -564,17 +591,8 @@ fn labels(c: &Construction, slots: &[&str], count: usize) -> Result<Vec<String>,
         [name] if name.starts_with('\0') => (0..count).map(hidden).collect(),
         [name] => {
             let mut labels = Vec::with_capacity(count);
-            // the outputs fill the cells to the right
-            if let Some(first) = Address::parse(name) {
-                let cells = (0..count).map_while(|right| {
-                    let column = first.column.checked_add(u16::try_from(right).ok()?)?;
-                    Address::new(column, first.row).map(Address::label)
-                });
-                labels.extend(cells.map(|label| free_label(c, label)));
-                if labels.len() == count {
-                    return Ok(labels);
-                }
-                labels.clear();
+            if let Some(cells) = super::spreadsheet_output_labels(c, name, count) {
+                return Ok(cells);
             }
             let mut n = 1;
             while labels.len() < count {
@@ -610,25 +628,21 @@ fn typed(c: &mut Construction, type_name: &str, id: Id) -> Result<Id, String> {
 }
 
 /// The outputs of the body of a tool over `ids`.
-fn expand(c: &mut Construction, tool: &Tool, ids: &[Id]) -> Result<Vec<Id>, String> {
+pub(crate) fn expand(
+    c: &mut Construction,
+    tool: &Arc<Tool>,
+    ids: &[Id],
+) -> Result<Vec<Id>, String> {
     if c.tool_depth() >= MAX_DEPTH {
         return Err("the tools are nested too deeply".into());
     }
     c.reserve_tool_lines(tool.body.len() + 1)?;
     let layer = c.drawing_layers().max().unwrap_or(0);
     let first = c.len();
-    let depth = c.tool_depth();
-    // a tool of 3.2 or older copies its looks before the run computes
-    let mut once: Vec<_> = match tool.copy_captions {
-        true => Vec::new(),
-        false => tool
-            .outputs
-            .iter()
-            .map(|o| c.once_look(tool, &o.look))
-            .collect(),
-    };
-    let outputs = c.with_tool_scope(tool, ids, |c| {
+    c.enter_tool_scope(tool, ids);
+    let outputs = {
         for line in &tool.body {
+            crate::expr::charge(1);
             if let Some(property) = super::saved::parse(line) {
                 let property = property?;
                 let allowed = property
@@ -647,26 +661,16 @@ fn expand(c: &mut Construction, tool: &Tool, ids: &[Id]) -> Result<Vec<Id>, Stri
         }
         tool.outputs
             .iter()
-            .enumerate()
-            .map(|(k, output)| {
+            .map(|output| {
                 let id = c.id(&output.label).filter(|id| id.index() >= first);
                 let id = id.ok_or_else(|| {
                     let label = &output.label;
                     format!("the tool `{}` makes no object `{label}`", tool.command)
                 })?;
-                let id = typed(c, &output.type_name, id)?;
-                if tool.copy_captions {
-                    c.look_of_tool_output(id, &output.look);
-                } else {
-                    c.set_once_look(id, once.get_mut(k).and_then(Option::take));
-                }
-                Ok(id)
+                typed(c, &output.type_name, id)
             })
             .collect::<Result<Vec<_>, String>>()
-    })?;
-    if !tool.copy_captions {
-        c.note_tool_run(tool, first, depth, [ids, &outputs]);
-    }
+    }?;
     for &id in &outputs {
         let style = c.drawing_style(id);
         if style.layer != layer {

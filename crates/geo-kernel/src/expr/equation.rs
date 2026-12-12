@@ -5,6 +5,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/Term.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/AlgebraProcessor.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/ParametricProcessor.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentLine.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentConic.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLine.java
@@ -144,7 +145,19 @@ const MAX_FUNCTION_NODES: usize = 4096;
 /// makes, as GeoGebra's algebra processor does. The equation must have one
 /// top-level `=`; inequalities are refused.
 pub(crate) fn define(c: &mut Construction, name: &str, text: &str) -> Result<Id, String> {
+    if let Some(result) = list_equation(c, name, text) {
+        return result;
+    }
+    define_equation(c, name, text)
+}
+
+fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, String> {
     let (lhs_text, rhs_text) = split_equation(text)?;
+    if lhs_text.trim() == "X" {
+        if let Some(result) = parametric_line(c, Some(name), rhs_text.trim()) {
+            return result;
+        }
+    }
     let lhs = parse::parse_equation_left(c, lhs_text)?;
     let rhs = parse::parse_equation(c, rhs_text)?;
     for (side, parsed) in [("left", &lhs), ("right", &rhs)] {
@@ -171,6 +184,7 @@ pub(crate) fn define(c: &mut Construction, name: &str, text: &str) -> Result<Id,
         variable_powers: false,
         abort_at: u64::MAX,
         exhausted: false,
+        derivative_parameter: None,
         coefficient_locals: None,
         expansion_work: None,
         expansion_spent: false,
@@ -207,7 +221,7 @@ pub(crate) fn define(c: &mut Construction, name: &str, text: &str) -> Result<Id,
     match poly.degree() {
         0 | 1 => {
             let coeffs = coefficients(c, &mut builder, &poly, &[(1, 0), (0, 1), (0, 0)])?;
-            add(c, name, false, coeffs, sides).map_err(|e| e.to_string())
+            add(c, name, false, coeffs, sides, None).map_err(|e| e.to_string())
         }
         2 => {
             let coeffs = coefficients(
@@ -216,13 +230,274 @@ pub(crate) fn define(c: &mut Construction, name: &str, text: &str) -> Result<Id,
                 &poly,
                 &[(2, 0), (1, 1), (0, 2), (1, 0), (0, 1), (0, 0)],
             )?;
-            add(c, name, true, coeffs, sides).map_err(|e| e.to_string())
+            add(c, name, true, coeffs, sides, None).map_err(|e| e.to_string())
         }
         _ if is_function_form(lhs_text, rhs.uses_y) => {
             super::define_function(c, name, rhs_text.trim(), "x")
         }
         _ => implicit::definition(c, name, sides).map_err(|e| e.to_string()),
     }
+}
+
+/// ParametricProcessor.processParametricFunction: X=(x0+dx*s,y0+dy*s)
+/// has equation dx*y - dy*x = dx*y0 - x0*dy. Keep the two coordinates
+/// for the user form, while the three coefficients read live objects.
+pub(crate) fn parametric_line(
+    c: &mut Construction,
+    label: Option<&str>,
+    rhs: &str,
+) -> Option<Result<Id, String>> {
+    use super::lex::{tokens, Tok};
+    let args = crate::script::split_arguments(rhs.strip_prefix('(')?.strip_suffix(')')?)?;
+    let [x, y] = args.as_slice() else { return None };
+    // Only a genuinely free name binds a parameter. A pair of numbers
+    // (including labelled ones) still defines the ordinary point X.
+    let mut parameter = None;
+    for token in tokens(rhs).ok()? {
+        let Tok::Name { text, call: false } = token.tok else {
+            continue;
+        };
+        if !crate::script::is_variable(&text)
+            || matches!(text.as_str(), "X" | "x" | "y" | "z" | "i" | "e")
+            || c.id(&text).is_some()
+        {
+            continue;
+        }
+        if parameter.as_ref().is_some_and(|p| p != &text) {
+            return None;
+        }
+        parameter = Some(text);
+    }
+    let parameter = parameter?;
+    let coordinates = [
+        parse::parse_variable(c, x, &parameter).ok()?,
+        parse::parse_variable(c, y, &parameter).ok()?,
+    ];
+    if !coordinates.iter().any(|side| side.uses_var) {
+        return None;
+    }
+    let mut b = Builder::empty();
+    b.variable_powers = false;
+    b.max_degree = 1;
+    b.limit_expansion(MAX_FUNCTION_NODES as u64);
+    let mut affine = |side: &parse::Parsed| {
+        if !matches!(side.tys[side.root as usize], Ty::Num(_)) {
+            return None;
+        }
+        let offset = b.nodes.len() as u32;
+        for (mut node, lit) in side.nodes.iter().copied().zip(&side.lits) {
+            shift_children(&mut node, offset);
+            b.push_lit(node, lit.clone());
+        }
+        let poly = b.expand(c, side.root + offset).ok()?;
+        if poly.degree() > 1 {
+            return None;
+        }
+        let roots = poly.univariate_coefficients(&mut b)?;
+        let zero = b.push(Node::Num(0.0));
+        Some([
+            roots[0].unwrap_or(zero),
+            roots.get(1).copied().flatten().unwrap_or(zero),
+        ])
+    };
+    let [x0, dx] = affine(&coordinates[0])?;
+    let [y0, dy] = affine(&coordinates[1])?;
+    let minus = b.push(Node::Num(-1.0));
+    let a = b.multiply(minus, dy);
+    let first = b.multiply(dx, y0);
+    let second = b.multiply(x0, dy);
+    let rhs = b.push(Node::Bin(Bin::Sub, first, second));
+    let constant = b.multiply(minus, rhs);
+    let poly = Poly(vec![
+        Term {
+            x: 1,
+            y: 0,
+            coeff: a,
+        },
+        Term {
+            x: 0,
+            y: 1,
+            coeff: dx,
+        },
+        Term {
+            x: 0,
+            y: 0,
+            coeff: constant,
+        },
+    ]);
+    let generated;
+    let name = match label {
+        Some(name) => name,
+        None => {
+            generated = (1..)
+                .map(|k| format!("eq{k}"))
+                .find(|name| c.resolve_label(name).is_none())?;
+            &generated
+        }
+    };
+    Some(
+        coefficients(c, &mut b, &poly, &[(1, 0), (0, 1), (0, 0)]).and_then(|coeffs| {
+            add(c, name, false, coeffs, coordinates, Some(&parameter)).map_err(|e| e.to_string())
+        }),
+    )
+}
+
+impl Construction {
+    /// Whether a line was entered as a pair of affine parameter expressions.
+    pub fn is_parametric_line(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Equation(_))
+            && user_side_entry(self, id, true).is_some_and(|e| e.curve_parameter.is_some())
+    }
+}
+
+/// `x + y = 1..5` and `1..2 = {sin(x), x}`: an equation of a list makes one
+/// equation per element (`Equation.apply` of a `MyList`), kept as a list.
+/// `None` when neither side is a list.
+fn list_equation(c: &mut Construction, name: &str, text: &str) -> Option<Result<Id, String>> {
+    let (left, right) = split_equation(text).ok()?;
+    let left_elements = side_elements(left);
+    let right_elements = side_elements(right);
+    if left_elements.is_none() && right_elements.is_none() {
+        return None;
+    }
+    Some(define_equation_list(
+        c,
+        name,
+        left,
+        right,
+        left_elements,
+        right_elements,
+    ))
+}
+
+fn define_equation_list(
+    c: &mut Construction,
+    name: &str,
+    left: &str,
+    right: &str,
+    left_elements: Option<Vec<String>>,
+    right_elements: Option<Vec<String>>,
+) -> Result<Id, String> {
+    let pairs: Vec<(String, String)> = match (left_elements, right_elements) {
+        (Some(left), Some(right)) => {
+            // two lists of another length leave the result undefined
+            // (`GeoList` of the unequal `MyList`s)
+            if left.len() != right.len() {
+                return undefined_list(c, name);
+            }
+            left.into_iter().zip(right).collect()
+        }
+        (Some(left), None) => left
+            .into_iter()
+            .map(|element| (element, right.to_owned()))
+            .collect(),
+        (None, Some(right)) => right
+            .into_iter()
+            .map(|element| (left.to_owned(), element))
+            .collect(),
+        (None, None) => unreachable!("one side is a list"),
+    };
+    let start = c.checkpoint();
+    let result = (|| {
+        let mut elements = Vec::with_capacity(pairs.len());
+        for (left, right) in &pairs {
+            elements.push(define_element(c, &format!("{left} = {right}"))?);
+        }
+        list_of(c, name, &elements)
+    })();
+    if result.is_ok() {
+        return result;
+    }
+    // no list could be made: the equation is read as one equation
+    c.discard_since(start);
+    define_equation(c, name, &format!("{left} = {right}"))
+}
+
+/// One element of a list of equations. It keeps its class even when it is
+/// undefined: an equation that is no polynomial is the implicit curve of
+/// its sides (`AlgoDependentEquation`).
+fn define_element(c: &mut Construction, text: &str) -> Result<Id, String> {
+    let label = format!("\0eq{}", c.len());
+    match define(c, &label, text) {
+        Ok(id) => Ok(id),
+        Err(error) => {
+            let Ok((left, right)) = split_equation(text) else {
+                return Err(error);
+            };
+            let left = parse::parse_equation_left(c, left)?;
+            let right = parse::parse_equation(c, right)?;
+            implicit::definition(c, &label, [left, right]).map_err(|e| e.to_string())
+        }
+    }
+}
+
+/// The elements of a list side: a range of whole numbers (`1..5`) or a brace
+/// literal. `None` for any other expression.
+fn side_elements(text: &str) -> Option<Vec<String>> {
+    let text = text.trim();
+    if let Some((from, to)) = text.split_once("..") {
+        let from = super::lex::plain_number(from.trim())?;
+        let to = super::lex::plain_number(to.trim())?;
+        if !math::is_integer(from) || !math::is_integer(to) {
+            return None;
+        }
+        let (from, to) = (from as i64, to as i64);
+        let step = if to >= from { 1 } else { -1 };
+        let mut elements = Vec::new();
+        let mut value = from;
+        loop {
+            elements.push(value.to_string());
+            if value == to {
+                break;
+            }
+            value += step;
+            if elements.len() > 1000 {
+                return None;
+            }
+        }
+        return Some(elements);
+    }
+    let inner = text.strip_prefix('{')?.strip_suffix('}')?;
+    if inner.trim().is_empty() {
+        return Some(Vec::new());
+    }
+    let mut elements = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0;
+    for (i, ch) in inner.char_indices() {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ',' if depth == 0 => {
+                elements.push(inner[start..i].trim().to_owned());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    elements.push(inner[start..].trim().to_owned());
+    Some(elements)
+}
+
+/// The list of the objects `elements`, as a list expression holds them.
+fn list_of(c: &mut Construction, name: &str, elements: &[Id]) -> Result<Id, String> {
+    let len = elements.len();
+    let mut nodes = Vec::with_capacity(len + 1);
+    for &id in elements {
+        nodes.push(Node::ItemObject(id));
+    }
+    nodes.push(Node::List(0, len as u32));
+    let lits = vec![Lit::default(); nodes.len()];
+    let root = nodes.len() as u32 - 1;
+    let parsed =
+        super::reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the elements")?;
+    super::add(c, name, parsed, Kind::List)
+}
+
+/// A list the equation could not make: defined nowhere (`?`).
+fn undefined_list(c: &mut Construction, name: &str) -> Result<Id, String> {
+    let parsed = parse::parse(c, "NaN")?;
+    super::add(c, name, parsed, Kind::List)
 }
 
 /// The normal form `lhs - rhs` of both sides, expanded, or why either side
@@ -407,6 +682,8 @@ pub(crate) struct Builder {
     /// build a tree far past the budget before the next pass is checked.
     pub(crate) abort_at: u64,
     pub(crate) exhausted: bool,
+    /// The local parameter selected by a partial derivative.
+    pub(crate) derivative_parameter: Option<u32>,
     expansion_work: Option<u64>,
     /// Whether an expansion stopped because `expansion_work` ran out,
     /// rather than at a nonpolynomial operation.
@@ -450,6 +727,12 @@ impl Builder {
         &self.lits[i as usize]
     }
 
+    pub(crate) fn push_lit(&mut self, node: Node, lit: Lit) -> u32 {
+        let i = self.push(node);
+        self.lits[i as usize] = lit;
+        i
+    }
+
     /// Append a coordinate tree after charging its nodes in the caller.
     pub(crate) fn append_tree(&mut self, entry: &Entry) -> u32 {
         let offset = self.nodes.len() as u32;
@@ -490,6 +773,7 @@ impl Builder {
             variable_powers: true,
             abort_at: u64::MAX,
             exhausted: false,
+            derivative_parameter: None,
             expansion_work: None,
             expansion_spent: false,
             max_degree: u32::MAX,
@@ -510,6 +794,7 @@ impl Builder {
             variable_powers: true,
             abort_at: u64::MAX,
             exhausted: false,
+            derivative_parameter: None,
             expansion_work: None,
             expansion_spent: false,
             max_degree: u32::MAX,
@@ -611,6 +896,17 @@ impl Builder {
                     }]))
                 }
             }
+            Node::Apply2(f, x, y) if self.contains_var(x) || self.contains_var(y) => {
+                let body = super::function_object_entry(c, f)
+                    .filter(|_| c.value(f) == Value::FunctionNVar)
+                    .ok_or(NotPolynomial::ImplicitCurve)?;
+                let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
+                    return Err(NotPolynomial::ImplicitCurve);
+                };
+                self.function_dependent = true;
+                let root = self.copy_body(body, root, x, Some(y), 0)?;
+                self.expand(c, root)
+            }
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
@@ -626,13 +922,18 @@ impl Builder {
     /// The body of the function `f`, copied into this arena with its
     /// variable replaced by `arg`: `h(x) = 2x` in `f: h(x) = y` gives the
     /// line `y = 2x`.
-    fn inline_function(&mut self, c: &Construction, f: Id, arg: u32) -> Result<u32, NotPolynomial> {
+    pub(crate) fn inline_function(
+        &mut self,
+        c: &Construction,
+        f: Id,
+        arg: u32,
+    ) -> Result<u32, NotPolynomial> {
         let body = match (super::function_object_entry(c, f), c.value(f)) {
             (Some(body), Value::Function) => body,
             _ => return Err(NotPolynomial::ImplicitCurve),
         };
         let root = body.root;
-        self.copy_body(body, root, arg, 0)
+        self.copy_body(body, root, arg, None, 0)
     }
 
     /// One node of that body at `i`, its children copied the same way.
@@ -641,18 +942,23 @@ impl Builder {
         body: &Entry,
         i: u32,
         arg: u32,
+        arg_y: Option<u32>,
         depth: u32,
     ) -> Result<u32, NotPolynomial> {
         if depth > parse::MAX_NESTING || self.function_nodes == 0 {
             return Err(NotPolynomial::ImplicitCurve);
         }
         self.function_nodes -= 1;
-        if matches!(body.nodes[i as usize], Node::Var) {
-            return Ok(arg);
-        }
-        let mut node = body.nodes[i as usize];
+        let mut node = match (body.nodes[i as usize], arg_y) {
+            (Node::Var, _) | (Node::Local(0, _), Some(_)) => return Ok(arg),
+            (Node::VarY | Node::Local(1, _), Some(y)) => return Ok(y),
+            (Node::Local(depth, element), Some(_)) => Node::Local(depth - 2, element),
+            (node, _) => node,
+        };
         let deeper = depth + 1;
-        map_children(&mut node, |child| self.copy_body(body, child, arg, deeper))?;
+        map_children(&mut node, |child| {
+            self.copy_body(body, child, arg, arg_y, deeper)
+        })?;
         let copy = self.push(node);
         self.lits[copy as usize] = body.lits[i as usize].clone();
         Ok(copy)
@@ -728,6 +1034,7 @@ impl Builder {
     pub(crate) fn contains_var(&self, i: u32) -> bool {
         match self.node(i) {
             Node::Var | Node::VarY => true,
+            Node::Local(..) if self.derivative_parameter.is_some() => true,
             node => children(&node).any(|child| self.contains_var(child)),
         }
     }
@@ -747,7 +1054,11 @@ impl Builder {
             }
             seen[i as usize] = true;
             match self.node(i) {
-                Node::Obj(_) | Node::Apply(..) | Node::Cmd(..) | Node::If(..) => return true,
+                Node::Obj(_)
+                | Node::Apply(..)
+                | Node::Apply2(..)
+                | Node::Cmd(..)
+                | Node::If(..) => return true,
                 Node::Local(index, _) if self.coefficient_local(index).is_some() => return true,
                 node => stack.extend(children(&node)),
             }
@@ -809,6 +1120,7 @@ impl Builder {
             Node::Num(v) => v,
             Node::MinusOne => -1.0,
             Node::Degree => math::PI_180,
+            Node::AngleLiteral(v) => v,
             Node::Local(index, _) => self.coefficient_local(index)?,
             Node::Obj(id) => match c.value(id) {
                 Value::Number(v) => v,
@@ -827,6 +1139,8 @@ impl Builder {
                     Bin::Mul => x * y,
                     Bin::Div => x / y,
                     Bin::Pow | Bin::RootPow => math::my_pow(x, y),
+                    // the constant factor of an F density (`AlgoFDistributionDF`)
+                    Bin::Beta => super::special::beta(x, y),
                     _ => return None,
                 }
             }
@@ -862,6 +1176,7 @@ impl Builder {
             Node::Num(v) => v,
             Node::MinusOne => -1.0,
             Node::Degree => math::PI_180,
+            Node::AngleLiteral(v) => v,
             Node::Un(op, a) => eval::scalar(op, value(a)?, false),
             Node::Bin(op, a, b) => {
                 let (x, y) = (value(a)?, value(b)?);
@@ -943,7 +1258,9 @@ impl Builder {
     fn kept_kind(&self, j: u32, kinds: &[Kept]) -> Kept {
         let kind = |child: u32| kinds[child as usize];
         match self.nodes[j as usize] {
-            Node::Obj(_) | Node::Apply(..) | Node::Cmd(..) | Node::If(..) => return Kept::Object,
+            Node::Obj(_) | Node::Apply(..) | Node::Apply2(..) | Node::Cmd(..) | Node::If(..) => {
+                return Kept::Object
+            }
             Node::Local(index, _) if self.coefficient_local(index).is_some() => {
                 return Kept::Object
             }
@@ -953,6 +1270,7 @@ impl Builder {
             Node::Num(v) => Some(v),
             Node::MinusOne => Some(-1.0),
             Node::Degree => Some(math::PI_180),
+            Node::AngleLiteral(v) => Some(v),
             Node::Un(op, a) => Some(eval::scalar(op, kind(a).value()?, false)),
             Node::Bin(op, a, b) => {
                 let (x, y) = (kind(a).value()?, kind(b).value()?);
@@ -1169,6 +1487,10 @@ impl Builder {
                 Node::Apply(f, a) => {
                     read(f, true);
                     stack.push(a);
+                }
+                Node::Apply2(f, x, y) => {
+                    read(f, true);
+                    stack.extend([y, x]);
                 }
                 Node::Cmd(def, _) => {
                     for &p in def.parents().as_slice() {
@@ -1470,6 +1792,7 @@ fn add(
     conic: bool,
     coeffs: Vec<parse::Parsed>,
     sides: [parse::Parsed; 2],
+    parameter: Option<&str>,
 ) -> Result<Id, Error> {
     let first_entry = c.exprs.entries.len();
     let mut indices = Vec::with_capacity(coeffs.len());
@@ -1484,6 +1807,7 @@ fn add(
     let sides = sides.map(|parsed| {
         let index = c.exprs.entries.len() as u32;
         let mut entry = Entry::new(c, parsed, true);
+        entry.curve_parameter = parameter.map(Into::into);
         entry.grows = true;
         c.exprs.entries.push(entry);
         index
@@ -1509,6 +1833,50 @@ fn add(
             Err(e)
         }
     }
+}
+
+/// Replaces the coefficients of the equation `d`, which reads no object,
+/// with the constants `values`, in place (`GeoLine.rotate`,
+/// `GeoConicND.rotate` of an independent object). The typed sides stay,
+/// as a line keeps its definition; the explicit body goes, as the line no
+/// longer is `y = ` its right side. False when `d` reads objects or the
+/// count of `values` differs.
+pub(crate) fn set_constant_coefficients(
+    c: &mut Construction,
+    d: EquationDef,
+    values: &[f64],
+) -> bool {
+    let Some((_, record)) = c.equations.get(d.index as usize) else {
+        return false;
+    };
+    if record.coeffs.len() != values.len() || !parents(c, d).is_empty() {
+        return false;
+    }
+    let coeffs = record.coeffs.clone();
+    for (&index, &v) in coeffs.iter().zip(values) {
+        let nodes = vec![Node::Num(v)];
+        let Ok((tys, depth, cost, vars)) = types::check(c, &nodes, 0) else {
+            return false;
+        };
+        let parsed = parse::Parsed {
+            root: 0,
+            depth: depth[0],
+            cost: cost[0],
+            vars: vars[0],
+            nodes,
+            lits: vec![Lit::default()],
+            tys,
+            parents: Vec::new(),
+            inputs: Vec::new(),
+            uses_var: false,
+            uses_y: false,
+        };
+        let mut entry = Entry::new(c, parsed, false);
+        entry.raw = Raw::Num(v);
+        c.exprs.entries[index as usize] = entry;
+    }
+    c.equations[d.index as usize].1.has_explicit_body = false;
+    true
 }
 
 /// The coefficient and side trees of `d`.
@@ -1562,6 +1930,12 @@ pub(crate) fn parents(c: &Construction, d: EquationDef) -> Vec<Id> {
 
 /// The original side of a user equation, with its free coordinate variables.
 pub(super) fn side_entry(c: &Construction, equation: Id, left: bool) -> Option<&Entry> {
+    // Parameter coordinates describe a vector rather than the two scalar
+    // sides. LeftSide and RightSide use the ordinary line coefficients.
+    user_side_entry(c, equation, left).filter(|entry| entry.curve_parameter.is_none())
+}
+
+pub(super) fn user_side_entry(c: &Construction, equation: Id, left: bool) -> Option<&Entry> {
     let sides = match c.def(equation) {
         Def::Equation(def) => c.equations.get(def.index as usize)?.1.sides,
         Def::ImplicitCurve(index) if c.equation_form(equation) == Some(&EquationForm::User) => {
@@ -1586,6 +1960,16 @@ pub(super) fn line_function_entry(c: &Construction, line: Id) -> Option<&Entry> 
         return None;
     }
     c.exprs.entries.get(record.sides[1] as usize)
+}
+
+/// GeoConic.getFunction exposes the right side of an explicit equation.
+pub(crate) fn conic_function_entry(c: &Construction, id: Id) -> Option<&Entry> {
+    let left = side_entry(c, id, true)?;
+    if left.nodes[left.root as usize] != Node::VarY {
+        return None;
+    }
+    let right = side_entry(c, id, false)?;
+    (!right.nodes.iter().any(|node| matches!(node, Node::VarY))).then_some(right)
 }
 
 /// Evaluate a side object at a pair of coordinates.
@@ -1810,6 +2194,78 @@ mod tests {
     }
 
     #[test]
+    fn parametric_line_keeps_its_user_form_and_intersects_inline() {
+        use crate::kernel::text::ValueTemplate;
+        let c = load("X=(s,2s)\nA=Intersect[X=(s,s),x+y=2]").unwrap();
+        let id = c.id("eq1").unwrap();
+        assert!(c.is_parametric_line(id));
+        assert_eq!(line(&c, "eq1"), (-2.0, 1.0, 0.0));
+        assert_eq!(
+            c.template_value_string(id, ValueTemplate::Xml).as_deref(),
+            Some("X = (s, (2 * s))")
+        );
+        assert_eq!(c.value(c.id("A").unwrap()), Value::Point { x: 1.0, y: 1.0 });
+        assert!(c.id("s").is_none() && c.id("X").is_none());
+    }
+
+    #[test]
+    fn parametric_line_uses_live_affine_coefficients_and_a_local_parameter() {
+        let mut c =
+            load("m = 4\ng: X = (1 + 2*u, 3 + m*u)\nA = Intersect(g, x=3)\nX = (7, t)").unwrap();
+        assert_eq!(line(&c, "g"), (-4.0, 2.0, -2.0));
+        assert_eq!(line(&c, "eq1"), (-1.0, 0.0, 7.0));
+        assert_eq!(c.value(c.id("A").unwrap()), Value::Point { x: 3.0, y: 7.0 });
+        c.set_number(c.id("m").unwrap(), 1.0).unwrap();
+        assert_eq!(line(&c, "g"), (-1.0, 2.0, -5.0));
+        assert_eq!(c.value(c.id("A").unwrap()), Value::Point { x: 3.0, y: 4.0 });
+        assert!(c.id("u").is_none() && c.id("t").is_none());
+    }
+
+    #[test]
+    fn parametric_line_does_not_capture_known_coordinates_or_nonlinear_operands() {
+        let mut c = load("s=4\nX=(s,2s)").unwrap();
+        assert_eq!(c.value(c.id("X").unwrap()), Value::Point { x: 4.0, y: 8.0 });
+        let before = c.len();
+        assert!(exec(&mut c, "A=Intersect(X=(u,u^2),x+y=2)").is_err());
+        assert_eq!(c.len(), before);
+        assert!(c.id("eq1").is_none());
+    }
+
+    #[test]
+    fn line_coefficients_from_multivariate_calls_are_evaluated_and_printed() {
+        use crate::kernel::text::ValueTemplate;
+
+        let literal = load("s(x,y)=x+y\neq1 : s(1,2)*x=1").unwrap();
+        assert_eq!(line(&literal, "eq1"), (3.0, 0.0, -1.0));
+        assert_eq!(
+            literal
+                .template_value_string(literal.id("eq1").unwrap(), ValueTemplate::Xml)
+                .as_deref(),
+            Some("((1 + 2) * x) = 1")
+        );
+
+        let mut dependent = load("m = 0\ns(x,y) = m * x\ng: y = s(1,2) * x").unwrap();
+        dependent
+            .set_number(dependent.id("m").unwrap(), 4.0)
+            .unwrap();
+        assert_eq!(line(&dependent, "g"), (-4.0, 1.0, 0.0));
+
+        let mut c = load("s(x,y) = x + y\na = 1\ng: s(a,2) * x = 1").unwrap();
+        let g = c.id("g").unwrap();
+        assert_eq!(line(&c, "g"), (3.0, 0.0, -1.0));
+        assert_eq!(
+            c.template_value_string(g, ValueTemplate::Xml).as_deref(),
+            Some("((1 + 2) * x) = 1")
+        );
+        c.set_number(c.id("a").unwrap(), 4.0).unwrap();
+        assert_eq!(line(&c, "g"), (6.0, 0.0, -1.0));
+        assert_eq!(
+            c.template_value_string(g, ValueTemplate::Xml).as_deref(),
+            Some("((4 + 2) * x) = 1")
+        );
+    }
+
+    #[test]
     fn an_explicitly_displayed_line_updates_its_expanded_calls() {
         let mut c = load("n = 0\ng: y = (x+n)-n\nf(x) = g(x)\na = f(1)").unwrap();
         let [g, n, a] = ["g", "n", "a"].map(|label| c.id(label).unwrap());
@@ -1881,6 +2337,28 @@ mod tests {
         // is scaled by 2
         assert_eq!(hyperbola.matrix, [0.0, 0.0, -2.0, 1.0, 0.0, 0.0]);
         assert_eq!(c.kind(c.id("c").unwrap()), Kind::Conic);
+    }
+
+    #[test]
+    fn a_conic_copy_and_derivative_follow_redefinition() {
+        let mut c = load("n = 1\nB20: y = n x^2\nD20 = B20\ng = B20'").unwrap();
+        let [n, original, copy, derivative] =
+            ["n", "B20", "D20", "g"].map(|label| c.id(label).unwrap());
+        assert_eq!(c.function_value(derivative, 2.0), Some(4.0));
+        c.set_number(n, 2.0).unwrap();
+        assert_eq!(c.function_value(derivative, 2.0), Some(8.0));
+        assert_eq!(
+            c.conic(copy).unwrap().matrix,
+            c.conic(original).unwrap().matrix
+        );
+
+        assert_eq!(exec(&mut c, "B20: y^2 + x = x^2").unwrap(), Some(original));
+        assert_eq!(c.id("D20"), Some(copy));
+        assert_eq!(
+            c.conic(copy).unwrap().matrix,
+            [-1.0, 1.0, 0.0, 0.0, 0.5, 0.0]
+        );
+        assert_eq!(c.value(derivative), Value::Undefined);
     }
 
     #[test]
@@ -2222,7 +2700,9 @@ mod tests {
             .contains("already exists"));
         // reserved names stay reserved
         assert!(exec(&mut c, "x: y = 1").unwrap_err().contains("reserved"));
-        assert!(exec(&mut c, "sin: y = 1").unwrap_err().contains("reserved"));
+        // a function name is renamed, as `saved-labels-equation-001` records
+        exec(&mut c, "sin: y = 1").unwrap();
+        assert!(c.id("sin_{1}").is_some());
         // an indexed label
         exec(&mut c, "b_{1}: y = 2x").unwrap();
         assert!(c.id("b_{1}").is_some());

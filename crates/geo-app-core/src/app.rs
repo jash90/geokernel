@@ -27,16 +27,15 @@ pub struct Decor {
 
 impl Decor {
     pub fn for_document(wb: &Workbench) -> Self {
-        wb.file_view().map_or(
-            Self {
-                grid: true,
-                axes: true,
-            },
-            |view| Self {
+        let axes = Plane::of(wb.options())
+            .shown_axes()
+            .into_iter()
+            .any(|axis| axis);
+        wb.file_view()
+            .map_or(Self { grid: true, axes }, |view| Self {
                 grid: view.grid,
                 axes: view.axes.into_iter().any(|axis| axis),
-            },
-        )
+            })
     }
 }
 
@@ -119,9 +118,23 @@ pub struct InputBoxEdit {
     pub changed: bool,
 }
 
-struct PointDefinitionDraft {
+/// The redefine dialog a double click opens (`DialogManagerD
+/// .showRedefineDialog`): the object's name description as the title and
+/// its redefine string (`getRedefineString(false, true)`) to edit.
+pub struct RedefineDialog {
+    pub object: Id,
+    pub title: String,
+    pub text: String,
+    pub error: Option<String>,
+    original: String,
+    head: String,
+    definition: geo_kernel::Def,
+    rebuilds: u64,
+}
+
+pub(crate) struct PointDefinitionDraft {
     input: String,
-    point: Id,
+    pub(crate) point: Id,
     definition: geo_kernel::Def,
     rebuilds: u64,
 }
@@ -162,8 +175,13 @@ pub struct App {
     pub press_multiple: bool,
     /// Alt was held at the move tool's press.
     pub press_alt: bool,
+    /// Shift without Ctrl was held at the last press (`isShiftDown`).
+    pub press_shift: bool,
     /// The last press was of the secondary button (`isRightClick`).
     pub press_secondary: bool,
+    /// The last primary press fell on the box of a drop-down list, which
+    /// takes the press in every tool (`wrapMousePressed`: `getComboBoxHit`).
+    pub press_drop_down: bool,
     /// The pointer automaton of the graphics view.
     pub gesture: Gesture,
     /// The sizes of the input profile chosen at start.
@@ -172,10 +190,30 @@ pub struct App {
     /// The tool each toolbar group shows (the last one chosen in it).
     pub toolbar: crate::toolbar::Toolbar,
     pub input: String,
-    point_definition_draft: Option<PointDefinitionDraft>,
+    pub(crate) point_definition_draft: Option<PointDefinitionDraft>,
+    pub redefine: Option<RedefineDialog>,
+    /// The open context menu.
+    pub context_menu: Option<crate::context_menu::ContextMenu>,
+    pub rename: Option<crate::context_menu::RenameDialog>,
+    /// Shift+F10 asked for a context menu; the window places it.
+    pub context_menu_request: bool,
+    /// The panel Ctrl+Tab gave the focus to.
+    pub focused_panel: Option<i32>,
+    /// The formula bar of the spreadsheet has the focus while no text of
+    /// it is edited: the keys go to the grid, as to a `JTable`.
+    pub spreadsheet_grid_focus: bool,
+    /// The scroll offset of the spreadsheet grid, as the file saves it.
+    pub spreadsheet_scroll: crate::geom::Point,
+    /// The saved scroll offset to put into the grid on its next frame.
+    pub spreadsheet_scroll_pending: Option<crate::geom::Point>,
     pub input_error: Option<String>,
     pub tool_error: Option<String>,
     pub relation_report: Option<Vec<geo_kernel::algo::predicate::RelationReport>>,
+    /// The objects the relation report compares, in the order picked.
+    pub relation_labels: Vec<String>,
+    /// The symbolic result of each row of the report after "More…"
+    /// (`Relation.getExpandedRow`).
+    pub relation_details: Vec<Option<String>>,
     pub load_error: Option<String>,
     pub save_error: Option<String>,
     /// Path being edited in the Save As dialog.
@@ -199,9 +237,11 @@ pub struct App {
     pub style_bar: bool,
     pub properties: Option<crate::properties::Dialog>,
     pub options: Option<crate::options::Dialog>,
+    /// The window copies the active view as a picture in this frame.
+    pub copy_view: bool,
     /// Where the preferences are kept, if the window was given a place.
     pub preferences: Option<crate::preferences::Store>,
-    pub property_selection: std::collections::BTreeSet<String>,
+    pub property_selection: crate::selection::Labels,
     /// The copied objects; a document that is loaded leaves them.
     pub clipboard: Option<crate::workbench::clipboard::Clipboard>,
     /// The last press was in the spreadsheet: the clipboard and the keys of
@@ -222,9 +262,19 @@ pub struct App {
     /// The rotation dialog's clockwise choice (`AngleInputDialogD`:
     /// `rbClockWise`); each dialog starts counterclockwise.
     pub rotate_clockwise: bool,
+    /// The rotation dialog's first text: the last accepted angle that ends
+    /// with a degree sign (`InputDialogRotateD.defaultRotateAngle`).
+    pub rotate_angle_text: String,
     pub slider_width: String,
     pub slider_fixed: bool,
+    /// The objects the checkbox dialog will hide with its checkbox
+    /// (`CheckboxCreationDialog`: the selected objects and those added).
+    pub checkbox_targets: Vec<String>,
     pub control_focus: bool,
+    /// The LaTeX box of the text dialog, and whether typing may still tick
+    /// it (`TextInputDialogD.mayDetectLaTeX`).
+    pub text_latex: bool,
+    pub text_detect_latex: bool,
     pub inspector: Option<crate::editor::Inspector>,
     pub image_request: Option<crate::editor::ImageRequest>,
     pub image_path: String,
@@ -331,7 +381,10 @@ impl App {
 
     /// Whether a dialog has the keyboard and the pointer.
     pub fn modal(&self) -> bool {
-        self.properties.is_some() || self.options.is_some()
+        self.properties.is_some()
+            || self.options.is_some()
+            || self.rename.is_some()
+            || self.wb.script_error().is_some()
     }
 
     /// The borders of the view: left, right, bottom, top.
@@ -341,9 +394,13 @@ impl App {
     }
 
     /// Moves one border of the view (`OptionsEuclidianD`, "Dimensions").
+    /// A border that names an object makes the view follow it, as the
+    /// reference's min/max objects do.
     pub fn set_view_border(&mut self, at: usize, raw: &str) -> Result<(), EditError> {
         let mut borders = self.view_borders().ok_or(EditError::InvalidValue)?;
-        let value = crate::options::expression(raw).ok_or(EditError::InvalidValue)?;
+        let value = crate::options::expression(raw)
+            .or_else(|| self.wb.construction().numeric_value(raw))
+            .ok_or(EditError::InvalidValue)?;
         *borders.get_mut(at).ok_or(EditError::InvalidValue)? = value;
         let [xmin, xmax, ymin, ymax] = borders;
         let (rect, _) = self.view.as_ref().ok_or(EditError::InvalidValue)?;
@@ -369,6 +426,18 @@ impl App {
         if let Some(ratio) = Plane::of(self.wb.options()).ratio {
             camera.lock_ratio(ratio, limits);
         }
+        // The four objects of the view, in the saved order
+        // (xMin, yMin, xMax, yMax): those saved, or the numbers now.
+        let saved = self
+            .wb
+            .options()
+            .view_bounds(geo_import::options::Section::View);
+        let mut sources = match saved {
+            Some(bounds) => bounds.map(str::to_owned),
+            None => [xmin, ymin, xmax, ymax].map(|value| value.to_string()),
+        };
+        sources[[0, 2, 1, 3][at]] = raw.trim().to_owned();
+        self.wb.store_view_bounds(sources);
         self.view_request = Some(ViewRequest::Show(camera));
         Ok(())
     }
@@ -432,16 +501,28 @@ impl App {
             drag: None,
             press_multiple: false,
             press_alt: false,
+            press_shift: false,
             press_secondary: false,
+            press_drop_down: false,
             gesture: Gesture::new(&Metrics::desktop()),
             metrics: Metrics::desktop(),
             tool: ToolState::new(Tool::Move),
             toolbar: Default::default(),
             input: String::new(),
             point_definition_draft: None,
+            redefine: None,
+            context_menu: None,
+            rename: None,
+            context_menu_request: false,
+            focused_panel: None,
+            spreadsheet_grid_focus: false,
+            spreadsheet_scroll: crate::geom::Point::new(0.0, 0.0),
+            spreadsheet_scroll_pending: None,
             input_error: None,
             tool_error: None,
             relation_report: None,
+            relation_labels: Vec::new(),
+            relation_details: Vec::new(),
             load_error,
             save_error: None,
             save_path: None,
@@ -457,6 +538,7 @@ impl App {
             style_bar: false,
             properties: None,
             options: None,
+            copy_view: false,
             preferences: None,
             property_selection: Default::default(),
             clipboard: None,
@@ -468,9 +550,13 @@ impl App {
             slider_integer: false,
             slider_angle: false,
             rotate_clockwise: false,
+            rotate_angle_text: "45°".to_owned(),
             slider_width: String::new(),
             slider_fixed: false,
+            checkbox_targets: Vec::new(),
             control_focus: false,
+            text_latex: false,
+            text_detect_latex: true,
             inspector: None,
             image_request: None,
             image_path: String::new(),
@@ -581,7 +667,7 @@ impl App {
     /// Starts an edit of a point's definition through the input row.
     pub fn edit_point_definition(&mut self, id: Id) {
         let c = self.wb.construction();
-        if c.kind(id) != geo_kernel::Kind::Point || c.appearance(id).fixed == Some(true) {
+        if !c.def(id).is_free() || c.appearance(id).fixed == Some(true) {
             return;
         }
         let label = c.label(id);
@@ -600,7 +686,10 @@ impl App {
                 };
                 format!("{label} = {point}({x}, {y})")
             }
-            _ => format!("{label} = {definition}"),
+            _ => match self.wb.redefinition_head(label) {
+                Some(head) => format!("{head} {definition}"),
+                None => format!("{label} = {definition}"),
+            },
         };
         if input.len() > crate::tools::MAX_PLACED_TEXT_CHARS {
             return;
@@ -617,11 +706,160 @@ impl App {
         self.focus_point_definition = true;
     }
 
+    /// A double click on an object (`EuclidianController.handleDoubleClick`):
+    /// the move tool, then the properties of a slider or the redefine dialog
+    /// of an object that can be redefined.
+    pub fn double_click_object(&mut self, id: Id) {
+        if self.tool.tool().draws_stroke()
+            || matches!(
+                self.tool.tool(),
+                Tool::Line
+                    | Tool::Segment
+                    | Tool::Ray
+                    | Tool::Vector
+                    | Tool::Circle
+                    | Tool::Semicircle
+                    | Tool::RegularPolygon
+            )
+        {
+            return;
+        }
+        let label = self.wb.construction().label(id).to_owned();
+        self.select_only(None);
+        self.select_tool(Tool::Move);
+        let c = self.wb.construction();
+        let Some(id) = c.id(&label) else {
+            return;
+        };
+        if crate::properties::is_slider(c, id) {
+            self.open_properties(id);
+            return;
+        }
+        self.open_redefine(id);
+    }
+
+    /// Opens the redefine dialog of `id` unless it is fixed, a free
+    /// Boolean, a button or a drop-down list (`handleDoubleClick`).
+    pub fn open_redefine(&mut self, id: Id) {
+        use geo_kernel::{Def, Kind, Value};
+        let c = self.wb.construction();
+        let fixed = match c.text_presentation(id) {
+            Some(style) => c.appearance(id).fixed.unwrap_or(style.fixed),
+            None => c.appearance(id).fixed.unwrap_or(false),
+        };
+        let kind = c.kind(id);
+        if fixed
+            || (kind == Kind::Boolean && c.def(id).is_free())
+            || matches!(kind, Kind::Button | Kind::InputBox)
+            || crate::widget::is_drop_down(c, id)
+        {
+            return;
+        }
+        let label = c.label(id);
+        let Some(head) = self.wb.redefinition_head(label) else {
+            return;
+        };
+        let text = match (c.def(id), c.construction_source(id), c.value(id)) {
+            (Def::FreePoint { .. }, None, Value::Point { x, y }) => {
+                let point = if geo_kernel::script::is_vector_label(label) {
+                    "$point"
+                } else {
+                    ""
+                };
+                format!("{point}({x}, {y})")
+            }
+            _ => match self.wb.definition(label) {
+                Some(definition) => definition.to_owned(),
+                None => return,
+            },
+        };
+        if text.len().saturating_add(head.len()) > crate::tools::MAX_PLACED_TEXT_CHARS {
+            return;
+        }
+        let title = format!("{} {label}", crate::tooltip::type_name(c, id));
+        self.redefine = Some(RedefineDialog {
+            object: id,
+            title,
+            original: text.clone(),
+            text,
+            error: None,
+            head,
+            definition: c.def(id),
+            rebuilds: self.wb.rebuilds(),
+        });
+    }
+
+    /// A rebuild can reuse the dialog's object slot for an unrelated object.
+    pub fn dismiss_stale_redefine(&mut self) {
+        if self.redefine.as_ref().is_some_and(|dialog| {
+            dialog.rebuilds != self.wb.rebuilds()
+                || dialog.object.index() >= self.wb.construction().len()
+        }) {
+            self.redefine = None;
+        }
+    }
+
+    /// OK of the redefine dialog (`RedefineInputHandler.processInput`): the
+    /// unchanged text closes it, a failed redefinition keeps it open.
+    pub fn submit_redefine(&mut self) {
+        self.dismiss_stale_redefine();
+        let Some(dialog) = self.redefine.as_ref() else {
+            return;
+        };
+        if dialog.text == dialog.original
+            && dialog.definition == self.wb.construction().def(dialog.object)
+        {
+            self.redefine = None;
+            return;
+        }
+        let line = format!("{} {}", dialog.head, dialog.text);
+        let forced = self.wb.point_redefinition(&line);
+        match self.wb.run_input_line(forced.as_deref().unwrap_or(&line)) {
+            Ok(()) => self.redefine = None,
+            Err(e) => {
+                if let Some(dialog) = self.redefine.as_mut() {
+                    dialog.error = Some(errors::polish(&e));
+                }
+            }
+        }
+    }
+
+    /// Apply of the redefine dialog: redefines and keeps the dialog open
+    /// on the new definition (`setGeoElement(newGeo)`, `oldString = input`).
+    pub fn apply_redefine(&mut self) {
+        self.dismiss_stale_redefine();
+        let Some(dialog) = self.redefine.as_ref() else {
+            return;
+        };
+        let label = self.wb.construction().label(dialog.object).to_owned();
+        let text = dialog.text.clone();
+        self.submit_redefine();
+        if self.redefine.is_none() {
+            if let Some(id) = self.wb.construction().id(&label) {
+                self.open_redefine(id);
+            }
+            if let Some(dialog) = self.redefine.as_mut() {
+                dialog.text = text;
+            }
+        }
+    }
+
     /// Takes over what scripts set of the view: the axes, the grid and the
     /// selection; the camera is returned for the drawing.
     pub fn take_script_view(&mut self) -> Option<crate::view::Camera> {
+        if let Some((reports, labels)) = self.wb.take_script_relation() {
+            self.relation_details = vec![None; reports.len()];
+            self.relation_report = Some(reports);
+            self.relation_labels = labels;
+        }
         if let Some(decor) = self.wb.take_restored_decor() {
             self.decor = decor;
+        }
+        if self.wb.take_script_drag_cancellation() {
+            if self.drag.take().is_some() {
+                self.wb.end_gesture();
+            }
+            self.press_slider = None;
         }
         if let Some(labels) = self.wb.take_script_selection() {
             let last = labels.last().and_then(|l| self.wb.construction().id(l));
@@ -634,6 +872,29 @@ impl App {
                 self.prune_property_selection();
             }
         }
+        match self.wb.take_script_properties_request() {
+            Some(true) => {
+                self.properties = crate::properties::Dialog::open(&self.wb, self.selected_ids());
+                if self.properties.is_none() {
+                    self.options = Some(crate::options::Dialog {
+                        page: crate::options::Page::Graphics,
+                        view: Some(self.wb.active_view()),
+                        ..Default::default()
+                    });
+                }
+            }
+            Some(false) => {
+                self.properties = None;
+                if self
+                    .options
+                    .as_ref()
+                    .is_some_and(|dialog| dialog.page == crate::options::Page::Graphics)
+                {
+                    self.options = None;
+                }
+            }
+            None => {}
+        }
         self.wb.take_restored_view()
     }
 
@@ -644,7 +905,7 @@ impl App {
     }
 
     pub fn delete_object(&mut self, id: Id) -> bool {
-        if !self.wb.delete(id) {
+        if !self.wb.delete_or_set_undefined(id) {
             return false;
         }
         self.kept_rectangle = None;
@@ -724,6 +985,11 @@ impl App {
         if let Some((t, selection)) = kept {
             self.take_kept_rectangle(tool, &t, &selection);
         }
+        // The pen tool takes a pen of its own: the freehand pen and the
+        // pieces it kept are gone (`switchPreviewableForInitNewMode`).
+        if tool == Tool::PenStroke {
+            self.wb.forget_freehand_edges();
+        }
         if tool == Tool::ShowHideLabel {
             if let Some(id) = self.wb.selected.take() {
                 self.wb.toggle_label_in_mode(id);
@@ -736,6 +1002,27 @@ impl App {
         self.toolbar.pick(crate::toolbar::Item::Tool(tool));
         self.tool_error = None;
         self.settle_zoom_clicks();
+    }
+
+    /// A click of the show/hide tool on a shown axis hides it at once
+    /// (`showHideObject`: `GeoAxis`); the last shown axis takes the axes
+    /// away.
+    pub fn show_hide_axis(&mut self, x_axis: bool) -> bool {
+        use crate::options::{Opt, Plane};
+        let i = usize::from(!x_axis);
+        let shown = Plane::of(self.wb.options()).shown_axes();
+        if !self.decor.axes || !shown[i] {
+            return false;
+        }
+        let option = if x_axis { Opt::XShow } else { Opt::YShow };
+        if !self.wb.show_hide_axis(option) {
+            return false;
+        }
+        if !shown[1 - i] {
+            self.decor.axes = false;
+            self.wb.set_decor(self.decor);
+        }
+        true
     }
 
     /// The show/hide tool shows the hidden objects while it is active and
@@ -779,6 +1066,7 @@ impl App {
         self.image_request = None;
         self.pen_samples.clear();
         self.relation_report = None;
+        self.relation_details.clear();
         self.tool.reset();
         self.tool_press = None;
         // A rectangle the tool was dragging out is abandoned with it.
@@ -831,13 +1119,6 @@ impl App {
 
     /// Reads the numeric dialog in its displayed units.
     pub fn tool_number_value(&self) -> Option<f64> {
-        let tool = self.tool.tool();
-        if !matches!(
-            tool,
-            Tool::AngleFixed | Tool::SegmentFixed | Tool::Custom(_)
-        ) {
-            return parse_number(&self.number_text);
-        }
         if self.number_text.len() > 4096 {
             return None;
         }
@@ -852,6 +1133,26 @@ impl App {
         } else {
             number
         })
+    }
+
+    /// An unnamed custom-tool input keeps the dependencies of its expression.
+    pub fn custom_number_source(&self, value: f64) -> String {
+        let source = self.number_text.trim();
+        let degrees = self.tool.asking().is_some_and(|request| request.degrees);
+        if parse_number(source).is_some() {
+            return if degrees || source.ends_with('°') {
+                format!("{value}°")
+            } else {
+                value.to_string()
+            };
+        }
+        let is_angle = geo_kernel::expr::dialog_number(self.wb.construction(), source)
+            .is_some_and(|(_, angle)| angle);
+        if degrees && !is_angle {
+            format!("({source})°")
+        } else {
+            source.to_owned()
+        }
     }
 
     /// Whether undo has something to do: a step, or a tool use to take back.
@@ -872,7 +1173,14 @@ impl App {
     pub fn leave_tool(&mut self) {
         self.select_tool(Tool::Move);
         self.select_only(None);
-        self.style_bar = false;
+        self.set_style_bar(false);
+    }
+
+    pub fn set_style_bar(&mut self, shown: bool) {
+        if self.style_bar != shown {
+            self.style_bar = shown;
+            self.wb.set_view_style_bar(shown);
+        }
     }
 
     /// Replaces the draft with a new input, such as a recalled history entry.
@@ -894,8 +1202,21 @@ impl App {
         });
         let result = if unchanged {
             Ok(())
+        } else if let Some(args) = input_relation_arguments(&self.input) {
+            self.wb
+                .run_relation_input(&self.input, &args)
+                .map(|(reports, labels)| {
+                    self.relation_details = vec![None; reports.len()];
+                    self.relation_report = Some(reports);
+                    self.relation_labels = labels;
+                })
         } else {
-            self.wb.run_line(&self.input)
+            let forced = self
+                .point_definition_draft
+                .as_ref()
+                .and_then(|_| self.wb.point_redefinition(&self.input));
+            self.wb
+                .run_input_line(forced.as_deref().unwrap_or(&self.input))
         };
         match result {
             Ok(()) => {
@@ -1005,10 +1326,22 @@ impl App {
                     .map(|label| c.id(label))
                     .collect::<Option<Vec<_>>>()
                     .and_then(|ids| c.compare_many(&ids));
+                self.relation_details =
+                    vec![None; self.relation_report.as_ref().map_or(0, Vec::len)];
+                self.relation_labels = labels;
             }
             Outcome::RigidCopy(_) => unreachable!("polygon copy resolves its view before applying"),
             Outcome::AskNumber(request) => {
-                self.number_text = crate::describe::n2(request.default);
+                // `InputDialogRotateD`, `InputDialogRegularPolygonD` ("4"),
+                // `InputDialogRadiusD` and `InputDialogDilateD` (empty)
+                self.number_text = match self.tool.tool() {
+                    Tool::Rotate => self.rotate_angle_text.clone(),
+                    Tool::RegularPolygon => "4".to_owned(),
+                    Tool::CircleRadius | Tool::Dilate => String::new(),
+                    Tool::Custom(_) if request.degrees => "45°".to_owned(),
+                    Tool::Custom(_) => String::new(),
+                    _ => crate::describe::n2(request.default),
+                };
                 self.rotate_clockwise = false;
                 self.tool_error = None;
             }
@@ -1038,6 +1371,18 @@ impl App {
     }
 }
 
+fn input_relation_arguments(input: &str) -> Option<Vec<&str>> {
+    let input = geo_kernel::script::split_comment(input).0.trim();
+    let command = input
+        .split_once(['=', ':'])
+        .filter(|(label, _)| geo_kernel::script::assignment_label(input) == Some(label.trim()))
+        .map_or(input, |(_, rhs)| rhs.trim());
+    let ("Relation", args) = geo_kernel::script::split_call(command)? else {
+        return None;
+    };
+    Some(args)
+}
+
 /// A number typed by a person: a decimal comma is accepted, a degree sign
 /// is ignored.
 pub fn parse_number(s: &str) -> Option<f64> {
@@ -1048,6 +1393,45 @@ pub fn parse_number(s: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::parse_number;
+
+    #[test]
+    fn a_scripted_relation_opens_the_dialog_without_adding_a_row() {
+        let mut app = app("A = (0, 0)\nB = (1, 0)\nL = {A, (x(B), 0)}");
+        app.wb.set_scripts_allowed(true);
+        app.wb.attach_script("A", "click", "Relation(L)").unwrap();
+        let before = app.wb.construction().len();
+        let undo = app.wb.undo_depth();
+        assert!(!app.wb.click("A", None).unwrap());
+        app.take_script_view();
+        assert!(app
+            .relation_report
+            .as_ref()
+            .is_some_and(|rows| !rows.is_empty()));
+        assert!(app.relation_labels.is_empty());
+        assert_eq!(app.wb.construction().len(), before);
+        assert_eq!(app.wb.undo_depth(), undo);
+    }
+
+    #[test]
+    fn typed_relation_opens_the_dialog_without_adding_a_row() {
+        let mut app = app("A = (0, 0)\nB = (1, 0)\nC = (2, 0)\nL = {A, B, C}");
+        let before = app.wb.construction().len();
+        for (command, labels) in [
+            ("Relation(A, B)", vec!["A", "B"]),
+            ("Relation(L)", vec!["A", "B", "C"]),
+            ("Relation(A, (2, 0))", Vec::new()),
+        ] {
+            app.set_input_draft(command.into());
+            app.submit_input();
+            assert!(app
+                .relation_report
+                .as_ref()
+                .is_some_and(|rows| !rows.is_empty()));
+            assert_eq!(app.relation_labels, labels);
+            assert_eq!(app.wb.construction().len(), before);
+            assert_eq!(app.wb.undo_depth(), (0, 0));
+        }
+    }
 
     #[test]
     fn point_definition_edit_caps_the_input_copy() {
@@ -1076,6 +1460,103 @@ mod tests {
             geo_kernel::Value::Point { x: 3.0, y: 2.0 }
         );
         assert_eq!(app.wb.undo_depth(), (2, 0));
+    }
+
+    fn app(script: &str) -> super::App {
+        let mut wb = crate::workbench::Workbench::default();
+        wb.load_script(script).unwrap();
+        super::App::new(wb, None)
+    }
+
+    #[test]
+    fn a_double_click_opens_the_redefine_dialog_in_the_move_tool() {
+        // `EuclidianController.handleDoubleClick`, `getRedefineString`
+        let mut app = app("A = (1, 1)\nB = (4, 1)\nM = Midpoint(A, B)\nf(x) = x^2");
+        app.select_tool(crate::tools::Tool::Midpoint);
+        let id = app.wb.construction().id("A").unwrap();
+        app.double_click_object(id);
+        assert_eq!(app.tool.tool(), crate::tools::Tool::Move);
+        let dialog = app.redefine.as_ref().unwrap();
+        assert_eq!(
+            (dialog.title.as_str(), dialog.text.as_str()),
+            ("Punkt A", "(1, 1)")
+        );
+        // the unchanged text closes the dialog without a step
+        let depth = app.wb.undo_depth();
+        app.submit_redefine();
+        assert!(app.redefine.is_none());
+        assert_eq!(app.wb.undo_depth(), depth);
+        let m = app.wb.construction().id("M").unwrap();
+        app.double_click_object(m);
+        assert_eq!(app.redefine.as_ref().unwrap().text, "Midpoint(A, B)");
+        app.redefine.as_mut().unwrap().text = "(2, 5)".to_owned();
+        app.submit_redefine();
+        assert!(app.redefine.is_none());
+        let c = app.wb.construction();
+        let m = c.id("M").unwrap();
+        assert!(c.def(m).is_free());
+        assert_eq!(c.value(m), geo_kernel::Value::Point { x: 2.0, y: 5.0 });
+        let f = c.id("f").unwrap();
+        app.double_click_object(f);
+        app.redefine.as_mut().unwrap().text = "2x".to_owned();
+        app.apply_redefine();
+        // Apply keeps the dialog on the new definition
+        assert_eq!(app.redefine.as_ref().unwrap().text, "2x");
+        assert_eq!(app.wb.definition("f"), Some("2x"));
+    }
+
+    #[test]
+    fn stale_redefine_actions_leave_undo_and_reused_ids_alone() {
+        for apply in [true, false] {
+            let mut app = app("A = (1, 1)");
+            app.wb.run_input_line("B = (2, 2)").unwrap();
+            let id = app.wb.construction().id("B").unwrap();
+            app.open_redefine(id);
+            app.redefine.as_mut().unwrap().text = "(9, 9)".to_owned();
+            assert!(app.undo());
+            if !apply {
+                app.wb.run_input_line("C = (3, 3)").unwrap();
+                assert_eq!(app.wb.construction().id("C"), Some(id));
+            }
+            let before = app.wb.snapshot_text();
+            let depth = app.wb.undo_depth();
+            if apply {
+                app.apply_redefine();
+            } else {
+                app.submit_redefine();
+            }
+            assert!(app.redefine.is_none());
+            assert_eq!(app.wb.snapshot_text(), before);
+            assert_eq!(app.wb.undo_depth(), depth);
+        }
+    }
+
+    #[test]
+    fn a_failed_redefinition_keeps_the_dialog_open() {
+        let mut app = app("A = (1, 1)");
+        app.double_click_object(app.wb.construction().id("A").unwrap());
+        app.redefine.as_mut().unwrap().text = "(1, ".to_owned();
+        app.submit_redefine();
+        assert!(app.redefine.as_ref().unwrap().error.is_some());
+    }
+
+    #[test]
+    fn a_double_click_skips_fixed_objects_and_opens_the_properties_of_a_slider() {
+        let mut app = app("A = (1, 1)\na = Slider(0, 5)");
+        app.wb.run_input_line("SetFixed(A, true)").unwrap();
+        app.double_click_object(app.wb.construction().id("A").unwrap());
+        assert!(app.redefine.is_none());
+        let a = app.wb.construction().id("a").unwrap();
+        app.double_click_object(a);
+        assert!(app.redefine.is_none());
+        assert!(app.properties.is_some());
+        // a creating drag ignores the double click (`isModeCreatingObjectsByDrag`)
+        let mut app = super::App::new(crate::workbench::Workbench::default(), None);
+        app.wb.load_script("A = (1, 1)").unwrap();
+        app.select_tool(crate::tools::Tool::Segment);
+        app.double_click_object(app.wb.construction().id("A").unwrap());
+        assert!(app.redefine.is_none());
+        assert_eq!(app.tool.tool(), crate::tools::Tool::Segment);
     }
 
     #[test]

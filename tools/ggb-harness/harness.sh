@@ -13,6 +13,7 @@
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh text-canvas
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh cas-smoke
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh fetch-giac
+#   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh real-files [corpus [recordings]]
 #
 # `build`  builds GeoGebra's common-jre with its own Gradle wrapper, records the
 #          class path in build/classpath.txt and compiles the harness.
@@ -39,6 +40,8 @@
 #          window: the perspective, its bars and the settings beside them.
 # `tpairs` replays the upstream test methods of golden/t-pairs/scripts.jsonl and
 #          writes what GeoGebra returns for every step to golden/t-pairs/verified.jsonl.
+#          GGB_TPAIRS_SCRIPTS and GGB_TPAIRS_OUT name other files in golden/t-pairs
+#          (the supplementary pairs of cases/make_xmlnumbers.py).
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
 # `protocol` records the rows and steps of the construction protocol.
 # `clipboard` records the desktop object clipboard and the selection commands.
@@ -47,8 +50,13 @@
 # `text-canvas` checks text pointer interaction and integer placement.
 # `kind-hits` records object visibility, hit pixels and texts for docs/kinds.csv.
 # `chain`  times the bench() chain (see README.md); extra arguments are passed on.
+# `real-files` opens every .ggb under a directory (default .claude/corpus) and writes one JSON
+#          recording per file (default .claude/corpus/recordings): objects, presentation, saved
+#          XML, and the states after slider and click-script steps. It compiles every harness
+#          source first, so the run never uses stale classes.
 # `fetch-giac` downloads and checks the Giac library of this system's platform, or of
 #          GGB_HARNESS_GIAC_PLATFORM, and prints its path; it needs no Java.
+# `fetch-desktop-prover` prepares the pinned Linux desktop prover libraries.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -125,11 +133,56 @@ enable_giac() {
   java_opts+=("-DggbHarness.giac=$giac_dir/$giac_member")
 }
 
+desktop_prover_dir="$build/prover-desktop"
+desktop_giac_jar=javagiac-70501-natives-linux-amd64.jar
+desktop_wu_jar=OpenGeoProver-20120725.jar
+
+fetch_desktop_prover() (
+  mkdir -p "$desktop_prover_dir"
+  local tmp
+  tmp="$(mktemp -d "$desktop_prover_dir/.download.XXXXXX")"
+  trap 'rm -rf "$tmp"' EXIT
+  fetch_jar() {
+    local name="$1" path="$2" hash="$3" dest="$desktop_prover_dir/$1"
+    if [ ! -f "$dest" ] || ! printf '%s  %s\n' "$hash" "$dest" | shasum -a 256 -c --status; then
+      curl --fail --silent --show-error --location --retry 2 \
+        "https://repo.geogebra.net/releases/$path/$name" -o "$tmp/$name"
+      printf '%s  %s\n' "$hash" "$tmp/$name" | shasum -a 256 -c
+      mv -f "$tmp/$name" "$dest"
+    fi
+  }
+  fetch_jar "$desktop_giac_jar" fr/ujf-grenoble/javagiac/70501 \
+    e70a7537dda886b2f1792d6f44ebce055253eaa56a09c86f2bd17c54c8e5817a
+  fetch_jar "$desktop_wu_jar" com/ogprover/OpenGeoProver/20120725 \
+    3a75cb7ebf9abc6eff84cb85ae84d1d0fa9300da7d83ec6ae6983ddfd822faee
+  unzip -p "$desktop_prover_dir/$desktop_giac_jar" libjavagiac64.so > "$tmp/libjavagiac64.so"
+  mv -f "$tmp/libjavagiac64.so" "$desktop_prover_dir/libjavagiac64.so"
+)
+
+enable_desktop_prover() {
+  if [ "$(uname -s):$(uname -m)" != Linux:x86_64 ] || [ ! -f "$desktop_prover_dir/libjavagiac64.so" ]; then
+    echo 'record desktop proofs through linux-x86_64.sh' >&2
+    exit 2
+  fi
+  local sources="$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop"
+  local classes="$desktop_prover_dir/classes"
+  local wu="$desktop_prover_dir/$desktop_wu_jar"
+  mkdir -p "$classes"
+  javac --release 17 -encoding UTF-8 -cp "$build/classes:$(classpath):$wu" -d "$classes" \
+    "$here/src/main/java/geokernel/harness/ProverOracle.java" \
+    "$sources/util/ProverD.java" "$sources/kernel/prover/ProverReciosMethodD.java"
+  desktop_prover_cp="$classes:$wu:"
+  java_opts+=("-DggbHarness.giac=$desktop_prover_dir/libjavagiac64.so" "-DggbHarness.prover=desktop")
+}
+
 if [ "${GGB_HARNESS_CAS:-0}" = 1 ] || [ "$cmd" = cas-smoke ]; then
   if [ "$cmd" != build ]; then enable_giac; fi
 fi
 
 case "$cmd" in
+  fetch-desktop-prover)
+    fetch_desktop_prover
+    ;;
   build)
     mkdir -p "$build/classes"
     if giac_platform; then fetch_giac; fi
@@ -139,9 +192,10 @@ case "$cmd" in
       :common-jre:ggbHarnessClasspath
     rm -rf "$build/classes"
     mkdir -p "$build/classes"
+    # GifExport needs desktop classes and is compiled by gif-export below.
     javac --release 17 -encoding UTF-8 -Xlint:all,-processing \
       -cp "$(cat "$build/classpath.txt")" -d "$build/classes" \
-      $(find "$here/src/main/java" -name '*.java' | sort)
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
     echo "built into $build/classes"
     ;;
   golden)
@@ -173,7 +227,7 @@ case "$cmd" in
     for file in "${files[@]}"; do
       (
         run_golden() {
-          java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
+          java "${java_opts[@]}" -cp "${desktop_prover_cp:-}$build/classes:$(classpath)" \
             geokernel.harness.GoldenGenerator "$file" "$repo/golden" "$commit" "$@"
         }
         if [ "${GGB_HARNESS_CAS:-0}" != 1 ]; then
@@ -196,11 +250,18 @@ case "$cmd" in
               run_golden '!nocas'
               exit
               ;;
-            cas.json|cascell.json|casview.json|locusequation.json|envelope.json|curvepairs.json) enable_giac ;;
-            prove.json) enable_giac ;;
+            curvepairs.json)
+              run_golden nocas
+              enable_giac
+              run_golden '!nocas'
+              exit
+              ;;
+            cas.json|cascell.json|casview.json|locusequation.json|envelope.json|rootgrowth.json) enable_giac ;;
           esac
         fi
-        if [ "${file##*/}" = prove.json ]; then java_opts+=("-DggbHarness.prover=1"); fi
+        case "${file##*/}" in
+          prove.json|relationdetails.json) enable_desktop_prover ;;
+        esac
         if [ -n "${GGB_HARNESS_TOPICS:-}" ]; then
           run_golden "$GGB_HARNESS_TOPICS"
         else
@@ -227,11 +288,13 @@ case "$cmd" in
       (
         if [ "${GGB_HARNESS_CAS:-0}" != 1 ]; then
           case "${file##*/}" in
-            cas.json|casview.json|odesymbolic.json|locusequation.json|envelope.json|curvepairs.json|prove.json)
+            cas.json|casview.json|odesymbolic.json|locusequation.json|envelope.json|curvepairs.json|prove.json|relationdetails.json)
               enable_giac ;;
           esac
         fi
-        if [ "${file##*/}" = prove.json ]; then java_opts+=("-DggbHarness.prover=1"); fi
+        case "${file##*/}" in
+          prove.json|relationdetails.json) java_opts+=("-DggbHarness.prover=1") ;;
+        esac
         java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
           geokernel.harness.GgbExporter "$file" "$repo/golden/ggb" "$sample" "$zipstep"
       )
@@ -272,8 +335,20 @@ case "$cmd" in
   tpairs)
     commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
-      geokernel.harness.TPairs "$repo/golden/t-pairs/scripts.jsonl" \
-      "$repo/golden/t-pairs/verified.jsonl" "$commit" "$@"
+      geokernel.harness.TPairs "$repo/golden/t-pairs/${GGB_TPAIRS_SCRIPTS:-scripts.jsonl}" \
+      "$repo/golden/t-pairs/${GGB_TPAIRS_OUT:-verified.jsonl}" "$commit" "$@"
+    ;;
+  gif-export)
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    desktop="$ggb/source/desktop"
+    awt="$desktop/canvas-desktop/src/main/java/org/geogebra/desktop/awt"
+    util="$desktop/desktop/src/main/java/org/geogebra/desktop/gui/util"
+    cp="$(classpath)"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" \
+      "$awt"/*.java "$util"/{AnimatedGifEncoder,LZWEncoder,NeuQuant}.java \
+      "$here/src/main/java/geokernel/harness/GifExport.java"
+    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.GifExport "$@"
     ;;
   export-snapshot)
     exec java "${java_opts[@]}" -Xms32m -Xmx512m -Djava.awt.headless=true -cp "$build/classes:$(classpath)" \
@@ -376,6 +451,18 @@ case "$cmd" in
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.KindHits \
       "$here/cases/kindhits/inputs.json" "$repo/crates/geo-golden/tests/fixtures/kind_hits.json" "$commit"
     ;;
+  real-files)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    corpus="${1:-$repo/.claude/corpus}"
+    recordings="${2:-$corpus/recordings}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$(classpath)"
+    javac --release 17 -encoding UTF-8 -nowarn -cp "$cp" -d "$probe" \
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
+    java "${java_opts[@]}" -Xms32m -Xmx2g -Djava.awt.headless=true -cp "$probe:$cp" \
+      geokernel.harness.RealFiles "$corpus" "$recordings" "$commit"
+    ;;
   cas-smoke)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.GiacOracle
@@ -389,7 +476,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

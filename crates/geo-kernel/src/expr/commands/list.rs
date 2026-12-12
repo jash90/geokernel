@@ -4,6 +4,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoSequence.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoSequenceRange.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoListElement.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoSelectedElement.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoSelectedIndex.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNodeEvaluator.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoReverse.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoFirst.java
@@ -22,6 +24,9 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/CmdInsert.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/AlgoInsert.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdProduct.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoFoldExpression.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoProductMatrices.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/ListFold.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdSum.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoStats1D.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoFoldExpression.java
@@ -64,7 +69,9 @@
 //! `Frequency`, `Unique`, `Classes`, `Zip`, `Intersection`, `Union`,
 //! `Remove`, `PointList`, `OrdinalRank` and `TiedRank`.
 
-use crate::expr::eval::{count, number_of, slot_val, work, Ctx, Local, Val, OBJECT_SHIFT};
+use crate::expr::eval::{
+    combine, count, number_of, slot_val, work, Ctx, Local, Val, ZipSources, OBJECT_SHIFT,
+};
 use crate::expr::lex::Tok;
 use crate::expr::list::Slot;
 use crate::expr::math;
@@ -79,6 +86,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) const NAMES: &[&str] = &[
     "Sequence",
     "Element",
+    "SelectedElement",
+    "SelectedIndex",
     "Product",
     "Reverse",
     "First",
@@ -126,7 +135,28 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             let list = prefix.iter().fold(*list, |list, &index| {
                 p.push(Node::ListOp(ListOp::ElementRow, list, index))
             });
-            return p.element_command(start, list, *last).map(Some);
+            return p.element_command(start, list, *last, false).map(Some);
+        }
+        "SelectedElement" | "SelectedIndex" => {
+            let start = p.nodes.len();
+            let args = p.arguments()?;
+            let &[list] = args.as_slice() else {
+                return Err(list_arity(text, args.len()));
+            };
+            if !p.is_list(list) {
+                return Err(format!("`{text}` takes one list"));
+            }
+            let op = if text == "SelectedElement" {
+                let kind = p.first_list_kind(start, list)?.unwrap_or(Kind::Number);
+                ListOp::SelectedElement(if kind == Kind::Circle {
+                    Kind::Conic
+                } else {
+                    kind
+                })
+            } else {
+                ListOp::SelectedIndex
+            };
+            return Ok(Some(p.push(Node::ListOp(op, list, NONE))));
         }
         "Append" => return p.list_command(|_, args, lists| append(text, args, lists)),
         "Join" => return p.list_command(|p, args, lists| join(p, text, args, lists)),
@@ -322,7 +352,11 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     if let Some(node) = p.fold(text)? {
         return Ok(Some(node));
     }
+    if let Some(node) = p.folded_arguments(Bin::Mul, 1.0)? {
+        return Ok(Some(node));
+    }
     let saved = p.saved();
+    let start = p.nodes.len();
     let args = p.arguments()?;
     let lists: Vec<bool> = args.iter().map(|&a| p.is_list(a)).collect();
     let node = match (args.as_slice(), lists.as_slice()) {
@@ -331,6 +365,13 @@ fn product(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             return Ok(None);
         }
         (&[l], _) => Node::ListOp(ListOp::Product, l, NONE),
+        // `AlgoProduct`, an `AlgoStats1D`, of a list with frequencies
+        (&[l, n], [_, true]) => super::statistics::angle_result(
+            p,
+            start,
+            Some(Ty::List(Elem::Any)),
+            Node::ListOp(ListOp::Product, l, n),
+        )?,
         (&[l, n], _) => Node::ListOp(ListOp::Product, l, n),
         _ => return Err(list_arity(text, args.len())),
     };
@@ -624,22 +665,38 @@ pub(super) fn list_type(
         ListOp::Product if n != NONE && matches!(tys[n as usize], Ty::List(_)) => {
             of_numbers(numbers)?
         }
+        ListOp::Product if elem == Elem::List => Ty::List(Elem::Any),
         // `Product` of points, vectors or complex numbers multiplies them as
         // complex numbers and gives a point or a vector (`PointNDFold`)
         ListOp::Product if !numbers && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Vec,
         ListOp::Product => of_numbers(numbers)?,
         // an element of a list of complex numbers is one, a point whatever
         // the label
-        ListOp::Element(Some(_)) if elem == Elem::Complex => Ty::Complex,
-        ListOp::Element(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
-        ListOp::Element(Some(Kind::Number)) => Ty::Num(0),
+        ListOp::Element(Some(_)) | ListOp::ObjectIndex(Some(_)) if elem == Elem::Complex => {
+            Ty::Complex
+        }
+        ListOp::Element(Some(Kind::Point | Kind::Vector))
+        | ListOp::ObjectIndex(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
+        ListOp::Element(Some(Kind::Number)) | ListOp::ObjectIndex(Some(Kind::Number)) => Ty::Num(0),
+        ListOp::Element(Some(Kind::Angle)) | ListOp::ObjectIndex(Some(Kind::Angle)) => Ty::Num(1),
         // a curve, a function, a polygon, a polyline, an arc or a sector copied from a list
         // (`AlgoListElement` keeps the class of the element)
-        ListOp::Element(Some(kind)) if crate::expr::list::is_element_object(kind) => Ty::Object,
-        ListOp::Element(None) if elem == Elem::Object => Ty::Object,
+        ListOp::Element(Some(kind)) | ListOp::ObjectIndex(Some(kind))
+            if crate::expr::list::is_element_object(kind) =>
+        {
+            Ty::Object
+        }
+        ListOp::Element(None) | ListOp::ObjectIndex(None) if elem == Elem::Object => Ty::Object,
         ListOp::ElementRow => Ty::List(Elem::Any),
+        ListOp::SelectedIndex | ListOp::SelectedElement(Kind::Number) => Ty::Num(0),
+        ListOp::SelectedElement(Kind::Angle) => Ty::Num(1),
+        ListOp::SelectedElement(Kind::Boolean) => Ty::Bool,
+        ListOp::SelectedElement(Kind::Point | Kind::Vector) => Ty::Vec,
+        ListOp::SelectedElement(Kind::Text) => Ty::Text,
+        ListOp::SelectedElement(Kind::List) => Ty::List(Elem::Any),
+        ListOp::SelectedElement(_) => Ty::Object,
         // Keep the numeric fallback for an unclassified heterogeneous list.
-        ListOp::Element(None) if elem == Elem::Any => Ty::Num(0),
+        ListOp::Element(None) | ListOp::ObjectIndex(None) if elem == Elem::Any => Ty::Num(0),
         // the same fallback for the last index of `m(i, j)`
         ListOp::Index
             if elem == Elem::Any
@@ -647,7 +704,7 @@ pub(super) fn list_type(
         {
             Ty::Num(0)
         }
-        ListOp::Index | ListOp::Element(_) => ty_of(elem)?,
+        ListOp::Index | ListOp::Element(_) | ListOp::ObjectIndex(_) => ty_of(elem)?,
         ListOp::Reverse | ListOp::First | ListOp::Last => Ty::List(elem),
         ListOp::FirstFreehand => Ty::List(Elem::Vec),
         // `AlgoSort` outputs the elements of its value list
@@ -737,6 +794,17 @@ pub(crate) fn call_type(
             Ty::Num(0)
         }
         CallOp::Zip => Ty::List(elem_of(tys[first as usize])),
+        CallOp::ZipObjects(kind) => Ty::List(match kind {
+            Kind::Number | Kind::Angle => Elem::Num,
+            Kind::Point | Kind::Vector => Elem::Vec,
+            Kind::Boolean => Elem::Bool,
+            Kind::Text => Elem::Text,
+            Kind::Function | Kind::FunctionNVar => Elem::Function,
+            Kind::List => Elem::List,
+            _ => Elem::Object,
+        }),
+        CallOp::Lambda => Ty::Function,
+        CallOp::LocalApply => Ty::Num(0),
         // points and vectors fold to a point (`PointNDFold`): the product
         // of complex numbers is one (`AlgoFoldExpression`), their sum a
         // plain point
@@ -744,7 +812,10 @@ pub(crate) fn call_type(
         CallOp::Fold | CallOp::SumFold if matches!(tys[first as usize], Ty::Vec | Ty::Complex) => {
             Ty::Vec
         }
-        CallOp::Fold | CallOp::SumFold => Ty::Num(0),
+        CallOp::Fold | CallOp::SumFold if matches!(tys[first as usize], Ty::List(_)) => {
+            tys[first as usize]
+        }
+        CallOp::Fold | CallOp::SumFold | CallOp::ElementOf => Ty::Num(0),
     })
 }
 
@@ -779,12 +850,22 @@ pub(super) fn list_value<const M: bool>(
         | ListOp::Intersect
         | ListOp::Remove => Val::N(f64::NAN),
         ListOp::Index if !matches!(ctx.e.tys[l as usize], Ty::List(_)) => Val::N(f64::NAN),
-        ListOp::Index | ListOp::Element(_) => match (ctx.pick(op, l, n), ctx.e.tys[i as usize]) {
-            (Some(slot), _) => slot_val(&slot),
-            (None, Ty::Vec) => Val::V(f64::NAN, f64::NAN),
-            (None, Ty::Bool) => Val::B(false, true),
-            (None, _) => Val::N(f64::NAN),
-        },
+        ListOp::SelectedIndex => Val::N(
+            ctx.list(l)
+                .map_or(f64::NAN, |_| (ctx.list_selection(l) + 1) as f64),
+        ),
+        ListOp::SelectedElement(_) => ctx
+            .pick(op, l, n)
+            .filter(|slot| slot.value.is_defined())
+            .map_or(Val::N(f64::NAN), |slot| slot_val(&slot)),
+        ListOp::Index | ListOp::Element(_) | ListOp::ObjectIndex(_) => {
+            match (ctx.pick(op, l, n), ctx.e.tys[i as usize]) {
+                (Some(slot), _) => slot_val(&slot),
+                (None, Ty::Vec) => Val::V(f64::NAN, f64::NAN),
+                (None, Ty::Bool) => Val::B(false, true),
+                (None, _) => Val::N(f64::NAN),
+            }
+        }
         _ => return None,
     })
 }
@@ -799,6 +880,8 @@ pub(crate) fn call_value<const M: bool>(
 ) -> Option<Val> {
     Some(match op {
         CallOp::IndexOf => Val::N(ctx.index_of(first, len)),
+        CallOp::ElementOf => Val::N(crate::expr::element_of::value(ctx, first, len)),
+        CallOp::LocalApply => ctx.local_apply(first, len),
         CallOp::Percentile => Val::N(ctx.percentile(first, len).unwrap_or(f64::NAN)),
         CallOp::Fold => ctx.fold(first, len, true),
         CallOp::SumFold => ctx.fold(first, len, false),
@@ -816,9 +899,23 @@ const MIN_PRECISION: f64 = 1e-5;
 /// `MyMath.LARGEST_INTEGER`.
 const LARGEST_INTEGER: f64 = 9007199254740992.0;
 
+/// Whether a list element is a function the `Zip` variable binds as one: a
+/// function object, or a function tree a walk copied.
+fn function_element(c: &Construction, slot: &Slot) -> bool {
+    slot.function_tree().is_some()
+        || slot
+            .object_id()
+            .is_some_and(|id| matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
+}
+
 /// The expression of a `Zip` at one element of each of its lists: the
 /// variables are bound one inside the other (`updateLocalVar`).
-fn zip_element<const M: bool>(ctx: &Ctx<'_, M>, expression: u32, bound: &[(u32, Slot)]) -> Slot {
+fn zip_element<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    expression: u32,
+    bound: &[(u32, Slot)],
+    position: u32,
+) -> Slot {
     match bound.split_first() {
         Some(((depth, slot), rest)) => {
             let local = Local {
@@ -827,7 +924,9 @@ fn zip_element<const M: bool>(ctx: &Ctx<'_, M>, expression: u32, bound: &[(u32, 
                 run: slot.run(),
                 vector: slot.kind == Kind::Vector,
                 text: slot.text_value(),
+                object: (slot.kind == Kind::Curve || function_element(ctx.c, slot)).then_some(slot),
                 up: ctx.locals,
+                position,
             };
             zip_element(
                 &Ctx {
@@ -836,6 +935,7 @@ fn zip_element<const M: bool>(ctx: &Ctx<'_, M>, expression: u32, bound: &[(u32, 
                 },
                 expression,
                 rest,
+                position,
             )
         }
         None => ctx.element(expression),
@@ -885,10 +985,20 @@ impl Parser<'_> {
                 _ => Err("`Sequence` takes one to five arguments".into()),
             };
         };
+        // A standalone Sequence can produce a list of functions. In
+        // Product(Sequence(...)) the x still belongs to the outer function.
+        let standalone = self.pos == 1 && self.locals.is_empty() && !self.only_parameter;
         self.expect(&Tok::LParen, "(")?;
         let depth = self.locals.len() as u32;
         self.locals.push((variable, Elem::Num));
-        let expression = self.expression();
+        let expression = if standalone {
+            let equation = std::mem::replace(&mut self.equation, true);
+            let result = self.function_list_item();
+            self.equation = equation;
+            result
+        } else {
+            self.expression()
+        };
         self.locals.pop();
         let expression = expression?;
         self.expect(&Tok::Comma, ",")?;
@@ -989,6 +1099,11 @@ impl Parser<'_> {
         let Some(variables) = self.zip_variables()? else {
             return Ok(None);
         };
+        if let [variable] = variables.as_slice() {
+            if let Some(list) = self.zip_object_names(variable) {
+                return Ok(Some(list));
+            }
+        }
         let depth = self.locals.len() as u32;
         for name in &variables {
             // the lists are parsed after the expression, so the element
@@ -1005,7 +1120,7 @@ impl Parser<'_> {
             // the variable itself, already bound above
             self.pos += 1;
             self.expect(&Tok::Comma, ",")?;
-            lists.push(self.expression()?);
+            lists.push(self.zip_list_argument()?);
         }
         self.expect(&Tok::RParen, ")")?;
         // one run of nodes: the expression, then a variable and its list
@@ -1098,6 +1213,13 @@ impl Parser<'_> {
 }
 
 impl<const M: bool> Ctx<'_, M> {
+    fn list_selection(&self, node: u32) -> usize {
+        match self.node(node) {
+            Node::Obj(id) if self.c.kind(id) == Kind::List => self.c.list_selected_index(id),
+            _ => 0,
+        }
+    }
+
     /// `AlgoSequenceRange`: `Sequence(n)` is 1 to `(int) Math.round(n)` (a
     /// count past `int` wraps, one of 0 or less is empty); `Sequence(a, b)`
     /// runs from `a` to `b` rounded, up or down; `Sequence(a, b, step)` steps
@@ -1224,6 +1346,37 @@ impl<const M: bool> Ctx<'_, M> {
         };
         let n = count(lists, values)?;
         let start = lists.reserve(n)?;
+        // AlgoSequence copies a named polygon or polyline, including its
+        // vertices. The same immutable snapshot can back every such slot.
+        let shape = match self.node(e) {
+            Node::Obj(id) if n != 0 && self.c.kind(id) == Kind::Angle => Slot::detached(self.c, id),
+            Node::Obj(id)
+                if n != 0 && matches!(self.c.kind(id), Kind::Polygon | Kind::PolyLine) =>
+            {
+                let kind = self.c.kind(id);
+                let value = self.c.value(id);
+                if value.is_defined() {
+                    let limit = lists.remaining_work() as usize;
+                    let mut remaining = limit;
+                    let vertices = self.c.vertices_with_work(id, &mut remaining)?;
+                    if !lists.charge((limit - remaining) as u64) {
+                        return None;
+                    }
+                    Some(Slot::with_vertices(kind, value, vertices.collect()))
+                } else {
+                    Some(Slot::undefined(kind))
+                }
+            }
+            _ => None,
+        };
+        let random_bounds = if self.locals.is_none()
+            && matches!(self.node(self.e.root), Node::Seq(body, ..) if body == e)
+            && self.e.draws.has_records()
+        {
+            super::random::sequence_list_draws(self, e, depth)
+        } else {
+            None
+        };
         let mut k = 0;
         values(&mut |v| {
             work(1);
@@ -1236,13 +1389,21 @@ impl<const M: bool> Ctx<'_, M> {
                 run: None,
                 vector: false,
                 text: None,
+                object: None,
                 up: self.locals,
+                position: k,
             };
-            let slot = Ctx {
-                locals: Some(&local),
-                ..*self
-            }
-            .element(e);
+            let slot = shape.clone().unwrap_or_else(|| {
+                let row = Ctx {
+                    locals: Some(&local),
+                    sequence_list_draws_prepared: random_bounds.is_some(),
+                    ..*self
+                };
+                if let Some(bounds) = &random_bounds {
+                    super::random::prepare_sequence_list_draws(&row, e, k == 0, bounds);
+                }
+                row.element(e)
+            });
             // AlgoSequence copies a dependent point after it updates.
             let slot = match slot.value {
                 Value::Point { x, y }
@@ -1395,29 +1556,16 @@ impl<const M: bool> Ctx<'_, M> {
         let Some(lists) = self.lists else {
             return undefined;
         };
-        let (expression, variable) = (first, first + 1);
-        let Node::Local(depth, _) = self.node(variable) else {
+        let Some((depth, terms)) = self.fold_terms(first, len) else {
             return undefined;
         };
-        let (a, b) = (self.full_number(first + 2), self.full_number(first + 3));
-        if !a.is_finite() || !b.is_finite() || len != 4 {
-            return undefined;
-        }
         // one term: a number, or the coordinates of a point or vector
-        let value = |v: f64| -> (f64, f64) {
-            let local = Local {
-                depth,
-                value: Val::N(v),
-                run: None,
-                vector: false,
-                text: None,
-                up: self.locals,
-            };
+        let value = |local: &Local<'_>| -> (f64, f64) {
             let slot = Ctx {
-                locals: Some(&local),
+                locals: Some(local),
                 ..*self
             }
-            .element(expression);
+            .element(first);
             match (slot.kind, slot.value) {
                 (Kind::Number | Kind::Angle, _) if !coordinates => {
                     (number_of(slot).unwrap_or(f64::NAN), 0.0)
@@ -1431,15 +1579,16 @@ impl<const M: bool> Ctx<'_, M> {
             }
         };
         // the first term, whatever the operation is
-        let mut acc = value(a);
-        // `(int) from + 1`, which wraps like the int arithmetic of Java,
-        // and the loop compares the plain value of `to` (`i <= to.getDouble()`)
-        let mut k = (a as i32).wrapping_add(1);
-        while f64::from(k) <= b {
-            if !lists.charge(1) {
+        let mut acc = (0.0, 0.0);
+        for (position, term) in terms.enumerate() {
+            if position != 0 && !lists.charge(1) {
                 return undefined;
             }
-            let term = value(f64::from(k));
+            let term = value(&self.fold_local(depth, term, position as u32));
+            if position == 0 {
+                acc = term;
+                continue;
+            }
             acc = match (coordinates, multiply) {
                 (false, true) => (acc.0 * term.0, 0.0),
                 (false, false) => (acc.0 + term.0, 0.0),
@@ -1449,7 +1598,6 @@ impl<const M: bool> Ctx<'_, M> {
                 ),
                 (true, false) => (acc.0 + term.0, acc.1 + term.1),
             };
-            k = k.wrapping_add(1);
         }
         if coordinates {
             // the product of complex numbers is one (`AlgoFoldExpression`)
@@ -1463,10 +1611,248 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 
+    fn fold_terms(&self, first: u32, len: u32) -> Option<(u32, impl Iterator<Item = f64>)> {
+        let Node::Local(depth, _) = self.node(first + 1) else {
+            return None;
+        };
+        let (from, to) = (self.full_number(first + 2), self.full_number(first + 3));
+        if !from.is_finite() || !to.is_finite() || len != 4 {
+            return None;
+        }
+        // AlgoFoldExpression starts at the exact lower bound, then uses a Java int counter.
+        let next = (from as i32).wrapping_add(1);
+        let remaining = std::iter::successors(Some(next), |i| Some(i.wrapping_add(1)))
+            .map(f64::from)
+            .take_while(move |&i| i <= to);
+        Some((depth, std::iter::once(from).chain(remaining)))
+    }
+
+    fn fold_local(&self, depth: u32, value: f64, position: u32) -> Local<'_> {
+        Local {
+            depth,
+            value: Val::N(value),
+            run: None,
+            vector: false,
+            text: None,
+            object: None,
+            up: self.locals,
+            position,
+        }
+    }
+
+    fn fold_lists(&self, first: u32, len: u32, op: Bin) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let (depth, terms) = self.fold_terms(first, len)?;
+        let mut result = None;
+        for (position, value) in terms.enumerate() {
+            lists.charge(1).then_some(())?;
+            let local = self.fold_local(depth, value, position as u32);
+            let term = Ctx {
+                locals: Some(&local),
+                ..*self
+            }
+            .list_for_arithmetic(first)?;
+            result = Some(match result {
+                // ListFold applies each successive term on the left.
+                Some(acc) => self.fold_list_pair(op, term, acc, super::super::MAX_DEPTH)?,
+                None => term,
+            });
+        }
+        result
+    }
+
+    fn fold_list_pair(
+        &self,
+        op: Bin,
+        left: (u32, u32),
+        right: (u32, u32),
+        depth: u32,
+    ) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        if depth == 0 {
+            return None;
+        }
+        if op == Bin::Mul {
+            if let (Some(a), Some(b)) = (self.fold_matrix(left), self.fold_matrix(right)) {
+                return self.fold_matrix_product(&a, &b, false);
+            }
+        }
+        if left.1 != right.1 {
+            return Some((lists.len(), 0));
+        }
+        lists.charge(u64::from(left.1)).then_some(())?;
+        let start = lists.reserve(left.1)?;
+        for column in 0..left.1 {
+            let a = lists.read(self.c, left.0 + column);
+            let b = lists.read(self.c, right.0 + column);
+            let slot = self.fold_list_element(op, &a, &b, depth - 1)?;
+            lists.set(start + column, slot);
+        }
+        Some((start, left.1))
+    }
+
+    fn fold_list_element(&self, op: Bin, left: &Slot, right: &Slot, depth: u32) -> Option<Slot> {
+        let lists = self.lists?;
+        match (left.run(), right.run()) {
+            (Some(a), Some(b)) => {
+                let (start, len) = self.fold_list_pair(op, a, b, depth)?;
+                Some(Slot::list(start, len))
+            }
+            (Some((source, len)), None) | (None, Some((source, len))) => {
+                let depth = depth.checked_sub(1)?;
+                lists.charge(u64::from(len)).then_some(())?;
+                let start = lists.reserve(len)?;
+                for k in 0..len {
+                    let item = lists.read(self.c, source + k);
+                    let (a, b) = if left.run().is_some() {
+                        (&item, right)
+                    } else {
+                        (left, &item)
+                    };
+                    lists.set(start + k, self.fold_list_element(op, a, b, depth)?);
+                }
+                Some(Slot::list(start, len))
+            }
+            (None, None) => Some(combine(op, slot_val(left), slot_val(right), false)),
+        }
+    }
+
+    fn fold_matrix(&self, (start, len): (u32, u32)) -> Option<Vec<(u32, u32)>> {
+        let lists = self.lists?;
+        if len == 0 {
+            return None;
+        }
+        let (_, width) = lists.read(self.c, start).run()?;
+        lists.charge(u64::from(len)).then_some(())?;
+        (start..start + len)
+            .map(|index| {
+                let (row, len) = lists.read(self.c, index).run()?;
+                (len == width && (len == 0 || lists.read(self.c, row).kind != Kind::List))
+                    .then_some((row, len))
+            })
+            .collect()
+    }
+
+    fn fold_matrix_product(
+        &self,
+        left: &[(u32, u32)],
+        right: &[(u32, u32)],
+        numbers_only: bool,
+    ) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        if left[0].1 as usize != right.len() {
+            return Some((lists.len(), 0));
+        }
+        let height = left.len() as u32;
+        let width = right[0].1;
+        lists
+            .charge(8 * u64::from(height) * u64::from(width) * right.len() as u64)
+            .then_some(())?;
+        let value = |index| {
+            let slot = lists.read(self.c, index);
+            if numbers_only {
+                Val::N(number_of(slot).unwrap_or(f64::NAN))
+            } else {
+                slot_val(&slot)
+            }
+        };
+        let start = lists.reserve(height)?;
+        for (i, &(left_row, _)) in left.iter().enumerate() {
+            let row = lists.reserve(width)?;
+            for col in 0..width {
+                let mut total = Slot::number(0.0);
+                for (j, &(right_row, _)) in right.iter().enumerate() {
+                    let a = value(left_row + j as u32);
+                    let b = value(right_row + col);
+                    let product = combine(Bin::Mul, a, b, false);
+                    total = combine(Bin::Add, slot_val(&total), slot_val(&product), false);
+                }
+                lists.set(row + col, total);
+            }
+            lists.set(start + i as u32, Slot::list(row, width));
+        }
+        Some((start, height))
+    }
+
+    /// CmdProduct uses AlgoProductMatrices for the one-argument matrix
+    /// form, which multiplies in list order.
+    pub(crate) fn product_list(&self, node: u32, operand: u32, limit: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let (start, len) = self.list(operand)?;
+        let count = if limit == NONE {
+            len
+        } else {
+            u32::try_from(self.full_number(limit) as i32).ok()?
+        };
+        if count == 0 || count > len {
+            return None;
+        }
+        let mut acc = lists.read(self.c, start).run()?;
+        if limit == NONE && self.matrix_product_mode(node, acc)? {
+            let mut left = self.fold_matrix(acc)?;
+            let size = left.len() as u32;
+            for i in 1..count {
+                let right = self.fold_matrix(lists.read(self.c, start + i).run()?)?;
+                if right.len() as u32 != size || right[0].1 != size || left[0].1 < size {
+                    return None;
+                }
+                // AlgoProductMatrices reads the first input as a square
+                // using its row count.
+                left[0].1 = size;
+                acc = self.fold_matrix_product(&left, &right, true)?;
+                if i + 1 < count {
+                    left = self.fold_matrix(acc)?;
+                }
+            }
+        } else {
+            for i in 1..count {
+                lists.charge(1).then_some(())?;
+                let term = lists.read(self.c, start + i).run()?;
+                acc = self.fold_list_pair(Bin::Mul, term, acc, super::super::MAX_DEPTH)?;
+            }
+        }
+        Some(acc)
+    }
+
+    fn matrix_product_mode(&self, node: u32, operand: (u32, u32)) -> Option<bool> {
+        let previous = self
+            .e
+            .list_history
+            .records()
+            .matrix_products
+            .get(&node)
+            .copied();
+        if previous.is_some() {
+            return previous;
+        }
+        let matrices = self.fold_matrix(operand).is_some();
+        if self.lists?.over() {
+            return None;
+        }
+        let mut records = self.e.list_history.records();
+        records.matrix_products.insert(node, matrices);
+        records.revision = records.revision.wrapping_add(1);
+        Some(matrices)
+    }
+
     /// The element `l(n)` or `Element(l, n)` picks, `None` when there is
     /// none. Its list is built and stays in the scratch buffer.
     pub(crate) fn pick(&self, op: ListOp, l: u32, n: u32) -> Option<Slot> {
         let lists = self.lists?;
+        if let ListOp::SelectedElement(kind) = op {
+            let (start, len) = self.list(l)?;
+            let index = self.list_selection(l) as u32;
+            if index >= len {
+                return None;
+            }
+            let selected = lists.read(self.c, start + index);
+            if kind == Kind::Conic && selected.kind == Kind::Circle {
+                let conic = selected.conic(self.c)?;
+                let value = crate::algo::general_conic::value(kind, &conic);
+                return Some(Slot::with_conic(conic, kind, value));
+            }
+            return (selected.kind == kind).then_some(selected);
+        }
         let mark = lists.len();
         let index = self.full_number(n);
         lists.truncate(mark);
@@ -1485,7 +1871,7 @@ impl<const M: bool> Ctx<'_, M> {
             ListOp::ElementRow => return None,
             _ => math::java_round(index).saturating_sub(1),
         };
-        if op == ListOp::Index && k < 0 {
+        if matches!(op, ListOp::Index | ListOp::ObjectIndex(_)) && k < 0 {
             k += i64::from(len) + 1;
         }
         let present = (0..i64::from(len)).contains(&k);
@@ -1514,13 +1900,18 @@ impl<const M: bool> Ctx<'_, M> {
             template
         };
         match op {
-            ListOp::Element(Some(Kind::Point)) if selected.kind == Kind::Number => {
+            ListOp::Element(Some(Kind::Point)) | ListOp::ObjectIndex(Some(Kind::Point))
+                if selected.kind == Kind::Number =>
+            {
                 return Some(Slot::coords(Kind::Point, selected.numeric_cell()?, 0.0));
             }
-            ListOp::Element(Some(Kind::Number)) => {
+            ListOp::Element(Some(Kind::Number)) | ListOp::ObjectIndex(Some(Kind::Number)) => {
                 return number_of(selected).map(Slot::number);
             }
-            ListOp::Element(kind) => {
+            ListOp::ObjectIndex(Some(Kind::Circle | Kind::Conic)) => {
+                return matches!(selected.kind, Kind::Circle | Kind::Conic).then_some(selected);
+            }
+            ListOp::Element(kind) | ListOp::ObjectIndex(kind) => {
                 return kind.is_none_or(|k| selected.kind == k).then_some(selected);
             }
             ListOp::ElementRow => return Some(selected),
@@ -1643,12 +2034,37 @@ impl<const M: bool> Ctx<'_, M> {
                 if !matches!(
                     first.kind,
                     Kind::Number | Kind::Angle | Kind::Boolean | Kind::Point | Kind::Text
-                ) || (0..len).any(|k| lists.read(self.c, s + k).kind != first.kind)
-                {
+                ) {
                     return None;
+                }
+                // A strictly increasing run with no comparator ties is
+                // already in TreeSet order. Check it during class validation.
+                // Keep both normal work charges and the independent output.
+                let mut ordered = first.kind == Kind::Number;
+                let mut previous = f64::NEG_INFINITY;
+                for k in 0..len {
+                    let slot = lists.read(self.c, s + k);
+                    if slot.kind != first.kind {
+                        return None;
+                    }
+                    if ordered {
+                        match slot.shown() {
+                            Value::Number(x) if tree_set::strictly_after(x, previous) => {
+                                previous = x;
+                            }
+                            _ => ordered = false,
+                        }
+                    }
                 }
                 if !lists.charge(u64::from(len)) {
                     return None;
+                }
+                if ordered {
+                    let start = lists.reserve(len)?;
+                    for k in 0..len {
+                        lists.set(start + k, lists.read(self.c, s + k));
+                    }
+                    return Some((start, len));
                 }
                 self.tree_set_order(s, len, |order| {
                     let start = lists.reserve(order.len() as u32)?;
@@ -2529,6 +2945,14 @@ impl<const M: bool> Ctx<'_, M> {
         if !lists.charge(u64::from(n)) {
             return None;
         }
+        let sources = ZipSources {
+            bindings: &bound,
+            up: self.zip_sources,
+        };
+        let ctx = Ctx {
+            zip_sources: Some(&sources),
+            ..*self
+        };
         for i in 0..n {
             work(1);
             if lists.over() {
@@ -2538,7 +2962,7 @@ impl<const M: bool> Ctx<'_, M> {
                 .iter()
                 .map(|&(depth, s, _)| (depth, lists.read(self.c, s + i)))
                 .collect();
-            let slot = zip_element(self, expression, &slots);
+            let slot = zip_element(&ctx, expression, &slots, i);
             lists.set(start + i, slot);
         }
         Some((start, n))
@@ -2549,6 +2973,8 @@ impl<const M: bool> Ctx<'_, M> {
     pub(crate) fn call_list(&self, op: CallOp, first: u32, len: u32) -> Option<(u32, u32)> {
         let lists = self.lists?;
         match op {
+            CallOp::Fold => self.fold_lists(first, len, Bin::Mul),
+            CallOp::SumFold => self.fold_lists(first, len, Bin::Add),
             CallOp::Take => {
                 let (m, end) = (self.full_number(first + 1), self.full_number(first + 2));
                 let to = len == 3;
@@ -2613,6 +3039,22 @@ impl<const M: bool> Ctx<'_, M> {
             CallOp::Classes => self.classes(first, len),
             CallOp::Frequency => self.frequency(first, len),
             CallOp::Zip => self.zip(first, len),
+            CallOp::ZipObjects(kind) => {
+                lists.charge(u64::from(len)).then_some(())?;
+                let start = lists.reserve(len)?;
+                for k in 0..len {
+                    let slot = self.element(first + k);
+                    // AlgoZip copies a line's coefficients into an anonymous
+                    // element. Its typed source equation stays on the original.
+                    let copy = match slot.value {
+                        Value::Undefined => Slot::undefined(kind),
+                        Value::Line { .. } => Slot::line(slot.value),
+                        _ => slot,
+                    };
+                    lists.set(start + k, copy);
+                }
+                Some((start, len))
+            }
             _ => None,
         }
     }

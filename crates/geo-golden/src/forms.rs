@@ -80,6 +80,10 @@ pub struct Evidence {
     pub cases: Vec<String>,
     /// A row of `DIFFERENCES.md`, written `section-slug: Area text`.
     pub difference: Option<String>,
+    /// Covered separately by agreeing cases, with these specific recordings
+    /// kept as forced differences in the golden gap ledger.
+    #[serde(default)]
+    pub forced_gaps: Vec<String>,
     /// The reference refuses the form: the cited cases show it with a
     /// `reject` step, which the replay checks against the kernel.
     #[serde(default)]
@@ -108,6 +112,9 @@ pub fn parse_evidence(text: &str) -> Result<Vec<Evidence>, String> {
         let what = format!("form-evidence.toml: `{}` `{}`", e.command, e.form);
         if e.cases.is_empty() && e.difference.is_none() {
             return Err(format!("{what}: needs `cases` or `difference`"));
+        }
+        if !e.forced_gaps.is_empty() && e.cases.is_empty() {
+            return Err(format!("{what}: forced gaps need an agreeing case"));
         }
         if !seen.insert((e.command.clone(), e.form.clone())) {
             return Err(format!("{what} is listed twice"));
@@ -163,6 +170,7 @@ fn token_matches(token: &str, kind: Kind) -> bool {
                 | Kind::Conic
                 | Kind::Curve
                 | Kind::Function
+                | Kind::ImplicitCurve
                 | Kind::Line
                 | Kind::List
                 | Kind::Locus
@@ -961,6 +969,15 @@ mod tests {
         let evidence = parse_evidence(both).unwrap();
         assert_eq!(evidence[0].cases, ["a"]);
         assert_eq!(evidence[0].difference.as_deref(), Some("s: a"));
+        let forced = "forced_gaps = [\"x-002\"]\n";
+        assert_eq!(
+            parse_evidence(&format!("{one}{forced}")).unwrap()[0].forced_gaps,
+            ["x-002"]
+        );
+        assert!(parse_evidence(&format!(
+            "[[form]]\ncommand = \"Mod\"\nform = \"number,number\"\ndifference = \"s: a\"\n{forced}"
+        ))
+        .is_err());
         assert!(parse_evidence("[[form]]\ncommand = \"M\"\nform = \"x\"\nwhy = 1\n").is_err());
     }
 

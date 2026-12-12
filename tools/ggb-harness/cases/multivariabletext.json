@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "multivariabletext-value-001", "group": "multivariabletext", "script": ["a = 1", "g(u, v) = a u v", "t = Text(g)", "p = FormulaText(g)", "q = FormulaText(g, true, true)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 2.0}]}
+  ]
+}

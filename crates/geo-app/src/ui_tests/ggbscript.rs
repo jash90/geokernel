@@ -99,7 +99,7 @@ fn a_changed_slider_runs_its_update_script_within_the_step_of_the_drag() {
     );
     let mut h = harness(&script);
     allow_scripts(&mut h);
-    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
     drag(&mut h, from, from + egui::vec2(94.0, 0.0));
     assert_eq!(numbers(&h, ["a", "b", "c"]), [4.0, 8.0, 40.0]);
     assert_eq!(h.state().wb.undo_depth(), (1, 0));
@@ -119,7 +119,7 @@ fn a_failing_update_script_is_reported_once() {
     );
     let mut h = harness(&script);
     allow_scripts(&mut h);
-    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
     drag(&mut h, from, from + egui::vec2(47.0, 0.0));
     assert!(
         h.state()
@@ -158,6 +158,30 @@ fn the_submitted_text_of_an_input_box_is_the_argument_of_its_click_script() {
     assert_eq!(numbers(&h, ["a"]), [1.0]);
 }
 
+#[test]
+fn enter_in_an_unchanged_input_box_runs_the_update_scripts_of_its_object() {
+    let script = format!(
+        "a = 1\nc = 0\nfield = $inputBox(a, _)\n{}",
+        object_script("a", "SetValue(c, c + 1)")
+    );
+    let mut h = harness(&script);
+    allow_scripts(&mut h);
+    let c = h.state().wb.construction();
+    let [x, y, ..] = c.input_box_rect(c.id("field").unwrap());
+    let pos = at(
+        ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+        TOOLBAR_HEIGHT + y as f32 + 13.0,
+    );
+    click(&mut h, pos);
+    h.key_press(egui::Key::Enter);
+    h.run();
+    // `keyReleased` hands the same text to `a` (`updateLinkedGeo`).
+    assert_eq!(numbers(&h, ["a", "c"]), [1.0, 1.0]);
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a", "c"]), [1.0, 0.0]);
+}
+
 /// A script may delete what the pointer holds, or objects before it: the
 /// drag and the click end without touching what is gone.
 #[test]
@@ -182,11 +206,19 @@ fn a_script_may_delete_the_object_under_the_pointer() {
         drag(&mut h, on_point, on_point + egui::vec2(60.0, 30.0));
         assert!(!h.state().wb.gesture_open(), "{script}");
         assert_eq!(h.state().wb.undo_depth(), (1, 0), "{script}");
-        let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+        let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
         drag(&mut h, from, from + egui::vec2(94.0, 0.0));
         assert!(!h.state().wb.gesture_open(), "{script}");
+        // The second drag can address an object deleted by the first.
+        // Acknowledge the script error before sending keyboard shortcuts.
+        if h.state().wb.script_error().is_some() {
+            h.get_by_label("OK").click();
+            h.run();
+        }
         while h.state().wb.can_undo() {
+            let before = h.state().wb.undo_depth().0;
             undo(&mut h);
+            assert!(h.state().wb.undo_depth().0 < before, "{script}");
         }
         for label in ["a", "c", "P"] {
             assert!(h.state().wb.construction().id(label).is_some(), "{script}");
@@ -285,19 +317,23 @@ fn the_properties_edit_a_script_as_one_undo_step() {
 }
 
 #[test]
-fn a_javascript_script_is_only_shown() {
+fn a_javascript_script_is_edited_and_never_run() {
     let fields = ["A", "javascript", CLICK, "alert(1)"]
         .map(encode_text)
         .join(", ");
     let mut h = harness(&format!("a = 1\nA = (1, 1)\n$objectScripts({fields})"));
     open_scripts(&mut h, "A");
     h.get_by_label("Skrypt JavaScript nie jest uruchamiany.");
-    assert!(h.query_by_label("Zapisz skrypt").is_none());
-    assert!(h
-        .state_mut()
+    h.get_by_label("Skrypt JavaScript");
+    // an edit keeps the language of the script
+    h.state_mut()
         .wb
         .edit_script("A", CLICK, "SetValue(a, 2)")
-        .is_err());
+        .unwrap();
+    assert_eq!(
+        h.state().wb.object_script("A", CLICK),
+        geo_app_core::workbench::ObjectScript::Other("SetValue(a, 2)")
+    );
     h.state_mut().wb.set_scripts_allowed(true);
     assert!(!h.state_mut().wb.click("A", None).unwrap());
     assert_eq!(numbers(&h, ["a"]), [1.0]);
@@ -332,6 +368,18 @@ fn a_button_keeps_its_saved_size_and_font() {
         rects[n].size()
     };
     assert_eq!(size(&h, "Go", 0), egui::vec2(120.0, 40.0));
+    let c = h.state().wb.construction();
+    let button = c.id("b").unwrap();
+    let view = crate::view::Camera::STANDARD.transform(800.0, 600.0);
+    let reach = geo_app_core::hit::Reach::square(4.0);
+    assert_eq!(
+        geo_app_core::hit::hit(c, button, &view, (155.0, 80.0), 4.0, &reach),
+        Some(geo_app_core::hit::HitType::Filling)
+    );
+    assert_eq!(
+        geo_app_core::hit::hit(c, button, &view, (161.0, 80.0), 4.0, &reach),
+        None
+    );
     let (large, plain) = (size(&h, "Stop", 0), size(&h, "Stop", 1));
     assert!(
         large.x > plain.x && large.y > plain.y,
@@ -359,4 +407,25 @@ fn a_typed_set_perspective_opens_the_toolbar_dialog_and_exam_does_nothing() {
             "{line}"
         );
     }
+}
+
+#[test]
+fn each_failing_line_gets_its_own_dialog_and_the_script_continues() {
+    let source = "SetValue(missing,1)\n".repeat(6) + "SetValue(a,7)";
+    let mut h = harness(&format!("a=1\nb=0\n{}", button("btn", "Run", &source)));
+    allow_scripts(&mut h);
+    let at = h.state().view.unwrap().0.min.egui() + egui::vec2(18.0, 14.0);
+    click(&mut h, at);
+    assert_eq!(numbers(&h, ["a", "b"]), [7.0, 0.0]);
+    for line in 1..=6 {
+        let error = h.state().wb.script_error().unwrap();
+        assert!(
+            error.contains(&format!("wierszu {line} obiektu `btn`")),
+            "{error}"
+        );
+        h.get_by_label("OK").click();
+        h.run();
+    }
+    assert!(h.state().wb.script_error().is_none());
+    assert!(h.state().wb.notice.is_none());
 }

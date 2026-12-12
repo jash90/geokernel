@@ -1,0 +1,88 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputfunction-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "x^2",
+          "cells": { "A1": "x²" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "x",
+          "cells": { "A1": "x²", "A2": "x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "y",
+          "cells": { "A1": "x²", "A2": "x", "A3": "y" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "x²", "A2": "x", "A3": "y" },
+          "outputs": {
+            "A1": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 64.0],
+                [-4.0, 16.0],
+                [-2.0, 4.0],
+                [-1.0, 1.0],
+                [-0.5, 0.25],
+                [0.0, 0.0],
+                [0.5, 0.25],
+                [1.0, 1.0],
+                [2.0, 4.0],
+                [4.0, 16.0],
+                [8.0, 64.0]
+              ]
+            },
+            "A2": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -8.0],
+                [-4.0, -4.0],
+                [-2.0, -2.0],
+                [-1.0, -1.0],
+                [-0.5, -0.5],
+                [0.0, 0.0],
+                [0.5, 0.5],
+                [1.0, 1.0],
+                [2.0, 2.0],
+                [4.0, 4.0],
+                [8.0, 8.0]
+              ]
+            },
+            "A3": { "type": "text", "defined": true, "text": "y" }
+          }
+        }
+      ]
+    }
+  ]
+}

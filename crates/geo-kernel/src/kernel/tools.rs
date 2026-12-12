@@ -7,14 +7,14 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! Custom tools (macros): the tools of a document and the scope their
-//! bodies run in. A call makes the objects of the body anonymously in the
-//! same construction; see `script::tools`.
+//! Custom tools (macros) and the copies of their results in a document.
 
-use super::appearance::Channel;
+mod instance;
+pub(super) use instance::Instances;
+
 use super::{Construction, Id, Kind, ProtocolEntry};
 use crate::kernel::control::{decode_text, encode_text};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -161,18 +161,13 @@ pub struct OutputLook {
     pub channels: [String; 4],
     /// The colour space of the channels.
     pub space: u8,
-    /// For a tool of 3.2 or older, which copies the condition and the colour
-    /// once (`AlgoMacro.createOutputObjects`): their values in the saved
-    /// construction of the tool, the condition as 1 or 0 and then the four
-    /// channels, empty for none. Empty for a newer tool.
+    /// Values in the saved construction before the first run
+    /// (`AlgoMacro.createOutputObjects`), the condition as 1 or 0 and then
+    /// the four channels, empty for none.
     pub initial: Vec<String>,
 }
 
 impl OutputLook {
-    fn is_empty(&self) -> bool {
-        self.condition.is_empty() && self.channels.iter().all(String::is_empty)
-    }
-
     fn bytes(&self) -> usize {
         self.condition.len()
             + self.channels.iter().map(String::len).sum::<usize>()
@@ -197,21 +192,12 @@ impl OutputLook {
     }
 }
 
-/// The last run of a tool of 3.2 or older: its construction keeps the
-/// inputs of that run (`AlgoMacro.compute`).
-#[derive(Clone, Debug)]
-pub(super) struct LastRun {
-    start: usize,
-    depth: usize,
-    inputs: Arc<[Id]>,
-    outputs: Arc<[Id]>,
-}
-
-/// The [`OutputLook`] of the output of a run.
+/// The copied presentation of a tool result.
 pub(crate) struct RunLook {
-    condition: Option<Channel>,
-    pub(super) channels: [Option<Channel>; 4],
-    pub(super) space: u8,
+    snapshot: [Option<f64>; 5],
+    space: u8,
+    edited_condition: bool,
+    edited_color: bool,
 }
 
 /// A custom tool.
@@ -229,6 +215,8 @@ pub struct Tool {
     /// Whether outputs take the captions (and the style) of the tool.
     pub copy_captions: bool,
     pub view: Option<i32>,
+    /// Highest layer the tool's saved construction registers on load.
+    pub max_layer: u8,
     pub inputs: Vec<ToolInput>,
     pub outputs: Vec<ToolOutput>,
     /// The definitions of the objects between inputs and outputs.
@@ -279,6 +267,11 @@ impl Tool {
     }
 
     fn fields(&self) -> Vec<String> {
+        let mut view = self.view.map(|value| value.to_string()).unwrap_or_default();
+        if self.max_layer != 0 {
+            view.push(';');
+            view.push_str(&self.max_layer.to_string());
+        }
         let mut fields = vec![
             self.command.clone(),
             self.name.clone(),
@@ -286,7 +279,7 @@ impl Tool {
             self.icon.clone(),
             self.show_in_toolbar.to_string(),
             self.copy_captions.to_string(),
-            self.view.map(|v| v.to_string()).unwrap_or_default(),
+            view,
             self.uid.to_string(),
             self.inputs.len().to_string(),
             self.outputs.len().to_string(),
@@ -343,13 +336,17 @@ impl Tool {
             icon: next()?,
             show_in_toolbar: next()?.parse().ok()?,
             copy_captions: next()?.parse().ok()?,
-            view: match next()?.as_str() {
-                "" => None,
-                view => Some(view.parse().ok()?),
-            },
-            uid: next()?.parse().ok()?,
             ..Tool::default()
         };
+        let view = next()?;
+        let (view, layer) = view.split_once(';').unwrap_or((&view, "0"));
+        tool.view = if view.is_empty() {
+            None
+        } else {
+            Some(view.parse().ok()?)
+        };
+        tool.max_layer = layer.parse::<u8>().ok()?.min(9);
+        tool.uid = next()?.parse().ok()?;
         let inputs: usize = next()?.parse().ok()?;
         let outputs: usize = next()?.parse().ok()?;
         let uses: usize = next()?.parse().ok()?;
@@ -487,14 +484,11 @@ fn check(tools: &[Arc<Tool>], tool: &Tool) -> Result<(), String> {
 }
 
 /// The names of the objects of one run of a tool.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct ToolScope {
     /// Objects made before the run, which the body may only read.
     start: usize,
-    prefix: String,
     inputs: HashMap<String, Id>,
-    /// Names the body has for objects made before the run.
-    outer: BTreeMap<Id, String>,
     uses: Vec<(String, u32)>,
     depth: usize,
 }
@@ -504,13 +498,23 @@ impl Construction {
         &self.tools
     }
 
+    /// Algorithm searches cannot traverse the body of a custom tool.
+    pub(crate) fn construction_children(&self, id: Id) -> impl DoubleEndedIterator<Item = Id> + '_ {
+        self.children(id)
+            .filter(move |child| !self.tool_runs.contains_key(child))
+    }
+
     /// Replaces the tools of the document; the objects they made stay.
     pub fn set_tools(&mut self, tools: Tools) {
+        for tool in tools.iter() {
+            self.drawing_layers |= 1 << tool.max_layer.min(9);
+        }
         self.tools = tools;
     }
 
     pub fn add_tool(&mut self, tool: Arc<Tool>) -> Result<(), String> {
         check(&self.tools, &tool)?;
+        self.drawing_layers |= 1 << tool.max_layer.min(9);
         Arc::make_mut(&mut self.tools).push(tool);
         Ok(())
     }
@@ -535,75 +539,51 @@ impl Construction {
         !self.tools.is_empty()
     }
 
-    /// Runs `body` with the names of one run of a tool.
-    pub(crate) fn with_tool_scope<T>(
-        &mut self,
-        tool: &Tool,
-        inputs: &[Id],
-        body: impl FnOnce(&mut Self) -> T,
-    ) -> T {
-        let start = self.len();
-        let mut outer = BTreeMap::new();
+    pub(crate) fn enter_tool_scope(&mut self, tool: &Tool, inputs: &[Id]) {
         for &id in inputs {
-            outer.insert(id, outer_label(id));
-            for read in self.reads(id).into_iter().take(MAX_PORTS) {
-                outer.insert(read, outer_label(read));
-            }
+            self.element_of[id.index()] = ProtocolEntry::Element(self.step as u32);
+            self.elements.push(id.index() as u32);
+            self.step += 1;
         }
-        outer.retain(|id, _| id.0 < start);
-        let scope = ToolScope {
-            start,
-            prefix: format!("\0m{start}_{}_", self.tool_depth()),
+        self.tool_scope = Some(Arc::new(ToolScope {
+            start: self.len(),
             inputs: tool
                 .inputs
                 .iter()
                 .map(|input| input.label.clone())
                 .zip(inputs.iter().copied())
                 .collect(),
-            outer,
             uses: tool.uses.clone(),
             depth: self.tool_depth() + 1,
-        };
-        let previous = self.tool_scope.replace(Box::new(scope));
-        let hints = std::mem::take(&mut *lock(&self.label_hints));
-        let target = self.replacement_target.take();
-        let result = body(self);
-        self.replacement_target = target;
-        *lock(&self.label_hints) = hints;
-        self.tool_scope = previous;
-        result
-    }
-
-    /// The label under which the construction keeps `label` now.
-    pub(super) fn scoped_label<'a>(&self, label: &'a str) -> std::borrow::Cow<'a, str> {
-        match &self.tool_scope {
-            Some(scope) if !label.starts_with('\0') => format!("{}{label}", scope.prefix).into(),
-            _ => label.into(),
-        }
+        }));
     }
 
     pub(super) fn scoped_id(&self, scope: &ToolScope, label: &str) -> Option<Id> {
-        if label.starts_with('\0') {
-            return self.by_label.get(label).copied().or_else(|| {
-                let id = Id(label.strip_prefix("\0o")?.parse().ok()?);
-                scope.outer.contains_key(&id).then_some(id)
-            });
-        }
         scope
             .inputs
             .get(label)
             .copied()
-            .or_else(|| {
-                self.by_label
-                    .get(&format!("{}{label}", scope.prefix))
-                    .copied()
-            })
+            .or_else(|| self.by_label.get(label).copied())
             .or_else(|| super::axis::lookup(label))
     }
 
-    /// The name of an object made before the run of the tool under way.
-    pub(super) fn outer_label(&self, id: Id) -> Option<&str> {
-        self.tool_scope.as_ref()?.outer.get(&id).map(String::as_str)
+    pub(crate) fn tool_cells(&self) -> Option<Vec<(crate::spreadsheet::Address, Id)>> {
+        use crate::spreadsheet::Address;
+        let scope = self.tool_scope.as_ref()?;
+        let inputs = scope
+            .inputs
+            .iter()
+            .filter_map(|(label, &id)| Some((Address::parse(label)?, id)));
+        let mut slots: Vec<_> = inputs
+            .chain(
+                self.spreadsheet_slots
+                    .iter()
+                    .map(|(&address, &id)| (address, id)),
+            )
+            .take(crate::spreadsheet::MAX_CELLS_PER_OPERATION + 1)
+            .collect();
+        slots.sort_unstable();
+        Some(slots)
     }
 
     /// Whether the body of the tool under way may not change `id`.
@@ -617,21 +597,21 @@ impl Construction {
     /// construction element.
     pub(crate) fn name_tool_outputs(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), String> {
         for label in labels {
-            let holder = self.resolve_label(label);
+            let holder = self.definition_owner(label);
             if holder.is_some_and(|id| !ids.contains(&id)) {
                 return Err(super::Error::DuplicateLabel((*label).to_string()).to_string());
             }
         }
         self.relabel_outputs(ids, labels);
         let run: Arc<[Id]> = ids.into();
+        for &id in ids {
+            self.tool_runs.insert(id, run.clone());
+        }
         let mut shown = ids.iter().filter(|id| !self.labels[id.0].starts_with('\0'));
         let Some(&first) = shown.next() else {
             return Ok(());
         };
         let rest: Vec<Id> = shown.copied().collect();
-        for &id in ids {
-            self.tool_runs.insert(id, run.clone());
-        }
         let label = self.labels[first.0].as_str();
         if self
             .replacement_target
@@ -649,29 +629,6 @@ impl Construction {
         }
         self.update_protocol();
         Ok(())
-    }
-
-    /// Keeps what shows and colours the output `id` of the run in whose scope
-    /// this is called. An output of a tool run inside keeps the look it has.
-    pub(crate) fn look_of_tool_output(&mut self, id: Id, look: &OutputLook) {
-        if look.is_empty() || self.tool_looks.contains_key(&id) {
-            return;
-        }
-        let number = |source: &str| match source {
-            "" => None,
-            source => self.prepare_color_channel(source),
-        };
-        let condition = match look.condition.as_str() {
-            "" => None,
-            source => number(&format!("If({source}, 1, 0)")),
-        };
-        let channels = std::array::from_fn(|i| number(&look.channels[i]));
-        let run = RunLook {
-            condition,
-            channels,
-            space: look.space,
-        };
-        self.tool_looks.insert(id, run);
     }
 
     /// The values of the condition of `look` (1 or 0) and of its channels
@@ -696,121 +653,74 @@ impl Construction {
             .collect()
     }
 
-    /// The look a tool of 3.2 or older gives an output it is about to make:
-    /// `AlgoMacro.createOutputObjects` copies the condition and the colour
-    /// once, as the values they have in the construction of the tool. That
-    /// construction keeps the inputs of the last run of the tool, or those it
-    /// was saved with; here the last run is the one made last, with the
-    /// values its inputs have now.
-    pub(crate) fn once_look(&mut self, tool: &Tool, look: &OutputLook) -> Option<RunLook> {
-        if look.is_empty() {
-            return None;
-        }
-        // a run that was taken back leaves objects past the end
-        let alive = |c: &Self, run: &LastRun| {
-            run.inputs.iter().all(|id| id.0 < run.start)
-                && run
-                    .outputs
-                    .iter()
-                    .all(|id| id.0 >= run.start && id.0 < c.len())
-        };
-        let last = self.tool_last_runs.get(&tool.uid).cloned();
-        let values = match last.filter(|run| alive(self, run)) {
-            Some(run) => {
-                let scope = ToolScope {
-                    start: run.start,
-                    prefix: format!("\0m{}_{}_", run.start, run.depth),
-                    inputs: tool
-                        .inputs
-                        .iter()
-                        .map(|input| input.label.clone())
-                        .zip(run.inputs.iter().copied())
-                        // the outputs have the names of the document
-                        .chain(
-                            tool.outputs
-                                .iter()
-                                .map(|output| output.label.clone())
-                                .zip(run.outputs.iter().copied()),
-                        )
-                        .collect(),
-                    outer: BTreeMap::new(),
-                    uses: tool.uses.clone(),
-                    depth: run.depth + 1,
-                };
-                let previous = self.tool_scope.replace(Box::new(scope));
-                let values = self.tool_look_values(look);
-                self.tool_scope = previous;
-                values
-            }
-            None => look.initial.clone(),
-        };
-        let literal = |i: usize| {
-            let value = values.get(i)?.parse::<f64>().ok()?;
-            Some(Channel::Literal(value))
-        };
-        Some(RunLook {
-            condition: literal(0),
-            channels: std::array::from_fn(|i| literal(i + 1)),
-            space: look.space,
-        })
+    pub(super) fn discard_tool_looks_since(&mut self, len: usize) {
+        self.tool_looks.split_off(&Id(len));
     }
 
-    /// Keeps `look` for the output `id` of the run under way, unless a run
-    /// inside gave it one.
-    pub(crate) fn set_once_look(&mut self, id: Id, look: Option<RunLook>) {
-        if let Some(look) = look {
-            self.tool_looks.entry(id).or_insert(look);
+    fn copy_tool_look(&mut self, id: Id, snapshot: [Option<f64>; 5], space: u8) {
+        if self
+            .tool_looks
+            .get(&id)
+            .is_some_and(|look| look.edited_condition)
+        {
+            self.tool_instances.replaced_conditions.insert(id);
+        }
+        self.tool_looks.insert(id, RunLook::copied(snapshot, space));
+    }
+
+    /// The condition edits superseded by a successful tool computation.
+    pub fn take_replaced_tool_conditions(&mut self) -> impl Iterator<Item = Id> {
+        std::mem::take(&mut self.tool_instances.replaced_conditions).into_iter()
+    }
+
+    pub fn replaced_tool_conditions(&self) -> impl Iterator<Item = Id> + '_ {
+        self.tool_instances.replaced_conditions.iter().copied()
+    }
+
+    /// An edit lasts until the tool copies that field on its next computation.
+    pub fn edit_tool_condition(&mut self, id: Id) {
+        self.tool_instances.replaced_conditions.remove(&id);
+        if let Some(look) = self.tool_looks.get_mut(&id) {
+            look.edited_condition = true;
         }
     }
 
-    /// Forgets the last runs that started at or after `len`, which went.
-    pub(super) fn discard_tool_runs_since(&mut self, len: usize) {
-        self.tool_last_runs.retain(|_, run| run.start < len);
+    pub(super) fn edit_tool_color(&mut self, id: Id) {
+        if let Some(look) = self.tool_looks.get_mut(&id) {
+            look.edited_color = true;
+        }
     }
 
-    /// Notes the run of `tool` that started at `start` at the depth `depth`,
-    /// with its inputs and outputs.
-    pub(crate) fn note_tool_run(
-        &mut self,
-        tool: &Tool,
-        start: usize,
-        depth: usize,
-        ports: [&[Id]; 2],
-    ) {
-        let run = LastRun {
-            start,
-            depth,
-            inputs: ports[0].into(),
-            outputs: ports[1].into(),
-        };
-        self.tool_last_runs.insert(tool.uid, run);
-    }
-
-    /// The look of `new` for the object it replaces: none when it reads
-    /// `new` itself, which goes away.
-    pub(super) fn take_tool_look(&mut self, new: Id) -> Option<RunLook> {
-        let look = self.tool_looks.remove(&new)?;
-        look.condition
-            .iter()
-            .chain(look.channels.iter().flatten())
-            .all(|channel| channel.inputs().iter().all(|&input| input < new))
-            .then_some(look)
+    pub(super) fn replace_tool_look(&mut self, new: Id, target: Id) {
+        self.tool_looks.remove(&target);
+        if let Some(look) = self.tool_looks.remove(&new) {
+            self.tool_looks.insert(target, look);
+        }
     }
 
     /// Whether the condition of the tool that made `id` shows it; `None` for
     /// an object without one.
     pub fn tool_condition(&self, id: Id) -> Option<bool> {
-        let condition = self.tool_looks.get(&id)?.condition.as_ref()?;
-        Some(self.channel_value(condition) == Some(1.0))
+        let look = self.tool_looks.get(&id)?;
+        (!look.edited_condition)
+            .then(|| look.snapshot[0].map(|value| value == 1.0))
+            .flatten()
+    }
+
+    pub fn tool_color_values(&self, id: Id) -> Option<([Option<f64>; 4], u8)> {
+        let look = self.tool_looks.get(&id)?;
+        let [_, red, green, blue, alpha] = look.snapshot;
+        let channels = [red, green, blue, alpha];
+        (!look.edited_color && channels.iter().any(Option::is_some))
+            .then_some((channels, look.space))
     }
 
     /// The outputs of tools with a dynamic colour: the values of its channels
     /// and their colour space.
     pub fn tool_colors(&self) -> impl Iterator<Item = (Id, [Option<f64>; 4], u8)> + '_ {
-        self.tool_looks.iter().filter_map(|(&id, look)| {
-            let values = std::array::from_fn(|i| self.channel_value(look.channels[i].as_ref()?));
-            let colored = look.channels.iter().any(Option::is_some);
-            colored.then_some((id, values, look.space))
+        self.tool_looks.keys().filter_map(|&id| {
+            let (values, space) = self.tool_color_values(id)?;
+            Some((id, values, space))
         })
     }
 
@@ -824,6 +734,9 @@ impl Construction {
     /// input): empty for one without a label.
     pub(crate) fn name_in_tool(&self, id: Id) -> Option<&str> {
         self.tool_scope.as_ref()?;
+        if let Some(label) = self.tool_instances.input_names.get(&id) {
+            return Some(label);
+        }
         let label = self.labels.get(id.0)?.as_str();
         Some(if label.starts_with('\0') { "" } else { label })
     }
@@ -844,12 +757,4 @@ impl Construction {
     pub(crate) fn tool_depth(&self) -> usize {
         self.tool_scope.as_ref().map_or(0, |scope| scope.depth)
     }
-}
-
-fn outer_label(id: Id) -> String {
-    format!("\0o{}", id.0)
-}
-
-fn lock<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|e| e.into_inner())
 }

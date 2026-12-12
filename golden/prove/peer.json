@@ -40,13 +40,11 @@
           "p_{2}": { "type": "boolean", "defined": true, "value": true },
           "R": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
           "b_{3}": { "type": "boolean", "defined": true, "value": false },
-          "p_{3}": { "type": "boolean", "defined": true, "value": false },
+          "p_{3}": { "type": "boolean", "defined": false },
           "q_{3}": {
             "type": "list",
             "defined": true,
-            "elements": [
-              { "type": "boolean", "defined": true, "value": false }
-            ]
+            "elements": []
           }
         }
       ]

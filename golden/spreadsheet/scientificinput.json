@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -18,14 +18,14 @@
           "action": "edit",
           "cell": "A1",
           "input": "1E3",
-          "cells": { "A1": "1E3" },
+          "cells": { "A1": "1000" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "B1",
           "input": "=1E3",
-          "cells": { "A1": "1E3", "B1": "1000" },
+          "cells": { "A1": "1000", "B1": "1000" },
           "outputs": {}
         },
         {
@@ -35,9 +35,9 @@
             "A1",
             "B1"
           ],
-          "cells": { "A1": "1E3", "B1": "1000" },
+          "cells": { "A1": "1000", "B1": "1000" },
           "outputs": {
-            "A1": { "type": "text", "defined": true, "text": "1E3" },
+            "A1": { "type": "number", "defined": true, "value": 1000.0 },
             "B1": { "type": "number", "defined": true, "value": 1000.0 }
           }
         }

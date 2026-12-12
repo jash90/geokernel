@@ -51,11 +51,20 @@ impl Fill {
 fn kind_fillable(kind: Kind) -> bool {
     use geo_kernel::Kind as K;
     // `GeoPolygon`, `GeoNumeric` of an angle, `GeoConic` (a part inherits
-    // it), `GeoCurveCartesian` and `GeoLocusND`. A function of x is
-    // fillable only as an inequality, which has its own kind here.
+    // it), `GeoCurveCartesian`, `GeoLocusND` and `GeoPieChart`, which
+    // overrides `isFillable` to true. A function of x is fillable only as
+    // an inequality, which has its own kind here.
     matches!(
         kind,
-        K::Polygon | K::Angle | K::Circle | K::Conic | K::Arc | K::Sector | K::Curve | K::Locus
+        K::Polygon
+            | K::Angle
+            | K::Circle
+            | K::Conic
+            | K::Arc
+            | K::Sector
+            | K::Curve
+            | K::Locus
+            | K::PieChart
     )
 }
 
@@ -78,17 +87,27 @@ fn list_fillable(c: &Construction, id: Id) -> bool {
 pub fn is_fillable(c: &Construction, id: Id) -> bool {
     match c.kind(id) {
         Kind::List => list_fillable(c, id),
-        // `GeoNumeric.isFillable`: a drawn number, here a slope triangle
-        Kind::Number => matches!(
-            c.def(id),
-            geo_kernel::Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_))
-        ),
+        // `GeoNumeric.isFillable`: a drawn number with a drawing algorithm.
+        Kind::Number => {
+            c.is_function_area(id)
+                || matches!(
+                    c.def(id),
+                    geo_kernel::Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_))
+                )
+                || matches!(c.def(id), geo_kernel::Def::Chart(chart) if chart.is_box_plot())
+        }
         // `GeoFunctionNVar.isFillable`: a function of two variables, drawn
         // here as the region of an inequality
         Kind::FunctionNVar => c.is_plane_inequality(id),
         // `GeoFunction.isFillable`: an inequality of one variable, drawn
-        // here as its bands (`showOnAxis` is not drawn)
-        Kind::Function => c.line_inequality(id).is_some(),
+        // as bands only when the axis display is off.
+        Kind::Function => match c.line_inequality(id) {
+            Some(false) => {
+                crate::properties::file_tag(c, None, id, "showOnAxis", "val") != Some("true")
+            }
+            Some(true) => true,
+            None => false,
+        },
         kind => kind_fillable(kind),
     }
 }
@@ -96,6 +115,9 @@ pub fn is_fillable(c: &Construction, id: Id) -> bool {
 /// Whether the dialog offers inverse filling to `id` (`isInverseFillable`).
 pub fn is_inverse_fillable(c: &Construction, id: Id) -> bool {
     use geo_kernel::Kind as K;
+    if matches!(c.kind(id), K::Function | K::FunctionNVar) {
+        return is_fillable(c, id);
+    }
     matches!(
         c.kind(id),
         K::Polygon | K::Circle | K::Conic | K::Curve | K::Locus
@@ -135,12 +157,21 @@ pub fn takes_fill(c: &Construction, id: Id, definition: &str) -> bool {
 
 /// The picture `id` holds (`getFillImage`), whatever its fill shows.
 pub fn image(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<FillImage> {
-    match c
-        .appearance(id)
+    let appearance = c.appearance(id);
+    let edited = appearance
         .fill
         .as_ref()
-        .and_then(|f| f.image.as_ref())
-    {
+        .and_then(|fill| fill.image.as_ref());
+    let snapshot = || {
+        appearance
+            .saved_fill
+            .as_ref()?
+            .style
+            .as_ref()?
+            .image
+            .as_ref()
+    };
+    match edited.or_else(|| saved.is_none().then(snapshot).flatten()) {
         Some(name) if name.starts_with(FillImage::INTERNAL_ROOT) => {
             Some(FillImage::Internal(name.clone()))
         }
@@ -155,7 +186,14 @@ pub fn fill(c: &Construction, presentation: Option<&ObjectStyle>, id: Id) -> Opt
     if !is_fillable(c, id) {
         return None;
     }
-    let edited: Option<&FillStyle> = c.appearance(id).fill.as_ref();
+    let appearance = c.appearance(id);
+    let edited: Option<&FillStyle> = appearance.fill.as_ref().or_else(|| {
+        if presentation.is_none() {
+            appearance.saved_fill.as_ref()?.style.as_ref()
+        } else {
+            None
+        }
+    });
     let saved: Option<&geo_import::export::Fill> =
         presentation.and_then(|style| style.fill.as_deref());
     let pattern = edited.map_or_else(|| saved.map_or(0, |fill| fill.pattern), |fill| fill.pattern);

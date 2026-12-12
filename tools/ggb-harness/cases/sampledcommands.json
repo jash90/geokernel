@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id": "sampledcommands-optimizers-001", "group": "sampledcommands", "script": ["u = Slider(0, 4)", "a = Slider(0, 6)", "b = Slider(0, 6)", "m = Minimize((a - u - 1)^2, a)", "q = Minimize((b - u / 2)^2, b)", "k = 2", "n = Minimize((m - q - k)^2, u)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "k", "value": 2.5}, {"action": "set_number", "label": "u", "value": 1.0}]},
+    {"id": "sampledcommands-distribution-001", "group": "sampledcommands", "script": ["s = -1", "l = Sequence(Normal(0, If(k < 2, 1, s), k), k, 1, 4)", "m = Sequence(Exponential(If(k < 2, 1, s), k), k, 1, 4)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "s", "value": 2.0}, {"action": "set_number", "label": "s", "value": -2.0}]},
+    {"id": "sampledcommands-polygon-001", "group": "sampledcommands", "script": ["A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "q = Polygon(A, B, C)", "l = IterationList(Dilate(p, 2, A), p, {q}, 2)"], "steps": [{"action": "initial"}, {"action": "move", "label": "B", "x": 3.0, "y": 1.0}]},
+    {"id": "sampledcommands-function-001", "group": "sampledcommands", "script": ["a = 1", "f(x) = a x^2", "l = IterationList(Dilate(g, 2, (0, 0)), g, {f}, 2)", "h = Iteration(Dilate(g, 2, (0, 0)), g, {f}, 2)", "s = h(4)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 3.0}]}
+  ]
+}

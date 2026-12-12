@@ -15,7 +15,7 @@ use crate::algo::intersect::{
 };
 use crate::algo::{arc::ArcData, path::conic_parameter};
 #[path = "intersect_conics_distance.rs"]
-mod distance;
+pub(crate) mod distance;
 #[path = "intersect_conics_roots.rs"]
 mod roots;
 #[path = "intersect_conics_state.rs"]
@@ -25,7 +25,7 @@ use self::distance::{distance, part_distance};
 use self::roots::cubic;
 pub(crate) use self::roots::polynomial_roots;
 pub(in crate::algo) use self::roots::{
-    bracketed_root, complex_roots, graph_roots, newton as polynomial_newton,
+    bounded_complex_roots, bracketed_root, complex_roots, graph_roots, newton as polynomial_newton,
     polynomial_analysis_roots,
 };
 pub(crate) use self::state::Intersection;

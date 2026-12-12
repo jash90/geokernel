@@ -42,6 +42,10 @@ fn makes(script: &str, tool: Tool, clicks: &[&str], label: &str, kind: Kind, rhs
         click(&mut h, world(x, y));
     }
     if h.state().tool.asking().is_some() {
+        // the radius and the factor dialogs start empty (`InputDialogRadiusD`)
+        if h.state().number_text.is_empty() {
+            h.state_mut().number_text = "2".to_owned();
+        }
         h.key_press(egui::Key::Enter);
         h.run();
     }
@@ -450,4 +454,69 @@ fn transformations_take_curves_and_implicit_curves() {
         Kind::ImplicitCurve,
         "Dilate(m, 2, K)",
     );
+}
+
+/// `InputDialogRotateD`: the dialog starts with the last angle that ended
+/// with a degree sign ("45°" at first), a degree sign follows a field of
+/// digits alone, and the text goes into the command as typed, unnamed
+/// (`DialogManager.rotateObject`).
+#[test]
+fn the_rotation_dialog_puts_the_typed_angle_into_the_command() {
+    let mut h = harness("A = (1, 0)\nB = (0, 0)\n");
+    h.state_mut().tool.set_tool(Tool::Rotate);
+    click(&mut h, world(1.0, 0.0));
+    click(&mut h, world(0.0, 0.0));
+    h.run();
+    assert_eq!(h.state().number_text, "45°");
+    h.state_mut().number_text = "2*45°".to_owned();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let definition = h.state().wb.definition("A'").map(str::to_owned);
+    assert!(
+        definition
+            .as_deref()
+            .is_some_and(|d| d.replace(' ', "") == "Rotate(A,2*45°,B)"),
+        "{definition:?}"
+    );
+    let (x, y) = point(&h, "A'");
+    assert!(x.abs() < 1e-9 && (y - 1.0).abs() < 1e-9, "{x} {y}");
+    // the next dialog offers that angle again; digits get a degree sign
+    click(&mut h, world(1.0, 0.0));
+    click(&mut h, world(0.0, 0.0));
+    h.run();
+    assert_eq!(h.state().number_text, "2*45°");
+    h.state_mut().number_text.clear();
+    h.run();
+    h.input_mut().events.push(Event::Text("9".to_owned()));
+    h.run();
+    h.input_mut().events.push(Event::Text("0".to_owned()));
+    h.run();
+    assert_eq!(h.state().number_text, "90°");
+}
+
+/// `InputDialogRegularPolygonD` offers "4", `InputDialogRadiusD` and the
+/// dilation dialog nothing; an expression goes in as typed.
+#[test]
+fn the_number_dialogs_offer_the_reference_texts_and_keep_expressions() {
+    let mut h = harness("A = (0, 0)\nB = (1, 0)\n");
+    h.state_mut().tool.set_tool(Tool::RegularPolygon);
+    click(&mut h, world(0.0, 0.0));
+    click(&mut h, world(1.0, 0.0));
+    h.run();
+    assert_eq!(h.state().number_text, "4");
+    h.state_mut().number_text = "2+3".to_owned();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let polygon = h.state().wb.definition("poly1").map(str::to_owned);
+    assert!(
+        polygon
+            .as_deref()
+            .is_some_and(|d| d.replace(' ', "") == "Polygon(A,B,2+3)"),
+        "{polygon:?} {:?}",
+        labels(&h)
+    );
+    h.state_mut().tool.set_tool(Tool::CircleRadius);
+    click(&mut h, world(0.0, 0.0));
+    h.run();
+    assert_eq!(h.state().number_text, "");
 }

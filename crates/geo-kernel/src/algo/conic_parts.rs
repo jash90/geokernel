@@ -219,8 +219,11 @@ impl Group for ConicPartDef {
         let conics = match self {
             Self::Asymptote { .. }
             | Self::Axis { .. }
+            | Self::Center(_)
             | Self::LinearEccentricity(_)
-            | Self::Type(_) => CONIC_OBJECTS,
+            | Self::Type(_)
+            | Self::TangentPoint { .. }
+            | Self::TangentLine { .. } => CONIC_OBJECTS,
             Self::Pole { .. } | Self::Diameter { .. } | Self::Vertex { .. } => CIRCLE_OR_CONIC,
             _ => CONIC,
         };
@@ -278,7 +281,7 @@ impl Group for ConicPartDef {
                 line_value(g[0], g[1], g[2])
             }
             ConicPartDef::TangentLine { line, which, .. } => {
-                let (g, _) = tangent_parallel(c, line, &d, which)?;
+                let (g, _) = tangent_parallel(c, line, conic, &d, which)?;
                 line_value(g[0], g[1], g[2])
             }
             ConicPartDef::Polar { point, .. } => {
@@ -386,6 +389,7 @@ impl Group for ConicPartDef {
         let kinds = match func {
             "MajorAxis" | "FirstAxis" | "MinorAxis" | "SecondAxis" | "LinearEccentricity"
             | "Excentricity" | "Type" => CONIC_OBJECTS,
+            "Center" | "Midpoint" if c.kind(conic) != Kind::Circle => CONIC_OBJECTS,
             _ => CONIC,
         };
         if !kinds.contains(&c.kind(conic)) {
@@ -417,10 +421,22 @@ impl Group for ConicPartDef {
     ) -> Option<Result<Vec<Self>, String>> {
         if let ("Tangent", [first, second]) = (func, args) {
             let (first, second) = (c.id(first)?, c.id(second)?);
+            let general_point_target = |id| {
+                c.kind(id) == Kind::Conic
+                    || c.arc(id)
+                        .is_some_and(|part| part.defined && part.conic.ty != ConicType::Circle)
+            };
             return match (c.kind(first), c.kind(second)) {
-                (Kind::Point, Kind::Conic) => Some(Ok(tangents_from_point(c, first, second))),
-                (Kind::Conic, Kind::Point) => Some(Ok(tangents_from_point(c, second, first))),
-                (Kind::Line | Kind::Segment | Kind::Ray, Kind::Conic) => Some(Ok((0..2)
+                (Kind::Point, _) if general_point_target(second) => {
+                    Some(Ok(tangents_from_point(c, first, second)))
+                }
+                (_, Kind::Point) if general_point_target(first) => {
+                    Some(Ok(tangents_from_point(c, second, first)))
+                }
+                (
+                    Kind::Line | Kind::Segment | Kind::Ray,
+                    Kind::Conic | Kind::Arc | Kind::Sector,
+                ) => Some(Ok((0..2)
                     .map(|which| ConicPartDef::TangentLine {
                         line: first,
                         conic: second,
@@ -573,11 +589,14 @@ fn tangent_from_point(
     let p = c.point(point)?;
     let g = polar(d, p);
     // isIntersectionPointIncident: on the conic, or on it by construction
-    if d.on_full_conic(p, STANDARD_PRECISION) || on_general_conic_by_construction(c, point, conic) {
+    if (d.on_full_conic(p, STANDARD_PRECISION) && accepts_contact(c, conic, p))
+        || on_general_conic_by_construction(c, point, conic)
+    {
         // the polar of a point on the conic is its tangent
         return Some((g, Some(p)));
     }
-    let t = helper_line_conic_points(g, d)[usize::from(which)];
+    let t = helper_line_conic_points(g, d)[usize::from(which)]
+        .filter(|&p| accepts_contact(c, conic, p));
     // `GeoVec3D.lineThroughPoints(P, T)`
     let line = match t {
         Some((tx, ty)) => [p.1 - ty, tx - p.0, p.0 * ty - p.1 * tx],
@@ -592,6 +611,7 @@ fn tangent_from_point(
 fn tangent_parallel(
     c: &Construction,
     line: Id,
+    conic: Id,
     d: &ConicData,
     which: u8,
 ) -> Option<([f64; 3], Pt)> {
@@ -600,7 +620,8 @@ fn tangent_parallel(
     }
     let (gx, gy, _) = c.raw_carrier(line)?;
     // the diameter conjugate to the direction (gy, -gx)
-    let points = helper_line_conic_points(diameter(d, gy, -gx), d);
+    let points = helper_line_conic_points(diameter(d, gy, -gx), d)
+        .map(|point| point.filter(|&p| accepts_contact(c, conic, p)));
     let z = |t: Pt| t.map_or(f64::NAN, |(tx, ty)| -(tx * gx + ty * gy));
     let line = if d.ty == ConicType::Parabola {
         match which {
@@ -614,6 +635,17 @@ fn tangent_parallel(
     Some((line, points[usize::from(which)]))
 }
 
+fn accepts_contact(c: &Construction, conic: Id, p: (f64, f64)) -> bool {
+    c.arc(conic).is_none_or(|part| {
+        super::intersect::conics::part_incident_with_precision(
+            &part,
+            c.allow_outlying_intersections(conic),
+            p,
+            STANDARD_PRECISION,
+        )
+    })
+}
+
 /// The point where the tangent `d` touches `conic`, as
 /// `TangentAlgo.getTangentPoint` gives it to `AlgoIntersectLineConic`:
 /// `None` when `d` is not a tangent of `conic`, `Some(None)` when the point
@@ -625,7 +657,7 @@ pub(crate) fn tangent_point_on(c: &Construction, d: ConicPartDef, conic: Id) -> 
             conic: k,
             which,
         } if k == conic => Some(
-            c.conic(k)
+            super::conic_object(c, k)
                 .and_then(|data| tangent_from_point(c, point, k, &data, which))
                 .and_then(|(_, t)| t),
         ),
@@ -634,8 +666,8 @@ pub(crate) fn tangent_point_on(c: &Construction, d: ConicPartDef, conic: Id) -> 
             conic: k,
             which,
         } if k == conic => Some(
-            c.conic(k)
-                .and_then(|data| tangent_parallel(c, line, &data, which))
+            super::conic_object(c, k)
+                .and_then(|data| tangent_parallel(c, line, k, &data, which))
                 .and_then(|(_, t)| t),
         ),
         _ => None,

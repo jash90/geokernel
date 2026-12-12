@@ -21,6 +21,7 @@ struct StyleKey {
     size: u32,
     style: Style,
     face: Face,
+    serif: bool,
 }
 
 /// One cached layout, in the recency list of [`Cache`].
@@ -227,10 +228,23 @@ impl FormulaCache {
         style: Style,
         face: Face,
     ) -> Arc<Formula> {
+        self.get_with_serif(painter, source, size, style, face, false)
+    }
+
+    pub(crate) fn get_with_serif(
+        &self,
+        painter: &Painter,
+        source: &str,
+        size: f32,
+        style: Style,
+        face: Face,
+        serif: bool,
+    ) -> Arc<Formula> {
         let key = StyleKey {
             size: size.to_bits(),
             style,
             face,
+            serif,
         };
         let mut cache = self.0.lock().unwrap_or_else(|e| e.into_inner());
         #[cfg(test)]
@@ -255,14 +269,14 @@ impl FormulaCache {
             })
             .sum::<usize>();
         let weight = source.len() + layout.ink.len() * 128 + glyph_bytes;
-        let formula = Arc::new(Formula::new(painter, layout));
+        let formula = Arc::new(Formula::new(painter, layout, serif));
         cache.insert(key, source.into(), formula.clone(), weight);
         formula
     }
 }
 
 impl Formula {
-    fn new(painter: &Painter, layout: geo_latex::Layout) -> Self {
+    fn new(painter: &Painter, layout: geo_latex::Layout, serif: bool) -> Self {
         let [width, height] = layout.size();
         let mut items = Vec::with_capacity(layout.ink.len());
         for ink in layout.ink {
@@ -271,7 +285,7 @@ impl Formula {
             let color = ink.color.map(|[r, g, b]| Color32::from_rgb(r, g, b));
             match ink.shape {
                 geo_latex::Shape::Glyphs { text, size, face } => {
-                    let (at, galley) = text_galley(painter, text, size, face, transform);
+                    let (at, galley) = text_galley(painter, text, size, face, serif, transform);
                     let [x, y] = transform.vector([
                         if face.bold {
                             (size * 0.042).max(0.65)
@@ -382,6 +396,7 @@ fn text_galley(
     text: String,
     size: f32,
     face: Face,
+    serif: bool,
     mut transform: Transform,
 ) -> (Pos2, Arc<Galley>) {
     // Rasterize a tall delimiter closer to its final size before stretching
@@ -399,7 +414,7 @@ fn text_galley(
     let mut job = LayoutJob::default();
     let mut start = 0;
     let mut mono = face.monospace;
-    let normal = FontId::proportional(size);
+    let normal = crate::theme::canvas_font(size, serif, false);
     let font = |mono| {
         if mono {
             FontId::monospace(size)
@@ -488,6 +503,25 @@ mod tests {
             assert!(first.size.y > style.size.y);
             assert!(size.size.y > first.size.y);
             assert!(!Arc::ptr_eq(&first, &bold));
+        });
+        output.textures_delta.clear();
+    }
+
+    #[test]
+    fn list_formula_cache_separates_serif_and_plain_glyphs() {
+        let ctx = eframe::egui::Context::default();
+        ctx.set_fonts(crate::theme::fonts());
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let painter = ui.painter();
+            let cache = FormulaCache::new(painter);
+            let get = |serif| cache.get_with_serif(painter, "42", 16.0, Style::Display, Face::default(), serif);
+            let plain = cache.get(painter, "42", 16.0, Style::Display, Face::default());
+            let serif = get(true);
+            assert!(Arc::ptr_eq(&plain, &get(false)));
+            assert!(Arc::ptr_eq(&serif, &get(true)));
+            assert!(!Arc::ptr_eq(&plain, &serif));
+            assert!(serif.items.iter().any(|item| matches!(item, Item::Text { galley, .. }
+                if galley.job.sections[0].format.font_id.family == FontFamily::Name("DejaVu Serif".into()))));
         });
         output.textures_delta.clear();
     }

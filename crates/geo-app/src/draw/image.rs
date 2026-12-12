@@ -181,6 +181,102 @@ mod tests {
     use eframe::egui::{self, Event};
 
     #[test]
+    fn transformed_images_follow_the_source_onto_the_screen_and_back() {
+        use geo_app_core::properties::Field;
+
+        let mut w = Workbench::default();
+        w.load_bytes(
+            include_bytes!("../../../../golden/ggb/saved/saved-images-001.ggb"),
+            "raster",
+        )
+        .unwrap();
+        for line in [
+            "O = (0, 0)",
+            "u = Vector((1, 1))",
+            "moved = Translate(worldImage, u)",
+            "copyImage = Reflect(moved, O)",
+            "K = Corner(copyImage, 1)",
+        ] {
+            w.run_line(line).unwrap();
+        }
+        let view = Camera::STANDARD.transform(800.0, 600.0);
+        let placement = |w: &Workbench, screen: bool| {
+            let c = w.construction();
+            let [source, moved, copy, corner] =
+                ["worldImage", "moved", "copyImage", "K"].map(|label| c.id(label).unwrap());
+            for id in [source, moved, copy] {
+                assert_eq!(c.image(id).unwrap().placement.is_screen(), screen);
+            }
+            if !screen {
+                assert_eq!(c.point(corner), Some((-3.0, -2.0)));
+                return;
+            }
+            assert!(!c.value(corner).is_defined());
+            let quad = c.image_quad(source, view.xscale()).unwrap();
+            for id in [moved, copy] {
+                assert_eq!(
+                    c.image(id).unwrap().placement,
+                    c.image(source).unwrap().placement
+                );
+                assert_eq!(c.image_quad(id, view.xscale()), Some(quad));
+            }
+            // Pan all world images out of sight. All three screen images
+            // still paint over the same pixels, even after the second map.
+            let canvas = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+            let panned = Camera {
+                cx: 100_000.0,
+                ..Camera::STANDARD
+            }
+            .transform(800.0, 600.0);
+            let input = headless::raw_input(canvas, 0.0, 1.0 / 60.0, Vec::<Event>::new());
+            let mut out = egui::Context::default().run_ui(input, |ui| {
+                let painter = ui.ctx().layer_painter(egui::LayerId::background());
+                paint(
+                    &painter,
+                    canvas,
+                    c,
+                    &panned,
+                    Some(0),
+                    &|id| [source, moved, copy].contains(&id),
+                    &|_| false,
+                );
+            });
+            out.textures_delta.clear();
+            let expected = quad.map(|[x, y]| Pos2::new(x as f32, y as f32));
+            let mut count = 0;
+            for shape in out.shapes {
+                if let Shape::Mesh(mesh) = shape.shape {
+                    assert!(mesh.vertices.iter().map(|v| v.pos).eq(expected));
+                    count += 1;
+                }
+            }
+            assert_eq!(count, 3);
+        };
+        let edit = |w: &mut Workbench, raw: &str| {
+            w.edit_property(&["worldImage".into()], Field::Absolute, raw, Some(&view))
+                .unwrap();
+        };
+        placement(&w, false);
+        edit(&mut w, "true");
+        placement(&w, true);
+        assert!(w.undo());
+        placement(&w, false);
+        assert!(w.redo());
+        placement(&w, true);
+
+        let mut native = Workbench::default();
+        assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+        placement(&native, true);
+        let mut archive = Workbench::default();
+        archive
+            .load_bytes(&w.export_ggb(None).unwrap(), "reopened")
+            .unwrap();
+        placement(&archive, true);
+        edit(&mut w, "false");
+        placement(&w, false);
+    }
+
+    #[test]
     fn image_meshes_follow_the_camera_and_anchors_and_reuse_their_texture() {
         let mut w = Workbench::default();
         w.load_bytes(

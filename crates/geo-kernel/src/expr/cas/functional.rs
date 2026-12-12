@@ -140,7 +140,7 @@ impl FunctionResult {
     pub(in crate::expr) fn value(&self, c: &Construction, x: f64, y: f64) -> f64 {
         match self {
             Self::Exact(result) => result.value(x, y),
-            Self::Tree(entry) => eval::sample(c, entry, x),
+            Self::Tree(entry) => eval::sample_xy(c, entry, x, y),
             #[cfg(feature = "giac")]
             Self::Giac { result, .. } => result.value(x, y),
             Self::Number(value) => *value,
@@ -214,6 +214,11 @@ pub(in crate::expr) fn evaluate<const M: bool>(
     }
     if op == Op::Polynomial {
         let (entry, root) = super::argument_tree(ctx.c, ctx.e, a)?;
+        // AlgoPolynomialFromFunctionNVar: a function of x and y
+        if uses_node(entry, root, work, |node| node == super::Node::VarY)? {
+            let polynomial = read(ctx.c, ctx.e, a, vars, work)?.normalized(work)?;
+            return two_variable_polynomial(ctx.c, &polynomial);
+        }
         if matches!(entry.tys[root as usize], Ty::Num(_)) {
             if let Some(coefficients) = super::structural_coefficients(ctx.c, entry, root) {
                 let mut builder = crate::expr::equation::Builder::empty();
@@ -400,6 +405,81 @@ fn uses_variable(e: &Entry, input: u32, work: &mut Work<'_>) -> Option<bool> {
             super::Node::Var | super::Node::VarY | super::Node::Local(..)
         )
     })
+}
+
+/// The tree of AlgoPolynomialFromFunctionNVar: the terms `c x^i y^j` by
+/// falling total degree, then falling power of x, joined by addToPoly.
+fn two_variable_polynomial(c: &Construction, polynomial: &Quotient) -> Option<FunctionResult> {
+    use crate::expr::{Bin, Node};
+    let scale = polynomial.denominator.scalar()?;
+    let mut terms = Vec::new();
+    for (&[i, j, k], &value) in &polynomial.numerator.0 {
+        if k != 0 {
+            return None;
+        }
+        let coeff = value.div(scale)?.to_f64();
+        if !coeff.is_finite() {
+            break;
+        }
+        if coeff != 0.0 {
+            terms.push((i, j, coeff));
+        }
+    }
+    terms.sort_by_key(|&(i, j, _)| (std::cmp::Reverse(i + j), std::cmp::Reverse(i)));
+    let mut b = crate::expr::equation::Builder::empty();
+    let power = |b: &mut crate::expr::equation::Builder, var: Node, n: u8| match n {
+        0 => None,
+        1 => Some(b.push(var)),
+        _ => {
+            let v = b.push(var);
+            let e = b.push(Node::Num(f64::from(n)));
+            Some(b.push(Node::Bin(Bin::Pow, v, e)))
+        }
+    };
+    let mut poly: Option<u32> = None;
+    for (i, j, coeff) in terms {
+        let xs = power(&mut b, Node::Var, i);
+        let ys = power(&mut b, Node::VarY, j);
+        let product = match (xs, ys) {
+            (Some(x), Some(y)) => Some(b.push(Node::Bin(Bin::Mul, x, y))),
+            (x, y) => x.or(y),
+        };
+        let positive_unit = crate::expr::math::is_equal(coeff, 1.0);
+        let negative_unit = crate::expr::math::is_equal(coeff, -1.0);
+        let part = if positive_unit || (poly.is_some() && negative_unit) {
+            product.unwrap_or_else(|| b.push(Node::Num(1.0)))
+        } else {
+            let coefficient = if coeff == -1.0 {
+                b.push(Node::MinusOne)
+            } else if poly.is_some() && coeff < 0.0 {
+                b.push(Node::Num(-coeff))
+            } else {
+                b.push(Node::Num(coeff))
+            };
+            match product {
+                None => coefficient,
+                // multiplyFirstOperandOnly: -1 joins the power of x
+                Some(p) if coeff == -1.0 => match (xs, ys) {
+                    (Some(x), Some(y)) => {
+                        let first = b.push(Node::Bin(Bin::Mul, coefficient, x));
+                        b.push(Node::Bin(Bin::Mul, first, y))
+                    }
+                    _ => b.push(Node::Bin(Bin::Mul, coefficient, p)),
+                },
+                Some(p) => b.push(Node::Bin(Bin::Mul, coefficient, p)),
+            }
+        };
+        poly = Some(match poly {
+            None => part,
+            Some(p) if coeff < 0.0 => b.push(Node::Bin(Bin::Sub, p, part)),
+            Some(p) => b.push(Node::Bin(Bin::Add, p, part)),
+        });
+    }
+    let root = poly.unwrap_or_else(|| b.push(Node::Num(0.0)));
+    let parsed = b.finish(c, root).ok()?;
+    Some(FunctionResult::Tree(Arc::new(crate::expr::function_entry(
+        c, parsed,
+    ))))
 }
 
 fn uses_node(

@@ -90,11 +90,18 @@ fn groups(app: &mut App, ui: &mut Ui, bar: Rect) {
     let strip = FIRST_LEFT + app.tool_metrics().toolbar_pitch * app.toolbar.groups.len() as f32;
     let room = bar.width() - RIGHT_BUTTONS;
     if vertical(bar) && strip > bar.height() - RIGHT_BUTTONS {
-        // a toolbar at the side scrolls in every profile
         let room = (bar.height() - RIGHT_BUTTONS).max(0.0);
         let area = Rect::from_min_size(bar.min, vec2(bar.width(), room));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).id_salt("groups"));
         child.set_clip_rect(area.intersect(ui.clip_rect()));
+        if app.metrics.portrait_below <= 0.0 {
+            // `ToolbarContainer`: the tools keep their places, and those past
+            // the buttons are cut off
+            let strip = Rect::from_min_size(bar.min, vec2(bar.width(), strip));
+            group_buttons(app, &mut child, strip);
+            return;
+        }
+        // with a profile for narrow windows (touch) the tools scroll
         egui::ScrollArea::vertical()
             .id_salt("groups")
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -214,12 +221,20 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
 /// Does what an item of the toolbar is for.
 fn run(app: &mut App, ui: &Ui, item: Item) {
     match item {
+        // `setMode` with the toolbar opens the chooser at once
+        Item::Tool(Tool::Image) => {
+            app.open_image_chooser();
+            if app.image_request.is_none() {
+                app.select_tool(Tool::Image);
+            }
+        }
         Item::Tool(tool) => app.select_tool(tool),
         Item::Create(kind) => app.open_spreadsheet_create(kind),
         Item::Function(function) => {
             let shift = ui.input(|input| input.modifiers.shift);
             app.run_spreadsheet_function(function, shift);
         }
+        Item::Analysis(mode) => app.choose_analysis_mode(mode),
     }
     app.toolbar.pick(item);
 }
@@ -234,6 +249,7 @@ pub(crate) fn caption(app: &App, item: Item) -> Cow<'static, str> {
         Item::Tool(tool) => tool.caption().into(),
         Item::Create(kind) => crate::spreadsheet::modes::create_name(kind).into(),
         Item::Function(function) => crate::spreadsheet::modes::function_name(function).into(),
+        Item::Analysis(mode) => crate::spreadsheet::modes::analysis_name(mode).into(),
     }
 }
 

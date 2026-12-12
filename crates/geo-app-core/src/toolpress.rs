@@ -49,6 +49,9 @@ const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
 /// Vertices read for the objects that a fit line rectangle may enclose
 /// besides points and lists.
 const MAX_RECTANGLE_VERTICES: usize = 4096;
+/// The points the fit line tool takes from one selection
+/// (`fitLine`: `addSelectedPoint(hits, 999, ..)`).
+const MAX_FIT_LINE_POINTS: usize = 999;
 
 /// Label probes allowed for the outputs of one Roots or Extremum click.
 const ANALYSIS_LABEL_WORK: usize = 4096;
@@ -56,20 +59,31 @@ const ANALYSIS_LABEL_WORK: usize = 4096;
 /// Candidate labels allowed for each of the two polygon Area outputs.
 const AREA_LABEL_CANDIDATES: usize = 2048;
 
-fn polygon_area_labels(polygon: &str, taken: impl Fn(&str) -> bool) -> Option<(String, String)> {
+/// The labels of the text and the anchor point of a polygon's area,
+/// `Text` and `Point` with the polygon's label (`TextDispatcher`), and the
+/// objects that hold them already. `GeoElement.setLabel` gives such an
+/// object the first free index label (`getIndexLabel`: `Pointp_{1}`) and
+/// the new object the label.
+type AreaLabels = (String, String, Vec<(String, String)>);
+
+fn polygon_area_labels(polygon: &str, taken: impl Fn(&str) -> bool) -> Option<AreaLabels> {
     if polygon.len() > crate::tools::MAX_PLACED_TEXT_CHARS {
         return None;
     }
     let stem = polygon.replace(['_', '{', '}'], "");
-    let free = |base: String| {
-        if !taken(&base) {
-            return Some(base);
+    let mut renames: Vec<(String, String)> = Vec::new();
+    let mut claim = |base: String| {
+        if taken(&base) {
+            let moved = (1..AREA_LABEL_CANDIDATES)
+                .map(|i| format!("{base}_{{{i}}}"))
+                .find(|label| !taken(label) && renames.iter().all(|(_, to)| to != label))?;
+            renames.push((base.clone(), moved));
         }
-        (1..AREA_LABEL_CANDIDATES)
-            .map(|i| format!("{base}_{{{i}}}"))
-            .find(|label| !taken(label))
+        Some(base)
     };
-    Some((free(format!("Text{stem}"))?, free(format!("Point{stem}"))?))
+    let point = claim(format!("Point{stem}"))?;
+    let text = claim(format!("Text{stem}"))?;
+    Some((text, point, renames))
 }
 
 fn area_vertex_names<'a>(labels: impl IntoIterator<Item = &'a str>) -> Option<String> {
@@ -146,7 +160,8 @@ fn polygon_area(
         return Outcome::Ignored;
     }
     let label = c.label(polygon);
-    let Some((text, point)) = polygon_area_labels(label, |name| c.id(name).is_some()) else {
+    let Some((text, point, renames)) = polygon_area_labels(label, |name| c.id(name).is_some())
+    else {
         return Outcome::Ignored;
     };
     let vertices = match c.def(polygon) {
@@ -171,7 +186,10 @@ fn polygon_area(
         tool_caption(Tool::Area)
     };
     let caption = literal(&format!("{word} {subject} = "));
-    let mut lines = Vec::with_capacity(8);
+    let mut lines = Vec::with_capacity(8 + renames.len());
+    for (from, to) in &renames {
+        lines.push(format!("Rename({from}, {})", literal(to)));
+    }
     let value = if perimeter {
         let stem = label.replace(['_', '{', '}'], "");
         let Some(number) = (0..AREA_LABEL_CANDIDATES)
@@ -301,6 +319,40 @@ pub struct ToolPress {
 /// are left out, `hits.removePolygons`, their sides are segments). A conic
 /// of any type is a path there, hit by its stroked outline
 /// (`PATH_NO_FILL_HIT`).
+/// The point `chooseGeo` takes of the points `ids`: of those in the top
+/// layer, the point on a path or in a region made last, else the free point
+/// made last, else the point made first.
+fn choose_point(c: &geo_kernel::kernel::Construction, ids: &[Id]) -> Id {
+    use geo_kernel::algo::path::PathDef;
+    use geo_kernel::Def;
+    let top = ids.iter().map(|&id| c.drawing_style(id).layer).max();
+    let top: Vec<Id> = ids
+        .iter()
+        .copied()
+        .filter(|&id| Some(c.drawing_style(id).layer) == top)
+        .collect();
+    let on_path = |id: Id| {
+        matches!(
+            c.def(id),
+            Def::Path(
+                PathDef::On { .. }
+                    | PathDef::OnParam { .. }
+                    | PathDef::InRegion { .. }
+                    | PathDef::FixedEndpoint { .. }
+                    | PathDef::RigidEndpoint { .. }
+                    | PathDef::RigidCopyEndpoint { .. }
+            )
+        )
+    };
+    top.iter()
+        .copied()
+        .filter(|&id| on_path(id))
+        .max()
+        .or_else(|| top.iter().copied().filter(|&id| c.def(id).is_free()).max())
+        .or_else(|| top.iter().copied().min())
+        .unwrap_or(ids[0])
+}
+
 fn is_path(c: &geo_kernel::kernel::Construction, id: Id) -> bool {
     use geo_kernel::algo::arc::ArcDef;
     use geo_kernel::kernel::Def;
@@ -507,6 +559,8 @@ impl App {
             self.hittable(id)
                 && (is_path(c, id)
                     || c.kind(id) == Kind::Vector
+                    // `GeoCurveCartesian` is a `Path`
+                    || c.kind(id) == Kind::Curve
                     || c.kind(id) == Kind::Function
                         && geo_kernel::algo::path::function_is_path(c, id))
         });
@@ -521,9 +575,20 @@ impl App {
             (Some(carrier), _) => carrier,
             (None, polygon) => polygon?,
         };
+        // Alt makes Attach / Detach take the region, not the path
+        // (`attachDetach`: "press alt to force region")
+        if self.tool.tool() == Tool::AttachDetach && self.press_alt {
+            if let Some(polygon) = polygon {
+                return Some((polygon, true));
+            }
+            if matches!(c.kind(object), Kind::Circle | Kind::Conic) {
+                return Some((object, true));
+            }
+        }
         let region = match c.kind(object) {
             Kind::Polygon => !polygon_boundary || self.tool.tool() == Tool::AttachDetach,
-            Kind::Sector | Kind::Arc => {
+            // a filled conic is a `Region` too: its inside takes the point
+            Kind::Sector | Kind::Arc | Kind::Circle | Kind::Conic => {
                 hit::hit(c, object, t, pos, reach.threshold, reach) == Some(hit::HitType::Filling)
             }
             _ => false,
@@ -623,7 +688,28 @@ impl App {
             Def::FreePoint { .. } => None,
             _ => return Outcome::Ignored,
         };
-        if let Some((id, region)) = self.constraint_at(t, pos, reach) {
+        let constraint = self.constraint_at(t, pos, reach);
+        // A point that left its path or region, or reached a path, and
+        // has dependents is replaced by the point it is released on
+        // (`attachDetach`: `Construction.replace(movedGeoPoint, hit)`).
+        let leaves = match attached {
+            Some(on) => constraint.is_none_or(|(id, _)| id != on),
+            None => constraint.is_some(),
+        };
+        if leaves && c.direct_dependents(point).next().is_some() {
+            let target = hit::pick(c, t, pos, reach, None, |id| {
+                id != point && self.hittable(id) && c.kind(id) == Kind::Point
+            });
+            if let Some(target) = target {
+                let label = c.label(target).to_owned();
+                if self.wb.merge_point(point, target) {
+                    self.tool.reset();
+                    return Outcome::Select(label);
+                }
+                return Outcome::Ignored;
+            }
+        }
+        if let Some((id, region)) = constraint {
             if Some(id) != attached {
                 let target = c.label(id).to_owned();
                 return self.attach_to(t, pos, &label, &target, region);
@@ -647,8 +733,12 @@ impl App {
         let command = if region { "PointIn" } else { "Point" };
         let line = format!("{point} = {command}({target})");
         let (x, y) = t.screen_to_world(pos.0, pos.1);
-        if self.wb.run_tool_lines(&[line]).is_err() {
-            return Outcome::Ignored;
+        // a free point the kernel cannot attach in place is attached by
+        // building the construction again (`Construction.replace`)
+        if let Err(error) = self.wb.run_tool_lines(std::slice::from_ref(&line)) {
+            if self.wb.redefine_rebuilding(&line, error).is_err() {
+                return Outcome::Ignored;
+            }
         }
         let id = self
             .wb
@@ -683,6 +773,37 @@ impl App {
         }
     }
 
+    /// Runs the leading `Rename(old, "new")` lines of `outcome` within the
+    /// tool use (`GeoElement.setLabel` moving an object off a label the
+    /// tool takes), so that the tool's step undoes them too. False when a
+    /// rename fails.
+    fn take_labels_for(&mut self, outcome: &mut Outcome) -> bool {
+        let Outcome::Run(lines) = outcome else {
+            return true;
+        };
+        let count = lines
+            .iter()
+            .take_while(|line| line.starts_with("Rename("))
+            .count();
+        if count == 0 {
+            return true;
+        }
+        self.wb.begin_tool_use();
+        for line in lines.drain(..count) {
+            let Some(("Rename", args)) = geo_kernel::script::split_call(&line) else {
+                return false;
+            };
+            let [from, to] = args.as_slice() else {
+                return false;
+            };
+            let to = to.trim().trim_matches('"');
+            if self.wb.rename(from.trim(), to).is_err() {
+                return false;
+            }
+        }
+        true
+    }
+
     /// Whether the object can participate in the active tool's next pick.
     pub fn accepts_tool_hit(&self, id: Id) -> bool {
         let c = self.wb.construction();
@@ -697,10 +818,7 @@ impl App {
                 None => c.kind(id) == Kind::Point,
             };
         }
-        if tool == Tool::AngleFixed
-            && self.tool.picks().is_empty()
-            && c.segment_endpoints(id).is_some()
-        {
+        if tool == Tool::AngleFixed && self.tool.picks().is_empty() && c.kind(id) == Kind::Segment {
             return true;
         }
         if matches!(tool, Tool::PointOnObject | Tool::AttachDetach)
@@ -824,10 +942,29 @@ impl App {
             })
             .or(id);
         }
-        if let Some(outcome) = id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
-            crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
-        }) {
-            self.apply_outcome(outcome.clone());
+        if let Some((outcome, measured)) =
+            id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
+                crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
+                    .map(|outcome| (outcome, id))
+            })
+        {
+            if tool == Tool::Distance && c.kind(measured) == Kind::Segment {
+                // `distance` shows the segment's value as its label and
+                // returns the segment, yet stores no checkpoint
+                // (`tool_distance_segment_value_label`): the next step
+                // starts before it.
+                let Outcome::Run(lines) = &outcome else {
+                    return Outcome::Ignored;
+                };
+                let done = self.wb.without_checkpoint(|wb| {
+                    let done = wb.run_tool_lines(lines);
+                    wb.end_tool_use();
+                    done
+                });
+                self.tool_error = done.err().map(|e| crate::errors::polish(&e));
+            } else {
+                self.apply_outcome(outcome.clone());
+            }
             self.select_only(None);
             return outcome;
         }
@@ -836,7 +973,10 @@ impl App {
                 && (tool == Tool::Area || tool == Tool::Distance && self.tool.picks().is_empty())
         }) {
             let at = t.screen_to_world(pos.0, pos.1);
-            let outcome = polygon_area(c, polygon, at, tool == Tool::Distance);
+            let mut outcome = polygon_area(c, polygon, at, tool == Tool::Distance);
+            if !self.take_labels_for(&mut outcome) {
+                return Outcome::Ignored;
+            }
             self.apply_outcome(outcome.clone());
             if matches!(outcome, Outcome::Run(_)) {
                 self.select_only(None);
@@ -864,10 +1004,22 @@ impl App {
             if tool == Tool::AngleFixed
                 && matches!(c.kind(id), Kind::Segment | Kind::Circle | Kind::Conic)
             {
-                let Some((start, end)) = c.segment_endpoints(id) else {
+                self.tool.reset();
+                let Some((start, end)) = c.side_endpoints(id) else {
+                    if c.kind(id) != Kind::Segment {
+                        return Outcome::Ignored;
+                    }
+                    let outcome =
+                        self.tool
+                            .click(Some((c.label(id), Kind::Segment)), (0.0, 0.0), &|label| {
+                                c.id(label).is_some()
+                            });
+                    if matches!(outcome, Outcome::AskNumber(_)) {
+                        self.apply_outcome(outcome.clone());
+                        return outcome;
+                    }
                     return Outcome::Ignored;
                 };
-                self.tool.reset();
                 for point in [end, start] {
                     let outcome = self.tool.click(
                         Some((c.label(point), Kind::Point)),
@@ -1189,12 +1341,46 @@ impl App {
 
     /// Ends the selection rectangle `selection` of the fit line tool at its
     /// release (`processSelectionRectangle`, `MODE_FITLINE`): the line of
-    /// the points it encloses, or of the one list of points it encloses
-    /// alone; fewer than two points make nothing. What clicks picked before
-    /// goes (`clearSelections`), and the line is one undo step.
+    /// the one list it encloses alone, else of the points left by
+    /// [`Self::rectangle_points`]; fewer than two points make nothing.
+    /// What clicks picked before goes (`clearSelections`), and the line is
+    /// one undo step. `fitLine` takes a list among the hits first
+    /// (`addSelectedList(hits, 1, ..)`), and at most `MAX_FIT_LINE_POINTS`
+    /// points (`addSelectedPoint(hits, 999, ..)`): with more, one of them
+    /// is picked (`chooseGeo`) and the tool waits for a second.
     pub fn fit_line_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
-        let picks = self.rectangle_picks(t, selection);
         let c = self.wb.construction();
+        let enclosed = self.enclosed(t, selection);
+        let mut hits = match enclosed[..] {
+            [list]
+                if c.kind(list) == Kind::List
+                    && rectangle::point_list_encloses(
+                        c,
+                        &self.wb.palette(),
+                        list,
+                        t,
+                        selection.bounds(),
+                    ) =>
+            {
+                enclosed
+            }
+            _ => self.rectangle_points(enclosed),
+        };
+        if let Some(&list) = hits.iter().find(|&&id| c.kind(id) == Kind::List) {
+            hits = vec![list];
+        } else {
+            hits.retain(|&id| c.kind(id) == Kind::Point);
+        }
+        let pick = |id: Id| Pick::Object {
+            label: c.label(id).to_owned(),
+            kind: c.kind(id),
+        };
+        if hits.len() > MAX_FIT_LINE_POINTS {
+            let chosen = choose_point(c, &hits);
+            self.tool.keep_only(pick(chosen));
+            return;
+        }
+        let picks = hits.into_iter().map(pick).collect();
         let outcome = self
             .tool
             .finish_rectangle(picks, &|label| c.id(label).is_some());
@@ -1202,15 +1388,34 @@ impl App {
     }
 
     /// The relation tool's selection rectangle (`processSelectionRectangle`,
-    /// `MODE_RELATION`): of what it encloses, the loop that removes the
-    /// objects that are not points also skips the object after each one it
-    /// removes; with two objects left at least, the points that a segment,
-    /// a ray, an arc, a polyline or a polygon among them is made of go
-    /// (`removeParentPoints`), and the relation takes the first four of the
-    /// top hits, two at least (`relation`: `addSelectedGeo(hits, 4)`).
+    /// `MODE_RELATION`): of what [`Self::rectangle_points`] leaves, the
+    /// relation takes the first four of the top hits, two at least
+    /// (`relation`: `addSelectedGeo(hits, 4)`).
     pub fn relation_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
         let c = self.wb.construction();
-        let mut hits = self.enclosed(t, selection);
+        let mut hits = self.rectangle_points(self.enclosed(t, selection));
+        // `Hits.getTopHits`: the points, when there are any
+        if hits.iter().any(|&id| c.kind(id) == Kind::Point) {
+            hits.retain(|&id| c.kind(id) == Kind::Point);
+        }
+        hits.truncate(4);
+        if hits.len() < 2 {
+            return;
+        }
+        let labels = hits.iter().map(|&id| c.label(id).to_owned()).collect();
+        self.tool.reset();
+        self.apply_outcome(Outcome::Relation(labels));
+    }
+
+    /// What the fit line and relation tools keep of the objects `hits` a
+    /// selection rectangle encloses (`processSelectionRectangle`): the loop
+    /// that removes the objects that are not points also skips the object
+    /// after each one it removes; fewer than two objects left make nothing;
+    /// else the points that a segment, a ray, an arc, a polyline or a
+    /// polygon among them is made of go, and the sides of an enclosed
+    /// polygon (`removeParentPoints`).
+    fn rectangle_points(&self, mut hits: Vec<Id>) -> Vec<Id> {
+        let c = self.wb.construction();
         let mut i = 0;
         while i < hits.len() {
             if c.kind(hits[i]) != Kind::Point {
@@ -1219,7 +1424,7 @@ impl App {
             i += 1;
         }
         if hits.len() < 2 {
-            return;
+            return Vec::new();
         }
         let parents: Vec<Id> = hits
             .iter()
@@ -1245,17 +1450,7 @@ impl App {
                     .polygon_of_side(id)
                     .is_some_and(|p| polygons.contains(&p))
         });
-        // `Hits.getTopHits`: the points, when there are any
-        if hits.iter().any(|&id| c.kind(id) == Kind::Point) {
-            hits.retain(|&id| c.kind(id) == Kind::Point);
-        }
-        hits.truncate(4);
-        if hits.len() < 2 {
-            return;
-        }
-        let labels = hits.iter().map(|&id| c.label(id).to_owned()).collect();
-        self.tool.reset();
-        self.apply_outcome(Outcome::Relation(labels));
+        hits
     }
 
     /// What a selection rectangle holds (`HitDetector.setHits(rect)`):
@@ -1271,12 +1466,7 @@ impl App {
             .ids()
             .filter(|&id| {
                 self.wb.is_drawn(id)
-                    && match c.kind(id) {
-                        Kind::List => rectangle::point_list_encloses(c, &palette, id, t, bounds),
-                        _ => {
-                            rectangle::encloses(c, &palette, id, t, bounds, &mut work) == Some(true)
-                        }
-                    }
+                    && rectangle::encloses(c, &palette, id, t, bounds, &mut work) == Some(true)
             })
             .collect();
         hits.sort_unstable_by_key(|&id| c.drawing_order(id));
@@ -1290,11 +1480,9 @@ impl App {
         let mut ids = self.enclosed(t, selection);
         ids.retain(|&id| self.wb.selection_allowed(id));
         self.select_objects(&ids);
-        if ids.is_empty() {
-            return;
-        }
+        // the default branch leaves the rectangle drawn, enclosing or not
         self.kept_rectangle = Some((*t, *selection));
-        if !self.press_alt {
+        if ids.is_empty() || !self.press_alt {
             return;
         }
         let c = self.wb.construction();
@@ -1322,6 +1510,11 @@ impl App {
             | Tool::Rotate
             | Tool::Translate
             | Tool::Dilate => self.transform_rectangle(t, selection),
+            // the standard case selects what is inside (`setAppSelectedGeos`)
+            Tool::CopyVisualStyle => {
+                let ids = self.enclosed(t, selection);
+                self.select_objects(&ids);
+            }
             _ => {}
         }
     }
@@ -1349,27 +1542,6 @@ impl App {
             .collect();
         self.select_objects(&ids);
         self.tool.set_group(picks);
-    }
-
-    /// What the fit line tool takes from a selection rectangle
-    /// (`HitDetector.setHits(rect)`: what is visible and lies inside it, in
-    /// drawing order): a list of points that is the only thing inside, else
-    /// the points inside, two at least.
-    fn rectangle_picks(&self, t: &ViewTransform, selection: &Selection) -> Vec<Pick> {
-        let c = self.wb.construction();
-        let mut hits = self.enclosed(t, selection);
-        if !matches!(hits[..], [list] if c.kind(list) == Kind::List) {
-            hits.retain(|&id| c.kind(id) == Kind::Point);
-            if hits.len() < 2 {
-                hits.clear();
-            }
-        }
-        hits.into_iter()
-            .map(|id| Pick::Object {
-                label: c.label(id).to_owned(),
-                kind: c.kind(id),
-            })
-            .collect()
     }
 
     /// Where the free end of a tool's preview is drawn for the pointer at
@@ -1725,6 +1897,35 @@ mod tests {
         app.release_tool(press, &t(), at(x, y), &reach);
     }
 
+    #[test]
+    fn inversion_of_a_vector_keeps_an_undefined_vector() {
+        let mut app = app(
+            "u = (4, 0)\nM = (5, 4)\nc = Circle(M, 2)",
+            Tool::ReflectCircle,
+        );
+        assert!(app.wb.run_line("v = Reflect(u, c)").is_err());
+        click_tool(&mut app, 2.0, 0.0);
+        assert_eq!(app.tool.picks().len(), 1);
+        click_tool(&mut app, 7.0, 4.0);
+        let check = |wb: &crate::workbench::Workbench| {
+            let c = wb.construction();
+            let image = c.id("u'").unwrap();
+            assert_eq!(c.kind(image), Kind::Vector);
+            assert_eq!(c.value(image), Value::Undefined);
+            assert_eq!(c.reads(image), [c.id("u").unwrap(), c.id("c").unwrap()]);
+        };
+        check(&app.wb);
+        let mut reopened = crate::workbench::Workbench::default();
+        reopened
+            .load_bytes(&app.wb.export_ggb(None).unwrap(), "Inversion.ggb")
+            .unwrap();
+        check(&reopened);
+        app.undo();
+        assert!(app.wb.construction().id("u'").is_none());
+        app.redo();
+        check(&app.wb);
+    }
+
     /// The intersect tool takes a curve and a line, names the line first
     /// (`intersectLineCurve`) and labels each crossing.
     #[test]
@@ -1820,6 +2021,33 @@ mod tests {
     }
 
     #[test]
+    fn polygon_area_takes_the_anchor_label_from_the_point_holding_it() {
+        // `GeoElement.setLabel` (`area_polygon_occupied_anchor_label`)
+        let mut app = app(
+            "A=(1,1)\nB=(5,1)\nC=(1,4)\np=Polygon(A,B,C)\nPointp=(0,0)",
+            Tool::Area,
+        );
+        click_tool(&mut app, 2.0, 1.51);
+        let c = app.wb.construction();
+        let labels: Vec<_> = c.ids().map(|id| c.label(id).to_owned()).collect();
+        assert_eq!(point(c, "Pointp_{1}"), (0.0, 0.0), "{labels:?}");
+        let (x, y) = point(c, "Pointp");
+        assert!((x - 2.0).abs() < 1e-9 && (y - 1.51).abs() < 1e-9);
+        let text = c.id("Textp").unwrap();
+        assert_eq!(
+            c.text_position(text),
+            Some(geo_kernel::kernel::text::TextPosition::Point(
+                c.id("Pointp").unwrap()
+            ))
+        );
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        app.wb.undo();
+        let c = app.wb.construction();
+        assert_eq!(point(c, "Pointp"), (0.0, 0.0));
+        assert!(c.id("Pointp_{1}").is_none());
+    }
+
+    #[test]
     fn polygon_area_keeps_its_region_anchor_after_ggb_reload() {
         let mut app = app("A=(1,1)\nB=(5,1)\nC=(1,4)\np=Polygon(A,B,C)", Tool::Area);
         click_tool(&mut app, 2.0, 1.51);
@@ -1834,28 +2062,23 @@ mod tests {
     }
 
     #[test]
-    fn polygon_area_recovers_its_placement_after_reopening_a_collapsed_polygon() {
-        // The reference case area_polygon_reopen_while_collapsed puts the anchor
-        // on AB while collapsed. Keep its interior position for the next edit.
+    fn polygon_area_anchor_stays_on_the_side_after_reopening_a_collapsed_polygon() {
+        // `area_polygon_reopen_while_collapsed`: a saved file keeps the
+        // anchor's coordinates, not its place in the polygon, so a polygon
+        // reopened while collapsed keeps the anchor on AB when it regains
+        // its shape.
         let mut app = app("A=(1,1)\nB=(5,1)\nC=(1,4)\np=Polygon(A,B,C)", Tool::Area);
         click_tool(&mut app, 2.0, 1.51);
-        let original = point(app.wb.construction(), "Pointp");
         app.wb.run_line("C = (1, 1)").unwrap();
         let collapsed = point(app.wb.construction(), "Pointp");
         assert!((collapsed.0 - 2.0).abs() < 1e-9 && collapsed.1 == 1.0);
-        for _ in 0..2 {
-            let bytes = app.wb.export_ggb(None).unwrap();
-            app.wb.load_bytes(&bytes, "area.ggb").unwrap();
-            let (x, y) = point(app.wb.construction(), "Pointp");
-            assert!((x - collapsed.0).abs() < 1e-9 && y == collapsed.1);
-        }
+        let bytes = app.wb.export_ggb(None).unwrap();
+        app.wb.load_bytes(&bytes, "area.ggb").unwrap();
+        let (x, y) = point(app.wb.construction(), "Pointp");
+        assert!((x - collapsed.0).abs() < 1e-9 && y == collapsed.1);
         app.wb.run_line("C = (1, 4)").unwrap();
         let (x, y) = point(app.wb.construction(), "Pointp");
-        assert!(
-            (x - original.0).abs() < 1e-9 && (y - original.1).abs() < 1e-9,
-            "{x}, {y}"
-        );
-        app.wb.export_ggb(None).unwrap();
+        assert!((x - 2.0).abs() < 1e-9 && (y - 1.0).abs() < 1e-9, "{x}, {y}");
     }
 
     #[test]
@@ -1947,7 +2170,11 @@ mod tests {
         );
         assert_eq!(
             polygon_area_labels("p", |name| name == "Pointp"),
-            Some(("Textp".to_owned(), "Pointp_{1}".to_owned()))
+            Some((
+                "Textp".to_owned(),
+                "Pointp".to_owned(),
+                vec![("Pointp".to_owned(), "Pointp_{1}".to_owned())]
+            ))
         );
 
         let app = app("p = Polygon(Sequence((k, k^2), k, 1, 4097))", Tool::Area);
@@ -2019,6 +2246,61 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (1, 0));
         assert!(app.undo());
         assert_eq!(labels(&app), ["A", "B", "f"]);
+    }
+
+    /// `doAngleFixed` takes any segment, a side a polygon command made
+    /// too: its end turns about its start (`createAngle(getEndPoint(),
+    /// getStartPoint())`).
+    #[test]
+    fn fixed_angle_accepts_a_computed_segment() {
+        // the side of a regular polygon runs between its vertex objects
+        let mut first = app(
+            "A = (0, 0)\nB = (2, 0)\np = Polygon(A, B, 4)",
+            Tool::AngleFixed,
+        );
+        let app_of = |src| self::app(src, Tool::AngleFixed);
+        let mut app = std::mem::replace(&mut first, app_of("A = (0, 0)"));
+        click_tool(&mut app, 2.0, 1.0);
+        assert!(app.tool.asking().is_some());
+        answer_tool(&mut app, 90.0);
+        let c = app.wb.construction();
+        // the side from B to C: C turns about B
+        let p = point(c, "C'");
+        assert!(p.0.abs() < 1e-9 && p.1.abs() < 1e-9, "{p:?}");
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+
+        // a translated segment has no point objects at its ends
+        let mut app = app_of(
+            "A = (0, 0)\nB = (2, 0)\nf = Segment(A, B)\nu = Vector((0, 1))\ng = Translate(f, u)",
+        );
+        click_tool(&mut app, 1.0, 1.0);
+        assert!(app.tool.asking().is_some());
+        answer_tool(&mut app, 90.0);
+        let c = app.wb.construction();
+        let created: Vec<_> = c.ids().filter(|&id| c.kind(id) == Kind::Point).collect();
+        let rotated = *created.last().unwrap();
+        let Value::Point { x, y } = c.value(rotated) else {
+            panic!("no point")
+        };
+        assert!((x - 0.0).abs() < 1e-9 && (y - 3.0).abs() < 1e-9, "{x} {y}");
+        assert!(c.ids().any(|id| c.kind(id) == Kind::Angle));
+        // the angle follows the segment
+        let mut app2 = app;
+        assert!(app2
+            .wb
+            .move_point(app2.wb.construction().id("B").unwrap(), 2.0, 1.0));
+        let c = app2.wb.construction();
+        let Value::Point { x, y } = c.value(rotated) else {
+            panic!("no point")
+        };
+        assert!((x + 1.0).abs() < 1e-9 && (y - 3.0).abs() < 1e-9, "{x} {y}");
+        assert!(app2.undo());
+        assert!(app2.undo());
+        assert!(!app2
+            .wb
+            .construction()
+            .ids()
+            .any(|id| app2.wb.construction().kind(id) == Kind::Angle));
     }
 
     #[test]
@@ -2275,6 +2557,41 @@ mod tests {
         assert_eq!(defs.iter().filter(|d| d.starts_with("Vector(")).count(), 1);
     }
 
+    /// Copy Visual Style chosen while the move rectangle is shown selects
+    /// what it encloses; the first click gives its style to those of them
+    /// that pass `getSpecificTest` of the source (`copyVisualStyle`).
+    #[test]
+    fn copy_style_gives_the_enclosed_objects_of_the_class_the_style_of_the_first_click() {
+        use crate::properties::Field;
+        let src = "D = (1, 1)\nE = (2, 1)\nf = Segment(D, E)\nM = (5, 5)";
+        let mut app = app(src, Tool::Move);
+        app.wb
+            .edit_property(&["M".into()], Field::PointSize, "8", None)
+            .unwrap();
+        app.move_rectangle(&t(), &selection((0.5, 0.5), (2.5, 1.5)));
+        app.select_tool(Tool::CopyVisualStyle);
+        let mut selected = app.selected_labels();
+        selected.sort();
+        assert_eq!(selected, ["D", "E", "f"]);
+        let m = app.wb.construction().id("M");
+        assert!(app.editor_click(m, &t(), at(5.0, 5.0)));
+        let value = |app: &App, label, field| {
+            let c = app.wb.construction();
+            app.wb.property_value(c.id(label).unwrap(), field)
+        };
+        assert_eq!(value(&app, "D", Field::PointSize), "8");
+        assert_eq!(value(&app, "E", Field::PointSize), "8");
+        assert_ne!(
+            value(&app, "f", Field::Color),
+            value(&app, "M", Field::Color)
+        );
+        assert!(app.selected_labels().is_empty());
+        // the source stays until it is clicked again; the step is stored then
+        app.select_tool(Tool::Move);
+        assert!(app.undo());
+        assert_eq!(value(&app, "D", Field::PointSize), "5");
+    }
+
     /// A tool chosen while the move tool's rectangle is still shown takes
     /// what it encloses (`setMode`, `usesSelectionRectangleAsInput`;
     /// `FitLineToolTest.fitLineForPointsSelectedBeforeModeChange`); the
@@ -2306,10 +2623,16 @@ mod tests {
         app.select_tool(Tool::ReflectCircle);
         assert!(app.tool.picks().is_empty());
 
-        // nothing enclosed keeps nothing
+        // a rectangle that encloses nothing stays drawn and gives nothing
         let mut app = self::app(src, Tool::Move);
         app.move_rectangle(&t(), &selection((8.0, 8.0), (9.0, 9.0)));
-        assert!(app.kept_rectangle.is_none());
+        assert!(app.kept_rectangle.is_some());
+        app.select_tool(Tool::FitLine);
+        assert!(app.tool.picks().is_empty() && app.wb.definition("f").is_none());
+        let mut app = self::app(src, Tool::Move);
+        app.move_rectangle(&t(), &selection((8.0, 8.0), (9.0, 9.0)));
+        app.select_tool(Tool::ReflectPoint);
+        assert!(app.tool.picks().is_empty() && app.selected_labels().is_empty());
 
         // Escape, undo, a deletion and a loaded document end it
         let ends: [fn(&mut App); 4] = [
@@ -2385,6 +2708,43 @@ mod tests {
     }
 
     #[test]
+    fn point_on_object_takes_a_curve_and_the_inside_of_a_filled_conic() {
+        let mut app = app(
+            "a = Curve(t, t^2 / 4, t, -5, 5)\nc = Circle((6, 0), 2)",
+            Tool::PointOnObject,
+        );
+        app.wb
+            .edit_property(&["c".into()], Field::FillOpacity, "25", None)
+            .unwrap();
+        click_tool(&mut app, 2.0, 1.0);
+        let c = app.wb.construction();
+        let a = c.id("A").unwrap();
+        assert_eq!(
+            c.def(a),
+            Def::Path(PathDef::On {
+                path: c.id("a").unwrap()
+            })
+        );
+        let (x, y) = point(c, "A");
+        assert!((y - x * x / 4.0).abs() < 1e-9, "{x} {y}");
+        click_tool(&mut app, 6.5, 0.5);
+        let c = app.wb.construction();
+        let b = c.id("B").unwrap();
+        assert_eq!(
+            c.def(b),
+            Def::Path(PathDef::InRegion {
+                region: c.id("c").unwrap()
+            })
+        );
+        assert_eq!(point(c, "B"), (6.5, 0.5));
+        // the inside of an unfilled conic takes no point
+        let mut app = self::app("c = Circle((6, 0), 2)", Tool::PointOnObject);
+        click_tool(&mut app, 6.5, 0.5);
+        let c = app.wb.construction();
+        assert!(c.def(c.id("A").unwrap()).is_free());
+    }
+
+    #[test]
     fn attach_detach_redefines_the_same_point_and_keeps_its_dependents() {
         let mut app = app(
             "A = (0, 0)\nB = (4, 0)\nf = Segment(A, B)\nP = (2, 2)\nM = Midpoint(A, P)",
@@ -2412,6 +2772,64 @@ mod tests {
         assert!(matches!(app.wb.construction().def(p), Def::Path(_)));
         assert!(app.undo());
         assert_eq!(point(app.wb.construction(), "P"), (2.0, 2.0));
+    }
+
+    #[test]
+    fn attach_detach_merges_a_point_released_on_another_point() {
+        // `attachDetach`: a point with dependents that leaves its path and
+        // is released on another point is replaced by it
+        // (`Construction.replace`); `B` and what it reads move before the
+        // place of `P`.
+        let mut app = app(
+            "A = (0, 0)\nE = (4, 0)\nf = Segment(A, E)\nP = Point(f)\nM = Midpoint(A, P)\nQ = (2, 2)\nB = Q + (1, 1)",
+            Tool::AttachDetach,
+        );
+        let c = app.wb.construction();
+        assert!(app.wb.move_point(c.id("P").unwrap(), 2.0, 0.0));
+        let depth = app.wb.undo_depth();
+        let r = reach(&app);
+        let press = app.press_tool(&t(), at(2.0, 0.0), &r);
+        app.release_tool(press, &t(), at(3.0, 3.0), &r);
+        let c = app.wb.construction();
+        assert!(c.id("P").is_none());
+        let m = c.id("M").unwrap();
+        assert_eq!(point(c, "M"), (1.5, 1.5));
+        assert!(c.inputs(m).any(|id| c.label(id) == "B"));
+        assert_eq!(app.wb.undo_depth().0, depth.0 + 1);
+        assert!(app.undo());
+        let c = app.wb.construction();
+        assert!(c.id("P").is_some());
+        assert_eq!(point(c, "M"), (1.0, 0.0));
+        // a point without dependents is not merged
+        let mut app = self::app(
+            "A = (0, 0)\nE = (4, 0)\nf = Segment(A, E)\nP = Point(f)\nB = (3, 3)",
+            Tool::AttachDetach,
+        );
+        let c = app.wb.construction();
+        assert!(app.wb.move_point(c.id("P").unwrap(), 2.0, 0.0));
+        let press = app.press_tool(&t(), at(2.0, 0.0), &r);
+        app.release_tool(press, &t(), at(3.0, 3.0), &r);
+        assert!(app.wb.construction().id("P").is_some());
+    }
+
+    #[test]
+    fn attach_detach_takes_the_region_with_alt() {
+        for (alt, expected) in [(false, "Point"), (true, "PointIn")] {
+            let mut app = app("c = Circle((0, 0), 2)\nP = (5, 5)", Tool::AttachDetach);
+            app.wb.run_input_line("SetFilling(c, 0.25)").unwrap();
+            app.press_alt = alt;
+            click_tool(&mut app, 5.0, 5.0);
+            click_tool(&mut app, 2.0, 0.0);
+            let c = app.wb.construction();
+            let p = c.id("P").unwrap();
+            let region = matches!(c.def(p), Def::Path(PathDef::InRegion { .. }));
+            assert_eq!(region, expected == "PointIn", "alt {alt}");
+            // one step after the filling
+            assert_eq!(app.wb.undo_depth(), (2, 0));
+            assert!(app.undo());
+            let c = app.wb.construction();
+            assert!(c.def(c.id("P").unwrap()).is_free());
+        }
     }
 
     fn picks(app: &App) -> Vec<String> {
@@ -2609,6 +3027,52 @@ mod tests {
         assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
     }
 
+    /// `fitLine` selects at most 999 points (`addSelectedPoint(hits, 999,
+    /// ..)`): a rectangle around a thousand picks one of them, the free
+    /// point made last (`chooseGeo`), makes no line, and a click on a
+    /// second point makes the line of the two.
+    #[test]
+    fn fit_line_rectangle_over_a_thousand_points_picks_one() {
+        let points = |n: i32| {
+            let mut src = String::from("B = (5, 1)\n");
+            for i in 0..n {
+                let (x, y) = (
+                    1.0 + f64::from(i % 40) * 0.05,
+                    -1.0 - f64::from(i / 40) * 0.05,
+                );
+                src.push_str(&format!("P_{{{i}}} = ({x}, {y})\n"));
+            }
+            src
+        };
+        let mut app = self::app(&points(1000), Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -0.5), (3.5, -2.5)));
+        assert_eq!(picks(&app), ["P_{999}"]);
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        assert!(app.wb.definition("f").is_none());
+        click_tool(&mut app, 5.0, 1.0);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({P_{999}, B})"));
+        // 999 points make their line.
+        let mut app = self::app(&points(999), Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -0.5), (3.5, -2.5)));
+        assert!(app
+            .wb
+            .definition("f")
+            .is_some_and(|d| d.starts_with("FitLine({P_{0}, ")));
+    }
+
+    /// The fit line rectangle removes what is not a point as the relation
+    /// rectangle does, skipping the object after each one it removes; a
+    /// segment that stays takes its end points out (`removeParentPoints`),
+    /// and the line is fitted to the points left.
+    #[test]
+    fn fit_line_rectangle_skips_the_object_after_a_removed_one() {
+        let src = "A = (1, -1)\nB = (2, -3)\nC = (3, -5)\nD = (3.2, -5.2)\n\
+                   s = Segment(A, B)\nu = Segment(A, B)";
+        let mut app = self::app(src, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -0.5), (3.5, -5.5)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({C, D})"));
+    }
+
     /// `fitLineToolSelectionRectangleIgnoresNonPoints`: objects that are
     /// not 2D points are left out of the hits, wherever they lie.
     #[test]
@@ -2762,32 +3226,20 @@ mod tests {
         src
     }
 
-    /// Thousands of points inside the rectangle are no case apart: the
-    /// tool caps nothing and cuts nothing, so the kernel's own limits
-    /// hold. 2,000 and 20,000 points give one line, the mean of the band,
-    /// as one undo step, and the saved script brings it back.
+    /// Thousands of points inside the rectangle are more than `fitLine`
+    /// selects (`addSelectedPoint(hits, 999, ..)`): 2,000 and 20,000 points
+    /// leave the free point made last picked, make no line and record no
+    /// step.
     #[test]
     fn fit_line_rectangle_with_thousands_of_points() {
-        for (count, mean) in [(2000usize, -5.43), (20_000, -0.03)] {
+        for count in [2000usize, 20_000] {
             let mut app = self::app(&band(count), Tool::FitLine);
             let before = app.wb.construction().len();
             app.fit_line_rectangle(&t(), &selection((-9.0, -7.0), (9.0, 6.2)));
             assert!(app.tool_error.is_none(), "{count} points");
-            assert!(is_line(&app, "f", 0.0, mean), "{count} points");
-            assert_eq!(app.wb.undo_depth(), (1, 0), "one step for the line");
-            // The line and the unnamed list it reads.
-            let all = app.wb.construction().len();
-            assert_eq!(all, before + 2);
-            assert!(app.undo(), "{count} points");
+            assert_eq!(picks(&app), [format!("P_{{{}}}", count - 1)]);
             assert_eq!(app.wb.construction().len(), before);
-            assert!(app.redo());
-            assert_eq!(app.wb.construction().len(), all);
-            if count == 2000 {
-                let script = app.wb.snapshot_text();
-                let mut again = Workbench::default();
-                assert!(again.restore_text(&script).unwrap().is_empty());
-                assert!(again.construction().id("f").is_some());
-            }
+            assert_eq!(app.wb.undo_depth(), (0, 0));
         }
     }
 

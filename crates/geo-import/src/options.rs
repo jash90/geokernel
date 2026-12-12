@@ -78,12 +78,13 @@ pub enum Section {
     Kernel,
     Gui,
     Algebra,
+    Spreadsheet,
     /// `<keyboard>`, a section that is one tag.
     Keyboard,
 }
 
 impl Section {
-    const COUNT: usize = 6;
+    const COUNT: usize = 7;
 
     fn of(name: &str) -> Option<Self> {
         Some(match name {
@@ -91,6 +92,7 @@ impl Section {
             "kernel" => Self::Kernel,
             "gui" => Self::Gui,
             "algebraView" => Self::Algebra,
+            "spreadsheetView" => Self::Spreadsheet,
             _ => return None,
         })
     }
@@ -101,6 +103,7 @@ impl Section {
             Self::Kernel => KERNEL,
             Self::Gui => GUI,
             Self::Algebra => ALGEBRA,
+            Self::Spreadsheet => SPREADSHEET,
             Self::Keyboard => KEYBOARD,
         }
     }
@@ -206,6 +209,8 @@ const GUI: &[(&str, &[&str])] = &[
 
 const ALGEBRA: &[(&str, &[&str])] = &[("mode", VAL), ("auxiliary", &["show"]), ("collapsed", VAL)];
 
+const SPREADSHEET: &[(&str, &[&str])] = &[("layout", crate::spreadsheet::LAYOUT_ATTRIBUTES)];
+
 const KEYBOARD: &[(&str, &[&str])] = &[(
     "keyboard",
     &["width", "height", "opacity", "language", "show"],
@@ -245,6 +250,12 @@ pub struct Options {
 }
 
 impl Options {
+    /// `PathRegionHandling.parse` treats every value other than "false" as on.
+    pub fn apply_path_parameters(&self, c: &mut geo_kernel::Construction) {
+        let value = self.get(Section::Kernel, "usePathAndRegionParameters", None, "val");
+        c.set_use_path_and_region_parameters(value != Some("false"));
+    }
+
     pub fn section(&self, section: Section) -> &Tags {
         &self.sections[section as usize]
     }
@@ -256,6 +267,32 @@ impl Options {
     /// The text of an attribute. `id` selects an axis.
     pub fn get(&self, section: Section, tag: &str, id: Option<usize>, key: &str) -> Option<&str> {
         self.section(section).tag(tag, id)?.get(key)
+    }
+
+    /// Bounds of a view given by numeric objects or expressions, in command order.
+    pub fn view_bounds(&self, section: Section) -> Option<[&str; 4]> {
+        let tag = self.section(section).tag("coordSystem", None)?;
+        Some([
+            tag.get("xMin")?,
+            tag.get("yMin")?,
+            tag.get("xMax")?,
+            tag.get("yMax")?,
+        ])
+    }
+
+    /// Supplies view settings to `AxisStepX` and `AxisStepY`.
+    pub fn apply_grid_spacing(&self, c: &mut geo_kernel::Construction) {
+        let grid = ["distX", "distY"].map(|key| {
+            self.get(Section::View, "grid", None, key)
+                .and_then(|value| value.parse().ok())
+        });
+        let ticks = [0, 1].map(|axis| {
+            self.get(Section::View, "axis", Some(axis), "tickDistance")
+                .and_then(|value| value.parse().ok())
+        });
+        let pi = [0, 1]
+            .map(|axis| self.get(Section::View, "axis", Some(axis), "unitLabel") == Some("π"));
+        c.set_grid_spacing(grid, ticks, pi);
     }
 
     /// Sets or removes an attribute the format has. Anything else is left
@@ -393,12 +430,16 @@ impl Options {
                 self.set(section, tag, None, key, None);
             }
         }
+        // The cameras live in Window::graphics. Bounds can refer to objects
+        // in the construction and are only written to document files.
         for &(section, tag, keys) in PLACE {
             for key in keys {
                 self.set(section, tag, None, key, None);
+                if section == Section::View {
+                    self.set(Section::SecondView, tag, None, key, None);
+                }
             }
         }
-        self.clear(Section::SecondView);
         (program, self)
     }
 }
@@ -461,20 +502,36 @@ pub struct Window {
     pub protocol: crate::protocol::ProtocolSettings,
     /// The toolbar definitions of a new document.
     pub toolbars: crate::toolbar::Toolbars,
+    /// Camera and decoration of each saved graphics view.
+    pub graphics: [Option<crate::export::View>; 2],
 }
+
+const WINDOW_SIZE: [&str; 2] = ["width", "height"];
 
 /// Reads the options of the program, those of a new document and its window
 /// from the preferences file (`XML_USER_PREFERENCES`).
 pub fn read_preferences(text: &str) -> Result<(Options, Options, Window), ImportError> {
     let document = xml::parse(text)?;
-    let (program, options) = document.options.split();
+    let size = WINDOW_SIZE.map(|key| {
+        document
+            .options
+            .get(Section::Gui, "window", None, key)
+            .map(str::to_owned)
+    });
+    let (mut program, options) = document.options.split();
+    // the size of the window belongs to the program (`handleWindowSize`)
+    for (key, value) in WINDOW_SIZE.into_iter().zip(size) {
+        program.set(Section::Gui, "window", None, key, value);
+    }
     let mut protocol = document.protocol;
     // of the bar a new document takes no step
     if let Some(bar) = &mut protocol.navigation {
         (bar.step, bar.through_step) = (None, Vec::new());
     }
     protocol.visible = None;
-    let layout = document.layout.filter(|layout| !layout.panels.is_empty());
+    let layout = document
+        .layout
+        .filter(|layout| !layout.panels.is_empty() || !layout.bars.is_empty());
     Ok((
         program,
         options,
@@ -482,6 +539,7 @@ pub fn read_preferences(text: &str) -> Result<(Options, Options, Window), Import
             layout,
             protocol,
             toolbars: document.toolbars,
+            graphics: [document.view, document.second_view],
         },
     ))
 }
@@ -497,6 +555,52 @@ pub fn preferences_xml(
         for key in keys {
             let value = program.get(section, tag, None, key).map(str::to_owned);
             all.set(section, tag, None, key, value);
+        }
+    }
+    for key in WINDOW_SIZE {
+        let value = program
+            .get(Section::Gui, "window", None, key)
+            .map(str::to_owned);
+        all.set(Section::Gui, "window", None, key, value);
+    }
+    let right_angle = all
+        .get(Section::View, "evSettings", None, "rightAngleStyle")
+        .unwrap_or("1")
+        .to_owned();
+    for (section, view) in [Section::View, Section::SecondView]
+        .into_iter()
+        .zip(window.graphics)
+    {
+        let Some(view) = view else { continue };
+        let [width, height] = view.size;
+        let [x, y] = view.origin;
+        let [sx, sy] = view.scale;
+        for (tag, id, key, value) in [
+            ("size", None, "width", width.to_string()),
+            ("size", None, "height", height.to_string()),
+            ("coordSystem", None, "xZero", x.to_string()),
+            ("coordSystem", None, "yZero", y.to_string()),
+            ("coordSystem", None, "scale", sx.to_string()),
+            ("coordSystem", None, "yscale", sy.to_string()),
+            (
+                "evSettings",
+                None,
+                "axes",
+                view.axes.into_iter().any(|on| on).to_string(),
+            ),
+            ("evSettings", None, "grid", view.grid.to_string()),
+            ("evSettings", None, "rightAngleStyle", right_angle.clone()),
+            ("axis", Some(0), "show", view.axes[0].to_string()),
+            ("axis", Some(1), "show", view.axes[1].to_string()),
+        ] {
+            all.set(section, tag, id, key, Some(value));
+        }
+        for id in [Some(0), Some(1)] {
+            for (key, default) in [("showNumbers", "true"), ("tickStyle", "1")] {
+                if all.get(section, "axis", id, key).is_none() {
+                    all.set(section, "axis", id, key, Some(default.into()));
+                }
+            }
         }
     }
     crate::export::options::options_xml(&all, window)

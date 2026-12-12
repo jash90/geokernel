@@ -12,6 +12,7 @@ use crate::snap::check_decimal_fraction;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::animation::AnimationMode;
 use geo_kernel::kernel::{Construction, Id};
+use std::path::PathBuf;
 
 /// `Kernel.STANDARD_PRECISION`.
 const STANDARD_PRECISION: f64 = 1e-8;
@@ -203,6 +204,7 @@ pub struct Dialog {
     pub delay: String,
     pub repeat: bool,
     pub path: String,
+    pub overwrite: Option<PathBuf>,
     pub error: Option<String>,
     pub job: Option<Box<dyn Job>>,
     pub progress: f32,
@@ -216,6 +218,7 @@ impl Dialog {
             delay: DEFAULT_DELAY.to_owned(),
             repeat: false,
             path,
+            overwrite: None,
             error: None,
             job: None,
             progress: 0.0,

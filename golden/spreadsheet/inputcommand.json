@@ -1,0 +1,45 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputcommand-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "c = Circle((0, 0), 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "Dilate(c, 2)",
+          "cells": { "A1": "x² + y² = 4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "x² + y² = 4" },
+          "outputs": {
+            "A1": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

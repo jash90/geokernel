@@ -58,6 +58,7 @@ impl State {
             .map(|&(_, t)| t)
         {
             Some(t) => Ok(t),
+            None if elem == Elem::Object => Ok(Ty::Object),
             None => ty_of(elem),
         }
     }
@@ -83,7 +84,15 @@ pub(super) fn check_line_calls(
     root: u32,
     expand_line_calls: bool,
 ) -> Result<Checked, String> {
-    check_in(c, nodes, root, expand_line_calls, Ty::Num(0))
+    check_in(c, nodes, root, expand_line_calls, Ty::Num(0), false)
+}
+
+pub(super) fn check_forced_point(
+    c: &Construction,
+    nodes: &[Node],
+    root: u32,
+) -> Result<Checked, String> {
+    check_in(c, nodes, root, false, Ty::Num(0), true)
 }
 
 /// The type, depth, cost and variable count of the body of the function
@@ -95,7 +104,7 @@ pub(super) fn application_complex_type(
     f: Id,
 ) -> Result<(Ty, u32, u64, u64), String> {
     let e = super::function_object_entry(c, f).ok_or("a function takes a number")?;
-    let (tys, depth, cost, vars) = check_in(c, &e.nodes, e.root, true, Ty::Complex)?;
+    let (tys, depth, cost, vars) = check_in(c, &e.nodes, e.root, true, Ty::Complex, false)?;
     let r = e.root as usize;
     Ok((tys[r], depth[r], cost[r], vars[r]))
 }
@@ -106,6 +115,7 @@ fn check_in(
     root: u32,
     expand_line_calls: bool,
     variable: Ty,
+    forced_point: bool,
 ) -> Result<Checked, String> {
     let n = nodes.len();
     #[cfg(test)]
@@ -131,7 +141,7 @@ fn check_in(
     }
     let function = (0..n).any(|i| reachable[i] && matches!(nodes[i], Node::Var | Node::VarY));
     let mut forced = vec![false; n];
-    forced[root as usize] = imaginary[root as usize] && !function;
+    forced[root as usize] = (forced_point || imaginary[root as usize]) && !function;
     for i in (0..n).rev() {
         if function || !reachable[i] {
             continue;
@@ -293,6 +303,57 @@ fn type_node(
             let vars = args.iter().map(|&a| state.vars[a]).sum();
             (Ty::Num(0), 1 + depth, cost, vars)
         }
+        Node::RandomList(op, args) if commands::random::takes_list(op) => {
+            let tys = args.map(|arg| state.tys.get(arg as usize).copied());
+            let ty = commands::random::list_type(op, tys)?;
+            let mut depth = 0;
+            let mut cost = 2u64;
+            for arg in args.into_iter().filter(|&arg| arg != super::NONE) {
+                let index = arg as usize;
+                if state.vars[index] != 0 {
+                    return Err("a random list cannot contain a free variable".into());
+                }
+                depth = depth.max(state.depth[index]);
+                cost = cost.saturating_add(state.cost[index]);
+            }
+            (ty, depth + 1, cost, 0)
+        }
+        Node::RandomList(_, args) => {
+            let mut depth = 0;
+            let mut cost = 2u64;
+            for (k, arg) in args.into_iter().enumerate() {
+                let index = arg as usize;
+                let number = match state.tys[index] {
+                    Ty::Num(_) => true,
+                    Ty::Bool => k < 2,
+                    _ => false,
+                };
+                if !number {
+                    return Err("a random list needs numbers".into());
+                }
+                if state.vars[index] != 0 {
+                    return Err("a random number cannot contain a free variable".into());
+                }
+                depth = depth.max(state.depth[index]);
+                cost = cost.saturating_add(state.cost[index]);
+            }
+            (Ty::List(Elem::Num), depth + 1, cost, 0)
+        }
+        Node::Random(op, args) => {
+            let tys = args.map(|arg| state.tys.get(arg as usize).copied());
+            let ty = commands::random::value_type(op, tys)?;
+            let mut depth = 0;
+            let mut cost = 2u64;
+            for arg in args.into_iter().filter(|&arg| arg != super::NONE) {
+                let index = arg as usize;
+                if state.vars[index] != 0 {
+                    return Err("a random number cannot contain a free variable".into());
+                }
+                depth = depth.max(state.depth[index]);
+                cost = cost.saturating_add(state.cost[index]);
+            }
+            (ty, depth + 1, cost, 0)
+        }
         Node::Probability(op, args) => {
             let numeric_types = args.map(|arg| {
                 let index = arg as usize;
@@ -356,7 +417,7 @@ fn type_node(
             )
         }
         Node::FunctionObject(_) => (Ty::Function, 1, 1, 0),
-        Node::Degree => (Ty::Num(1), 1, 1, 0),
+        Node::Degree | Node::AngleLiteral(_) => (Ty::Num(1), 1, 1, 0),
         // `Kernel.getImaginaryUnit`: a `GeoVec2D` in the style COMPLEX
         Node::Imaginary => (Ty::Complex, 1, 1, 0),
         Node::Var => (state.variable, 1, 1, 1),
@@ -401,6 +462,11 @@ fn type_node(
             let a = a as usize;
             // A segment is a number, its length (see `Node::Bin` below).
             let ta = match (nodes[a], state.tys[a]) {
+                (_, Ty::Object)
+                    if matches!(op, Un::X | Un::Y | Un::Z) && is_line(c, nodes, a as u32) =>
+                {
+                    Ty::Vec
+                }
                 (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
                 (_, t) => t,
             };
@@ -443,13 +509,31 @@ fn type_node(
                     Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
                 ))
             };
-            let ty = if op.is_set_test() || op == Bin::SetDifference {
+            // a point object on the left of `∈` and a region or a path on
+            // its right (`Operation.IS_ELEMENT_OF`)
+            let point_set = op == Bin::Element
+                && matches!(nodes[a], Node::Obj(p) if c.kind(p) == Kind::Point)
+                && matches!(nodes[b], Node::Obj(set)
+                    if crate::algo::predicate::is_element_set(c.kind(set)));
+            let ty = if point_set {
+                Ty::Bool
+            } else if op.is_set_test() || op == Bin::SetDifference {
                 set_type(op, ta, tb)?
             } else if op.is_line_test() {
                 // a segment is a line here, not its length
                 line_test_type(c, nodes, op, a as u32, b as u32, state.tys[a], state.tys[b])?
             } else if op == Bin::VectorProduct {
                 vector_product_type(ta, tb)?
+            } else if matches!(op, Bin::Equal | Bin::NotEqual)
+                && matches!(
+                    (ta, tb),
+                    (Ty::Function | Ty::Object, Ty::Function | Ty::Object)
+                )
+                && (ta == Ty::Function || tb == Ty::Function)
+            {
+                // two functions, or a function and a line
+                // (`GeoFunction.isEqualExtended`)
+                Ty::Bool
             } else if matches!(op, Bin::Equal | Bin::NotEqual)
                 && (ta == Ty::Object || tb == Ty::Object)
                 && simple(ta)
@@ -594,6 +678,7 @@ fn type_node(
             formula,
             initial,
             count,
+            ..
         } => {
             let [f, a, n] = [formula, initial, count].map(|i| i as usize);
             let ty = commands::function_analysis::iteration_type(
@@ -645,7 +730,9 @@ fn type_node(
                 };
                 (ty, state.depth[r], state.cost[r], state.vars[r])
             };
-            if matches!(mode, IfMode::Else | IfMode::List) && !matches!(ty, Ty::Num(_)) {
+            if matches!(mode, IfMode::Else | IfMode::List | IfMode::ListNext)
+                && !matches!(ty, Ty::Num(_))
+            {
                 // `CmdIf.checkAdd`: the branches must be functions
                 return Err("the branches of a function's `If` must be numbers".into());
             }
@@ -704,6 +791,18 @@ fn type_node(
                 1u64.saturating_add(state.cost[a])
                     .saturating_add(b.map_or(0, |i| state.cost[i])),
                 vars,
+            )
+        }
+        Node::Apply(f, a) if c.kind(f) == Kind::Curve => {
+            let a = a as usize;
+            if !matches!(state.tys[a], Ty::Num(_)) {
+                return Err("a curve takes a number".into());
+            }
+            (
+                Ty::Vec,
+                1 + state.depth[a],
+                2u64.saturating_add(state.cost[a]),
+                state.vars[a],
             )
         }
         Node::Apply(f, a) => {
@@ -769,7 +868,7 @@ fn type_node(
                 return Err("`Dilate` needs a numeric factor and an optional point".into());
             }
             let ty = match state.tys[s] {
-                ty @ (Ty::List(_) | Ty::Bool) => ty,
+                ty @ (Ty::List(_) | Ty::Bool | Ty::Object | Ty::Function) => ty,
                 Ty::Num(_) => Ty::Num(0),
                 _ => return Err("expected a list or a function".into()),
             };
@@ -838,6 +937,7 @@ fn type_node(
         }
         Node::Local(depth, elem) => (state.local(depth, elem)?, 1, 1, 0),
         Node::ObjectDefined(_) => (Ty::Bool, 1, 1, 0),
+        Node::IntervalBound(..) => (Ty::Num(0), 1, 1, 0),
         Node::Defined(a, function) => {
             let a = a as usize;
             (
@@ -925,6 +1025,15 @@ fn type_node(
             }
             (Ty::List(elem), 1 + d, k, v)
         }
+        Node::ListOp(ListOp::AngleStat, l, _) => {
+            let l = l as usize;
+            (
+                Ty::Num(1),
+                1 + state.depth[l],
+                1 + state.cost[l],
+                state.vars[l],
+            )
+        }
         Node::ListOp(op, l, n) => {
             if op == ListOp::Normalize && !normalize_points_fit(c, nodes, &state.tys, l) {
                 return Err("Normalize cannot read a mixed list as points".into());
@@ -995,7 +1104,10 @@ fn type_node(
             };
             // a list of numbers and booleans has mixed elements
             let numbers = matches!(elem, Elem::Num | Elem::Bool | Elem::Empty | Elem::Any);
-            let ty = commands::list_type(op, elem, numbers, nodes, &state.tys[..i], l, n)?;
+            let ty = match deep_index_type(c, nodes, op, elem, i) {
+                Some(ty) => ty,
+                None => commands::list_type(op, elem, numbers, nodes, &state.tys[..i], l, n)?,
+            };
             let (nd, nc, nv) = if n == NONE {
                 (0, 0, 0)
             } else {
@@ -1053,7 +1165,23 @@ fn type_node(
                     _ => return Err("the list of a `Zip` variable is missing".into()),
                 };
                 if let (Node::Local(d, _), Ty::List(e)) = (local, state.tys[list as usize]) {
-                    let elem = ty_of(e).unwrap_or(Ty::Num(0));
+                    // A curve is a geometric object whose call gives a point.
+                    // Read the template without walking or evaluating the list.
+                    let curve = match nodes[list as usize] {
+                        Node::List(first, len) if len > 0 => matches!(
+                            nodes[first as usize], Node::ItemObject(id) if c.kind(id) == Kind::Curve
+                        ),
+                        Node::Obj(id) => matches!(
+                            c.elements(id).and_then(|list| list.get(0)),
+                            Some(Element::Value(Kind::Curve, _))
+                        ),
+                        _ => false,
+                    };
+                    let elem = if curve {
+                        Ty::Object
+                    } else {
+                        ty_of(e).unwrap_or(Ty::Num(0))
+                    };
                     state.zip_locals.push((d, elem));
                 }
             }
@@ -1061,7 +1189,7 @@ fn type_node(
             // by their own arms, with their own variables bound
             let block = subtree_min(nodes, expression);
             let mut nested: Vec<(u32, u32)> = Vec::new();
-            for j in block..=first {
+            for j in block..=expression {
                 if let Node::Call(CallOp::Zip, inner_first, _) = nodes[j as usize] {
                     if let Node::Item(inner_expression) = nodes[inner_first as usize] {
                         nested.push((subtree_min(nodes, inner_expression), inner_expression));
@@ -1070,11 +1198,14 @@ fn type_node(
             }
             // the whole expression is typed again, now with its variables
             // bound (`check` leaves it out of its own walk)
-            for j in block..=first {
+            for j in block..=expression {
                 if (j as usize) < i && !nested.iter().any(|&(lo, hi)| lo <= j && j <= hi) {
                     type_node(c, nodes, state, j)?;
                 }
             }
+            // The input lists between the expression and its Item wrapper
+            // are outside the Zip scope. Their own locals may reuse a depth.
+            type_node(c, nodes, state, first)?;
             state.zip_locals.truncate(bound);
             let tys = &state.tys[..i];
             let (mut md, mut mk, mut mv) = (0u32, 1u64, 0u64);
@@ -1092,6 +1223,63 @@ fn type_node(
                 mk,
                 mv,
             )
+        }
+        Node::Call(CallOp::Lambda, first, _) => {
+            // the body's variable is the function's own
+            let first = first as usize;
+            if !matches!(state.tys[first], Ty::Num(_) | Ty::Bool) {
+                return Err("a list function must give a number or a boolean".into());
+            }
+            (Ty::Function, 1 + state.depth[first], state.cost[first], 0)
+        }
+        Node::Call(CallOp::LocalApply, first, len) => {
+            // The local is followed by one or two arguments.
+            if !(2..=3).contains(&len) {
+                return Err("a Zip function takes one or two arguments".into());
+            }
+            let local = match nodes[first as usize] {
+                Node::Item(a) => a,
+                _ => first,
+            };
+            let Node::Local(depth, elem) = nodes[local as usize] else {
+                return Err("the variable of an application is missing".into());
+            };
+            let ty = state.local(depth, elem)?;
+            let args = first + 1..first.saturating_add(len);
+            let (mut md, mut mk, mut mv) = (0u32, 1u64, 0u64);
+            for arg in args.clone() {
+                let arg = arg as usize;
+                md = md.max(state.depth[arg]);
+                mk = mk.saturating_add(state.cost[arg]);
+                mv = mv.saturating_add(state.vars[arg]);
+            }
+            if ty == Ty::Object && elem == Elem::List {
+                // A Zip binding is marked Object only for a curve template.
+                if len != 2 || !matches!(state.tys[(first + 1) as usize], Ty::Num(_)) {
+                    return Err("a curve takes one numeric parameter".into());
+                }
+                (Ty::Vec, 1 + md, mk, mv)
+            } else if matches!(ty, Ty::Function | Ty::Object) {
+                for arg in args {
+                    if !matches!(state.tys[arg as usize], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                        return Err("a function takes a number".into());
+                    }
+                }
+                (Ty::Num(0), 1 + md, mk, mv)
+            } else {
+                // the product with the arguments: with the first, or with
+                // the point of two, as `f(1)` and `f(1, 2)` read before
+                let arg = first + 1;
+                let operand = if len == 3
+                    && matches!(state.tys[arg as usize], Ty::Num(_))
+                    && matches!(state.tys[(arg + 1) as usize], Ty::Num(_))
+                {
+                    Ty::Vec
+                } else {
+                    state.tys[arg as usize]
+                };
+                (binary_type(Bin::Mul, ty, operand)?, 1 + md, mk, mv)
+            }
         }
         Node::Call(op, first, len) => {
             let ty = commands::call_type(op, c, nodes, &state.tys[..i], first, len)?;
@@ -1161,7 +1349,7 @@ pub(super) fn vec_kind(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32) -> 
         Node::CellLookup(_, _, k) => kind(k),
         Node::Cmd(def, _) => kind(def.kind()),
         Node::Vector(_) => Kind::Vector,
-        Node::ListOp(ListOp::Element(Some(k)), ..) => kind(k),
+        Node::ListOp(ListOp::Element(Some(k)) | ListOp::ObjectIndex(Some(k)), ..) => kind(k),
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector: true }, ..) => Kind::Vector,
         Node::Item(a) | Node::Un(_, a) | Node::If(_, _, a, _) => vec_kind(c, nodes, tys, a),
         Node::Bin(_, a, b) => {
@@ -1254,6 +1442,61 @@ fn list_has_coordinates(c: &Construction, nodes: &[Node], tys: &[Ty], l: u32) ->
 
 /// The type of one element of a list (`GeoList.createTemplateElement` for
 /// an empty one: a number).
+/// `l(i, j, ...)` of a list object whose elements are lists of lists: the
+/// type of what the indexes reach, read from the current value of the list
+/// along its first elements (`handleElementOf` walks one level per index).
+/// `None` when the chain does not start at a list object or has no more
+/// levels than the types of list elements know.
+fn deep_index_type(
+    c: &Construction,
+    nodes: &[Node],
+    op: ListOp,
+    elem: Elem,
+    i: usize,
+) -> Option<Ty> {
+    if op != ListOp::Index || elem != Elem::Any {
+        return None;
+    }
+    let mut levels = 0;
+    let mut node = i;
+    let id = loop {
+        match nodes[node] {
+            Node::ListOp(ListOp::Index, l, _) => {
+                levels += 1;
+                node = l as usize;
+            }
+            Node::Obj(id) if c.kind(id) == Kind::List => break id,
+            _ => return None,
+        }
+    };
+    if levels < 2 {
+        return None;
+    }
+    let mut list = c.elements(id)?;
+    for level in 1..=levels {
+        match list.get(0)? {
+            super::Element::List(inner) if level < levels => list = inner,
+            super::Element::List(inner) => {
+                let elem = match inner.get(0) {
+                    None => Elem::Empty,
+                    Some(super::Element::List(_)) => Elem::List,
+                    Some(super::Element::Text(_)) => Elem::Text,
+                    Some(super::Element::Value(kind, _)) => match kind {
+                        Kind::Number | Kind::Angle => Elem::Num,
+                        Kind::Point | Kind::Vector => Elem::Vec,
+                        Kind::Boolean => Elem::Bool,
+                        _ => return None,
+                    },
+                };
+                return Some(Ty::List(elem));
+            }
+            // more indexes than levels: an undefined number
+            _ => return None,
+        }
+    }
+    None
+}
+
 pub(super) fn ty_of(e: Elem) -> Result<Ty, String> {
     match e {
         Elem::Num | Elem::Empty => Ok(Ty::Num(0)),
@@ -1319,8 +1562,10 @@ fn scalar_unary_type(op: Un, a: Ty) -> Result<Ty, String> {
         }
     };
     match (op, a) {
-        (Un::X | Un::Y | Un::Real | Un::Imaginary, Ty::Vec | Ty::Complex) => Ok(Ty::Num(0)),
-        (Un::X | Un::Y, Ty::Num(_)) => Err("`x()` and `y()` need a point or a vector".into()),
+        (Un::X | Un::Y | Un::Z | Un::Real | Un::Imaginary, Ty::Vec | Ty::Complex) => Ok(Ty::Num(0)),
+        (Un::X | Un::Y | Un::Z, Ty::Num(_)) => {
+            Err("a coordinate needs a point, vector or line".into())
+        }
         // `real(3)` is 3, `imaginary(3)` is 0, `conjugate(3)` is 3; the copy
         // `getNumber()` makes has no angle dimension
         (Un::Real | Un::Conjugate, Ty::Num(_)) => Ok(Ty::Num(0)),
@@ -1440,7 +1685,7 @@ fn line_test_type(
 /// Whether the node is a line, a segment or a ray: an object, a
 /// spreadsheet cell of that kind, an inline command, or an `If` whose
 /// branches all are.
-fn is_line(c: &Construction, nodes: &[Node], i: u32) -> bool {
+pub(super) fn is_line(c: &Construction, nodes: &[Node], i: u32) -> bool {
     match nodes[i as usize] {
         Node::Obj(id) => predicate::is_line_kind(c.kind(id)),
         Node::CellLookup(_, _, kind) => predicate::is_line_kind(kind),
@@ -1491,10 +1736,16 @@ fn line_list(c: &Construction, nodes: &[Node], i: u32) -> Option<bool> {
 /// `IllegalMultiplication` unless both operands are points or vectors, or
 /// the right one is a list of them (`MyList.apply` works element by
 /// element; a list on the left is refused as the reference refuses it
-/// next to a vector). Two lists make the cross product of two triples in
-/// the reference, which the kernel does not support. The result is a
-/// number, or a list of numbers.
+/// next to a vector). Two lists of numbers, or of points and vectors, make
+/// the cross product of two triples (`MyList.vectorProduct`). The result is a number, or a list of
+/// numbers.
 fn vector_product_type(a: Ty, b: Ty) -> Result<Ty, String> {
+    match (a, b) {
+        (Ty::List(Elem::Num), Ty::List(Elem::Num)) | (Ty::List(Elem::Vec), Ty::List(Elem::Vec)) => {
+            return Ok(Ty::List(Elem::Num))
+        }
+        _ => {}
+    }
     // any two values with coordinates (`handleVectorProduct`)
     let vectors = |t: Ty| match t {
         Ty::Vec | Ty::Complex => Some(false),
@@ -1521,12 +1772,12 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         return Err("a line operator needs lines or vectors".into());
     }
     if a == Ty::Text || b == Ty::Text {
-        // `handlePower` of a text and a number repeats the text.
-        let repeat = op == Bin::Pow && a == Ty::Text && matches!(b, Ty::Num(_));
-        return if op == Bin::Add || repeat {
-            Ok(Ty::Text)
-        } else {
-            Err("text operands require concatenation".into())
+        return match op {
+            // `handleMult` joins text, including multiplication by juxtaposition.
+            Bin::Add | Bin::Mul => Ok(Ty::Text),
+            Bin::Pow if a == Ty::Text && matches!(b, Ty::Num(_)) => Ok(Ty::Text),
+            Bin::Equal | Bin::NotEqual => Ok(Ty::Bool),
+            _ => Err("text operands require concatenation".into()),
         };
     }
     if matches!(a, Ty::Object | Ty::Function) || matches!(b, Ty::Object | Ty::Function) {
@@ -1557,6 +1808,9 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
     }
     match (list(a)?, list(b)?) {
         (None, None) => scalar_binary_type(op, a, b),
+        // `ExpressionNode.isEqual`: two lists by their elements
+        // (`MyList.isEqual`), a list and another value are not equal
+        _ if matches!(op, Bin::Equal | Bin::NotEqual) => Ok(Ty::Bool),
         _ if op.is_comparison() || op.is_logic() => Err("comparing lists is not supported".into()),
         // `MyList.apply`: element by element, or every element with the
         // other operand
@@ -1638,6 +1892,7 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
             | Bin::Npr
             | Bin::Polygamma
             | Bin::GammaIncomplete
+            | Bin::LambertW
             | Bin::GammaRegularized
             | Bin::Beta,
             Num(_),

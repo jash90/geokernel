@@ -5,6 +5,9 @@
 //   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/properties/SliderPropertiesPanelD.java
 //   source/shared/common/src/main/java/org/geogebra/common/gui/dialog/options/model/LineStyleModel.java
 //   source/shared/common/src/main/java/org/geogebra/common/gui/dialog/options/model/LayerModel.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoList.java
+//   source/shared/common/src/main/java/org/geogebra/common/gui/dialog/options/model/ReflexAngleModel.java
+//   source/shared/common/src/main/java/org/geogebra/common/gui/dialog/options/model/RightAngleModel.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -14,23 +17,51 @@ use crate::workbench::Workbench;
 use geo_kernel::kernel::image::ImagePlacement;
 use geo_kernel::{Construction, Def, Id, Kind};
 
+mod conic;
+pub use conic::{ConicForms, CONIC_EQUATIONS};
+
+pub(crate) const DECIMAL_PLACES: [u32; 9] = [0, 1, 2, 3, 4, 5, 10, 13, 15];
+pub(crate) const SIGNIFICANT_FIGURES: [u32; 4] = [3, 5, 10, 15];
+const ROUNDING_CHOICES: [&str; 14] = [
+    "Domyślne",
+    "0 miejsc po przecinku",
+    "1 miejsce po przecinku",
+    "2 miejsca po przecinku",
+    "3 miejsca po przecinku",
+    "4 miejsca po przecinku",
+    "5 miejsc po przecinku",
+    "10 miejsc po przecinku",
+    "13 miejsc po przecinku",
+    "15 miejsc po przecinku",
+    "3 cyfry znaczące",
+    "5 cyfr znaczących",
+    "10 cyfr znaczących",
+    "15 cyfr znaczących",
+];
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
     #[default]
     Basic,
+    Text,
+    Slider,
     Color,
     Style,
     Position,
+    Algebra,
     Advanced,
     Scripting,
 }
 
 impl Tab {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 9] = [
         Self::Basic,
+        Self::Text,
+        Self::Slider,
         Self::Color,
         Self::Style,
         Self::Position,
+        Self::Algebra,
         Self::Advanced,
         Self::Scripting,
     ];
@@ -69,6 +100,7 @@ impl Dialog {
             Field::ALL
                 .iter()
                 .copied()
+                .filter(|field| !matches!(field, Field::DecimalPlaces | Field::SignificantFigures))
                 .filter(|&field| wb.offers(field, &ids))
                 .filter(|&field| {
                     ids.iter().all(|&id| {
@@ -139,6 +171,7 @@ pub enum Input {
     Integer(i32, i32),
     Number(f64, f64),
     Text,
+    Multiline,
     Color,
 }
 
@@ -169,7 +202,7 @@ macro_rules! fields {
 /// way to choose the picture.
 pub const IMAGE_FILL: &str = "Obraz";
 
-use Input::{Check, Choice, Color, Integer, Number, Text};
+use Input::{Check, Choice, Color, Integer, Multiline, Number, Text};
 
 /// The end styles of a segment (`SegmentStyle`), in the order of their codes.
 const SEGMENT_ENDS: [&str; 12] = [
@@ -187,13 +220,13 @@ const SEGMENT_ENDS: [&str; 12] = [
     "Pełny romb",
 ];
 
-// The order follows PropertiesPanelD. Slider, text and algebra controls
-// are included in the five inspector tabs.
+// Property tabs follow PropertiesPanelD and SliderPropertiesPanelD.
 fields! {
     Name, Basic, "Nazwa", Text;
     Definition, Basic, "Definicja", Text;
-    TextContent, Basic, "Tekst", Text;
+    TextContent, Text, "Treść tekstu", Multiline;
     Caption, Basic, "Podpis", Text;
+    UseDynamicCaption, Basic, "Użyj tekstu jako podpisu", Check;
     DynamicCaption, Basic, "Tekst jako podpis", Text;
     Visible, Basic, "Pokaż obiekt", Check;
     ShowLabel, Basic, "Pokaż etykietę", Check;
@@ -212,7 +245,7 @@ fields! {
     Color, Color, "Kolor obiektu", Color;
     FillOpacity, Color, "Krycie wypełnienia (%)", Integer(0, 100);
     TextBackground, Color, "Kolor tła tekstu", Color;
-    SliderTrackColor, Color, "Kolor toru suwaka", Color;
+    SliderTrackColor, Slider, "Kolor toru suwaka", Color;
     PointSize, Style, "Rozmiar punktu", Integer(1, 9);
     PointStyle, Style, "Kształt punktu", Choice(&["Kropka", "Krzyżyk", "Okrąg", "Plus", "Pełny romb", "Pusty romb", "Trójkąt w górę", "Trójkąt w dół", "Trójkąt w prawo", "Trójkąt w lewo", "Bez obramowania"]);
     Thickness, Style, "Grubość linii", Integer(0, 13);
@@ -240,12 +273,12 @@ fields! {
     // here as the tab has the name): `VectorHeadStyle.DEFAULT`, `ARROW`
     VectorArrow, Style, "Styl wektora", Choice(&["Domyślny", "Strzałka"]);
     SegmentDecoration, Style, "Znaczniki odcinka", Choice(&["Brak", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Jedna strzałka", "Dwie strzałki", "Trzy strzałki"]);
-    TextSize, Style, "Rozmiar tekstu (%)", Number(1.0, 10000.0);
-    TextBold, Style, "Pogrubienie", Check;
-    TextItalic, Style, "Kursywa", Check;
-    TextSerif, Style, "Czcionka szeryfowa", Check;
-    TextLatex, Style, "Formuła LaTeX", Check;
-    SliderKnob, Style, "Rozmiar uchwytu suwaka (px)", Number(1.0, 63.5);
+    TextSize, Text, "Rozmiar tekstu (%)", Number(1.0, 10000.0);
+    TextBold, Text, "Pogrubienie", Check;
+    TextItalic, Text, "Kursywa", Check;
+    TextSerif, Text, "Czcionka szeryfowa", Check;
+    TextLatex, Text, "Formuła LaTeX", Check;
+    SliderKnob, Slider, "Rozmiar uchwytu suwaka (px)", Number(1.0, 63.5);
     Absolute, Position, "Położenie względem ekranu", Check;
     Anchor, Position, "Punkt zaczepienia", Text;
     PositionX, Position, "Położenie X", Number(-1e9, 1e9);
@@ -267,24 +300,27 @@ fields! {
     Layer, Advanced, "Warstwa", Integer(0, 9);
     Tooltip, Advanced, "Podpowiedź", Choice(&["Automatycznie", "Włączona", "Wyłączona", "Podpis", "Następna komórka"]);
     Selectable, Advanced, "Zezwalaj na wybieranie", Check;
-    LineEquation, Advanced, "Postać równania prostej", Choice(&["Ogólna", "Kierunkowa", "Parametryczna", "Postać ax + by + c = 0", "Postać wejściowa"]);
-    ConicEquation, Advanced, "Postać równania krzywej stożkowej", Choice(&["Ogólna", "Kanoniczna", "Parametryczna"]);
-    SimplifyCoefficients, Advanced, "Upraszczaj współczynniki", Check;
-    Symbolic, Advanced, "Tryb symboliczny", Check;
-    CoordStyle, Position, "Współrzędne", Choice(&["Współrzędne kartezjańskie", "Współrzędne biegunowe", "Liczba zespolona"]);
-    SliderMin, Advanced, "Minimum suwaka", Text;
-    SliderMax, Advanced, "Maksimum suwaka", Text;
-    SliderWidth, Advanced, "Długość suwaka", Number(0.1, 10000.0);
-    SliderHorizontal, Advanced, "Suwak poziomy", Check;
-    SliderFixed, Advanced, "Zablokuj położenie suwaka", Check;
-    SliderRandom, Advanced, "Losowe wartości suwaka", Check;
-    SliderStep, Advanced, "Krok suwaka", Number(0.0, 1e9);
-    AnimationStep, Advanced, "Przyrost", Text;
-    VerticalIncrement, Advanced, "Przyrost pionowy", Text;
-    AnimationSpeed, Advanced, "Prędkość animacji", Number(-100.0, 100.0);
-    DecimalPlaces, Advanced, "Miejsca po przecinku", Integer(0, 15);
-    SignificantFigures, Advanced, "Cyfry znaczące", Integer(1, 15);
-    AnimationMode, Advanced, "Tryb animacji", Choice(&["W obie strony", "Rosnąco", "Malejąco", "Rosnąco raz"]);
+    LineEquation, Algebra, "Postać równania prostej", Choice(&["Ogólna", "Kierunkowa", "Parametryczna", "Postać ax + by + c = 0", "Postać wejściowa"]);
+    ConicEquation, Algebra, "Postać równania krzywej stożkowej", Choice(&["Ogólna", "Kanoniczna", "Parametryczna"]);
+    SimplifyCoefficients, Algebra, "Upraszczaj współczynniki", Check;
+    Symbolic, Algebra, "Tryb symboliczny", Check;
+    CoordStyle, Algebra, "Współrzędne", Choice(&["Współrzędne kartezjańskie", "Współrzędne biegunowe", "Liczba zespolona"]);
+    SliderMin, Slider, "Minimum suwaka", Text;
+    SliderMax, Slider, "Maksimum suwaka", Text;
+    SliderWidth, Slider, "Długość suwaka", Number(0.1, 10000.0);
+    SliderHorizontal, Slider, "Suwak poziomy", Check;
+    SliderFixed, Slider, "Zablokuj położenie suwaka", Check;
+    SliderRandom, Slider, "Losowe wartości suwaka", Check;
+    SliderStep, Slider, "Krok suwaka", Number(0.0, 1e9);
+    AnimationStep, Algebra, "Przyrost", Text;
+    VerticalIncrement, Algebra, "Przyrost pionowy", Text;
+    // The reference's speed field takes any finite number; the kernel
+    // clamps the speed it animates with (`MAX_ANIMATION_SPEED`).
+    AnimationSpeed, Algebra, "Prędkość animacji", Number(f64::MIN, f64::MAX);
+    Rounding, Text, "Zaokrąglenie", Choice(&ROUNDING_CHOICES);
+    DecimalPlaces, Text, "Miejsca po przecinku", Integer(0, 15);
+    SignificantFigures, Text, "Cyfry znaczące", Integer(1, 15);
+    AnimationMode, Algebra, "Tryb animacji", Choice(&["W obie strony", "Rosnąco", "Malejąco", "Rosnąco raz"]);
     InFirstView, Advanced, "Położenie: Grafika", Check;
     InSecondView, Advanced, "Położenie: Grafika 2", Check;
 }
@@ -311,15 +347,23 @@ pub fn file_tag<'a>(
     file_tags(c, saved, id).attr(name, key)
 }
 
+/// Whether one element of a list has a background colour, which the copy a
+/// list makes as its template element keeps (`GeoList.hasBackgroundColor`):
+/// a text, a button or an input box, or a list whose first element has one.
+fn has_background(element: geo_kernel::expr::Element) -> bool {
+    use geo_kernel::expr::Element;
+    match element {
+        Element::Text(_) => true,
+        Element::List(list) => list.get(0).is_some_and(has_background),
+        Element::Value(kind, _) => matches!(kind, Kind::Text | Kind::Button | Kind::InputBox),
+    }
+}
+
 /// Whether the properties show the slider tab of `id`: a free number or a
 /// free angle installed as a slider (`SliderModel.isValidAt`: an
 /// independent `GeoNumeric`, which a `GeoAngle` is).
 pub fn is_slider(c: &Construction, id: Id) -> bool {
-    c.slider_default_slot(id).is_some()
-        && matches!(
-            (c.kind(id), c.def(id)),
-            (Kind::Number, Def::Number(_)) | (Kind::Angle, Def::Angle(_))
-        )
+    c.slider_default_slot(id).is_some() && c.is_free_scalar(id)
 }
 
 /// Whether `id` is an angle slider, whose interval and increment the
@@ -329,13 +373,168 @@ pub fn is_angle_slider(c: &Construction, id: Id) -> bool {
     c.kind(id) == Kind::Angle && is_slider(c, id)
 }
 
+// SymbolicModel asks GeoList.getGeoElementForPropertiesDialog for the
+// first member of each nonempty, homogeneous list. Cache that decision by
+// the list's value revision so the dialog need not scan it every frame.
+fn symbolic_list(c: &Construction, id: Id) -> bool {
+    use geo_kernel::expr::{Element, List};
+    use std::cell::Cell;
+
+    fn offered(mut list: List<'_>) -> bool {
+        let kind = |item: Element<'_>| match item {
+            Element::Value(kind, _) => kind,
+            Element::Text(_) => Kind::Text,
+            Element::List(_) => Kind::List,
+        };
+        loop {
+            let Some(first) = list.get(0) else {
+                return false;
+            };
+            let representative = kind(first);
+            if !list.iter().all(|item| kind(item) == representative) {
+                return false;
+            }
+            match first {
+                Element::List(nested) => list = nested,
+                _ => {
+                    return matches!(
+                        representative,
+                        Kind::Number | Kind::Angle | Kind::Text | Kind::InputBox
+                    )
+                }
+            }
+        }
+    }
+
+    const SLOTS: usize = 64;
+    type OfferSlot = Cell<Option<([u64; 2], bool)>>;
+    thread_local! {
+        static CACHE: [OfferSlot; SLOTS] =
+            const { [const { Cell::new(None) }; SLOTS] };
+    }
+    let Some(list) = c.elements(id) else {
+        return false;
+    };
+    let Some(revision) = c.list_value_revision(id) else {
+        return offered(list);
+    };
+    CACHE.with(|cache| {
+        let slot = &cache[revision[1] as usize % SLOTS];
+        if let Some((key, result)) = slot.get() {
+            if key == revision {
+                return result;
+            }
+        }
+        let result = offered(list);
+        slot.set(Some((revision, result)));
+        result
+    })
+}
+
+// GeoList.updateDrawableFlag checks every member, including those past
+// the canvas work limit. Cache the classification, never the list itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AngleList {
+    Other,
+    Drawn,
+    Undrawn,
+    CheckSliders,
+}
+
+fn angle_list(c: &Construction, id: Id) -> AngleList {
+    use geo_kernel::expr::Element;
+    use std::cell::Cell;
+    use AngleList::*;
+
+    let Some(list) = c.elements(id).filter(|list| !list.is_empty()) else {
+        return Other;
+    };
+    let classify = || {
+        let mut result = Drawn;
+        for (k, item) in list.iter().enumerate() {
+            if !matches!(item, Element::Value(Kind::Angle, _)) {
+                return Other;
+            }
+            if result == Undrawn {
+                continue;
+            }
+            match list.object(k) {
+                Some(angle) if c.def(angle).is_free() => result = CheckSliders,
+                Some(angle) if c.angle_geometry(angle).is_none() => result = Undrawn,
+                None if !list.has_angle_geometry(k) => result = Undrawn,
+                _ => {}
+            }
+        }
+        result
+    };
+    let Some(revision) = c.list_value_revision(id) else {
+        return classify();
+    };
+    const SLOTS: usize = 64;
+    type Entry = Cell<Option<([u64; 2], AngleList)>>;
+    thread_local! {
+        static CACHE: [Entry; SLOTS] = const { [const { Cell::new(None) }; SLOTS] };
+    }
+    CACHE.with(|cache| {
+        let slot = &cache[revision[1] as usize % SLOTS];
+        if let Some((key, result)) = slot.get() {
+            if key == revision {
+                return result;
+            }
+        }
+        let result = classify();
+        slot.set(Some((revision, result)));
+        result
+    })
+}
+
+fn unbounded_angle_list(c: &Construction, id: Id) -> bool {
+    match angle_list(c, id) {
+        AngleList::Undrawn => true,
+        // Installing a slider need not change the list value.
+        AngleList::CheckSliders => c.elements(id).is_some_and(|list| {
+            (0..list.len()).any(|k| list.object(k).is_some_and(|a| is_angle_slider(c, a)))
+        }),
+        _ => false,
+    }
+}
+
 impl Field {
     /// The views the object belongs to (`ViewLocationModel`).
     pub fn is_location(self) -> bool {
         matches!(self, Self::InFirstView | Self::InSecondView)
     }
 
+    pub fn tab_for(self, c: &Construction, id: Id) -> Tab {
+        if is_slider(c, id)
+            && matches!(
+                self,
+                Self::Color
+                    | Self::Thickness
+                    | Self::LineOpacity
+                    | Self::AnimationSpeed
+                    | Self::AnimationMode
+            )
+        {
+            return Tab::Slider;
+        }
+        self.tab()
+    }
+
     pub fn input_for(self, c: &Construction, id: Id) -> Input {
+        if self == Self::ConicEquation {
+            return Choice(&CONIC_EQUATIONS);
+        }
+        // ReflexAngleModel permits unbounded angles on a list that is
+        // not drawable. GeoList checks every member, except that a list
+        // drawn as a combo box is always drawable.
+        if self == Self::AngleInterval
+            && c.kind(id) == Kind::List
+            && !crate::widget::is_drop_down(c, id)
+            && unbounded_angle_list(c, id)
+        {
+            return Choice(&["0°–360°", "0°–180°", "180°–360°", "−∞ – +∞"]);
+        }
         if self == Self::Thickness && c.has_slider_bounds(id) {
             return Number(-f64::MAX, 127.5);
         }
@@ -374,6 +573,12 @@ impl Field {
         use Field::*;
         use Kind as K;
         let kind = c.kind(id);
+        if kind == K::List && matches!(self, AngleInterval | RightAngle) {
+            return angle_list(c, id) != AngleList::Other;
+        }
+        if self == Symbolic && kind == K::List {
+            return symbolic_list(c, id);
+        }
         let slider = is_slider(c, id);
         let checkbox = kind == K::Boolean && matches!(c.def(id), Def::Boolean(_));
         let text = kind == K::Text;
@@ -424,6 +629,7 @@ impl Field {
             matches!(
                 kind,
                 K::Segment
+                    | K::Angle
                     | K::Line
                     | K::Ray
                     | K::PolyLine
@@ -441,16 +647,6 @@ impl Field {
             )
         };
         let list_lines = list_member(&path);
-        let angle_list = kind == K::List
-            && c.elements(id).is_some_and(|list| {
-                !list.is_empty()
-                    && (0..list.len()).all(|k| {
-                        matches!(
-                            list.get(k),
-                            Some(geo_kernel::expr::Element::Value(K::Angle, _))
-                        )
-                    })
-            });
         // `isInherentlyMoveable`: a free point or vector, a point on a path
         let moves_by_itself = !turtle
             && match kind {
@@ -463,11 +659,8 @@ impl Field {
             // the definition of every object but a free text
             Name => true,
             Definition => !c.is_independent_text(id),
-            // `TextEditPanel` for a free text; the field has one line, so a
-            // text with a line break keeps its own editor
-            TextContent => {
-                c.is_independent_text(id) && !c.text(id).unwrap_or_default().contains('\n')
-            }
+            // `TextEditPanel` for an independent text.
+            TextContent => c.is_independent_text(id),
             // `ObjectNameModel`: every object but a text
             Caption => label || (drawable && matches!(kind, K::Image | K::Locus | K::PenStroke)),
             Visible | Condition | Selectable | Layer | Tooltip | InFirstView | InSecondView => {
@@ -481,7 +674,7 @@ impl Field {
             AnimationStep => moves_by_itself && kind != K::Number && kind != K::Angle,
             VerticalIncrement => moves_by_itself && kind == K::Point,
             // `DynamicCaptionPanelD`: any object takes a text as its caption
-            DynamicCaption => drawable,
+            UseDynamicCaption | DynamicCaption => drawable,
             // `ShowLabelModel` offers the mode combo with the check box
             LabelMode => label || (drawable && matches!(kind, K::Locus | K::PenStroke)),
             // the offset of an image, and of a text at a start point, which
@@ -504,7 +697,8 @@ impl Field {
             // `Traceable`
             Trace => drawable && !turtle && (matches!(kind, K::Point | K::List) || path(kind)),
             Auxiliary => true,
-            Color | DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
+            Color => (drawable || kind == K::Boolean) && !image,
+            DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
             DynamicAlpha => fill,
             FillOpacity => fillable || image,
             // The filling panel of the style tab (`FillingPanelD`): the
@@ -518,11 +712,15 @@ impl Field {
             HatchDistance => fillable && pattern.is_hatch(),
             FillSymbol => fillable && pattern == crate::hatching::Pattern::Symbols,
             // `hasBackgroundColor`: a text, a button, an input box, and a
-            // list drawn as a drop-down list
+            // list whose first element has one (`GeoList.hasBackgroundColor`)
+            // or that is drawn as a drop-down list
             TextBackground => {
                 text || control
                     || (kind == K::List
-                        && file_tag(c, saved, id, "comboBox", "val") == Some("true"))
+                        && (file_tag(c, saved, id, "comboBox", "val") == Some("true")
+                            || c.elements(id)
+                                .and_then(|list| list.get(0))
+                                .is_some_and(has_background)))
             }
             TextLatex | Anchor => text,
             // `TextOptionsModel`: a button, an input box and a list have a
@@ -532,9 +730,9 @@ impl Field {
             TextBold | TextItalic => text || kind == K::Button || kind == K::List,
             CheckboxFixed => checkbox,
             ImageBackground | ImageInterpolate => image,
+            // Both angle models also accept lists of angles (`isAngleList`).
             AngleInterval => angle && !c.def(id).is_free(),
-            // `RightAngleModel`: a list of angles too (`isAngleList`)
-            RightAngle => angle || angle_list,
+            RightAngle => angle,
             AngleRadius => angle,
             // `CoordsModel`: not for a fixed object
             CoordStyle => c.takes_coordinate_style(id) && !c.appearance(id).fixed.unwrap_or(false),
@@ -565,7 +763,8 @@ impl Field {
             // every path (`GeoElement.showLineProperties`), and a list
             // for its unnamed members
             LineType => {
-                line || list_lines
+                line || angle
+                    || list_lines
                     || matches!(kind, K::PieChart | K::FunctionNVar)
                     || matches!(
                         kind,
@@ -630,15 +829,14 @@ impl Field {
             ShowOnAxis => c.is_line_inequality(id),
             // `SimplifyCoefficientsModel`: a defined function
             SimplifyCoefficients => kind == K::Function && c.value(id).is_defined(),
-            // `SymbolicModel`: a number (an angle too), a text, an input box
+            // Lists were handled before the other list-property scans.
             Symbolic => matches!(kind, K::Number | K::Angle | K::Text | K::InputBox),
-            // `DecoAngleModel` and `DecoSegmentModel`: an angle for the
-            // angle marks; a segment, or a list that hands them to its
-            // segments (`GeoList` is a `SegmentProperties`).
-            AngleDecoration => angle,
+            // `DecoAngleModel`: `GeoList` hands the decoration to its angles.
+            AngleDecoration => matches!(kind, K::Angle | K::List),
             // and `TextOptionsModel.hasRounding`: a dependent text
-            DecimalPlaces | SignificantFigures => {
-                matches!(c.def(id), Def::InputBox(Some(link)) if c.kind(link).is_number())
+            Rounding | DecimalPlaces | SignificantFigures => {
+                c.input_box_link(id)
+                    .is_some_and(|link| c.kind(link).is_number())
                     || (text && !c.is_independent_text(id))
             }
             SegmentStart | SegmentEnd => kind == K::Segment,
@@ -684,5 +882,39 @@ impl Field {
                         && (self == Animating || c.turtle(id).is_none()))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod angle_list_tests {
+    use super::*;
+
+    #[test]
+    fn angle_interval_checks_beyond_the_canvas_budget_after_edits() {
+        let mut c = geo_kernel::script::load(
+            "A = (1, 0)\nB = (0, 0)\nC = (0, 1)\nn = 4\n\
+             S = {Angle(A,B,C), Angle(A,B,C), Angle(A,B,C), Angle(A,B,C), 45°}\n\
+             L = Take(S, 1, n)",
+        )
+        .unwrap();
+        let id = c.id("L").unwrap();
+        let n = c.id("n").unwrap();
+        for (len, expected) in [(4, 3), (5, 4), (4, 3)] {
+            c.set_number(n, f64::from(len)).unwrap();
+            assert!(Field::AngleInterval.supports(&c, id));
+            assert!(Field::RightAngle.supports(&c, id));
+            let Choice(intervals) = Field::AngleInterval.input_for(&c, id) else {
+                panic!("expected angle intervals");
+            };
+            assert_eq!(intervals.len(), expected, "list length {len}");
+        }
+    }
+
+    #[test]
+    fn an_undrawn_angle_does_not_hide_a_different_member_kind() {
+        let c = geo_kernel::script::load("L = {45°, 1}").unwrap();
+        let id = c.id("L").unwrap();
+        assert!(!Field::AngleInterval.supports(&c, id));
+        assert!(!Field::RightAngle.supports(&c, id));
     }
 }

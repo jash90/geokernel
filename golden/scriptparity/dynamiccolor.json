@@ -1,0 +1,184 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-dynamiccolor-001",
+      "group": "scriptparity",
+      "script": [
+        "A = (0, 0)",
+        "c = Circle(A, 2)",
+        "r = 0.25",
+        "a = 0.5",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "c", "event": "update", "text": "SetValue(n, n + 1)" },
+        { "action": "run", "line": "SetDynamicColor(c, r, 0, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "color",
+            "dynamic_color"
+          ],
+          "seen": {
+            "color": [
+              63,
+              0,
+              255
+            ],
+            "dynamic_color": [
+              "r",
+              "0",
+              "1"
+            ]
+          }
+        },
+        { "action": "set_number", "label": "r", "value": 0.75 },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "color",
+            "dynamic_color"
+          ],
+          "seen": {
+            "color": [
+              191,
+              0,
+              255
+            ],
+            "dynamic_color": [
+              "r",
+              "0",
+              "1"
+            ]
+          }
+        },
+        { "action": "run", "line": "SetDynamicColor(c, r, 0, 1, a)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "color",
+            "alpha",
+            "dynamic_color"
+          ],
+          "seen": {
+            "color": [
+              191,
+              0,
+              255
+            ],
+            "alpha": 0.5,
+            "dynamic_color": [
+              "r",
+              "0",
+              "1",
+              "a"
+            ]
+          }
+        },
+        { "action": "set_number", "label": "a", "value": 0.25 },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "color",
+            "alpha",
+            "dynamic_color"
+          ],
+          "seen": {
+            "color": [
+              191,
+              0,
+              255
+            ],
+            "alpha": 0.25,
+            "dynamic_color": [
+              "r",
+              "0",
+              "1",
+              "a"
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.25 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 0.25 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

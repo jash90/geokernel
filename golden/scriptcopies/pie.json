@@ -1,0 +1,190 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcopies-pie-001",
+      "group": "scriptcopies",
+      "script": [
+        "n = 2",
+        "A = (1, 2)",
+        "p = PieChart({n, 3}, A, 4)",
+        "L = {}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "q = CopyFreeObject(p)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(L, 1, p)", "reported": false, "message": null },
+        { "action": "set_number", "label": "n", "value": 6.0 },
+        { "action": "move", "label": "A", "x": 4.0, "y": 2.0 },
+        { "action": "run", "line": "SetValue(L, 1, p)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "piechart",
+                "defined": true,
+                "center": [1.0, 2.0],
+                "radius": 4.0,
+                "fractions": [0.4, 0.6]
+              }
+            ]
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.6666666666666666, 0.3333333333333333]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "piechart",
+                "defined": true,
+                "center": [1.0, 2.0],
+                "radius": 4.0,
+                "fractions": [0.4, 0.6]
+              }
+            ]
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [4.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.6666666666666666, 0.3333333333333333]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "piechart",
+                "defined": true,
+                "center": [1.0, 2.0],
+                "radius": 4.0,
+                "fractions": [0.4, 0.6]
+              }
+            ]
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [4.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.6666666666666666, 0.3333333333333333]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "piechart",
+                "defined": true,
+                "center": [4.0, 2.0],
+                "radius": 4.0,
+                "fractions": [0.6666666666666666, 0.3333333333333333]
+              }
+            ]
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 2.0],
+            "radius": 4.0,
+            "fractions": [0.4, 0.6]
+          }
+        }
+      ]
+    }
+  ]
+}

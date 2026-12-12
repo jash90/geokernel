@@ -7,8 +7,8 @@
 //!   a row of `DIFFERENCES.md` that names the form (`` `Mod(function,
 //!   function)` `` in its first cell) and gives it a disposition, or both;
 //! * no case of `known-gaps.toml` may call a form that has an evidence row on
-//!   a line its mismatches speak against, so a form counts as done only when
-//!   every recorded line calling it agrees;
+//!   a line its mismatches speak against, except for individual forced gaps
+//!   recorded alongside an agreeing case for the form;
 //! * `forms_total`, `forms_done` and the `done` status of the matrix agree
 //!   with those two files (CI has no upstream checkout, so this is what keeps
 //!   the matrix from going stale there).
@@ -130,6 +130,8 @@ fn case_lines(case: &Case, which: Lines) -> impl Iterator<Item = &String> {
             {
                 Some(line)
             }
+            // a script command that a run step executes
+            Step::Run { line, .. } if which == Lines::All => Some(line),
             _ => None,
         }))
         .chain(case.spreadsheet.iter().flatten().filter_map(move |step| {
@@ -309,9 +311,21 @@ fn numeric_wildcard(command: &str, form: &str) -> bool {
             | ("Defined", "any")
             | ("Name" | "ConstructionStep", "any")
             | ("IsInRegion", "point,region")
+            | ("Function", "function,any,number,number")
             | ("If", "function,any,...")
             | ("CountIf", "any,any,list")
             | ("KeepIf", "boolean,any,list")
+            | ("Distance" | "ClosestPoint", "path,point" | "point,path")
+            | ("PointIn", "region")
+            | (
+                "BarChart",
+                "number,number,any,number,number,number"
+                    | "number,number,any,number,number,number,number"
+            )
+            | (
+                "Histogram" | "HistogramRight",
+                "boolean,list,list,boolean,number,any"
+            )
     )
 }
 
@@ -333,6 +347,7 @@ fn every_evidence_row_is_backed() {
             // agrees with Giac.
             for case in cases.values() {
                 if gaps.contains_key(&case.id)
+                    && !e.forced_gaps.contains(&case.id)
                     && case_uses_form(case, lines_of(&e), &names, &e.command, &e.form)
                 {
                     errors.push(format!(
@@ -736,7 +751,7 @@ fn disagreeing_lines<'a>(case: &'a Case, gap: &gaps::KnownGap) -> Vec<&'a String
 }
 
 /// A form counts as done only when every recorded line that may call it
-/// agrees: no case of `known-gaps.toml` may call a form of
+/// agrees or has a declared forced difference: no other case of `known-gaps.toml` may call a form of
 /// `form-evidence.toml` on one of its [`disagreeing_lines`]. A call reaches a form as
 /// [`forms::script_may_use_form`] reads it, so a circle reaches a `conic`
 /// form and a nested call of unknown kind any form its arity fits, unless the call shows
@@ -771,7 +786,7 @@ fn no_done_form_is_called_by_a_known_gap() {
             (&plain_gaps, &plain_against)
         };
         let which = lines_of(&e);
-        let calling: Vec<&str> = gaps
+        let calling: BTreeSet<&str> = gaps
             .keys()
             .filter(|id| {
                 cases.get(*id).is_some_and(|case| {
@@ -795,12 +810,27 @@ fn no_done_form_is_called_by_a_known_gap() {
             })
             .map(String::as_str)
             .collect();
-        if !calling.is_empty() {
+        let mut allowed = BTreeSet::new();
+        for id in &e.forced_gaps {
+            if !calling.contains(id.as_str()) || !gaps[id].reason.starts_with("Forced:") {
+                errors.push(format!(
+                    "`{}` `{}`: `{id}` must call the form and have a forced gap",
+                    e.command, e.form
+                ));
+            } else if !allowed.insert(id.as_str()) {
+                errors.push(format!(
+                    "`{}` `{}`: forced gap `{id}` is listed twice",
+                    e.command, e.form
+                ));
+            }
+        }
+        let unlisted: Vec<_> = calling.difference(&allowed).copied().collect();
+        if !unlisted.is_empty() {
             errors.push(format!(
                 "`{}` `{}` is done, but known gaps call it: {}",
                 e.command,
                 e.form,
-                calling.join(", ")
+                unlisted.join(", ")
             ));
         }
     }

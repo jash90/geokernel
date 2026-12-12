@@ -46,6 +46,7 @@ use crate::tol::{MAX_PRECISION, MIN_PRECISION, STANDARD_PRECISION};
 
 #[path = "intersect_boundary.rs"]
 pub(crate) mod boundary;
+pub use boundary::BoundaryDef;
 #[path = "intersect_common_tangents.rs"]
 pub(crate) mod common_tangents;
 #[path = "intersect_conics.rs"]
@@ -327,7 +328,7 @@ pub(crate) fn prepare(c: &Construction, def: Def) -> Def {
     if c1 == c2 && incidence_search_over_budget(c, c1) {
         return def;
     }
-    for s in c.children(c1) {
+    for s in c.construction_children(c1) {
         if let Def::IntersectCircles {
             c1: a,
             c2: b,
@@ -1408,7 +1409,7 @@ pub(crate) fn first_point_on(c: &Construction, circle: Id) -> Option<Id> {
         if incidence_search_over_budget(c, circle) {
             return None;
         }
-        c.children(circle)
+        c.construction_children(circle)
             .filter(|&s| {
                 intersection_on_circle(c, s, circle)
                     && !matches!(c.def(s), Def::IntersectCircles { c1, c2, .. } if c1 == c2)

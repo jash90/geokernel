@@ -661,6 +661,44 @@ impl Dec {
         )
     }
 
+    /// Divide to a fixed number of decimal places, rounding ties away from zero.
+    pub(crate) fn div_scale_half_up(&self, other: &Dec, scale: i64) -> Option<Dec> {
+        count_op();
+        if other.is_zero() {
+            return None;
+        }
+        if self.is_zero() {
+            return Some(Dec::zero());
+        }
+        // Keep one extra decimal place. Its digit alone decides HALF_UP.
+        let shift = self.exp - other.exp + scale + 1;
+        let num_pad = usize::try_from(shift.max(0)).ok()?;
+        let den_pad = usize::try_from((-shift).max(0)).ok()?;
+        let num_len = self.len().checked_add(num_pad)?;
+        let den_len = other.len().checked_add(den_pad)?;
+        if num_len < den_len {
+            return Some(Dec::zero());
+        }
+        let products = (num_len + 1 - den_len).saturating_mul(den_len);
+        if num_len > MAX_DIGITS || products > MAX_WORK {
+            return None;
+        }
+        let work = (3 * num_len + den_len + products / QUOTIENT_PRODUCTS_PER_UNIT) as u64;
+        if super::eval::work_done().saturating_add(work) > super::eval::work_deadline() {
+            return None;
+        }
+        charge_digits(num_len + den_len, 0);
+        let num = self.with_digits(|a| shifted(a, num_pad));
+        let den = other.with_digits(|b| shifted(b, den_pad));
+        let (digits, _) = div_mag(&num, &den);
+        Dec::from_raw(Raw {
+            neg: self.neg != other.neg,
+            digits,
+            exp: -scale - 1,
+        })?
+        .set_scale_half_up(scale)
+    }
+
     /// `pow(n, DECIMAL128)` for `0 <= n < 1e6`: repeated squaring into one
     /// accumulator, each product rounded to `34 + digits(n) + 1` digits, and
     /// the result rounded to 34 digits (the algorithm `BigDecimal.pow`

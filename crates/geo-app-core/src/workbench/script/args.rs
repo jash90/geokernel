@@ -91,7 +91,14 @@ impl Arg {
                 // A list copies an element that has no label of its own.
                 _ => Self::Object(*id).copied(c)?.definition_text(c)?,
             },
-            Self::List(_) => return Err("a list of lists cannot be written again".into()),
+            Self::List(items) => format!(
+                "{{{}}}",
+                items
+                    .iter()
+                    .map(|item| item.definition_text(c))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .join(", ")
+            ),
             Self::Unnamed(kind) => {
                 return Err(format!(
                     "an element of the list is a {kind} without a label"
@@ -121,7 +128,7 @@ impl Arg {
             Self::List(items) => Some(items.clone()),
             Self::Object(id) if c.kind(*id) == Kind::List => {
                 let list = c.elements(*id)?;
-                Some((0..list.len()).map(|k| element(&list, k)).collect())
+                Some((0..list.len()).map(|k| element(&list, k, 0)).collect())
             }
             _ => None,
         }
@@ -129,16 +136,22 @@ impl Arg {
 }
 
 /// The element `k` of the list object: the object itself, else its value.
-fn element(list: &geo_kernel::expr::List<'_>, k: usize) -> Arg {
+fn element(list: &geo_kernel::expr::List<'_>, k: usize, depth: usize) -> Arg {
     match list.get(k) {
         Some(Element::Text(s)) => Arg::Text(s.into()),
         Some(Element::Value(kind, value)) => match (kind, value) {
             (Kind::Number | Kind::Angle, Value::Number(v)) => Arg::Number(v),
+            (Kind::Number | Kind::Angle, Value::Undefined) => Arg::Number(f64::NAN),
             (Kind::Boolean, Value::Bool(b)) => Arg::Boolean(b),
             (Kind::Point, Value::Point { x, y }) => Arg::Point(x, y),
             (Kind::Vector, Value::Vector { x, y }) => Arg::Vector(x, y),
             _ => list.object(k).map_or(Arg::Unnamed(kind), Arg::Object),
         },
+        Some(Element::List(nested)) if depth < MAX_DEPTH && list.object(k).is_none() => Arg::List(
+            (0..nested.len())
+                .map(|k| element(&nested, k, depth + 1))
+                .collect(),
+        ),
         _ => list.object(k).map_or(Arg::Unnamed(Kind::List), Arg::Object),
     }
 }

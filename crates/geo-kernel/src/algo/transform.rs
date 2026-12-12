@@ -136,8 +136,8 @@ pub enum TransformDef {
     MirrorPoint { kind: Kind, src: Id, center: Id },
     /// `Mirror(object, line or segment)`.
     MirrorLine { kind: Kind, src: Id, mirror: Id },
-    /// `Mirror(point, circle)`: inversion.
-    Invert { src: Id, circle: Id },
+    /// `Mirror(point, circle)`, or the inversion tool's undefined vector.
+    Invert { kind: Kind, src: Id, circle: Id },
     /// `Rotate(object, angle)` and `Rotate(object, angle, point)`.
     Rotate {
         kind: Kind,
@@ -576,7 +576,7 @@ impl TransformDef {
             TransformDef::MirrorLine { kind, src, mirror } => {
                 (kind, src, TransformOf::MirrorLine(mirror))
             }
-            TransformDef::Invert { src, circle } => (Kind::Point, src, TransformOf::Invert(circle)),
+            TransformDef::Invert { kind, src, circle } => (kind, src, TransformOf::Invert(circle)),
             TransformDef::Rotate {
                 kind,
                 src,
@@ -634,7 +634,7 @@ impl TransformDef {
             TransformDef::MirrorLine { mirror, .. } => {
                 TransformDef::MirrorLine { kind, src, mirror }
             }
-            TransformDef::Invert { circle, .. } => TransformDef::Invert { src, circle },
+            TransformDef::Invert { circle, .. } => TransformDef::Invert { kind, src, circle },
             TransformDef::Rotate { angle, center, .. } => TransformDef::Rotate {
                 kind,
                 src,
@@ -857,11 +857,11 @@ impl Group for TransformDef {
         match *self {
             TransformDef::MirrorPoint { kind, .. }
             | TransformDef::MirrorLine { kind, .. }
+            | TransformDef::Invert { kind, .. }
             | TransformDef::Rotate { kind, .. }
             | TransformDef::Dilate { kind, .. }
             | TransformDef::ShearStretch { kind, .. }
             | TransformDef::StretchVector { kind, .. } => kind,
-            TransformDef::Invert { .. } => Kind::Point,
         }
     }
 
@@ -869,7 +869,7 @@ impl Group for TransformDef {
         match *self {
             TransformDef::MirrorPoint { src, center, .. } => Parents::of(&[src, center]),
             TransformDef::MirrorLine { src, mirror, .. } => Parents::of(&[src, mirror]),
-            TransformDef::Invert { src, circle } => Parents::of(&[src, circle]),
+            TransformDef::Invert { src, circle, .. } => Parents::of(&[src, circle]),
             TransformDef::ShearStretch {
                 src, axis, ratio, ..
             } => Parents::of(&[src, axis, ratio]),
@@ -904,8 +904,9 @@ impl Group for TransformDef {
                 c.expect(src, transformable(kind))?;
                 c.expect(mirror, LINE_LIKE)
             }
-            TransformDef::Invert { src, circle } => {
-                c.expect(src, POINT)?;
+            TransformDef::Invert { kind, src, circle } => {
+                c.expect(src, &[Kind::Point, Kind::Vector])?;
+                c.expect(src, of_kind(kind))?;
                 c.expect(circle, CIRCLE)
             }
             TransformDef::ShearStretch {
@@ -965,7 +966,8 @@ impl Group for TransformDef {
         if self.kind() == Kind::Image {
             return c.transformed_image_value(Def::Transform(*self));
         }
-        if let TransformDef::Invert { src, circle } = *self {
+        if let TransformDef::Invert { src, circle, .. } = *self {
+            // `AlgoMirror.compute` makes a vector undefined, as it is not ConicMirrorable.
             let p = c.point(src)?;
             let (x, y) = invert_point(p, c.circle(circle)?)?;
             return Some(Value::Point { x, y });
@@ -1058,6 +1060,18 @@ impl Group for TransformDef {
 
     fn parse(c: &Construction, func: &str, args: &[&str]) -> Option<Result<Self, String>> {
         match func {
+            "$invertVector" => {
+                return Some(match args {
+                    [src, circle] => object(c, src).and_then(|src| {
+                        Ok(Self::Invert {
+                            kind: Kind::Vector,
+                            src,
+                            circle: object(c, circle)?,
+                        })
+                    }),
+                    _ => Err("expected a vector and a circle".into()),
+                });
+            }
             "Mirror" | "Reflect" | "Rotate" | "Dilate" | "Shear" | "Stretch" => {}
             _ => return None,
         }
@@ -1156,6 +1170,7 @@ pub(crate) fn parse_transform_for(
                 mirror: second,
             }),
             Kind::Circle if kind == Kind::Point => Ok(TransformDef::Invert {
+                kind,
                 src,
                 circle: second,
             }),

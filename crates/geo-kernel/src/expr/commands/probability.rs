@@ -1,5 +1,7 @@
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
+pub(in crate::expr) mod tree;
+
 use super::{Ctx, Node, Parser, Ty, Val};
 use crate::expr::distributions::{self, Family};
 use crate::expr::{eval::with_library_budget, math, special, NONE};
@@ -787,8 +789,9 @@ fn inverse_gamma(shape: f64, scale: f64, probability: f64) -> f64 {
 /// The inverse error function of the reference's math library, a piecewise
 /// polynomial in `-ln((1 - x)(1 + x))` (Giles 2010).
 /// Translated from Apache Commons Math `Erf.erfInv` (Apache License 2.0,
-/// see NOTICE), which the reference uses for the log-normal quantile.
-fn erf_inv(x: f64) -> f64 {
+/// see NOTICE), which the reference uses for the log-normal and normal
+/// quantiles.
+pub(crate) fn erf_inv(x: f64) -> f64 {
     const CENTRAL: [f64; 23] = [
         -3.64441206401782E-21,
         -1.6850591381820166E-19,

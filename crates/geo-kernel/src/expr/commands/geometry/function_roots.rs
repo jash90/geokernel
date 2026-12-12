@@ -433,8 +433,24 @@ impl IntersectionWork {
     /// The caller checks roots against the graph to exclude holes.
     pub(crate) fn fraction(&self, c: &Construction, id: Id) -> Option<(Vec<f64>, Vec<f64>)> {
         let ctx = self.context(c, id, &Env::None)?;
+        self.fraction_in(&ctx)
+    }
+
+    pub(crate) fn fraction_of(
+        &self,
+        c: &Construction,
+        entry: &expr::Entry,
+    ) -> Option<(Vec<f64>, Vec<f64>)> {
+        let ctx = Ctx {
+            meter: Some(&self.0),
+            ..Ctx::new(c, entry, &Env::None)
+        };
+        self.fraction_in(&ctx)
+    }
+
+    fn fraction_in(&self, ctx: &Ctx<'_, true>) -> Option<(Vec<f64>, Vec<f64>)> {
         let result = fraction(
-            &ctx,
+            ctx,
             ctx.e.root,
             Expansion::graph(self),
             expr::parse::MAX_DEPTH,

@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-e-001",
+  "script": [
+    "e = 2"
+  ],
+  "objects": {
+    "e": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

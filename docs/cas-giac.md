@@ -254,12 +254,11 @@ Without Giac, the kernel handles nested graphs it can express with exact
 rational arithmetic. The reference refuses `Expand` and `Factor` of a
 line or conic in the same position (`cas-nestedrewrite-001` through `-006`).
 
-The Giac profile closes 97 of the 171 effective gaps at the start of this
-work. The remaining gaps include 73 inherited cases outside these CAS
-commands and `cas-plot-022`. For `PlotSolve(f, x)`, GeoGebra reports
-“Illegal number of arguments: 2”. The reject handler in
-`GoldenGenerator.java:263` copies the fixture's kernel-specific
-`unknown command` text. The enabled kernel reports `invalid arguments`.
+Both profiles reject the two-argument form `PlotSolve(f, x)` in
+`cas-plot-022`. GeoGebra reports an illegal argument count before invoking
+the solver. The harness checks rejection and records the fixture's
+`unknown command` diagnostic. The Giac profile accepts the one-argument
+forms for lists, equations and functions.
 
 The list display has a few spelling differences for coordinate expressions
 outside the recorded CAS cases. For example, the kernel prints `exp(y)`,

@@ -18,6 +18,50 @@ impl App {
         }
     }
 
+    /// The panel with the keyboard focus: the one Ctrl+Tab chose while it
+    /// is shown, else the active graphics view.
+    pub fn focused_panel(&self) -> i32 {
+        self.focused_panel
+            .filter(|&panel| self.shows_panel(panel))
+            .unwrap_or_else(|| self.wb.active_view().panel())
+    }
+
+    /// Ctrl+Tab and Ctrl+Shift+Tab (`DockManagerD.moveFocus`): the focus
+    /// goes to the next shown panel in the order the panels are registered,
+    /// round to the first.
+    pub fn move_panel_focus(&mut self, forward: bool) -> bool {
+        const ORDER: [i32; 6] = [
+            dock::GRAPHICS,
+            dock::ALGEBRA,
+            dock::SPREADSHEET,
+            dock::CAS,
+            dock::GRAPHICS_2,
+            dock::PROTOCOL,
+        ];
+        let mut shown: Vec<i32> = ORDER
+            .into_iter()
+            .filter(|&panel| self.shows_panel(panel))
+            .collect();
+        if !forward {
+            shown.reverse();
+        }
+        let focused = self.focused_panel();
+        let Some(at) = shown.iter().position(|&panel| panel == focused) else {
+            return false;
+        };
+        let next = shown[(at + 1) % shown.len()];
+        if next == focused {
+            return false;
+        }
+        self.focused_panel = Some(next);
+        if let Some(view) = crate::views::ViewId::of_panel(next) {
+            self.activate_view(view);
+        }
+        self.spreadsheet_focus = next == dock::SPREADSHEET;
+        self.focus_input = next == dock::ALGEBRA;
+        true
+    }
+
     pub fn shows_panel(&self, panel: i32) -> bool {
         match self.wb.arranged() {
             Some(layout) => layout.is_visible(panel),

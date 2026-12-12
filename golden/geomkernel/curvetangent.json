@@ -1,0 +1,98 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomkernel-curvetangent-001",
+      "group": "geomkernel",
+      "script": [
+        "c = Curve(t^2 - 1, t^3 - t, t, -2, 2)",
+        "k = 1",
+        "A = c(k)",
+        "B = c(-1)",
+        "s = Tangent(A, c)",
+        "u = Tangent(B, c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        { "action": "set_number", "label": "k", "value": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "curve", "defined": true, "start": -2.0, "end": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": 0.0 },
+          "u": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": 0.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -2.0, "end": 2.0 },
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": 0.0 },
+          "u": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": 0.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -2.0, "end": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 },
+          "A": { "type": "point", "defined": true, "x": -0.75, "y": -0.375 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "line", "defined": true, "a": 0.25, "b": 1.0, "c": 0.5625 },
+          "u": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": 0.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -2.0, "end": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 8.0, "y": 24.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "line", "defined": true, "a": -26.0, "b": 6.0, "c": 64.0 },
+          "u": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomkernel-curvetangent-002",
+      "group": "geomkernel",
+      "script": [
+        "c = Curve(3cos(t), 2sin(t), t, 0, 2pi)",
+        "k = 0.7",
+        "A = c(k)",
+        "s = Tangent(A, c)",
+        "m = Slope(s)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "set_number", "label": "k", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "k": { "type": "number", "defined": true, "value": 0.7 },
+          "A": { "type": "point", "defined": true, "x": 2.2945265618534654, "y": 1.288435374475382 },
+          "s": { "type": "line", "defined": true, "a": -1.529684374568977, "b": -1.932653061713073, "c": 6.0 },
+          "m": { "type": "number", "defined": true, "value": -0.7914945547511197 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": -1.2484405096414273, "y": 1.8185948536513634 },
+          "s": { "type": "line", "defined": true, "a": 0.8322936730942848, "b": -2.727892280477045, "c": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 0.30510503624019053 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 6.283185307179586 },
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.6209069176044193, "y": -1.682941969615793 },
+          "s": { "type": "line", "defined": true, "a": -1.0806046117362795, "b": 2.5244129544236893, "c": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 0.42806174395622054 }
+        }
+      ]
+    }
+  ]
+}

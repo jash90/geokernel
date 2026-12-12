@@ -1110,6 +1110,36 @@ case("text-docrounding", doc_rounding, [
     {"action": "set_number", "label": "a", "value": 7.777777},
 ], rounding={"figures": 3})
 
+case("class-defaults", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "n = 2",
+    "l = Line(A, B)", "s = Segment(A, B)", "P = Point(l)",
+    "Q = Midpoint(A, B)", "p = Polygon(A, B, C)",
+    "points = {(0, 0), (1, 2)}", "shapes = {p}", "empty = {}",
+    "angle = Angle(B, A, C)", "f(x) = x^2", "g(x) = 2x",
+    "curve1 = Curve(t, t^2, t, 0, 2)", "curve2 = Curve(t, t^3, t, 0, 2)",
+    "h: x + y > 0", "v: x > 1",
+    "surface(x, y) = x + y", "slider = Slider(0, 5)",
+    "bars = BarChart({1, 2}, {2, 4})", "chart = PieChart({1, 3})",
+    'go = Button("Go")', "field = InputBox(n)",
+], [])
+case("class-defaults", [], [{
+    "action": "load_xml",
+    "xml": """<geogebra format="5.0"><construction>
+<element type="point" label="A"><coords x="1" y="2" z="1"/></element>
+<expression label="f" exp="f(x) = x^2" type="function"/>
+<element type="function" label="f"/>
+<expression label="g" exp="g(x) = 2x" type="function"/>
+<element type="function" label="g"/>
+<expression label="h" exp="h(x, y) = x + y &gt; 0" type="inequality"/>
+<element type="functionnvar" label="h"/>
+</construction></geogebra>""",
+}])
+case("inline-path-list", [
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "D = (4, 4)",
+    "s = Segment(A, B)", "t = Segment(C, D)",
+    "P = Point({s, t})", "N = Point({3, 5})", "k = PathParameter(P)",
+], [mv("P", 2, 4)])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

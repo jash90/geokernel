@@ -36,18 +36,15 @@
 //! only. A transformed circle stays a [`Kind::Circle`]: its value is the
 //! circle of its record, and it is undefined when GeoGebra's image is no
 //! longer a circle or a single point.
-//!
-//! Not supported: `Ellipse` and `Hyperbola` with a segment as the axis
-//! length, the special case of `Conic` through five points that lie on a
-//! parabola by construction, and points with a homogeneous coordinate
-//! other than 1 (every point of the kernel has `z = 1`).
 
 use super::conic_nd::{ConicData, ConicType};
+use super::path::PathDef;
 use super::transform::{center_of, shear_axis, Map, TransformOf};
 use super::{Group, Parents, NUMBER_OR_ANGLE, POINT};
 use crate::expr::{Element, ExprDef, List};
-use crate::kernel::{Construction, Error, Id, IdList, Kind, Value};
+use crate::kernel::{Construction, Def, Error, Id, IdList, Kind, Value};
 use crate::script::object;
+use crate::tol::STANDARD_PRECISION;
 
 const VECTOR: &[Kind] = &[Kind::Vector];
 const CIRCLE: &[Kind] = &[Kind::Circle];
@@ -174,11 +171,19 @@ impl GeneralConicDef {
         match *self {
             GeneralConicDef::FivePoints(list) => {
                 let ids = c.list(list);
-                let mut p = [nan; 5];
+                let mut p = [(f64::NAN, f64::NAN, f64::NAN); 5];
                 for (slot, &id) in p.iter_mut().zip(ids) {
-                    *slot = pt(id);
+                    if let Some(point) = c.stored_value(id).point_coords() {
+                        *slot = point;
+                    }
                 }
-                d.set_five_points(p);
+                // AlgoConicFivePoints checks incidences when the command is created.
+                let on_parabola = if prev.err_det_s == STANDARD_PRECISION {
+                    common_parabola(c, ids)
+                } else {
+                    prev.err_det_s.is_infinite()
+                };
+                d.set_homogeneous_five_points(p, on_parabola);
             }
             GeneralConicDef::CoefficientList(id) => {
                 set_coefficient_matrix(&mut d, c.elements(id).and_then(coefficient_matrix));
@@ -355,6 +360,35 @@ impl GeneralConicDef {
         }
         d
     }
+}
+
+fn point_conics(def: Def) -> [Option<Id>; 2] {
+    match def {
+        Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) => [Some(path), None],
+        Def::IntersectConics(d) => [Some(d.first), Some(d.second)],
+        Def::IntersectLineConic(d) => [Some(d.conic), None],
+        _ => [None, None],
+    }
+}
+
+fn common_parabola(c: &Construction, points: &[Id]) -> bool {
+    let Some(&first) = points.first() else {
+        return false;
+    };
+    point_conics(c.def(first))
+        .into_iter()
+        .flatten()
+        .chain(c.construction_children(first).take(4096))
+        .any(|conic| {
+            c.value(conic)
+                == (Value::Conic {
+                    ty: ConicType::Parabola,
+                })
+                && points.iter().all(|&point| {
+                    point_conics(c.def(point)).contains(&Some(conic))
+                        || super::intersect::on_general_conic_by_construction(c, point, conic)
+                })
+        })
 }
 
 fn set_coefficient_matrix(d: &mut ConicData, matrix: Option<[f64; 6]>) {

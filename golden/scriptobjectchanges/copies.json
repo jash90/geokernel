@@ -1,0 +1,502 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptobjectchanges-copies-001",
+      "group": "scriptobjectchanges",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "n = 2",
+        "s = Segment(A, B)",
+        "r = Ray(A, B)",
+        "g = Line(A, B)",
+        "c = Circle(A, n)",
+        "e = Ellipse(A, B, 3)",
+        "f(x) = n + sin(x)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s_2 = CopyFreeObject(s)", "reported": false, "message": null },
+        { "action": "run", "line": "r_2 = CopyFreeObject(r)", "reported": false, "message": null },
+        { "action": "run", "line": "g_2 = CopyFreeObject(g)", "reported": false, "message": null },
+        { "action": "run", "line": "c_2 = CopyFreeObject(c)", "reported": false, "message": null },
+        { "action": "run", "line": "e_2 = CopyFreeObject(e)", "reported": false, "message": null },
+        { "action": "run", "line": "f_2 = CopyFreeObject(f)", "reported": false, "message": null },
+        { "action": "move", "label": "A", "x": 0.0, "y": 2.0 },
+        { "action": "set_number", "label": "n", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c_2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c_2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e_2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c_2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e_2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f_2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 2.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 2.0, "a": 2.0, "b": 3.0, "c": -6.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": 3.0, "c": -6.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 2.0, "r": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 128.0, -385.0, 24.0, -186.0, -164.0],
+            "midpoint": [1.5, 1.0],
+            "half_axes": [3.0, 2.3979157616563596],
+            "eigenvectors": [
+              [0.8320502943378436, -0.554700196225229],
+              [0.554700196225229, 0.8320502943378436]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c_2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e_2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f_2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 2.0, "x2": 3.0, "y2": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 2.0, "a": 2.0, "b": 3.0, "c": -6.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": 3.0, "c": -6.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 2.0, "r": 4.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 128.0, -385.0, 24.0, -186.0, -164.0],
+            "midpoint": [1.5, 1.0],
+            "half_axes": [3.0, 2.3979157616563596],
+            "eigenvectors": [
+              [0.8320502943378436, -0.554700196225229],
+              [0.554700196225229, 0.8320502943378436]
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.010641753376618],
+              [-4.0, 4.756802495307928],
+              [-2.0, 3.090702573174318],
+              [-1.0, 3.1585290151921033],
+              [-0.5, 3.520574461395797],
+              [0.0, 4.0],
+              [0.5, 4.479425538604203],
+              [1.0, 4.841470984807897],
+              [2.0, 4.909297426825682],
+              [4.0, 3.2431975046920716],
+              [8.0, 4.9893582466233815]
+            ]
+          },
+          "s_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "r_2": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 3.0, "c": -0.0 },
+          "g_2": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c_2": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "e_2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [108.0, 144.0, -729.0, 0.0, -162.0, -0.0],
+            "midpoint": [1.5, 0.0],
+            "half_axes": [3.0, 2.598076211353316],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f_2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.010641753376618],
+              [-4.0, 2.7568024953079284],
+              [-2.0, 1.0907025731743183],
+              [-1.0, 1.1585290151921035],
+              [-0.5, 1.520574461395797],
+              [0.0, 2.0],
+              [0.5, 2.479425538604203],
+              [1.0, 2.8414709848078967],
+              [2.0, 2.909297426825682],
+              [4.0, 1.2431975046920718],
+              [8.0, 2.989358246623382]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

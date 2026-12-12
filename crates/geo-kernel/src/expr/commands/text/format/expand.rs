@@ -39,7 +39,18 @@ pub(super) fn is_data(c: &Construction, f: Id) -> bool {
 /// it calls a function that has a tree of its own, or one that keeps it
 /// secret, or a line or a freehand function.
 pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
+    // AlgoDependentFunction expands a conditional as a whole. If one
+    // called function has no value, keep the other calls by name too.
+    if matches!(e.nodes[e.root as usize], Node::If(..))
+        && e.nodes.iter().any(|node| {
+            matches!(*node, Node::Apply(id, _) | Node::Apply2(id, ..)
+                if !c.value(id).is_defined())
+        })
+    {
+        return false;
+    }
     e.nodes.iter().any(|node| match *node {
+        Node::Apply2(f, ..) => crate::expr::function_object_entry(c, f).is_some(),
         Node::Apply(f, _) => {
             is_secret(c, f)
                 || c.kind(f) == Kind::Line
@@ -55,13 +66,17 @@ pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
 /// tree replaced by that tree, the argument in place of its variable. A
 /// call of a function without a shown tree stays a call. `None` when the
 /// tree would be too large.
-pub(super) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
+pub(crate) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
+    expanded_at(c, e, e.root)
+}
+
+pub(super) fn expanded_at(c: &Construction, e: &Entry, node: u32) -> Option<Entry> {
     let mut copier = Copier {
         c,
         nodes: Vec::new(),
         lits: Vec::new(),
     };
-    let root = copier.copy(e, e.root, None, 0)?;
+    let root = copier.copy(e, node, Subst::default(), 0)?;
     let (tys, depth, cost, vars) = types::check(c, &copier.nodes, root).ok()?;
     let at = |v: &[u64]| v[root as usize];
     let mut expanded = Entry::new(
@@ -87,6 +102,16 @@ pub(super) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
     Some(expanded)
 }
 
+/// What the variables of a copied function stand for: the argument of a
+/// function of one variable, or the arguments of one of two.
+#[derive(Clone, Copy, Default)]
+struct Subst {
+    x: Option<u32>,
+    y: Option<u32>,
+    /// the first parameters of a function of several variables
+    locals: [Option<u32>; 2],
+}
+
 struct Copier<'a> {
     c: &'a Construction,
     nodes: Vec<Node>,
@@ -96,15 +121,46 @@ struct Copier<'a> {
 impl Copier<'_> {
     /// Copies the subtree `i` of `source` into the new arena, `argument`
     /// in place of the variable of `source`; where it is.
-    fn copy(&mut self, source: &Entry, i: u32, argument: Option<u32>, depth: u32) -> Option<u32> {
+    fn copy(&mut self, source: &Entry, i: u32, argument: Subst, depth: u32) -> Option<u32> {
         if depth > MAX_DEPTH || self.nodes.len() >= MAX_EXPANDED_NODES {
             return None;
         }
         let node = source.nodes[i as usize];
-        if let (Some(argument), Node::Var) = (argument, node) {
-            return Some(argument);
+        match (node, argument) {
+            (Node::Var, Subst { x: Some(x), .. }) => return Some(x),
+            (Node::VarY, Subst { y: Some(y), .. }) => return Some(y),
+            (Node::Local(k @ (0 | 1), _), Subst { locals, .. }) if locals[k as usize].is_some() => {
+                return locals[k as usize];
+            }
+            _ => {}
         }
         let lit = || source.lits[i as usize].clone();
+        // a function of two variables: its body, the arguments in place of
+        // its parameters
+        if let Node::Apply2(f, a, b) = node {
+            let a = self.copy(source, a, argument, depth + 1)?;
+            let b = self.copy(source, b, argument, depth + 1)?;
+            let callee = crate::expr::function_object_entry(self.c, f).filter(|callee| {
+                matches!(
+                    callee.nodes[callee.root as usize],
+                    Node::SystemFunction(2, _)
+                )
+            });
+            return match callee {
+                Some(callee) => {
+                    let Node::SystemFunction(_, body) = callee.nodes[callee.root as usize] else {
+                        unreachable!("matched above")
+                    };
+                    let inner = Subst {
+                        x: Some(a),
+                        y: Some(b),
+                        locals: [Some(a), Some(b)],
+                    };
+                    self.copy(callee, body, inner, depth + 1)
+                }
+                None => self.push(Node::Apply2(f, a, b), lit()),
+            };
+        }
         if let Node::Apply(f, a) = node {
             let argument = self.copy(source, a, argument, depth + 1)?;
             let callee = if is_secret(self.c, f) {
@@ -112,10 +168,20 @@ impl Copier<'_> {
             } else {
                 crate::expr::function_object_entry(self.c, f)
             };
+            let inner = Subst {
+                x: Some(argument),
+                ..Subst::default()
+            };
             return match callee {
-                Some(callee) => self.copy(callee, callee.root, Some(argument), depth + 1),
+                Some(callee) => self.copy(callee, callee.root, inner, depth + 1),
                 None => match self.c.value(f) {
-                    Value::Line { a, b, c } if b != 0.0 => self.line(a, b, c, argument),
+                    Value::Line { a, b, c } if b != 0.0 => {
+                        if let Some(entry) = crate::expr::equation::line_function_entry(self.c, f) {
+                            self.copy(entry, entry.root, inner, depth + 1)
+                        } else {
+                            self.line(a, b, c, argument, depth != 0)
+                        }
+                    }
                     _ => self.push(Node::Apply(f, argument), lit()),
                 },
             };
@@ -155,9 +221,9 @@ impl Copier<'_> {
 
     /// The line `ax + by + c = 0` as a function of `argument`
     /// (`GeoLine.createLinearFunction`).
-    fn line(&mut self, a: f64, b: f64, c: f64, argument: u32) -> Option<u32> {
+    fn line(&mut self, a: f64, b: f64, c: f64, argument: u32, keep_zero: bool) -> Option<u32> {
         // adding zero turns a negative zero into zero
-        let slope = self.push(Node::Num(-a / b + 0.0), Lit::default())?;
+        let slope = self.push(Node::Num(-a / b + 0.0), Lit::LineSlope { keep_zero })?;
         let linear = self.push(Node::Bin(Bin::Mul, slope, argument), Lit::default())?;
         let constant = -c / b;
         if constant == 0.0 {
@@ -174,7 +240,7 @@ impl Copier<'_> {
         source: &Entry,
         first: u32,
         len: u32,
-        argument: Option<u32>,
+        argument: Subst,
         depth: u32,
     ) -> Option<u32> {
         let start = self.nodes.len() as u32;

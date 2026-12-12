@@ -12,6 +12,11 @@
 use super::{UndoState, Workbench};
 use crate::app::Decor;
 use crate::view::{Bounds, Camera};
+use crate::views::ViewId;
+use geo_import::options::Section;
+use geo_kernel::algo::predicate::RelationReport;
+
+pub(crate) type RelationRequest = (Vec<RelationReport>, Vec<String>);
 
 /// The size a view has before a window reports one (`EuclidianSettings`).
 const DEFAULT_SIZE: (f64, f64) = (800.0, 600.0);
@@ -27,6 +32,10 @@ pub(crate) struct ScriptView {
     side: ViewSide,
     selection: Option<Vec<String>>,
     selected: Vec<String>,
+    input_box_focus: Option<String>,
+    cancel_drag: bool,
+    pub(crate) properties: Option<bool>,
+    relation: Option<RelationRequest>,
 }
 
 /// What belongs to one of the graphics views.
@@ -109,8 +118,9 @@ struct CoordSystem {
 impl Workbench {
     /// The size of the drawing in pixels, as the window reports it.
     pub fn set_view_size(&mut self, width: f64, height: f64) {
-        if width >= 1.0 && height >= 1.0 {
+        if width >= 1.0 && height >= 1.0 && self.script_view.side.size != Some((width, height)) {
             self.script_view.side.size = Some((width, height));
+            self.refresh_script_bounds();
         }
     }
 
@@ -145,10 +155,37 @@ impl Workbench {
         &self.script_view.selected
     }
 
+    /// The input box the last selection command asks the active view to focus.
+    pub fn take_script_input_box_focus(&mut self) -> Option<String> {
+        self.script_view.input_box_focus.take()
+    }
+
+    pub(crate) fn take_script_drag_cancellation(&mut self) -> bool {
+        std::mem::take(&mut self.script_view.cancel_drag)
+    }
+
+    pub(crate) fn take_script_properties_request(&mut self) -> Option<bool> {
+        self.script_view.properties.take()
+    }
+
+    pub(crate) fn open_script_relation(&mut self, args: &[&str]) -> Result<(), String> {
+        self.script_view.relation = Some(self.construction.evaluate_relation(args)?);
+        Ok(())
+    }
+
+    pub(crate) fn take_script_relation(&mut self) -> Option<RelationRequest> {
+        self.script_view.relation.take()
+    }
+
     /// Whether the window has to draw again to show what a script set.
     pub fn view_change_waits(&self) -> bool {
         let view = &self.script_view;
-        view.side.waits() || view.selection.is_some() || self.other_view_waits()
+        view.side.waits()
+            || view.selection.is_some()
+            || view.input_box_focus.is_some()
+            || view.properties.is_some()
+            || view.relation.is_some()
+            || self.other_view_waits()
     }
 
     /// The camera of the view: the window's, or what a script, an undo or
@@ -166,9 +203,16 @@ impl Workbench {
     /// The size of the view in pixels (`getWidth`, `getHeight`).
     pub fn view_size(&self) -> (f64, f64) {
         self.script_view.side.size.unwrap_or_else(|| {
-            self.file_view.map_or(DEFAULT_SIZE, |view| {
-                (f64::from(view.size[0]), f64::from(view.size[1]))
-            })
+            if let Some(view) = self.file_view {
+                return (f64::from(view.size[0]), f64::from(view.size[1]));
+            }
+            let size = |key| {
+                self.options()
+                    .get(Section::View, "size", None, key)?
+                    .parse()
+                    .ok()
+            };
+            size("width").zip(size("height")).unwrap_or(DEFAULT_SIZE)
         })
     }
 
@@ -205,6 +249,8 @@ impl Workbench {
             self.camera = Some(camera);
             self.restored_view = Some(camera);
             self.script_view.side.waits = true;
+            let (width, height) = self.view_size();
+            self.set_locus_view(camera.transform(width, height));
             self.restore_decor(Some(decor));
         }
     }
@@ -231,6 +277,8 @@ impl Workbench {
             self.camera = Some(camera);
             self.restored_view = Some(camera);
             self.script_view.side.waits = true;
+            let (width, height) = self.view_size();
+            self.set_locus_view(camera.transform(width, height));
         }
     }
 
@@ -241,6 +289,21 @@ impl Workbench {
             self.begin_view_change();
             self.script_view.side.decor_changed = true;
             self.restore_decor(Some(decor));
+            if now.axes != decor.axes {
+                self.set_axes_options(decor.axes);
+            }
+        }
+    }
+
+    /// Sets both axes, including when exactly one axis was already visible.
+    pub(crate) fn set_script_axes(&mut self, axes: bool) {
+        let decor = self.decor();
+        if decor.axes != axes {
+            self.set_script_decor(Decor { axes, ..decor });
+        } else if crate::options::Plane::of(self.options()).shown_axes() != [axes; 2] {
+            self.begin_view_change();
+            self.set_axes_options(axes);
+            self.script_view.side.decor_changed = true;
         }
     }
 
@@ -248,6 +311,15 @@ impl Workbench {
     pub(super) fn set_script_selection(&mut self, labels: Vec<String>) {
         self.script_view.selected.clone_from(&labels);
         self.script_view.selection = Some(labels);
+        self.script_view.input_box_focus = None;
+    }
+
+    pub(super) fn focus_script_input_box(&mut self, label: Option<String>) {
+        self.script_view.input_box_focus = label;
+    }
+
+    pub(super) fn cancel_script_drag(&mut self) {
+        self.script_view.cancel_drag = true;
     }
 
     fn coord_system(&self) -> CoordSystem {
@@ -286,6 +358,10 @@ impl Workbench {
     /// `EuclidianView.zoom` about a pixel with its animation at once: a step
     /// whose scale is refused leaves the one before it.
     fn zoom_pixel(&mut self, px: f64, py: f64, factor: f64) {
+        if self.options().view_bounds(Section::View).is_some() {
+            return;
+        }
+        let before = self.current_view();
         let old = self.coord_system();
         let (dx, dy) = (old.x_zero - px, old.y_zero - py);
         let add = (old.xscale * factor - old.xscale) / f64::from(ZOOM_STEPS);
@@ -303,6 +379,7 @@ impl Workbench {
                 yscale: old.xscale * by * (now.yscale / now.xscale),
             });
         }
+        self.keep_zoom_checkpoint(before);
     }
 
     /// `ZoomIn` and `ZoomOut` about the middle of the view.
@@ -322,16 +399,84 @@ impl Workbench {
     }
 
     /// `setXminObject` and the other bounds: an empty interval is ignored.
-    pub(super) fn show_bounds(&mut self, bounds: Bounds) {
+    pub(super) fn show_script_bounds(&mut self, sources: [&str; 4], bounds: Bounds) {
+        let dynamic = sources
+            .iter()
+            .any(|source| !self.construction.constant_numeric_argument(source));
+        if self.options().view_bounds(Section::View) != dynamic.then_some(sources) {
+            self.begin_view_change();
+            let mut options = self.options().clone();
+            for (key, source) in ["xMin", "yMin", "xMax", "yMax"].into_iter().zip(sources) {
+                options.set(
+                    Section::View,
+                    "coordSystem",
+                    None,
+                    key,
+                    dynamic.then(|| source.to_owned()),
+                );
+            }
+            self.take_options_at(options);
+            self.version += 1;
+        }
+        if let Some(camera) = self.bounds_camera(bounds) {
+            self.set_script_camera(camera);
+        }
+    }
+
+    fn bounds_camera(&self, bounds: Bounds) -> Option<Camera> {
         if bounds.xmin < bounds.xmax && bounds.ymin < bounds.ymax {
             let (width, height) = self.view_size();
             let xscale = width / (bounds.xmax - bounds.xmin);
             let yscale = height / (bounds.ymax - bounds.ymin);
-            self.set_coord_system(CoordSystem {
-                x_zero: -xscale * bounds.xmin,
-                y_zero: yscale * bounds.ymax,
-                xscale,
-                yscale,
+            let limits = self.scale_limits;
+            if [xscale, yscale]
+                .into_iter()
+                .all(|scale| (limits.min..=limits.max).contains(&scale))
+            {
+                return Some(Camera {
+                    cx: 0.5 * (bounds.xmin + bounds.xmax),
+                    cy: 0.5 * (bounds.ymin + bounds.ymax),
+                    xscale,
+                    yscale,
+                });
+            }
+        }
+        None
+    }
+
+    pub(crate) fn refresh_script_bounds(&mut self) {
+        for (section, view) in [
+            (Section::View, ViewId::First),
+            (Section::SecondView, ViewId::Second),
+        ] {
+            if self.options.view_bounds(section).is_none() {
+                continue;
+            }
+            self.with_view(view, |w| {
+                let Some(sources) = w.options().view_bounds(Section::View) else {
+                    return;
+                };
+                let [Some(xmin), Some(ymin), Some(xmax), Some(ymax)] =
+                    sources.map(|source| w.construction.numeric_value(source))
+                else {
+                    return;
+                };
+                let Some(camera) = w.bounds_camera(Bounds {
+                    xmin,
+                    ymin,
+                    xmax,
+                    ymax,
+                }) else {
+                    return;
+                };
+                if camera == w.current_view() {
+                    return;
+                }
+                w.camera = Some(camera);
+                w.restored_view = Some(camera);
+                w.script_view.side.waits = true;
+                let (width, height) = w.view_size();
+                w.set_locus_view(camera.transform(width, height));
             });
         }
     }
@@ -339,6 +484,10 @@ impl Workbench {
     /// `setStandardView`: scales further apart than the thousandth part
     /// become equal.
     pub(super) fn show_standard_view(&mut self) {
+        if self.options().view_bounds(Section::View).is_some() {
+            return;
+        }
+        let before = self.current_view();
         let (width, height) = self.view_size();
         let now = self.coord_system();
         let ratio = now.yscale / now.xscale;
@@ -353,6 +502,7 @@ impl Workbench {
                 standard * ratio
             },
         });
+        self.keep_zoom_checkpoint(before);
     }
 
     /// `translateCoordSystemInPixels`.

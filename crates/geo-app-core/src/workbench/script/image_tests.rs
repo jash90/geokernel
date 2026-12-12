@@ -127,3 +127,47 @@ fn a_dialog_edit_of_the_fill_keeps_the_picture() {
     assert_eq!(fill(&wb, "q").pattern, Pattern::Image);
     assert_eq!(width(&wb, "q"), Some(12));
 }
+
+const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 9.6 4.5\">\
+<rect width=\"9.6\" height=\"4.5\" fill=\"#00ff00\"/></svg>";
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// `MyImageD` reads an SVG picture of the archive, and the file written
+/// again holds the same document under an `.svg` name.
+#[test]
+fn an_svg_picture_is_saved_as_itself_and_reopened() {
+    let mut wb = Workbench::default();
+    wb.load_script(&format!(
+        "$imageAsset(_{}, _{})\n\
+         logo = $image(_{}, 1, false, true, _, screen(10, 40))\n\
+         A = (0, 0)\nB = (4, 0)\nC = (1, 3)\nq = Polygon(A, B, C)",
+        hex(b"logo.svg"),
+        hex(SVG.as_bytes()),
+        hex(b"logo.svg"),
+    ))
+    .unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetImage(q, logo)").unwrap();
+    let picture = |wb: &Workbench| {
+        let c = wb.construction();
+        let asset = c.image(c.id("logo").unwrap()).unwrap().asset.clone();
+        assert!(asset.is_svg());
+        assert_eq!(asset.size(), [9, 5]);
+        assert_eq!(&asset.rgba()[..4], &[0, 255, 0, 255]);
+        assert_eq!(asset.bytes(), SVG.as_bytes());
+    };
+    picture(&wb);
+    assert_eq!(width(&wb, "q"), Some(9));
+    let file = wb.export_ggb(None).unwrap();
+    let names = String::from_utf8_lossy(&file);
+    assert!(names.contains("images/image1.svg"), "{names}");
+    assert!(!names.contains("images/image2."));
+    let mut read = Workbench::default();
+    read.load_bytes(&file, "file").unwrap();
+    picture(&read);
+    assert_eq!(width(&read, "q"), Some(9));
+    assert_eq!(fill(&read, "q").pattern, Pattern::Image);
+}

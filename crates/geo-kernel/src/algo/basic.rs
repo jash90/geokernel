@@ -34,7 +34,8 @@ pub(crate) fn raw_line_through(c: &Construction, p: Id, q: Id) -> Option<(f64, f
             let (px, py) = c.point(p)?;
             Some((-y, x, px * y - py * x))
         }
-        (None, None) => Some(join(c.point(p)?, c.point(q)?)),
+        // A point with an infinite coordinate joins with infinite coefficients.
+        (None, None) => Some(join(c.cartesian_point(p)?, c.cartesian_point(q)?)),
     }
 }
 
@@ -45,8 +46,8 @@ pub(crate) fn segment(c: &Construction, p: Id, q: Id) -> Option<Value> {
 }
 
 pub(crate) fn midpoint(c: &Construction, p: Id, q: Id) -> Option<Value> {
-    let (x1, y1) = c.point(p)?;
-    let (x2, y2) = c.point(q)?;
+    let (x1, y1) = c.cartesian_point(p)?;
+    let (x2, y2) = c.cartesian_point(q)?;
     Some(Value::Point {
         x: 0.5 * (x1 + x2),
         y: 0.5 * (y1 + y2),

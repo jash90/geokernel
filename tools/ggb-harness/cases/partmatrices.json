@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "partmatrices-ellipse-001", "group": "partmatrices", "script": ["A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "a = CircularArc(A, B, C)", "m = {{2, 0}, {0, 1}}", "b = ApplyMatrix(m, a)", "P = Point(b, 0.5)", "g = Line(A, B)", "h = Tangent(g, b)", "Q = (3, 3)", "j = Tangent(Q, b)"], "steps": [{"action": "initial"}, {"action": "move", "label": "Q", "x": 6.0, "y": 6.0}, {"action": "move", "label": "B", "x": 3.0, "y": 0.0}]},
+    {"id": "partmatrices-homogeneous-001", "group": "partmatrices", "script": ["k = Circle((0, 0), 2)", "s = Sector(k, 0, pi / 2)", "b = ApplyMatrix({{2, 0, 3}, {0, 1, -1}, {0, 0, 1}}, s)", "P = Point(b, 0.5)"], "steps": [{"action": "initial"}]}
+  ]
+}

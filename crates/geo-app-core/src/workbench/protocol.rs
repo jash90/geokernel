@@ -9,7 +9,7 @@ use super::Workbench;
 use crate::bound::Bound;
 use geo_import::protocol::{NavigationBar, ProtocolSettings, DEFAULT_COLUMNS};
 use geo_kernel::kernel::{Construction, Id, Kind};
-use geo_kernel::script::unquoted;
+use geo_kernel::script::{assignment_label, assignment_target, find_top_level, unquoted};
 
 /// What the construction was like before a line redefined an object.
 pub(super) struct Redefinition {
@@ -49,6 +49,7 @@ impl Workbench {
             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
         self.leave_hidden_selection();
         self.version += 1;
+        self.mark_unsaved();
         true
     }
 
@@ -128,7 +129,9 @@ impl Workbench {
                 .contains(self.construction.label(id))
     }
 
-    /// Makes the object a breakpoint or an ordinary row, as one undo step.
+    /// Makes the object a breakpoint or an ordinary row. The reference
+    /// stores no checkpoint for it (`ConstructionProtocolView`): the next
+    /// step starts before it, and undo takes it back with the step before.
     pub fn toggle_breakpoint(&mut self, id: Id) {
         if id.index() >= self.construction.len() {
             return;
@@ -136,12 +139,13 @@ impl Workbench {
         let label = self.construction.label(id).to_owned();
         let _ = self.outside_tool_use(|w| {
             if w.construction.id(&label).is_some() {
-                w.record_undo(w.state(w.copy(&w.log)));
-                let breakpoints = &mut w.log.protocol.breakpoints;
-                if !breakpoints.remove(&label) {
-                    breakpoints.insert(label);
-                }
-                w.version += 1;
+                w.without_checkpoint(|w| {
+                    let breakpoints = &mut w.log.protocol.breakpoints;
+                    if !breakpoints.remove(&label) {
+                        breakpoints.insert(label);
+                    }
+                    w.version += 1;
+                });
             }
             Ok(())
         });
@@ -175,6 +179,12 @@ impl Workbench {
     /// The saved settings of the protocol.
     pub fn protocol_settings(&self) -> &ProtocolSettings {
         &self.protocol_settings
+    }
+
+    pub fn protocol_uses_colors(&self) -> bool {
+        self.protocol_settings
+            .options
+            .is_none_or(|options| options.use_colors)
     }
 
     /// Changes the settings of the protocol. They are saved with the file
@@ -220,7 +230,12 @@ impl Workbench {
 
     /// Takes over the settings of a file, and its step when a navigation
     /// bar shows it.
-    pub(super) fn load_protocol(&mut self, settings: ProtocolSettings) {
+    pub(super) fn load_protocol(&mut self, mut settings: ProtocolSettings, use_colors: bool) {
+        // MyXMLHandler reads the protocol options without changing the
+        // desktop view's color toggle.
+        if settings.options.is_some() || !use_colors {
+            settings.options.get_or_insert_default().use_colors = use_colors;
+        }
         self.protocol_settings = settings;
         let Some(NavigationBar {
             views,
@@ -278,11 +293,42 @@ impl Workbench {
         if c.at_last_step() {
             return Ok(());
         }
-        let text: String = unquoted(line).map(|(_, ch)| ch).collect();
-        let hidden = Bound::new(&text)
-            .free_tokens()
-            .find(|label| c.id(label).is_some_and(|id| !c.available_at_step(id)));
+        let text: String = unquoted(line)
+            .filter_map(|(_, ch)| (ch != '$').then_some(ch))
+            .collect();
+        let hidden = Bound::new(&text).free_tokens().find(|label| {
+            c.resolve_label(label)
+                .is_some_and(|id| !c.available_at_step(id))
+        });
         hidden.map_or(Ok(()), |label| Err(format!("unknown object `{label}`")))
+    }
+
+    /// An assignment to a name used at a later step creates a new object
+    /// under the first free index (`GeoElement.setLabel`). References on
+    /// the right still must resolve at the current step.
+    pub(super) fn name_at_step(&self, mut line: String) -> String {
+        let c = &self.construction;
+        if c.at_last_step() {
+            return line;
+        }
+        let Some(label) = assignment_label(&line) else {
+            return line;
+        };
+        let separator = find_top_level(&line, '=');
+        if separator.is_some_and(|at| line.as_bytes().get(at + 1) == Some(&b'='))
+            && find_top_level(&line, ':').is_none()
+        {
+            return line;
+        }
+        if assignment_target(c, &line).is_some_and(|id| !self.at_step(id)) {
+            let name =
+                crate::scriptlog::clip::index_label(label, &mut Default::default(), |name| {
+                    c.id(name).is_none()
+                });
+            let end = label.len();
+            line.replace_range(..end, &name);
+        }
+        line
     }
 
     pub(super) fn redefinition(&self, target: Option<Id>) -> Option<Redefinition> {
@@ -319,15 +365,13 @@ impl Workbench {
         }
     }
 
-    /// After an undo or redo. The reference goes to the last step; only a
-    /// step that a journal line of this very change set stays.
-    pub(super) fn step_after_undo(&mut self, step_lines: u32) {
-        if self.log.protocol.step_lines == step_lines {
-            let last = self.last_construction_step();
-            if self.construction.go_to_step(last) {
-                self.log
-                    .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
-            }
+    /// After an undo or redo the reference is at the last step, even when
+    /// the change undone was a `SetConstructionStep` line.
+    pub(super) fn step_after_undo(&mut self) {
+        let last = self.last_construction_step();
+        if self.construction.go_to_step(last) {
+            self.log
+                .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
         }
         self.leave_hidden_selection();
     }

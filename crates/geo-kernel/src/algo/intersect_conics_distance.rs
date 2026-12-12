@@ -81,71 +81,98 @@ fn project_line([a, b, c]: [f64; 3], (x, y): (f64, f64)) -> (f64, f64) {
 
 fn project_curved(conic: &ConicData, x: f64, y: f64) -> (f64, f64) {
     let [a, b] = conic.half_axes;
-    let (u, v) = (x.abs(), y.abs());
-    let eps = STANDARD_PRECISION;
     match conic.ty {
         ConicType::Circle => {
             let t = (a * y).atan2(b * x);
             (a * t.cos(), b * t.sin())
         }
         ConicType::Ellipse => {
-            let c2 = a * a - b * b;
-            let mut t = if u < eps {
-                if b < a || v >= eps && b * v >= c2 {
-                    FRAC_PI_2
-                } else if v < eps {
-                    0.0
-                } else {
-                    (b * v / c2).asin()
-                }
-            } else if v < eps {
-                if a < b || a * u >= c2 {
-                    0.0
-                } else {
-                    (a * u / c2).acos()
-                }
-            } else {
-                perpendicular(a, b, u, v, false).asin()
-            };
-            if x < 0.0 {
-                t = PI - t;
-            }
-            if y < 0.0 {
-                t = -t;
-            }
+            let t = ellipse_parameter([a, b], x, y);
             (a * t.cos(), b * t.sin())
         }
         ConicType::Hyperbola => {
-            let c2 = a * a + b * b;
-            let mut t = if v < eps {
-                (a * u / c2).max(1.0).acosh()
-            } else if u < eps {
-                (b * v / c2).asinh()
-            } else {
-                perpendicular(a, b, u, v, true).asinh()
-            };
-            if y < 0.0 {
-                t = -t;
-            }
+            let t = hyperbola_parameter([a, b], x, y);
             let qx = a * t.cosh();
             (if x < 0.0 { -qx } else { qx }, b * t.sinh())
         }
         _ => {
             let p = conic.p;
-            let t = if v < eps {
-                (2.0 * (x - p) / p).max(0.0).sqrt()
-            } else {
-                let (roots, _) = cubic([v, -p + x, 0.0, -p / 2.0], eps);
-                let t = first_positive(roots);
-                if y < 0.0 {
-                    -t
-                } else {
-                    t
-                }
-            };
+            let t = parabola_parameter(p, x, y);
             (p * t * t / 2.0, p * t)
         }
     }
+}
+
+/// `GeoConicND.pointChangedUnlimitedHyperbola`: the parameter `s` of the
+/// foot `(a cosh s, b sinh s)` on the branch nearer `(x, y)` (eigenvector
+/// coordinates), from the first positive root of the normal quartic in
+/// `sinh s`.
+pub(crate) fn hyperbola_parameter([a, b]: [f64; 2], x: f64, y: f64) -> f64 {
+    let (u, v) = (x.abs(), y.abs());
+    let eps = STANDARD_PRECISION;
+    let c2 = a * a + b * b;
+    let t = if v < eps {
+        (a * u / c2).max(1.0).acosh()
+    } else if u < eps {
+        (b * v / c2).asinh()
+    } else {
+        perpendicular(a, b, u, v, true).asinh()
+    };
+    if y < 0.0 {
+        -t
+    } else {
+        t
+    }
+}
+
+/// `GeoConicND.pointChangedUnlimited` for a parabola: the parameter `t` of
+/// the foot `(p t^2 / 2, p t)`, from `EquationSolver.solveCubicS`.
+pub(crate) fn parabola_parameter(p: f64, x: f64, y: f64) -> f64 {
+    let v = y.abs();
+    let eps = STANDARD_PRECISION;
+    if v < eps {
+        return (2.0 * (x - p) / p).max(0.0).sqrt();
+    }
+    let (roots, _) = cubic([v, -p + x, 0.0, -p / 2.0], eps);
+    let t = first_positive(roots);
+    if y < 0.0 {
+        -t
+    } else {
+        t
+    }
+}
+
+/// `GeoConicND.pointChangedUnlimitedEllipse`: the parameter of the foot of
+/// the perpendicular from `(x, y)` (eigenvector coordinates) to the ellipse,
+/// the first positive root of the normal quartic in `sin t`.
+pub(crate) fn ellipse_parameter([a, b]: [f64; 2], x: f64, y: f64) -> f64 {
+    let (u, v) = (x.abs(), y.abs());
+    let eps = STANDARD_PRECISION;
+    let c2 = a * a - b * b;
+    let mut t = if u < eps {
+        if b < a || v >= eps && b * v >= c2 {
+            FRAC_PI_2
+        } else if v < eps {
+            0.0
+        } else {
+            (b * v / c2).asin()
+        }
+    } else if v < eps {
+        if a < b || a * u >= c2 {
+            0.0
+        } else {
+            (a * u / c2).acos()
+        }
+    } else {
+        perpendicular(a, b, u, v, false).asin()
+    };
+    if x < 0.0 {
+        t = PI - t;
+    }
+    if y < 0.0 {
+        t = -t;
+    }
+    t
 }
 
 fn first_positive<const N: usize>(roots: [f64; N]) -> f64 {
@@ -230,7 +257,7 @@ fn normal_quartic([d, c, b, a, leading]: [f64; 5]) -> [f64; 4] {
         [angle, angle + TAU, angle - TAU].map(|angle| -2.0 * sqrt * (angle / 3.0).cos() - rc / 3.0)
     } else {
         let sqrt_disc = (rr * rr - qc * qc * qc).sqrt();
-        let p = -(rr.abs() + sqrt_disc).powf(1.0 / 3.0).copysign(rr);
+        let p = -crate::expr::math::java_pow(rr.abs() + sqrt_disc, 1.0 / 3.0).copysign(rr);
         let q = qc / p;
         [
             p + q - rc / 3.0,

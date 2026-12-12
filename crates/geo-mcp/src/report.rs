@@ -81,7 +81,15 @@ fn coords(c: &Construction, id: Id) -> Json {
                 .collect();
             json!({ "samples": samples })
         }
-        _ => Json::Null,
+        _ => {
+            if let Some(conic) = c.conic(id) {
+                json!({ "matrix": conic.matrix })
+            } else if let Some(coefficients) = c.implicit_coefficients(id) {
+                json!({ "coefficients": coefficients })
+            } else {
+                Json::Null
+            }
+        }
     }
 }
 
@@ -117,7 +125,7 @@ fn object(h: &Headless, id: Id) -> Json {
         "value": shown,
         // As in GeoGebra, a free object has no definition (its value is
         // the current one, not the line that first made it).
-        "definition": if free { None } else { wb.definition(label) },
+        "definition": if free { None } else { wb.shown_definition(label) },
         "defined": value.is_defined(),
         "visible": wb.is_visible(id),
         "free": free,
@@ -132,6 +140,7 @@ fn object(h: &Headless, id: Id) -> Json {
                     | PathDef::OnParam { .. }
                     | PathDef::FixedEndpoint { .. }
                     | PathDef::RigidEndpoint { .. }
+                    | PathDef::RigidCopyEndpoint { .. }
             )
         ));
         o["in_region"] = json!(matches!(def, Def::Path(PathDef::InRegion { .. })));
@@ -304,7 +313,13 @@ pub fn state(h: &Headless, verbose: bool) -> Json {
             "redo_depth": redo_depth,
         },
         "selected": label_of(h, app.wb.selected),
+        "selection": app.selected_labels(),
         "input": {"text": app.input, "error": app.input_error},
+        "redefine": app.redefine.as_ref().map(|d| json!({
+            "object": label_of(h, Some(d.object)),
+            "text": d.text,
+            "title": d.title,
+        })),
         "tool_error": app.tool_error,
         "notice": app.wb.notice,
         "load_error": app.load_error,

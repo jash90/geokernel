@@ -1,0 +1,322 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityter-parsetext-001",
+      "group": "kernelparityter",
+      "script": [
+        "t1 = \"x^2\"",
+        "f = ParseToFunction(t1)",
+        "a = f(3)",
+        "t2 = \"7 + 1\"",
+        "n = ParseToNumber(t2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(t1, \"x^3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(t2, \"7 + 2\")", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "t1": { "type": "text", "defined": true, "text": "x^2" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "t2": { "type": "text", "defined": true, "text": "7 + 1" },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "t1": { "type": "text", "defined": true, "text": "x^3" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -512.0],
+              [-4.0, -64.0],
+              [-2.0, -8.0],
+              [-1.0, -1.0],
+              [-0.5, -0.125],
+              [0.0, 0.0],
+              [0.5, 0.125],
+              [1.0, 1.0],
+              [2.0, 8.0],
+              [4.0, 64.0],
+              [8.0, 512.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 27.0 },
+          "t2": { "type": "text", "defined": true, "text": "7 + 1" },
+          "n": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "t1": { "type": "text", "defined": true, "text": "x^3" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -512.0],
+              [-4.0, -64.0],
+              [-2.0, -8.0],
+              [-1.0, -1.0],
+              [-0.5, -0.125],
+              [0.0, 0.0],
+              [0.5, 0.125],
+              [1.0, 1.0],
+              [2.0, 8.0],
+              [4.0, 64.0],
+              [8.0, 512.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 27.0 },
+          "t2": { "type": "text", "defined": true, "text": "7 + 2" },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "t1": { "type": "text", "defined": true, "text": "x^3" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -512.0],
+              [-4.0, -64.0],
+              [-2.0, -8.0],
+              [-1.0, -1.0],
+              [-0.5, -0.125],
+              [0.0, 0.0],
+              [0.5, 0.125],
+              [1.0, 1.0],
+              [2.0, 8.0],
+              [4.0, 64.0],
+              [8.0, 512.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 27.0 },
+          "t2": { "type": "text", "defined": true, "text": "7 + 2" },
+          "n": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityter-parsetext-002",
+      "group": "kernelparityter",
+      "script": [
+        "a = 2",
+        "t2 = UnicodeToLetter(97) + \" + 1\"",
+        "n = ParseToNumber(t2)",
+        "t3 = \"sin(x) + 1\"",
+        "f = ParseToFunction(t3)",
+        "b = f(0)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 5.0 },
+        { "action": "run", "line": "SetValue(t3, \"cos(x) + 1\")", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "t2": { "type": "text", "defined": true, "text": "a + 1" },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t3": { "type": "text", "defined": true, "text": "sin(x) + 1" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.010641753376618213],
+              [-4.0, 1.7568024953079282],
+              [-2.0, 0.09070257317431829],
+              [-1.0, 0.1585290151921035],
+              [-0.5, 0.520574461395797],
+              [0.0, 1.0],
+              [0.5, 1.479425538604203],
+              [1.0, 1.8414709848078965],
+              [2.0, 1.9092974268256817],
+              [4.0, 0.2431975046920718],
+              [8.0, 1.989358246623382]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "t2": { "type": "text", "defined": true, "text": "a + 1" },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "t3": { "type": "text", "defined": true, "text": "sin(x) + 1" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.010641753376618213],
+              [-4.0, 1.7568024953079282],
+              [-2.0, 0.09070257317431829],
+              [-1.0, 0.1585290151921035],
+              [-0.5, 0.520574461395797],
+              [0.0, 1.0],
+              [0.5, 1.479425538604203],
+              [1.0, 1.8414709848078965],
+              [2.0, 1.9092974268256817],
+              [4.0, 0.2431975046920718],
+              [8.0, 1.989358246623382]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "t2": { "type": "text", "defined": true, "text": "a + 1" },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "t3": { "type": "text", "defined": true, "text": "cos(x) + 1" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.8544999661913865],
+              [-4.0, 0.34635637913638806],
+              [-2.0, 0.5838531634528576],
+              [-1.0, 1.5403023058681398],
+              [-0.5, 1.8775825618903728],
+              [0.0, 2.0],
+              [0.5, 1.8775825618903728],
+              [1.0, 1.5403023058681398],
+              [2.0, 0.5838531634528576],
+              [4.0, 0.34635637913638806],
+              [8.0, 0.8544999661913865]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "t2": { "type": "text", "defined": true, "text": "a + 1" },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "t3": { "type": "text", "defined": true, "text": "cos(x) + 1" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.8544999661913865],
+              [-4.0, 0.34635637913638806],
+              [-2.0, 0.5838531634528576],
+              [-1.0, 1.5403023058681398],
+              [-0.5, 1.8775825618903728],
+              [0.0, 2.0],
+              [0.5, 1.8775825618903728],
+              [1.0, 1.5403023058681398],
+              [2.0, 0.5838531634528576],
+              [4.0, 0.34635637913638806],
+              [8.0, 0.8544999661913865]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "t2": { "type": "text", "defined": true, "text": "a + 1" },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "t3": { "type": "text", "defined": true, "text": "cos(x) + 1" },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.8544999661913865],
+              [-4.0, 0.34635637913638806],
+              [-2.0, 0.5838531634528576],
+              [-1.0, 1.5403023058681398],
+              [-0.5, 1.8775825618903728],
+              [0.0, 2.0],
+              [0.5, 1.8775825618903728],
+              [1.0, 1.5403023058681398],
+              [2.0, 0.5838531634528576],
+              [4.0, 0.34635637913638806],
+              [8.0, 0.8544999661913865]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityter-parsetext-003",
+      "group": "kernelparityter",
+      "script": [
+        "f = ParseToFunction(\"x^2\")",
+        "g = ParseToFunction(\"x+\")",
+        "h = ParseToFunction(\"y\")",
+        "m = ParseToNumber(\"7\")",
+        "u = ParseToNumber(\"/\")"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "function", "defined": false },
+          "h": { "type": "function", "defined": false },
+          "m": { "type": "number", "defined": true, "value": 7.0 },
+          "u": { "type": "number", "defined": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "function", "defined": false },
+          "h": { "type": "function", "defined": false },
+          "m": { "type": "number", "defined": true, "value": 7.0 },
+          "u": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

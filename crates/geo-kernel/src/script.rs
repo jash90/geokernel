@@ -130,17 +130,45 @@ pub fn load_with_assets(
 }
 
 mod analysis;
+pub(crate) use analysis::is_analysis as is_function_analysis_command;
 pub mod equation;
+mod free_variables;
 pub mod image;
+mod parametric;
 pub mod saved;
 mod single_image;
 pub mod text;
 pub mod tools;
 
+/// A journal equation that came from assigning a value with `SetValue`.
+pub const EQUATION_VALUE: &str = "# equation value";
+
+thread_local! {
+    /// Set while a line of a construction read from a file runs.
+    static FILE_LABELS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Restores the flag of [`FILE_LABELS`] when the line is done.
+struct FileLabels(bool);
+
+impl Drop for FileLabels {
+    fn drop(&mut self) {
+        FILE_LABELS.set(self.0);
+    }
+}
+
 /// Runs one line. An assignment returns its first output and a bare label
 /// returns the existing object. Directives with no output return `Ok(None)`.
 /// Internal objects for inline arguments precede the outputs.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
+    let before = c.len();
+    let id = exec_inner(c, raw)?;
+    c.refresh_cell_lookups(before);
+    Ok(id)
+}
+
+fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
+    let _file_labels = FileLabels(FILE_LABELS.replace(c.file_labels() || FILE_LABELS.get()));
     if let Some(asset) = saved::load_image_asset(c, raw) {
         return asset.map(|_| None);
     }
@@ -154,8 +182,8 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if line.is_empty() {
         return Ok(None);
     }
-    let squared = square_calls(c, line);
-    let line = squared.as_deref().unwrap_or(line);
+    let normalized = normalize_calls(c, line);
+    let line = normalized.as_deref().unwrap_or(line);
     if let Some(id) = c.id(line) {
         return Ok(Some(id));
     }
@@ -192,6 +220,19 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
             .map_err(|e| e.to_string())?;
         return Ok(None);
     }
+    // the symbolic mode a saved file or the input bar gives an object
+    if let Some(args) = line
+        .strip_prefix("$symbolic(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let (label, on) = args
+            .split_once(',')
+            .ok_or("expected an object and true or false")?;
+        let on = on.trim().parse().map_err(|_| "expected true or false")?;
+        c.set_symbolic_mode(object(c, label.trim())?, on)
+            .map_err(|e| e.to_string())?;
+        return Ok(None);
+    }
     // the coordinate style a saved file gives a point or a vector
     if let Some(args) = line
         .strip_prefix("$coordStyle(")
@@ -212,6 +253,25 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
         return crate::spreadsheet::fill(c, command, &args, None);
     }
     let (name, rhs, colon) = assignment(line).ok_or("expected `name = definition`")?;
+    if colon && comment.is_some_and(|comment| comment.starts_with(EQUATION_VALUE)) {
+        let id = object(c, name)?;
+        let name = c.label(id).to_owned();
+        return c.redefine(id, true, |c| define_assignment(c, &name, rhs, true));
+    }
+    if !colon && name == "X" && !FILE_LABELS.get() {
+        if let Some(result) = crate::expr::equation::parametric_line(c, None, rhs) {
+            return result.map(Some);
+        }
+    }
+    if !colon && is_constant_word(name) {
+        // `<INFINITY>` and `<UNDEFINED>` are no labels: the line is an
+        // equation, labelled `eq1`, `eq2`, ... (`LabelManager`)
+        let label = (1..)
+            .map(|k| format!("eq{k}"))
+            .find(|label| c.resolve_label(label).is_none())
+            .expect("a free label");
+        return exec(c, &format!("{label}: {line}"));
+    }
     if let Some(result) = crate::spreadsheet::stored_edit(c, name, rhs) {
         return result;
     }
@@ -270,18 +330,69 @@ fn execute_assignment(
     colon: bool,
 ) -> Result<Option<Id>, String> {
     if let Some(label) = definition_label(name) {
-        if let Some(id) = c.resolve_label(label) {
+        if let Some(id) = c.definition_owner(label) {
+            // CmdSegment returns no outputs for a polygon side. Validate
+            // its arguments without staging a replacement for the label.
+            if !colon
+                && label == name
+                && split_call(rhs).is_some_and(|(command, args)| {
+                    command == "Segment" && args.len() == 3 && !tools::is_call(c, rhs)
+                })
+            {
+                return define_assignment(c, name, rhs, false);
+            }
             let original = c.label(id);
             if label != original {
                 let name = format!("{original}{}", &name[label.len()..]);
-                return c.redefine(id, |c| define_assignment(c, &name, rhs, colon));
+                return c.redefine(id, false, |c| define_assignment(c, &name, rhs, colon));
             }
             return c
-                .redefine(id, |c| define_assignment(c, name, rhs, colon))
+                .redefine(id, false, |c| define_assignment(c, name, rhs, colon))
                 .inspect(|id| remember_command(c, *id, rhs));
         }
     }
     define_assignment(c, name, rhs, colon).inspect(|id| remember_command(c, *id, rhs))
+}
+
+/// Runs a line as the input bar does with `EvalInfo.withSymbolic(true)`
+/// (see [`init_symbolic_outputs`]); the objects that went in symbolic mode.
+pub fn exec_symbolic(c: &mut Construction, raw: &str) -> Result<(Option<Id>, Vec<Id>), String> {
+    let first_new = c.len();
+    let result = exec(c, raw)?;
+    let (line, _) = split_comment(raw);
+    Ok((result, init_symbolic_outputs(c, line, first_new)))
+}
+
+/// Puts the numbers and lists that the expression `line` made, the objects
+/// from `first_new` on, in symbolic mode when they read as a fraction
+/// (`AlgebraProcessor.processNumber`, `processList`); a command's results
+/// stay as they are. The objects that went in.
+pub fn init_symbolic_outputs(c: &mut Construction, line: &str, first_new: usize) -> Vec<Id> {
+    let line = line.trim();
+    let rhs = assignment(line).map_or(line, |(_, rhs, _)| rhs);
+    if is_command_call(rhs) {
+        return Vec::new();
+    }
+    let mut symbolic = Vec::new();
+    for i in first_new..c.len() {
+        let id = Id(i);
+        if !c.exists(id) || c.label(id).starts_with('\0') {
+            continue;
+        }
+        let expression = matches!(c.def(id), Def::Expr(_) | Def::Number(_) | Def::Angle(_));
+        if expression && c.init_symbolic_mode(id) {
+            symbolic.push(id);
+        }
+    }
+    symbolic
+}
+
+/// Whether a definition is a call of a command, not of a built-in function.
+fn is_command_call(rhs: &str) -> bool {
+    split_call(rhs.trim()).is_some_and(|(name, _)| {
+        name.starts_with(|ch: char| ch.is_ascii_uppercase())
+            && !crate::expr::names::is_builtin(name)
+    })
 }
 
 /// Keeps the call of a command whose object prints its definition as the
@@ -324,7 +435,7 @@ pub fn assignment_label(line: &str) -> Option<&str> {
 /// The existing object a single assignment would replace, including numeric
 /// subscript aliases.
 pub fn assignment_target(c: &Construction, line: &str) -> Option<Id> {
-    c.resolve_label(assignment_label(line)?)
+    c.definition_owner(assignment_label(line)?)
 }
 
 fn definition_label(name: &str) -> Option<&str> {
@@ -347,10 +458,11 @@ fn assignment(line: &str) -> Option<(&str, &str, bool)> {
 
 /// The line with the calls written in square brackets (`Min[1, 2]`,
 /// `sin[x]`) in round ones, as the reference's parser reads a command or a
-/// built-in function; `None` when it has none. The left side of a
-/// definition, texts and the names of objects (`f[2]`) keep theirs.
-fn square_calls(c: &Construction, line: &str) -> Option<String> {
-    if !line.contains('[') {
+/// built-in function. The English command spelling `circle` is also
+/// accepted. The left side of definitions, texts and object names keep
+/// their spelling.
+fn normalize_calls(c: &Construction, line: &str) -> Option<String> {
+    if !line.contains('[') && !line.contains("circle") {
         return None;
     }
     let start = match assignment(line) {
@@ -366,26 +478,37 @@ fn square_calls(c: &Construction, line: &str) -> Option<String> {
     for i in start..bytes.len() {
         match bytes[i] {
             b'"' => quoted = !quoted,
-            b'[' if !quoted => {
-                let name_start = line[..i]
+            b'[' | b'(' if !quoted => {
+                let before_name = &line[..i];
+                if bytes[i] == b'(' && !before_name.ends_with("circle") {
+                    continue;
+                }
+                let name_start = before_name
                     .rfind(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
                     .map_or(0, |at| {
-                        at + line[at..].chars().next().map_or(1, char::len_utf8)
-                    });
-                let name = &line[name_start.max(start)..i];
+                        at + before_name[at..].chars().next().map_or(1, char::len_utf8)
+                    })
+                    .max(start);
+                let name = before_name.get(name_start..).unwrap_or_default();
                 let call = name.starts_with(char::is_alphabetic) && c.id(name).is_none();
-                if call {
-                    out[i] = b'(';
+                if call && name == "circle" {
+                    out[name_start] = b'C';
                     changed = true;
                 }
-                open.push(call);
+                if bytes[i] == b'[' {
+                    if call {
+                        out[i] = b'(';
+                        changed = true;
+                    }
+                    open.push(call);
+                }
             }
             // the bracket a call opened closes it
             b']' if !quoted && open.pop() == Some(true) => out[i] = b')',
             _ => {}
         }
     }
-    changed.then(|| String::from_utf8(out).expect("ASCII brackets replaced"))
+    changed.then(|| String::from_utf8(out).expect("ASCII call syntax replaced"))
 }
 
 /// The label and the variable of the left side `f(t)` of a function of one
@@ -399,7 +522,7 @@ fn function_head(name: &str) -> Option<(&str, &str)> {
 /// Whether the parser reads `name` as a label where a function definition
 /// names its variable (`Parser.functionExpressionnode`): not the spelling of
 /// a constant.
-fn is_variable(name: &str) -> bool {
+pub(crate) fn is_variable(name: &str) -> bool {
     is_output_label(name)
         && !name.starts_with('_')
         && !matches!(
@@ -428,6 +551,21 @@ fn define_assignment(
     rhs: &str,
     colon: bool,
 ) -> Result<Option<Id>, String> {
+    let start = c.checkpoint();
+    let made = crate::expr::derivative_helpers(c, rhs)?;
+    let result = define_assignment_after_derivatives(c, name, rhs, colon);
+    if made && result.is_err() {
+        c.discard_since(start);
+    }
+    result
+}
+
+fn define_assignment_after_derivatives(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+    colon: bool,
+) -> Result<Option<Id>, String> {
     // `GeoElement.setLabel` takes the `$` out of a label: `B$1` is `B1`.
     let without_dollars;
     let name = if name.contains('$') {
@@ -436,6 +574,21 @@ fn define_assignment(
             return Err("illegal assignment".into());
         }
         without_dollars.as_str()
+    } else {
+        name
+    };
+    // `Construction.isFreeLabel`: outside file loading a function name is no
+    // free label, and the label manager renames the object to `beta_{1}` so
+    // that the function stays reachable. A coordinate variable is no label
+    // either, but `x = 5` is an equation, not an object `x_{1}`.
+    let renamed;
+    let name = if !FILE_LABELS.get()
+        && crate::expr::is_function_name(name)
+        && !is_command_name(name)
+        && !matches!(name, "x" | "y" | "z")
+    {
+        renamed = index_label(c, name);
+        renamed.as_str()
     } else {
         name
     };
@@ -456,8 +609,32 @@ fn define_assignment(
             return Err(format!("`{f}` is not a valid object name"));
         }
         check_label(f)?;
-        if !of_y && tools::is_call(c, rhs) {
+        if !of_y && (tools::is_call(c, rhs) || single_image::names_image(c, rhs)) {
             return define_after_label(c, f, rhs);
+        }
+        // A function assigned from a calculus command that makes a function
+        // object is that object: `G(x) = NIntegral(...)`
+        // (`AlgebraProcessor.initType` wraps the command's result and
+        // `processFunction` copies it).
+        if !of_y
+            && split_call(rhs).is_some_and(|(command, _)| {
+                matches!(
+                    command,
+                    "NIntegral"
+                        | "Integral"
+                        | "Derivative"
+                        | "NDerivative"
+                        | "ParametricDerivative"
+                )
+            })
+        {
+            let start = c.checkpoint();
+            match define_after_label(c, f, rhs) {
+                Ok(Some(id)) if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {
+                    return Ok(Some(id));
+                }
+                _ => c.discard_since(start),
+            }
         }
         if let Some(result) =
             tools::define(c, f, rhs, |c, rhs| define_assignment(c, name, rhs, colon))
@@ -466,12 +643,17 @@ fn define_assignment(
         }
         // `g(x) = SlowPlot(f)` is a function of its own making
         if !of_y {
+            if let Some(result) = single_image::define_function(c, f, rhs) {
+                return result;
+            }
             if let Some(("SlowPlot", args)) = split_call(rhs.trim()) {
                 return slow_plot(c, f, &args);
             }
-            // the form a file keeps
-            if let Some(("DataFunction", args)) = split_call(rhs.trim()) {
-                return analysis::data_function(c, f, &args).map(Some);
+            if let Some(id) = analysis::data_function_expression(c, f, rhs, variable)? {
+                return Ok(Some(id));
+            }
+            if let Some(result) = parametric::coordinate_function(c, f, rhs.trim()) {
+                return result.map(Some);
             }
         }
         return crate::expr::define_function(c, f, rhs.trim(), variable).map(Some);
@@ -497,6 +679,30 @@ fn define_assignment(
     }
     check_label(name)?;
     define_after_label(c, name, rhs.trim())
+}
+
+/// `ParametricProcessor.checkParametricEquation`: a `Sum` or `Product` that
+/// reads an undefined `t` is a function of `t` (`p = Sum(t^k, k, 1, n)`), as
+/// the `foldvariables` cases record. Only the number form of those folds; a
+/// point, another free name or another expression in `t` is still refused,
+/// so a replay without `t` drops the objects that read it.
+fn free_t_function(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
+    if c.id("t").is_some()
+        || !split_call(rhs).is_some_and(|(command, _)| matches!(command, "Sum" | "Product"))
+        || !rhs
+            .split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+            .any(|word| word == "t")
+    {
+        return None;
+    }
+    let start = c.checkpoint();
+    match crate::expr::define_function(c, name, rhs, "t") {
+        Ok(id) => Some(id),
+        Err(_) => {
+            c.discard_since(start);
+            None
+        }
+    }
 }
 
 /// `SlowPlot(f[, repeat])`: the drawn-up-to-here view of the function `f`.
@@ -649,6 +855,25 @@ pub(crate) fn define_after_label(
     if let Some(result) = tools::define(c, name, rhs, |c, rhs| define_after_label(c, name, rhs)) {
         return result;
     }
+    if let Some(result) = parametric::coordinate_function(c, name, rhs) {
+        return result.map(Some);
+    }
+    // An iteration the expression language cannot evaluate (a command of
+    // the local variables, `IterationList(Rotate(a, 30°), a, {A}, 4)`)
+    // walks its command expression instead.
+    if let Some((command @ ("IterationList" | "Iteration"), args)) = split_call(rhs) {
+        if args.len() >= 4 && split_call(args[0]).is_some() {
+            let start = c.checkpoint();
+            let expression = crate::expr::define(c, name, rhs, is_vector_label(name)).is_ok();
+            c.discard_since(start);
+            if !expression {
+                let collect = command == "IterationList";
+                if let Some(Ok(id)) = define_iteration_walk(c, Some(name), rhs, collect, &args) {
+                    return Ok(Some(id));
+                }
+            }
+        }
+    }
     if let Some((command, _)) = split_call(rhs) {
         if ConicPartDef::reader_name(command).is_some() && c.id(command).is_some() {
             return crate::expr::define(c, name, rhs, is_vector_label(name)).map(Some);
@@ -661,6 +886,9 @@ pub(crate) fn define_after_label(
         }
     }
     let work_start = crate::expr::work_done();
+    if let Some(result) = zip_with_curves(c, name, rhs, work_start) {
+        return result.map(Some);
+    }
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| define_after_label(c, name, call))
@@ -852,7 +1080,7 @@ pub(crate) fn define_after_label(
             // The expression evaluator can use scalar and coordinate results
             // directly. Other command outputs need a real hidden object.
             let retry = c.checkpoint();
-            if let Some(call) = resolve_defined_arguments(c, rhs) {
+            if let Some(call) = resolve_nested_object_arguments(c, rhs) {
                 if let Ok(output) = define_resolved(c, name, &call) {
                     if let Some(id) = output {
                         c.remember_construction_source(id, rhs);
@@ -879,6 +1107,17 @@ pub(crate) fn define_after_label(
             if let Some(result) = define_from_arguments(c, name, rhs, work_start) {
                 return result;
             }
+            if let Some(id) = free_t_function(c, name, rhs) {
+                return Ok(Some(id));
+            }
+            if let Some(id) = parametric::free_curve(c, name, rhs) {
+                return Ok(Some(id));
+            }
+            let retry = c.checkpoint();
+            if let Some(id) = free_variables::define(c, name, rhs) {
+                return Ok(Some(id));
+            }
+            c.discard_since(retry);
             return Err(error);
         }
         result => result,
@@ -887,8 +1126,11 @@ pub(crate) fn define_after_label(
         let numeric_expression = c.kind(*id).is_number()
             && crate::expr::plain_number(rhs).is_none()
             && !rhs.ends_with('°')
+            && !rhs.starts_with('$')
             && split_call(rhs).is_none_or(|(name, _)| {
-                crate::expr::is_function_name(name) || is_inverse_spelling(name)
+                !is_output_label(name)
+                    || crate::expr::is_function_name(name)
+                    || is_inverse_spelling(name)
             });
         let coordinate_expression = c.kind(*id) == Kind::Point
             && rhs
@@ -966,10 +1208,30 @@ fn implicit_multi_output(c: &Construction, rhs: &str) -> bool {
 }
 
 /// Give a command written as an element of a list literal its own hidden
-/// object when it makes a line, ray, circle or conic, which the expression
-/// evaluator cannot compute in place (`{s, Line(A, (0, 0))}`).
+/// object when the expression evaluator cannot compute it in place
+/// (`{s, Line(A, (0, 0))}` or `{ParseToFunction("3 * 1")}`).
 fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
+    // A single intersection in braces collects its output points.
+    // Parse the equations before lexing the list as an arithmetic expression.
+    if let Some([item]) = split_list_literal(rhs).as_deref() {
+        if let Some(("Intersect", args)) = split_call(item) {
+            if let [left, right] = args.as_slice() {
+                let mut operand = |source: &str| {
+                    let id = if let Some(id) = c.resolve_label(source) {
+                        id
+                    } else {
+                        let label = format!("\0arg{}", c.len());
+                        crate::expr::equation::define(c, &label, source).ok()?
+                    };
+                    Some(c.label(id).to_owned())
+                };
+                let (left, right) = (operand(left)?, operand(right)?);
+                let defs = intersect::parse_multi(c, "Intersect", &[&left, &right])?;
+                return analysis::hidden_points(c, defs).map(|points| format!("{{{points}}}"));
+            }
+        }
+    }
     let tokens = tokens(rhs).ok()?;
     let mut result = String::new();
     let mut end = 0;
@@ -998,6 +1260,20 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                     depth == 0
                 })?;
                 let stop = tokens[close].end;
+                if matches!(
+                    tokens.get(close + 1).map(|t| &t.tok),
+                    Some(Tok::Comma | Tok::RBrace)
+                ) {
+                    let start = c.checkpoint();
+                    if let Some(points) = analysis::list_points(c, &rhs[token.start..stop]) {
+                        result.push_str(&rhs[end..token.start]);
+                        result.push_str(&points);
+                        end = stop;
+                        index = close + 1;
+                        continue;
+                    }
+                    c.discard_since(start);
+                }
                 let start = c.checkpoint();
                 let hidden = saved_argument(c, &rhs[token.start..stop], 0).ok();
                 let made = hidden
@@ -1006,8 +1282,18 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                     .is_some_and(|id| {
                         matches!(
                             c.kind(id),
-                            Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic
-                        )
+                            Kind::Line
+                                | Kind::Ray
+                                | Kind::Circle
+                                | Kind::Conic
+                                | Kind::Arc
+                                | Kind::Sector
+                                | Kind::PieChart
+                        ) || (text == "$frozenLocus" && c.kind(id) == Kind::Locus)
+                            || (text == "ParseToFunction"
+                                && matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
+                            || (text == "Iteration"
+                                && matches!(c.kind(id), Kind::Point | Kind::Vector | Kind::Segment))
                     });
                 if made {
                     result.push_str(&rhs[end..token.start]);
@@ -1030,9 +1316,9 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     Some(result)
 }
 
-/// Give a command used as the input of Defined its own hidden object when
-/// the expression evaluator does not support its result type.
-fn resolve_defined_arguments(c: &mut Construction, rhs: &str) -> Option<String> {
+/// Give nested commands their own hidden object when Defined or a
+/// coordinate accessor needs a construction object.
+fn resolve_nested_object_arguments(c: &mut Construction, rhs: &str) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
     let tokens = tokens(rhs).ok()?;
     let mut closes = vec![0; tokens.len()];
@@ -1051,7 +1337,7 @@ fn resolve_defined_arguments(c: &mut Construction, rhs: &str) -> Option<String> 
             continue;
         };
         if token.start < end
-            || !matches!(text.as_str(), "Defined" | "IsDefined")
+            || !matches!(text.as_str(), "Defined" | "IsDefined" | "x" | "y")
             || c.id(text).is_some()
         {
             continue;
@@ -1063,10 +1349,19 @@ fn resolve_defined_arguments(c: &mut Construction, rhs: &str) -> Option<String> 
         let start = tokens[index + 1].end;
         let stop = tokens[close].start;
         let arg = ungroup(rhs[start..stop].trim());
-        if split_call(arg).is_none() {
+        let Some((command, _)) = split_call(arg) else {
             continue;
-        }
-        let hidden = saved_argument(c, arg, 0).ok()?;
+        };
+        let hidden = if analysis::is_analysis(command) {
+            // Command.evaluate returns the first object for a scalar
+            // accessor, whereas a surrounding list takes all the slots.
+            analysis::first_point(c, arg)?
+        } else {
+            if matches!(text.as_str(), "x" | "y") && !matches!(command, "Point" | "Intersect") {
+                continue;
+            }
+            saved_argument(c, arg, 0).ok()?
+        };
         result.push_str(&rhs[end..start]);
         result.push_str(&hidden);
         end = stop;
@@ -1090,6 +1385,19 @@ fn define_from_arguments(
     rhs: &str,
     work_start: u64,
 ) -> Option<Result<Option<Id>, String>> {
+    // This retry only replaces arguments with labels. It cannot turn a
+    // unary Line into a two-argument command. Count top-level arguments
+    // before retrying deeply nested inputs or reporting an inner comma.
+    if rhs.starts_with("Line") && c.id("Line").is_none() {
+        if let Some(("Line", args)) = split_call(rhs) {
+            if args.len() != 2 {
+                return Some(Err(format!(
+                    "`Line` does not take {} argument(s)",
+                    args.len()
+                )));
+            }
+        }
+    }
     let from = c.len();
     let before = c.checkpoint();
     let retried = with_argument_work(work_start, || {
@@ -1136,6 +1444,68 @@ fn define_from_arguments(
     retried.flatten()
 }
 
+/// Resolve whole curve commands in literal Zip sources before parsing the
+/// local expression. The parameter belongs to the curve, not to the Zip.
+/// One failed coordinate, source or application rolls back all helpers.
+fn zip_with_curves(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+    work_start: u64,
+) -> Option<Result<Id, String>> {
+    if !rhs.contains("Curve") {
+        return None;
+    }
+    let ("Zip", args) = split_call(rhs)? else {
+        return None;
+    };
+    let mut replacements = Vec::new();
+    for (index, arg) in args.iter().enumerate().skip(2).step_by(2) {
+        let Some(items) = split_list_literal(arg) else {
+            continue;
+        };
+        if items
+            .iter()
+            .any(|item| matches!(split_call(item), Some(("Curve" | "CurveCartesian", _))))
+        {
+            replacements.push((index, items));
+        }
+    }
+    if replacements.is_empty() {
+        return None;
+    }
+    let start = c.checkpoint();
+    let end = crate::expr::deadline_from(work_start);
+    let result = crate::expr::with_work_deadline(end, || {
+        let mut sources: Vec<_> = args.iter().map(|arg| (*arg).to_owned()).collect();
+        let mut operands = Vec::new();
+        for (index, items) in replacements {
+            let mut list = Vec::with_capacity(items.len());
+            for item in items {
+                if matches!(split_call(item), Some(("Curve" | "CurveCartesian", _))) {
+                    if !crate::expr::reserve_work(1) {
+                        return Err("the expression is too large to evaluate".into());
+                    }
+                    let label = saved_argument(c, item, 0)?;
+                    operands.push((label.clone(), item.to_owned()));
+                    list.push(label);
+                } else {
+                    list.push(item.to_owned());
+                }
+            }
+            sources[index] = format!("{{{}}}", list.join(", "));
+        }
+        let call = format!("Zip({})", sources.join(", "));
+        crate::expr::define(c, name, &call, is_vector_label(name))
+            .map_err(|error| name_operands(&error, &operands))
+    });
+    match &result {
+        Ok(id) => c.remember_construction_source(*id, rhs),
+        Err(_) => c.discard_since(start),
+    }
+    Some(result)
+}
+
 /// `Sequence(expression, k, from, to[, step])` and `Zip(expression, k,
 /// list, ...)` of an expression that makes a geometric object by a command
 /// (`AlgoSequence`, `AlgoZip`): every variable becomes a hidden free object
@@ -1143,6 +1513,9 @@ fn define_from_arguments(
 /// [`crate::algo::walk`]). `None` when `rhs` is no such call.
 fn define_walk(c: &mut Construction, name: Option<&str>, rhs: &str) -> Option<Result<Id, String>> {
     let (command, args) = split_call(rhs)?;
+    if matches!(command, "IterationList" | "Iteration") && args.len() >= 4 {
+        return define_iteration_walk(c, name, rhs, command == "IterationList", &args);
+    }
     let zip = match command {
         "Sequence" if (4..=5).contains(&args.len()) => false,
         "Zip" if args.len() >= 3 && args.len() % 2 == 1 => true,
@@ -1201,11 +1574,114 @@ fn define_walk(c: &mut Construction, name: Option<&str>, rhs: &str) -> Option<Re
         let expression = rename_names(args[0], &names, &hidden)?;
         ids[0] = object(c, &expression)?;
         let list = c.store_list(&ids).map_err(|e| e.to_string())?;
-        let def = Def::Walk(crate::algo::walk::WalkDef { zip, args: list });
+        let def = Def::Walk(crate::algo::walk::WalkDef {
+            zip,
+            iteration: None,
+            args: list,
+        });
         let anonymous = format!("\0arg{}", c.len());
         let id = c
             .add(name.unwrap_or(&anonymous), def)
             .map_err(|e| e.to_string())?;
+        c.remember_construction_source(id, rhs);
+        Ok(id)
+    })();
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    Some(result)
+}
+
+/// `IterationList(expression, var, ..., seeds, n)` and `Iteration(...)` of
+/// an expression that makes an object by a command (`AlgoIterationList`,
+/// `AlgoIteration`): every local variable becomes a hidden copy of a seed
+/// that the expression, a hidden object too, reads in its place. The
+/// result of `Iteration` is the last value of such a walk.
+fn define_iteration_walk(
+    c: &mut Construction,
+    name: Option<&str>,
+    rhs: &str,
+    collect: bool,
+    args: &[&str],
+) -> Option<Result<Id, String>> {
+    split_call(args[0])?;
+    let names = &args[1..args.len() - 2];
+    let plain = |n: &str| {
+        crate::expr::lex::tokens(n).is_ok_and(|t| {
+            matches!(t.as_slice(), [token] if matches!(&token.tok,
+                crate::expr::lex::Tok::Name { text, call: false } if text == n))
+        })
+    };
+    if !names.iter().all(|n| plain(n)) || names.len() > crate::expr::parse::MAX_DEPTH as usize {
+        return None;
+    }
+    let start = c.checkpoint();
+    let result = (|| {
+        let object = |c: &mut Construction, source: &str| -> Result<Id, String> {
+            let label = saved_argument(c, source, 0)?;
+            c.id(&label)
+                .ok_or_else(|| format!("unknown object `{source}`"))
+        };
+        // the seeds may be a list of objects written in place
+        let seeds = match object(c, args[args.len() - 2]) {
+            Ok(id) => id,
+            Err(_) => {
+                let label = format!("\0iteration{}", c.len());
+                define_after_label(c, &label, args[args.len() - 2])?
+                    .ok_or_else(|| format!("unknown object `{}`", args[args.len() - 2]))?
+            }
+        };
+        let seeds_label = c.label(seeds).to_owned();
+        let mut ids = vec![Id(0)];
+        let mut hidden = Vec::new();
+        for j in 0..names.len() {
+            // the variable starts as a copy of a seed and takes its kind
+            let var = object(c, &format!("Element({seeds_label}, {})", j + 1))?;
+            hidden.push(c.label(var).to_owned());
+            ids.push(var);
+        }
+        let expression = rename_names(args[0], names, &hidden)?;
+        ids[0] = match object(c, &expression) {
+            Ok(id) => id,
+            // a hidden object of its own, as a typed command is; its label
+            // must not be one the command gives its own hidden inputs
+            Err(error) => {
+                let label = format!("\0iteration{}", c.len());
+                define_after_label(c, &label, &expression)
+                    .ok()
+                    .flatten()
+                    .ok_or(error)?
+            }
+        };
+        let count = object(c, args[args.len() - 1])?;
+        ids.extend([seeds, count]);
+        let list = c.store_list(&ids).map_err(|e| e.to_string())?;
+        let iteration = if collect {
+            crate::algo::walk::Iteration::List
+        } else {
+            crate::algo::walk::Iteration::Last
+        };
+        let def = Def::Walk(crate::algo::walk::WalkDef {
+            zip: false,
+            iteration: Some(iteration),
+            args: list,
+        });
+        let anonymous = format!("\0arg{}", c.len());
+        let walk_name = if collect { name } else { None };
+        let walk = c
+            .add(walk_name.unwrap_or(&anonymous), def)
+            .map_err(|e| e.to_string())?;
+        let id = if collect {
+            walk
+        } else {
+            let walk_label = c.label(walk).to_owned();
+            let last = format!("Element({walk_label}, Length({walk_label}))");
+            match name {
+                Some(name) => define_after_label(c, name, &last)?
+                    .ok_or_else(|| format!("unknown object `{rhs}`"))?,
+                None => object(c, &last)?,
+            }
+        };
         c.remember_construction_source(id, rhs);
         Ok(id)
     })();
@@ -1356,7 +1832,10 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
         || conic_reader.is_some()
         || matches!(
             command,
-            "Intersect"
+            "Coefficients"
+                | "OsculatingCircle"
+                | "Reflect"
+                | "Intersect"
                 | "IntersectPath"
                 | "IntersectionPaths"
                 | "AngularBisector"
@@ -1398,6 +1877,7 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                 | "CircularArc"
                 | "CircleSector"
                 | "CircularSector"
+                | "Tangent"
         )
         || (command == "ClosestPoint"
             && args.len() == 2
@@ -1444,6 +1924,8 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                         (command, split_call(arg).map(|(name, _)| name)),
                         ("PathParameter", Some("Point"))
                             | ("Centroid", Some("Polygon"))
+                            | ("Append" | "Insert", Some("Polygon"))
+                            | ("Reflect" | "Mirror", Some("Polygon"))
                             | ("Intersect", Some("Line"))
                             // a polygon built inside a clip of two polygons
                             | (
@@ -1532,7 +2014,7 @@ fn saved_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     if depth >= 32 {
         return Err("nested command inputs are too deep".into());
     }
-    if let Some(id) = c.id(source) {
+    if let Some(id) = c.resolve_label(source) {
         return Ok(c.label(id).to_owned());
     }
     let start = c.checkpoint();
@@ -1547,9 +2029,28 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let start = c.checkpoint();
     crate::spreadsheet::prepare(c, source, None)?;
     let label = format!("\0arg{}", c.len());
+    // Split X=(...) as an inline equation before split_call can take
+    // everything preceding the opening parenthesis as a command name.
+    if source.starts_with('X')
+        && crate::expr::equation::split_equation(source).is_ok_and(|(lhs, _)| lhs.trim() == "X")
+    {
+        return crate::expr::equation::define(c, &label, source).map(|_| label);
+    }
     let call = split_call(source);
+    if frozen_command(source).is_some() {
+        return define_frozen(c, &label, source).map(|_| label);
+    }
+    if let Some(("Curve" | "CurveCartesian", args)) = &call {
+        // The parameter is local to the curve. Resolving each argument on
+        // its own would read it as an object in the construction.
+        let label = format!("\0curve{}", c.len());
+        return define_cartesian_curve(c, &label, args).map(|_| label);
+    }
     if let Some(("Polygon", args)) = &call {
-        return inline_polygon(c, &label, args).map(|_| label);
+        // An intersection at the first vertex may itself allocate argN
+        // before the polygon is inserted.
+        let label = format!("\0polygon{}", c.len());
+        return inline_polygon(c, &label, args, depth).map(|_| label);
     }
     if let Some(("Vector", args)) = &call {
         if let [arg] = args.as_slice() {
@@ -1600,6 +2101,16 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     }
     let first_output = c.len();
     let label = format!("\0arg{first_output}");
+    if command == "Intersect" {
+        let operands: Vec<_> = args.iter().map(String::as_str).collect();
+        if let Some(outputs) = intersect::parse_multi(c, command, &operands) {
+            // `Command.evaluate` uses the first output before a coordinate
+            // accessor or another command reads the nested result.
+            let first = outputs.first().ok_or("the intersection has no output")?;
+            c.add(&label, *first).map_err(|error| error.to_string())?;
+            return Ok(label);
+        }
+    }
     let id = define_after_label(c, &label, &format!("{command}({})", args.join(", ")))
         .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
     // one output, last: what the command made before it is anonymous
@@ -1641,6 +2152,9 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     if rhs.starts_with("$image(") {
         return image::define(c, name, rhs).map(Some);
     }
+    if frozen_command(rhs).is_some() {
+        return define_frozen(c, name, rhs).map(Some);
+    }
     if let Some(result) = define_saved(c, name, rhs) {
         return result.map(Some);
     }
@@ -1667,6 +2181,11 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
             Err(_) => {}
         }
         let open = rhs.find('(').expect("forced forms have parentheses");
+        if form == "$point" {
+            if let Some(result) = crate::expr::define_complex_point(c, name, &rhs[open..]) {
+                return result.map(Some);
+            }
+        }
         return crate::expr::define_coordinates(c, name, &rhs[open..], form == "$vector").map(Some);
     }
     if let Some(result) = define_vertex_corner(c, name, rhs) {
@@ -1696,9 +2215,6 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     }
     if let Some(result) = crate::expr::division_list(c, name, rhs) {
         return result.map(Some);
-    }
-    if let Some(error) = crate::expr::refuse_empty_simplify(c, rhs) {
-        return Err(error);
     }
     if let Some(result) = crate::algo::discrete::exec(c, name, rhs) {
         return result.map(Some);
@@ -1852,6 +2368,34 @@ fn define_geometry(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     define(c, name, rhs).map(Some)
 }
 
+/// Internal value definitions used by the scripting journal.
+pub(crate) fn frozen_command(text: &str) -> Option<&'static str> {
+    ["$frozenArc", "$frozenLocus"].into_iter().find(|name| {
+        text.strip_prefix(name)
+            .is_some_and(|tail| tail.starts_with('('))
+    })
+}
+
+/// Whether a journal value contains a frozen object with no ordinary archive definition.
+pub fn has_frozen_copy(text: &str) -> bool {
+    unquoted(text).any(|(i, ch)| ch == '$' && frozen_command(&text[i..]).is_some())
+}
+
+fn define_frozen(c: &mut Construction, name: &str, rhs: &str) -> Result<Id, String> {
+    let (form, args) = split_call(rhs).ok_or("invalid frozen object")?;
+    let values = args
+        .into_iter()
+        .map(parse_saved_number)
+        .collect::<Result<Vec<_>, _>>()?;
+    if form == "$frozenArc" {
+        let arc = crate::ArcData::from_frozen(&values).ok_or("invalid frozen conic part")?;
+        c.add_frozen_arc(name, arc)
+            .map_err(|error| error.to_string())
+    } else {
+        c.add_frozen_locus(name, &values)
+    }
+}
+
 fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id, String>> {
     if !rhs.starts_with("$saved(")
         && !rhs.starts_with("$pointOnPath(")
@@ -1879,7 +2423,7 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                     _ => Err("invalid saved stroke".into()),
                 }
             }
-            ("$saved", [literal, _definition]) => {
+            ("$saved", [literal, definition]) => {
                 let def = if let Some(def) = parse_forced(literal) {
                     def?
                 } else if let Some(radians) = literal.strip_suffix(" rad") {
@@ -1887,7 +2431,15 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                 } else {
                     Def::Number(parse_number(literal)?)
                 };
-                c.add(name, def).map_err(|e| e.to_string())
+                let id = c.add(name, def).map_err(|e| e.to_string())?;
+                if matches!(def, Def::FreePoint { .. })
+                    && crate::expr::needs_point_context(c, definition)
+                {
+                    c.set_complex_style(id);
+                }
+                // the number keeps its definition (`GeoNumeric.setDefinition`)
+                crate::expr::record_saved_definition(c, id, definition);
+                Ok(id)
             }
             ("$homogeneousPoint", [x, y, z]) => c
                 .add_saved_homogeneous_point(
@@ -1928,14 +2480,20 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                 .add_saved_curve_point(name, object(c, curve)?, parse_number(parameter)?)
                 .map_err(|e| e.to_string()),
             ("$pointOnPath", [path, x, y, bounds @ ..]) => {
-                let path = object(c, path)?;
+                let id = object(c, path)?;
+                // Point can also read a list of coordinate tuples. An
+                // anonymous input is classified only after lowering it.
+                if c.kind(id) == Kind::List && !crate::algo::path::list_is_path(c, id) {
+                    return define_after_label(c, name, &format!("Point({path})"))?
+                        .ok_or_else(|| "invalid saved coordinate list".into());
+                }
                 let (x, y) = (parse_number(x)?, parse_number(y)?);
                 let bounds = match bounds {
                     [] => None,
                     [min, max] => Some([parse_number(min)?, parse_number(max)?]),
                     _ => return Err("invalid function path bounds".into()),
                 };
-                c.add_saved_path_point(name, path, x, y, bounds)
+                c.add_saved_path_point(name, id, x, y, bounds)
                     .map_err(|e| e.to_string())
             }
             _ => Err("invalid saved definition".into()),
@@ -1949,7 +2507,7 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
 /// it restores the frozen points whatever the view, and the definition
 /// stays as typed. `None` for any other object or a line already saved.
 pub fn frozen_stroke_line(c: &Construction, id: Id, line: &str) -> Option<String> {
-    if c.kind(id) != Kind::PenStroke || split_comment(line).1.is_some() {
+    if c.def(id) != Def::PenStroke || split_comment(line).1.is_some() {
         return None;
     }
     let separator = line.find([':', '='])?;
@@ -2390,7 +2948,8 @@ pub fn split_call(rhs: &str) -> Option<(&str, Vec<&str>)> {
     Some((rhs[..open].trim(), split_arguments(inner)?))
 }
 
-pub(crate) fn split_list_literal(source: &str) -> Option<Vec<&str>> {
+/// Splits the top-level elements of a list literal without evaluating it.
+pub fn split_list_literal(source: &str) -> Option<Vec<&str>> {
     let inner = source.strip_prefix('{')?.strip_suffix('}')?;
     if inner.trim().is_empty() {
         return Some(Vec::new());
@@ -2398,7 +2957,7 @@ pub(crate) fn split_list_literal(source: &str) -> Option<Vec<&str>> {
     split_arguments(inner)
 }
 
-fn split_arguments(inner: &str) -> Option<Vec<&str>> {
+pub(crate) fn split_arguments(inner: &str) -> Option<Vec<&str>> {
     let mut args = Vec::new();
     let mut start = 0;
     let mut depth = 0usize;
@@ -2426,21 +2985,29 @@ fn define_inline_region(
     label: &str,
     rhs: &str,
 ) -> Option<Result<Option<Id>, String>> {
-    if !rhs.starts_with("IsInRegion") {
+    if !rhs.starts_with("IsInRegion") && !rhs.starts_with("ClosestPointRegion") {
         return None;
     }
-    let ("IsInRegion", args) = split_call(rhs)? else {
+    let (command @ ("IsInRegion" | "ClosestPointRegion"), args) = split_call(rhs)? else {
         return None;
     };
-    let &[point, region] = args.as_slice() else {
-        return None;
+    let &[first, second] = args.as_slice() else {
+        return Some(Err(format!("`{command}` takes two arguments")));
     };
     Some((|| {
-        let a = relation_or_region_argument(c, point)?;
-        let b = relation_or_region_argument(c, region)?;
-        c.add(label, Def::Predicate(PredicateDef::InRegion(a, b)))
-            .map(Some)
-            .map_err(|e| e.to_string())
+        let a = relation_or_region_argument(c, first)?;
+        let b = relation_or_region_argument(c, second)?;
+        let def = if command == "IsInRegion" {
+            Def::Predicate(PredicateDef::InRegion(a, b))
+        } else {
+            let (point, region) = if c.kind(a) == Kind::Point {
+                (a, b)
+            } else {
+                (b, a)
+            };
+            Def::Point(crate::algo::point::PointDef::ClosestInRegion { region, point })
+        };
+        c.add(label, def).map(Some).map_err(|e| e.to_string())
     })())
 }
 
@@ -2475,61 +3042,40 @@ pub(crate) fn relation_or_region_argument(c: &mut Construction, arg: &str) -> Re
     })
 }
 
-/// A formatting command accepts a geometry command as its first argument.
+/// A formatting command can read an inline function or geometry object.
 fn resolve_text_argument(c: &mut Construction, rhs: &str) -> Result<Option<String>, String> {
-    let Some((name @ ("Text" | "FormulaText" | "LaTeX"), args)) = split_call(rhs) else {
+    let Some((name @ ("Text" | "FormulaText" | "LaTeX" | "Name"), args)) = split_call(rhs) else {
         return Ok(None);
     };
     let Some((first, rest)) = args.split_first() else {
         return Ok(None);
     };
     let first = ungroup(first);
-    let Some((command, args)) = split_call(first) else {
-        // an inline function of `x` (`Text(x^2 + a, A)`): the command
-        // processor makes it a function object of its own
-        if c.id(first).is_some() {
+    if c.id(first).is_some() {
+        return Ok(None);
+    }
+    // Resolve the inline construction before Name reads its definition.
+    if name == "Name" && (!rest.is_empty() || !matches!(split_call(first), Some(("Polygon", _)))) {
+        return Ok(None);
+    }
+    let label = format!("\0textarg{}", c.len());
+    let id = if let Some(function) = crate::expr::argument_function(c, first, &label) {
+        function
+    } else {
+        let Some((command, args)) = split_call(first) else {
+            return Ok(None);
+        };
+        if crate::expr::is_function_name(command)
+            || crate::expr::is_expression_command(command)
+            || command != "Segment" && crate::expr::accepts_text_argument(c, first)
+        {
             return Ok(None);
         }
-        let label = format!("\0textarg{}", c.len());
-        let Some(id) = crate::expr::argument_function(c, first, &label) else {
-            return Ok(None);
-        };
-        c.remember_construction_source(id, first);
-        return Ok(Some(format!(
-            "{name}({})",
-            std::iter::once(label.as_str())
-                .chain(rest.iter().copied())
-                .collect::<Vec<_>>()
-                .join(", ")
-        )));
-    };
-    let label = format!("\0textarg{}", c.len());
-    let id = if matches!(
-        command,
-        "Normal"
-            | "Exponential"
-            | "Cauchy"
-            | "Logistic"
-            | "LogNormal"
-            | "Weibull"
-            | "Gamma"
-            | "ChiSquared"
-            | "Erlang"
-            | "TDistribution"
-            | "FDistribution"
-    ) {
-        let Some(function) = crate::expr::argument_function(c, first, &label) else {
-            return Ok(None);
-        };
-        function
-    } else if crate::expr::is_expression_command(command)
-        || command != "Segment" && crate::expr::accepts_text_argument(c, first)
-    {
-        return Ok(None);
-    } else if command == "Polygon" && args.len() >= 2 {
-        inline_polygon(c, &label, &args)?
-    } else {
-        define_after_label(c, &label, first)?.ok_or("the text argument has no value")?
+        if command == "Polygon" && args.len() >= 2 {
+            inline_polygon(c, &label, &args, 0)?
+        } else {
+            define_after_label(c, &label, first)?.ok_or("the text argument has no value")?
+        }
     };
     c.remember_construction_source(id, first);
     Ok(Some(format!(
@@ -2542,10 +3088,23 @@ fn resolve_text_argument(c: &mut Construction, rhs: &str) -> Result<Option<Strin
 }
 
 /// Builds the polygon value of a nested command without publishing its sides.
-fn inline_polygon(c: &mut Construction, label: &str, args: &[&str]) -> Result<Id, String> {
+fn inline_polygon(
+    c: &mut Construction,
+    label: &str,
+    args: &[&str],
+    depth: usize,
+) -> Result<Id, String> {
     let mut points = Vec::with_capacity(args.len());
     for token in args {
         if let Some(id) = c.id(token).filter(|&id| c.kind(id) == Kind::Point) {
+            points.push(id);
+        } else if matches!(split_call(token), Some(("Intersect", _))) {
+            // Nested commands contribute their first output as a vertex.
+            let operand = saved_argument(c, token, depth + 1)?;
+            let id = c
+                .id(&operand)
+                .filter(|&id| c.kind(id) == Kind::Point)
+                .ok_or("expected an intersection point")?;
             points.push(id);
         } else {
             let point = format!("\0polypoint{}", c.len());
@@ -2615,6 +3174,21 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
             return Some(format!("{func}({label}{suffix})"));
         }
     }
+    // `First(Locus(Q, slider), 1)`: the locus made in place becomes the
+    // object `AlgoFirstLocus` reads.
+    if matches!(name.trim(), "First" | "Last") {
+        let (func, args) = split_call(rhs)?;
+        if let [source, n] = args.as_slice() {
+            if c.id(source).is_none() && source.starts_with("Locus(") {
+                let label = format!("\0locus{}", c.len());
+                if let Ok(def) = parse_def(c, source) {
+                    if def.kind() == Kind::Locus && c.add(&label, def).is_ok() {
+                        return Some(format!("{func}({label}, {n})"));
+                    }
+                }
+            }
+        }
+    }
     if !matches!(
         name.trim(),
         "Tangent"
@@ -2644,11 +3218,29 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
             | "Rotate"
             | "Derivative"
             | "NDerivative"
+            | "First"
+            | "Last"
+            | "RandomPolynomial"
+            | "RandomPointIn"
     ) {
         return None;
     }
     let (func, mut args) = split_call(rhs)?;
-    let inline_source = match (func, args.first().and_then(|arg| split_call(arg))) {
+    // `RandomPointIn(A, B, C, ...)`: the points make a hidden list
+    // (`AlgoRandomPointInPoints` with an array of points)
+    if func == "RandomPointIn"
+        && args.len() > 2
+        && args.iter().all(|arg| match c.id(arg) {
+            Some(id) => c.kind(id) == Kind::Point,
+            None => crate::expr::is_point_argument(c, arg),
+        })
+    {
+        let label = format!("\0points{}", c.len());
+        let list = format!("{{{}}}", args.join(", "));
+        return crate::expr::argument_object(c, &list, &label, Kind::List)
+            .then(|| format!("RandomPointIn({label})"));
+    }
+    let mut inline_source = match (func, args.first().and_then(|arg| split_call(arg))) {
         ("Derivative" | "NDerivative", Some(("Curve" | "CurveCartesian", coords))) => {
             let label = format!("\0curve{}", c.len());
             define_cartesian_curve(c, &label, &coords)
@@ -2662,8 +3254,64 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         }
         _ => None,
     };
+    // `Derivative((t^3, t^2))`: a tuple in the free parameter `t` is the
+    // curve of the function before it is derived.
+    if inline_source.is_none()
+        && matches!(func, "Derivative" | "NDerivative")
+        && c.id("t").is_none()
+    {
+        let tuple = args
+            .first()
+            .and_then(|arg| arg.strip_prefix('(')?.strip_suffix(')'))
+            .and_then(split_arguments);
+        if let Some([x, y]) = tuple.as_deref() {
+            let has_t = |text: &str| {
+                crate::expr::lex::tokens(text).is_ok_and(|tokens| {
+                    tokens.into_iter().any(
+                        |token| matches!(token.tok, crate::expr::lex::Tok::Name { ref text, call: false } if text == "t"),
+                    )
+                })
+            };
+            if has_t(x) || has_t(y) {
+                let label = format!("\0curve{}", c.len());
+                if define_cartesian_curve(c, &label, &[x, y, "t", "-10", "10"]).is_ok() {
+                    inline_source = Some(label);
+                }
+            }
+        }
+    }
     if let Some(source) = &inline_source {
         args[0] = source;
+    }
+    // a function written in place in a calculus command becomes a hidden
+    // function first, so that its numbers resolve as after a named one
+    // (`CommandProcessor.resArgs` evaluates every argument)
+    let mut hoisted = Vec::new();
+    if (args.len() >= 3 || matches!(func, "Integral" | "NIntegral") && args.len() == 2)
+        && matches!(
+            func,
+            "LowerSum"
+                | "UpperSum"
+                | "LeftSum"
+                | "TrapezoidalSum"
+                | "RectangleSum"
+                | "Integral"
+                | "NIntegral"
+                | "IntegralBetween"
+        )
+    {
+        let two = args.len() >= 4 && matches!(func, "Integral" | "NIntegral" | "IntegralBetween");
+        for index in 0..if two { 2 } else { 1 } {
+            if c.id(args[index]).is_none() {
+                let label = format!("\0arg{}", c.len());
+                if crate::expr::argument_function(c, args[index], &label).is_some() {
+                    hoisted.push((index, label));
+                }
+            }
+        }
+    }
+    for (index, label) in &hoisted {
+        args[*index] = label;
     }
     let is_kind = |arg, kind| c.id(arg).is_some_and(|id| c.kind(id) == kind);
     let inputs: &[(usize, Kind)] = match (func, args.as_slice()) {
@@ -2762,6 +3410,17 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         ("Derivative" | "NDerivative", [_]) => &[],
         ("Derivative" | "NDerivative", [_, _]) => &[(1, Kind::Number)],
         ("Derivative" | "NDerivative", [_, _, _]) => &[(2, Kind::Number)],
+        ("RandomPolynomial", [_, _, _]) => {
+            &[(0, Kind::Number), (1, Kind::Number), (2, Kind::Number)]
+        }
+        ("RandomPointIn", [_, _, _, _]) => &[
+            (0, Kind::Number),
+            (1, Kind::Number),
+            (2, Kind::Number),
+            (3, Kind::Number),
+        ],
+        // the hidden function alone
+        _ if !hoisted.is_empty() => &[],
         _ => return None,
     };
     // the calculus commands keep their numbers as live objects; the
@@ -2780,6 +3439,10 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
             | "IntegralBetween"
             | "Derivative"
             | "NDerivative"
+            | "First"
+            | "Last"
+            | "RandomPolynomial"
+            | "RandomPointIn"
     );
     let replacements: Vec<_> = inputs
         .iter()
@@ -2802,7 +3465,7 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
     for (index, label) in &replacements {
         args[*index] = label;
     }
-    (inline_source.is_some() || !replacements.is_empty())
+    (inline_source.is_some() || !hoisted.is_empty() || !replacements.is_empty())
         .then(|| format!("{func}({})", args.join(", ")))
 }
 
@@ -2913,7 +3576,9 @@ pub(crate) fn add_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> R
                     .next()
                     .filter(|p| !p.is_empty())
                     .unwrap_or("a");
-                let label = index_label(c, prefix);
+                let label = spreadsheet_output_labels(c, name, 2)
+                    .and_then(|mut labels| labels.pop())
+                    .unwrap_or_else(|| index_label(c, prefix));
                 c.add_output(&label, second, id)
                     .map_err(|e| e.to_string())?;
                 Ok(id)
@@ -2947,6 +3612,10 @@ pub(crate) fn add_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> R
         }
         .map_err(|e| e.to_string());
     }
+    let mut cells =
+        spreadsheet_output_labels(c, name, if all_indexed { defs.len() } else { count })
+            .unwrap_or_default()
+            .into_iter();
     let at = c.checkpoint();
     let mut first = None;
     for (def, _) in defs
@@ -2954,7 +3623,7 @@ pub(crate) fn add_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> R
         .zip(defined)
         .filter(|&(_, d)| all_indexed || d)
     {
-        let label = index_label(c, prefix);
+        let label = cells.next().unwrap_or_else(|| index_label(c, prefix));
         // the indexed outputs of one intersection share the element of
         // the first (`AlgoIntersectConics` is one construction element)
         let added = match first {
@@ -2972,6 +3641,23 @@ pub(crate) fn add_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> R
         }
     }
     first.ok_or_else(|| "the command creates no object".into())
+}
+
+/// `LabelManager.setLabels`: multi-output commands fill the cells to the right.
+fn spreadsheet_output_labels(c: &Construction, name: &str, count: usize) -> Option<Vec<String>> {
+    use crate::spreadsheet::Address;
+    let first = Address::parse(name)?;
+    (0..count)
+        .map(|offset| {
+            let column = first.column.checked_add(u16::try_from(offset).ok()?)?;
+            let label = Address::new(column, first.row)?.label();
+            Some(if c.resolve_label(&label).is_none() {
+                label
+            } else {
+                index_label(c, &label)
+            })
+        })
+        .collect()
 }
 
 /// The point made by the fixed-angle macro uses the rotation's usual
@@ -3006,7 +3692,8 @@ fn rotated_point_label(c: &Construction, from: Id, angle: &str) -> String {
 
 /// The error of a vertex command whose inequality cannot test its
 /// candidates (see [`crate::expr::inequality::fails`]).
-const INEQUALITY_FAILURE: &str = "an inequality border is neither polynomial nor a function";
+// ErrorHelper.handleException sends this message to the algebra input.
+const INEQUALITY_FAILURE: &str = "Invalid input";
 
 /// `Construction.buildIndexedLabel`: the first `p_{n}` that is free, where
 /// for `n < 10` the short form `p_n` must be free too.
@@ -3031,6 +3718,11 @@ fn probe(c: &Construction, def: &Def) -> Result<bool, String> {
         Ok(d.compute(c).is_some_and(|v| is_finite(&v)))
     }
     match def {
+        Def::Lines(LineDef::TangentPoint { .. } | LineDef::TangentLine { .. })
+        | Def::ConicPart(ConicPartDef::TangentPoint { .. } | ConicPartDef::TangentLine { .. }) => c
+            .evaluate(*def)
+            .map(|v| is_finite(&v))
+            .map_err(|e| e.to_string()),
         Def::Lines(d) => run(c, d),
         Def::Conic(d) => run(c, d),
         Def::Measure(d) => run(c, d),
@@ -3357,15 +4049,18 @@ fn parse_number(s: &str) -> Result<f64, String> {
 }
 
 /// Names GeoGebra never gives to an object of these forms: `x = 5` and
-/// `pi = 3` are equations there, and `sin = 3` is renamed `sin_{1}` (all
-/// observed with the harness). Command names such as `Mod`, `max` and `NCR`
-/// and the letters `e` and `i` are ordinary labels. GeoGebra also renames
-/// `beta = 3` and the other names of [`kept_label`], but only outside file
-/// loading (`Construction.isFreeLabel`); here they stay labels, which saved
-/// files may hold. It reads `inf = ...`, `Infinity = ...`, `NaN = ...` and
-/// `Undefined = ...` as equations; here they stay labels too, which the
-/// polygon forms rely on (see DIFFERENCES.md), while an expression still
-/// reads these words as `∞` and `?`.
+/// `pi = 3` are equations there. Command names such as `Mod`, `max` and `NCR`
+/// and the letters `e` and `i` are ordinary labels. A function name is
+/// renamed before this check outside file loading (`beta = 3` is
+/// `beta_{1}`); a saved file may hold an object of that name, which hides
+/// the function (`Construction.isFreeLabel`, `isFileLoading`). `inf = ...`,
+/// `Infinity = ...`, `NaN = ...` and `Undefined = ...` are equations, as
+/// `exec` reads them. The spellings of `∞` and `?` (`<INFINITY>`,
+/// `<UNDEFINED>` in `Parser.jj`).
+fn is_constant_word(name: &str) -> bool {
+    matches!(name, "inf" | "infinity" | "Infinity" | "NaN" | "Undefined")
+}
+
 fn check_label(name: &str) -> Result<(), String> {
     const RESERVED: &[&str] = &[
         "x",
@@ -3383,44 +4078,14 @@ fn check_label(name: &str) -> Result<(), String> {
         "false",
         "False",
     ];
-    if RESERVED.contains(&name)
-        || crate::expr::is_function_name(name) && !is_command_name(name) && !kept_label(name)
+    // a file may hold the label `z` (`Construction.isFileLoading`)
+    let file_label = name == "z" && FILE_LABELS.get();
+    if RESERVED.contains(&name) && !file_label
+        || crate::expr::is_function_name(name) && !is_command_name(name) && !FILE_LABELS.get()
     {
         return Err(format!("`{name}` is a reserved name"));
     }
     Ok(())
-}
-
-/// Names of built-in functions that are labels here, because files saved
-/// before the kernel read these functions may hold them. An object of that
-/// name hides the function, as in GeoGebra
-/// (`FunctionParser.makeFunctionNode`).
-fn kept_label(name: &str) -> bool {
-    matches!(
-        name,
-        "asind"
-            | "arcsind"
-            | "acosd"
-            | "arccosd"
-            | "atand"
-            | "arctand"
-            | "atan2d"
-            | "arctan2d"
-            | "nroot"
-            | "NRoot"
-            | "erf"
-            | "psi"
-            | "polygamma"
-            | "beta"
-            | "betaRegularized"
-            | "ibeta"
-            | "gammaRegularized"
-            | "Dirac"
-            | "Heaviside"
-            | "sinIntegral"
-            | "cosIntegral"
-            | "expIntegral"
-    )
 }
 
 /// Commands among the built-in names: a command of two numbers in any
@@ -3512,7 +4177,12 @@ fn is_output_label(s: &str) -> bool {
 /// for a command that creates one object, and for anything that is not a call.
 /// A saved file uses it to choose between `name = ...` and `{a, b} = ...`.
 pub fn multi_output_count(c: &Construction, rhs: &str) -> Option<Result<usize, String>> {
-    if let Some(def) = conic_clip(c, rhs.trim()) {
+    if let Some((command @ ("Vertex" | "Corner"), args)) = split_call(rhs.trim()) {
+        if let Some(poly) = crate::algo::polygon::vertex_output_source(c, command, &args) {
+            return Some(Ok(crate::algo::polygon::vertex_output_count(c, poly)));
+        }
+    }
+    if let Some(def) = segment_clip(c, rhs.trim()).filter(|def| def.is_conic()) {
         return Some(Ok(def.segments(c).len().max(1)));
     }
     if let Some(def) = region_clip(c, rhs.trim()) {
@@ -3548,7 +4218,7 @@ pub fn initial_output_slots(c: &Construction, rhs: &str) -> Option<Vec<bool>> {
     Some(slots)
 }
 
-fn conic_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::ClipDef> {
+fn segment_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::ClipDef> {
     let (func @ ("IntersectPath" | "IntersectionPaths" | "IntersectRegion"), args) =
         split_call(rhs)?
     else {
@@ -3556,7 +4226,7 @@ fn conic_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::
     };
     crate::algo::polygon_clip::ClipDef::parse(c, func, &args)
         .ok()
-        .filter(|def| def.is_conic())
+        .filter(|def| def.kind() == Kind::Segment)
 }
 
 /// A clip of two polygons that gives polygons: `Union`, `Difference` and
@@ -3585,6 +4255,49 @@ pub fn saved_clip(rhs: &str) -> Option<(&str, [usize; 3])> {
     let size = |n: &mut &str| n.trim().parse::<usize>().ok();
     let sizes = [size(polygons)?, size(points)?, size(edges)?];
     Some((*call, sizes))
+}
+
+/// A typed macro assignment to a list of cells is parsed as an equation.
+/// The cell references create undefined spreadsheet objects before the
+/// algebra processor refuses the equation. XML supplies output labels
+/// directly and goes through `exec_labelled` instead.
+pub fn reserve_macro_cell_assignment(c: &mut Construction, line: &str) -> Result<bool, String> {
+    if !line.starts_with('{') {
+        return Ok(false);
+    }
+    let Some(close) = closing_brace(line) else {
+        return Ok(false);
+    };
+    let Some(rhs) = line[close + 1..].trim_start().strip_prefix('=') else {
+        return Ok(false);
+    };
+    let rhs = rhs.trim();
+    let normalized = normalize_calls(c, rhs);
+    if !tools::is_call(c, normalized.as_deref().unwrap_or(rhs)) {
+        return Ok(false);
+    }
+    let slots = split_slots(&line[1..close]);
+    if !(2..=crate::spreadsheet::MAX_CELLS_PER_OPERATION).contains(&slots.len()) {
+        return Ok(false);
+    }
+    let Some(cells) = slots
+        .iter()
+        .map(|slot| crate::spreadsheet::Address::parse(slot))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(false);
+    };
+    let checkpoint = c.checkpoint();
+    for cell in cells {
+        let label = cell.label();
+        if c.id(&label).is_none() {
+            if let Err(error) = c.add_blank_cell(&label) {
+                c.discard_since(checkpoint);
+                return Err(error);
+            }
+        }
+    }
+    Ok(true)
 }
 
 /// `{t_{1}, t_{2}} = Tangent(P, k)`: names the outputs of a command that
@@ -3653,22 +4366,39 @@ fn exec_geometry_slots(
     slots: &[&str],
     rhs: &str,
 ) -> Result<Option<Id>, String> {
-    if let Some(clip) = conic_clip(c, rhs) {
+    if let Some((command @ ("Vertex" | "Corner"), args)) = split_call(rhs) {
+        if let Some(poly) = crate::algo::polygon::vertex_output_source(c, command, &args) {
+            if slots.len() > crate::expr::MAX_ELEMENTS as usize {
+                return Err("too many output labels for the polygon vertices".into());
+            }
+            let count = slots
+                .len()
+                .max(crate::algo::polygon::vertex_output_count(c, poly));
+            let defs = (0..count as u32)
+                .map(|k| Def::Polygon(crate::algo::polygon::PolygonDef::VertexAt { poly, k }))
+                .collect();
+            return add_named_outputs(c, slots, defs);
+        }
+    }
+    if let Some(clip) = segment_clip(c, rhs) {
         use crate::algo::polygon::PolygonDef;
         use crate::algo::polygon_clip::ClipOutput;
-        if slots.len() > clip.output_capacity(c) {
+        let carrier_count = clip.is_carrier().then(|| clip.segments(c).len().max(1));
+        if slots.len() > carrier_count.unwrap_or_else(|| clip.output_capacity(c)) {
             return Err("too many output labels for the clipped path".into());
         }
         let defs = (0..slots.len())
-            .map(|i| Def::Polygon(PolygonDef::Clip(clip.slot(ClipOutput::Segment, i))))
+            .map(|i| {
+                let index = carrier_count.map_or(i, |count| count - 1 - i);
+                Def::Polygon(PolygonDef::Clip(clip.slot(ClipOutput::Segment, index)))
+            })
             .collect();
         return add_named_outputs(c, slots, defs);
     }
     if let Some(clip) = region_clip(c, rhs) {
-        // The slots name the polygons, then the points, then the edges; an
-        // edge of an empty result has no label in a saved file, so its slot
-        // stays empty.
-        return add_named_outputs(c, slots, crate::algo::polygon::region_outputs(c, clip));
+        let sizes = clip.region_counts(c);
+        let defs = crate::algo::polygon::sized_region_outputs(clip, sizes);
+        return add_clip_outputs(c, slots, defs, (sizes[2] == 0).then_some(clip));
     }
     if let Some((call, sizes)) = saved_clip(rhs) {
         // A saved clip names outputs that are undefined now; the saved
@@ -3688,10 +4418,12 @@ fn exec_geometry_slots(
                 slots.len()
             ));
         }
-        return add_named_outputs(
+        let empty_edge = (sizes == [1, 1, 1] && slots[2].is_empty()).then_some(clip);
+        return add_clip_outputs(
             c,
             slots,
             crate::algo::polygon::sized_region_outputs(clip, sizes),
+            empty_edge,
         );
     }
     if let Some((func, args)) = split_call(rhs) {
@@ -3739,6 +4471,18 @@ fn exec_geometry_slots(
                 return Err("too many output labels for the curve intersection".into());
             }
             return add_named_outputs(c, slots, curve.saved_slots(slots.len()));
+        }
+        if intersect::boundary::BoundaryDef::grows_on_polygon_boundary(c, &args) {
+            if slots.len() > crate::expr::MAX_ELEMENTS as usize {
+                return Err("too many output labels for the polygonal intersection".into());
+            }
+            let defs = intersect::boundary::BoundaryDef::saved_polygon_boundary_slots(
+                c,
+                &args,
+                slots.len(),
+            )
+            .expect("validated polygonal intersection");
+            return add_named_outputs(c, slots, defs);
         }
         let checkpoint = c.checkpoint();
         if let Some(def) = CurveIntersection::selected(c, &args) {
@@ -3801,6 +4545,26 @@ fn with_second_tangent(mut defs: Vec<Def>, slots: &[&str]) -> Vec<Def> {
 /// Whether an output may be given the label in a list of output labels.
 pub(crate) fn is_free_output_label(label: &str) -> bool {
     is_output_label(label) && check_label(label).is_ok()
+}
+
+fn add_clip_outputs(
+    c: &mut Construction,
+    slots: &[&str],
+    defs: Vec<Def>,
+    empty_edge: Option<crate::algo::polygon_clip::ClipDef>,
+) -> Result<Option<Id>, String> {
+    let start = c.checkpoint();
+    let owner = add_named_outputs(c, slots, defs)?;
+    if let Some((owner, clip)) = owner.zip(empty_edge) {
+        let label = format!("\0clipEdge{}", c.len());
+        if let Err(error) =
+            c.add_output(&label, crate::algo::polygon::unnamed_clip_edge(clip), owner)
+        {
+            c.discard_since(start);
+            return Err(error.to_string());
+        }
+    }
+    Ok(owner)
 }
 
 pub(crate) fn add_named_outputs(
@@ -3930,6 +4694,45 @@ mod tests {
             1
         );
     }
+
+    #[test]
+    fn length_resolves_inline_curves_with_local_parameters() {
+        let script = "k = 3\nn = Length(Curve(k*z, 4*z, z, 0, 10), 2, 3)\n\
+                      m = Length(CurveCartesian(3*z, 4*z, z, 0, 10), (3, 5), (6, 9))";
+        let mut c = load(script).unwrap();
+        let n = c.id("n").unwrap();
+        let m = c.id("m").unwrap();
+        for id in [n, m] {
+            assert!((c.number(id).unwrap() - 5.0).abs() < 1e-8);
+        }
+        exec(&mut c, "k = 0").unwrap();
+        assert!((c.number(n).unwrap() - 4.0).abs() < 1e-8);
+    }
+
+    #[test]
+    fn tangent_resolves_inline_points_and_curves() {
+        let c = load(
+            "t = Tangent((0, 1), Curve(cos(z), sin(z), z, 0, π))\n\
+                      s = Tangent(Point(Curve(k, k^2, k, 0, 4), 0.5), Curve(k, k^2, k, 0, 4))\n\
+                      u = Tangent((1, 1), x^2+y^2=1)",
+        )
+        .unwrap();
+        let line = |name| match c.value(c.id(name).unwrap()) {
+            Value::Line { a, b, c } => (a, b, c),
+            value => panic!("expected a line, got {value:?}"),
+        };
+        let (a, b, c0) = line("t");
+        assert!((a / b).abs() < 1e-8);
+        assert!((c0 / b + 1.0).abs() < 1e-8);
+        let (a, b, c0) = line("s");
+        assert!((a / b + 4.0).abs() < 1e-4, "slope = {}", -a / b);
+        assert!((c0 / b - 4.0).abs() < 1e-4, "intercept = {}", -c0 / b);
+        let (a1, b1, c1) = line("u_{1}");
+        let (a2, b2, c2) = line("u_{2}");
+        assert!((a1 + b1 + c1).abs() < 1e-8);
+        assert!((a2 + b2 + c2).abs() < 1e-8);
+    }
+
     #[test]
     fn an_empty_implicit_tangent_discards_inline_arguments() {
         let mut c = load("f(x,y) = x^2 + y^2 - 1\nc = ImplicitCurve(f)").unwrap();
@@ -4119,6 +4922,20 @@ mod tests {
             "{}",
             err.message
         );
+    }
+
+    #[test]
+    fn line_arity_is_checked_before_retrying_anonymous_arguments() {
+        let mut c = load("A = (0,0)\nB = (1,1)").unwrap();
+        let before = c.len();
+        let error = exec(&mut c, "l = Line(Line(A,B))").unwrap_err();
+        assert!(error.contains("does not take 1"), "{error}");
+        assert_eq!(c.len(), before);
+        let error = exec(&mut c, "l = Line(Line(A))").unwrap_err();
+        assert_eq!(error, "`Line` does not take 1 argument(s)");
+        assert_eq!(c.len(), before);
+        let id = exec(&mut c, "m = Line(A, B + B)").unwrap().unwrap();
+        assert_eq!(c.kind(id), Kind::Line);
     }
 
     #[test]

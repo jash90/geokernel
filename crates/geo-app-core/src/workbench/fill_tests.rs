@@ -87,7 +87,8 @@ fn the_dialog_offers_a_fill_where_the_reference_does() {
     assert!(fields(&w, "α").contains(&AngleDecoration));
     assert!(!fields(&w, "α").contains(&SegmentDecoration));
     assert!(!fields(&w, "s").contains(&AngleDecoration));
-    assert!(!fields(&w, "L").contains(&AngleDecoration));
+    // DecoAngleModel accepts every GeoList through AngleProperties.
+    assert!(fields(&w, "L").contains(&AngleDecoration));
     // The opacity slider is offered with the fill (`ColorObjectModel`).
     for label in ["q", "k", "α", "arc", "sector", "dots"] {
         assert!(fields(&w, label).contains(&FillOpacity), "{label}");
@@ -380,6 +381,10 @@ fn a_fill_of_the_dialog_makes_an_inside_pickable() {
     assert_eq!(hit(&w, "s", (0.5, 0.5)), Some(hit::HitType::Filling));
     assert!(w.undo());
     assert_eq!(hit(&w, "s", (0.5, 0.5)), None);
+    edit(&mut w, "s", FillOpacity, "30").unwrap();
+    assert_eq!(hit(&w, "s", (0.5, 0.5)), Some(hit::HitType::Filling));
+    edit(&mut w, "shaded", FillType, "0").unwrap();
+    assert_eq!(hit(&w, "shaded", (0.5, 0.5)), None);
 
     // A circle the dialog fills is hit inside (`DrawConic.hit`).
     let mut w = Workbench::from_script("A = (0, 0)\nk = Circle(A, 3)\n").unwrap();
@@ -398,6 +403,209 @@ fn a_fill_of_the_dialog_makes_an_inside_pickable() {
     assert_eq!(at(&w), None);
     edit(&mut w, "k", FillOpacity, "50").unwrap();
     assert_eq!(at(&w), Some(hit::HitType::Filling));
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "filled circle").unwrap();
+    assert_eq!(at(&reopened), Some(hit::HitType::Filling));
+    edit(&mut reopened, "k", FillOpacity, "0").unwrap();
+    assert_eq!(at(&reopened), None);
+    assert!(reopened.undo());
+    assert_eq!(at(&reopened), Some(hit::HitType::Filling));
+    let restored = Workbench::from_script(&reopened.snapshot_text()).unwrap();
+    assert_eq!(at(&restored), Some(hit::HitType::Filling));
+    assert_eq!(value(&restored, "k", FillOpacity), "50");
     assert!(w.undo());
     assert_eq!(at(&w), None);
+}
+
+#[test]
+fn a_reopened_curve_uses_its_inverse_fill_for_picking() {
+    let mut w = Workbench::from_script("c = Curve(2 cos(t), 2 sin(t), t, 0, 2π)").unwrap();
+    edit(&mut w, "c", FillOpacity, "30").unwrap();
+    edit(&mut w, "c", FillInverse, "true").unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&w.export_ggb(None).unwrap(), "curve")
+        .unwrap();
+    for w in [w, reopened] {
+        let c = w.construction();
+        let id = c.id("c").unwrap();
+        let tr = crate::view::Camera::STANDARD.transform(800.0, 600.0);
+        let probe = |x, y| {
+            hit::hit(
+                c,
+                id,
+                &tr,
+                tr.world_to_screen(x, y),
+                3.0,
+                &hit::Reach::square(3.0),
+            )
+        };
+        assert_eq!(probe(0.0, 0.0), None);
+        assert_eq!(probe(3.0, 0.0), Some(hit::HitType::Filling));
+    }
+}
+
+#[test]
+fn a_pie_chart_takes_opacity_and_hatch_edits_with_undo_and_saving() {
+    // `GeoPieChart.isFillable` is true, so the Filling panel and the
+    // opacity slider are offered (`FillingPanelD`, `ColorObjectModel`).
+    let mut w = Workbench::from_script("chart = PieChart({1, 2, 3}, (4, 0), 2)").unwrap();
+    assert!(fields(&w, "chart").contains(&FillOpacity));
+    // A plain fill: the type only. No inversion: `GeoPieChart` does not
+    // override `isInverseFillable`.
+    assert_eq!(shown(&w, "chart"), [FillType]);
+    // The slices are opaque: the constructor sets alpha 1.
+    assert_eq!(value(&w, "chart", FillOpacity), "100");
+    edit(&mut w, "chart", FillOpacity, "40").unwrap();
+    assert_eq!(value(&w, "chart", FillOpacity), "40");
+    // A hatch brings its angle and distance.
+    edit(&mut w, "chart", FillType, "1").unwrap();
+    assert_eq!(shown(&w, "chart"), [FillType, HatchAngle, HatchDistance]);
+    assert_eq!(
+        [
+            value(&w, "chart", HatchAngle),
+            value(&w, "chart", HatchDistance)
+        ],
+        ["45", "10"]
+    );
+    edit(&mut w, "chart", HatchAngle, "30").unwrap();
+    edit(&mut w, "chart", HatchDistance, "12").unwrap();
+    // Symbols show the symbol field instead of the angle.
+    edit(&mut w, "chart", FillType, "8").unwrap();
+    assert_eq!(shown(&w, "chart"), [FillType, HatchDistance, FillSymbol]);
+    // Each edit is one undo step, and the last one is undone first.
+    assert_eq!(w.undo_depth(), (5, 0));
+    assert!(w.undo());
+    assert_eq!(value(&w, "chart", FillType), "1");
+    assert_eq!(value(&w, "chart", HatchDistance), "12");
+    assert!(w.undo());
+    assert_eq!(value(&w, "chart", HatchDistance), "10");
+    assert!(w.undo());
+    assert_eq!(value(&w, "chart", HatchAngle), "45");
+    // Then the pattern goes back to the plain fill, and the opacity edit,
+    // which came before the pattern ones, is undone last.
+    assert_eq!(value(&w, "chart", FillOpacity), "40");
+    assert!(w.undo());
+    assert_eq!(value(&w, "chart", FillType), "0");
+    assert!(w.undo());
+    assert_eq!(value(&w, "chart", FillOpacity), "100");
+    assert!(w.redo());
+    assert_eq!(value(&w, "chart", FillOpacity), "40");
+
+    // The edits survive both save formats.
+    edit(&mut w, "chart", FillType, "2").unwrap();
+    edit(&mut w, "chart", HatchDistance, "20").unwrap();
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&w.export_ggb(None).unwrap(), "pie")
+        .unwrap();
+    for restored in [&native, &archive] {
+        assert_eq!(value(restored, "chart", FillOpacity), "40");
+        assert_eq!(value(restored, "chart", FillType), "2");
+        assert_eq!(value(restored, "chart", HatchAngle), "45");
+        assert_eq!(value(restored, "chart", HatchDistance), "20");
+    }
+}
+
+#[test]
+fn a_list_takes_a_background_when_its_first_element_has_one() {
+    let w = Workbench::from_script(
+        "numbers = {1, 2}\ntexts = {Text(\"a\"), Text(\"b\")}\n\
+         nested = {{Text(\"a\")}, {Text(\"b\")}}\na = 3.5\nbox = $inputBox(a, _)\n\
+         widgets = {box, 2}\nempty = {}",
+    )
+    .unwrap();
+    let offered = |label: &str| fields(&w, label).contains(&TextBackground);
+    // `GeoList.hasBackgroundColor` follows the first element: a text, a
+    // button or an input box has one, a number has none.
+    assert!(!offered("numbers"));
+    assert!(offered("texts"));
+    assert!(offered("nested"));
+    assert!(offered("widgets"));
+    // An empty list guesses a number.
+    assert!(!offered("empty"));
+}
+
+#[test]
+fn the_fix_checkbox_reads_the_show_flag_not_the_condition() {
+    let mut w = Workbench::from_script("a = Slider(0, 5)\ncond = false").unwrap();
+    w.edit_property(&["a".to_owned()], Field::Condition, "cond", None)
+        .unwrap();
+    let a = w.construction().id("a").unwrap();
+    // `GeoNumeric.isFixable` reads `isSetEuclidianVisible`: the condition
+    // hides the slider but the flag stays on, so it is not fixable.
+    assert!(!w.is_visible(a));
+    assert!(w.show_flag(a));
+    assert!(!fields(&w, "a").contains(&Fixed));
+}
+
+#[test]
+fn inequality_fill_follows_axis_mode_and_inverts_only_the_painted_cells() {
+    use geo_kernel::plot::{inequality, Frame};
+    let frame = Frame::fit(
+        geo_kernel::svg::View {
+            xmin: -1.,
+            xmax: 1.,
+            ymin: -1.,
+            ymax: 1.,
+        },
+        200.,
+        200.,
+    );
+    let mut w =
+        Workbench::from_script("f(x) = x > 0\ng(x,y) = x > 0 && y > 0\nh(x,y) = x^2+y^2 < 0.25")
+            .unwrap();
+    let area = |w: &Workbench, label| {
+        let c = w.construction();
+        inequality::draw(c, id(w, label), &frame)
+            .fill
+            .iter()
+            .map(|poly| {
+                poly.iter()
+                    .zip(poly.iter().cycle().skip(1))
+                    .map(|(a, b)| a.0 * b.1 - a.1 * b.0)
+                    .sum::<f64>()
+                    .abs()
+                    / 2.
+            })
+            .sum::<f64>()
+    };
+    for (label, initial) in [("f", 20000.), ("g", 10000.)] {
+        assert_eq!(area(&w, label), initial);
+        assert!(shown(&w, label).contains(&FillInverse));
+        edit(&mut w, label, FillInverse, "true").unwrap();
+        assert_eq!(area(&w, label), 40000. - initial);
+        assert!(inequality::draw(w.construction(), id(&w, label), &frame)
+            .fill
+            .iter()
+            .flatten()
+            .any(|&(x, _)| x < 50.));
+    }
+    let disc = area(&w, "h");
+    assert!((disc - std::f64::consts::PI * 2500.).abs() < 80.);
+    edit(&mut w, "h", FillInverse, "true").unwrap();
+    assert!((area(&w, "h") + disc - 40000.).abs() < 1e-6);
+    assert!(w.construction().inequality_contains(id(&w, "g"), 0.5, 0.5));
+    edit(&mut w, "f", ShowOnAxis, "true").unwrap();
+    assert!(shown(&w, "f").is_empty());
+    assert!(!fields(&w, "f").contains(&FillOpacity));
+    edit(&mut w, "f", ShowOnAxis, "false").unwrap();
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&w.export_ggb(None).unwrap(), "inverse")
+        .unwrap();
+    let mut native = Workbench::default();
+    assert!(native
+        .restore_text(&archive.snapshot_text())
+        .unwrap()
+        .is_empty());
+    for doc in [&w, &archive, &native] {
+        for label in ["f", "g"] {
+            assert_eq!(value(doc, label, FillInverse), "true");
+        }
+        assert_eq!(area(doc, "g"), 30000.);
+    }
 }

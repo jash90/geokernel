@@ -43,41 +43,6 @@ struct Object {
     value: Option<f64>,
 }
 
-/// The recorded cases the port reproduces but for one column, with the reason.
-const PARTLY: &[(&str, Column, &str)] = &[
-    (
-        "clipboard-intersection",
-        Column::Label,
-        "the reference renames the copied originals",
-    ),
-    (
-        "clipboard-root",
-        Column::Label,
-        "the reference renames the copied originals",
-    ),
-    (
-        "clipboard-into-intersection",
-        Column::Label,
-        "the reference makes S_1 and S_{1} two objects",
-    ),
-    (
-        "clipboard-regular-polygon-side",
-        Column::Label,
-        "the reference renames the copied originals",
-    ),
-    (
-        "clipboard-numbers-list",
-        Column::Visible,
-        "a list of numbers is not drawn",
-    ),
-];
-
-#[derive(Clone, Copy, PartialEq)]
-enum Column {
-    Label,
-    Visible,
-}
-
 /// The document of `script`, with the labels shown that the headless
 /// reference shows (its labelling style) and the objects it hides.
 fn open(script: &[String], start: &State) -> App {
@@ -158,21 +123,17 @@ fn order(state: &State) -> Vec<String> {
     state.objects.iter().map(|o| plain(&o.label)).collect()
 }
 
-fn describe(state: &State, without: Option<Column>, ordered: bool) -> Vec<String> {
+fn describe(state: &State, ordered: bool) -> Vec<String> {
     let mut lines: Vec<String> = state
         .objects
         .iter()
         .map(|object| {
             // The headless document does not show a new number.
-            let ignored = object.kind == "numeric" || without == Some(Column::Visible);
+            let ignored = object.kind == "numeric";
             let visible = ignored || object.visible;
             // A locus shows no label.
             let label_visible = object.kind != "locus" && object.label_visible;
-            let label = if without == Some(Column::Label) {
-                String::new()
-            } else {
-                plain(&object.label)
-            };
+            let label = plain(&object.label);
             let place = match (object.x, object.y, object.value) {
                 (Some(x), Some(y), _) => format!("({x:.6}, {y:.6})"),
                 (_, _, Some(value)) => format!("{value:.6}"),
@@ -242,8 +203,6 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
         let mut elsewhere = None;
-        let without = PARTLY.iter().find(|(id, ..)| *id == case.id);
-        let without = without.map(|(_, column, _)| *column);
         // A few lines order their own outputs differently.
         let ordered = order(&case.states[0]) == order(&current(&app, &case.states[0]));
         for (index, state) in case.states.iter().enumerate() {
@@ -259,8 +218,8 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
                     _ => run(&mut app, step),
                 }
             }
-            let expected = describe(state, without, ordered);
-            let actual = describe(&current(&app, state), without, ordered);
+            let expected = describe(state, ordered);
+            let actual = describe(&current(&app, state), ordered);
             if expected != actual {
                 report += &format!("{} after step {index}\n", case.id);
                 for line in expected.iter().filter(|line| !actual.contains(line)) {
@@ -274,4 +233,35 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
         }
     }
     assert!(report.is_empty(), "{report}");
+}
+
+#[test]
+fn subscript_spellings_remain_distinct_after_paste_and_reopen() {
+    let text = include_str!("fixtures/clipboard.json");
+    let recording: Recording = serde_json::from_str(text).unwrap();
+    let case = recording
+        .cases
+        .iter()
+        .find(|case| case.id == "clipboard-into-intersection")
+        .unwrap();
+    let mut source = open(&case.script, &case.states[0]);
+    run(&mut source, &case.steps[0]);
+    run(&mut source, &case.steps[1]);
+    let mut destination = open(&case.other, &case.states[3]);
+    destination.clipboard = source.clipboard.take();
+    run(&mut destination, &case.steps[3]);
+    run(&mut destination, &case.steps[4]);
+
+    let bytes = destination.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "pasted.ggb").unwrap();
+    let restored = Workbench::from_script(&destination.wb.snapshot_text()).unwrap();
+    for wb in [&destination.wb, &reopened, &restored] {
+        let c = wb.construction();
+        let unbraced = c.id("S_1").unwrap();
+        let braced = c.id("S_{1}").unwrap();
+        assert_ne!(unbraced, braced);
+        assert_eq!(c.value(unbraced), Value::Point { x: 1.0, y: 0.0 });
+        assert!(matches!(c.value(braced), Value::Point { x, .. } if x < 0.0));
+    }
 }

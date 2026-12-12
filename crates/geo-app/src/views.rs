@@ -81,18 +81,29 @@ pub(crate) fn menu(app: &mut App, ui: &mut Ui) {
     }
     ui.separator();
     ui.menu_button("Układ okna", |ui| perspectives(app, ui));
+    // `ViewMenuD.recomputeAllViews`
+    if ui.button("Przelicz").on_hover_text("Ctrl+R").clicked() {
+        app.run_action(geo_app_core::shortcuts::Action::Recompute);
+        ui.close();
+    }
 }
 
-/// The perspectives of the program.
+/// The perspectives of the program, in the order and with the names of
+/// `PerspectivePanel` (`Perspective.getId`).
 pub(crate) fn perspectives(app: &mut App, ui: &mut Ui) {
     for (perspective, caption) in [
-        (Perspective::Graphing, "Algebra i grafika"),
+        (Perspective::Graphing, "Wykresy"),
+        (Perspective::Cas, "CAS"),
         (Perspective::Geometry, "Geometria"),
-        (Perspective::Spreadsheet, "Arkusz i grafika"),
-        (Perspective::Cas, "CAS i grafika"),
+        (Perspective::Spreadsheet, "Arkusz"),
     ] {
         if ui.button(caption).clicked() {
+            let before = app.wb.layout().cloned();
             let _ = app.wb.set_perspective(perspective.code());
+            // `PerspectivePanel` stores undo info when the layout changed.
+            if app.wb.layout() != before.as_ref() {
+                app.wb.mark_unsaved();
+            }
             ui.close();
         }
     }
@@ -267,7 +278,8 @@ pub(crate) fn show_single(app: &mut App, ui: &mut Ui) {
 /// drag that docks it elsewhere.
 fn title(app: &mut App, ui: &mut Ui, places: &Places, panel: i32, rect: Rect) {
     let bar = Rect::from_min_size(rect.min, vec2(rect.width(), TITLE.min(rect.height())));
-    let active = ViewId::of_panel(panel) == Some(app.wb.active_view());
+    let active = ViewId::of_panel(panel) == Some(app.wb.active_view())
+        || app.focused_panel == Some(panel) && app.focused_panel() == panel;
     let painter = ui.painter_at(bar);
     painter.rect_filled(bar, 0.0, theme::TOOLBAR_BG);
     painter.hline(
@@ -317,6 +329,41 @@ fn title(app: &mut App, ui: &mut Ui, places: &Places, panel: i32, rect: Rect) {
             format!("{}: {}", text::label(Label::Close), caption(panel)),
         )
     });
+    if panel == dock::SPREADSHEET && app.wb.allows_style_bars() {
+        let rect = Rect::from_center_size(
+            bar.right_center() - vec2(TITLE * 1.5, 0.0),
+            vec2(TITLE - 6.0, TITLE - 6.0),
+        );
+        let shown = app.wb.panel_style_bar(panel);
+        let response = ui.interact(
+            rect,
+            ui.scope_id().with(("panel_style_bar", panel)),
+            if enabled {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::Button, enabled, shown, "Pasek stylu arkusza")
+        });
+        let color = if shown {
+            theme::ACCENT
+        } else if response.hovered() {
+            theme::TEXT
+        } else {
+            theme::MUTED
+        };
+        let stroke = Stroke::new(1.5, color);
+        let inner = rect.shrink(7.0);
+        for i in 0..3 {
+            let y = inner.top() + i as f32 * inner.height() / 2.0;
+            painter.hline(inner.x_range(), y, stroke);
+        }
+        if response.clicked() {
+            app.wb.set_panel_style_bar(panel, !shown);
+        }
+    }
     let stroke = Stroke::new(
         1.5,
         if button.hovered() {

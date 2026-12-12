@@ -40,10 +40,9 @@ fn tangent_curve(k: Option<Kind>) -> bool {
 }
 
 /// What the inversion takes (`mirrorAtCircle`: the transformable objects
-/// but images), as far as the kernel inverts it: no vector, whose image
-/// the reference leaves undefined and whose command it rejects.
+/// but images).
 fn invertible(k: Option<Kind>) -> bool {
-    !matches!(k, Some(Kind::Image | Kind::Vector)) && transformable(k)
+    k != Some(Kind::Image) && transformable(k)
 }
 
 /// What the reflections, rotations, dilations and translations accept
@@ -175,7 +174,11 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         }
         Tool::Relation => n < 2 && cand.is_some(),
         Tool::SegmentFixed => n == 0 && point(cand),
-        Tool::AngleFixed => n < 2 && point(cand),
+        // a segment without point objects at its ends is taken whole
+        Tool::AngleFixed => {
+            (n < 2 && point(cand) && first != Some(Kind::Segment))
+                || (n == 0 && cand == Some(Kind::Segment))
+        }
         Tool::Extremum => {
             n == 0 && matches!(cand, Some(Kind::Function | Kind::Conic | Kind::Circle))
         }
@@ -411,7 +414,7 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
             }))
         }
         Tool::AngleFixed => {
-            return (n == 2).then_some(Finish::Ask(NumberRequest {
+            return (n == 2 || first == Some(Kind::Segment)).then_some(Finish::Ask(NumberRequest {
                 title: text::tool_caption(tool),
                 prompt: text::label(Label::AngleInDegrees),
                 default: 45.0,
@@ -546,6 +549,18 @@ pub(super) fn build(
             format!("Segment({}, {})", a(0), number.expect("length")),
             Name::Fresh(Kind::Segment),
         ),
+        // `createAngle(segment.getEndPoint(), segment.getStartPoint())`:
+        // the rotated point of an unnamed end takes a default name
+        Tool::AngleFixed if kinds[0] == Kind::Segment => {
+            let angle = next_greek(is_taken);
+            let point = next_label(Kind::Point, |l| is_taken(l) || l == angle);
+            let radians = number.expect("angle");
+            lines.push(format!(
+                "{{{angle}, {point}}} = Angle(Point({0}, 1), Point({0}, 0), {radians})",
+                a(0)
+            ));
+            return lines;
+        }
         Tool::AngleFixed => {
             let angle = next_greek(is_taken);
             let point = primed(a(0), Kind::Point, is_taken);
@@ -770,6 +785,10 @@ pub(super) fn build(
         Tool::ReflectLine if line_like(Some(kinds[0])) && !line_like(Some(kinds[1])) => {
             (format!("Reflect({}, {})", a(1), a(0)), Name::PrimeOf(1))
         }
+        Tool::ReflectCircle if kinds[0] == Kind::Vector => (
+            format!("$invertVector({}, {})", a(0), a(1)),
+            Name::PrimeOf(0),
+        ),
         Tool::ReflectLine | Tool::ReflectPoint | Tool::ReflectCircle => {
             (format!("Reflect({}, {})", a(0), a(1)), Name::PrimeOf(0))
         }

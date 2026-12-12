@@ -12,6 +12,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/DoubleOperation.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MyDouble.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MySpecialDouble.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoList.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoNumeric.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MyBoolean.java
 //   source/shared/common/src/main/java/org/geogebra/common/util/DoubleUtil.java
@@ -132,7 +133,7 @@ pub(super) fn unbounded<T>(f: impl FnOnce() -> T) -> T {
 }
 
 #[cfg(test)]
-pub(super) fn with_work_limit<T>(limit: u64, f: impl FnOnce() -> T) -> T {
+pub(crate) fn with_work_limit<T>(limit: u64, f: impl FnOnce() -> T) -> T {
     let old = LIMIT.with(|l| l.replace(limit));
     let r = f();
     LIMIT.with(|l| l.set(old));
@@ -430,7 +431,7 @@ impl Lists {
 
     /// Where the elements of the list object `id` are read in place, `None`
     /// when too many list objects are read already.
-    fn object(&self, id: Id) -> Option<u32> {
+    pub(super) fn object(&self, id: Id) -> Option<u32> {
         let (ids, len) = &mut *self.objects.borrow_mut();
         let k = match ids[..*len].iter().position(|&o| o == id) {
             Some(k) => k,
@@ -557,6 +558,13 @@ impl Lists {
         self.built.get() > MAX_ELEMENTS || work_done() > self.end.get()
     }
 
+    pub(super) fn remaining_work(&self) -> u64 {
+        self.end
+            .get()
+            .min(work_deadline())
+            .saturating_sub(work_done())
+    }
+
     /// Puts this evaluation past its bound.
     fn give_up(&self) {
         self.built.set(MAX_ELEMENTS + 1);
@@ -585,7 +593,18 @@ pub(super) struct Local<'a> {
     pub(super) vector: bool,
     /// the text of a text element that a `Zip` binds
     pub(super) text: Option<&'a str>,
+    /// The typed seed or intermediate object of an iteration.
+    pub(super) object: Option<&'a Slot>,
     pub(super) up: Option<&'a Local<'a>>,
+    /// The position of the element in the walk that binds the variable,
+    /// from 0; 0 for a variable that no walk binds.
+    pub(super) position: u32,
+}
+
+pub(super) struct ZipSources<'a> {
+    /// Local depth and the input list's start and length.
+    pub(super) bindings: &'a [(u32, u32, u32)],
+    pub(super) up: Option<&'a ZipSources<'a>>,
 }
 
 #[derive(Clone, Copy)]
@@ -771,6 +790,10 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) meter: Option<&'a Lists>,
     /// The variables of the `Sequence`s around the node being evaluated.
     pub(super) locals: Option<&'a Local<'a>>,
+    /// The enclosing list row already performed its preliminary random draws.
+    pub(super) sequence_list_draws_prepared: bool,
+    pub(super) zip_sources: Option<&'a ZipSources<'a>>,
+    pub(super) use_zip_templates: bool,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
     /// The rounding of the numbers of a text: the text's own, else the
@@ -793,6 +816,9 @@ impl<'a, const M: bool> Ctx<'a, M> {
             lists: None,
             meter: None,
             locals: None,
+            sequence_list_draws_prepared: false,
+            zip_sources: None,
+            use_zip_templates: false,
             text_latex_override: None,
             text_rounding: c.document_text_rounding(),
             budget: super::MAX_DEPTH,
@@ -880,12 +906,33 @@ pub(super) fn root(c: &Construction, e: &Entry, lists: Option<&Lists>) -> (Raw, 
     }
 }
 
+pub(super) fn cell_lookup_addresses(
+    c: &Construction,
+    e: &Entry,
+) -> Vec<crate::spreadsheet::Address> {
+    super::with_evaluation_budget(super::parse::MAX_COST, || {
+        let meter = Lists::new(Vec::new());
+        let context = Ctx::<true> {
+            lists: Some(&meter),
+            meter: Some(&meter),
+            ..Ctx::new(c, e, &Env::None)
+        };
+        e.nodes
+            .iter()
+            .filter_map(|node| match *node {
+                Node::CellLookup(column, row, _) => context.cell_address(column, row),
+                _ => None,
+            })
+            .collect()
+    })
+}
+
 pub(super) fn text_root(
     c: &Construction,
     e: &Entry,
     latex: Option<bool>,
     rounding: Option<crate::kernel::text::TextRounding>,
-) -> (super::TextResult, super::NestedTransforms) {
+) -> (super::TextResult, super::NestedTransforms, bool) {
     let meter = Lists::new(Vec::new());
     let ctx = Ctx::<true> {
         lists: Some(&meter),
@@ -894,7 +941,15 @@ pub(super) fn text_root(
         text_rounding: rounding,
         ..Ctx::new(c, e, &Env::None)
     };
-    let text = ctx.text(e.root);
+    let (text, empty_simplify) =
+        if let Some(argument) = super::commands::text::simplify_argument(&e.nodes, e.root) {
+            let input = ctx.text(argument);
+            let empty = input.as_deref().is_none_or(str::is_empty) && !meter.over();
+            let result = input.and_then(|text| ctx.simplified_text(&text));
+            (result.map(Cow::Owned), empty)
+        } else {
+            (ctx.text(e.root), false)
+        };
     let presentation = match ctx.node(e.root) {
         Node::TextCmd(op, first, count) => ctx.text_style(op, first, count),
         _ => crate::kernel::text::TextPresentation::default(),
@@ -916,6 +971,7 @@ pub(super) fn text_root(
             invalid_transform_list: meter.invalid_transform_list.get(),
         },
         meter.take_nested_transforms(),
+        empty_simplify,
     )
 }
 
@@ -977,6 +1033,10 @@ fn outermost_local(node: &Node, free_locals: &[u32]) -> u32 {
                 ) => first,
                 (Node::Call(CallOp::Zip, first, _), 0) => free_locals[first as usize + 1],
                 (Node::Call(CallOp::Zip, ..), k) if k % 2 == 1 => return None,
+                (Node::Call(CallOp::Fold | CallOp::SumFold, first, _), 0) => {
+                    free_locals[first as usize + 1]
+                }
+                (Node::Call(CallOp::Fold | CallOp::SumFold, ..), 1) => return None,
                 _ => NONE,
             };
             (depth < first_bound).then_some(depth)
@@ -985,7 +1045,19 @@ fn outermost_local(node: &Node, free_locals: &[u32]) -> u32 {
         .unwrap_or(NONE)
 }
 
-pub(super) fn root_list_first_kind(c: &Construction, e: &Entry) -> Result<Option<Kind>, ()> {
+pub(super) fn reads_outer_local(nodes: &[Node], root: u32) -> bool {
+    let mut depths = Vec::with_capacity(root as usize + 1);
+    for node in &nodes[..=root as usize] {
+        depths.push(outermost_local(node, &depths));
+    }
+    depths[root as usize] != super::NONE
+}
+
+pub(super) fn root_list_first_kind(
+    c: &Construction,
+    e: &Entry,
+) -> Result<super::parse::ListHead, ()> {
+    use super::parse::ListHead;
     // Inactive helpers spend probe work without consuming the active list's element cap.
     let lists = Lists {
         helpers_share_deadline: true,
@@ -997,18 +1069,26 @@ pub(super) fn root_list_first_kind(c: &Construction, e: &Entry) -> Result<Option
         ..Ctx::new(c, e, &Env::None)
     };
     let refusals = shared_work_refusals();
-    let kind = ctx
-        .list(e.root)
-        .and_then(|(start, len)| (len != 0 && lists.charge(1)).then(|| lists.read(c, start).kind));
+    let head = match ctx.list(e.root) {
+        Some((_, 0)) => ListHead::Empty,
+        Some((start, _)) if lists.charge(1) => ListHead::First(lists.read(c, start).kind),
+        _ => ListHead::Unknown,
+    };
     if work_done() > lists.end.get() || shared_work_refusals() != refusals {
         return Err(());
     }
     // The element cap makes this input undefined, just like a named list.
-    Ok(kind.filter(|_| !lists.over()))
+    Ok(if lists.over() {
+        ListHead::Unknown
+    } else {
+        head
+    })
 }
 
 pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Kind>, ()> {
-    let Node::ListOp(ListOp::Element(None), list, index) = e.nodes[e.root as usize] else {
+    let Node::ListOp(ListOp::Element(None) | ListOp::ObjectIndex(None), list, index) =
+        e.nodes[e.root as usize]
+    else {
         return Ok(None);
     };
     let lists = Lists::new(Vec::new());
@@ -1148,13 +1228,13 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
     }
     Ok(kind.filter(|kind| {
         !lists.over()
-            && (matches!(kind, Kind::Point | Kind::Vector)
+            && (matches!(kind, Kind::Point | Kind::Vector | Kind::Angle)
                 || nested && *kind == Kind::Number
                 || super::list::is_element_object(*kind))
     }))
 }
 
-/// Evaluates an entry that copies a list element (`AlgoListElement`): the
+/// Evaluates a direct object copy or a copy of a list element: the
 /// selected slot goes to `out`, and the raw result is what it shows, the
 /// parameter range of a curve and the area of a polygon. An element of
 /// another class than the one the object was made for leaves it undefined
@@ -1167,10 +1247,34 @@ pub(super) fn root_element(c: &Construction, e: &Entry, lists: &Lists, out: &mut
         ..Ctx::new(c, e, &Env::None)
     };
     out.clear();
-    let Node::ListOp(op @ ListOp::Element(_), list, index) = e.nodes[e.root as usize] else {
-        return Raw::Num(f64::NAN);
+    let slot = match e.nodes[e.root as usize] {
+        Node::ItemObject(id) => Some(Slot::object(c, id)),
+        Node::Iteration {
+            mode,
+            formula,
+            initial,
+            count,
+            kind: Some(_),
+            collect: false,
+        } => ctx.iteration_object(mode, formula, initial, count),
+        Node::ListOp(
+            op @ (ListOp::Element(_) | ListOp::ObjectIndex(_) | ListOp::SelectedElement(_)),
+            list,
+            index,
+        ) => ctx.pick(op, list, index),
+        _ => return Raw::Num(f64::NAN),
     };
-    let Some(slot) = ctx.pick(op, list, index) else {
+    if e.indexes_conic() {
+        if let Some(slot) = slot.filter(|slot| slot.value.is_defined() && !lists.over()) {
+            if let Some(conic) = super::equation::implicit::selected_conic(c, &slot) {
+                let value = crate::algo::general_conic::value(Kind::Conic, &conic);
+                out.push(Slot::with_conic(conic, Kind::Conic, value));
+                return slot_element_raw(&out[0]);
+            }
+        }
+        return Raw::Num(f64::NAN);
+    }
+    let Some(slot) = slot else {
         out.extend(e.items.iter().cloned());
         return Raw::Num(f64::NAN);
     };
@@ -1188,6 +1292,7 @@ fn slot_element_raw(slot: &Slot) -> Raw {
     match (slot.kind, slot.value) {
         (Kind::Curve, Value::Curve { start, end }) => Raw::Curve(start, end),
         (Kind::Function, Value::Function) => Raw::Num(0.0),
+        (Kind::FunctionNVar, Value::FunctionNVar) => Raw::Num(0.0),
         (Kind::Polygon, Value::Polygon { area }) => Raw::Num(area),
         (Kind::PolyLine, Value::PolyLine { length }) => Raw::Num(length),
         (Kind::Arc, Value::Arc { length }) => Raw::Num(length),
@@ -1210,12 +1315,30 @@ pub(super) fn root_list(
     lists: &Lists,
     out: &mut Vec<Slot>,
 ) -> Option<u32> {
+    root_list_with_rounding(c, e, lists, out, None)
+}
+
+pub(super) fn root_list_with_rounding(
+    c: &Construction,
+    e: &Entry,
+    lists: &Lists,
+    out: &mut Vec<Slot>,
+    rounding: Option<crate::kernel::text::TextRounding>,
+) -> Option<u32> {
     let ctx = Ctx::<true> {
         lists: Some(lists),
         meter: Some(lists),
         ..Ctx::new(c, e, &Env::None)
     };
-    let (start, len) = ctx.list(e.root)?;
+    let (start, len) = match (rounding, ctx.node(e.root)) {
+        (Some(_), Node::List(first, len)) => ctx.literal_list(first, len, rounding)?,
+        _ => ctx.list(e.root)?,
+    };
+    if matches!(e.root_ty(), Ty::List(Elem::List))
+        && ctx.constant_undefined_matrix(e.root, start, len)
+    {
+        return None;
+    }
     if lists.over() {
         return None;
     }
@@ -1232,17 +1355,22 @@ pub(super) fn root_list(
 /// `Function.value`: a function entry at `x`, using the `y = 0` slice
 /// for a two-variable slope.
 pub(super) fn sample(c: &Construction, e: &Entry, x: f64) -> f64 {
-    sample_at(c, e, e.root, x, e.inverts)
+    sample_at(c, e, e.root, (x, 0.0), e.inverts)
 }
 
-fn sample_at(c: &Construction, e: &Entry, node: u32, x: f64, metered: bool) -> f64 {
+/// [`sample`] of a function of `x` and `y`.
+pub(super) fn sample_xy(c: &Construction, e: &Entry, x: f64, y: f64) -> f64 {
+    sample_at(c, e, e.root, (x, y), e.inverts)
+}
+
+fn sample_at(c: &Construction, e: &Entry, node: u32, (x, y): (f64, f64), metered: bool) -> f64 {
     if !metered && work_deadline() == u64::MAX {
-        return Ctx::<false>::new(c, e, &Env::Pair(x, 0.0)).fast(node);
+        return Ctx::<false>::new(c, e, &Env::Pair(x, y)).fast(node);
     }
     let meter = Lists::new(Vec::new());
     let y = Ctx::<true> {
         meter: Some(&meter),
-        ..Ctx::new(c, e, &Env::Pair(x, 0.0))
+        ..Ctx::new(c, e, &Env::Pair(x, y))
     }
     .fast(node);
     if meter.over() {
@@ -1257,7 +1385,7 @@ fn sample_at(c: &Construction, e: &Entry, node: u32, x: f64, metered: bool) -> f
 /// conditional integral integrates
 /// (`AlgoIntegralDefinite.computeConditional`).
 pub(super) fn sample_subtree(c: &Construction, e: &Entry, i: u32, x: f64) -> f64 {
-    sample_at(c, e, i, x, false)
+    sample_at(c, e, i, (x, 0.0), false)
 }
 
 /// The full-evaluator value of the subtree `i` of a function's tree at
@@ -1289,7 +1417,9 @@ pub(super) fn system_locals(ctx: &Ctx<'_, true>, root: u32, depth: u32, values: 
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: ctx.locals,
+            position: 0,
         };
         system_locals(
             &Ctx {
@@ -1354,24 +1484,11 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     pub(super) fn full(&self, i: u32) -> Ex {
-        use Val::{N, V};
+        use Val::N;
         if M && self.stop(FULL_VISIT) {
             return Ex::plain(N(f64::NAN));
         }
         match self.node(i) {
-            Node::Num(v) => {
-                let lit = &self.e.lits[i as usize];
-                Ex {
-                    val: N(v),
-                    dec: lit.decimal().cloned().map(Exact::Dec),
-                    special: lit.special(),
-                    obj: false,
-                }
-            }
-            Node::MinusOne => Ex::plain(N(-1.0)),
-            // `Kernel.getImaginaryUnit`: the complex number (0, 1)
-            Node::Imaginary => Ex::plain(Val::C(0.0, 1.0)),
-            Node::Bool(b) => Ex::plain(Val::B(b, true)),
             Node::Un(Un::Not, a) => Ex::plain(self.not(a)),
             Node::Bin(op, a, b) if op.is_comparison() || op.is_logic() => {
                 Ex::plain(self.logic(op, a, b))
@@ -1384,40 +1501,6 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op @ (Bin::Parallel | Bin::Perpendicular), a, b) => {
                 Ex::plain(self.line_test(op, a, b))
             }
-            Node::Degree => Ex {
-                val: N(PI_180),
-                dec: Some(Exact::Dec(degree().clone())),
-                special: true,
-                obj: false,
-            },
-            Node::Var => match *self.env {
-                Env::None => Ex::plain(N(f64::NAN)),
-                Env::Value(x) | Env::Pair(x, _) => Ex::plain(N(x)),
-                Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
-                // `AlgoDependentFunction.substituteFunction` puts a copy of
-                // the argument in place of `x`: it keeps its decimal
-                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.full(a)),
-            },
-            Node::VarY => Ex::plain(N(match *self.env {
-                Env::Pair(_, y) => y,
-                _ => f64::NAN,
-            })),
-            Node::Obj(id) => object_ex(self.c, id),
-            Node::CellLookup(column, row, kind) => self
-                .cell_lookup(column, row, kind)
-                .map_or_else(|| Ex::plain(Val::N(f64::NAN)), |id| object_ex(self.c, id)),
-            Node::Cmd(def, hint) => Ex {
-                obj: true,
-                ..Ex::plain(with_command_budget(self.meter, || {
-                    command(self.c, def, hint)
-                }))
-            },
-            // `MyVecNode.getVector`: coordinates by `evaluateDouble`.
-            Node::Tuple(a, b) => Ex::plain(V(self.fast(a), self.fast(b))),
-            Node::Polar(r, phi) => {
-                let (r, phi) = (self.fast(r), self.fast(phi));
-                Ex::plain(V(r * phi.cos(), r * phi.sin()))
-            }
             // `ExpressionNodeEvaluator.wrapComplex`: a number under forced
             // complex arithmetic is a complex one
             node @ Node::Un(op, a) if self.wraps_complex(i, node) => match self.operand(a).val {
@@ -1428,26 +1511,6 @@ impl<const M: bool> Ctx<'_, M> {
                 _ => self.unary(op, a),
             },
             Node::Un(op, a) => self.unary(op, a),
-            // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
-            Node::BetaIncomplete {
-                regularized,
-                a,
-                b,
-                x,
-            } => {
-                self.charge(FUNCTION);
-                let value = match (
-                    self.operand(a).val,
-                    self.operand(b).val,
-                    self.operand(x).val,
-                ) {
-                    (Val::N(p), Val::N(q), Val::N(t)) => {
-                        super::special::beta_incomplete(regularized, p, q, t)
-                    }
-                    _ => f64::NAN,
-                };
-                Ex::plain(Val::N(value))
-            }
             // `Operation.NROOT` of a complex number: `GeoVec2D.complexPower`
             node @ Node::Bin(Bin::RootPow, a, b) if self.wraps_complex(i, node) => {
                 match (self.operand(a).val, self.operand(b).val) {
@@ -1487,9 +1550,93 @@ impl<const M: bool> Ctx<'_, M> {
                 }
             }
             Node::Apply(f, a) => self.apply_full(f, a),
+            node => self.full_other(i, node),
+        }
+    }
+
+    // Deep derivative trees repeatedly visit unary and binary operators.
+    // Keep the storage for unrelated commands off that recursive path.
+    #[inline(never)]
+    fn full_other(&self, i: u32, node: Node) -> Ex {
+        use Val::{N, V};
+        match node {
+            Node::Un(..) | Node::Bin(..) | Node::Apply(..) => unreachable!("handled in full"),
+            Node::Num(v) => {
+                let lit = &self.e.lits[i as usize];
+                Ex {
+                    val: N(v),
+                    dec: lit.decimal().cloned().map(Exact::Dec),
+                    special: lit.special(),
+                    obj: false,
+                }
+            }
+            Node::MinusOne => Ex::plain(N(-1.0)),
+            // `Kernel.getImaginaryUnit`: the complex number (0, 1)
+            Node::Imaginary => Ex::plain(Val::C(0.0, 1.0)),
+            Node::Bool(b) => Ex::plain(Val::B(b, true)),
+            Node::Degree => Ex {
+                val: N(PI_180),
+                dec: Some(Exact::Dec(degree().clone())),
+                special: true,
+                obj: false,
+            },
+            Node::AngleLiteral(v) => Ex::plain(N(v)),
+            Node::Var => match *self.env {
+                Env::None => Ex::plain(N(f64::NAN)),
+                Env::Value(x) | Env::Pair(x, _) => Ex::plain(N(x)),
+                Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
+                // `AlgoDependentFunction.substituteFunction` puts a copy of
+                // the argument in place of `x`: it keeps its decimal
+                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.full(a)),
+            },
+            Node::VarY => Ex::plain(N(match *self.env {
+                Env::Pair(_, y) => y,
+                _ => f64::NAN,
+            })),
+            Node::Obj(id) => object_ex(self.c, id),
+            Node::CellLookup(column, row, kind) => self
+                .cell_lookup(column, row, kind)
+                .map_or_else(|| Ex::plain(Val::N(f64::NAN)), |id| object_ex(self.c, id)),
+            Node::Cmd(def, hint) => Ex {
+                obj: true,
+                ..Ex::plain(with_command_budget(self.meter, || {
+                    command(self.c, def, hint)
+                }))
+            },
+            // `MyVecNode.getVector`: coordinates by `evaluateDouble`.
+            Node::Tuple(a, b) => Ex::plain(V(self.fast(a), self.fast(b))),
+            Node::Polar(r, phi) => {
+                let (r, phi) = (self.fast(r), self.fast(phi));
+                Ex::plain(V(r * phi.cos(), r * phi.sin()))
+            }
+            // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
+            Node::BetaIncomplete {
+                regularized,
+                a,
+                b,
+                x,
+            } => {
+                self.charge(FUNCTION);
+                let value = match (
+                    self.operand(a).val,
+                    self.operand(b).val,
+                    self.operand(x).val,
+                ) {
+                    (Val::N(p), Val::N(q), Val::N(t)) => {
+                        super::special::beta_incomplete(regularized, p, q, t)
+                    }
+                    _ => f64::NAN,
+                };
+                Ex::plain(Val::N(value))
+            }
             Node::Apply2(f, a, b) => {
-                let x = self.full_number(a);
-                let y = self.full_number(b);
+                let (x, y) = match (self.node(a), self.node(b)) {
+                    (Node::Un(Un::X, p), Node::Un(Un::Y, q)) if p == q => match self.full(p).val {
+                        V(x, y) => (x, y),
+                        _ => (f64::NAN, f64::NAN),
+                    },
+                    _ => (self.full_number(a), self.full_number(b)),
+                };
                 let v = self
                     .meter
                     .map(|meter| super::system_value(self.c, f, x, &[y], meter));
@@ -1563,9 +1710,13 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Probability(op, args) => {
                 Ex::plain(N(commands::probability::value(self, op, args, i)))
             }
+            Node::Random(op, args) => Ex::plain(N(commands::random::value(self, op, args, i))),
             Node::PolynomialPart(..) => Ex::plain(N(self.polynomial_value())),
             Node::Cas(op, a, b) => self.cas_scalar(i, op, a, b),
             Node::CasVariable(_) => Ex::plain(N(f64::NAN)),
+            Node::IntervalBound(minimum, id) => Ex::plain(N(
+                crate::algo::conic::ConicDef::named_interval_bound(self.c, id, minimum),
+            )),
             Node::ObjectDefined(id) => Ex::plain(
                 commands::defined_object(self, id).map_or(N(f64::NAN), |b| Val::B(b, true)),
             ),
@@ -1595,6 +1746,7 @@ impl<const M: bool> Ctx<'_, M> {
             | Node::CellWatch(..)
             | Node::ItemObject(_)
             | Node::Range(..)
+            | Node::RandomList(..)
             | Node::Seq(..) => Ex::plain(N(f64::NAN)),
         }
     }
@@ -1611,11 +1763,43 @@ impl<const M: bool> Ctx<'_, M> {
     /// A comparison or a logical operation, by the function `logic`.
     #[inline(never)]
     fn logic(&self, op: Bin, a: u32, b: u32) -> Val {
+        if matches!(op, Bin::Equal | Bin::NotEqual) {
+            let a_text = self.e.tys[a as usize] == Ty::Text;
+            let b_text = self.e.tys[b as usize] == Ty::Text;
+            if a_text || b_text {
+                // `ExpressionNode.isEqual`: compare the two value strings.
+                let equal = if a_text && b_text {
+                    let left = self.text(a).unwrap_or_default();
+                    let right = self.text(b).unwrap_or_default();
+                    if self.stop(left.len().min(right.len()) as u64) {
+                        return Val::B(false, false);
+                    }
+                    left == right
+                } else {
+                    false
+                };
+                return Val::B(equal == (op == Bin::Equal), true);
+            }
+        }
+        if matches!(op, Bin::Equal | Bin::NotEqual) && (self.is_list(a) || self.is_list(b)) {
+            // `ExpressionNode.isEqual`: `MyList.isEqual` for two lists, false
+            // for a list and another value
+            let equal = if self.is_list(a) && self.is_list(b) {
+                self.set_test(Bin::Equal, a, b)
+            } else {
+                Some(false)
+            };
+            return Val::B(equal == Some(op == Bin::Equal), equal.is_some());
+        }
         let (l, r) = (self.full(a).val, self.full(b).val);
         // `ExpressionNode.isEqual`: two objects that are not numbers,
         // points, vectors or Booleans compare by `isEqualExtended`.
-        if let (Bin::Equal | Bin::NotEqual, Node::Obj(x), Node::Obj(y)) =
-            (op, self.node(a), self.node(b))
+        let object = |node: Node| match node {
+            Node::Obj(id) | Node::FunctionObject(id) => Some(id),
+            _ => None,
+        };
+        if let (Bin::Equal | Bin::NotEqual, Some(x), Some(y)) =
+            (op, object(self.node(a)), object(self.node(b)))
         {
             let plain = |id: Id| {
                 matches!(
@@ -1635,8 +1819,10 @@ impl<const M: bool> Ctx<'_, M> {
                 )
             };
             if !plain(x) || !plain(y) {
-                let equal = crate::algo::predicate::objects_equal(self.c, x, y);
-                return Val::B(equal == (op == Bin::Equal), true);
+                return match crate::algo::predicate::objects_equal_extended(self.c, x, y) {
+                    Some(equal) => Val::B(equal == (op == Bin::Equal), true),
+                    None => Val::B(false, false),
+                };
             }
         }
         logic(op, l, r)
@@ -1655,14 +1841,37 @@ impl<const M: bool> Ctx<'_, M> {
             | Node::Local(..)
             | Node::Algebra(..)
             | Node::ObjectDefined(_)
+            | Node::IntervalBound(..)
             | Node::Defined(..)
             | Node::Filter { .. }
             | Node::ListOp(..)
             | Node::Range(..)
+            | Node::Random(..)
+            | Node::RandomList(..)
             | Node::Seq(..) => false,
             Node::Bin(op, ..) if op.is_command() => false,
             node => super::children(&node).all(|child| self.is_constant(child)),
         }
+    }
+
+    /// AlgebraProcessor.processList makes a constant matrix undefined when
+    /// each of its nonempty rows contains only undefined values.
+    pub(super) fn constant_undefined_matrix(&self, node: u32, start: u32, rows: u32) -> bool {
+        let Some(lists) = self.lists else {
+            return false;
+        };
+        rows > 0
+            && self.is_constant(node)
+            && (0..rows).all(|i| {
+                lists
+                    .read(self.c, start + i)
+                    .run()
+                    .is_some_and(|(row, len)| {
+                        len > 0
+                            && lists.charge(u64::from(len) + 1)
+                            && (0..len).all(|j| !lists.read(self.c, row + j).value.is_defined())
+                    })
+            })
     }
 
     /// The fast path for `f(a)` inside a function, with the argument
@@ -1692,6 +1901,12 @@ impl<const M: bool> Ctx<'_, M> {
     /// A complex argument evaluates the whole body of the function in the
     /// complex arithmetic (`Function.evalComplex`).
     fn apply_full(&self, f: Id, a: u32) -> Ex {
+        if self.c.kind(f) == crate::Kind::Curve {
+            // `GeoCurveCartesian.evaluateCurve`
+            let t = self.full(a).val.num();
+            let (x, y) = crate::algo::curve::evaluate(self.c, f, t).unwrap_or((f64::NAN, f64::NAN));
+            return Ex::plain(Val::V(x, y));
+        }
         let Some(e) = self.application_entry(f) else {
             if let Some(value) = self.sample_application(f, || self.argument_number(a)) {
                 return Ex::plain(Val::N(value));
@@ -1734,6 +1949,196 @@ impl<const M: bool> Ctx<'_, M> {
         } else {
             Ex::plain(Val::N(inner.fast(e.root)))
         }
+    }
+
+    /// The function of the `Zip` list item `body`: a copy of its subtree,
+    /// read at the variable it leaves free.
+    fn lambda_slot(&self, body: u32) -> Slot {
+        let Some(entry) = self.subtree_entry(body) else {
+            return Slot::undefined(Kind::Function);
+        };
+        Slot::function_copy(entry)
+    }
+
+    /// The entry of the subtree at `root` as a function of `x` (and `y`):
+    /// its nodes from the first one it reaches, as `AlgoZip` copies the
+    /// template element of its list.
+    fn subtree_entry(&self, root: u32) -> Option<Entry> {
+        // Walk the contiguous range backwards, including every dependency
+        // of a shared node. Charge before allocating the copy.
+        let mut lo = root;
+        let mut next = root + 1;
+        while next > lo {
+            next -= 1;
+            if self.stop(1) {
+                return None;
+            }
+            for child in super::children(&self.e.nodes[next as usize]) {
+                lo = lo.min(child);
+            }
+        }
+        let range = lo as usize..root as usize + 1;
+        let mut nodes = self.e.nodes[range.clone()].to_vec();
+        let mut lits = self.e.lits[range].to_vec();
+        for node in &mut nodes {
+            super::map_children(node, |child| child - lo);
+        }
+        let mut body = root - lo;
+        if self.locals.is_some() {
+            self.capture_sequence(lo, &mut nodes, &mut lits)?;
+            if nodes.contains(&Node::VarY) {
+                for node in &mut nodes {
+                    match node {
+                        Node::Var => *node = Node::Local(0, Elem::Num),
+                        Node::VarY => *node = Node::Local(1, Elem::Num),
+                        _ => {}
+                    }
+                }
+                nodes.push(Node::SystemFunction(2, body));
+                lits.push(super::Lit::Plain);
+                body += 1;
+            }
+        }
+        let parsed = super::reparse(self.c, Kind::Function, &nodes, &lits, body)?;
+        Some(Entry::new(self.c, parsed, true))
+    }
+
+    /// AlgoSequence replaces the local and its children by their current
+    /// values. Evaluate each maximal numeric branch only once, including
+    /// coordinates of selected points. Keep the free variables symbolic.
+    fn capture_sequence(&self, lo: u32, nodes: &mut [Node], lits: &mut [super::Lit]) -> Option<()> {
+        let lists = self.lists?;
+        if !lists.charge(3 * nodes.len() as u64) {
+            return None;
+        }
+        let mut variable = vec![false; nodes.len()];
+        let mut capture = vec![false; nodes.len()];
+        for (i, node) in nodes.iter().enumerate() {
+            variable[i] = matches!(node, Node::Var | Node::VarY)
+                || super::children(node).any(|j| variable[j as usize]);
+            capture[i] = matches!(node, Node::Local(..) | Node::ListOp(..))
+                || super::children(node).any(|j| capture[j as usize]);
+        }
+        let mut needed = vec![false; nodes.len()];
+        *needed.last_mut()? = true;
+        for i in (0..nodes.len()).rev() {
+            let original = lo + i as u32;
+            if !needed[i] {
+                // Keep indexes of argument runs stable.
+                nodes[i] = Node::Num(0.0);
+                lits[i] = super::Lit::Plain;
+            } else if capture[i]
+                && !variable[i]
+                && !matches!(nodes[i], Node::Item(_))
+                && matches!(self.e.tys[original as usize], Ty::Num(_))
+            {
+                let mark = lists.len();
+                nodes[i] = Node::Num(self.full_number(original));
+                lists.truncate(mark);
+                lits[i] = super::Lit::Plain;
+                if lists.over() {
+                    return None;
+                }
+            } else {
+                for child in super::children(&nodes[i]) {
+                    needed[child as usize] = true;
+                }
+            }
+        }
+        Some(())
+    }
+
+    /// `f(a, b, ...)` where `f` is the variable of a `Zip` (see
+    /// [`CallOp::LocalApply`]): the function the variable holds at the
+    /// arguments, or the product with them when it holds a number
+    /// (`MULTIPLY_OR_FUNCTION`).
+    pub(super) fn local_apply(&self, first: u32, len: u32) -> Val {
+        let arg = |k: u32| match self.node(first + k) {
+            Node::Item(a) => a,
+            _ => first + k,
+        };
+        let Node::Local(depth, _) = self.node(arg(0)) else {
+            return Val::N(f64::NAN);
+        };
+        let Some(local) = self.local(depth) else {
+            return Val::N(f64::NAN);
+        };
+        if let Some(slot) = local.object {
+            let x = self.argument_number(arg(1));
+            if slot.kind == Kind::Curve {
+                // Operation.VEC_FUNCTION: sample both coordinates under the
+                // enclosing list budget, including transformed curve slots.
+                let list = List::new(std::slice::from_ref(slot), 1);
+                let (x, y) = with_command_budget(self.meter, || list.curve_sample_at(self.c, 0, x))
+                    .unwrap_or((f64::NAN, f64::NAN));
+                return Val::V(x, y);
+            }
+            let y = (len == 3).then(|| self.argument_number(arg(2)));
+            return Val::N(self.apply_slot(slot, x, y).unwrap_or(f64::NAN));
+        }
+        // a number: the product with the argument, or with the point of
+        // two, as `a(b)` and `a(b, c)` read
+        let value = |k: u32| self.full(arg(k)).val;
+        match len {
+            2 => binary(Bin::Mul, local.value, value(1), false),
+            3 => match (value(1), value(2)) {
+                (Val::N(b), Val::N(c)) => binary(Bin::Mul, local.value, Val::V(b, c), false),
+                (b, _) => binary(Bin::Mul, local.value, b, false),
+            },
+            _ => Val::N(f64::NAN),
+        }
+    }
+
+    /// The value of the function `slot` holds at the arguments, in the
+    /// meter and the budget of this evaluation.
+    pub(super) fn apply_slot(&self, slot: &Slot, x: f64, y: Option<f64>) -> Option<f64> {
+        let e = match slot.object_id() {
+            Some(id) => super::function_object_entry(self.c, id)?,
+            None => slot.function_tree()?,
+        };
+        if y.is_none() {
+            for node in &e.nodes {
+                if self.stop(1) || matches!(node, Node::VarY) {
+                    return None;
+                }
+            }
+        }
+        let budget = self.enter(e)?;
+        let env: Env<'_, M> = Env::Pair(x, y.unwrap_or(0.0));
+        let inner = Ctx {
+            lists: self.lists,
+            meter: self.meter,
+            budget,
+            locals: self.locals,
+            zip_sources: self.zip_sources,
+            ..Ctx::new(self.c, e, &env)
+        };
+        if let Node::SystemFunction(2, body) = e.nodes[e.root as usize] {
+            let first = Local {
+                depth: 0,
+                value: Val::N(x),
+                run: None,
+                vector: false,
+                text: None,
+                object: None,
+                up: None,
+                position: 0,
+            };
+            let second = Local {
+                depth: 1,
+                value: Val::N(y?),
+                up: Some(&first),
+                ..first
+            };
+            return Some(
+                Ctx {
+                    locals: Some(&second),
+                    ..inner
+                }
+                .fast(body),
+            );
+        }
+        Some(inner.fast(e.root))
     }
 
     /// The number a function reads from its argument `a`: a point or a
@@ -1853,6 +2258,7 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Num(v) => v,
             Node::MinusOne => -1.0,
             Node::Degree => PI_180,
+            Node::AngleLiteral(v) => v,
             Node::Bin(Bin::Add, a, b) => self.fast(a) + self.fast(b),
             Node::Bin(Bin::Sub, a, b) => self.fast(a) - self.fast(b),
             Node::Bin(Bin::Div, a, b) => self.fast(a) / self.fast(b),
@@ -1897,7 +2303,9 @@ impl<const M: bool> Ctx<'_, M> {
                 Env::Pair(_, y) => y,
                 _ => f64::NAN,
             },
-            Node::Apply(f, a) if self.e.function => self.apply_fast(f, a),
+            Node::Apply(f, a) if self.e.function && self.c.kind(f) != crate::Kind::Curve => {
+                self.apply_fast(f, a)
+            }
             Node::Obj(id) => object(self.c, id).num(),
             _ => self.full_number(i),
         }
@@ -2013,6 +2421,16 @@ impl<const M: bool> Ctx<'_, M> {
     /// (`setPrecise`, `doRound`).
     fn unary(&self, op: Un, a: u32) -> Ex {
         self.charge(FUNCTION);
+        if self.e.tys[a as usize] == Ty::Object && matches!(op, Un::X | Un::Y | Un::Z) {
+            let (x, y, z) = self.line_coefficients(a);
+            return Ex::plain(Val::N(if op == Un::X {
+                x
+            } else if op == Un::Y {
+                y
+            } else {
+                z
+            }));
+        }
         let operand = self.operand(a);
         let x = match operand.val {
             Val::N(x) => x,
@@ -2052,6 +2470,7 @@ impl<const M: bool> Ctx<'_, M> {
                     })
                 };
                 return Ex::plain(match op {
+                    Un::Z => Val::N(0.0),
                     Un::X | Un::Y | Un::Real | Un::Imaginary | Un::Length | Un::Abs => number(op),
                     Un::Arg | Un::Alt => number(op),
                     Un::Floor | Un::Ceil | Un::Round => {
@@ -2097,6 +2516,18 @@ impl<const M: bool> Ctx<'_, M> {
     /// The element the variable of `depth` holds: a number for a `Sequence`
     /// (`AlgoSequence`), any element for a `Zip` (`updateLocalVar`).
     #[inline(never)]
+    /// The positions of the variables around the node being evaluated,
+    /// from the innermost out.
+    pub(super) fn local_positions(&self) -> Vec<u32> {
+        let mut positions = Vec::new();
+        let mut local = self.locals;
+        while let Some(l) = local {
+            positions.push(l.position);
+            local = l.up;
+        }
+        positions
+    }
+
     pub(super) fn local(&self, depth: u32) -> Option<&Local<'_>> {
         let mut local = self.locals;
         while let Some(l) = local {
@@ -2104,6 +2535,17 @@ impl<const M: bool> Ctx<'_, M> {
                 return Some(l);
             }
             local = l.up;
+        }
+        None
+    }
+
+    fn zip_source(&self, depth: u32) -> Option<(u32, u32)> {
+        let mut sources = self.zip_sources;
+        while let Some(zip) = sources {
+            if let Some(&(_, start, len)) = zip.bindings.iter().find(|&(d, _, _)| *d == depth) {
+                return Some((start, len));
+            }
+            sources = zip.up;
         }
         None
     }
@@ -2178,19 +2620,25 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     pub(super) fn cell_lookup(&self, column: u32, row: u32, kind: Kind) -> Option<Id> {
-        let address = crate::spreadsheet::Address::from_numbers(
-            self.full_number(column),
-            self.full_number(row),
-        )?;
-        self.c
-            .spreadsheet_cell(address)
-            .filter(|&id| self.c.kind(id) == kind)
+        let address = self.cell_address(column, row)?;
+        let id = match &self.e.tool_cells {
+            Some(cells) => cells
+                .binary_search_by_key(&address, |&(address, _)| address)
+                .ok()
+                .map(|index| cells[index].1),
+            None => self.c.spreadsheet_cell(address),
+        }?;
+        (self.c.kind(id) == kind).then_some(id)
+    }
+
+    fn cell_address(&self, column: u32, row: u32) -> Option<crate::spreadsheet::Address> {
+        crate::spreadsheet::Address::from_numbers(self.full_number(column), self.full_number(row))
     }
 
     fn object_element(&self, id: Id) -> Option<Slot> {
         if self.c.kind(id) == Kind::List {
             let (start, len) = self.object_list(id)?;
-            Some(Slot::list(start, len))
+            Some(Slot::list(start, len).with_object(id))
         } else if let Some(text) = self.c.text(id) {
             self.lists?
                 .charge(text.len() as u64)
@@ -2200,24 +2648,71 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 
+    // GeoList.setPrintDecimals / setPrintFigures forward the list's
+    // template only to unlabelled TextProperties children. Keep it out
+    // of numeric expressions and of lists used as command arguments.
+    fn literal_list(
+        &self,
+        first: u32,
+        len: u32,
+        rounding: Option<crate::kernel::text::TextRounding>,
+    ) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let start = lists.reserve(len)?;
+        for k in 0..len {
+            lists.charge(1).then_some(())?;
+            let item = first + k;
+            let slot = if let (Some(_), Node::Item(i)) = (rounding, self.node(item)) {
+                match self.node(i) {
+                    Node::List(a, n) => {
+                        let (base, count) = self.literal_list(a, n, rounding)?;
+                        Slot::list(base, count)
+                    }
+                    Node::Obj(_) => self.element(item),
+                    _ if self.e.tys[i as usize] == Ty::Text && self.dependent_list_item(i) => {
+                        Self {
+                            text_rounding: rounding,
+                            ..*self
+                        }
+                        .element(item)
+                    }
+                    _ => self.element(item),
+                }
+            } else {
+                self.element(item)
+            };
+            lists.set(start + k, slot);
+        }
+        Some((start, len))
+    }
+
     fn list_node(&self, i: u32, node: Node) -> Option<(u32, u32)> {
         let lists = self.lists?;
         match node {
             // `AlgoDependentList`: one element per item
-            Node::List(first, len) => {
-                let start = lists.reserve(len)?;
-                for k in 0..len {
-                    if !lists.charge(1) {
-                        return None;
-                    }
-                    let slot = self.element(first + k);
-                    lists.set(start + k, slot);
-                }
-                Some((start, len))
-            }
+            Node::List(first, len) => self.literal_list(first, len, None),
             Node::Tuple(a, b) => self.list_coordinates(a, b),
             Node::Item(a) => self.list(a),
-            Node::Local(depth, Elem::List) => self.local(depth)?.run,
+            Node::Local(depth, Elem::List) => {
+                let local = self.local(depth)?;
+                if self.use_zip_templates {
+                    if let Some((start, len)) = self.zip_source(depth) {
+                        let first = lists.read(self.c, start);
+                        // GeoList.getGenericElement takes the last compatible
+                        // element. A list template can only be set from a list.
+                        let mut template = first.run()?;
+                        for k in 1..len {
+                            lists.charge(1).then_some(())?;
+                            let Some(run) = lists.read(self.c, start + k).run() else {
+                                break;
+                            };
+                            template = run;
+                        }
+                        return Some(template);
+                    }
+                }
+                local.run
+            }
             Node::Obj(id) => self.object_list(id),
             Node::CellLookup(column, row, kind) => {
                 self.object_list(self.cell_lookup(column, row, kind)?)
@@ -2254,8 +2749,18 @@ impl<const M: bool> Ctx<'_, M> {
                 formula,
                 initial,
                 count,
+                ..
             } => self.iteration_list(mode, formula, initial, count),
+            Node::Iteration {
+                collect: false,
+                mode,
+                formula,
+                initial,
+                count,
+                ..
+            } => self.iteration_last_list(mode, formula, initial, count),
             Node::Range(from, to, step) => self.range(from, to, step),
+            Node::RandomList(op, args) => commands::random::list(self, op, args, i),
             Node::Algebra(op, a, b) => self.algebra_list(op, a, b),
             Node::Cas(op, a, _) => self.cas_list(op, a),
             Node::TextCmd(op, first, count) => self.text_list(op, first, count),
@@ -2269,6 +2774,7 @@ impl<const M: bool> Ctx<'_, M> {
                 elem,
                 explicit,
             } => self.filter(list, condition, local, elem, explicit, true),
+            Node::ListOp(ListOp::Product, l, n) => self.product_list(i, l, n),
             Node::ListOp(op, l, n) if op.makes_list() => commands::list_fn(self, i, op, l, n),
             // an element that is a list: its elements were built with the
             // list it belongs to
@@ -2337,6 +2843,11 @@ impl<const M: bool> Ctx<'_, M> {
             // keeps the ordinary path, so that its work is charged as
             // before
             if let Some(local) = self.local(depth) {
+                if matches!(self.e.tys[i as usize], Ty::Object | Ty::Function) {
+                    if let Some(slot) = local.object {
+                        return slot.clone();
+                    }
+                }
                 if local.run.is_some() || !matches!(local.value, Val::N(_)) {
                     return match local.run {
                         Some((start, len)) => Slot::list(start, len),
@@ -2364,9 +2875,48 @@ impl<const M: bool> Ctx<'_, M> {
             Node::ItemObject(id) => return Slot::object(self.c, id),
             _ => i,
         };
+        if let Node::Call(CallOp::Lambda, first, _) = self.node(i) {
+            // a function of the item, held by the list and bound by the
+            // `Zip` variable
+            return match self.node(first) {
+                Node::Item(body) => self.lambda_slot(body),
+                _ => Slot::undefined(Kind::Function),
+            };
+        }
+        if matches!(self.e.tys[i as usize], Ty::Object | Ty::Function) {
+            match self.node(i) {
+                Node::Dilate(src, factor, center) => {
+                    let slot = self.element(src);
+                    let (r, sx, sy) = self.dilation(factor, center);
+                    return commands::dilate_slot(self.c, &slot, r, sx, sy)
+                        .unwrap_or_else(|| Slot::undefined(slot.kind));
+                }
+                Node::Local(..) if literal_item => return self.element(i),
+                Node::Iteration {
+                    collect: false,
+                    mode,
+                    formula,
+                    initial,
+                    count,
+                    kind: Some(kind),
+                } => {
+                    return self
+                        .iteration_object(mode, formula, initial, count)
+                        .unwrap_or_else(|| Slot::undefined(kind));
+                }
+                Node::Obj(id) => return Slot::object(self.c, id),
+                _ => {}
+            }
+        }
         if self.is_list(i) {
             return match self.list(i) {
-                Some((start, len)) => Slot::list(start, len),
+                Some((start, len)) => {
+                    let slot = Slot::list(start, len);
+                    match self.node(i) {
+                        Node::Obj(id) => slot.with_object(id),
+                        _ => slot,
+                    }
+                }
                 None => match self.node(i) {
                     Node::Obj(id) => Slot::object(self.c, id),
                     _ => self
@@ -2409,8 +2959,33 @@ impl<const M: bool> Ctx<'_, M> {
         }
         match x {
             Val::N(v) => {
+                use crate::algo::measure::MeasureDef;
+                use crate::kernel::angle::{AngleDef, AngleSource};
+                let angle = match self.node(i) {
+                    Node::Cmd(crate::Def::AngleObject(angle), _) => Some(angle),
+                    Node::Cmd(crate::Def::Measure(MeasureDef::Angle(a, b, d)), _) => {
+                        Some(AngleDef::new(AngleSource::Points(a, b, d)))
+                    }
+                    _ => None,
+                };
+                if let Some(angle) = angle {
+                    let geometry = v
+                        .is_finite()
+                        .then(|| angle.source.drawing(self.c, v, angle.style))
+                        .flatten();
+                    return Slot::with_angle(Slot::number(v).value, geometry);
+                }
                 let mut slot = Slot::number(v);
-                if self.e.tys[i as usize] == Ty::Num(1) {
+                if self.e.tys[i as usize] == Ty::Num(1)
+                    || (matches!(
+                        self.node(i),
+                        Node::ListOp(
+                            ListOp::Sxx { late: true, .. } | ListOp::SigmaXX { late: true, .. },
+                            ..
+                        )
+                    ) && self.e.list_history.records().x_moment_kinds.get(&i)
+                        == Some(&Kind::Angle))
+                {
                     slot.kind = Kind::Angle;
                 }
                 if let Node::Obj(id) = self.node(i) {
@@ -2458,7 +3033,14 @@ impl<const M: bool> Ctx<'_, M> {
             {
                 Slot::undefined(Kind::Boolean)
             }
-            Val::B(b, _) => Slot::boolean(b),
+            Val::B(b, _) => {
+                let slot = Slot::boolean(b);
+                if let Node::Obj(id) = self.node(i) {
+                    slot.with_object(id)
+                } else {
+                    slot
+                }
+            }
         }
     }
 
@@ -2499,9 +3081,11 @@ impl<const M: bool> Ctx<'_, M> {
         }
         let mut arena = lists.arena.borrow_mut();
         let base = arena.len() as u32;
-        arena.extend(items.iter().map(|s| match s.run() {
-            Some((start, n)) => Slot::list(start + base, n),
-            None => s.clone(),
+        arena.extend(items.iter().cloned().map(|mut slot| {
+            if slot.run().is_some() {
+                slot.start += base;
+            }
+            slot
         }));
         Some((base, len))
     }
@@ -2635,6 +3219,11 @@ impl<const M: bool> Ctx<'_, M> {
         } else {
             None
         };
+        if op == Bin::VectorProduct {
+            if let (Some(l), Some(r)) = (ra, rb) {
+                return self.list_vector_product(l, r);
+            }
+        }
         let len = match (ra, rb) {
             (Some((_, n)), Some((_, m))) if n != m => return Some((lists.len(), 0)),
             (Some((_, n)), _) | (_, Some((_, n))) => n,
@@ -2663,6 +3252,52 @@ impl<const M: bool> Ctx<'_, M> {
             lists.set(start + k, combine(op, x, y, complex_scalar));
         }
         Some((start, len))
+    }
+
+    /// `MyList.vectorProduct` of two lists of length 3 (the cross product)
+    /// or 2 (`{0, 0, ax by - ay bx}`), whose elements multiply as the
+    /// operators do (two vectors to their scalar product). Lists of unequal
+    /// length give an empty list (`MyList.apply`); other equal lengths are
+    /// refused by the reference when it evaluates them: undefined here.
+    fn list_vector_product(
+        &self,
+        (sa, na): (u32, u32),
+        (sb, nb): (u32, u32),
+    ) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        if na != nb {
+            return Some((lists.len(), 0));
+        }
+        let read = |s: u32, k: u32| slot_val(&lists.read(self.c, s + k));
+        let cross = |p: Val, q: Val, r: Val, t: Val| {
+            combine(
+                Bin::Sub,
+                binary(Bin::Mul, p, q, false),
+                binary(Bin::Mul, r, t, false),
+                false,
+            )
+        };
+        let (ax, ay, bx, by) = (read(sa, 0), read(sa, 1), read(sb, 0), read(sb, 1));
+        let product = match na {
+            3 => {
+                let (az, bz) = (read(sa, 2), read(sb, 2));
+                [
+                    cross(ay, bz, az, by),
+                    cross(az, bx, ax, bz),
+                    cross(ax, by, ay, bx),
+                ]
+            }
+            2 => [Slot::number(0.0), Slot::number(0.0), cross(ax, by, ay, bx)],
+            _ => return None,
+        };
+        let start = lists.reserve(3)?;
+        if !lists.charge(3) {
+            return None;
+        }
+        for (k, slot) in (0..).zip(product) {
+            lists.set(start + k, slot);
+        }
+        Some((start, 3))
     }
 
     /// `ExpressionNodeEvaluator.handleMinus` of a list and a point or
@@ -2870,6 +3505,13 @@ impl<const M: bool> Ctx<'_, M> {
     /// once. `None` when the evaluation is past its bounds.
     #[inline(never)]
     fn set_test(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
+        if let (Bin::Element, Node::Obj(point), Node::Obj(set)) = (op, self.node(a), self.node(b)) {
+            if self.c.kind(point) == Kind::Point
+                && crate::algo::predicate::is_element_set(self.c.kind(set))
+            {
+                return Some(crate::algo::predicate::point_element_of(self.c, point, set));
+            }
+        }
         let Some(lists) = self.lists else {
             return self.function_set_test(op, a, b);
         };
@@ -2904,6 +3546,17 @@ impl<const M: bool> Ctx<'_, M> {
     /// scratch buffer.
     fn find_in_sets(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
         let lists = self.lists?;
+        if op == Bin::Equal {
+            // `MyList.isEqual`: the same size and equal elements in order
+            let (x, xlen) = self.set_list(a)?;
+            let (y, ylen) = self.set_list(b)?;
+            return lists.charge(u64::from(xlen.min(ylen)) + 2).then(|| {
+                xlen == ylen
+                    && (0..xlen).all(|k| {
+                        self.equal_elements(&lists.read(self.c, x + k), &lists.read(self.c, y + k))
+                    })
+            });
+        }
         if op == Bin::Element {
             let element = self.set_element(a)?;
             let (start, len) = self.set_list(b)?;
@@ -3127,6 +3780,11 @@ impl<const M: bool> Ctx<'_, M> {
         } else {
             None
         };
+        if op == Bin::VectorProduct {
+            if let (Some(l), Some(r)) = (ra, rb) {
+                return self.list_vector_product(l, r);
+            }
+        }
         let len = match (ra, rb) {
             (Some((_, n)), Some((_, m))) if n != m => return Some((lists.len(), 0)),
             (Some((_, n)), _) | (_, Some((_, n))) => n,
@@ -3357,6 +4015,8 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         // `expIntegral`: `MyMath2`
         Un::Erf => super::special::erf(x),
         Un::Psi => math::digamma(x),
+        Un::Zeta => super::zeta::zeta(x),
+        Un::LambertW => super::zeta::lambert_w(x, 0.0),
         Un::Si => math::si(x),
         Un::Ci => math::ci(x),
         Un::Ei => math::ei(x),
@@ -3375,7 +4035,7 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
                 1.0
             }
         }
-        Un::X | Un::Y | Un::Not => f64::NAN,
+        Un::X | Un::Y | Un::Z | Un::Not => f64::NAN,
     }
 }
 
@@ -3691,6 +4351,7 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         // and `beta`: `MyMath2`
         (Bin::Polygamma, N(order), N(x)) => N(math::polygamma(order, x)),
         (Bin::GammaIncomplete, N(a), N(x)) => N(super::special::gamma_incomplete(a, x)),
+        (Bin::LambertW, N(x), N(branch)) => N(super::zeta::lambert_w(x, branch)),
         (Bin::GammaRegularized, N(a), N(x)) => {
             N(super::special::regularized_gamma_p(a, x).unwrap_or(f64::NAN))
         }

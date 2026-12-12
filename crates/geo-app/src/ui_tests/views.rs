@@ -44,6 +44,27 @@ fn point(h: &Harness<'_, App>, label: &str) -> (f64, f64) {
 }
 
 #[test]
+fn corner_six_tracks_the_window_and_updates_its_dependents() {
+    let mut h = harness("P = Corner(6)\na = x(P)\nQ = Corner(2, 6)");
+    let value = |h: &Harness<'_, App>, label| {
+        let c = h.state().wb.construction();
+        c.value(c.id(label).unwrap())
+    };
+    h.set_size(egui::vec2(900.0 + 2.0 * MARGIN, 700.0 + 2.0 * MARGIN));
+    h.run();
+    assert_eq!(point(&h, "P"), (900.0, 700.0));
+    assert_eq!(value(&h, "a"), Value::Number(900.0));
+    assert_eq!(value(&h, "Q"), Value::Undefined);
+
+    h.state_mut().show_panel(dock::GRAPHICS_2, true);
+    h.set_size(egui::vec2(1000.0 + 2.0 * MARGIN, 800.0 + 2.0 * MARGIN));
+    h.run();
+    assert_eq!(point(&h, "P"), (1000.0, 800.0));
+    assert_eq!(point(&h, "Q"), (1000.0, 800.0));
+    assert_eq!(value(&h, "a"), Value::Number(1000.0));
+}
+
+#[test]
 fn a_new_object_goes_to_the_view_it_is_made_in() {
     let mut h = two_views("A = (1, 1)\n");
     assert_eq!(h.state().wb.active_view(), ViewId::First);
@@ -216,7 +237,7 @@ fn both_views_are_saved_and_opened() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("two.ggb");
     let _ = std::fs::remove_file(&path);
-    crate::app::save_to(h.state(), &path).unwrap();
+    crate::app::save_to(h.state_mut(), &path).unwrap();
     let mut app = App::new(Workbench::default(), None);
     crate::app::open(&mut app, &egui::Context::default(), &path);
     assert_eq!(app.load_error, None);
@@ -255,6 +276,10 @@ fn the_dialog_moves_an_object_to_the_other_view() {
     h.run_steps(12);
     assert_eq!(member(&h, "A"), [false, true]);
     assert_eq!(h.state().wb.undo_depth().0, 2);
+    for wb in super::property_window::reopened(&h.state().wb) {
+        let a = wb.construction().id("A").unwrap();
+        assert_eq!(ViewId::ALL.map(|view| wb.in_view(a, view)), [false, true]);
+    }
     h.state_mut().undo();
     h.run_steps(12);
     assert_eq!(member(&h, "A"), [true, true]);
@@ -300,7 +325,7 @@ fn a_picture_is_of_the_active_view() {
         h.run();
         let path = dir.join(format!("{}.ggb", view.index()));
         let _ = std::fs::remove_file(&path);
-        crate::app::save_to(h.state(), &path).unwrap();
+        crate::app::save_to(h.state_mut(), &path).unwrap();
         let app = h.state_mut();
         let size = app.view.unwrap().0;
         let mut wb = Workbench::default();
@@ -378,4 +403,35 @@ fn scripts_and_undo_act_on_the_view_they_are_for() {
     let undone = ViewId::ALL.map(|view| camera(&mut h, view));
     assert_eq!(undone[0], before[0]);
     assert!((undone[1].xscale - before[1].xscale).abs() < 1e-6);
+}
+
+#[test]
+fn the_thumbnail_is_of_the_active_view() {
+    let mut h = two_views("A = (1, 1)\nc = Circle(A, 2)\n");
+    let size = |h: &mut Harness<'_, App>| {
+        let png = crate::thumbnail::thumbnail(h.state_mut()).unwrap();
+        let reader = png::Decoder::new(std::io::Cursor::new(png.clone()))
+            .read_info()
+            .unwrap();
+        let info = reader.info();
+        (png, (info.width, info.height))
+    };
+    let expected = |h: &mut Harness<'_, App>, view| {
+        let app = h.state_mut();
+        let before = app.turn_to(view);
+        let (rect, _) = app.view.unwrap();
+        app.turn_to(before);
+        let (w, h) = (rect.width().floor(), rect.height().floor());
+        let scale = (512.0 / w).min(512.0 / h);
+        ((w * scale).floor() as u32, (h * scale).floor() as u32)
+    };
+    let (first, first_size) = size(&mut h);
+    assert_eq!(first_size, expected(&mut h, ViewId::First));
+    assert!(h.state_mut().activate_view(ViewId::Second));
+    h.run();
+    let (second, second_size) = size(&mut h);
+    assert_eq!(second_size, expected(&mut h, ViewId::Second));
+    // the circle is in the first view only
+    assert_ne!(first, second);
+    assert_eq!(h.state().wb.active_view(), ViewId::Second);
 }

@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"id": "deliberate-closestlines-001", "group": "deliberate", "script": ["A = (0, 0)", "B = (1, 0)", "C = (3, 1)", "D = (3, 2)", "s = Segment(A, B)", "t = Segment(C, D)", "P = ClosestPoint(s, t)", "r = Ray(C, D)", "Q = ClosestPoint(s, r)", "g = Line(A, C)", "R = ClosestPoint(g, t)"], "steps": [{"action": "initial"}, {"action": "move", "label": "D", "x": 4.0, "y": 2.0}, {"action": "move", "label": "C", "x": 1.0, "y": 1.0}, {"action": "move", "label": "D", "x": 1.0, "y": 3.0}]},
+    {"id": "deliberate-infinitypolyline-001", "group": "deliberate", "script": ["A = (0, 0)", "B = (2, 0)", "C = (0, 1)", "D = (2, 1)", "g = Line(A, B)", "h = Line(C, D)", "P = Intersect(g, h)", "p = PolyLine(A, P, C)", "q = PolyLine(A, B, C)"], "steps": [{"action": "initial"}, {"action": "move", "label": "D", "x": 2.0, "y": 2.0}, {"action": "move", "label": "D", "x": 2.0, "y": 1.0}]},
+    {"id": "deliberate-crosslists-001", "group": "deliberate", "script": ["a = {1, 2, 3} \u2297 {4, 5, 6}", "b = {1, 2} \u2297 {3, 4}"], "steps": [{"action": "initial"}]},
+    {"id": "deliberate-transformedsides-001", "group": "deliberate", "script": ["A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)", "u = Vector((1, 1))", "g = Line((5, -3), (5, 3))"], "steps": [{"action": "initial"}, {"action": "outlying_intersections", "label": "c", "allowed": true}, {"action": "add", "line": "q = Translate(p, u)"}, {"action": "add", "line": "I = Intersect(c', g)"}, {"action": "add", "line": "J = Intersect(a', g)"}, {"action": "move", "label": "B", "x": 3.0, "y": 0.0}]},
+    {"id": "deliberate-reservedlabels-001", "group": "deliberate", "script": ["e: inf = 3", "f: NaN = 3", "g: Undefined = 3", "h: Infinity = 2", "k: infinity = 1"], "steps": [{"action": "initial"}]}
+  ]
+}

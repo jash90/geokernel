@@ -848,7 +848,7 @@ fn brent_solve(f: impl Fn(f64) -> Option<f64>, min: f64, max: f64, absolute: f64
 }
 
 /// `BrentSolver.brent`.
-fn brent(
+pub(crate) fn brent(
     f: &impl Fn(f64) -> Option<f64>,
     lo: f64,
     hi: f64,

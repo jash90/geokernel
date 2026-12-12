@@ -26,6 +26,8 @@ fn print_version() {
 
 fn main() -> eframe::Result {
     geo_app::local_time::install();
+    // the interface speaks Polish: the kernel's sentences follow it
+    geo_kernel::language::set_interface_language(geo_kernel::language::Language::Polish);
     let command = match cli::parse_args(std::env::args_os().skip(1)) {
         Ok(c) => c,
         Err(e) => {
@@ -39,7 +41,13 @@ fn main() -> eframe::Result {
             more,
             touch,
             preferences,
-        } => (script, more, touch, preferences.map(Store::new)),
+            // without the flag, the place of the user (`GeoGebraPreferencesD`)
+        } => (
+            script,
+            more,
+            touch,
+            preferences.map(Store::new).or_else(Store::of_user),
+        ),
         cli::Command::ExportAnimation { script, export } => {
             let mut wb = Workbench::default();
             let result = cli::load_into(&mut wb, &script)
@@ -59,18 +67,23 @@ fn main() -> eframe::Result {
             return Ok(());
         }
     };
+    geo_app::chooser::use_system_chooser();
+    let table = script.as_deref().is_some_and(cli::opens_as_table);
     let (wb, load_error, source_path) = match script {
-        // the window imports it
-        Some(path) if geo_app_core::spreadsheet::is_table_file(&path) => {
-            (Workbench::default(), None, Some(path))
-        }
         Some(path) => {
             let mut wb = Workbench::default();
             if let Some(store) = &preferences {
                 wb.set_preferences(store.load());
             }
-            let result = cli::load_into(&mut wb, &path);
-            let source_path = result.is_ok().then_some(path);
+            let result = if table {
+                wb.take_preferred_options();
+                Ok(())
+            } else {
+                cli::load_into(&mut wb, &path)
+            };
+            // a page leaves the window without a file (`loadBase64File`)
+            let page = geo_app_core::files::is_web_page(&path);
+            let source_path = (result.is_ok() && !page).then_some(path);
             (wb, result.err(), source_path)
         }
         None => match Workbench::from_script(SCRIPT) {
@@ -90,8 +103,18 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(geo_app::TITLE)
-            .with_inner_size(geo_app::SIZE),
+            .with_inner_size(
+                wb.document_window_size()
+                    .or_else(|| {
+                        preferences
+                            .as_ref()
+                            .and_then(|store| geo_app_core::preferences::window_size(&store.load()))
+                    })
+                    .unwrap_or(geo_app::SIZE.into()),
+            ),
         renderer: eframe::Renderer::Wgpu,
+        // the first window is centred (`GeoGebraFrame.setVisible`)
+        centered: true,
         ..Default::default()
     };
     eframe::run_native(
@@ -106,7 +129,7 @@ fn main() -> eframe::Result {
             Ok(Box::new(
                 Window::new(cc, wb, load_error, metrics)
                     .with_preferences(preferences)
-                    .with_source_path(source_path)
+                    .with_initial_file(source_path, table)
                     .with_windows(&more),
             ))
         }),

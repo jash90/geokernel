@@ -1,0 +1,238 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "tablecellstyle-colors-001",
+      "group": "tablecellstyle",
+      "script": [
+        "s = \"hello world\"",
+        "A = (1, 2)",
+        "row = {s, A}",
+        "cells = {row, {1, 2}}",
+        "table = TableText(cells)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetColor(A, \"#1266AD\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetBackgroundColor(s, \"#FEDE80\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetColor(s, \"#202040\")", "reported": false, "message": null },
+        { "action": "move", "label": "A", "x": 3.0, "y": 4.0 },
+        { "action": "run", "line": "SetColor(A, \"black\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\textcolor{#1C1C1F}{\\text{hello world}}&\\textcolor{#4D4DFF}{\\left(1,\\;2 \\right)} \\\\ 1&2 \\\\ \\end{array}}" }
+        },
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\textcolor{#1C1C1F}{\\text{hello world}}&\\textcolor{#1266AD}{\\left(1,\\;2 \\right)} \\\\ 1&2 \\\\ \\end{array}}" }
+        },
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\cellcolor{#FEDE80}{\\textcolor{#1C1C1F}{\\text{hello world}}}&\\textcolor{#1266AD}{\\left(1,\\;2 \\right)} \\\\ 1&2 \\\\ \\end{array}}" }
+        },
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\cellcolor{#FEDE80}{\\textcolor{#202040}{\\text{hello world}}}&\\textcolor{#1266AD}{\\left(1,\\;2 \\right)} \\\\ 1&2 \\\\ \\end{array}}" }
+        },
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\cellcolor{#FEDE80}{\\textcolor{#202040}{\\text{hello world}}}&\\textcolor{#1266AD}{\\left(3,\\;4 \\right)} \\\\ 1&2 \\\\ \\end{array}}" }
+        },
+        {
+          "s": { "type": "text", "defined": true, "text": "hello world" },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "hello world" },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "hello world" },
+                  { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\cellcolor{#FEDE80}{\\textcolor{#202040}{\\text{hello world}}}&\\left(3,\\;4 \\right) \\\\ 1&2 \\\\ \\end{array}}" }
+        }
+      ]
+    }
+  ]
+}

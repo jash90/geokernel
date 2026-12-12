@@ -1,0 +1,119 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-fillcellsreaders-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [
+            "B1"
+          ],
+          "cells": { "B1": "2" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "q = B1 * 2",
+          "observe": [],
+          "cells": { "B1": "2" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:B1, 3)",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"q\"))",
+          "observe": [
+            "ok",
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 3.0 },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-fillcellsreaders-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = 2",
+          "observe": [
+            "B1"
+          ],
+          "cells": { "B1": "2" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "q = B1 * 2",
+          "observe": [
+            "q"
+          ],
+          "cells": { "B1": "2" },
+          "outputs": {
+            "B1": { "type": "number", "defined": true, "value": 2.0 },
+            "q": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1, {3, 3})",
+          "observe": [
+            "A1",
+            "B1",
+            "q"
+          ],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 3.0 },
+            "q": { "type": "number", "defined": true, "value": 6.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

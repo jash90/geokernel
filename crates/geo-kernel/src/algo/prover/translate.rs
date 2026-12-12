@@ -8,6 +8,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/AlgoAreConcurrent.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/AlgoAreConcyclic.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/AlgoAreEqual.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/AlgoIsOnPath.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/AlgoIsTangent.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/adapters/PointOnPathAdapter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/adapters/OrthoLinePointLineAdapter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/adapters/BotanaCircleThreePoints.java
@@ -21,6 +23,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/adapters/IntersectConicsAdapter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoCirclePointRadius.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLineBisector.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoTangentPoint.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/SymbolicParameters.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/polynomial/PPolynomial.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -120,6 +123,8 @@ pub(crate) struct System {
     /// An ellipse or hyperbola of two foci and a point: its generic point
     /// and the four auxiliary distances.
     focal_conics: BTreeMap<Id, [usize; 6]>,
+    focal_path_distances: BTreeMap<Id, (Id, [usize; 2])>,
+    tangent_contacts: BTreeMap<(Id, Id), [usize; 2]>,
     radius_vars: BTreeMap<Id, usize>,
     pending_distinct_outputs: Vec<(Id, [usize; 2])>,
     /// How many coordinates of the first two free points are fixed.
@@ -141,6 +146,20 @@ impl System {
         budget: &Budget,
         intersections: &mut IntersectionTranslations,
     ) -> Built {
+        if let Some((Bin::Element, [Operand::Object(point), Operand::Object(path)])) =
+            crate::expr::comparison(c, statement)
+        {
+            // AlgoIsOnPath uses variables for a circle, parabola or focal
+            // conic. AlgoConicFivePoints supplies polynomial coefficients instead.
+            if c.kind(point) == Kind::Point
+                && matches!(
+                    c.def(path),
+                    Def::GeneralConic(GeneralConicDef::FivePoints(_))
+                )
+            {
+                return Err(Outcome::Unknown);
+            }
+        }
         let mut system = Self::hypotheses(c, statement, budget, intersections)?;
         let done = match c.def(statement) {
             Def::Predicate(predicate) => system.statement(c, predicate, budget),
@@ -190,6 +209,8 @@ impl System {
             circle_vars: BTreeMap::new(),
             parabola_feet: BTreeMap::new(),
             focal_conics: BTreeMap::new(),
+            focal_path_distances: BTreeMap::new(),
+            tangent_contacts: BTreeMap::new(),
             radius_vars: BTreeMap::new(),
             pending_distinct_outputs: Vec::new(),
             fixed_coordinates: 4,
@@ -296,6 +317,10 @@ impl System {
                 let [d, e] = self.point(q)?;
                 self.line_vars.insert(id, [a, b, d, e]);
             }
+            Def::Lines(LineDef::TangentPoint { point, circle, .. }) => {
+                let vars = self.tangent_from_point(c, point, circle, budget)?;
+                self.line_vars.insert(id, vars);
+            }
             Def::Midpoint(p, q) => {
                 let [p1, p2] = self.point(p)?;
                 let [q1, q2] = self.point(q)?;
@@ -328,7 +353,10 @@ impl System {
                 }
                 let p = [self.new_var(false)?, self.new_var(false)?];
                 let [a, b, x, y] = self.line(d.line)?;
-                self.add_parabola_equations(c, d.conic, p, budget)?;
+                let foot = self.parabola_feet[&d.conic];
+                for equation in self.parabola_incidence(c, d.conic, p, foot, budget)? {
+                    self.add(equation);
+                }
                 self.add(collinear(p, [a, b], [x, y], budget)?);
                 if !cached {
                     intersections.insert(id, IntersectionConstraint::None)?;
@@ -444,7 +472,9 @@ impl System {
                 let p = [self.new_var(false)?, self.new_var(false)?];
                 let foot = [self.new_var(false)?, self.new_var(false)?];
                 self.parabola_feet.insert(id, foot);
-                self.add_parabola_equations(c, id, p, budget)?;
+                for equation in self.parabola_incidence(c, id, p, foot, budget)? {
+                    self.add(equation);
+                }
             }
             Def::GeneralConic(GeneralConicDef::FociPoint { f1, f2, .. }) => {
                 // Equal foci are a circle for the reference, which has no
@@ -471,12 +501,20 @@ impl System {
                     // A point on a line keeps the second free point free
                     // (`ProverBotanasMethod.setHypotheses`).
                     self.fixed_coordinates = 2;
-                } else {
-                    if !proper_circle(c, path) {
-                        return None;
-                    }
+                } else if proper_circle(c, path) {
                     let k = self.circle(path)?;
                     self.add(equidistant([k[2], k[3]], [k[0], k[1]], [x, y], budget)?);
+                } else if self.parabola_feet.contains_key(&path) {
+                    let foot = [self.new_var(false)?, self.new_var(false)?];
+                    for equation in self.parabola_incidence(c, path, [x, y], foot, budget)? {
+                        self.add(equation);
+                    }
+                } else if let Some(&[_, _, d1, d2, ..]) = self.focal_conics.get(&path) {
+                    let [e1, e2] = [self.new_var(false)?, self.new_var(false)?];
+                    self.add_focal_conic_equations(c, path, [x, y, d1, d2, e1, e2], budget)?;
+                    self.focal_path_distances.insert(id, (path, [e1, e2]));
+                } else {
+                    return None;
                 }
                 self.point_vars.insert(id, [x, y]);
                 self.path_points.push(id);
@@ -488,24 +526,72 @@ impl System {
 
     /// Like the reference's substitution, reuse the conic's foot variables
     /// when adding its equations for an intersection point.
-    fn add_parabola_equations(
-        &mut self,
-        c: &Construction,
-        conic: Id,
-        p: [usize; 2],
-        budget: &Budget,
-    ) -> Option<()> {
+    fn parabola(&self, c: &Construction, conic: Id) -> Option<([usize; 2], [usize; 4])> {
         let Def::GeneralConic(GeneralConicDef::Parabola { focus, directrix }) = c.def(conic) else {
             return None;
         };
-        let f = self.point(focus)?;
-        let [a, b, x, y] = self.line(directrix)?;
-        let [tx, ty] = *self.parabola_feet.get(&conic)?;
-        let foot = [tx, ty];
-        self.add(equidistant(f, p, foot, budget)?);
-        self.add(collinear([a, b], [x, y], foot, budget)?);
-        self.add(perpendicular([p[0], p[1], tx, ty], [a, b, x, y], budget)?);
-        Some(())
+        Some((self.point(focus)?, self.line(directrix)?))
+    }
+
+    fn parabola_incidence(
+        &self,
+        c: &Construction,
+        conic: Id,
+        p: [usize; 2],
+        foot: [usize; 2],
+        budget: &Budget,
+    ) -> Option<[Poly; 3]> {
+        let (f, directrix @ [a, b, x, y]) = self.parabola(c, conic)?;
+        Some([
+            equidistant(f, p, foot, budget)?,
+            collinear([a, b], [x, y], foot, budget)?,
+            perpendicular([p[0], p[1], foot[0], foot[1]], directrix, budget)?,
+        ])
+    }
+
+    fn tangent_from_point(
+        &mut self,
+        c: &Construction,
+        point: Id,
+        conic: Id,
+        budget: &Budget,
+    ) -> Option<[usize; 4]> {
+        let p @ [px, py] = self.point(point)?;
+        let t @ [tx, ty] = [self.new_var(false)?, self.new_var(false)?];
+        if proper_circle(c, conic) {
+            let [ox, oy, rx, ry] = self.circle(conic)?;
+            if on_by_construction(c, point, conic) {
+                // Rotate the centre around the point by a quarter turn.
+                self.add(linear(&[(1, px), (1, py), (-1, oy), (-1, tx)]));
+                self.add(linear(&[(1, py), (1, ox), (-1, px), (-1, ty)]));
+                return Some([px, py, tx, ty]);
+            }
+            // T lies on the circle and on the circle with diameter OP.
+            let m @ [mx, my] = [self.new_var(false)?, self.new_var(false)?];
+            self.add(linear(&[(2, mx), (-1, ox), (-1, px)]));
+            self.add(linear(&[(2, my), (-1, oy), (-1, py)]));
+            self.add(equidistant(t, m, p, budget)?);
+            self.add(equidistant(t, [ox, oy], [rx, ry], budget)?);
+            if let Some(other) = self.tangent_contacts.insert((point, conic), t) {
+                self.add_distinct(t, other, budget)?;
+            }
+            return Some([tx, ty, px, py]);
+        }
+        let (focus @ [fx, fy], directrix @ [a, b, x, y]) = self.parabola(c, conic)?;
+        let mirror @ [mx, my] = [self.new_var(false)?, self.new_var(false)?];
+        self.add(collinear(mirror, [a, b], [x, y], budget)?);
+        self.add(equidistant(focus, p, mirror, budget)?);
+        if on_by_construction(c, point, conic) {
+            // The tangent passes through the midpoint of the focus and its mirror.
+            self.add(linear(&[(2, tx), (-1, fx), (-1, mx)]));
+            self.add(linear(&[(2, ty), (-1, fy), (-1, my)]));
+        } else {
+            let line = [tx, ty, px, py];
+            self.add(perpendicular([fx, fy, mx, my], line, budget)?);
+            self.add(perpendicular([mx, my, tx, ty], directrix, budget)?);
+            self.add_distinct(t, p, budget)?;
+        }
+        Some([tx, ty, px, py])
     }
 
     /// The five equations of an ellipse or hyperbola of foci and a point in
@@ -544,6 +630,40 @@ impl System {
             self.add(distance.sub(&v(auxiliary).mul(&v(auxiliary), budget)?, budget)?);
         }
         Some(())
+    }
+
+    fn focal_incidence(
+        &mut self,
+        c: &Construction,
+        conic: Id,
+        point: Id,
+        p: [usize; 2],
+        budget: &Budget,
+    ) -> Option<Poly> {
+        let Def::GeneralConic(GeneralConicDef::FociPoint {
+            f1,
+            f2,
+            through,
+            hyperbola,
+        }) = c.def(conic)
+        else {
+            return None;
+        };
+        let [_, _, d1, d2, ..] = self.focal_conics[&conic];
+        let [e1, e2] = match self.focal_path_distances.get(&point) {
+            Some(&(path, distances)) if path == conic => distances,
+            _ if through == point => [d1, d2],
+            _ => {
+                let distances = [self.new_var(false)?, self.new_var(false)?];
+                for (focus, distance) in [(f1, distances[0]), (f2, distances[1])] {
+                    let squared = square_distance(self.point(focus)?, p, budget)?;
+                    self.add(squared.sub(&v(distance).mul(&v(distance), budget)?, budget)?);
+                }
+                distances
+            }
+        };
+        let sign = if hyperbola { -1 } else { 1 };
+        Some(linear(&[(1, d1), (sign, d2), (-1, e1), (-sign, e2)]))
     }
 
     fn circle_intersection(
@@ -671,6 +791,30 @@ impl System {
                 vec![vec![concyclic(points, budget)?]]
             }
             PredicateDef::Equal(a, b) => self.equal(c, a, b, budget)?,
+            PredicateDef::Congruent(a, b) => self.congruent(c, a, b, budget)?,
+            PredicateDef::Tangent { line, circle } if proper_circle(c, circle) => {
+                let [ax, ay, bx, by] = self.line(line)?;
+                let [ox, oy, rx, ry] = self.circle(circle)?;
+                let [tx, ty] = [self.new_var(false)?, self.new_var(false)?];
+                vec![vec![
+                    collinear([tx, ty], [ax, ay], [bx, by], budget)?,
+                    perpendicular([tx, ty, ax, ay], [tx, ty, ox, oy], budget)?,
+                    equidistant([tx, ty], [ox, oy], [rx, ry], budget)?,
+                ]]
+            }
+            PredicateDef::Tangent { line, circle } if self.parabola_feet.contains_key(&circle) => {
+                let [ax, ay, bx, by] = self.line(line)?;
+                let ([fx, fy], [a, b, x, y]) = self.parabola(c, circle)?;
+                let foot @ [tx, ty] = [self.new_var(false)?, self.new_var(false)?];
+                let mirror @ [mx, my] = [self.new_var(false)?, self.new_var(false)?];
+                vec![vec![
+                    collinear(foot, [ax, ay], [bx, by], budget)?,
+                    perpendicular([tx, ty, ax, ay], [tx, ty, fx, fy], budget)?,
+                    linear(&[(2, tx), (-1, fx), (-1, mx)]),
+                    linear(&[(2, ty), (-1, fy), (-1, my)]),
+                    collinear(mirror, [a, b], [x, y], budget)?,
+                ]]
+            }
             _ => return None,
         };
         for alternative in alternatives {
@@ -690,6 +834,42 @@ impl System {
     /// ([`Self::formula`]). The other operations have no translation.
     fn expression(&mut self, c: &Construction, statement: Id, budget: &Budget) -> Option<()> {
         let (op, [left, right]) = crate::expr::comparison(c, statement)?;
+        if let (Bin::Element, Operand::Object(point_id)) = (op, left) {
+            let point = self.point(point_id)?;
+            let path = match right {
+                Operand::Object(path) => path,
+                Operand::Segment([a, b]) => {
+                    self.thesis
+                        .push(collinear(point, self.point(a)?, self.point(b)?, budget)?);
+                    return Some(());
+                }
+                _ => return None,
+            };
+            let thesis = match c.kind(path) {
+                Kind::Line | Kind::Ray => {
+                    let [ax, ay, bx, by] = self.line(path)?;
+                    collinear(point, [ax, ay], [bx, by], budget)?
+                }
+                Kind::Circle | Kind::Conic if proper_circle(c, path) => {
+                    let [ox, oy, rx, ry] = self.circle(path)?;
+                    equidistant(point, [ox, oy], [rx, ry], budget)?
+                }
+                Kind::Conic if self.parabola_feet.contains_key(&path) => {
+                    let foot = [self.new_var(false)?, self.new_var(false)?];
+                    let [same_distance, on_directrix, normal] =
+                        self.parabola_incidence(c, path, point, foot, budget)?;
+                    self.add(on_directrix);
+                    self.add(normal);
+                    same_distance
+                }
+                Kind::Conic if self.focal_conics.contains_key(&path) => {
+                    self.focal_incidence(c, path, point_id, point, budget)?
+                }
+                _ => return None,
+            };
+            self.thesis.push(thesis);
+            return Some(());
+        }
         if op != Bin::Equal {
             self.unknown = true;
             return None;

@@ -158,6 +158,8 @@ pub(crate) fn paint(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform)
 fn drawing(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform) -> Vec<ClippedShape> {
     let layer = LayerId::new(Order::Background, EguiId::unique("trace-probe"));
     let visible = |id: Id| app.wb.is_drawn(id) && app.wb.is_traced(id);
+    // Trace history stores meshes so it can also repaint on the live canvas.
+    let _detail = draw::raster_detail(false);
     draw::paint_with_list_budget(
         &painter.clone().with_layer_id(layer),
         rect,

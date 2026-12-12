@@ -1,0 +1,96 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listselection-index-001",
+      "group": "listselection",
+      "script": [
+        "l = {10, 20, 30}",
+        "i = SelectedIndex(l)",
+        "v = SelectedElement(l)",
+        "q = 2v"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(l, 3)", "reported": false, "message": null },
+        { "action": "reload" },
+        { "action": "reload_ggb" },
+        { "action": "run", "line": "SetValue(l, 0)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 10.0 },
+          "q": { "type": "number", "defined": true, "value": 20.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 30.0 },
+          "q": { "type": "number", "defined": true, "value": 60.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 30.0 },
+          "q": { "type": "number", "defined": true, "value": 60.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 30.0 },
+          "q": { "type": "number", "defined": true, "value": 60.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 10.0 },
+          "q": { "type": "number", "defined": true, "value": 20.0 }
+        }
+      ]
+    }
+  ]
+}
