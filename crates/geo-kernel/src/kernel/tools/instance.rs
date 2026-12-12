@@ -251,10 +251,52 @@ impl Construction {
             self.discard_since(checkpoint);
         }
 
+        self.add_input_copy(
+            &label,
+            kind,
+            value,
+            InputCopy {
+                conic: source.conic_fields(id),
+                arc: source.arc(id),
+                locus: source.locus(id).cloned(),
+                record: OutputRecord::copy(source, id),
+                ..InputCopy::default()
+            },
+        )
+    }
+
+    /// One constant-size carrier for a private presentation construction.
+    /// No source expression, list, tool body or parent is imported.
+    pub(crate) fn add_geometry_snapshot(
+        &mut self,
+        label: &str,
+        kind: Kind,
+        value: Value,
+        conic: Option<ConicData>,
+    ) -> Result<Id, String> {
+        debug_assert!(matches!(kind, Kind::Line | Kind::Circle | Kind::Conic));
+        self.add_input_copy(
+            label,
+            kind,
+            value,
+            InputCopy {
+                conic,
+                ..InputCopy::default()
+            },
+        )
+    }
+
+    fn add_input_copy(
+        &mut self,
+        label: &str,
+        kind: Kind,
+        value: Value,
+        mut data: InputCopy,
+    ) -> Result<Id, String> {
         let inputs = self.store_list(&[]).map_err(|error| error.to_string())?;
         let copy = self
             .add(
-                &label,
+                label,
                 Def::ToolOutput {
                     kind,
                     inputs,
@@ -264,16 +306,8 @@ impl Construction {
             )
             .map_err(|error| error.to_string())?;
         self.values[copy.index()] = value;
-        self.tool_instances.copies.insert(
-            copy,
-            InputCopy {
-                value: Some(value),
-                conic: source.conic_fields(id),
-                arc: source.arc(id),
-                locus: source.locus(id).cloned(),
-                record: OutputRecord::copy(source, id),
-            },
-        );
+        data.value = Some(value);
+        self.tool_instances.copies.insert(copy, data);
         Ok(copy)
     }
 

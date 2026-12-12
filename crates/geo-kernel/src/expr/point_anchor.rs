@@ -1,6 +1,6 @@
 //! A saved start point may apply a geometry command to anonymous objects.
 //! Resolve just those arguments in a small private construction. The names
-//! of the document are read only by the ordinary presentation parser and
+//! of the document are resolved against its current objects, and
 //! no temporary label can escape into its dependencies.
 
 use super::{
@@ -36,11 +36,15 @@ struct Anchor<'a> {
 }
 
 impl Anchor<'_> {
-    fn add(&mut self, def: Def) -> Option<Id> {
+    fn next_label(&self) -> Option<String> {
         if self.local.len() >= MAX_OBJECTS || !eval::reserve_work(1) {
             return None;
         }
-        let label = format!("P{}", self.local.len());
+        Some(format!("P{}", self.local.len()))
+    }
+
+    fn add(&mut self, def: Def) -> Option<Id> {
+        let label = self.next_label()?;
         self.local.add(&label, def).ok()
     }
 
@@ -96,7 +100,55 @@ impl Anchor<'_> {
         self.add(def)
     }
 
+    fn carrier(&mut self, source: Id) -> Option<Id> {
+        let label = self.next_label()?;
+        let kind = self.source.kind(source);
+        if !self.inputs.contains(&source) {
+            self.inputs.push(source);
+        }
+        // Keep the actual coefficients and conic classification. During
+        // validation the kind alone suffices, even for an undefined input.
+        let mut value = Value::Undefined;
+        let mut conic = None;
+        if self.evaluate {
+            value = self.source.stored_value(source);
+            // A coincident point pair still has a zero direction.
+            // Restrict reconstruction to the immediate pair: following
+            // chains of undefined parallels would bypass the work limit.
+            if value == Value::Undefined && matches!(self.source.def(source), Def::Line(..)) {
+                if let Some((a, b, c)) = crate::algo::vector::raw_or_undefined(self.source, source)
+                {
+                    value = Value::UndefinedLine { a, b, c };
+                }
+            }
+            if kind != Kind::Line {
+                conic = self.source.conic_fields(source);
+            }
+        }
+        let id = self
+            .local
+            .add_geometry_snapshot(&label, kind, value, conic)
+            .ok()?;
+        if self.evaluate && kind == Kind::Line {
+            if let Some((x, y)) = self.source.line_start_point(source) {
+                self.local.set_frozen_line_start(&label, x, y);
+            }
+        }
+        Some(id)
+    }
+
     fn argument(&mut self, text: &str, depth: usize) -> Option<Id> {
+        if let Some(input) = self.source.id(text) {
+            if matches!(self.source.def(input), Def::XAxis | Def::YAxis) {
+                return self.local.id(text);
+            }
+            if matches!(
+                self.source.kind(input),
+                Kind::Line | Kind::Circle | Kind::Conic
+            ) {
+                return self.carrier(input);
+            }
+        }
         let Some(parsed) = anchor_argument(self.source, text) else {
             return self.command(text, depth);
         };
@@ -108,7 +160,7 @@ impl Anchor<'_> {
             Ty::Num(_) => Def::Number(0.),
             _ => return None,
         };
-        for &input in &parsed.inputs {
+        for &input in &parsed.parents {
             if !self.inputs.contains(&input) {
                 self.inputs.push(input);
             }

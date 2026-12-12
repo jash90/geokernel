@@ -180,6 +180,45 @@ mod tests {
     }
 
     #[test]
+    fn named_line_and_conic_anchors_follow_their_inputs_after_reopening() {
+        use crate::properties::Field::StartPoint;
+        use crate::workbench::Workbench;
+
+        let mut wb = Workbench::from_script(
+            "A=(0,0)\nB=(4,0)\nC=(1,3)\ng=Line(A,B)\nq=Ellipse(A,B,C)\nv=(1,1)\nL={1,2}",
+        )
+        .unwrap();
+        let size = wb.construction().len();
+        wb.edit_property(&["v".into()], StartPoint, "ClosestPoint[g,(1,3)]", None)
+            .unwrap();
+        wb.edit_property(&["L".into()], StartPoint, "Center[q]", None)
+            .unwrap();
+        let mut archive = Workbench::default();
+        archive
+            .load_bytes(&wb.export_ggb(None).unwrap(), "anchor.ggb")
+            .unwrap();
+        let mut snapshot = Workbench::default();
+        assert!(snapshot
+            .restore_text(&wb.snapshot_text())
+            .unwrap()
+            .is_empty());
+        for mut doc in [wb, archive, snapshot] {
+            let check = |doc: &Workbench, foot, center| {
+                let c = doc.construction();
+                assert_eq!(c.len(), size);
+                assert_eq!(vector(c, c.id("v").unwrap()), Some(Some(foot)));
+                assert_eq!(drop_down(c, c.id("L").unwrap()), Some(center));
+            };
+            check(&doc, (1., 0.), (2., 0.));
+            let b = doc.construction().id("B").unwrap();
+            assert!(doc.move_point(b, 0., 4.));
+            check(&doc, (0., 3.), (0., 2.));
+            assert!(doc.undo());
+            check(&doc, (1., 0.), (2., 0.));
+        }
+    }
+
+    #[test]
     fn nested_anchor_commands_recompute_without_adding_construction_objects() {
         use crate::properties::Field::StartPoint;
         use crate::workbench::Workbench;
