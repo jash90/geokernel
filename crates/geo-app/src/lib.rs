@@ -121,13 +121,8 @@ impl Window {
         let mut app = App::new(wb, load_error);
         app.wb.set_tool_picture_renderer(tool_icons::picture, false);
         app.set_metrics(metrics);
-        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-        {
-            // Without a chooser of the system the dialog of paths asks.
-            if chooser::available() {
-                app.files.choose_files = Some(chooser::choose_files);
-            }
-        }
+        // open_dialog checks the native chooser on each request. Keeping
+        // the default callback unset distinguishes unavailable from cancelled.
         let windows = windows::Windows::new(app, metrics, root_can_hide(cc));
         #[cfg(target_os = "macos")]
         mac_quit::install(&cc.egui_ctx, windows.quit_requests());
