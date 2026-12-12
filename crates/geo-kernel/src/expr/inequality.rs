@@ -1447,6 +1447,7 @@ impl Tree {
                     Ok(polynomial) => polynomial,
                     Err(
                         super::equation::NotPolynomial::ImplicitCurve
+                        | super::equation::NotPolynomial::Residual
                         | super::equation::NotPolynomial::VariableDegree,
                     ) if !builder.expansion_spent() => {
                         let border = Border::nonpolynomial(c, builder, positive, negative, strict);

@@ -114,3 +114,71 @@ fn an_unlabelled_range_equation_retains_both_member_types() {
     assert_eq!(c.implicit_value(curve, 0., 0.), Some(1.));
     assert_eq!(c.kind(list.object_at(1).unwrap()), geo_kernel::Kind::Line);
 }
+
+#[test]
+fn variable_powers_do_not_hide_non_polynomial_siblings() {
+    let mut c = script::load("n=2\nh(x)=sin(x)\nf:x^n=sin(y)\ng:sin(y)=x^n\np:x^n+sin(y)=0\nq:sin(y)+x^n=0\nu:x^n/y=2\nw:x^n*y^0.5=2\nb:(x^n+1)/(y+1)=0\nd:x^n=h(y)").unwrap();
+    let n = c.id("n").unwrap();
+    for (power, difference) in [
+        (2., 3.1585290151921033),
+        (3., 7.158529015192103),
+        (0.5, 0.5727425775651986),
+        (-1., -0.3414709848078965),
+        (0., 0.1585290151921035),
+        (2., 3.1585290151921033),
+    ] {
+        c.set_number(n, power).unwrap();
+        let base = 2f64.powf(power);
+        for (label, expected) in [
+            ("f", difference),
+            ("g", -difference),
+            ("d", difference),
+            ("p", base + 1f64.sin()),
+            ("q", base + 1f64.sin()),
+            ("u", base - 2.),
+            ("w", base - 2.),
+            ("b", (base + 1.) / 2.),
+        ] {
+            let id = c.id(label).unwrap();
+            assert!(c.is_expression_implicit(id), "{label} n={power}");
+            assert_eq!(c.value(id), Value::ImplicitCurve);
+            assert!(c.implicit_coefficients(id).is_none());
+            assert!(
+                (c.implicit_value(id, 2., 1.).unwrap() - expected).abs() < 1e-9,
+                "{label} n={power}"
+            );
+        }
+        assert_eq!(
+            c.template_value_string(c.id("f").unwrap(), ValueTemplate::Xml),
+            Some(format!("x^({power}) = sin(y)"))
+        );
+        assert_eq!(
+            c.template_value_string(c.id("g").unwrap(), ValueTemplate::Xml),
+            Some(format!("sin(y) = x^({power})"))
+        );
+    }
+}
+
+#[test]
+fn a_live_exponent_recovers_its_polynomial_after_a_fractional_or_negative_value() {
+    let mut c = script::load("n=2\nv:x^n+y=1").unwrap();
+    let n = c.id("n").unwrap();
+    let v = c.id("v").unwrap();
+    assert_eq!(c.kind(v), Kind::Conic);
+    c.set_number(n, 3.).unwrap();
+    assert_eq!(c.implicit_degree(v), Some(3));
+    for power in [0.5, -1.] {
+        c.set_number(n, power).unwrap();
+        assert_eq!(c.value(v), Value::ImplicitCurve);
+        assert!(c.is_expression_implicit(v));
+        assert!(c.implicit_coefficients(v).is_none());
+        assert!((c.implicit_value(v, 2., 1.).unwrap() - 2f64.powf(power)).abs() < 1e-9);
+    }
+    c.set_number(n, 0.).unwrap();
+    assert_eq!(c.kind(v), Kind::Line);
+    c.set_number(n, 2.).unwrap();
+    assert_eq!(c.kind(v), Kind::Conic);
+    c.set_number(n, 3.).unwrap();
+    assert_eq!(c.implicit_degree(v), Some(3));
+    assert!(!c.is_expression_implicit(v));
+}

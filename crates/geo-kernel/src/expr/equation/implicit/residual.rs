@@ -3,30 +3,34 @@
 // GeoImplicitCurve evaluates its two-variable function even when the equation
 // has no coefficient matrix. Retain the two entries so the same dependencies
 // feed the value, the path and the displayed equation.
-use super::{eval, parse, quadtree, Construction, Def, Entry, Id, Node, Polynomial, Source};
+use super::{eval, parse, quadtree, Construction, Def, Entry, Id, Node, Polynomial};
 use quadtree::Surface;
 
 pub(in crate::expr::equation) fn supports_residual(sides: &[parse::Parsed; 2]) -> bool {
-    sides.iter().all(|side| {
-        side.depth <= parse::MAX_NESTING
-            && side.nodes.iter().all(|node| {
-                matches!(
-                    node,
-                    Node::Var
-                        | Node::VarY
-                        | Node::Num(_)
-                        | Node::MinusOne
-                        | Node::Degree
-                        | Node::AngleLiteral(_)
-                        | Node::Obj(_)
-                        | Node::Un(..)
-                        | Node::Bin(..)
-                        | Node::Apply(..)
-                        | Node::Apply2(..)
-                        | Node::FunctionObject(_)
-                )
-            })
-    })
+    sides
+        .iter()
+        .all(|side| supports_side(side.depth, &side.nodes))
+}
+
+pub(super) fn supports_side(depth: u32, nodes: &[Node]) -> bool {
+    depth <= parse::MAX_NESTING
+        && nodes.iter().all(|node| {
+            matches!(
+                node,
+                Node::Var
+                    | Node::VarY
+                    | Node::Num(_)
+                    | Node::MinusOne
+                    | Node::Degree
+                    | Node::AngleLiteral(_)
+                    | Node::Obj(_)
+                    | Node::Un(..)
+                    | Node::Bin(..)
+                    | Node::Apply(..)
+                    | Node::Apply2(..)
+                    | Node::FunctionObject(_)
+            )
+        })
 }
 
 impl Construction {
@@ -35,7 +39,7 @@ impl Construction {
         if let Some((local, output)) = self.tool_source(id) {
             return local.is_expression_implicit(output);
         }
-        matches!(self.def(id), Def::ImplicitCurve(index) if matches!(self.implicit_curves[index as usize].1.source, Source::Residual(_)))
+        matches!(self.def(id), Def::ImplicitCurve(index) if self.implicit_curves[index as usize].1.source.residual().is_some())
     }
 
     /// The implicit function at (x,y). A singularity can return NaN or infinity.
@@ -47,7 +51,7 @@ impl Construction {
         let Def::ImplicitCurve(index) = self.def(id) else {
             return None;
         };
-        if let Source::Residual(sides) = self.implicit_curves[index as usize].1.source {
+        if let Some(sides) = self.implicit_curves[index as usize].1.source.residual() {
             return Some(CurveSurface::expression(self, sides).value(x, y));
         }
         Some(quadtree::eval_poly(x, y, self.implicit_coefficients(id)?))

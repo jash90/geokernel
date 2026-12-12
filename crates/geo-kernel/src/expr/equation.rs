@@ -183,7 +183,7 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         lits,
         function_nodes: MAX_FUNCTION_NODES,
         function_dependent: false,
-        variable_powers: false,
+        powers: Powers::Classify,
         abort_at: u64::MAX,
         exhausted: false,
         derivative_parameter: None,
@@ -195,7 +195,15 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         kept: None,
     };
 
-    let poly = match build_normal(c, &mut builder, lhs.root, rhs_root) {
+    let expanded = build_normal(c, &mut builder, lhs.root, rhs_root);
+    // A variable power cannot decide the class before both sides have
+    // been visited. A non-polynomial sibling always needs the residual.
+    let expanded = match (builder.powers, expanded) {
+        (Powers::Deferred, Err(NotPolynomial::Residual)) => Err(NotPolynomial::Residual),
+        (Powers::Deferred, _) => Err(NotPolynomial::VariableDegree),
+        (_, result) => result,
+    };
+    let poly = match expanded {
         Ok(poly) => poly,
         Err(why) => {
             let what = match why {
@@ -286,7 +294,7 @@ pub(crate) fn parametric_line(
         return None;
     }
     let mut b = Builder::empty();
-    b.variable_powers = false;
+    b.powers = Powers::Reject;
     b.max_degree = 1;
     b.limit_expansion(MAX_FUNCTION_NODES as u64);
     let mut affine = |side: &parse::Parsed| {
@@ -673,6 +681,18 @@ pub(crate) enum NotPolynomial {
     VariableDegree,
 }
 
+#[derive(Clone, Copy)]
+enum Powers {
+    /// Expand with the live exponent for a polynomial or calculus command.
+    Evaluate,
+    /// Parametric line extraction requires a fixed degree.
+    Reject,
+    /// First pass over a typed equation, before computing its current kind.
+    Classify,
+    /// The first pass encountered an exponent that reads an object.
+    Deferred,
+}
+
 /// The merged arena of the two sides of an equation, which the coefficient
 /// trees of its terms are built in.
 pub(crate) struct Builder {
@@ -686,11 +706,7 @@ pub(crate) struct Builder {
     /// `makePolyTreeFromFunction`): such an equation is no plain line or
     /// conic, however polynomial its normal form is.
     function_dependent: bool,
-    /// Whether a power whose exponent reads a number object may expand
-    /// with that value (`Polynomial.apply`'s dynamic branch), as the
-    /// calculus commands of a function need. The equation input keeps
-    /// refusing a variable degree instead (see `DIFFERENCES.md`).
-    variable_powers: bool,
+    powers: Powers,
     /// Where the work meter ends for the tree this builder grows: a walk
     /// that charges past it stops building (`u64::MAX` never stops). The
     /// no-CAS rules set it so that one pass of `rule_derivative` cannot
@@ -785,7 +801,7 @@ impl Builder {
             lits: e.lits.clone(),
             function_nodes: MAX_FUNCTION_NODES,
             function_dependent: false,
-            variable_powers: true,
+            powers: Powers::Evaluate,
             abort_at: u64::MAX,
             exhausted: false,
             derivative_parameter: None,
@@ -806,7 +822,7 @@ impl Builder {
             lits: Vec::new(),
             function_nodes: MAX_FUNCTION_NODES,
             function_dependent: false,
-            variable_powers: true,
+            powers: Powers::Evaluate,
             abort_at: u64::MAX,
             exhausted: false,
             derivative_parameter: None,
@@ -983,13 +999,12 @@ impl Builder {
     /// `Polynomial.apply(POWER, ...)`: the exponent must be a constant
     /// integer in `[0, MAX_ALLOWED_DEGREE]`, or the base must be a constant
     /// whose one coefficient is raised as a tree. With
-    /// [`variable_powers`](Self::variable_powers) (the calculus commands of
+    /// [`Powers::Evaluate`] (the calculus commands of
     /// a function), an exponent that is itself a number object expands with
     /// its value: the truncated `(int)` power, which stays a polynomial
     /// only while the value is a whole number not below zero (the variable
     /// degree of `Equation.isPolynomial`); a compound exponent that reads
-    /// objects is not dynamic and only its value counts. The equation input
-    /// keeps refusing a variable degree (`x^n`).
+    /// objects is not dynamic and only its value counts.
     fn power(&mut self, c: &Construction, base: u32, exponent: u32) -> Result<Poly, NotPolynomial> {
         let mut p = self.expand(c, base)?;
         let e = self.expand(c, exponent)?;
@@ -1003,15 +1018,18 @@ impl Builder {
             p.0[0].coeff = self.push(Node::Bin(Bin::Pow, coeff, exp_coeff));
             return Ok(p);
         }
-        if self.variable_powers {
+        if matches!(self.powers, Powers::Evaluate) {
             if matches!(self.node(exp_coeff), Node::Obj(_)) {
                 let Some(value) = self.number_value(c, exp_coeff) else {
                     // `rt.evaluate` is no `NumberValue`: no polynomial
                     return Err(NotPolynomial::VariableDegree);
                 };
                 // `Equation.isPolynomial` of the recorded variable degree
-                if !math::is_integer(value) || value < -STANDARD_PRECISION {
+                if !value.is_finite() {
                     return Err(NotPolynomial::VariableDegree);
+                }
+                if !math::is_integer(value) || value < -STANDARD_PRECISION {
+                    return Err(NotPolynomial::Residual);
                 }
                 let power = java_int(value).max(0) as u32;
                 if p.degree().saturating_mul(power) > self.max_degree {
@@ -1023,6 +1041,9 @@ impl Builder {
             let Some(power) = self.number_value(c, exp_coeff) else {
                 return Err(NotPolynomial::ImplicitCurve);
             };
+            if power.is_finite() && (!math::is_integer(power) || power < 0.) {
+                return Err(NotPolynomial::Residual);
+            }
             if !math::is_integer(power) || !(0.0..=MAX_ALLOWED_DEGREE).contains(&power) {
                 return Err(NotPolynomial::ImplicitCurve);
             }
@@ -1033,6 +1054,13 @@ impl Builder {
             return Ok(p);
         }
         if self.contains_object(exp_coeff) {
+            if matches!(self.powers, Powers::Classify | Powers::Deferred) {
+                // Keep the variable dependence while inspecting enclosing
+                // operations and siblings. Discard this provisional normal
+                // form unconditionally in define_equation.
+                self.powers = Powers::Deferred;
+                return Ok(p);
+            }
             return Err(NotPolynomial::VariableDegree);
         }
         let Some(power) = self.constant_value(exp_coeff) else {

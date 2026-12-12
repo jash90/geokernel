@@ -148,7 +148,7 @@ entry has a row. Deferred gaps are indexed in the [phase 2 register](docs/phase-
 
 | Area | Upstream behavior | Kernel behavior | Reason |
 | --- | --- | --- | --- |
-| Non-polynomial implicit equations | Accepts a two-variable residual such as `y^2 = sin(x)`. | Evaluates scalar residuals with unary functions, quotients and fractional powers. A variable-degree polynomial is still undefined when its exponent no longer yields polynomial coefficients. | The variable-degree path rebuilds a coefficient matrix on edits. It does not switch to a residual. |
+| Non-polynomial implicit equations | Accepts a two-variable residual such as `y^2 = sin(x)`. | Evaluates scalar residuals with unary functions, quotients and fractional powers. Live exponents can switch between polynomial and residual evaluation. A line or conic with dependent objects becomes undefined when a new exponent would change its kind to an implicit curve. | The construction keeps the kind used by existing dependents. |
 | Polynomial work budgets | May attempt arbitrarily large interpolation and elimination systems. | Limits the total degree of a polynomial equation to 32, point interpolation to degree 8, and the reduced Sylvester matrix to 12 rows. The quadtree trace of an implicit curve (`AdaptiveQuadTree`) makes at most 4,000,000 evaluations and splits a saddle rectangle at most 48 levels deep; a trace over the allowance leaves the curve without a path. | Forced: documented resource bounds. The limits bound construction, numeric solvers and drawing on adversarial inputs. |
 
 ## Curve and implicit intersections
