@@ -1398,3 +1398,47 @@ fn picture_fill_chooser_cancels_then_embeds_a_file_without_an_image_object() {
     pick(&mut h, "Ponów zmianę");
     assert_eq!(h.state().wb.property_value(k, Field::FillType), "9");
 }
+
+#[test]
+fn button_picture_chooser_hides_patterns_even_when_a_circle_is_first() {
+    use geo_app_core::properties::{Dialog, Field};
+    for mixed in [false, true] {
+        let mut h = harness("A = (2,1)\nk = Circle(A,1)\nrun = Button(\"Apply\")");
+        let c = h.state().wb.construction();
+        let k = c.id("k").unwrap();
+        let run = c.id("run").unwrap();
+        if mixed {
+            h.state_mut().properties = Dialog::open(&h.state().wb, [k, run]);
+        } else {
+            h.state_mut().open_properties(run);
+        }
+        h.run();
+        pick(&mut h, "Styl");
+        assert!(h.query_by_label("Wypełnienie").is_none());
+        pick(&mut h, "Wybierz obraz…");
+        pick(&mut h, "Anuluj wybór");
+        assert_eq!(h.state().wb.undo_depth().0, 0);
+        pick(&mut h, "Wybierz obraz…");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tools/ggb-harness/cases/editor_tools/fixture.png");
+        enter(&mut h, "Plik wypełnienia", path.to_str().unwrap());
+        let wb = &h.state().wb;
+        assert_eq!(wb.undo_depth().0, 1);
+        assert!(wb
+            .construction()
+            .appearance(run)
+            .fill
+            .as_ref()
+            .unwrap()
+            .image
+            .is_some());
+        assert_eq!(
+            wb.property_value(k, Field::FillType),
+            if mixed { "9" } else { "0" }
+        );
+        pick(&mut h, "Cofnij zmianę");
+        assert!(h.state().wb.construction().appearance(run).fill.is_none());
+        pick(&mut h, "Ponów zmianę");
+        assert!(h.state().wb.construction().appearance(run).fill.is_some());
+    }
+}

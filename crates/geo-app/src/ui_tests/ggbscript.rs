@@ -429,3 +429,41 @@ fn each_failing_line_gets_its_own_dialog_and_the_script_continues() {
     assert!(h.state().wb.script_error().is_none());
     assert!(h.state().wb.notice.is_none());
 }
+
+#[test]
+fn a_picture_only_button_paints_and_clicks_across_the_enlarged_box() {
+    let mut h = harness(&format!("a = 1\n{}", button("btn", "", "SetValue(a, 7)")));
+    let png = geo_kernel::kernel::image::encode_png(96, 48, &[140; 96 * 48 * 3]).unwrap();
+    h.state_mut()
+        .wb
+        .set_fill_image(&["btn".into()], png)
+        .unwrap();
+    h.run();
+    allow_scripts(&mut h);
+    let origin = h.state().view.unwrap().0.min.egui();
+    let c = h.state().wb.construction();
+    let id = c.id("btn").unwrap();
+    let look = geo_app_core::widget::Look::of(c, None, id);
+    assert_eq!(look.button_caption(c, id), "");
+    assert_eq!(look.button_rect(c, id), [0., 0., 116., 59.]);
+    let view = crate::view::Camera::STANDARD.transform(800.0, 600.0);
+    let reach = geo_app_core::hit::Reach::square(4.0);
+    assert_eq!(
+        geo_app_core::hit::hit(c, id, &view, (99., 42.), 4., &reach),
+        Some(geo_app_core::hit::HitType::Filling)
+    );
+    assert_eq!(
+        geo_app_core::hit::hit(c, id, &view, (117., 42.), 4., &reach),
+        None
+    );
+    let expected = egui::Rect::from_min_size(origin + egui::vec2(10., 5.), egui::vec2(96., 48.));
+    assert!(
+        h.output().shapes.iter().any(|s| match &s.shape {
+            egui::Shape::Mesh(mesh) => mesh.calc_bounds() == expected,
+            _ => false,
+        }),
+        "expected picture at {expected:?}"
+    );
+    click(&mut h, origin + egui::vec2(99., 42.));
+    assert_eq!(numbers(&h, ["a"]), [7.0]);
+}

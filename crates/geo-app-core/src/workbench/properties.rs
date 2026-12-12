@@ -287,6 +287,7 @@ impl Workbench {
                 .or_else(|| saved.and_then(|s| s.arc_size))
                 .unwrap_or(30)
                 .to_string(),
+            FillType if c.kind(id) == Kind::Button => FillStyle::IMAGE.to_string(),
             FillType => crate::fill::fill(c, saved_style, id)
                 .map_or(0, |fill| u32::from(fill.pattern.code()))
                 .to_string(),
@@ -800,11 +801,19 @@ impl Workbench {
             {
                 return Err(InvalidValue);
             }
-            let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
-            fill.pattern = crate::hatching::Pattern::Image;
-            fill.image_name = Some(name.clone());
             let mut style = Box::new(c.appearance(id).clone());
-            style.fill = Some(fill_record(&fill));
+            style.fill = Some(if c.kind(id) == Kind::Button {
+                FillStyle {
+                    pattern: FillStyle::IMAGE,
+                    image: Some(name.clone()),
+                    ..Default::default()
+                }
+            } else {
+                let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
+                fill.pattern = crate::hatching::Pattern::Image;
+                fill.image_name = Some(name.clone());
+                fill_record(&fill)
+            });
             style.fill_opacity = Some(1.0);
             if existing.is_some()
                 && c.appearance(id).fill_opacity == style.fill_opacity
