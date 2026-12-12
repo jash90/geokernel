@@ -730,10 +730,15 @@ impl Workbench {
     }
 
     /// The width and height of a button: the fixed size it keeps, else the
-    /// size that fits its caption.
+    /// size that fits its picture and caption on the canvas.
     fn button_size(&self, id: Id) -> [i32; 2] {
-        let [_, _, width, height] = self.construction.button_rect(id);
+        let c = self.construction();
+        let look = crate::widget::Look::of(c, self.saved_style(c.label(id)), id);
+        let [_, _, width, height] = look.button_rect(c, id);
         let fitted = [width.round() as i32, height.round() as i32];
+        if !self.button_fixed(id) {
+            return fitted;
+        }
         let fixed = |key, at: usize| {
             self.file_tag(id, "dimensions", key)
                 .and_then(|value| value.parse::<f64>().ok())

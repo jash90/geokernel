@@ -881,3 +881,25 @@ fn a_file_only_button_icon_sizes_the_hit_box_after_a_snapshot() {
         }
     }
 }
+
+#[test]
+fn fixing_a_picture_button_keeps_its_fitted_bounds() {
+    let mut w = Workbench::from_script(r#"btn = Button("")"#).unwrap();
+    let png = geo_kernel::kernel::image::encode_png(96, 48, &[140; 96 * 48 * 3]).unwrap();
+    w.set_fill_image(&["btn".into()], png).unwrap();
+    let bounds = |w: &Workbench| {
+        let c = w.construction();
+        let id = c.id("btn").unwrap();
+        let look = crate::widget::Look::of(c, None, id);
+        (look.button_rect(c, id), look.fixed_size)
+    };
+    let (fitted, fixed) = bounds(&w);
+    assert_eq!(fixed, None);
+    assert_eq!(fitted[2..], [116., 59.]);
+    edit(&mut w, "btn", ButtonFixedSize, "true").unwrap();
+    assert_eq!(bounds(&w), (fitted, Some([116., 59.])));
+    assert!(w.undo());
+    assert_eq!(bounds(&w), (fitted, None));
+    assert!(w.redo());
+    assert_eq!(bounds(&w), (fitted, Some([116., 59.])));
+}
