@@ -159,6 +159,10 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 Value::Button | Value::InputBox | Value::Vector { .. }
             ) {
                 let mut appearance = c.appearance(id).clone();
+                if matches!(c.value(id), Value::Vector { .. }) {
+                    appearance.vector_arrow =
+                        appearance.vector_arrow.or(style.head_style.map(|h| h == 1));
+                }
                 appearance.saved_tags = style.saved_tags();
                 c.set_appearance(id, appearance)?;
             }

@@ -116,6 +116,8 @@ fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
         <element type="vector" label="v">
             <show object="true" label="false"/>
             <coords x="2" y="0" z="0"/>
+            <headStyle val="1"/>
+            <lineStyle thickness="8" type="0"/>
             <startPoint x="8" y="0" z="1"/>
         </element>
     </construction></geogebra>"#,
@@ -137,7 +139,12 @@ fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
     // The span [0,10] gets an eight percent margin on each side.
     let svg = svg.unwrap();
     assert!(
-        svg.contains(r#"<line x1="606.90" y1="300.00" x2="744.83" y2="300.00"/>"#),
+        svg.contains(r#"<line x1="606.90" y1="300.00" x2="744.83" y2="300.00""#),
         "{svg}"
     );
+    assert!(
+        svg.contains(r#"<polyline points="736.83,308.00 744.83,300.00 736.83,292.00""#),
+        "{svg}"
+    );
+    assert!(!svg.contains("<polygon "));
 }

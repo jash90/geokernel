@@ -114,6 +114,13 @@ mod tests {
             .unwrap();
         assert_eq!(starts(&wb), (Some(Some((3.0, 3.0))), Some((2.0, 2.0))));
 
+        wb.edit_property(
+            &labels[..1],
+            crate::properties::Field::VectorArrow,
+            "1",
+            None,
+        )
+        .unwrap();
         let mut native = Workbench::default();
         assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
         let reload = |doc: &Workbench| {
@@ -142,7 +149,8 @@ mod tests {
                 ymax: 10.,
             };
             let svg = geo_kernel::svg::render(doc.construction(), view, 500, 500);
-            assert!(svg.contains(r#"<line x1="175.00" y1="425.00" x2="275.00" y2="375.00"/>"#));
+            assert!(svg.contains(r#"<line x1="175.00" y1="425.00" x2="275.00" y2="375.00""#));
+            assert!(svg.contains("<polyline points="));
             let a = doc.construction().id("a").unwrap();
             assert!(doc.set_number(a, -1.0));
             assert_eq!(starts(&doc).1, Some((0.0, 0.0)));

@@ -484,22 +484,32 @@ fn render_geometry(
                 if ![px, py, qx, qy].into_iter().all(f64::is_finite) {
                     continue;
                 }
+                let open = c.appearance(id).vector_arrow.unwrap_or(false);
+                let thickness = f64::from(c.drawing_style(id).line_thickness);
+                let width = thickness * 0.5;
+                let Some([(lx, ly), _, (rx, ry)]) =
+                    crate::algo::vector::vector_head((px, py), (qx, qy), thickness, open)
+                else {
+                    continue;
+                };
+                let (end_x, end_y) = if open {
+                    (qx, qy)
+                } else {
+                    (lx.midpoint(rx), ly.midpoint(ry))
+                };
                 let _ = writeln!(
                     segments,
-                    r##"<line x1="{px:.2}" y1="{py:.2}" x2="{qx:.2}" y2="{qy:.2}"/>"##,
+                    r#"<line x1="{px:.2}" y1="{py:.2}" x2="{end_x:.2}" y2="{end_y:.2}" stroke-width="{width:.2}"/>"#,
                 );
-                // Arrow head at the end point, in pixels.
-                let len = (qx - px).hypot(qy - py);
-                if len > 0.0 {
-                    let (ux, uy) = ((qx - px) / len, (qy - py) / len);
-                    let (bx, by) = (qx - 10.0 * ux, qy - 10.0 * uy);
+                if open {
                     let _ = writeln!(
                         segments,
-                        r##"<polygon points="{qx:.2},{qy:.2} {:.2},{:.2} {:.2},{:.2}" fill="#202124"/>"##,
-                        bx - 4.0 * uy,
-                        by + 4.0 * ux,
-                        bx + 4.0 * uy,
-                        by - 4.0 * ux,
+                        r#"<polyline points="{lx:.2},{ly:.2} {qx:.2},{qy:.2} {rx:.2},{ry:.2}" fill="none" stroke-width="{width:.2}"/>"#,
+                    );
+                } else {
+                    let _ = writeln!(
+                        segments,
+                        r##"<polygon points="{qx:.2},{qy:.2} {lx:.2},{ly:.2} {rx:.2},{ry:.2}" stroke="none" fill="#202124"/>"##,
                     );
                 }
             }
@@ -1396,7 +1406,8 @@ fn vector_svg_projects_the_live_anchor_and_fits_both_ends() {
         )
     };
     set(&mut c, &[("exp", "A")]);
-    assert!(draw(&c).contains(r#"<line x1="100.00" y1="350.00" x2="250.00" y2="300.00"/>"#));
+    assert!(draw(&c).contains(r#"<line x1="100.00" y1="350.00""#));
+    assert!(draw(&c).contains(r#"<polygon points="250.00,300.00 "#));
     set(&mut c, &[("x", "40"), ("y", "16"), ("z", "2")]);
     let view = View::fit(&c);
     assert!(
@@ -1404,7 +1415,36 @@ fn vector_svg_projects_the_live_anchor_and_fits_both_ends() {
         "{view:?}"
     );
     set(&mut c, &[("x", "1"), ("y", "1"), ("z", "0")]);
-    assert!(draw(&c).contains(r#"<line x1="0.00" y1="500.00" x2="150.00" y2="450.00"/>"#));
+    assert!(draw(&c).contains(r#"<line x1="0.00" y1="500.00""#));
+    assert!(draw(&c).contains(r#"<polygon points="150.00,450.00 "#));
     set(&mut c, &[("exp", "(0/0, 1)")]);
     assert!(!draw(&c).contains("<polygon points="));
+}
+
+#[cfg(test)]
+#[test]
+fn vector_svg_limits_the_filled_head_to_the_shaft_and_scales_with_thickness() {
+    let mut c = crate::script::load("v = (1,0)\nw = (5,0)").unwrap();
+    let w = c.id("w").unwrap();
+    let mut style = c.drawing_style(w);
+    style.line_thickness = 8;
+    c.set_drawing_style(w, style);
+    let svg = render(
+        &c,
+        View {
+            xmin: -1.,
+            xmax: 9.,
+            ymin: -5.,
+            ymax: 5.,
+        },
+        100,
+        100,
+    );
+    assert!(
+        svg.contains(r#"x1="10.00" y1="50.00" x2="10.00" y2="50.00""#),
+        "{svg}"
+    );
+    assert!(svg.contains(r#"<polygon points="20.00,50.00 10.00,52.50 10.00,47.50""#));
+    assert!(svg.contains(r#"x2="36.00" y2="50.00" stroke-width="4.00""#));
+    assert!(svg.contains(r#"<polygon points="60.00,50.00 36.00,56.00 36.00,44.00""#));
 }
