@@ -441,39 +441,44 @@ impl Workbench {
                 pending.extend(c.reads(member));
             }
         };
-        let items = target.list(&self.construction).filter(|_| independent);
-        let items = items.ok_or_else(|| argument_error(list))?;
+        let items = c
+            .elements(id)
+            .filter(|_| independent && c.kind(id) == Kind::List)
+            .ok_or_else(|| argument_error(list))?;
+        let len = items.len();
         let place = self
             .number_value(&place)
             .ok_or_else(|| argument_error(index))? as i32;
         let place = usize::try_from(place)
             .ok()
-            .filter(|place| (1..=items.len() + 1).contains(place))
+            .filter(|place| (1..=len + 1).contains(place))
             .ok_or_else(|| argument_error(index))?;
-        let value = if items
-            .get(place - 1)
-            .is_some_and(|item| item.number(&self.construction).is_some())
-        {
-            let number = self.number_value(&value).unwrap_or(f64::NAN);
-            super::super::copy_number(number)
-        } else {
-            self.freeze_copy_argument(value_source, &value, 0)?
-        };
-        let mut parts: Vec<String> = items
-            .iter()
-            .map(|item| match item {
-                Arg::Object(member) if self.construction.label(*member).starts_with('\0') => {
-                    super::super::frozen_list_item(&self.construction, item, 0)
+        let numeric = place <= len
+            && super::super::args::element(&items, place - 1, super::super::MAX_DEPTH)
+                .number(c)
+                .is_some();
+        let line = self.with_copy_buffer(|w, copy| {
+            copy.push(&format!("{} = ", w.construction.label(id)))?;
+            copy.list(len.max(place), |copy, k| {
+                if k + 1 == place {
+                    if numeric {
+                        let number = w.number_value(&value).unwrap_or(f64::NAN);
+                        return copy.push(&super::super::copy_number(number));
+                    }
+                    return w.freeze_copy_argument(value_source, &value, 0, copy);
                 }
-                _ => item.definition_text(&self.construction),
+                let c = &w.construction;
+                let list = c.elements(id).ok_or("the list cannot be copied")?;
+                if let Some(member) = list.object(k) {
+                    let label = c.label(member);
+                    if !label.starts_with('\0') {
+                        return copy.push(label);
+                    }
+                }
+                copy.member(c, list, k, 0)
             })
-            .collect::<Result<_, _>>()?;
-        match parts.get_mut(place - 1) {
-            Some(item) => *item = value,
-            None => parts.push(value),
-        }
-        let label = self.construction.label(id).to_owned();
-        self.define(&format!("{label} = {{{}}}", parts.join(", ")))
+        })?;
+        self.define(&line)
     }
 
     /// Changes the linked object of an input box from the text typed in it

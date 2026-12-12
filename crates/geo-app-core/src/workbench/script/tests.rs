@@ -2223,3 +2223,51 @@ fn an_inline_free_copy_replaces_the_vector_it_reads() {
     assert!(wb.redo());
     assert_eq!(value(&wb), Value::Vector { x: 5.0, y: 2.0 });
 }
+
+#[test]
+fn nested_geometry_copies_stop_before_expanding_the_rest_of_a_list() {
+    let mut wb = Workbench::from_script("h = ConvexHull({(1,2), (3,4), (0,0)})\nL = {}").unwrap();
+    let c = wb.construction();
+    let h = c.id("h").unwrap();
+    let size = c.locus(h).unwrap().frozen_definition().len();
+    let count = MAX_SCRIPT_BYTES / size + 1;
+    let members = vec!["h"; count].join(",");
+    let shapes = format!("{{PieChart({{1,2}}), {{{members}}}}}");
+    assert!(shapes.len() < args::MAX_ARGUMENT_BYTES);
+    for command in [
+        format!("M = CopyFreeObject({shapes})"),
+        format!("SetValue(L, 1, {shapes})"),
+    ] {
+        let before = wb.snapshot_text();
+        let err = wb.run_line(&command).unwrap_err();
+        assert!(err.contains("the script is too long to run"), "{err}");
+        assert_eq!(wb.snapshot_text(), before);
+    }
+
+    // A trailing unsupported member must never be reached. Even a nested
+    // sublist that fits on its own has only the parent's remaining bytes.
+    let mut copy = CopyBuffer {
+        text: " ".repeat(MAX_SCRIPT_BYTES - size),
+        items: 0,
+        lines: MAX_LINES,
+    };
+    let nested = Arg::List(vec![Arg::Object(h), Arg::Unnamed(Kind::Image)]);
+    let error = copy.item(wb.construction(), &nested, 1).unwrap_err();
+    assert_eq!(error, "the script is too long to run");
+    assert_eq!(copy.items, 2);
+}
+
+#[test]
+fn short_nested_lists_share_the_event_item_allowance() {
+    let mut copy = CopyBuffer {
+        text: String::new(),
+        items: 0,
+        lines: 0,
+    };
+    let nested = Arg::List(vec![Arg::List(vec![Arg::Number(1.0); 15]); 2]);
+    let err = copy
+        .item(Workbench::default().construction(), &nested, 0)
+        .unwrap_err();
+    assert!(err.contains("evaluation limit"));
+    assert_eq!(copy.items, 32);
+}

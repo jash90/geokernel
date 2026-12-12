@@ -136,7 +136,7 @@ impl Arg {
 }
 
 /// The element `k` of the list object: the object itself, else its value.
-fn element(list: &geo_kernel::expr::List<'_>, k: usize, depth: usize) -> Arg {
+pub(super) fn element(list: &geo_kernel::expr::List<'_>, k: usize, depth: usize) -> Arg {
     match list.get(k) {
         Some(Element::Text(s)) => Arg::Text(s.into()),
         Some(Element::Value(kind, value)) => match (kind, value) {
