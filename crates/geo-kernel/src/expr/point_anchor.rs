@@ -21,6 +21,7 @@ pub(super) fn nested(c: &Construction, text: &str, evaluate: bool) -> Option<(Ve
             source: c,
             local: Construction::new(),
             inputs: Vec::new(),
+            points: Vec::new(),
             evaluate,
         };
         let id = anchor.command(text, 0)?;
@@ -32,6 +33,7 @@ struct Anchor<'a> {
     source: &'a Construction,
     local: Construction,
     inputs: Vec<Id>,
+    points: Vec<(Id, Id)>,
     evaluate: bool,
 }
 
@@ -100,31 +102,51 @@ impl Anchor<'_> {
         self.add(def)
     }
 
+    // Intersection order can depend on a point shared by the two
+    // constructions. Reuse its identity, even when coordinates coincide.
+    fn point(&mut self, source: Id) -> Option<Id> {
+        if let Some(&(_, local)) = self.points.iter().find(|(id, _)| *id == source) {
+            return Some(local);
+        }
+        let local = self.add(Def::FreePoint { x: 0., y: 0. })?;
+        if self.evaluate {
+            self.local
+                .set_walk_variable(local, self.source.stored_value(source));
+        }
+        self.points.push((source, local));
+        Some(local)
+    }
+
     fn carrier(&mut self, source: Id) -> Option<Id> {
-        let label = self.next_label()?;
+        use crate::algo::conic::ConicDef;
         let kind = self.source.kind(source);
         if !self.inputs.contains(&source) {
             self.inputs.push(source);
         }
-        // Keep the actual coefficients and conic classification. During
-        // validation the kind alone suffices, even for an undefined input.
-        let mut value = Value::Undefined;
-        let mut conic = None;
-        if self.evaluate {
-            value = self.source.stored_value(source);
-            // A coincident point pair still has a zero direction.
-            // Restrict reconstruction to the immediate pair: following
-            // chains of undefined parallels would bypass the work limit.
-            if value == Value::Undefined && matches!(self.source.def(source), Def::Line(..)) {
-                if let Some((a, b, c)) = crate::algo::vector::raw_or_undefined(self.source, source)
-                {
-                    value = Value::UndefinedLine { a, b, c };
-                }
-            }
-            if kind != Kind::Line {
-                conic = self.source.conic_fields(source);
-            }
+        let def = match self.source.def(source) {
+            Def::Line(a, b) => Some(Def::Line(self.point(a)?, self.point(b)?)),
+            Def::CircleThrough { center, through } => Some(Def::CircleThrough {
+                center: self.point(center)?,
+                through: self.point(through)?,
+            }),
+            Def::Conic(ConicDef::ThroughThree(a, b, c)) => Some(Def::Conic(
+                ConicDef::ThroughThree(self.point(a)?, self.point(b)?, self.point(c)?),
+            )),
+            _ => None,
+        };
+        if let Some(def) = def {
+            return self.add(def);
         }
+        // Other carriers retain their current coefficients and classification.
+        let label = self.next_label()?;
+        let (value, conic) = if self.evaluate {
+            (
+                self.source.stored_value(source),
+                self.source.conic_fields(source),
+            )
+        } else {
+            (Value::Undefined, None)
+        };
         let id = self
             .local
             .add_geometry_snapshot(&label, kind, value, conic)
@@ -139,6 +161,12 @@ impl Anchor<'_> {
 
     fn argument(&mut self, text: &str, depth: usize) -> Option<Id> {
         if let Some(input) = self.source.id(text) {
+            if self.source.kind(input) == Kind::Point {
+                if !self.inputs.contains(&input) {
+                    self.inputs.push(input);
+                }
+                return self.point(input);
+            }
             if matches!(self.source.def(input), Def::XAxis | Def::YAxis) {
                 return self.local.id(text);
             }
