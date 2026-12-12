@@ -837,7 +837,7 @@ fn the_transformations_of_a_record() {
     assert_eq!(text(&c, "tx"), "If(0 ≤ x ≤ 3, 3x² - 3)");
     assert_eq!(
         text(&c, "ft"),
-        r"If\left(0 \leq x \leq 3, 3 \; x^{2} - 3 \right)"
+        r"3 \; x^{2} - 3, \;\;\;\; \left(0 \leq x \leq 3 \right)"
     );
 
     let mut c = load(

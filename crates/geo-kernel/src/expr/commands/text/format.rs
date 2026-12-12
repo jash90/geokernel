@@ -208,7 +208,9 @@ fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
 /// GeoFunction.conditionalLaTeX uses the plain LaTeX template for a
 /// single condition. It preserves zero coefficients in the branch.
 fn single_condition<const M: bool>(ctx: &Ctx<'_, M>, id: Id, substitute: bool) -> Option<String> {
-    if ctx.c.kind(id) != Kind::Function {
+    // A numeric integral can store a conditional tree, but its formula
+    // must still show the integral command (appliedcalculus-texts-004).
+    if ctx.c.kind(id) != Kind::Function || expand::is_secret(ctx.c, id) {
         return None;
     }
     let entry = expr::function_object_entry(ctx.c, id)?;
