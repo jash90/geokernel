@@ -872,3 +872,18 @@ fn compasses_radius_updates_and_survives_undo_and_snapshot_restore() {
     assert!(wb.undo());
     check_radius(wb, 4.0);
 }
+
+#[test]
+fn toolbar_undo_dismisses_redefine_when_its_point_disappears() {
+    let mut h = harness("A = (1, 1)");
+    h.state_mut().wb.run_input_line("B = (2, 2)").unwrap();
+    let b = h.state().wb.construction().id("B").unwrap();
+    h.state_mut().open_redefine(b);
+    h.run();
+    assert!(h.query_by_label("Zastosuj").is_some());
+    h.get_by_label("Cofnij").click();
+    h.run();
+    assert!(h.state().wb.construction().id("B").is_none());
+    assert!(h.query_by_label("Zastosuj").is_none());
+    assert!(h.state().redefine.is_none());
+}
