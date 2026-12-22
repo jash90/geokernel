@@ -1575,7 +1575,7 @@ mod tests {
             .notice
             .as_deref()
             .unwrap_or("")
-            .contains("slider `k` bounds: maximum"));
+            .contains("Nie udało się wczytać maksimum suwaka „k”."));
         // the maximum the kernel cannot evaluate is undefined, as the
         // reference reads it back
         let k = id(&wb, "k");
@@ -1611,11 +1611,8 @@ mod tests {
             "object-scripts.xml",
         )
         .unwrap();
-        assert!(wb
-            .notice
-            .as_deref()
-            .unwrap_or("")
-            .contains("scripts stay off until you allow them"));
+        assert!(wb.has_scripts());
+        assert_eq!(wb.notice, None);
         let snapshot = wb.snapshot_text();
         for source in [
             "SetValue(a, 7)",

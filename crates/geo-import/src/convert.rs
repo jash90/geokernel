@@ -2941,9 +2941,16 @@ impl Converter {
             self.out.script.push(property.to_string());
         }
         for reason in errors {
+            let bound = if reason.starts_with("minimum") {
+                "minimum"
+            } else if reason.starts_with("maximum") {
+                "maksimum"
+            } else {
+                "zakresu"
+            };
             self.out.warn(
                 format!("slider `{label}` bounds: {}", quote(&reason)),
-                format!("Nie udało się wczytać zakresu suwaka „{label}”."),
+                format!("Nie udało się wczytać {bound} suwaka „{label}”."),
             );
         }
     }
