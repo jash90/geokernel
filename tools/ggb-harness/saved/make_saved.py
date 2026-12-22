@@ -1338,11 +1338,13 @@ case("chart-parts", objects + nested, rerun(nested, [
 commands = {"common": "CommonDenominator(1 / 2, 1 / 3)", "based": 'FromBase("11", 2)',
             "long": "Length((3, 4))", "chosen": "nCr(4, 2)", "summed": "Sum(2, x, 1, 3)",
             "dotted": "Dot((1, 2), (3, 1))", "crossed": "Cross((1, 2), (3, 1))",
-            "binomial": "BinomialCoefficient(4, 2)"}
+            "binomial": "BinomialCoefficient(4, 2)", "permuted": "nPr(4, 2)",
+            "column": "Column(B3)", "row": "Row(B3)", "missing": 'Object("ab")',
+            "nocolumn": "Column(2)", "norow": "Row(2)"}
 of_commands = [f"{name} = BarChart({{{call}, 17, 18}}, {{2, 3, 4}})"
                for name, call in commands.items()]
 of_commands.append("kept = BarChart(KeepIf(a > 1, a, {1, 2, 3, 4}), {2, 3, 4})")
-case("chart-parts", of_commands, rerun(of_commands, [
+case("chart-parts", ["B3 = 5"] + of_commands, rerun(of_commands, [
     line.replace("{2, 3, 4})", "{2, 3, 9})") for line in of_commands
 ]))
 # FillCells removes what its cells held, with the objects that read it.

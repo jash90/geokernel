@@ -186,8 +186,8 @@ fn same_node(
 /// reference makes an independent object of it, while the output of a command
 /// depends on its algorithm (`Inspecting.isDynamicGeoElement`).
 ///
-/// `Dot`, `Cross` and `BinomialCoefficient` have no nodes of their own: they
-/// are operations in the reference as well (`saved-chart-parts-023`).
+/// `Dot`, `Cross`, `BinomialCoefficient` and `nPr` count as constants: they are
+/// operations in the reference as well (`saved-chart-parts-023`).
 pub(crate) fn is_constant(c: &Construction, d: ExprDef) -> bool {
     let entry = entry(c, d);
     entry.parents.is_empty() && !entry.nodes.iter().any(is_command)
