@@ -57,7 +57,7 @@ use crate::algo::point::PointDef;
 use crate::algo::{Group, Parents, NUMBER, POINT};
 use crate::expr::fraction::FunctionFraction;
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// `PathMover.MIN_STEPS`.
@@ -130,6 +130,10 @@ pub struct LocusData {
     pub defined: bool,
     bounds: Option<[f64; 4]>,
     macro_view: bool,
+    /// The tangent algorithms of the construction copy the locus samples,
+    /// by the output that holds the live state. They keep their private
+    /// tangent points between two samplings.
+    tangents: BTreeMap<usize, super::TangentState>,
 }
 
 impl LocusData {
@@ -403,6 +407,7 @@ impl Construction {
         };
         let new = record(self);
         if new.same(&self.loci[slot].1) {
+            self.loci[slot].1.tangents = new.tangents;
             return false;
         }
         self.values[i] = new.value();
@@ -625,7 +630,7 @@ impl Saved {
             s.defs.push((i, def));
             // Both tangent outputs read the same contact points. The helper
             // can belong to a sibling outside the sampled chain.
-            if c.continuous() && super::TangentDef::of(def).is_some() {
+            if super::TangentDef::of(def).is_some() {
                 if let Some(slot) = c.tangent_slot(i) {
                     let helper = c.tangent_outputs[slot].helper;
                     s.tangents
@@ -1049,6 +1054,13 @@ pub(crate) fn record(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData 
         _ => record_samples(c, d, owner),
     };
     data.macro_view = macro_view;
+    if data.tangents.is_empty() {
+        // nothing was sampled or no sample was defined: the copy keeps the
+        // points it had
+        if let Some(slot) = c.locus_slot(owner.0) {
+            data.tangents = std::mem::take(&mut c.loci[slot].1.tangents);
+        }
+    }
     c.analysis.leave_copy(owner.0, live);
     data
 }
@@ -2013,13 +2025,34 @@ impl Cache {
 struct Branches {
     lines: BTreeMap<usize, super::LineConicState>,
     pairs: BTreeMap<usize, super::PairState>,
+    /// The outputs that hold the tangent states of the chain. During the
+    /// sampling the copy's states are in their place.
+    tangents: BTreeSet<usize>,
 }
 
 impl Branches {
     // Copy the live ordering before the mover changes the center line.
-    // The local solver may advance without affecting the document.
-    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
+    // The local solver may advance without affecting the document. The
+    // parts of a locus over a list of paths have no `owner`: each samples a
+    // new copy.
+    fn start(c: &mut Construction, chain: &[usize], owner: Option<Id>) -> Option<Self> {
         let mut branches = Self::default();
+        for &i in chain {
+            let (Some(d), Some(slot)) = (super::TangentDef::of(c.defs[i]), c.tangent_slot(i))
+            else {
+                continue;
+            };
+            let helper = c.tangent_outputs[slot].helper;
+            if !branches.tangents.insert(helper) {
+                continue;
+            }
+            let copy = owner
+                .and_then(|owner| c.locus_slot(owner.0))
+                .and_then(|slot| c.loci[slot].1.tangents.get(&helper).copied());
+            let live = c.tangent_outputs[helper].state;
+            c.tangent_outputs[helper].state =
+                super::TangentState::enter_copy(copy, &live, c, d, c.continuous());
+        }
         if c.continuous() {
             for &i in chain {
                 if let Def::IntersectCircles {
@@ -2045,10 +2078,17 @@ impl Branches {
     }
 
     fn step(&mut self, c: &mut Construction, i: usize) {
+        let def = c.defs[i];
+        // The macro copy owns its tangent algorithm in both modes.
+        // Intersect(tangent, conic) reads the contact from this helper
+        // directly. Saved puts the live state back even on work exhaustion.
+        if let Some(d) = super::TangentDef::of(def) {
+            c.update_tangent(i, d);
+            return;
+        }
         if !c.continuous() {
             return recompute(c, i);
         }
-        let def = c.defs[i];
         let value = if let Def::IntersectConics(d) = def {
             let state = self.pairs.entry(i).or_insert_with(|| {
                 let slot = c.conic_intersection_slot(i).expect("conic pair output");
@@ -2074,11 +2114,6 @@ impl Branches {
             let state = self.pairs.get_mut(&i).expect("seeded circle pair");
             state.refresh(d, c, true);
             state.value(d, c)
-        } else if let Some(d) = super::TangentDef::of(def) {
-            // Intersect(tangent, conic) reads the contact from this
-            // helper directly. Saved restores it even on work exhaustion.
-            c.update_tangent(i, d);
-            return;
         } else {
             let d = match def {
                 Def::IntersectLineConic(d) => d,
@@ -2289,7 +2324,7 @@ fn sample<M: Moving>(
         view
     };
     let views = view.count();
-    let Some(branches) = Branches::start(c, chain) else {
+    let Some(branches) = Branches::start(c, chain, owner) else {
         return LocusData::default();
     };
     let mut run = Run {
@@ -2439,7 +2474,14 @@ fn sample<M: Moving>(
             }
         }
     }
-    locus_from_points(run.points)
+    let mut data = locus_from_points(run.points);
+    data.tangents = run
+        .branches
+        .tangents
+        .iter()
+        .map(|&helper| (helper, c.tangent_outputs[helper].state))
+        .collect();
+    data
 }
 
 /// Whether a sample runs a `Maximize` or `Minimize` over a number outside
@@ -2468,6 +2510,7 @@ pub(crate) fn locus_from_points(points: Vec<LocusPoint>) -> LocusData {
         defined: true,
         bounds,
         macro_view: false,
+        tangents: BTreeMap::new(),
     }
 }
 
@@ -2758,6 +2801,34 @@ mod tests {
         }
         assert!(super::record_slider(&mut c, q, slider, q).defined);
         assert_eq!(snapshot(&c), before);
+    }
+
+    #[test]
+    fn refused_fixed_locus_restores_the_other_tangents_helper() {
+        let mut c = crate::script::load(
+            "a=Slider(-3,3,0.1)\nO=(0,0)\nP=(a,2)\nm=Circle(O,1)\ng=Tangent(P,m)\nQ=Intersect(g_2,m,1)",
+        ).unwrap();
+        let slider = c.id("a").unwrap();
+        let q = c.id("Q").unwrap();
+        let helper = c.resolve_label("g_1").unwrap();
+        let snapshot =
+            |c: &crate::Construction| format!("{:?}", c.intersection_state(helper).unwrap());
+        let before = snapshot(&c);
+        let point = c.value(q);
+        let start = crate::expr::work_done();
+        assert!(super::record_slider(&mut c, q, slider, q).defined);
+        let work = crate::expr::work_done() - start;
+        assert_eq!(snapshot(&c), before);
+        assert!(c.value(q).identical(&point));
+        // stop at each visit of a few cascades in the middle of the interval
+        for allowance in work / 2..work / 2 + 9 {
+            let end = crate::expr::work_done() + allowance;
+            let data =
+                crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, slider, q));
+            assert!(!data.defined);
+            assert_eq!(snapshot(&c), before);
+            assert!(c.value(q).identical(&point));
+        }
     }
 
     #[test]

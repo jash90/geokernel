@@ -96,6 +96,44 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
+    /// The state of a locus's own copy of the algorithm when it starts to
+    /// sample, from the one it had after the last sampling or, for a new
+    /// copy, `None`.
+    ///
+    /// `AlgoLocusND.resetMacroConstruction` puts the live lines into the
+    /// copy, but not the private tangent points, which are still those of
+    /// the last sample. `Construction.updateConstruction` therefore finds
+    /// the first point off the first line in both of its passes and matches
+    /// the points of that sample with those of the live position. The order
+    /// can turn over with each sampling.
+    pub(crate) fn enter_copy(
+        copy: Option<Self>,
+        live: &Self,
+        c: &Construction,
+        d: TangentDef,
+        continuous: bool,
+    ) -> Self {
+        let mut state = copy.unwrap_or_else(|| {
+            let mut new = Self::default();
+            new.refresh(c, d, continuous);
+            new
+        });
+        let line = live.values[0].and_then(|value| match value {
+            Value::Line { a, b, c } => Some((a, b, c)),
+            _ => None,
+        });
+        for _ in 0..2 {
+            if !state.slots.starts_on(line) {
+                state.slots.exchange();
+            }
+        }
+        // the algorithm computes even when its inputs did not change
+        state.source = None;
+        state.conic = None;
+        state.refresh(c, d, continuous);
+        state
+    }
+
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
         let part = c.arc(d.conic);
         let outlying = c.allow_outlying_intersections(d.conic);

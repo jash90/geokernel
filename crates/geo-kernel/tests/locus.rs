@@ -496,6 +496,51 @@ fn tangent_contacts_follow_the_sampled_branch_without_moving_the_live_pair() {
     }
 }
 
+fn breaks(trace: &[(f64, f64, bool)]) -> usize {
+    trace.iter().filter(|p| !p.2).count()
+}
+
+#[test]
+fn a_tangent_locus_leaves_a_hyperbola_through_infinity_without_moving_the_live_tangent() {
+    // Pinned GeoGebra in both modes. Far out the quadratic test cannot tell
+    // that P is on the hyperbola, and then the polar overflows.
+    let src =
+        "F=(-1,0);G=(3,2);h=Hyperbola(F,G,1);P=Point(h);g=Tangent(P,h);A=(1,3);Q=Reflect(A,g)";
+    for continuous in [false, true] {
+        let trace = trace_with_history(src, continuous);
+        assert_eq!((trace.len(), breaks(&trace)), (235, 25));
+        assert_eq!(trace.iter().filter(|p| p.0.is_infinite()).count(), 22);
+        // P itself is so far out that the live tangent needs its path too
+        let far = trace_with_history(&src.replace("Point(h)", "Point(h,0.01)"), continuous);
+        assert_eq!((far.len(), breaks(&far)), (183, 1));
+    }
+}
+
+#[test]
+fn a_slider_locus_keeps_its_own_tangent_points_between_updates() {
+    // Samples of pinned GeoGebra after each update. The live pair is
+    // undefined when the locus is made, and later it never moves.
+    for (continuous, expected) in [(false, [276, 269, 262, 276]), (true, [1996, 205, 205, 216])] {
+        let mut c = Construction::new();
+        c.set_conic_intersections_continuous(continuous);
+        for line in "a=Slider(-5,5,0.1);O=(0,0);k=Circle(O,1);P=(a+2,0.5);g=Tangent(P,k);A=(2,1);Q=Reflect(A,g_1)".split(';') {
+            script::exec(&mut c, line).unwrap();
+        }
+        let live = c.value(id(&c, "g_{1}"));
+        c.set_number(id(&c, "a"), -2.0).unwrap();
+        script::exec(&mut c, "l=Locus(Q,a)").unwrap();
+        let mut counts = vec![points(&c, "l").len()];
+        c.move_point(id(&c, "A"), 1.0, 2.0).unwrap();
+        counts.push(points(&c, "l").len());
+        c.set_number(id(&c, "a"), 0.0).unwrap();
+        counts.push(points(&c, "l").len());
+        c.move_point(id(&c, "A"), 2.0, 1.0).unwrap();
+        counts.push(points(&c, "l").len());
+        assert_eq!(counts, expected, "continuous={continuous}");
+        assert_eq!(c.value(id(&c, "g_{1}")), live);
+    }
+}
+
 #[test]
 fn slider_intersection_keeps_history_across_repeated_parameters() {
     let src =

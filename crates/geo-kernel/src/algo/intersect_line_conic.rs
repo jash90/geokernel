@@ -251,6 +251,28 @@ impl Slots {
         self.needs_permutation = true;
     }
 
+    /// Whether the first point lies on `line` (`GeoLine.isOnFullLine`).
+    pub(crate) fn starts_on(&self, line: Option<(f64, f64, f64)>) -> bool {
+        self.current[0].is_some_and(|p| {
+            line.is_some_and(|(a, b, z)| {
+                super::on_full_line([a, b, z], p, crate::tol::MIN_PRECISION)
+            })
+        })
+    }
+
+    /// Exchanges the two points and asks for a new permutation, which then
+    /// starts from them (`AlgoTangentPoint.initForNearToRelationship`).
+    pub(crate) fn exchange(&mut self) {
+        self.reset_permutation();
+        let [first, second] = self.current;
+        self.replace_current([second, first]);
+        // `setIntersectionPoint` ignores an undefined point. The other slot
+        // then loses the point it had.
+        if first.is_some() || second.is_some() {
+            self.previous = self.current;
+        }
+    }
+
     pub(crate) fn update(
         &mut self,
         candidates: [Pt; 2],
