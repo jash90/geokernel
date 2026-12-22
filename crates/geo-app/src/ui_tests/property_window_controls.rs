@@ -201,7 +201,7 @@ fn wide_slider_tracks_and_clamped_text_percentages_survive_saves() {
             ("T", Field::TextSize, "10000"),
         ],
     );
-    set(&mut h, Field::TextSize, "15000");
+    type_into(&mut h, Field::TextSize.label(), "15000");
     let wb = &h.state().wb;
     let text = wb.construction().id("T").unwrap();
     assert_eq!(wb.property_value(text, Field::TextSize), "10000");

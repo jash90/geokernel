@@ -477,7 +477,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     h.run();
                 }
                 Input::Integer(min, max) => {
-                    let current = before.parse().unwrap_or(min - 1);
+                    let current = before.parse().unwrap_or_else(|_| min.saturating_sub(1));
                     let value = if current < max { current + 1 } else { min };
                     enter(&mut h, field.label(), &value.to_string());
                 }

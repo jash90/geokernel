@@ -193,7 +193,8 @@ fn the_list_puts_a_command_into_the_input_bar() {
     h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Szukaj")
         .type_text("midp");
     h.run();
-    h.get_by_label("Wszystkie polecenia").click();
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Kategoria")
+        .click();
     h.run();
     h.get_by_label("Geometria").click();
     h.run();

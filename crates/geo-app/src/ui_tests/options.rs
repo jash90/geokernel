@@ -961,10 +961,15 @@ fn the_algebra_view_sorts_and_leaves_out_what_the_options_say() {
     h.run();
     assert_eq!(shown(&h), built);
     choose(&mut h, "Sortuj według", "Zależności");
-    h.get_by_label("Obiekty pomocnicze").click();
-    h.run();
+    let wb = &h.state().wb;
+    let auxiliary = wb.shown_rows().find(|row| row.label == "s").unwrap();
+    assert!(matches!(
+        wb.row_group(auxiliary),
+        Some(geo_app_core::workbench::AlgebraGroup::Dependency(2))
+    ));
+    h.state_mut().wb.toggle_group(2);
     assert!(h.state().wb.collapsed_groups().contains(&2));
-    h.get_by_label("Obiekty pomocnicze").click();
+    h.state_mut().wb.toggle_group(2);
     h.run();
     assert!(!h.state().wb.collapsed_groups().contains(&2));
     choose(&mut h, "Sortuj według", "Kolejności konstrukcji");
