@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "compactlabels-products-001", "group": "compactlabels", "script": ["uv = 2", "mn = 3", "p = uvmn + 0 uv", "q = mnuv + 0 mn", "values = {uvmn, 2uvmn, uv}", "f(x) = uvmnx + 0 uv"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "uv", "value": 5.0}, {"action": "set_number", "label": "mn", "value": -1.0}]},
+    {"id": "compactlabels-precedence-001", "group": "compactlabels", "script": ["ab = 2", "cd = 3", "abcd = 7", "p = abcd", "a = 5", "bce = 11", "ce = 13", "q = abce + 0 a"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "bce", "value": 17.0}, {"action": "set_number", "label": "ab", "value": 19.0}]},
+    {"id": "compactlabels-indexed-001", "group": "compactlabels", "script": ["aa_1 = 2", "bb_{23} = 3", "aa = 7", "bb = 11", "p = aa_1bb_{23} + 0 aa", "q = aa2bb + 0 aa"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "aa_1", "value": 5.0}, {"action": "set_number", "label": "bb_{23}", "value": -1.0}]}
+  ]
+}

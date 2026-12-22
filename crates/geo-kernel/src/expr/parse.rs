@@ -1971,9 +1971,33 @@ impl Parser<'_> {
 
     fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
         let free = |s: &str| self.c.id(s).is_none();
-        if text.len() <= 64 && text.chars().all(char::is_alphanumeric) {
-            if let Some(node) = self.compact_name(text)? {
-                return Ok(node);
+        if text.len() <= MAX_NESTING as usize {
+            let alphanumeric = text.chars().all(char::is_alphanumeric);
+            let unary_prefix = alphanumeric
+                && text
+                    .char_indices()
+                    .skip(1)
+                    .any(|(end, _)| unary_builtin(&text[..end]).is_some());
+            if let Some(factors) = (!unary_prefix)
+                .then(|| self.juxtaposed_labels(text))
+                .flatten()
+            {
+                let mut factors = factors.into_iter();
+                let mut product = self.name(factors.next().expect("nonempty product"), false)?;
+                for factor in factors {
+                    let right = if let Some(number) = super::plain_number(factor) {
+                        self.push_special(number, Dec::parse(factor), None)
+                    } else {
+                        self.name(factor, false)?
+                    };
+                    product = self.implicit_product(product, right);
+                }
+                return Ok(product);
+            }
+            if alphanumeric {
+                if let Some(node) = self.compact_name(text)? {
+                    return Ok(node);
+                }
             }
         }
         // `t2` in a function of `t` is `t * 2` (`VariableReplacerAlgorithm`)
@@ -2039,6 +2063,64 @@ impl Parser<'_> {
             }
         }
         Err(format!("unknown object `{text}`"))
+    }
+
+    /// Once the whole name failed lookup, InputTokenizer takes the first
+    /// matching label at each position, preserving any attached subscript.
+    fn juxtaposed_labels<'t>(&self, mut rest: &'t str) -> Option<Vec<&'t str>> {
+        let mut factors = Vec::new();
+        let mut multi_letter = false;
+        while !rest.is_empty() {
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            if digits > 0 {
+                factors.push(&rest[..digits]);
+                rest = &rest[digits..];
+                continue;
+            }
+            let mut in_index = false;
+            let label = rest
+                .char_indices()
+                .map(|(i, ch)| {
+                    in_index = match ch {
+                        '{' => true,
+                        '}' => false,
+                        _ => in_index,
+                    };
+                    (i + ch.len_utf8(), in_index)
+                })
+                .find_map(|(end, in_index)| {
+                    let (head, tail) = rest.split_at(end);
+                    if in_index || tail.starts_with(['_', '\'']) {
+                        return None;
+                    }
+                    let object = self.lookup(head).is_some_and(|_| {
+                        !(tail.starts_with(|ch: char| ch.is_ascii_digit())
+                            && crate::spreadsheet::Address::parse(head).is_some())
+                    });
+                    let local = self.parameter == Some(head)
+                        || self.locals.iter().any(|(name, _)| name == head);
+                    (object || local).then_some((head, tail))
+                });
+            let (head, tail) = if let Some((head, tail)) = label {
+                multi_letter |= head.chars().count() > 1;
+                (head, tail)
+            } else {
+                ["pi", "Pi", "π", "ℯ", "e", "i", "x", "y"]
+                    .into_iter()
+                    .filter(|&head| match head {
+                        "x" => !self.only_parameter,
+                        "y" => self.equation,
+                        _ => true,
+                    })
+                    .find_map(|head| {
+                        let tail = rest.strip_prefix(head)?;
+                        (!tail.starts_with('_')).then_some((head, tail))
+                    })?
+            };
+            factors.push(head);
+            rest = tail;
+        }
+        (multi_letter && factors.len() > 1).then_some(factors)
     }
 
     /// `VariableReplacerAlgorithm` reads unary functions and constants at
