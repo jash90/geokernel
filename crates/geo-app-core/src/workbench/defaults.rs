@@ -123,7 +123,7 @@ impl Workbench {
                 }
             }
             if factory
-                && labeling.shows_everything()
+                && labeling == Labeling::Automatic
                 && matches!(
                     self.construction.kind(id),
                     Kind::Ray | Kind::Vector | Kind::Circle | Kind::Conic
