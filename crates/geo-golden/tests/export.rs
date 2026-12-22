@@ -5259,6 +5259,31 @@ fn newly_entered_objects_save_the_reference_class_defaults() {
 }
 
 #[test]
+fn newly_entered_rays_vectors_and_conics_save_the_reference_defaults() {
+    let path = repo_root().join("golden/ggb/saved/saved-class-defaults-003");
+    let witness: Value =
+        serde_json::from_slice(&fs::read(path.with_extension("snapshot")).unwrap()).unwrap();
+    let reference = geo_import::import(&fs::read(path.with_extension("xml")).unwrap()).unwrap();
+    let mut wb = Workbench::default();
+    for line in witness["script"].as_array().unwrap() {
+        wb.run_line(line.as_str().unwrap()).unwrap();
+    }
+
+    let saved = geo_import::import(&wb.export_ggb(None).unwrap()).unwrap();
+    let expected = reference.object_styles;
+    let actual = saved.object_styles;
+    for label in ["r", "u", "c", "e"] {
+        assert_eq!(actual[label].color, expected[label].color, "{label}");
+        assert_eq!(actual[label].alpha, expected[label].alpha, "{label}");
+        assert_eq!(actual[label].line, expected[label].line, "{label}");
+        assert_eq!(
+            actual[label].show_label, expected[label].show_label,
+            "{label}"
+        );
+    }
+}
+
+#[test]
 fn omitted_colors_take_the_reference_construction_palette() {
     let root = repo_root();
     let cases: Value =

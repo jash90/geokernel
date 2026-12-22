@@ -502,6 +502,15 @@ impl<'a> Writer<'a> {
                 attrs.push(("parameter", parameter));
             }
             self.xml.tag("eqnStyle", &attrs)?;
+        } else if saved.is_none() {
+            let style = match object_kind {
+                Kind::Ray | Kind::Conic => Some("implicit"),
+                Kind::Circle => Some("specific"),
+                _ => None,
+            };
+            if let Some(style) = style {
+                self.xml.tag("eqnStyle", &[("style", style)])?;
+            }
         }
         // `GeoSegment`, `GeoRay` and `GeoConicPart` save the flag right after
         // the equation style, whatever its value.

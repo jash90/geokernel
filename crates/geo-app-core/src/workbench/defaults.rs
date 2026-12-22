@@ -97,6 +97,15 @@ impl Workbench {
             if button {
                 self.apply_button_default_colors(id);
             }
+            if factory
+                && labeling.shows_everything()
+                && matches!(
+                    self.construction.kind(id),
+                    Kind::Ray | Kind::Vector | Kind::Circle | Kind::Conic
+                )
+            {
+                self.style_property(id, Field::ShowLabel, "false");
+            }
             if plain && self.construction.kind(id) != Kind::Function {
                 continue;
             }
