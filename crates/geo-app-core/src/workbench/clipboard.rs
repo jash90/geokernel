@@ -56,6 +56,7 @@ pub struct Clipboard {
     view: ViewId,
     /// The undo position the copy was made at.
     source: u64,
+    has_scripts: bool,
 }
 
 impl Clipboard {
@@ -300,6 +301,29 @@ impl Workbench {
     /// Copies the objects `selected` (`CopyPasteD.copyToXML`). `None` when
     /// nothing of them can be copied; the clipboard then keeps what it has.
     pub fn copy_objects(&self, selected: &[String]) -> Result<Option<Clipboard>, String> {
+        self.copy_selection(selected, false)
+    }
+
+    /// Copies the entire construction for Insert File.
+    pub fn copy_for_insert(&self) -> Result<Option<Clipboard>, String> {
+        let c = &self.construction;
+        let labels = c
+            .ids()
+            .filter(|&id| !is_internal(c, id) && !c.is_blank_cell(id))
+            .map(|id| c.label(id).to_owned())
+            .collect::<Vec<_>>();
+        let mut clipboard = self.copy_selection(&labels, true)?;
+        if let Some(clipboard) = &mut clipboard {
+            clipboard.clip.include_tools(&self.log.tools);
+        }
+        Ok(clipboard)
+    }
+
+    fn copy_selection(
+        &self,
+        selected: &[String],
+        inserting: bool,
+    ) -> Result<Option<Clipboard>, String> {
         let c = &self.construction;
         let graph = Graph::new(self);
         let mut objects = Objects::default();
@@ -312,7 +336,7 @@ impl Workbench {
             // A slider fixed in the view is not copied (`removeFixedSliders`).
             let fixed_slider =
                 c.kind(id).is_number() && c.def(id).is_free() && c.slider_style(id).fixed;
-            if chosen.contains(&id) && !fixed_slider && graph.entry(id).is_some() {
+            if chosen.contains(&id) && (inserting || !fixed_slider) && graph.entry(id).is_some() {
                 objects.push(id);
             }
         }
@@ -468,7 +492,7 @@ impl Workbench {
         // A list the reference does not draw writes no `<show>`, so its copy
         // comes out hidden (`GeoList.isDrawable`).
         for id in objects.list.iter().filter(labelled) {
-            if !is_drawable_list(c, *id) && self.is_visible(*id) {
+            if !inserting && !is_drawable_list(c, *id) && self.is_visible(*id) {
                 hide.insert(label(id));
             }
         }
@@ -534,6 +558,7 @@ impl Workbench {
             view: self.active_view(),
             labels,
             source: self.clipboard_source(),
+            has_scripts: inserting && self.has_scripts(),
         }))
     }
 
@@ -541,7 +566,16 @@ impl Workbench {
     /// returns the labels of the new objects. They stay where they were
     /// copied. On error nothing changes.
     pub fn paste_objects(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
-        self.outside_tool_use(|w| w.paste_into(clipboard))
+        self.outside_tool_use(|w| w.paste_into(clipboard, None))
+    }
+
+    /// Inserts a file with the chosen conflict policy as one undo step.
+    pub fn insert_objects(
+        &mut self,
+        clipboard: &mut Clipboard,
+        overwrite: bool,
+    ) -> Result<Vec<String>, String> {
+        self.outside_tool_use(|w| w.paste_into(clipboard, Some(overwrite)))
     }
 
     /// Pastes `clipboard` as Edit, Paste, Ctrl+V and Duplicate do: they
@@ -570,6 +604,8 @@ impl Workbench {
         clipboard: &Clipboard,
         fast: bool,
         siblings: bool,
+        overwritten: &BTreeSet<String>,
+        inserting: bool,
     ) -> (Names, Vec<String>, Vec<(String, String)>) {
         let c = &self.construction;
         let mut names = Names::new();
@@ -594,6 +630,15 @@ impl Workbench {
             moved.push((original, new));
             names.insert(label.clone(), label.clone());
         }
+        let reserved: BTreeSet<_> = if inserting {
+            clipboard
+                .labels
+                .iter()
+                .flat_map(|label| std::iter::once(label.clone()).chain(brace_twin(label)))
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
         for label in &clipboard.labels {
             if fast && clipboard.shared.contains(label) {
                 continue;
@@ -602,13 +647,16 @@ impl Workbench {
                 pasted.push(new.clone());
                 continue;
             }
-            let is_free = |l: &str| c.id(l).is_none() && !used.contains(l);
+            let is_free =
+                |l: &str| (c.id(l).is_none() || overwritten.contains(l)) && !used.contains(l);
             let exact = siblings && clipboard.siblings.contains(label);
             let new = if is_free(label) && (exact || brace_twin(label).is_none_or(|l| is_free(&l)))
             {
                 label.clone()
             } else {
-                index_label(label, &mut next, is_free)
+                index_label(label, &mut next, |candidate| {
+                    is_free(candidate) && !reserved.contains(candidate)
+                })
             };
             used.insert(new.clone());
             names.insert(label.clone(), new.clone());
@@ -617,19 +665,55 @@ impl Workbench {
         (names, pasted, moved)
     }
 
-    fn paste_into(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
+    fn paste_into(
+        &mut self,
+        clipboard: &mut Clipboard,
+        insert: Option<bool>,
+    ) -> Result<Vec<String>, String> {
         // The state that was copied keeps the numbers the copies read.
-        let fast =
-            clipboard.source == self.clipboard_source() && clipboard.view == self.active_view();
+        let fast = insert.is_none()
+            && clipboard.source == self.clipboard_source()
+            && clipboard.view == self.active_view();
         let before = self.state(self.copy(&self.log));
-        let (mut names, mut pasted, moved) = self.paste_names(clipboard, fast, true);
+        let overwritten: BTreeSet<String> = if insert == Some(true) {
+            clipboard
+                .labels
+                .iter()
+                .filter_map(|label| {
+                    let id = self.construction.id(label)?;
+                    (!self.construction.is_blank_cell(id))
+                        .then_some(self.construction.label(id).to_owned())
+                })
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
+        let (mut names, mut pasted, moved) = self.paste_names(
+            clipboard,
+            fast,
+            insert.is_none(),
+            &overwritten,
+            insert.is_some(),
+        );
         if pasted.is_empty() {
             return Ok(pasted);
         }
         let with_clip = |log: &Log, names: &Names| {
             log.with_clip(&clipboard.clip, names, &clipboard.hide, &clipboard.reads)
         };
-        let mut log = with_clip(&self.log, &names)?;
+        let mut log = if overwritten.is_empty() {
+            with_clip(&self.log, &names)?
+        } else {
+            let mut base = self.copy(&self.log);
+            if !base.remove_all(
+                &overwritten,
+                self.construction.frozen_line_starts(),
+                &self.construction,
+            ) {
+                return Err("could not remove the objects to replace".into());
+            }
+            with_clip(&base, &names)?
+        };
         if !moved.is_empty() {
             if self.rename_all(&moved, None).is_ok() {
                 log = with_clip(&self.log, &names)?;
@@ -637,7 +721,7 @@ impl Workbench {
                 // a line the kernel cannot read with its outputs named:
                 // the originals keep their labels
                 self.notice = None;
-                (names, pasted, _) = self.paste_names(clipboard, fast, false);
+                (names, pasted, _) = self.paste_names(clipboard, fast, false, &overwritten, false);
                 log = with_clip(&self.log, &names)?;
             }
         }
@@ -647,8 +731,9 @@ impl Workbench {
             }
         }
         let mut styles = self.file_object_styles.clone();
-        if !clipboard.styles.is_empty() {
+        if !clipboard.styles.is_empty() || !overwritten.is_empty() {
             let styles = Arc::make_mut(&mut styles);
+            styles.retain(|label, _| !overwritten.contains(label.as_ref()));
             for (label, style) in &clipboard.styles {
                 let Some(new) = names.get(label.as_ref()) else {
                     continue;
@@ -682,6 +767,13 @@ impl Workbench {
         let restored = self.restore_state(log, false, Some(styles));
         self.gesture = gesture;
         restored?;
+        for label in &overwritten {
+            self.label_offsets.remove(label);
+            self.file_slider_animation.remove(label);
+        }
+        if clipboard.has_scripts && self.script_consent() == super::script::Consent::Allowed {
+            self.require_script_consent();
+        }
         if mid_step {
             let c = &mut self.construction;
             let ids: Vec<Id> = order.iter().filter_map(|label| c.id(label)).collect();

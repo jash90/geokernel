@@ -417,6 +417,14 @@ impl Workbench {
             .is_none_or(|source| source.baseline.is_some())
     }
 
+    /// A separately saved copy has its own complete source from now on.
+    pub(crate) fn saved_native_copy(&mut self) {
+        if !self.can_save_native() {
+            self.partial_source = None;
+            self.file_import_losses = (0, 0);
+        }
+    }
+
     /// Keeps the source file's native data around the changes our editor made.
     pub fn preserve_native_save(&self, edited: Vec<u8>) -> Result<Vec<u8>, String> {
         let Some(source) = &self.partial_source else {

@@ -104,6 +104,10 @@ pub struct Files {
     pub due: Option<Next>,
     /// The question whether to replace this file is open.
     pub overwrite: Option<PathBuf>,
+    /// The path in the Insert File or Apply Template chooser.
+    pub construction_path: Option<(ConstructionAction, String)>,
+    /// Insert File is waiting for a duplicate-label decision.
+    pub insert_clipboard: Option<crate::workbench::clipboard::Clipboard>,
     /// The lines of the dialog that asks for files.
     pub open_paths: Option<String>,
     /// The file chooser of the system; without it the dialog of paths asks.
@@ -128,6 +132,12 @@ pub struct Files {
     folder: Option<PathBuf>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub enum ConstructionAction {
+    Insert,
+    Template,
+}
+
 impl Files {
     /// What waits for the answer to the question about unsaved changes.
     pub fn question(&self) -> Option<&Next> {
@@ -144,6 +154,8 @@ impl Files {
         self.question.is_some()
             || self.overwrite.is_some()
             || self.open_paths.is_some()
+            || self.construction_path.is_some()
+            || self.insert_clipboard.is_some()
             || self.image_path.is_some()
             || self.data_path.is_some()
     }
@@ -192,6 +204,20 @@ const EXTENSIONS: [&str; 4] = ["ggb", "ggt", "html", "htm"];
 /// Whether the bytes are a construction file, by their content.
 pub fn is_construction(bytes: &[u8]) -> bool {
     geo_import::looks_like_construction(bytes)
+}
+
+/// Reads a native document for insertion or use as a style template.
+pub fn read_construction(path: &Path) -> Result<Vec<u8>, String> {
+    use std::io::Read as _;
+    let mut bytes = Vec::new();
+    let limit = geo_import::archive::MAX_XML_BYTES;
+    std::fs::File::open(path)
+        .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
+        .map_err(|error| error.to_string())?;
+    if bytes.len() as u64 > limit || !is_construction(&bytes) {
+        return Err("Nie można odczytać konstrukcji GeoGebry.".into());
+    }
+    Ok(bytes)
 }
 
 /// A web page that may hold a construction (`FileExtensions.HTML`, `HTM`).
@@ -315,6 +341,7 @@ impl App {
 
     /// The document was written to `path`.
     pub fn document_saved(&mut self, path: &Path) {
+        self.wb.saved_native_copy();
         self.files.changed = false;
         self.files.seen = Some(self.seen());
         self.files.written = Some(path.to_path_buf());
@@ -371,6 +398,11 @@ impl App {
             Some(path) => Saving::To(path),
             None => {
                 let path = match self.source_path.as_deref() {
+                    Some(path) if !self.wb.can_save_native() => {
+                        let mut name = path.file_stem().unwrap_or_default().to_os_string();
+                        name.push("-kopia.ggb");
+                        path.with_file_name(name)
+                    }
                     Some(path) if has_extension(path, "ggb") => path.to_path_buf(),
                     Some(path) => save_path(&path.with_extension("")),
                     None => PathBuf::from("construction.ggb"),

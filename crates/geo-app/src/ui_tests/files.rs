@@ -719,3 +719,24 @@ fn a_file_that_cannot_be_read_takes_the_file_of_the_window() {
     assert_eq!(h.state().title(), "geokernel");
     assert!(h.state().source_path.is_none());
 }
+
+#[test]
+fn insert_file_asks_about_conflicts_without_replacing_the_document() {
+    let folder = Folder::new("insert");
+    let path = folder.file(
+        "addition.ggb",
+        r#"<geogebra><construction>
+        <element type="point" label="A"><coords x="3" y="4" z="1"/></element>
+        <element type="point" label="B"><coords x="5" y="6" z="1"/></element>
+        </construction></geogebra>"#,
+    );
+    let mut h = harness(SCRIPT);
+    file_row(&mut h, "Wstaw plik…");
+    h.state_mut().files.construction_path.as_mut().unwrap().1 = path.to_string_lossy().into();
+    h.run();
+    press_button(&mut h, "Otwórz");
+    assert_eq!(labels(&h), ["A"]);
+    press_button(&mut h, "Zmień nazwy wstawianych");
+    assert_eq!(labels(&h), ["A", "A_{1}", "B"]);
+    assert!(h.state().source_path.is_none());
+}

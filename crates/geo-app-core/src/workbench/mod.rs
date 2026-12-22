@@ -88,6 +88,7 @@ struct UndoState {
     view: crate::views::ViewId,
     other: (Option<Camera>, Option<crate::app::Decor>),
     options: Arc<geo_import::options::Options>,
+    defaults: Arc<geo_import::defaults::Defaults>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -378,6 +379,7 @@ impl Workbench {
             view: self.view_at(),
             other: (self.other_camera(), None),
             options: self.options.clone(),
+            defaults: self.defaults.clone(),
         }
     }
 
@@ -1605,6 +1607,7 @@ impl Workbench {
         // (`clearConstruction`), which stops what has no label
         self.construction.clear_unlabelled_animations();
         self.cas = next.cas;
+        self.defaults = next.defaults;
         self.restore_options(next.options);
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());

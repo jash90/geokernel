@@ -743,10 +743,23 @@ pub(crate) fn file_bytes(app: &App) -> Result<Vec<u8>, String> {
 
 /// The document as the window saves it, with the thumbnail of the view
 /// (`MyXMLioJre.writeGeoGebraFile(file)`).
-pub(crate) fn saved_file_bytes(app: &mut App) -> Result<Vec<u8>, String> {
+pub(crate) fn saved_file_bytes(app: &mut App, path: &Path) -> Result<Vec<u8>, String> {
+    let preserve = app.wb.can_save_native();
+    if !preserve
+        && app
+            .source_path
+            .as_deref()
+            .is_some_and(|source| geo_app_core::files::same_file(source, path))
+    {
+        return Err("Nie można zachować wszystkich obiektów w oryginalnym pliku. Zapisz kopię pod inną nazwą.".into());
+    }
     let thumbnail = crate::thumbnail::thumbnail(app);
-    app.wb
-        .preserve_native_save(file_bytes_with(app, thumbnail.as_deref())?)
+    let bytes = file_bytes_with(app, thumbnail.as_deref())?;
+    if preserve {
+        app.wb.preserve_native_save(bytes)
+    } else {
+        Ok(bytes)
+    }
 }
 
 fn file_bytes_with(app: &App, thumbnail: Option<&[u8]>) -> Result<Vec<u8>, String> {
@@ -785,7 +798,7 @@ fn file_bytes_with(app: &App, thumbnail: Option<&[u8]>) -> Result<Vec<u8>, Strin
 
 /// Writes the document to a new file.
 pub(crate) fn save_to(app: &mut App, path: &Path) -> Result<(), String> {
-    let bytes = saved_file_bytes(app)?;
+    let bytes = saved_file_bytes(app, path)?;
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
