@@ -129,19 +129,7 @@ case("part", [pt("O", 0, 0), f"c = {part('CircularArc')}", "k = Circle(O, 3)", "
               pt("Q", 2, 1)] + pair + loci, [mv("Q", 1, 2)])
 case("part", slider(conic=part("CircularSector")) + slider_loci, [mv("Q", 1, 2)])
 case("part", oval, [setn("a", -2), {"action": "reload_ggb"}, mv("Q", 1, 2), setn("a", 0)])
-# the pair is made with one tangent point on the arc, which goes to the first
-# tangent whatever its place in the natural order. The second locus depends
-# on the memory of the copy.
-def moved(script, bounds):
-    """The same script with P 5 to the left, another slider and one locus.
-    A tangent that is alone has no index."""
-    text = [line.replace("a + 2", "a - 3").replace("-5, 5", bounds).replace("g_1", "g") if isinstance(line, str)
-            else line for line in script]
-    return [line for line in text if line not in (pair[1], slider_loci[1])]
-
-
-case("part", moved(slider(conic=part("CircularArc")) + slider_loci, "-2, 8"), [mv("Q", 1, 2), mv("Q", 2, 1)])
-case("part", moved(oval, "0, 10"), [mv("Q", 1, 2), mv("Q", 2, 1)])
+# tangents parallel to a line that turns
 case("part", ["a = Slider(-15, 1, 0.1)", pt("O", 0, 0), f"b = {part('CircularArc')}", "l: -3x + (a + 7) y = 0",
               "g = Tangent(l, b)", pt("Q", 2, 1)] + pair + slider_loci[:1], [mv("Q", 1, 2), mv("Q", 2, 1)])
 

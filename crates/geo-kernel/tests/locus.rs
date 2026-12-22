@@ -628,6 +628,35 @@ fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
     }
 }
 
+/// Only one tangent point is on the arc at the live position. The pinned
+/// GeoGebra has these samples after each move of A. The recordings are not in
+/// the corpus, because it samples a new locus in another way until its first
+/// update (DIFFERENCES.md).
+#[test]
+fn a_tangent_point_alone_on_an_arc_stays_with_its_tangent_in_a_locus() {
+    let arc = "k=CircularArc(O,(0.1736,-0.985),(-0.5,0.866))";
+    let oval = format!("{arc};n: x=0;e=Stretch(k,n,1.5)");
+    for (bounds, conic, name, there, back) in [
+        ("-2,8", arc, "k", (226, 1.179, 0.231), (198, 1.959, 1.411)),
+        ("0,10", &oval, "e", (216, 1.272, 0.476), (177, 1.864, 1.760)),
+    ] {
+        let mut c = Construction::new();
+        let src = format!(
+            "a=Slider({bounds},0.1);O=(0,0);{conic};P=(a-3,0.5);g=Tangent(P,{name});A=(2,1);\
+             Q=Reflect(A,g);l=Locus(Q,a)"
+        );
+        for line in src.split(';') {
+            script::exec(&mut c, line).unwrap();
+        }
+        for ((x, y), (count, first_x, first_y)) in [((1.0, 2.0), there), ((2.0, 1.0), back)] {
+            c.move_point(id(&c, "A"), x, y).unwrap();
+            let samples = points(&c, "l");
+            assert_eq!(samples.len(), count, "{name}");
+            assert!((samples[0].0 - first_x).abs() < 1e-3 && (samples[0].1 - first_y).abs() < 1e-3);
+        }
+    }
+}
+
 /// Loci over tangents that changed places when P jumped across the circle in
 /// the continuous mode. The same pinned GeoGebra with a harness patched by
 /// hand agrees with both tests; no committed recording has these cases.

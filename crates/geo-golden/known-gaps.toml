@@ -3579,18 +3579,6 @@ reason = "Forced: documented resource bounds. GeoGebra completes the finite diag
 mismatches = ["0:L"]
 undefined = true
 
-# Loci through a tangent
-
-[[gap]]
-id = "tangentlocus-part-007"
-reason = "A locus just made samples a copy whose tangent algorithm has not found two points yet: 174 samples until the next update of the locus. The port starts in the order of the live pair, as the reference does after that update, and has 198. See the row about loci through a tangent in DIFFERENCES.md."
-mismatches = ["0:L"]
-
-[[gap]]
-id = "tangentlocus-part-008"
-reason = "A locus just made samples a copy whose tangent algorithm has not found two points yet: 149 samples until the next update of the locus. The port starts in the order of the live pair, as the reference does after that update, and has 177. See the row about loci through a tangent in DIFFERENCES.md."
-mismatches = ["0:L"]
-
 # Snapshot proof replay
 
 # The default build refuses these CAS-view commands.
