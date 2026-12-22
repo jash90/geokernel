@@ -748,6 +748,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             angle: *angle,
         },
         Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
+        Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
             allowed: *allowed,
@@ -2405,6 +2406,63 @@ impl Log {
         }
     }
 
+    /// The reference writes the current data cells as list literals for undo.
+    pub(crate) fn with_frozen_data_functions(&self, c: &Construction) -> Option<Log> {
+        use geo_kernel::algo::calculus::CalculusDef;
+        let mut remaining = 8_192;
+        let mut lines = std::collections::BTreeMap::new();
+        for entry in self.entries() {
+            let [label] = entry.labels.as_slice() else {
+                continue;
+            };
+            let Some(id) = c.id(label) else { continue };
+            if !matches!(c.def(id), Def::Calculus(CalculusDef::Data { .. })) {
+                continue;
+            }
+            if !c.inputs(id).any(|input| !is_internal(c, input)) {
+                continue;
+            }
+            let mut cells = 0;
+            for input in c.inputs(id) {
+                cells += c.elements(input).map_or(0, |list| list.len());
+                if cells > remaining || cells > 2_048 {
+                    break;
+                }
+            }
+            if cells > remaining || cells > 2_048 {
+                continue;
+            }
+            let Some(points) = c.data_function_points(id) else {
+                continue;
+            };
+            remaining -= cells;
+            let [keys, values] = points.map(|cells| {
+                cells
+                    .into_iter()
+                    .map(|value| {
+                        if value.is_nan() {
+                            "?".to_owned()
+                        } else if value == f64::INFINITY {
+                            "∞".to_owned()
+                        } else if value == f64::NEG_INFINITY {
+                            "-∞".to_owned()
+                        } else {
+                            value.to_string()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",")
+            });
+            lines.insert(
+                label.clone(),
+                format!("{label} = DataFunction({{{keys}}}, {{{values}}})"),
+            );
+        }
+        (!lines.is_empty())
+            .then(|| self.repositioned(lines))
+            .flatten()
+    }
+
     /// Pinning changes only single-output definitions in place. The caller
     /// replays once and verifies the outputs, instead of rebuilding a prefix
     /// for each stroke (which would also charge every hidden matrix again).
@@ -2835,6 +2893,14 @@ impl Log {
             if !label.starts_with('\0') && c.id(label) == Some(id) {
                 self.hidden.insert(label.to_owned());
             }
+        }
+    }
+
+    pub(crate) fn hide_new_booleans(&mut self, c: &Construction, from: usize) {
+        for id in c.ids().skip(from).filter(|&id| {
+            matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none() && !is_internal(c, id)
+        }) {
+            self.hidden.insert(c.label(id).to_owned());
         }
     }
 
@@ -3508,11 +3574,17 @@ impl Log {
                 }
                 None => defined_labels(&line).collect(),
             };
+            let property_label = match &parsed {
+                Some(Ok(Directive::SavedProperty(property))) => property.label(),
+                _ => None,
+            };
             let taken = tokens(&line)
                 .chain(named.iter().copied())
+                .chain(property_label)
                 .find(|t| gone.contains(*t))
+                .map(str::to_owned)
                 .filter(|_| !matches!(parsed, Some(Ok(Directive::ProtocolOrder(_)))));
-            let result = if let Some(label) = taken {
+            let result = if let Some(label) = &taken {
                 Err(format!("`{label}` was left out before"))
             } else {
                 match parsed {
@@ -3546,6 +3618,9 @@ impl Log {
                         let step_before = c.step();
                         let slider = geo_kernel::script::slider_assignment_target(&c, &line);
                         let first = log.define_checked(&mut c, &line, expected)?;
+                        if !checked && !line.contains("$saved(") {
+                            log.hide_new_booleans(&c, before);
+                        }
                         if let Some(id) = first {
                             groups.record(&c, &line, id, c.len() - before);
                         }
@@ -3737,6 +3812,9 @@ impl Log {
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
             log.apply_hidden_requests(&mut c);
+            if !file && !line.contains("$saved(") {
+                log.hide_new_booleans(&c, before);
+            }
             if let Some(id) = first.filter(|_| grow) {
                 groups.record(&c, &line, id, c.len() - before);
             }

@@ -15,7 +15,7 @@ use crate::view::Camera;
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
-use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
+use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::Properties as TextProperties;
 use geo_kernel::script::{find_top_level, BoundaryOutputs};
@@ -49,10 +49,12 @@ pub struct Row {
 // Keep imported presentation shared across journal snapshots. Only an edit
 // that removes an owner or an anchor needs a new copy of the map.
 type FileObjectStyles = Arc<ImportedStyles>;
+type ConicOrders = Option<Arc<[(String, ConicIntersectionOrder)]>>;
 
 /// A drag in progress: all moves of it are one undo step.
 struct Gesture {
     snapshot: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     committed: bool,
 }
@@ -65,6 +67,7 @@ struct Gesture {
 /// (`restoreStateForModeStarting`).
 struct ToolUse {
     snapshot: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     changed: bool,
 }
@@ -77,6 +80,7 @@ struct ToolUse {
 #[derive(Clone, Debug)]
 struct UndoState {
     log: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     cas: crate::cas::Table,
     cas_only: bool,
@@ -372,6 +376,7 @@ impl Workbench {
     fn state(&self, log: Log) -> UndoState {
         UndoState {
             log,
+            conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
             cas: self.cas.clone(),
             cas_only: false,
@@ -383,6 +388,32 @@ impl Workbench {
             options: self.options.clone(),
             defaults: None,
         }
+    }
+
+    fn current_conic_order(&self) -> ConicOrders {
+        let order = self.construction.conic_intersection_order();
+        (!order.is_empty()).then(|| Arc::from(order))
+    }
+
+    fn before_geometry_change(&self) -> ConicOrders {
+        if self.gesture.is_some() || self.in_script_group {
+            None
+        } else {
+            self.current_conic_order()
+        }
+    }
+
+    fn note_geometry_change(&mut self, order: ConicOrders) -> Option<script::Group> {
+        let mut group = self.begin_event_group();
+        if let Some(group) = &mut group {
+            group.before.conic_order = order.clone();
+        }
+        self.note_change_with(|w| {
+            let mut state = w.state(w.copy(&w.log));
+            state.conic_order = order;
+            state
+        });
+        group
     }
 
     /// `log` replayed (see `Log::rebuild`).
@@ -874,6 +905,7 @@ impl Workbench {
         if self.tool_use.is_none() {
             self.tool_use = Some(ToolUse {
                 snapshot: self.copy(&self.log),
+                conic_order: self.current_conic_order(),
                 file_object_styles: self.file_object_styles.clone(),
                 changed: false,
             });
@@ -892,6 +924,7 @@ impl Workbench {
         if let Some(t) = self.tool_use.take() {
             if t.changed {
                 let mut state = self.state(t.snapshot);
+                state.conic_order = t.conic_order;
                 state.file_object_styles = t.file_object_styles;
                 self.record_undo(state);
             }
@@ -1065,7 +1098,7 @@ impl Workbench {
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
                         if added && !line.contains("$saved(") {
-                            self.hide_typed_free_numbers(before);
+                            self.hide_typed_scalars(before);
                         }
                         if added {
                             self.put_new_objects_in_view(before);
@@ -1127,8 +1160,10 @@ impl Workbench {
             None => {
                 if changed {
                     self.note_protocol_order(mid_step);
+                    let in_gesture = self.gesture_open();
                     match &mut self.tool_use {
                         Some(t) if in_tool => t.changed = true,
+                        _ if in_gesture => self.note_change(),
                         _ => {
                             let mut state = self.state(snapshot);
                             state.file_object_styles = file_object_styles;
@@ -1204,6 +1239,12 @@ impl Workbench {
             }
         };
         if snapshot {
+            if let Some(frozen) = kept.with_frozen_data_functions(&c) {
+                if let Ok((replayed, journal)) = self.replay(&frozen) {
+                    c = replayed;
+                    kept = journal;
+                }
+            }
             for trace in Arc::make_mut(&mut kept.traces).values_mut() {
                 trace.needs_reset = false;
             }
@@ -1639,6 +1680,11 @@ impl Workbench {
             self.defaults = defaults;
         }
         self.restore_options(next.options);
+        if !next.view_only && !next.cas_only {
+            if let Some(order) = next.conic_order {
+                self.construction.restore_conic_intersection_order(&order);
+            }
+        }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -1688,6 +1734,7 @@ impl Workbench {
         self.forget_view_before_drag();
         self.gesture = Some(Gesture {
             snapshot: self.copy(&self.log),
+            conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
             committed: false,
         });
@@ -1773,6 +1820,7 @@ impl Workbench {
     /// The camera that an undo or redo step restored, once: the window
     /// takes it over as the view it draws.
     pub fn take_restored_view(&mut self) -> Option<Camera> {
+        self.take_factor_zoom();
         self.script_view.taken();
         self.restored_view.take()
     }
@@ -1805,6 +1853,7 @@ impl Workbench {
             Some(g) if !g.committed => {
                 let snapshot = self.copy(&g.snapshot);
                 let mut state = self.state(snapshot);
+                state.conic_order = g.conic_order.clone();
                 state.file_object_styles = g.file_object_styles.clone();
                 self.record_undo(state);
                 if let Some(g) = &mut self.gesture {
@@ -1955,17 +2004,17 @@ impl Workbench {
             && (!self.log.hidden.contains(label) || self.shown_by_show_hide(label))
     }
 
-    /// The constructor of `GeoNumeric` hides a number: a free one without
-    /// an interval is no slider until it is shown.
-    fn hide_typed_free_numbers(&mut self, from: usize) {
+    /// Free Booleans and numbers without an interval begin hidden.
+    fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
+        self.log.hide_new_booleans(c, from);
         let hidden: Vec<String> = c
             .ids()
             .skip(from)
             .filter(|&id| {
-                c.def(id).free_scalar().is_some()
+                !c.label(id).starts_with('\0')
+                    && c.def(id).free_scalar().is_some()
                     && c.slider_interval(id).is_none()
-                    && !c.label(id).starts_with('\0')
             })
             .map(|id| c.label(id).to_owned())
             .collect();
@@ -1988,6 +2037,9 @@ impl Workbench {
             if w.construction.id(&label).is_some() {
                 w.record_undo(w.state(w.copy(&w.log)));
                 if w.log.hidden.remove(&label) {
+                    if let Some(id) = w.construction.id(&label) {
+                        w.give_checkbox_position(id);
+                    }
                     w.give_slider_interval(&label);
                 } else {
                     w.log.hidden.insert(label);
@@ -1995,6 +2047,32 @@ impl Workbench {
             }
             Ok(())
         });
+    }
+
+    fn give_checkbox_position(&mut self, id: Id) {
+        let c = &self.construction;
+        if c.kind(id) != Kind::Boolean || c.checkbox_position(id).is_none() {
+            return;
+        }
+        let mut style = c.checkbox_style(id);
+        if style.position.is_some_and(|position| position != [0, 0]) {
+            return;
+        }
+        let visible = c
+            .ids()
+            .filter(|&other| {
+                other != id && c.checkbox_position(other).is_some() && self.is_visible(other)
+            })
+            .count();
+        let y = 5 + 30 * visible;
+        style.position = Some([5, (y / 400 * 10 + y % 400) as i32]);
+        let property = Property::CheckboxStyle {
+            label: c.label(id).to_owned(),
+            style,
+        };
+        if property.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(property);
+        }
     }
 
     /// `GeoNumeric.setEuclidianVisible`: a free number or angle that is
@@ -2183,6 +2261,7 @@ impl Workbench {
         };
         let old = bits(self.construction.stored_value(id));
         let same = old == Some([x, y, 1.0].map(f64::to_bits));
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_point(id, x, y) else {
             return false;
         };
@@ -2201,11 +2280,13 @@ impl Workbench {
         }
         // The journal does not have the move yet: the undo step is taken
         // from it as it is.
-        let group = (!in_tool).then(|| self.begin_event_group()).flatten();
-        match &mut self.tool_use {
-            Some(t) if in_tool => t.changed = true,
-            _ => self.note_change(),
-        }
+        let group = match &mut self.tool_use {
+            Some(t) if in_tool => {
+                t.changed = true;
+                None
+            }
+            _ => self.note_geometry_change(order),
+        };
         let label = self.construction.label(id).to_owned();
         self.log
             .record_update(&self.construction, &label, Setting::Point(x, y));
@@ -2365,11 +2446,11 @@ impl Workbench {
         if positions.is_empty() {
             return false;
         }
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_points(positions) else {
             return false;
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         self.log.record_move_points(&self.construction, positions);
         if recomputed > 0 {
             self.grow_boundary_outputs(positions.iter().map(|&(id, _, _)| id));
@@ -2526,6 +2607,26 @@ impl Workbench {
         self.version += 1;
     }
 
+    /// Updates both axes of a button placement in the current drag's undo step.
+    pub fn move_button(&mut self, id: Id, x: f64, y: f64, screen: bool) {
+        let anchored = crate::start_point::tag(&self.construction, id).is_some();
+        let (x, y) = if screen {
+            (x.round(), y.round())
+        } else {
+            (x, y)
+        };
+        let _ = self.edit_appearance(id, |style| {
+            if anchored {
+                style.file_tags.insert(
+                    "startPoint".into(),
+                    crate::widget::anchor_attributes(screen, (x, y)),
+                );
+            } else {
+                style.label_offset = [Some(x as i32), Some(y as i32)];
+            }
+        });
+    }
+
     pub fn set_number(&mut self, id: Id, v: f64) -> bool {
         self.put_number(id, v, true)
     }
@@ -2557,11 +2658,11 @@ impl Workbench {
         }
         // A slider that stays at the end of its interval does not change,
         // and a replay of the journal records nothing for it either.
+        let order = self.before_geometry_change();
         let Ok(Some(recomputed)) = self.construction.set_number_if_changed(id, v) else {
             return false;
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
         self.log
             .record_update(&self.construction, &label, Setting::Number(v));

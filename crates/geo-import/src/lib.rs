@@ -49,6 +49,7 @@ mod properties;
 pub use properties::{FileTags, WidgetFont};
 pub mod toolbar;
 pub mod tools;
+mod widget_icons;
 pub mod xml;
 
 use geo_kernel::kernel::tools::Tools;

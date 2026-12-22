@@ -57,12 +57,23 @@ impl PairDef {
     }
 
     pub(crate) fn with_state(self, state: &PairState) -> Self {
+        self.with_pair_order(state, state)
+    }
+
+    pub(crate) fn with_pair_order(self, state: &PairState, output: &PairState) -> Self {
         Self {
             saved: Some(SavedPair {
                 slots: state.intersection.saved_slots(),
                 special: state.special,
-                nearest: state.nearest as u8,
+                nearest: output.nearest as u8,
             }),
+            ..self
+        }
+    }
+
+    pub(crate) fn with_saved_slots_from(self, source: Self) -> Self {
+        Self {
+            saved: source.saved,
             ..self
         }
     }

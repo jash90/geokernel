@@ -125,7 +125,7 @@ impl Event {
 /// One undo step for a change and everything it triggers (see
 /// [`Workbench::begin_group`]).
 pub(crate) struct Group {
-    before: UndoState,
+    pub(super) before: UndoState,
     version: u64,
     rebuilds: u64,
 }

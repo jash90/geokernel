@@ -1,0 +1,33 @@
+{
+  "schema": 2,
+  "id": "saved-class-defaults-003",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (0, 2)",
+    "r = Ray(A, B)",
+    "u = Vector(A, B)",
+    "c = Circle(A, B)",
+    "e = Ellipse(A, B, C)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+    "r": { "type": "line", "defined": true, "a": 0.0, "b": 4.0, "c": 0.0 },
+    "u": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+    "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 4.0 },
+    "e": {
+      "type": "conic",
+      "defined": true,
+      "conic_type": "ellipse",
+      "matrix": [103.55417527999329, 167.55417527999327, -670.2167011199731, 0.0, -207.10835055998655, -0.0],
+      "midpoint": [1.9999999999999996, 0.0],
+      "half_axes": [3.2360679774997894, 2.544039299028138],
+      "eigenvectors": [
+        [1.0, 0.0],
+        [-0.0, 1.0]
+      ]
+    }
+  }
+}

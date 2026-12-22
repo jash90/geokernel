@@ -99,3 +99,14 @@ fn frequency_steps_match_saved_reference_values() {
         assert!((actual - expected).abs() < 1e-9, "{source} = {actual}");
     }
 }
+
+#[test]
+fn scalar_steps_use_the_numeric_expression_dispatch() {
+    let c = load("f(x)=x^2\nn=2").unwrap();
+    let source = "If[n > 1, f(n), 1]";
+    assert!(matches!(
+        validate_point_increment(&c, source, 2048).unwrap(),
+        Some(PointIncrement::Scalar)
+    ));
+    assert_eq!(point_increment_value(&c, source), Some(4.0));
+}

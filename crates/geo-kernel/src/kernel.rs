@@ -1186,6 +1186,10 @@ struct TangentOutput {
 #[derive(Clone, Copy, Debug)]
 pub struct IntersectionState(IntersectionHistory);
 
+/// Slot order of a conic pair at a saved construction checkpoint.
+#[derive(Clone, Copy, Debug)]
+pub struct ConicIntersectionOrder(PairDef);
+
 #[derive(Clone, Copy, Debug)]
 enum IntersectionHistory {
     LineConic(LineConicDef, LineConicState),
@@ -6707,6 +6711,45 @@ impl Construction {
             .ok()
     }
 
+    /// Compact branch assignments of the conic pairs in an undo checkpoint.
+    pub fn conic_intersection_order(&self) -> Vec<(String, ConicIntersectionOrder)> {
+        let mut pairs = std::collections::BTreeMap::new();
+        self.conic_intersections
+            .iter()
+            .take(1024)
+            .rev()
+            .filter_map(|(index, own)| {
+                let Def::IntersectConics(def) = self.defs[*index] else {
+                    return None;
+                };
+                let latest = pairs.entry((def.first, def.second)).or_insert(own);
+                let order = ConicIntersectionOrder(def.with_pair_order(latest, own));
+                Some((self.labels[*index].clone(), order))
+            })
+            .collect()
+    }
+
+    /// Re-solves the restored operands with their saved slot order.
+    pub fn restore_conic_intersection_order(&mut self, saved: &[(String, ConicIntersectionOrder)]) {
+        for (label, order) in saved.iter().rev() {
+            let Some(id) = self.id(label) else { continue };
+            let Def::IntersectConics(d) = self.def(id) else {
+                continue;
+            };
+            let Some(slot) = self.conic_intersection_slot(id.0) else {
+                continue;
+            };
+            let d = d.with_saved_slots_from(order.0);
+            let mut state = d.create(self, None, self.continuous_conic_intersections);
+            let value = state.value(d, self).unwrap_or(Value::Undefined);
+            self.conic_intersections[slot].1 = state;
+            if !self.values[id.0].identical(&value) {
+                self.values[id.0] = value;
+                self.propagate(id);
+            }
+        }
+    }
+
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {
         self.limited_common_tangents
             .binary_search_by_key(&i, |&(owner, _)| owner)
@@ -7599,6 +7642,14 @@ impl Construction {
             .get(id.0)
             .is_some_and(|def| def.kind() == Kind::Text)
             && expr::is_independent_text(self, id)
+    }
+
+    /// A list literal with no construction dependencies.
+    pub fn is_independent_list(&self, id: Id) -> bool {
+        self.exists(id)
+            && self.kind(id) == Kind::List
+            && self.inputs(id).next().is_none()
+            && expr::literal_list_source(self, id).is_some()
     }
 
     /// Original source retained for definitions that need it for display.

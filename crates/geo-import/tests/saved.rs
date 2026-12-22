@@ -808,6 +808,9 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     // A button and an input box are outside the generic
                     // snapshot schema; the export oracle checks their style.
                     "saved-class-defaults-001",
+                    // The style oracle checks the ray and conic defaults.
+                    // This snapshot describes a ray by its carrier line.
+                    "saved-class-defaults-003",
                     // Rays, an input box and a list that commands inside it
                     // make are outside this comparison; geo-app's property
                     // window tests compare these fixtures.

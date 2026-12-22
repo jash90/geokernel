@@ -123,6 +123,16 @@ pub(crate) fn show(app: &mut App, ctx: &egui::Context) {
                         ui.monospace(form);
                     }
                 });
+            if let Some((name, _)) = help.syntax[0].split_once('(') {
+                if FORMS.lines().skip(1).chain(SCRIPT_FORMS.lines().skip(1)).any(|line| {
+                    line.split_once(',').is_some_and(|(command, _)| command == name)
+                }) {
+                    ui.hyperlink_to(
+                        "Podręcznik GeoGebry",
+                        format!("https://geogebra.github.io/docs/manual/en/commands/{name}/?redirect=pl"),
+                    );
+                }
+            }
         }
         ui.button("OK").clicked()
     });

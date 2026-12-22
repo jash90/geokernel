@@ -55,38 +55,9 @@ impl Anchor<'_> {
             return None;
         }
         let (name, args) = split_call(text)?;
-        // Only fixed-arity, read-only geometry. In particular never run
-        // script commands or a user-supplied definition for a property.
-        if args.len() > 3
-            || !matches!(
-                name,
-                "Midpoint"
-                    | "Center"
-                    | "Segment"
-                    | "Line"
-                    | "Ray"
-                    | "Circle"
-                    | "Vector"
-                    | "Direction"
-                    | "UnitVector"
-                    | "Distance"
-                    | "Length"
-                    | "Perpendicular"
-                    | "PerpendicularLine"
-                    | "OrthogonalLine"
-                    | "Parallel"
-                    | "Intersect"
-                    | "ClosestPoint"
-                    | "Point"
-                    | "Rotate"
-                    | "Dilate"
-                    | "Mirror"
-                    | "Reflect"
-                    | "Translate"
-                    | "Shear"
-                    | "Stretch"
-            )
-        {
+        // parse_def dispatches construction definitions only. The caller
+        // supplies a private construction and a shared work deadline.
+        if args.len() > MAX_OBJECTS || !eval::reserve_work(args.len() as u64) {
             return None;
         }
         let mut labels = Vec::new();
@@ -125,6 +96,7 @@ impl Anchor<'_> {
         }
         let def = match self.source.def(source) {
             Def::Line(a, b) => Some(Def::Line(self.point(a)?, self.point(b)?)),
+            Def::Segment(a, b) => Some(Def::Segment(self.point(a)?, self.point(b)?)),
             Def::CircleThrough { center, through } => Some(Def::CircleThrough {
                 center: self.point(center)?,
                 through: self.point(through)?,
@@ -170,10 +142,12 @@ impl Anchor<'_> {
             if matches!(self.source.def(input), Def::XAxis | Def::YAxis) {
                 return self.local.id(text);
             }
-            if matches!(
-                self.source.kind(input),
-                Kind::Line | Kind::Circle | Kind::Conic
-            ) {
+            if matches!(self.source.def(input), Def::Segment(..))
+                || matches!(
+                    self.source.kind(input),
+                    Kind::Line | Kind::Circle | Kind::Conic
+                )
+            {
                 return self.carrier(input);
             }
         }

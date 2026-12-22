@@ -122,7 +122,12 @@ impl<'a> Writer<'a> {
         // An object from a file writes the tags its file had. A tag the file
         // left out stays out, so the reader keeps the same default.
         let saved = self.presentation.object_styles.get(label).copied();
-        if let Some((_, icon)) = saved
+        if let Some((_, name)) = saved
+            .and_then(|style| style.widget_icon_path.as_ref())
+            .filter(|(owner_kind, _)| *owner_kind == object_kind)
+        {
+            self.xml.tag("file", &[("name", name)])?;
+        } else if let Some((_, icon)) = saved
             .and_then(|style| style.widget_icon.as_ref())
             .filter(|(owner_kind, _)| *owner_kind == object_kind)
         {

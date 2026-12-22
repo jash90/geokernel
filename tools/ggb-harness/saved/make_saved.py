@@ -1134,6 +1134,11 @@ case("class-defaults", [], [{
 <element type="functionnvar" label="h"/>
 </construction></geogebra>""",
 }])
+case("class-defaults", [
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 2)",
+    "r = Ray(A, B)", "u = Vector(A, B)",
+    "c = Circle(A, B)", "e = Ellipse(A, B, C)",
+], [])
 case("inline-path-list", [
     "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "D = (4, 4)",
     "s = Segment(A, B)", "t = Segment(C, D)",

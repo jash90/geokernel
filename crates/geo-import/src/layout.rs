@@ -229,3 +229,116 @@ impl Layout {
         Ok(())
     }
 }
+
+/// Backward compatibility for files before split panes were saved as a
+/// perspective (CompatibilityLayout.update).
+pub(crate) fn legacy(options: &crate::options::Options, bars: &Layout) -> Option<Layout> {
+    use crate::options::Section;
+    let divider = options.section(Section::Gui).tag("splitDivider", None)?;
+    let vertical = divider.get("horizontal") == Some("false");
+    let old = divider.get("loc2").is_none();
+    let first = divider.get("loc").and_then(java_int)?;
+    let second = divider.get("loc2").and_then(java_int).unwrap_or(first);
+    let primary = if old { 0 } else { first };
+    let (first, second) = if vertical {
+        (
+            divider
+                .get("locVertical")
+                .and_then(java_int)
+                .unwrap_or(primary),
+            divider
+                .get("locVertical2")
+                .and_then(java_int)
+                .unwrap_or(second),
+        )
+    } else {
+        (primary, second)
+    };
+    let shown = |view| options.get(Section::Gui, "show", None, view) == Some("true");
+    let algebra = shown("algebraView");
+    let sheet = shown("spreadsheetView");
+    let (graphics, algebra_at, sheet_at): (&[u8], &[u8], &[u8]) = match (vertical, algebra, sheet) {
+        (false, true, true) => (&[1, 3], &[3], &[1, 1]),
+        (false, _, true) => (&[3], &[3, 3], &[1]),
+        (false, _, false) => (&[1], &[3], &[1, 1]),
+        (true, true, true) => (&[0], &[2, 0], &[2, 2]),
+        (true, _, true) => (&[0], &[0, 0], &[2]),
+        (true, _, false) => (&[2], &[0], &[2, 2]),
+    };
+    let dimension = |key| {
+        options
+            .get(Section::View, "size", None, key)
+            .and_then(java_int)
+    };
+    let (width, height) = match (dimension("width"), dimension("height")) {
+        (Some(w), Some(h)) if w > 100 && h > 100 => (w, h),
+        _ => (600, 440),
+    };
+    let span = f64::from(if vertical { height } else { width })
+        + if sheet { 205.0 } else { 0.0 }
+        + if algebra {
+            5.0 + f64::from(second)
+        } else {
+            0.0
+        };
+    let root = if sheet && !algebra { first } else { second };
+    let mut panes = vec![Pane {
+        location: vec![],
+        divider: f64::from(root) / span.max(1.0),
+        vertical,
+    }];
+    if sheet && algebra {
+        panes.push(Pane {
+            location: vec![true],
+            divider: f64::from(first) / (span - f64::from(second)).max(1.0),
+            vertical,
+        });
+    }
+    Some(Layout {
+        panes,
+        panels: vec![
+            Panel::new(1, true, graphics, width),
+            Panel::new(
+                2,
+                algebra,
+                algebra_at,
+                if algebra && second > 0 { second } else { 200 },
+            ),
+            Panel::new(4, sheet, sheet_at, 200),
+        ],
+        bars: bars.bars.clone(),
+    })
+}
+
+#[cfg(test)]
+mod legacy_tests {
+    use crate::options::Section;
+
+    #[test]
+    fn old_split_divider_and_document_layout_tags_are_read() {
+        let doc = crate::xml::parse(
+            r#"<geogebra format="3.1">
+            <gui><show algebraView="true" spreadsheetView="false"/>
+            <splitDivider loc="200" horizontal="true"/></gui>
+            <euclidianView><size width="600" height="440"/></euclidianView>
+            <tableview min="-2" max="4" step="0.5"/>
+            <spreadsheetLayoutSuite><layout showGrid="false"/></spreadsheetLayoutSuite>
+            <construction/>
+            </geogebra>"#,
+        )
+        .unwrap();
+        let layout = doc.layout.unwrap();
+        assert_eq!(layout.panes[0].divider, 200.0 / 805.0);
+        assert!(layout.is_visible(2));
+        assert!(!layout.is_visible(4));
+        assert_eq!(
+            doc.options.get(Section::Legacy, "tableview", None, "step"),
+            Some("0.5")
+        );
+        assert_eq!(
+            doc.options
+                .get(Section::SuiteSpreadsheet, "layout", None, "showGrid"),
+            Some("false")
+        );
+    }
+}

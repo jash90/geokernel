@@ -58,7 +58,9 @@ impl Workbench {
         for &id in selected {
             if self.toggleable(id) {
                 let label = self.construction.label(id).to_owned();
-                if !self.log.hidden.remove(&label) {
+                if self.log.hidden.remove(&label) {
+                    self.give_checkbox_position(id);
+                } else {
                     self.log.hidden.insert(label);
                 }
                 entry_changed = true;

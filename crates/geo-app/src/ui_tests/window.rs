@@ -193,6 +193,10 @@ fn the_list_puts_a_command_into_the_input_bar() {
     h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Szukaj")
         .type_text("midp");
     h.run();
+    h.get_by_label("Kategoria: Wszystkie polecenia").click();
+    h.run();
+    h.get_by_label("Geometria").click();
+    h.run();
     h.get_by_label("Midpoint").click();
     h.run();
     assert_eq!(h.state().input, "Midpoint[]");
@@ -232,6 +236,7 @@ fn f1_opens_local_help_for_the_command_at_the_algebra_caret() {
     h.key_press(egui::Key::F1);
     h.run();
     h.get_by_label("Midpoint(<point>, <point>)");
+    h.get_by_label("Podręcznik GeoGebry");
     h.key_press(egui::Key::Enter);
     h.run();
     assert!(h.query_by_label("Pomoc wprowadzania").is_none());

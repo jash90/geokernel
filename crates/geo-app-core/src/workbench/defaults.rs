@@ -97,6 +97,40 @@ impl Workbench {
             if button {
                 self.apply_button_default_colors(id);
             }
+            if factory && self.construction.equation_form(id).is_none() {
+                use geo_kernel::kernel::EquationForm;
+                let form = match (self.construction.kind(id), self.construction.def(id)) {
+                    (Kind::Ray, _) | (Kind::Conic, Def::Conic(_) | Def::GeneralConic(_)) => {
+                        Some(EquationForm::Implicit)
+                    }
+                    (
+                        Kind::Circle,
+                        Def::CircleThrough { .. }
+                        | Def::CircleRadius { .. }
+                        | Def::Conic(_)
+                        | Def::GeneralConic(_),
+                    ) => Some(EquationForm::Specific),
+                    _ => None,
+                };
+                if let Some(form) = form {
+                    let property = Property::EquationForm {
+                        label: self.construction.label(id).to_owned(),
+                        form,
+                    };
+                    if property.apply(&mut self.construction).is_ok() {
+                        self.log.record_saved_property(property);
+                    }
+                }
+            }
+            if factory
+                && labeling == Labeling::Automatic
+                && matches!(
+                    self.construction.kind(id),
+                    Kind::Ray | Kind::Vector | Kind::Circle | Kind::Conic
+                )
+            {
+                self.style_property(id, Field::ShowLabel, "false");
+            }
             if plain && self.construction.kind(id) != Kind::Function {
                 continue;
             }

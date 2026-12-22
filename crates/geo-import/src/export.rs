@@ -190,6 +190,8 @@ pub struct ObjectStyle {
     pub saved_angle_style: Option<geo_kernel::kernel::angle::AngleStyle>,
     /// A decoded icon referenced by the file's button or text field.
     pub widget_icon: Option<(Kind, std::sync::Arc<RasterAsset>)>,
+    /// Application resource referenced by a widget's file tag.
+    pub widget_icon_path: Option<(Kind, String)>,
     /// Additional file properties without live fields.
     pub preserved: Option<Box<crate::properties::Properties>>,
 }
@@ -244,6 +246,13 @@ impl FillImage {
     /// The path the pictures of the application start with
     /// (`GeoElementGraphicsAdapterD`).
     pub const INTERNAL_ROOT: &'static str = "/org/geogebra";
+
+    pub fn widget_raster(&self) -> Option<std::sync::Arc<RasterAsset>> {
+        match self {
+            Self::Raster(asset) => Some(asset.clone()),
+            Self::Internal(name) => crate::widget_icons::asset(name),
+        }
+    }
 }
 
 impl Fill {
@@ -783,6 +792,18 @@ impl Writer<'_> {
         let settings = &self.presentation.settings;
         self.xml.buffer.push_str("</euclidianView>\n");
         self.second_view()?;
+        self.kept_options(Section::Legacy, &["spreadsheetLayoutSuite"])?;
+        if self
+            .presentation
+            .options
+            .section(Section::Legacy)
+            .tag("spreadsheetLayoutSuite", None)
+            .is_some()
+        {
+            self.xml.open("spreadsheetLayoutSuite", &[])?;
+            self.kept_options(Section::SuiteSpreadsheet, &[])?;
+            self.xml.close("spreadsheetLayoutSuite");
+        }
         if self.has_options(Section::Algebra) {
             self.xml.open("algebraView", &[])?;
             self.kept_options(Section::Algebra, &[])?;

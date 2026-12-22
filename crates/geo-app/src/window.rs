@@ -12,6 +12,43 @@ use geo_app_core::window::{Edge, InputPlace};
 const LIST_BUTTON: f32 = 120.0;
 const SIDEBAR: &str = "Układy okna";
 const LIST: &str = "Lista poleceń";
+const COMMAND_GROUPS: &[(&str, &str)] = &[
+    ("algebra", "Algebra"),
+    ("function", "Funkcje"),
+    ("geometry", "Geometria"),
+    ("conic", "Krzywe stożkowe"),
+    ("list", "Listy"),
+    ("logical", "Logika"),
+    ("transformation", "Przekształcenia"),
+    ("vector", "Wektory i macierze"),
+    ("statistics", "Statystyka"),
+    ("probability", "Prawdopodobieństwo"),
+    ("charts", "Wykresy"),
+    ("spreadsheet", "Arkusz kalkulacyjny"),
+    ("text", "Tekst"),
+    ("discrete", "Matematyka dyskretna"),
+    ("financial", "Finanse"),
+    ("optimization", "Optymalizacja"),
+    ("scripting", "Skrypty"),
+    ("cas", "Obliczenia symboliczne"),
+    ("geogebra", "Polecenia GeoGebry"),
+    ("english", "Dodatkowe polecenia"),
+];
+
+fn command_group(name: &str) -> &'static str {
+    use std::{collections::HashMap, sync::LazyLock};
+    static GROUPS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+        include_str!("../../../docs/command-matrix.csv")
+            .lines()
+            .skip(1)
+            .filter_map(|line| {
+                let mut fields = line.splitn(4, ',');
+                Some((fields.next()?, fields.nth(1)?))
+            })
+            .collect()
+    });
+    GROUPS.get(name).copied().unwrap_or("english")
+}
 
 /// Whether the input row is the last row of the algebra view.
 pub(crate) fn input_in_algebra(app: &App) -> bool {
@@ -100,6 +137,7 @@ fn command_list(app: &mut App, ui: &mut Ui, rect: Rect) {
     let button = egui::Button::new(caption).wrap_mode(egui::TextWrapMode::Extend);
     let button = ui.put(rect, button);
     let filter = egui::Id::unique("command_list_filter");
+    let category = filter.with("category");
     egui::Popup::menu(&button)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
@@ -115,7 +153,34 @@ fn command_list(app: &mut App, ui: &mut Ui, rect: Rect) {
             {
                 ui.data_mut(|data| data.insert_temp(filter, text.clone()));
             }
+            let mut selected = ui
+                .data(|data| data.get_temp::<usize>(category))
+                .unwrap_or(0);
             let names: Vec<_> = commands::matching(&text).collect();
+            let group_label = if selected == 0 {
+                "Wszystkie polecenia"
+            } else {
+                COMMAND_GROUPS[selected - 1].1
+            };
+            egui::CollapsingHeader::new(format!("Kategoria: {group_label}"))
+                .id_salt(category)
+                .show(ui, |ui| {
+                    if selected != 0 {
+                        ui.selectable_value(&mut selected, 0, "Wszystkie polecenia");
+                    }
+                    for (index, &(key, label)) in COMMAND_GROUPS.iter().enumerate() {
+                        if names.iter().any(|name| command_group(name) == key) {
+                            ui.selectable_value(&mut selected, index + 1, label);
+                        }
+                    }
+                });
+            ui.data_mut(|data| data.insert_temp(category, selected));
+            let names: Vec<_> = names
+                .into_iter()
+                .filter(|name| {
+                    selected == 0 || command_group(name) == COMMAND_GROUPS[selected - 1].0
+                })
+                .collect();
             let height = ui.spacing().interact_size.y;
             egui::ScrollArea::vertical().max_height(260.0).show_rows(
                 ui,

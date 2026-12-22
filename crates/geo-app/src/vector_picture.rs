@@ -45,6 +45,7 @@ pub(crate) enum Item {
         clip: Rect,
         transform: [f32; 6],
         image: ColorImage,
+        tile_outline: Vec<Segment>,
     },
 }
 
@@ -176,7 +177,7 @@ impl OutlinePen for Pen<'_> {
 pub(crate) fn items<'t>(
     shapes: &[ClippedShape],
     glyphs: &Glyphs,
-    texture: &dyn Fn(eframe::egui::TextureId) -> Option<&'t ColorImage>,
+    texture: &dyn Fn(eframe::egui::TextureId) -> Option<(&'t ColorImage, bool)>,
 ) -> Vec<Item> {
     let mut out = Vec::new();
     for clipped in shapes {
@@ -197,22 +198,17 @@ pub(crate) fn items<'t>(
 fn transformed(item: &mut Item, t: eframe::egui::emath::TSTransform) {
     match item {
         Item::Path { path, stroke, .. } => {
-            for segment in path.iter_mut() {
-                match segment {
-                    Segment::Move(p) | Segment::Line(p) => *p = t * *p,
-                    Segment::Cubic(a, b, c) => {
-                        *a = t * *a;
-                        *b = t * *b;
-                        *c = t * *c;
-                    }
-                    Segment::Close => {}
-                }
-            }
+            transform_path(path, t);
             if let Some((width, _)) = stroke {
                 *width *= t.scaling;
             }
         }
-        Item::Image { transform, .. } => {
+        Item::Image {
+            transform,
+            tile_outline,
+            ..
+        } => {
+            transform_path(tile_outline, t);
             let [a, b, c, d, e, f] = *transform;
             let k = t.scaling;
             *transform = [
@@ -223,6 +219,20 @@ fn transformed(item: &mut Item, t: eframe::egui::emath::TSTransform) {
                 k * e + t.translation.x,
                 k * f + t.translation.y,
             ];
+        }
+    }
+}
+
+fn transform_path(path: &mut [Segment], t: eframe::egui::emath::TSTransform) {
+    for segment in path {
+        match segment {
+            Segment::Move(p) | Segment::Line(p) => *p = t * *p,
+            Segment::Cubic(a, b, c) => {
+                *a = t * *a;
+                *b = t * *b;
+                *c = t * *c;
+            }
+            Segment::Close => {}
         }
     }
 }
@@ -343,7 +353,7 @@ fn shape<'t>(
     clip: Rect,
     shape: &Shape,
     glyphs: &Glyphs,
-    texture: &dyn Fn(eframe::egui::TextureId) -> Option<&'t ColorImage>,
+    texture: &dyn Fn(eframe::egui::TextureId) -> Option<(&'t ColorImage, bool)>,
 ) {
     match shape {
         Shape::Noop | Shape::Callback(_) => {}
@@ -513,7 +523,7 @@ fn mesh<'t>(
     out: &mut Vec<Item>,
     clip: Rect,
     mesh: &Mesh,
-    texture: &dyn Fn(eframe::egui::TextureId) -> Option<&'t ColorImage>,
+    texture: &dyn Fn(eframe::egui::TextureId) -> Option<(&'t ColorImage, bool)>,
 ) {
     let white = mesh
         .vertices
@@ -552,17 +562,47 @@ fn mesh<'t>(
         }
         return;
     }
-    let Some(source) = texture(mesh.texture_id) else {
+    let Some((source, repeat)) = texture(mesh.texture_id) else {
         return;
     };
-    let Some((transform, image)) = picture(mesh, source) else {
-        return;
-    };
-    out.push(Item::Image {
-        clip,
-        transform,
-        image,
-    });
+    if repeat {
+        let Some(transform) = image_transform(mesh, |p| (p.x, p.y)) else {
+            return;
+        };
+        let triangles: Vec<_> = mesh
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter_map(|&[a, b, c]| {
+                Some([
+                    mesh.vertices.get(a as usize)?.pos,
+                    mesh.vertices.get(b as usize)?.pos,
+                    mesh.vertices.get(c as usize)?.pos,
+                ])
+            })
+            .collect();
+        let tile_outline = union_outline(&triangles);
+        if !tile_outline.is_empty() {
+            let Some(tint) = mesh.vertices.first().map(|v| v.color) else {
+                return;
+            };
+            let pixels = source.pixels.iter().map(|&px| px * tint).collect();
+            out.push(Item::Image {
+                clip,
+                transform,
+                image: ColorImage::new(source.size, pixels),
+                tile_outline,
+            });
+        }
+    } else if let Some((transform, image)) = picture(mesh, source) {
+        out.push(Item::Image {
+            clip,
+            transform,
+            image,
+            tile_outline: Vec::new(),
+        });
+    }
 }
 
 /// The outline of a union of triangles that do not overlap: the edges
@@ -643,27 +683,35 @@ fn picture(mesh: &Mesh, source: &ColorImage) -> Option<([f32; 6], ColorImage)> {
     let image = ColorImage::new([x1 - x0, y1 - y0], pixels);
     // positions of three corners in the unit square of the part shown
     let unit = |p: Pos2| ((p.x - u0) / (u1 - u0), (p.y - v0) / (v1 - v0));
-    let t = mesh.indices.get(0..3)?;
-    let a = mesh.vertices.get(t[0] as usize)?;
-    let b = mesh.vertices.get(t[1] as usize)?;
-    let c = mesh.vertices.get(t[2] as usize)?;
-    let (ua, va) = unit(a.uv);
-    let (ub, vb) = unit(b.uv);
-    let (uc, vc) = unit(c.uv);
-    let det = (ub - ua) * (vc - va) - (uc - ua) * (vb - va);
-    if det.abs() < 1e-9 {
-        return None;
-    }
-    // solve x = A u + C v + E through the three corners
-    let solve = |pa: f32, pb: f32, pc: f32| {
-        let a_ = ((pb - pa) * (vc - va) - (pc - pa) * (vb - va)) / det;
-        let c_ = ((ub - ua) * (pc - pa) - (uc - ua) * (pb - pa)) / det;
-        let e_ = pa - a_ * ua - c_ * va;
-        (a_, c_, e_)
-    };
-    let (ax, cx, ex) = solve(a.pos.x, b.pos.x, c.pos.x);
-    let (by, dy, fy) = solve(a.pos.y, b.pos.y, c.pos.y);
-    Some(([ax, by, cx, dy, ex, fy], image))
+    Some((image_transform(mesh, unit)?, image))
+}
+
+fn image_transform(mesh: &Mesh, unit: impl Fn(Pos2) -> (f32, f32)) -> Option<[f32; 6]> {
+    mesh.indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .find_map(|&[a, b, c]| {
+            let a = mesh.vertices.get(a as usize)?;
+            let b = mesh.vertices.get(b as usize)?;
+            let c = mesh.vertices.get(c as usize)?;
+            let (ua, va) = unit(a.uv);
+            let (ub, vb) = unit(b.uv);
+            let (uc, vc) = unit(c.uv);
+            let det = (ub - ua) * (vc - va) - (uc - ua) * (vb - va);
+            if det.abs() < 1e-9 {
+                return None;
+            }
+            let solve = |pa: f32, pb: f32, pc: f32| {
+                let a = ((pb - pa) * (vc - va) - (pc - pa) * (vb - va)) / det;
+                let c = ((ub - ua) * (pc - pa) - (uc - ua) * (pb - pa)) / det;
+                (a, c, pa - a * ua - c * va)
+            };
+            let (ax, cx, ex) = solve(a.pos.x, b.pos.x, c.pos.x);
+            let (by, dy, fy) = solve(a.pos.y, b.pos.y, c.pos.y);
+            let values = [ax, by, cx, dy, ex, fy];
+            values.into_iter().all(f32::is_finite).then_some(values)
+        })
 }
 
 /// The opacity and colour of a premultiplied colour.
@@ -720,7 +768,7 @@ fn hex([r, g, b]: [u8; 3]) -> String {
 pub(crate) fn svg(items: &[Item], page: Rect) -> String {
     let mut out = String::new();
     let mut clips: Vec<Rect> = Vec::new();
-    for item in items {
+    for (item_index, item) in items.iter().enumerate() {
         let clip = match item {
             Item::Path { clip, .. } | Item::Image { clip, .. } => *clip,
         };
@@ -780,17 +828,28 @@ pub(crate) fn svg(items: &[Item], page: Rect) -> String {
                 out.push_str("/>\n");
             }
             Item::Image {
-                transform, image, ..
+                transform,
+                image,
+                tile_outline,
+                ..
             } => {
                 let Some(png) = png_of(image) else {
                     continue;
                 };
                 let [a, b, c, d, e, f] = *transform;
-                let _ = write!(
-                    out,
-                    r#"<g{clip_attribute}><image width="1" height="1" preserveAspectRatio="none" transform="matrix({a} {b} {c} {d} {e} {f})" href="data:image/png;base64,{}"/></g>"#,
-                    base64(&png)
-                );
+                let data = base64(&png);
+                if tile_outline.is_empty() {
+                    let _ = write!(
+                        out,
+                        r#"<g{clip_attribute}><image width="1" height="1" preserveAspectRatio="none" transform="matrix({a} {b} {c} {d} {e} {f})" href="data:image/png;base64,{data}"/></g>"#,
+                    );
+                } else {
+                    let _ = write!(
+                        out,
+                        r#"<pattern id="tile{item_index}" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="matrix({a} {b} {c} {d} {e} {f})"><image width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,{data}"/></pattern><path d="{}" fill="url(#tile{item_index})" fill-rule="evenodd"{clip_attribute}/>"#,
+                        svg_path(tile_outline)
+                    );
+                }
                 out.push('\n');
             }
         }

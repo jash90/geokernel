@@ -391,6 +391,9 @@ fn scripts_and_undo_act_on_the_view_they_are_for() {
         };
         done.unwrap();
         h.run();
+        if line == "ZoomIn(2)" {
+            super::zoom::frame_later(&mut h, 0.050, vec![]);
+        }
     }
     assert_eq!(h.state().view_at(), ViewId::Second);
     let after = ViewId::ALL.map(|view| camera(&mut h, view));

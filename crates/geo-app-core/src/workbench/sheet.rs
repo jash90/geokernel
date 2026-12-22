@@ -145,6 +145,7 @@ impl Workbench {
     ) -> Result<(), String> {
         self.tool_use = Some(ToolUse {
             snapshot: self.copy(&self.log),
+            conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
             changed,
         });

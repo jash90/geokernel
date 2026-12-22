@@ -4025,3 +4025,76 @@ fn zip_function_arguments_survive_reload_and_stay_live() {
         }
     }
 }
+
+#[test]
+fn undo_freezes_the_lists_used_by_data_functions() {
+    let mut wb = Workbench::from_script("a=2\nX={0,1}\nY={a,8}\nf=DataFunction(X,Y)").unwrap();
+    let value = |w: &Workbench| {
+        let c = w.construction();
+        c.function_value(c.id("f").unwrap(), 0.0).unwrap()
+    };
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 4.0));
+    assert_eq!(value(&wb), 4.0);
+    assert!(wb.undo());
+    assert_eq!(value(&wb), 2.0);
+    assert!(wb.redo());
+    assert_eq!(value(&wb), 4.0);
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 6.0));
+    assert_eq!(value(&wb), 4.0);
+}
+
+#[test]
+fn conic_intersection_slots_follow_undo_and_redo() {
+    let mut wb = Workbench::from_script(
+        "A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)",
+    ).unwrap();
+    let points = |w: &Workbench| {
+        let c = w.construction();
+        c.ids()
+            .filter(|&id| c.label(id).starts_with("S_"))
+            .map(|id| c.value(id))
+            .collect::<Vec<_>>()
+    };
+    let before = points(&wb);
+    assert_eq!(before.iter().filter(|value| value.is_defined()).count(), 4);
+    let a = wb.construction().id("A").unwrap();
+    wb.begin_gesture();
+    assert!(wb.drag_point(a, -2.0, -1.0));
+    assert!(wb.drag_point(a, -4.0, -1.5));
+    wb.end_gesture();
+    let after = points(&wb);
+    assert_ne!(before, after);
+    assert!(wb.undo());
+    assert_eq!(points(&wb), before);
+    assert!(wb.redo());
+    assert_eq!(points(&wb), after);
+}
+
+#[test]
+fn free_booleans_get_the_first_visible_checkbox_position_when_shown() {
+    let mut w = Workbench::default();
+    for line in ["a=true", "b=false", "c=true"] {
+        w.run_line(line).unwrap();
+    }
+    let [a, b, c] = ["a", "b", "c"].map(|label| w.construction().id(label).unwrap());
+    assert!(!w.is_visible(a) && !w.is_visible(b) && !w.is_visible(c));
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+    w.toggle_visible(a);
+    assert_eq!(w.construction().checkbox_position(a), Some((5.0, 35.0)));
+    w.toggle_visible(c);
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+}
+
+#[test]
+fn a_literal_list_is_in_the_free_algebra_group() {
+    let mut w = Workbench::from_script("L={1,2}\nM=Reverse(L)").unwrap();
+    w.refresh_rows();
+    let c = w.construction();
+    let [l, m] = ["L", "M"].map(|label| c.id(label).unwrap());
+    assert!(c.is_independent_list(l));
+    assert!(!c.is_independent_list(m));
+}

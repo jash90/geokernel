@@ -366,6 +366,8 @@ pub struct App {
     /// document it was of (`toggleModeChangedKernel`): stored as one undo
     /// step when the tool is left (`endOfMode`).
     pub zoom_clicks: Option<(Tool, Camera, u64)>,
+    /// Active view, start and target camera, and start time for a factor zoom.
+    pub script_zoom: Option<(Camera, Camera, f64)>,
 }
 
 impl App {
@@ -599,6 +601,7 @@ impl App {
             input_box_rects: Vec::new(),
             open_drop_down: None,
             zoom_clicks: None,
+            script_zoom: None,
         };
         app.reset_views();
         app
