@@ -621,3 +621,41 @@ fn an_object_that_overwrites_another_keeps_its_own_properties() {
     assert_eq!(state(&target), after);
     assert_eq!(caption(&target).as_deref(), Some("new"));
 }
+
+/// `CopyPasteD.insertFrom` removes the old object first, so the new one
+/// takes no place in the construction protocol from it.
+#[test]
+fn an_object_that_overwrites_another_comes_after_its_inputs() {
+    let source = wb("P = (5, 5)\nQ = (6, 6)\nC = Midpoint(P, Q)");
+    let order = |w: &Workbench| {
+        let c = w.construction();
+        let labels = c.protocol_elements().map(|id| c.label(id).to_owned());
+        labels.collect::<Vec<_>>()
+    };
+    let insert = |w: &mut Workbench, overwrite: bool, expected: &[&str]| {
+        let before = order(w);
+        let mut file = source.copy_for_insert().unwrap().unwrap();
+        w.insert_objects(&mut file, overwrite).unwrap();
+        assert_eq!(order(w), expected);
+        let mut restored = Workbench::default();
+        restored.restore_text(&w.snapshot_text()).unwrap();
+        assert_eq!(order(&restored), expected);
+        assert!(w.undo());
+        assert_eq!(order(w), before);
+        assert!(w.redo());
+        assert_eq!(order(w), expected);
+    };
+    // The order is written down once an element was moved.
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nC = (2, 2)");
+    assert!(target.move_protocol_element(2, 0));
+    assert_eq!(order(&target), ["C", "A", "B"]);
+    insert(&mut target, true, &["A", "B", "P", "Q", "C"]);
+    // Nor from an object that was deleted before.
+    assert!(target.undo());
+    assert!(target.delete(target.construction().id("C").unwrap()));
+    insert(&mut target, false, &["A", "B", "P", "Q", "C"]);
+    // New objects follow the current step.
+    let mut target = wb("A = (0, 0)\nC = (2, 2)\nB = (1, 1)");
+    assert!(target.set_construction_step(1));
+    insert(&mut target, true, &["A", "P", "Q", "C", "B"]);
+}

@@ -772,11 +772,14 @@ impl Workbench {
             let elements: Vec<Id> = self.construction.protocol_elements().collect();
             let (before, after) = elements.split_at(shown.min(elements.len()));
             let label = |id: &Id| self.construction.label(*id).to_owned();
+            // The place of a replaced object goes with it.
+            let kept = |label: &String| !overwritten.contains(label);
             before
                 .iter()
                 .map(label)
+                .filter(kept)
                 .chain(pasted.iter().cloned())
-                .chain(after.iter().map(label))
+                .chain(after.iter().map(label).filter(kept))
                 .collect()
         };
         let gesture = self.gesture.take();

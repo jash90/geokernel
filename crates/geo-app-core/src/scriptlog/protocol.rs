@@ -3,6 +3,7 @@
 
 use super::Labels;
 use geo_kernel::{Construction, Id};
+use std::collections::HashSet;
 use std::fmt::Write;
 use std::sync::Arc;
 
@@ -53,6 +54,17 @@ impl Protocol {
         if let Some(order) = &self.order {
             let ids: Vec<Id> = order.iter().filter_map(|label| c.id(label)).collect();
             c.arrange_protocol(&ids);
+        }
+    }
+
+    /// Drops the places of the labels that new objects take: those come at
+    /// the end, not where the last objects of the labels were.
+    pub fn forget_places(&mut self, taken: &HashSet<&str>) {
+        if let Some(order) = &mut self.order {
+            if order.iter().any(|label| taken.contains(label.as_ref())) {
+                let left = order.iter().filter(|label| !taken.contains(label.as_ref()));
+                *order = left.cloned().collect();
+            }
         }
     }
 
