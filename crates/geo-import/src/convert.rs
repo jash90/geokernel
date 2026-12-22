@@ -3280,6 +3280,7 @@ impl Converter {
             "penstroke" => {
                 use geo_kernel::algo::stroke::{
                     parse_saved_coords, saved_definition, smooth_saved_vertices, StrokeData,
+                    StrokeView,
                 };
                 // Bezier points replace whatever the vertices made; the
                 // vertices apply to a stroke without points
@@ -3298,18 +3299,14 @@ impl Converter {
                         None => Ok(format!("{label} = PenStroke()")),
                         Some(coords) => match parse_saved_coords(coords) {
                             Err(reason) => Err(reason),
-                            // The reference smooths the vertices in the view
-                            // its application has while it reads, which the
-                            // file does not determine: only pieces of fewer
-                            // than three points, which no view changes, are
-                            // restored.
-                            Ok(numbers) => smooth_saved_vertices(&numbers, None)
-                                .map(|data| format!("{label} = {}", saved_definition(&data)))
-                                .ok_or_else(|| {
-                                    "the stroke vertices are smoothed in the view the reader \
-                                     has, which the file does not determine"
-                                        .into()
-                                }),
+                            // The reference reader uses its live view before
+                            // the saved view is applied to the construction.
+                            Ok(numbers) => {
+                                let view = StrokeView::of(&self.kernel);
+                                smooth_saved_vertices(&numbers, Some(view))
+                                    .map(|data| format!("{label} = {}", saved_definition(&data)))
+                                    .ok_or_else(|| "invalid view for smoothing a pen stroke".into())
+                            }
                         },
                     },
                 }
