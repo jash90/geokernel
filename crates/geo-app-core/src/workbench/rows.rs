@@ -158,8 +158,18 @@ fn same_row_value(c: &Construction, id: Id, row: &Row, old: RowKey, new: RowKey)
         } else {
             row.value.as_deref() == c.text(id)
         }
+    } else if same_key(old, new) {
+        // A conditional conic's typed equation can change even when
+        // both branches have the same normalized coefficients.
+        !matches!(
+            c.def(id),
+            geo_kernel::Def::Conditional {
+                kind: geo_kernel::Kind::Circle | geo_kernel::Kind::Conic,
+                ..
+            }
+        ) || row.value.as_deref() == Some(describe::object_text(c, id).as_str())
     } else {
-        same_key(old, new)
+        false
     }
 }
 

@@ -1825,6 +1825,12 @@ impl Workbench {
         {
             return false;
         }
+        // GeoBoolean.showInEuclidianView only draws independent checkboxes.
+        if self.construction.kind(id) == Kind::Boolean
+            && self.construction.checkbox_position(id).is_none()
+        {
+            return false;
+        }
         // GeoNumeric.resolveMinMax makes a slider with coincident bounds
         // undrawable until the bounds separate again.
         if self.construction.kind(id).is_number()

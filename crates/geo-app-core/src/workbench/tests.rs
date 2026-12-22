@@ -639,6 +639,21 @@ fn visibility_is_per_label_and_survives_a_rebuild() {
 }
 
 #[test]
+fn only_independent_booleans_can_show_as_checkboxes() {
+    let mut w = Workbench::from_script("a = $checkBox(true, _)\nn = 5\nb = n > 3").unwrap();
+    let a = w.construction().id("a").unwrap();
+    let b = w.construction().id("b").unwrap();
+    for id in [a, b] {
+        if !w.show_flag(id) {
+            w.toggle_visible(id);
+        }
+    }
+    assert!(w.is_visible(a));
+    assert!(w.show_flag(b));
+    assert!(!w.is_visible(b));
+}
+
+#[test]
 fn rows_describe_free_and_dependent_objects() {
     let mut w = Workbench::from_script(
         "A = (-5.644, 4.44)\nB = (3.3, 3.34)\nf = Line(A, B)\nr = 3\nE = Midpoint(A, B)\n",
@@ -673,6 +688,25 @@ fn equation_rows_keep_the_typed_form_after_a_coefficient_edit() {
     assert!(w.set_number(a, -3.0));
     let row = w.rows().iter().find(|row| row.label == "p").unwrap();
     assert_eq!(row.value.as_deref(), Some("y = -3 x² - x + 1"));
+}
+
+#[test]
+fn conditional_conic_rows_follow_the_selected_equation() {
+    let mut w =
+        Workbench::from_script("n = 1\np: x^2 + y^2 = 4\nr: y^2 + x^2 = 4\nq = If(n > 0, p, r)")
+            .unwrap();
+    let value = |w: &mut Workbench| {
+        w.rows()
+            .iter()
+            .find(|row| row.label == "q")
+            .unwrap()
+            .value
+            .clone()
+    };
+    assert_eq!(value(&mut w).as_deref(), Some("x² + y² = 4"));
+    let n = w.construction().id("n").unwrap();
+    assert!(w.set_number(n, -1.0));
+    assert_eq!(value(&mut w).as_deref(), Some("y² + x² = 4"));
 }
 
 #[test]

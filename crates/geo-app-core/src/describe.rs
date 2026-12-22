@@ -203,6 +203,7 @@ pub fn object_text(c: &Construction, id: Id) -> String {
             | geo_kernel::Kind::Circle
             | geo_kernel::Kind::Conic
     ) && (c.equation_form(id).is_some()
+        || matches!(c.def(id), geo_kernel::Def::Conditional { .. })
         || c.kind(id) == geo_kernel::Kind::Ray
         || matches!(c.value(id), Value::Circle { r, .. } if r.abs() < geo_kernel::tol::STANDARD_PRECISION))
     {
@@ -361,12 +362,14 @@ fn list_value(
                 text.push('?');
             }
             Element::Value(_, value) => {
-                if let Some(object) = list.object(i) {
+                if matches!(value, Value::Function | Value::FunctionNVar) {
+                    if let Some(function) = list.copied_function_text(c, i, remaining) {
+                        append_list_value(text, &function);
+                    }
+                } else if let Some(object) = list.object(i) {
                     append_list_value(text, &object_text(c, object));
                 } else if let Some(fraction) = fractions.get(path.as_slice()) {
                     append_list_value(text, fraction);
-                } else if let Some(function) = list.copied_function_text(c, i, remaining) {
-                    append_list_value(text, &function);
                 } else if let Value::Ray { a, b, c: d, .. } = value {
                     append_list_value(text, &c.displayed_ray_equation(a, b, d));
                 } else {
@@ -950,6 +953,24 @@ fn canvas_list_algebra_formats_members_as_values() {
         object_text(&c, c.id("l").unwrap()),
         "{(1, 2), (3, 4), 3, {false, \"text\"}}"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn list_algebra_shows_the_bodies_of_imported_interval_functions() {
+    let xml = br#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="a"><value val="3"/></element>
+        <expression label="L" exp="{Function[a^2 - x^2, 0, a], Function[x^2, a, 5]}"/>
+        <element type="list" label="L"/>
+    </construction></geogebra>"#;
+    let mut w = crate::workbench::Workbench::default();
+    w.load_bytes(xml, "function intervals").unwrap();
+    let c = w.construction();
+    let a = c.id("a").unwrap();
+    let list = c.id("L").unwrap();
+    assert_eq!(object_text(c, list), "{3² - x², x²}");
+    assert!(w.set_number(a, 2.0));
+    assert_eq!(object_text(w.construction(), list), "{2² - x², x²}");
 }
 
 #[cfg(test)]
