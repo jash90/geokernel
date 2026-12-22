@@ -192,6 +192,22 @@ fn slider_size_and_animation_accept_numeric_expressions_in_the_slider_tab() {
 }
 
 #[test]
+fn wide_slider_tracks_and_clamped_text_percentages_survive_saves() {
+    let mut h = harness("a = Slider(0, 10)\nT = \"text\"");
+    kept(
+        &mut h,
+        &[
+            ("a", Field::Thickness, "150.5"),
+            ("T", Field::TextSize, "10000"),
+        ],
+    );
+    set(&mut h, Field::TextSize, "15000");
+    let wb = &h.state().wb;
+    let text = wb.construction().id("T").unwrap();
+    assert_eq!(wb.property_value(text, Field::TextSize), "10000");
+}
+
+#[test]
 fn the_fix_control_blocks_a_free_point_and_survives_two_saves() {
     use Field::Fixed;
     let mut h = harness("A = (1, 2)");

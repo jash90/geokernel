@@ -537,7 +537,7 @@ impl Field {
             return Choice(&["0°–360°", "0°–180°", "180°–360°", "−∞ – +∞"]);
         }
         if self == Self::Thickness && c.has_slider_bounds(id) {
-            return Number(-f64::MAX, 127.5);
+            return Number(-f64::MAX, f64::from(i32::MAX) / 2.0);
         }
         // the increment of an angle is typed with its unit, `5°`
         if self == Self::SliderStep && is_angle_slider(c, id) {

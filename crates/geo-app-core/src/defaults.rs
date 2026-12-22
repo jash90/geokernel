@@ -323,7 +323,9 @@ pub fn set(styles: &mut Defaults, kind: i32, field: Field, raw: &str) -> bool {
         Input::Integer(min, max) if !slider => {
             raw.parse::<i32>().is_ok_and(|v| (min..=max).contains(&v))
         }
-        Input::Integer(..) => raw.parse::<f64>().is_ok_and(|v| (0.5..=127.5).contains(&v)),
+        Input::Integer(..) => raw
+            .parse::<f64>()
+            .is_ok_and(|v| (0.5..=f64::from(i32::MAX) / 2.0).contains(&v)),
         Input::Number(min, max) => raw.parse::<f64>().is_ok_and(|v| (min..=max).contains(&v)),
         Input::Choice(choices) => raw.parse::<usize>().is_ok_and(|v| v < choices.len()),
         Input::Check => raw.parse::<bool>().is_ok(),

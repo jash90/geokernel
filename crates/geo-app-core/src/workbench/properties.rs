@@ -1491,6 +1491,8 @@ impl Workbench {
                         }
                         value
                     }
+                } else if field == TextSize {
+                    number(f64::MIN, f64::MAX)?.clamp(min, max)
                 } else {
                     number(min, max)?
                 };
