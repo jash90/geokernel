@@ -126,6 +126,7 @@ pub struct RedefineDialog {
     pub title: String,
     pub text: String,
     pub error: Option<String>,
+    pub inline: bool,
     original: String,
     head: String,
     definition: geo_kernel::Def,
@@ -680,14 +681,10 @@ impl App {
         if label.len().saturating_add(definition.len()) > crate::tools::MAX_PLACED_TEXT_CHARS {
             return;
         }
+        let definition = self.wb.shown_definition(label).unwrap_or_default();
         let input = match (c.def(id), c.construction_source(id), c.value(id)) {
             (geo_kernel::Def::FreePoint { .. }, None, geo_kernel::Value::Point { x, y }) => {
-                let point = if geo_kernel::script::is_vector_label(label) {
-                    "$point"
-                } else {
-                    ""
-                };
-                format!("{label} = {point}({x}, {y})")
+                format!("{label} = ({x}, {y})")
             }
             _ => match self.wb.redefinition_head(label) {
                 Some(head) => format!("{head} {definition}"),
@@ -764,15 +761,10 @@ impl App {
         };
         let text = match (c.def(id), c.construction_source(id), c.value(id)) {
             (Def::FreePoint { .. }, None, Value::Point { x, y }) => {
-                let point = if geo_kernel::script::is_vector_label(label) {
-                    "$point"
-                } else {
-                    ""
-                };
-                format!("{point}({x}, {y})")
+                format!("({x}, {y})")
             }
-            _ => match self.wb.definition(label) {
-                Some(definition) => definition.to_owned(),
+            _ => match self.wb.shown_definition(label) {
+                Some(definition) => definition,
                 None => return,
             },
         };
@@ -786,6 +778,7 @@ impl App {
             original: text.clone(),
             text,
             error: None,
+            inline: false,
             head,
             definition: c.def(id),
             rebuilds: self.wb.rebuilds(),

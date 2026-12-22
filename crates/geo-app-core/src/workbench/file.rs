@@ -454,6 +454,22 @@ impl Workbench {
         )
     }
 
+    /// The public formula or literal shown in the spreadsheet editor.
+    pub(crate) fn spreadsheet_editor_text(
+        &self,
+        address: geo_kernel::spreadsheet::Address,
+    ) -> Option<String> {
+        let c = self.construction();
+        let id = c.spreadsheet_cell(address).filter(|id| self.at_step(*id))?;
+        let input = c.spreadsheet_input(address)?;
+        Some(match input.strip_prefix('=') {
+            Some(source) if !c.is_independent_text(id) && source.contains('$') => {
+                format!("={}", super::rows::public_definition(c, id, source))
+            }
+            _ => input.into_owned(),
+        })
+    }
+
     /// What the sheet shows in a cell (`SpreadsheetCellRendererD`).
     pub fn spreadsheet_cell_text(&self, address: geo_kernel::spreadsheet::Address) -> String {
         let c = self.construction();
@@ -468,7 +484,7 @@ impl Workbench {
             let dependent = c
                 .spreadsheet_cell(address)
                 .filter(|&id| !c.def(id).is_free());
-            if let Some(input) = dependent.and_then(|_| c.spreadsheet_input(address)) {
+            if let Some(input) = dependent.and_then(|_| self.spreadsheet_editor_text(address)) {
                 let definition = input.strip_prefix('=').unwrap_or(&input);
                 return if crate::options::Opt::SpreadsheetStyle.code(self.options_at()) == 1 {
                     crate::tooltip::made_by(c, definition)

@@ -628,7 +628,17 @@ impl Workbench {
             }
         })?;
         if !line.is_empty() {
-            self.history.push(input.trim());
+            let input = input.trim();
+            let public = input.split_once('=').and_then(|(label, source)| {
+                let source = source.trim();
+                if !source.contains('$') {
+                    return None;
+                }
+                let id = self.construction.id(label.trim())?;
+                let definition = rows::public_definition(&self.construction, id, source);
+                (definition != source).then(|| format!("{} = {definition}", label.trim()))
+            });
+            self.history.push(public.as_deref().unwrap_or(input));
         }
         Ok(())
     }
@@ -660,9 +670,19 @@ impl Workbench {
         let (label, rhs) = input.split_once('=')?;
         let label = label.trim();
         let rhs = geo_kernel::script::split_comment(rhs).0.trim();
-        (c.id(label).is_some_and(|id| c.kind(id) == Kind::Point)
-            && geo_kernel::expr::needs_point_context(c, rhs))
-        .then(|| format!("{label} = $point({rhs})"))
+        let kind = c.kind(c.id(label)?);
+        if kind == Kind::Point && geo_kernel::expr::needs_point_context(c, rhs) {
+            return Some(format!("{label} = $point({rhs})"));
+        }
+        let name_makes_vector = geo_kernel::script::is_vector_label(label);
+        let form = match kind {
+            Kind::Point if name_makes_vector => "$point",
+            Kind::Vector if !name_makes_vector => "$vector",
+            _ => return None,
+        };
+        let pair = rhs.strip_prefix('(')?.strip_suffix(')')?;
+        find_top_level(pair, ',')?;
+        Some(format!("{label} = {form}{rhs}"))
     }
 
     pub(crate) fn run_relation_input(

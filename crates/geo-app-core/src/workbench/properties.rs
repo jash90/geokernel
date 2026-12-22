@@ -174,7 +174,7 @@ impl Workbench {
         };
         match field {
             Name => label.to_owned(),
-            Definition => self.definition(label).unwrap_or_default().to_owned(),
+            Definition => self.shown_definition(label).unwrap_or_default(),
             TextContent => c.text(id).unwrap_or_default().to_owned(),
             ImageCorner1 | ImageCorner2 | ImageCorner4 | ImageCenter | CenterImage => String::new(),
             Caption => a

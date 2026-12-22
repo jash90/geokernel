@@ -27,6 +27,10 @@ use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 #[cfg(test)]
 use std::collections::HashMap;
 
+mod definition;
+
+pub(super) use definition::public as public_definition;
+
 /// Whether two values are the same bit for bit (`0` and `-0` differ, a
 /// `NaN` equals itself). A kind of value this function does not know is
 /// taken as changed.
@@ -270,14 +274,34 @@ fn head_parts<'a>(
     }
 }
 
+fn row_definition<'a>(c: &Construction, id: Id, source: &'a str) -> std::borrow::Cow<'a, str> {
+    let source = public_definition(c, id, source);
+    if matches!(c.kind(id), Kind::Number | Kind::Angle) {
+        if let Some(text) = c.algebra_scalar_definition(&source) {
+            return text.into();
+        }
+    }
+    source
+}
+
 /// The first line of a dependent object's row: [`head_parts`], or in the
 /// description style the words of what made it after the label
 /// (`AlgebraViewCellRenderer`: `addLabelText(getDefinitionDescription)`,
 /// `label: ` when the words hold a `=`).
 fn dependent_head(c: &Construction, id: Id, label: &str, src: Source) -> String {
+    let public = src.rhs.map(|rhs| row_definition(c, id, rhs));
+    let src = Source {
+        rhs: public.as_deref(),
+        ..src
+    };
     match (describe::algebra_style(), src.rhs) {
         (1, Some(rhs)) if c.kind(id) != Kind::Image => {
-            let words = crate::tooltip::made_by(c, rhs);
+            let words = if c.kind(id) == Kind::Point && rhs.starts_with("Point") {
+                crate::protocol::point_sentence(c, rhs)
+            } else {
+                None
+            }
+            .unwrap_or_else(|| crate::tooltip::made_by(c, rhs));
             if words.contains('=') {
                 if words.starts_with(&format!("{label}(")) {
                     words
@@ -313,26 +337,32 @@ fn vertex_text<'a>(c: &'a Construction, point: Id, poly: &str, rhs: Option<&'a s
     argument().unwrap_or(label)
 }
 
-/// The definition of `id` as its row and the properties show it: a side
-/// the polygon command made prints as `Segment(A, B, poly)` (see
-/// [`head_parts`]), anything else as its line.
+/// The editable definition, as in GeoElement.getDefinitionForInputBar.
+/// A side made by a polygon names the polygon after the two vertices.
 pub(crate) fn shown_definition(log: &Log, c: &Construction, id: Id) -> Option<String> {
     let label = c.label(id);
-    let rhs = log.rhs_of(label)?;
-    let group = log.multi_output().find(|g| g.iter().any(|l| l == label));
+    let rhs = public_definition(c, id, log.rhs_of(label)?);
+    if !matches!(c.def(id), Def::Segment(..)) {
+        return Some(rhs.into_owned());
+    }
+    let group = log
+        .entries_rev()
+        .filter(|entry| entry.labels.len() > 1 && entry.labels.iter().any(|name| name == label))
+        .last()
+        .map(|entry| entry.labels.as_slice());
     let (parts, n) = head_parts(
         c,
         id,
         label,
         Source {
-            rhs: Some(rhs),
+            rhs: Some(&rhs),
             group,
         },
     );
     Some(if n == 8 {
         format!("Segment({}", parts[2..n].concat())
     } else {
-        rhs.to_owned()
+        rhs.into_owned()
     })
 }
 
@@ -439,6 +469,9 @@ fn still_fits(
         } else {
             let (parts, n) = head_parts(c, id, &row.label, src);
             is_joined(&row.head, &parts[..n])
+                || (matches!(c.kind(id), Kind::Number | Kind::Angle)
+                    || src.rhs.is_some_and(|rhs| rhs.contains('$')))
+                    && row.head == dependent_head(c, id, &row.label, src)
         };
     row.kind == c.kind(id)
         && row.free == free
@@ -860,12 +893,15 @@ impl Workbench {
                     _ => describe::object_text(c, id),
                 };
                 let free_number = free_number(c, id);
+                let definition = rhs
+                    .get(label.as_str())
+                    .map(|rhs| row_definition(c, id, rhs));
                 let (head, second) = if free_number.is_some() {
                     (format!("{label} ="), None)
                 } else if kind == Kind::Image {
                     (label.clone(), None)
                 } else if matches!(kind, Kind::Function | Kind::FunctionNVar | Kind::PieChart) {
-                    let head = match rhs.get(label.as_str()) {
+                    let head = match definition.as_deref() {
                         Some(rhs) => format!("{label} = {rhs}"),
                         None => label.clone(),
                     };
@@ -884,7 +920,7 @@ impl Workbench {
                         }
                         _ => None,
                     };
-                    match side.as_deref().or(rhs.get(label.as_str()).copied()) {
+                    match side.as_deref().or(definition.as_deref()) {
                         Some(rhs) => (format!("{label} = {rhs}"), Some(text)),
                         None => (label.clone(), Some(text)),
                     }
