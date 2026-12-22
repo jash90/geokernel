@@ -342,6 +342,34 @@ fn two_pictures_of_one_archive_name_are_a_conflict() {
     assert_eq!(target.construction().image_asset_count(), 1);
 }
 
+/// The journal keeps one picture of an image object and a fill under the name
+/// of the object, so the fill brings that name along.
+#[test]
+fn a_fill_with_the_picture_of_an_image_object_conflicts_like_it() {
+    const NAME: &str = "x/a.png";
+    let (one, two) = (png(1), png(2));
+    let source = file(&(image("p", NAME) + &circle("d", NAME)), &[(NAME, &one)]);
+    let mut target = file(&image("q", NAME), &[(NAME, &two)]);
+    let error = target
+        .paste_objects(&mut copy(&source, &["d"]))
+        .unwrap_err();
+    assert_eq!(error, "another image is named `x/a.png`");
+    // A fill on its own has a name of the journal.
+    let source = file(&circle("d", NAME), &[(NAME, &one)]);
+    target.paste_objects(&mut copy(&source, &["d"])).unwrap();
+    assert_eq!(shown(&target), expected(&[("d", &one), ("q", &two)]));
+}
+
+/// The journal does not say where a name comes from.
+#[test]
+fn a_file_name_without_extension_can_pass_for_a_numbered_one() {
+    let (one, two) = (png(1), png(2));
+    let mut target = file(&image("p", "pic1"), &[("pic1", &one)]);
+    let source = file(&image("q", "pic1"), &[("pic1", &two)]);
+    insert(&source, false)(&mut target);
+    assert_eq!(shown(&target), expected(&[("p", &one), ("q", &two)]));
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }

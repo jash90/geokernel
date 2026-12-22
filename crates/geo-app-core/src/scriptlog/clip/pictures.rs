@@ -2,8 +2,11 @@
 //!
 //! A journal numbers the pictures that no file named (`fill1`, `pic1`), each
 //! document from 1. Such a name says nothing about the picture, so a copy
-//! gives it up for a free one. A name a file gave its picture stays: the
-//! reference has one table for those (`ImageManagerD.externalImageTable`).
+//! gives it up for a free one. The name a file gave the picture of an image
+//! object stays: the reference has one table for those
+//! (`ImageManagerD.externalImageTable`). Only a file name that looks like a
+//! number of ours, `pic1` without an extension, changes too: the journal does
+//! not tell the two apart.
 
 use super::{decode_text, encode_text, Construction, Log, Names, Op};
 use crate::fill::FillImage;
