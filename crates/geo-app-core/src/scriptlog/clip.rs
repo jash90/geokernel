@@ -496,10 +496,6 @@ impl Log {
         if !log.origins.is_empty() {
             log.note_taken(&names.values().cloned().collect::<Vec<_>>());
         }
-        if log.protocol.keeps_order() {
-            let taken = names.values().map(String::as_str).collect();
-            log.protocol.forget_places(&taken);
-        }
         for label in clip.hidden.iter().chain(hide) {
             if let Some(label) = names.get(label) {
                 log.hidden.insert(label.clone());

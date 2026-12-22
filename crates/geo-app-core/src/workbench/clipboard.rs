@@ -772,19 +772,18 @@ impl Workbench {
         // The copies follow the current step, as a new object does.
         let mid_step = !self.construction.at_last_step();
         let shown = (self.construction.step() + 1).max(0) as usize;
-        let order: Vec<String> = {
-            let elements: Vec<Id> = self.construction.protocol_elements().collect();
-            let (before, after) = elements.split_at(shown.min(elements.len()));
-            let label = |id: &Id| self.construction.label(*id).to_owned();
+        let (before_step, after_step) = {
             // The place of a replaced object goes with it.
-            let kept = |label: &String| !overwritten.contains(label);
-            before
-                .iter()
-                .map(label)
-                .filter(kept)
-                .chain(pasted.iter().cloned())
-                .chain(after.iter().map(label).filter(kept))
-                .collect()
+            let new: BTreeSet<&str> = names.values().map(String::as_str).collect();
+            let c = &self.construction;
+            let elements: Vec<Id> = c.protocol_elements().collect();
+            let (before, after) = elements.split_at(shown.min(elements.len()));
+            let kept = |ids: &[Id]| -> Vec<String> {
+                let labels = ids.iter().map(|&id| c.label(id));
+                let kept = labels.filter(|label| !new.contains(label));
+                kept.map(str::to_owned).collect()
+            };
+            (kept(before), kept(after))
         };
         let gesture = self.gesture.take();
         let restored = self.restore_accepted(log, false, Some(styles), None, |c| {
@@ -818,18 +817,22 @@ impl Workbench {
         if clipboard.has_scripts && self.script_consent() == super::script::Consent::Allowed {
             self.require_script_consent();
         }
-        if mid_step {
+        // A replay puts what has no written place after the object created
+        // last, wherever that one was moved.
+        if mid_step || self.log.protocol.keeps_order() {
             let c = &mut self.construction;
-            let ids: Vec<Id> = order.iter().filter_map(|label| c.id(label)).collect();
-            c.arrange_protocol(&ids);
-            let last = pasted
-                .iter()
-                .filter_map(|label| c.protocol_index(c.id(label)?))
-                .max();
-            if let Some(last) = last {
+            let mut new: Vec<Id> = names.values().filter_map(|label| c.id(label)).collect();
+            new.sort_unstable();
+            let ids = |labels: &[String]| -> Vec<Id> {
+                labels.iter().filter_map(|label| c.id(label)).collect()
+            };
+            let order = [ids(&before_step), new.clone(), ids(&after_step)].concat();
+            c.arrange_protocol(&order);
+            let last = new.iter().filter_map(|&id| c.protocol_index(id)).max();
+            if let Some(last) = last.filter(|_| mid_step) {
                 c.go_to_step(last as i32);
             }
-            self.note_protocol_order(true);
+            self.note_protocol_order(mid_step);
         }
         for (label, offset) in &clipboard.offsets {
             if let Some(new) = names.get(label) {

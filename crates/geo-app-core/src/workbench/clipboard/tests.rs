@@ -627,11 +627,7 @@ fn an_object_that_overwrites_another_keeps_its_own_properties() {
 #[test]
 fn an_object_that_overwrites_another_comes_after_its_inputs() {
     let source = wb("P = (5, 5)\nQ = (6, 6)\nC = Midpoint(P, Q)");
-    let order = |w: &Workbench| {
-        let c = w.construction();
-        let labels = c.protocol_elements().map(|id| c.label(id).to_owned());
-        labels.collect::<Vec<_>>()
-    };
+    let order = protocol_labels;
     let insert = |w: &mut Workbench, overwrite: bool, expected: &[&str]| {
         let before = order(w);
         let mut file = source.copy_for_insert().unwrap().unwrap();
@@ -654,8 +650,49 @@ fn an_object_that_overwrites_another_comes_after_its_inputs() {
     assert!(target.undo());
     assert!(target.delete(target.construction().id("C").unwrap()));
     insert(&mut target, false, &["A", "B", "P", "Q", "C"]);
+    // The object created last does not take the new ones along to where it
+    // was moved.
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nC = (2, 2)\nD = (3, 3)");
+    assert!(target.move_protocol_element(3, 0));
+    insert(&mut target, true, &["D", "A", "B", "P", "Q", "C"]);
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nD = (3, 3)");
+    assert!(target.move_protocol_element(2, 0));
+    insert(&mut target, false, &["D", "A", "B", "P", "Q", "C"]);
     // New objects follow the current step.
     let mut target = wb("A = (0, 0)\nC = (2, 2)\nB = (1, 1)");
     assert!(target.set_construction_step(1));
     insert(&mut target, true, &["A", "P", "Q", "C", "B"]);
+}
+
+/// The labels in protocol order, each after all it reads.
+fn protocol_labels(w: &Workbench) -> Vec<String> {
+    let c = w.construction();
+    let labels: Vec<_> = c
+        .protocol_elements()
+        .map(|id| c.label(id).to_owned())
+        .collect();
+    assert!(c.protocol_can_be_read_in_order(), "{labels:?}");
+    labels
+}
+
+/// The object created last was moved before the slider that the copy reads.
+#[test]
+fn a_copy_comes_last_in_a_rearranged_protocol() {
+    let mut w = wb("a = 1\nP = (a, 0)\nB = (1, 1)");
+    assert!(w.move_protocol_element(2, 0));
+    let mut copied = copy(&w, &["P"]);
+    assert_eq!(paste(&mut w, &mut copied), ["P_{1}"]);
+    assert_eq!(protocol_labels(&w), ["B", "a", "P", "P_{1}"]);
+}
+
+/// A paste labels the selected objects first, then what they read.
+#[test]
+fn copies_at_an_earlier_step_keep_the_order_of_their_creation() {
+    let source = wb("P = (0, 0)\nQ = (1, 1)\ns = Segment(P, Q)");
+    let mut copied = copy(&source, &["s"]);
+    let mut w = wb("A = (5, 5)\nB = (6, 6)");
+    assert!(w.set_construction_step(0));
+    assert_eq!(w.paste_objects(&mut copied).unwrap(), ["s", "P", "Q"]);
+    assert_eq!(protocol_labels(&w), ["A", "P", "Q", "s", "B"]);
+    assert_eq!(w.construction_step(), 3);
 }
