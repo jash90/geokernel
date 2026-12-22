@@ -18,6 +18,7 @@ pub mod tools;
 use crate::options::Section;
 use crate::{archive, Settings};
 use geo_kernel::algo::measure::MeasureDef;
+use geo_kernel::algo::path::PathDef;
 use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{script, Construction, Def, Id, Kind};
@@ -91,6 +92,8 @@ pub struct Presentation<'a> {
     /// The breakpoints; without them the saved styles say which they are.
     pub breakpoints: Option<HashSet<&'a str>>,
     pub conditions: BTreeMap<&'a str, &'a str>,
+    /// The current results of show conditions used when updating drawables.
+    pub condition_visibility: BTreeMap<&'a str, bool>,
     pub label_offsets: BTreeMap<&'a str, (i32, i32)>,
     pub object_styles: BTreeMap<&'a str, &'a ObjectStyle>,
     pub slider_animation: BTreeMap<&'a str, &'a SliderAnimation>,
@@ -433,6 +436,17 @@ pub fn ggb<'a>(
         xml: Xml::default(),
         images: BTreeMap::new(),
         seen: HashSet::new(),
+        function_paths: construction
+            .ids()
+            .filter_map(|id| match construction.def(id) {
+                Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. })
+                    if construction.kind(path) == Kind::Function =>
+                {
+                    Some(path)
+                }
+                _ => None,
+            })
+            .collect(),
         defined_by_expression: HashSet::new(),
         export_helpers: 0,
         expressions: crate::convert::StyleExpressions::default(),
@@ -609,6 +623,7 @@ struct Writer<'a> {
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
     seen: HashSet<Id>,
+    function_paths: HashSet<Id>,
     /// The objects saved with an `<expression>`: a number among them has a
     /// definition (`GeoElement.getDefinition`).
     defined_by_expression: HashSet<Id>,

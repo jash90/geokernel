@@ -3488,7 +3488,16 @@ impl Construction {
                 // Construction.replace updates the existing algorithm when
                 // the definition matches, including its labelled outputs.
                 self.replacement_target = None;
-                self.discard_since(checkpoint);
+                if same_random && expr::is_named_list_shuffle(self, new_def) {
+                    // The submitted algorithm has no labelled output, but
+                    // its input still updates it until an XML reload.
+                    self.relabel_outputs(&[*new], &[&format!("\0shuffle{}", new.0)]);
+                    if let Some(address) = crate::spreadsheet::Address::parse(&label) {
+                        self.spreadsheet_slots.insert(address, id);
+                    }
+                } else {
+                    self.discard_since(checkpoint);
+                }
                 if let Some(scripts) = scripts {
                     self.object_scripts.insert(label.clone(), scripts);
                 }
@@ -3867,6 +3876,9 @@ impl Construction {
         }
         if let Some(d) = retained_transform {
             self.update_expr(id.0, d);
+        }
+        if rebuilds_construction {
+            self.discard_unlabelled_shuffles();
         }
         let mut transient = DirtySet::default();
         let clamped_slider =

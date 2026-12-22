@@ -1860,6 +1860,69 @@ impl Workbench {
                 || self.shown_by_show_hide(self.construction.label(id)))
     }
 
+    /// Visibility of a drawable, as reported by GeoElement.isEuclidianVisible.
+    pub fn is_euclidian_visible(&self, id: Id) -> bool {
+        let c = &self.construction;
+        if id.index() >= c.len() || !self.is_visible(id) {
+            return false;
+        }
+        match (c.kind(id), c.value(id)) {
+            (Kind::ImplicitCurve, _) => true,
+            (Kind::List, value) => {
+                value.is_defined()
+                    && (crate::widget::is_drop_down(c, id)
+                        || c.elements(id)
+                            .is_some_and(|list| self.list_has_drawable_members(list)))
+            }
+            (Kind::Number, Value::Number(n)) => {
+                n.is_finite()
+                    && (c.def(id).is_free()
+                        || c.has_slider_bounds(id)
+                        || c.is_function_area(id)
+                        || c.chart(id).is_some()
+                        || matches!(
+                            c.def(id),
+                            Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_))
+                        ))
+            }
+            (_, Value::Vector { x, y }) => x.is_finite() && y.is_finite(),
+            (_, Value::HomogeneousPoint { z, .. }) => z != 0.0,
+            (_, value) => value.is_defined(),
+        }
+    }
+
+    fn list_has_drawable_members(&self, list: geo_kernel::expr::List<'_>) -> bool {
+        use geo_kernel::expr::Element;
+        let c = &self.construction;
+        let mut pending = vec![list];
+        while let Some(list) = pending.pop() {
+            for (index, element) in list.iter().enumerate() {
+                let object = list.object(index);
+                match element {
+                    Element::Value(Kind::Number, _) => {
+                        // GeoNumeric.isDrawable recognizes labelled independent
+                        // numbers, but GeoList excludes a visible slider.
+                        if !object.is_some_and(|id| {
+                            c.def(id).is_free() && !(c.has_slider_bounds(id) && self.is_visible(id))
+                        }) {
+                            return false;
+                        }
+                    }
+                    Element::Value(Kind::Boolean | Kind::Button | Kind::InputBox, _) => {
+                        return false;
+                    }
+                    Element::List(nested)
+                        if !object.is_some_and(|id| crate::widget::is_drop_down(c, id)) =>
+                    {
+                        pending.push(nested);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        true
+    }
+
     /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
     /// view itself, not whether a condition or the current view lets the
     /// object show. The Fix checkbox reads this one.

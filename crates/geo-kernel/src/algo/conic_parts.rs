@@ -516,14 +516,18 @@ fn tangents_from_point(c: &Construction, point: Id, conic: Id) -> Vec<ConicPartD
 /// `GeoConicND.polarLine` for the point `(px, py, 1)`; NaN when the conic
 /// is undefined.
 pub(super) fn polar(d: &ConicData, (px, py): (f64, f64)) -> [f64; 3] {
+    polar_homogeneous(d, (px, py, 1.0))
+}
+
+pub(super) fn polar_homogeneous(d: &ConicData, (px, py, pz): (f64, f64, f64)) -> [f64; 3] {
     if !d.defined {
         return [f64::NAN; 3];
     }
     let m = &d.matrix;
     [
-        m[0] * px + m[3] * py + m[4],
-        m[3] * px + m[1] * py + m[5],
-        m[4] * px + m[5] * py + m[2],
+        m[0] * px + m[3] * py + m[4] * pz,
+        m[3] * px + m[1] * py + m[5] * pz,
+        m[4] * px + m[5] * py + m[2] * pz,
     ]
 }
 

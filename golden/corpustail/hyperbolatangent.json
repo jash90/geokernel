@@ -1,0 +1,45 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "corpustail-hyperbolatangent-001",
+      "group": "corpustail",
+      "script": [
+        "A = (0, 0)",
+        "B = (6, 2)",
+        "h = Hyperbola(A, B, 1)",
+        "P = Point(h, 0.00036)",
+        "g = Tangent(P, h)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-128.0, 0.0, -1296.0, -48.0, 432.0, 144.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [1.0, 3.0],
+            "eigenvectors": [
+              [0.9486832980505138, 0.31622776601683794],
+              [-0.31622776601683794, 0.9486832980505138]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.368412344786125E301, "y": -1.8245497930481666E301 },
+          "g": { "type": "line", "defined": true, "a": -8.7578390066312E302, "b": -6.5683792549734E302, "c": 3.2841896274867005E303 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 3.280000000000001, "y": 1.9600000000000004 }
+        }
+      ]
+    }
+  ]
+}

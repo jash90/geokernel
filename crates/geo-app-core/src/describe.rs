@@ -332,7 +332,10 @@ fn list_value(
         }
         let cost = match element {
             Element::Value(
-                geo_kernel::Kind::Number | geo_kernel::Kind::Angle | geo_kernel::Kind::Boolean,
+                geo_kernel::Kind::Number
+                | geo_kernel::Kind::Angle
+                | geo_kernel::Kind::Boolean
+                | geo_kernel::Kind::Segment,
                 _,
             ) => 1,
             Element::Text(_) | Element::List(_) => 4,
@@ -1022,6 +1025,26 @@ fn list_algebra_prints_the_whole_3999_element_sequence() {
         .collect::<Vec<_>>()
         .join(", ");
     assert_eq!(object_text(&c, id), format!("{{{expected}}}"));
+}
+
+#[cfg(test)]
+#[test]
+fn nested_segment_sequences_show_all_lengths() {
+    let c = geo_kernel::script::load(
+        "lengths = Sequence(Sequence(Segment((0, 0), (i, j - j)), i, 1, 20), j, 1, 20)",
+    )
+    .unwrap();
+    let row = format!(
+        "{{{}}}",
+        (1..=20)
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    assert_eq!(
+        object_text(&c, c.id("lengths").unwrap()),
+        format!("{{{}}}", vec![row; 20].join(", "))
+    );
 }
 
 #[cfg(test)]

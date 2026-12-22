@@ -2109,6 +2109,20 @@ pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {
     }
 }
 
+/// A Shuffle algorithm reading a single named list, which stays attached
+/// to that list when the same command is submitted again.
+pub(crate) fn is_named_list_shuffle(c: &Construction, def: Def) -> bool {
+    let Def::Expr(d) = def else {
+        return false;
+    };
+    let tree = entry(c, d);
+    matches!(
+        tree.nodes[tree.root as usize],
+        Node::RandomList(commands::random::RandomOp::Shuffle, [list, _, _])
+            if matches!(tree.nodes[list as usize], Node::Obj(_))
+    )
+}
+
 /// The tree of the expression object `id`, or the decimal of an exact free
 /// number, if it is one of these.
 pub(crate) fn expression(c: &Construction, id: Id) -> Option<Expression> {
@@ -3259,6 +3273,77 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
         Def::Calculus(d) if d.has_record() => c.calculus_record(id)?.tree.as_ref(),
         _ => None,
     }
+}
+
+/// Whether drawing this function falls back to sampling its path bounds.
+/// The interval plotter accepts at most one occurrence of the variable.
+pub fn function_plot_queries_path_bounds(c: &Construction, mut id: Id) -> bool {
+    let mut copies = 0;
+    let e = loop {
+        let Some(e) = function_object_entry(c, id) else {
+            return false;
+        };
+        // AlgoFunctionInterval copies the named function's expression.
+        if e.interval.is_some() {
+            if let Node::Apply(source, arg) = e.nodes[e.root as usize] {
+                if matches!(e.nodes[arg as usize], Node::Var) && copies < parse::MAX_DEPTH {
+                    id = source;
+                    copies += 1;
+                    continue;
+                }
+            }
+        }
+        break e;
+    };
+    if !matches!(e.root_ty(), Ty::Num(_)) {
+        return false;
+    }
+    let mut variables = 0;
+    let mut pending = vec![e.root];
+    while let Some(i) = pending.pop() {
+        let node = &e.nodes[i as usize];
+        let supported = match *node {
+            Node::Var => {
+                variables += 1;
+                variables <= 1
+            }
+            Node::Num(_) | Node::MinusOne | Node::Obj(_) | Node::Degree | Node::AngleLiteral(_) => {
+                true
+            }
+            Node::Bin(Bin::Add | Bin::Sub | Bin::Div | Bin::RootPow | Bin::LogB, ..) => true,
+            Node::Bin(Bin::Mul, a, b) => {
+                (e.tys[a as usize] == Ty::Vec) == (e.tys[b as usize] == Ty::Vec)
+            }
+            Node::Bin(Bin::Pow, _, b) => !sample_subtree(c, e, b, f64::NAN).is_nan(),
+            Node::Un(
+                Un::Abs
+                | Un::Acos
+                | Un::Asin
+                | Un::Atan
+                | Un::Cos
+                | Un::Cosh
+                | Un::Cot
+                | Un::Csc
+                | Un::Exp
+                | Un::Ln
+                | Un::Log2
+                | Un::Log10
+                | Un::Sec
+                | Un::Sin
+                | Un::Sinh
+                | Un::Sqrt
+                | Un::Tan
+                | Un::Tanh,
+                _,
+            ) => true,
+            _ => false,
+        };
+        if !supported {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
 }
 
 /// Whether the tree of the function object `id` can change after a
