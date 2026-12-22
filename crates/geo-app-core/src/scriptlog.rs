@@ -1367,6 +1367,17 @@ impl Log {
         first: Option<Id>,
         line: &str,
     ) {
+        // A Polygon through the same vertices updates in place. Keep the
+        // original definition entry, which records ownership of its sides.
+        if first.is_some_and(|id| {
+            id.index() < from
+                && matches!(
+                    c.def(id),
+                    geo_kernel::Def::Polygon(geo_kernel::algo::polygon::PolygonDef::Polygon(_))
+                )
+        }) {
+            return;
+        }
         if self.record_legacy_fill(c, first, line) {
             return;
         }
