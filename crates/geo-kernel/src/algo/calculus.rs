@@ -63,7 +63,6 @@ const CHECKPOINTS: f64 = 100.0;
 /// (`kernel.getViewsXMin` of a construction without views), at 50 pixels
 /// per unit (`App.countPixels`), which the locus sampling uses too.
 const HEADLESS_VIEW: [f64; 6] = crate::kernel::locus::HEADLESS_VIEW;
-const PIXELS_PER_UNIT: f64 = 50.0;
 
 /// `Function.MAX_EXPAND_DEGREE`: a power whose exponent is above this and
 /// whose base is no plain variable makes the derivative keep the tree
@@ -990,9 +989,10 @@ fn lower_upper_area(
     let view = c.locus_view().unwrap_or(HEADLESS_VIEW);
     let visible_min = java_max(java_min(ad, bd), view[0]);
     let visible_max = java_min(java_max(ad, bd), view[1]);
-    let x_zero = (0.0 - view[0]) * PIXELS_PER_UNIT;
-    let count_pixels =
-        |min: f64, max: f64| (x_zero + max * PIXELS_PER_UNIT) - (x_zero + min * PIXELS_PER_UNIT);
+    let first = c.first_locus_view().unwrap_or_else(|| c.view());
+    let scale = first[4];
+    let x_zero = (0.0 - first[0]) * scale;
+    let count_pixels = |min: f64, max: f64| (x_zero + max * scale) - (x_zero + min * scale);
     let samples = count_pixels(visible_min, visible_max) / 5.0;
     let sub_step = (visible_max - visible_min).abs() / samples;
     let do_sub_samples = !is_zero(sub_step) && step.abs() > sub_step;

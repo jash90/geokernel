@@ -50,6 +50,7 @@
 //! locus was last computed. It is recomputed when its path or a free object
 //! that `Q` depends on changes ([`reads`]).
 
+use crate::algo::calculus::{CalculusDef, Sum};
 use crate::algo::conic_nd::ConicType;
 use crate::algo::path::{self, inf_function, inverse_inf_function, Geom, PathDef, PathState};
 use crate::algo::point::PointDef;
@@ -270,6 +271,9 @@ impl Construction {
                         ..
                     }) | Def::Transform(crate::algo::transform::TransformDef::Dilate {
                         kind: Kind::Image,
+                        ..
+                    }) | Def::Calculus(CalculusDef::Sum {
+                        sum: Sum::Lower | Sum::Upper,
                         ..
                     })
                 )
