@@ -18,7 +18,7 @@ fn rewrite<'a>(c: &Construction, id: Id, source: &'a str, depth: usize) -> Cow<'
         return source.into();
     };
     if depth == 32 {
-        return "?".into();
+        return object_value(c, id);
     }
 
     let call = &source[at..end];
@@ -76,7 +76,7 @@ fn internal_call(source: &str) -> Option<(usize, usize)> {
 
 fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow<'a, str> {
     let Some((name, args)) = split_call(call) else {
-        return "?".into();
+        return object_value(c, id);
     };
     let depth = depth + 1;
     let command = |name, args: &[&str]| -> Cow<'a, str> {
@@ -100,17 +100,18 @@ fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow
         ("$regularPolygon", [a, b, count, ..]) => command("Polygon", &[*a, *b, *count]),
         ("$polygon", args) => command("Polygon", args),
         ("$invertVector", args) => command("Mirror", args),
+        ("$swappedLineConic", args) => command("Intersect", args),
         ("$inputBox", _) => match c.input_box_link(id) {
             Some(link) => command("Textfield", &[c.label(link)]),
             None => "Textfield()".into(),
         },
-        ("$checkBox" | "$homogeneousPoint", _) => crate::describe::object_text(c, id).into(),
+        ("$checkBox" | "$homogeneousPoint" | "$implicitCoefficients", _) => object_value(c, id),
         ("$button" | "$image" | "$penStroke", _) => c.label(id).to_owned().into(),
         ("$cell", _) => geo_kernel::spreadsheet::stored_input(call)
             .map(|input| {
                 rewrite(c, id, input.strip_prefix('=').unwrap_or(&input), depth).into_owned()
             })
-            .unwrap_or_else(|| "?".into())
+            .unwrap_or_else(|| object_value(c, id).into_owned())
             .into(),
         // Output slots normally inherit the parent's public command from
         // Log::grown_groups. A detached slot has no independent command.
@@ -119,19 +120,146 @@ fn public_call<'a>(c: &Construction, id: Id, call: &'a str, depth: usize) -> Cow
             .and_then(|owner| c.command_source(owner))
             .filter(|source| !source.starts_with("$boundarySlot("))
             .map_or_else(
-                || "?".into(),
+                || object_value(c, id),
                 |source| rewrite(c, id, source, depth).into_owned().into(),
             ),
         // These frozen snapshots have no standalone reference definition.
         // Show the object's value when it has one. Nested frozen geometry
         // has no individual journal label.
-        ("$frozenArc", _)
-            if matches!(c.kind(id), geo_kernel::Kind::Arc | geo_kernel::Kind::Sector) =>
-        {
-            crate::describe::object_text(c, id).into()
+        ("$frozenArc" | "$frozenLocus", _) => object_value(c, id),
+        _ => object_value(c, id),
+    }
+}
+
+fn object_value<'a>(c: &Construction, id: Id) -> Cow<'a, str> {
+    let value = crate::describe::object_text(c, id);
+    if value.is_empty() || value == "?" || internal_call(&value).is_some() {
+        c.label(id).to_owned().into()
+    } else {
+        value.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{collections::BTreeSet, fs, path::Path};
+
+    #[test]
+    fn swapped_intersection_uses_the_public_command_in_both_editors() {
+        let mut w = crate::workbench::Workbench::from_script(
+            "g: y = 0\nc = Circle((0, 0), 2)\n{P, Q} = $swappedLineConic(g, c)",
+        )
+        .unwrap();
+        for name in ["P", "Q"] {
+            assert_eq!(w.shown_definition(name).as_deref(), Some("Intersect(g, c)"));
         }
-        // Journal directives record settings or replay state, never an
-        // object's definition. Unknown internal calls have no public form.
-        _ => "?".into(),
+        w.refresh_rows();
+        assert!(w.rows().iter().any(|row| row.head == "P = Intersect(g, c)"));
+    }
+
+    #[test]
+    fn journal_definition_forms_have_public_text() {
+        let c = geo_kernel::script::load("P = (1, 2)").unwrap();
+        let id = c.id("P").unwrap();
+        let cases = [
+            ("$arg(P)", "P"),
+            ("$boundarySlot(P, 2)", "(1, 2)"),
+            ("$button()", "P"),
+            (r#"$cell("=A1 + 1")"#, "A1 + 1"),
+            ("$checkBox(true)", "(1, 2)"),
+            ("$clip(Union(a, b), 1, 8, 8)", "Union(a, b)"),
+            ("$frozenArc(0)", "(1, 2)"),
+            ("$frozenLocus(0)", "(1, 2)"),
+            ("$functionInterval(f, 1, 2)", "Function(f, 1, 2)"),
+            ("$homogeneousPoint(1, 2, 1)", "(1, 2)"),
+            ("$image()", "P"),
+            ("$implicitCoefficients(P, [])", "(1, 2)"),
+            ("$inputBox()", "Textfield()"),
+            ("$invertVector(v, P)", "Mirror(v, P)"),
+            ("$penStroke()", "P"),
+            ("$point(1, 2)", "(1, 2)"),
+            ("$pointInRegion(r, 1, 2)", "PointIn(r)"),
+            ("$pointOnPath(c, 1, 2)", "Point(c)"),
+            ("$polygon(P, Q, R)", "Polygon(P, Q, R)"),
+            ("$regularPolygon(P, Q, 5, 6)", "Polygon(P, Q, 5)"),
+            ("$saved(0, $point(1, 2))", "(1, 2)"),
+            ("$slider(2, 0, 5)", "2"),
+            ("$swappedLineConic(g, c)", "Intersect(g, c)"),
+            ("$vector(1, 2)", "(1, 2)"),
+        ];
+        let mut classified: BTreeSet<_> = cases
+            .into_iter()
+            .map(|(call, expected)| {
+                assert_eq!(public(&c, id, call), expected, "{call}");
+                split_call(call).unwrap().0.to_owned()
+            })
+            .collect();
+        // Settings, saved state and the export test's deliberately
+        // unrecognised form never supply an object's definition.
+        classified.extend(
+            [
+                "$angleStyle",
+                "$breakpoint",
+                "$coordStyle",
+                "$drawingStyle",
+                "$equationCoefficients",
+                "$imageAsset",
+                "$imageCorners",
+                "$keptLabels",
+                "$movePoints",
+                "$numberRounding",
+                "$objectAppearance",
+                "$objectViews",
+                "$outlyingIntersections",
+                "$protocolOrder",
+                "$refreshInequalityHelpers",
+                "$resetInequalityHelpers",
+                "$resetTextBoxes",
+                "$resetTransformOutputs",
+                "$showObject",
+                "$sliderAnimation",
+                "$sliderRandom",
+                "$sliderStyle",
+                "$spreadsheetDrag",
+                "$symbolic",
+                "$textProperties",
+                "$tool",
+                "$unlisted",
+            ]
+            .map(str::to_owned),
+        );
+
+        fn check(dir: &Path, classified: &BTreeSet<String>) {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    check(&path, classified);
+                } else if path.extension().is_some_and(|ext| ext == "rs")
+                    && !path.ends_with("rows/definition.rs")
+                {
+                    let source = fs::read_to_string(&path).unwrap();
+                    for (at, _) in source.match_indices('$') {
+                        let tail = &source[at + 1..];
+                        let end = tail
+                            .find(|c: char| !c.is_ascii_alphanumeric())
+                            .unwrap_or(tail.len());
+                        if tail.starts_with(|c: char| c.is_ascii_lowercase())
+                            && tail[end..].starts_with(['(', '"'])
+                        {
+                            let name = &source[at..at + 1 + end];
+                            assert!(
+                                classified.contains(name),
+                                "{}: {name} has no public-text test or directive classification",
+                                path.display()
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+        check(&crate_dir.join("src"), &classified);
+        check(&crate_dir.join("../geo-import/src"), &classified);
     }
 }
