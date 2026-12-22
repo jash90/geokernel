@@ -97,18 +97,26 @@ impl TangentState {
     }
 
     /// The state of a locus's own copy of this algorithm when it starts to
-    /// sample. A new copy finds its tangent points at the live position.
-    /// Both passes of `Construction.updateConstruction` then exchange them
-    /// if the first is off the live first tangent, and the algorithm fixes
-    /// that order before the mover leaves.
+    /// sample. A new copy finds its tangent points at the live position. If
+    /// there are two, both passes of `Construction.updateConstruction`
+    /// exchange them if the first is off the live first tangent, and the
+    /// algorithm fixes that order before the mover leaves
+    /// (`tangentlocus-creation-004`). Otherwise the first sample with two
+    /// points gives the natural order (`tangentlocus-creation-001` to
+    /// `-003`, `tangentlocus-part-002` and `-003`).
     ///
     /// The reference makes the copy once and keeps its tangent points from
-    /// one update of the locus to the next. Here each update takes a new
+    /// one update of the locus to the next, and also whether it hides the
+    /// second tangent of a point on the conic. Here each update takes a new
     /// copy, so that the samples do not depend on the number of updates
     /// (DIFFERENCES.md).
     pub(crate) fn locus_copy(&self, c: &Construction, d: TangentDef, continuous: bool) -> Self {
         let mut copy = Self::default();
         copy.refresh(c, d, continuous);
+        // An algorithm made with the point on the conic hides its second
+        // tangent. That is so for this new copy, but the live pair may show
+        // both (`tangentlocus-incident-001`).
+        copy.equal_lines = self.equal_lines;
         let line = self.values[0].and_then(|value| match value {
             Value::Line { a, b, c } => Some((a, b, c)),
             _ => None,
