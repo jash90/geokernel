@@ -96,46 +96,6 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
-    /// The state of a locus's own copy of this algorithm when it starts to
-    /// sample. A new copy finds its tangent points at the live position. If
-    /// there are two different ones, both passes of
-    /// `Construction.updateConstruction` exchange them if the first is off
-    /// the live first tangent, and the algorithm fixes that order before the
-    /// mover leaves (`tangentlocus-creation-004`). Otherwise the first sample
-    /// with two points gives the natural order (`tangentlocus-creation-001`
-    /// to `-003`, `tangentlocus-part-002` and `-003`).
-    ///
-    /// The reference makes the copy once and keeps its private state from
-    /// one update of the locus to the next. Here each update takes a new
-    /// copy, so that the samples do not depend on the number of updates
-    /// (DIFFERENCES.md). Where a copy made earlier would know more than a new
-    /// one, the live state stands in for it.
-    pub(crate) fn locus_copy(&self, c: &Construction, d: TangentDef, continuous: bool) -> Self {
-        let mut copy = Self::default();
-        copy.refresh(c, d, continuous);
-        // On the conic a new algorithm hides its second tangent and has no
-        // order (`tangentlocus-incident-001`, `tangentlocus-creation-005`).
-        // In the continuous mode the samples follow the last two points.
-        if copy.equal_lines || continuous && !copy.slots.has_order() {
-            return *self;
-        }
-        let line = self.values[0].and_then(|value| match value {
-            Value::Line { a, b, c } => Some((a, b, c)),
-            _ => None,
-        });
-        let mut set = [false; 2];
-        for _ in 0..2 {
-            if !copy.slots.starts_on(line) {
-                copy.slots.exchange(&mut set);
-            }
-        }
-        // compute again although the inputs are the same
-        copy.source = None;
-        copy.conic = None;
-        copy.refresh(c, d, continuous);
-        copy
-    }
-
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
         let part = c.arc(d.conic);
         let outlying = c.allow_outlying_intersections(d.conic);

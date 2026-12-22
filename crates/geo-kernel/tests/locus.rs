@@ -618,8 +618,9 @@ fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
         for traced in ["Q", "Reflect(A,g_2)"] {
             let mut c = slider_tangent("Circle(O,1)", "(a+2,0.6)", traced, continuous);
             let before = points(&c, "l");
-            // P is on the circle at -1.2 and -2.8, and inside at -2
-            for a in [-1.2, -2.0, -2.8, -4.0, 0.0] {
+            // P is on the circle at -1.2 and -2.8, just outside it at
+            // -2.800001, and inside at -2
+            for a in [-1.2, -2.0, -2.8, -2.800001, -4.0, 0.0] {
                 c.set_number(id(&c, "a"), a).unwrap();
                 assert_eq!(points(&c, "l"), before, "{traced} at {a}, {continuous}");
             }

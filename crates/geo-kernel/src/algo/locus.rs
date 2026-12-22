@@ -57,7 +57,7 @@ use crate::algo::point::PointDef;
 use crate::algo::{Group, Parents, NUMBER, POINT};
 use crate::expr::fraction::FunctionFraction;
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// `PathMover.MIN_STEPS`.
@@ -2018,21 +2018,8 @@ struct Branches {
 impl Branches {
     // Copy the live ordering before the mover changes the center line.
     // The local solver may advance without affecting the document.
-    fn start(c: &mut Construction, chain: &[usize]) -> Option<Self> {
+    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
         let mut branches = Self::default();
-        let mut copied = BTreeSet::new();
-        for &i in chain {
-            let (Some(d), Some(slot)) = (super::TangentDef::of(c.defs[i]), c.tangent_slot(i))
-            else {
-                continue;
-            };
-            // both tangents of a pair read the state of one output
-            let helper = c.tangent_outputs[slot].helper;
-            if copied.insert(helper) {
-                let live = c.tangent_outputs[helper].state;
-                c.tangent_outputs[helper].state = live.locus_copy(c, d, c.continuous());
-            }
-        }
         if c.continuous() {
             for &i in chain {
                 if let Def::IntersectCircles {
@@ -2059,9 +2046,11 @@ impl Branches {
 
     fn step(&mut self, c: &mut Construction, i: usize) {
         let def = c.defs[i];
-        // The macro copy owns its tangent algorithm in both modes.
-        // Intersect(tangent, conic) reads the contact from this helper
-        // directly. Saved puts the live state back even on work exhaustion.
+        // The copy that the reference samples owns its tangent algorithm in
+        // both modes. The samples start from the state of the live pair
+        // (DIFFERENCES.md). Intersect(tangent, conic) reads the contact from
+        // this helper directly. Saved puts the live state back even on work
+        // exhaustion.
         if let Some(d) = super::TangentDef::of(def) {
             c.update_tangent(i, d);
             return;

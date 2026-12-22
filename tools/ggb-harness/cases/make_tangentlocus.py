@@ -84,9 +84,14 @@ case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}] + late_loci
 # the loci are made while both tangents are defined and have changed places:
 # the file starts the pair anew inside the circle, and P then jumps across it
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci)
-# then P comes onto the circle, where both points are the same
-case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
-     + [setn("a", -2 - 0.75 ** 0.5), setn("a", -4)])
+# then P comes onto the circle, where both points are the same, or so close
+# to it that both lie on the first tangent
+for close in (-2 - 0.75 ** 0.5, -2.866026):
+    case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
+         + [setn("a", close), setn("a", -4)])
+# the first two samples with tangents are on opposite sides of the circle
+case("jump", ["a = Slider(-0.5, 4.5, 0.01)", pt("O", 0, 0), "c = Circle(O, 0.2)", "P = (12a + 5.75, 0.05)",
+              "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci, [setn("a", -0.48), mv("Q", 1, 2)])
 case("moved", slider() + slider_loci, [mv("O", -3, -1)])
 
 # the tangents become undefined together with the circle and P, or with the
@@ -108,9 +113,11 @@ def part(kind):
 
 
 case("part", slider(conic=part("CircularArc")) + slider_loci, [mv("Q", 1, 2)])
-# the loci are made with the second tangent alone, and with none
-case("part", slider(conic=part("CircularArc")), [setn("a", -5)] + late_loci)
-case("part", slider(conic=part("CircularArc")), [setn("a", -2)] + late_loci)
+# P is inside the circle, where no tangent point is on the arc
+case("part", slider(conic=part("CircularArc")) + slider_loci, [setn("a", -2), mv("Q", 1, 2), setn("a", 0)])
+case("part", ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), f"b = {part('CircularArc')}", "n: x = 0", "c = Stretch(b, n, 1.5)",
+              "P = (a + 2, 0.5)", "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci,
+     [setn("a", -2), mv("Q", 1, 2), setn("a", 0)])
 case("part", [pt("O", 0, 0), f"c = {part('CircularArc')}", "k = Circle(O, 3)", "P = Point(k)", "g = Tangent(P, c)",
               pt("Q", 2, 1)] + pair + loci, [mv("Q", 1, 2)])
 case("part", slider(conic=part("CircularSector")) + slider_loci, [mv("Q", 1, 2)])

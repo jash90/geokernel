@@ -251,47 +251,6 @@ impl Slots {
         self.needs_permutation = true;
     }
 
-    /// Whether an update has found two different points and with them an order.
-    pub(crate) fn has_order(&self) -> bool {
-        !self.first
-    }
-
-    /// Whether the first point lies on `line` (`GeoLine.isOnFullLine`).
-    pub(crate) fn starts_on(&self, line: Option<(f64, f64, f64)>) -> bool {
-        self.current[0].is_some_and(|p| {
-            line.is_some_and(|(a, b, z)| {
-                super::on_full_line([a, b, z], p, crate::tol::MIN_PRECISION)
-            })
-        })
-    }
-
-    /// Exchanges the two points and asks for a new permutation, which then
-    /// starts from them (`AlgoTangentPoint.initForNearToRelationship`).
-    /// `set` tells which slots the algorithm was given a point for.
-    pub(crate) fn exchange(&mut self, set: &mut [bool; 2]) {
-        self.reset_permutation();
-        let [first, second] = self.current;
-        self.set_point(0, second, set);
-        self.current[1] = first;
-        self.set_point(1, first, set);
-    }
-
-    /// `AlgoIntersectND.setIntersectionPoint`: an undefined point changes
-    /// nothing, and the other slot is emptied if it was never set.
-    fn set_point(&mut self, slot: usize, point: Pt, set: &mut [bool; 2]) {
-        if point.is_none() {
-            return;
-        }
-        self.current[slot] = point;
-        self.previous[slot] = point;
-        set[slot] = true;
-        let other = 1 - slot;
-        if !set[other] {
-            self.current[other] = None;
-            self.previous[other] = None;
-        }
-    }
-
     pub(crate) fn update(
         &mut self,
         candidates: [Pt; 2],
@@ -560,36 +519,5 @@ impl LineConicState {
         } else {
             None
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Slots;
-
-    // Read in `AlgoTangentPoint.initForNearToRelationship`, not recorded.
-    #[test]
-    fn an_exchange_ignores_an_undefined_point() {
-        let p = Some((1.0, 0.0));
-        let mut slots = Slots {
-            current: [p, None],
-            ..Slots::default()
-        };
-        let mut set = [false; 2];
-        let mut after = Vec::new();
-        for _ in 0..3 {
-            slots.exchange(&mut set);
-            after.push((slots.current, slots.previous, set));
-        }
-        assert_eq!(
-            after,
-            [
-                // the first slot was never set, so it is emptied
-                ([None, p], [None, p], [false, true]),
-                // the second slot was set and keeps its previous point
-                ([p, None], [p, p], [true, true]),
-                ([p, p], [p, p], [true, true]),
-            ]
-        );
     }
 }
