@@ -29,28 +29,41 @@ pub(super) struct PartialSource {
     baseline: Option<Vec<u8>>,
 }
 
-/// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
-/// file saved rather than the whole line. False when it still does not fit.
-pub(super) fn fit_appearance(
-    label: &str,
-    style: &mut geo_kernel::kernel::appearance::Appearance,
-) -> bool {
-    use geo_kernel::script::saved::Property;
-    let fits = |style: &geo_kernel::kernel::appearance::Appearance| {
-        let line = Property::Appearance {
-            label: label.to_owned(),
-            style: Box::new(style.clone()),
-        };
-        line.to_string().len() <= APPEARANCE_LIMIT
-    };
-    if fits(style) {
-        return true;
-    }
-    style.saved_tags = None;
-    fits(style)
-}
-
 impl Workbench {
+    /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
+    /// file saved rather than the whole line, or the styles of bars and slices
+    /// the file still holds. False when it still does not fit.
+    pub(super) fn fit_appearance(
+        &self,
+        label: &str,
+        style: &mut geo_kernel::kernel::appearance::Appearance,
+    ) -> bool {
+        use geo_kernel::script::saved::Property;
+        let fits = |style: &geo_kernel::kernel::appearance::Appearance| {
+            let line = Property::Appearance {
+                label: label.to_owned(),
+                style: Box::new(style.clone()),
+            };
+            line.to_string().len() <= APPEARANCE_LIMIT
+        };
+        if fits(style) {
+            return true;
+        }
+        let tags = style.saved_tags.take();
+        if fits(style) {
+            return true;
+        }
+        let c = &self.construction;
+        let saved = self.saved_style(label);
+        let Some(id) = c.id(label) else { return false };
+        let in_file = |parts: &_| crate::chart_parts::in_file(c, saved, id, parts);
+        if style.parts.take_if(|parts| in_file(parts)).is_none() {
+            return false;
+        }
+        style.saved_tags = tags;
+        fits(style) || style.saved_tags.take().is_some() && fits(style)
+    }
+
     /// Replaces the whole document with a file's contents: a saved
     /// construction (zip or XML, found by its contents, not its name) or a
     /// script. `name` prefixes every error. On error the document is
@@ -202,16 +215,19 @@ impl Workbench {
     }
 
     /// Journals the saved trace, background of a widget, drawing order,
-    /// algebra label, fixed size, the tags without fields of their own and the
-    /// animation of an object that is no slider, so that a snapshot keeps
-    /// them. Loading is no change.
+    /// algebra label, fixed size, the styles of single bars and slices, the
+    /// tags without fields of their own and the animation of an object that
+    /// is no slider, so that a snapshot keeps them. Loading is no change.
     fn journal_file_presentation(&mut self) {
+        use geo_import::SavedParts;
         use geo_kernel::kernel::appearance::{FillStyle, SavedAnimation, SavedFill};
+        use geo_kernel::kernel::image::RasterAsset;
         use geo_kernel::script::saved::Property;
+        use geo_kernel::Construction;
         let styles = self.file_object_styles.clone();
-        // A fill can be the only user of a picture. The archive's style
-        // table disappears on native restore, so journal its bytes once
-        // and refer to them from every object sharing the texture.
+        // A fill or a part of a chart can be the only user of a picture. The
+        // archive's style table disappears on native restore, so journal its
+        // bytes once and refer to them from every object sharing the texture.
         let mut pictures = BTreeMap::new();
         let mut keys = (1_u64..).map(|i| format!("fill{i}"));
         for id in self.construction.ids() {
@@ -219,6 +235,20 @@ impl Workbench {
                 pictures.insert(image.asset.id(), image.name.to_string());
             }
         }
+        let mut journaled = |c: &mut Construction, log: &mut Log, asset: &Arc<RasterAsset>| {
+            if let Some(key) = pictures.get(&asset.id()) {
+                return Some(String::clone(key));
+            }
+            let key = keys.find(|key| !c.has_image_asset(key))?;
+            let property = Property::ImageAsset {
+                name: key.clone().into(),
+                asset: asset.clone(),
+            };
+            property.apply(c).ok()?;
+            log.record_saved_property(property);
+            pictures.insert(asset.id(), key.clone());
+            Some(key)
+        };
         for (label, style) in styles.iter() {
             let Some(id) = self.construction.id(label) else {
                 continue;
@@ -261,19 +291,7 @@ impl Workbench {
                     }
                     export::FillImage::Internal(_) => return None,
                 };
-                let name = if let Some(key) = pictures.get(&asset.id()) {
-                    key.clone()
-                } else {
-                    let key = keys.find(|key| !self.construction.has_image_asset(key))?;
-                    let property = Property::ImageAsset {
-                        name: key.clone().into(),
-                        asset: asset.clone(),
-                    };
-                    property.apply(&mut self.construction).ok()?;
-                    self.log.record_saved_property(property);
-                    pictures.insert(asset.id(), key.clone());
-                    key
-                };
+                let name = journaled(&mut self.construction, &mut self.log, &asset)?;
                 if kind == Kind::Button {
                     // `setFillImage` of a file tag leaves the fill type
                     // alone, so such an icon is saved without an objColor image.
@@ -314,7 +332,21 @@ impl Workbench {
                     },
                 }),
             });
-            let kind = self.construction.kind(id);
+            let class = export::element_class(kind);
+            let parts = geo_import::FileTags::saved(class, Some(style)).chart_parts();
+            // The file of a pie names the colour of every slice, so its record
+            // can be empty.
+            let named = |parts: &_| kind == Kind::PieChart || !SavedParts::is_empty(parts);
+            let parts = parts.filter(|parts| named(parts)).map(|parts| {
+                let part = |(&number, part): (&u32, &geo_import::SavedPart)| {
+                    let mut style = part.style.clone();
+                    let image = part.image.as_ref();
+                    style.image = image
+                        .and_then(|asset| journaled(&mut self.construction, &mut self.log, asset));
+                    (number, style)
+                };
+                parts.iter().map(part).collect()
+            });
             let vector_arrow = style
                 .head_style
                 .filter(|_| kind == Kind::Vector)
@@ -332,6 +364,7 @@ impl Workbench {
                 && ordering.is_none()
                 && vector_arrow.is_none()
                 && saved_tags.is_none()
+                && parts.is_none()
                 && slider_show_algebra.is_none()
                 && style.color.is_none()
                 && style.dynamic_color.is_none()
@@ -389,6 +422,7 @@ impl Workbench {
             appearance.ordering = ordering;
             appearance.vector_arrow = appearance.vector_arrow.or(vector_arrow);
             appearance.saved_tags = saved_tags;
+            appearance.parts = parts;
             appearance.algebra_label = style.algebra_label;
             appearance.slider_show_algebra = slider_show_algebra;
             appearance.fixed_size = style.fixed_size;
@@ -401,7 +435,7 @@ impl Workbench {
             if let Some((x, y)) = button_place {
                 appearance.label_offset = [x, y].map(|v| Some(v.round() as i32));
             }
-            if !fit_appearance(label, &mut appearance) {
+            if !self.fit_appearance(label, &mut appearance) {
                 continue;
             }
             let property = Property::Appearance {
@@ -1329,6 +1363,14 @@ impl Workbench {
             }));
             styles.insert(label, style);
         }
+        for (id, _) in c.charts() {
+            let label = c.label(id);
+            let saved = presentation.object_styles.get(label).copied();
+            crate::chart_parts::write_tags(c, saved, id, || {
+                let style = styles.entry(label);
+                style.or_insert_with(|| saved.cloned().unwrap_or_default())
+            });
+        }
         (styles, animations)
     }
 
@@ -1965,7 +2007,7 @@ mod tests {
     }
 
     /// The saved files of the golden set, and those of them that do not load.
-    const GOLDEN_FILES: usize = 57;
+    const GOLDEN_FILES: usize = 59;
     const GOLDEN_FILES_NOT_LOADED: &[&str] = &[];
 
     #[test]

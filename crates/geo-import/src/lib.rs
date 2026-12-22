@@ -46,7 +46,7 @@ pub mod export;
 pub mod layout;
 pub mod options;
 mod properties;
-pub use properties::{FileTags, WidgetFont};
+pub use properties::{FileTags, SavedPart, SavedParts, WidgetFont};
 pub mod toolbar;
 pub mod tools;
 mod widget_icons;

@@ -458,24 +458,26 @@ pub(crate) fn java_double(text: &str) -> Option<f64> {
     text.parse().ok()
 }
 
-/// Whether Java's float parser accepts a finite value, including hex notation.
-pub(crate) fn finite_java_float(text: &str) -> bool {
+/// `Float.parseFloat`, hexadecimal notation included.
+pub(crate) fn java_float(text: &str) -> Option<f32> {
     let trimmed = text.trim_matches(|ch| ch <= ' ');
     let unsigned = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
     let Some(hex) = unsigned
         .strip_prefix("0x")
         .or_else(|| unsigned.strip_prefix("0X"))
     else {
-        return java_double(text).is_some_and(|value| (value as f32).is_finite());
+        // The digits round once, to the nearest float.
+        java_double(text)?;
+        let digits = trimmed.strip_suffix(['f', 'F', 'd', 'D']);
+        return digits.unwrap_or(trimmed).parse().ok();
     };
+    let sign = if trimmed.starts_with('-') { -1.0 } else { 1.0 };
     let hex = hex.strip_suffix(['f', 'F', 'd', 'D']).unwrap_or(hex);
-    let Some((mantissa, exponent)) = hex.split_once(['p', 'P']) else {
-        return false;
-    };
+    let (mantissa, exponent) = hex.split_once(['p', 'P'])?;
     let negative = exponent.starts_with('-');
     let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
     if exponent.is_empty() || !exponent.bytes().all(|digit| digit.is_ascii_digit()) {
-        return false;
+        return None;
     }
     let exponent = exponent.parse::<i64>().unwrap_or(i64::MAX);
     let exponent = if negative { -exponent } else { exponent };
@@ -487,25 +489,32 @@ pub(crate) fn finite_java_float(text: &str) -> bool {
             .chain(fraction.bytes())
             .all(|digit| digit.is_ascii_hexdigit())
     {
-        return false;
+        return None;
     }
     let digits = whole.chars().chain(fraction.chars());
     let leading_zeros = digits.clone().take_while(|&digit| digit == '0').count();
-    // Eight significant digits cover the float's overflow rounding threshold
-    // exactly. The remaining digits can only increase the magnitude.
+    // Eight significant digits hold more bits than a float. The remaining
+    // ones only tell a value from the middle between two floats.
     let mut significant = 0_u32;
     let mut count = 0;
-    for digit in digits.skip(leading_zeros).take(8) {
+    let mut digits = digits.skip(leading_zeros);
+    for digit in digits.by_ref().take(8) {
         significant = significant * 16 + digit.to_digit(16).expect("validated hex digit");
         count += 1;
     }
-    if significant == 0 {
-        return true;
-    }
+    significant |= u32::from(digits.any(|digit| digit != '0'));
     let scale = exponent.saturating_add(4 * (whole.len() as i64 - leading_zeros as i64 - count));
-    scale <= 127
-        && (scale < -256
-            || ((f64::from(significant) * 2.0_f64.powi(scale as i32)) as f32).is_finite())
+    let magnitude = match scale {
+        _ if significant == 0 || scale < -256 => 0.0,
+        128.. => f32::INFINITY,
+        _ => (f64::from(significant) * 2.0_f64.powi(scale as i32)) as f32,
+    };
+    Some(sign * magnitude)
+}
+
+/// Whether Java's float parser accepts a finite value.
+pub(crate) fn finite_java_float(text: &str) -> bool {
+    java_float(text).is_some_and(f32::is_finite)
 }
 
 /// The number parser of the reference for sizes and positions, which also

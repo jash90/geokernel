@@ -1,0 +1,137 @@
+//! The styles of the single bars and slices of a chart, read from where the
+//! document keeps them: the record of the journal (`Appearance::parts`), else
+//! the tags of the file it was opened from, else the tags an older snapshot
+//! kept. The file's tags are parsed once, when it is read, so a frame only
+//! looks parts up.
+
+use geo_import::export::{element_class, ObjectStyle};
+use geo_import::{SavedPart, SavedParts};
+use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
+use geo_kernel::kernel::image::RasterAsset;
+use geo_kernel::{Construction, Id};
+use std::borrow::Cow;
+use std::sync::Arc;
+
+pub struct Parts<'a> {
+    c: &'a Construction,
+    source: Source<'a>,
+}
+
+enum Source<'a> {
+    None,
+    Record(&'a ChartParts),
+    File(Cow<'a, SavedParts>),
+}
+
+/// The style of one part. What it does not set follows the object, but the
+/// colour of a slice follows `Pie::slice_color`.
+#[derive(Clone, Copy, Debug)]
+pub struct Part<'a> {
+    pub style: &'a PartStyle,
+    /// The picture; `style.image` can hold its name in the journal.
+    pub image: Option<&'a Arc<RasterAsset>>,
+}
+
+impl<'a> Parts<'a> {
+    /// The parts of `id`; `saved` is what its file saved for it.
+    pub fn of(c: &'a Construction, saved: Option<&'a ObjectStyle>, id: Id) -> Self {
+        let source = if !c.has_chart_parts(id) {
+            Source::None
+        } else if let Some(record) = &c.appearance(id).parts {
+            Source::Record(record)
+        } else {
+            let tags = crate::properties::file_tags(c, saved, id);
+            tags.chart_parts().map_or(Source::None, Source::File)
+        };
+        Self { c, source }
+    }
+
+    /// No part has a style of its own.
+    pub fn is_empty(&self) -> bool {
+        match &self.source {
+            Source::None => true,
+            Source::Record(parts) => parts.is_empty(),
+            Source::File(parts) => parts.is_empty(),
+        }
+    }
+
+    /// The style of the bar or slice `part`, counted from 1.
+    pub fn get(&self, part: usize) -> Option<Part<'_>> {
+        let number = u32::try_from(part).ok()?;
+        match &self.source {
+            Source::None => None,
+            Source::Record(parts) => parts.get(&number).map(|style| Part {
+                style,
+                image: self.picture(style),
+            }),
+            Source::File(parts) => parts.get(&number).map(|part| Part {
+                style: &part.style,
+                image: part.image.as_ref(),
+            }),
+        }
+    }
+
+    fn picture(&self, style: &PartStyle) -> Option<&'a Arc<RasterAsset>> {
+        self.c.image_asset(style.image.as_deref()?)
+    }
+
+    /// The parts with their pictures, as a file holds them.
+    fn with_pictures(self) -> Cow<'a, SavedParts> {
+        match &self.source {
+            Source::None => Cow::Owned(SavedParts::new()),
+            Source::Record(parts) => {
+                let part = |style: &PartStyle| SavedPart {
+                    image: self.picture(style).cloned(),
+                    style: PartStyle {
+                        image: None,
+                        ..style.clone()
+                    },
+                };
+                let parts = parts.iter().map(|(&number, style)| (number, part(style)));
+                Cow::Owned(parts.collect())
+            }
+            Source::File(parts) => parts.clone(),
+        }
+    }
+}
+
+/// Writes the parts of the chart `id` into `style`, the one of its saved
+/// file, as the reference would save them now: `ChartStyle.barXML` ends with
+/// the last part the chart has. While the tags of `saved` still say the
+/// same, they stay as they were written.
+pub(crate) fn write_tags<'s>(
+    c: &Construction,
+    saved: Option<&ObjectStyle>,
+    id: Id,
+    style: impl FnOnce() -> &'s mut ObjectStyle,
+) {
+    let Some(chart) = c.chart(id).filter(|_| c.has_chart_parts(id)) else {
+        return;
+    };
+    let class = element_class(c.kind(id));
+    let parts = Parts::of(c, saved, id);
+    if matches!(parts.source, Source::None) {
+        return;
+    }
+    let parts = parts.with_pictures();
+    let kept = saved.is_some_and(|saved| saved.keeps_chart_parts(class, chart.parts(), &parts));
+    if !kept {
+        style().set_chart_parts(class, chart.parts(), &parts);
+    }
+}
+
+/// Whether the file of `id` holds the styles of the record `parts`, so that
+/// a journal without room for them loses none in this session.
+pub(crate) fn in_file(
+    c: &Construction,
+    saved: Option<&ObjectStyle>,
+    id: Id,
+    parts: &ChartParts,
+) -> bool {
+    let source = Source::Record(parts);
+    let parts = Parts { c, source }.with_pictures();
+    let tags =
+        saved.map(|saved| geo_import::FileTags::saved(element_class(c.kind(id)), Some(saved)));
+    tags.and_then(|tags| tags.chart_parts())
+        .is_some_and(|file| file == parts)
+}

@@ -650,7 +650,7 @@ impl Workbench {
         style
             .file_tags
             .insert("tempUserInput".to_owned(), Vec::new());
-        if super::file::fit_appearance(label, &mut style) {
+        if self.fit_appearance(label, &mut style) {
             self.note_change();
             if self.construction.set_appearance(id, style.clone()).is_err() {
                 return;
@@ -1325,7 +1325,7 @@ impl Workbench {
         use Field::*;
         let change = match change {
             Change::Saved(Property::Appearance { label, mut style }) => {
-                if !super::file::fit_appearance(&label, &mut style) {
+                if !self.fit_appearance(&label, &mut style) {
                     return Err("object appearance is too large".to_owned());
                 }
                 Change::Saved(Property::Appearance { label, style })

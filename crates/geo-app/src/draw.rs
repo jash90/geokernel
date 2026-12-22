@@ -684,8 +684,8 @@ fn paint_layer<'c>(
             let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
                 fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())
             });
-            let tags = c.appearance(id).saved_tags.as_ref();
-            if object.is_none() && tags.is_none() {
+            let parts = geo_app_core::chart_parts::Parts::of(c, saved, id);
+            if object.is_none() && parts.is_empty() {
                 return Vec::new();
             }
             let background = c
@@ -702,9 +702,9 @@ fn paint_layer<'c>(
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
             let tile = |fill: &geo_app_core::fill::Fill| tiles.get(painter.ctx(), fill, stroke);
             if let Some(pie) = chart.pie.as_ref() {
-                charts::slice_fills(pie, opacity, tags, object, background, tile)
+                charts::slice_fills(pie, opacity, &parts, object, background, tile)
             } else {
-                charts::bar_fills(&chart.marks, col, opacity, tags, object, background, tile)
+                charts::bar_fills(&chart.marks, col, opacity, &parts, object, background, tile)
             }
         })();
         let style = charts::Style {

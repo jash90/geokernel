@@ -1332,6 +1332,7 @@ impl Workbench {
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
             c.carry_turtles_from(&self.construction, renamed);
+            c.carry_chart_parts_from(&self.construction, renamed);
         }
         self.install_replay(c, kept);
         if snapshot {
@@ -2897,6 +2898,8 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+#[cfg(test)]
+mod chart_parts_tests;
 pub mod clipboard;
 mod customtools;
 mod defaults;

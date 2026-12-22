@@ -16,10 +16,10 @@ use eframe::egui::{
     pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, TextureHandle,
     TextureId, Vec2,
 };
+use geo_app_core::chart_parts::Parts;
 use geo_app_core::fill::Fill;
 use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::charts::{ChartData, ChartMark, Pie};
-use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -75,17 +75,6 @@ pub(super) struct Slice {
     pub pattern: Option<Tile>,
 }
 
-/// What a file saved for one bar of a chart (`ChartStyle`).
-#[derive(Default)]
-struct Bar {
-    color: Option<Color32>,
-    alpha: Option<f64>,
-    fill: Option<u8>,
-    distance: Option<i32>,
-    angle: Option<i32>,
-    symbol: Option<String>,
-}
-
 /// The fill of every slice of `pie`: the saved style of its bars
 /// (`ChartStyle`) over the fill of the object itself, as
 /// `ChartFilling.fill` paints them. Pictures keep their own colours,
@@ -93,7 +82,7 @@ struct Bar {
 pub(super) fn slice_fills(
     pie: &Pie,
     opacity: f64,
-    tags: Option<&SavedTags>,
+    parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
     mut tile: impl FnMut(&Fill) -> Option<Tile>,
@@ -104,7 +93,7 @@ pub(super) fn slice_fills(
             Color32::from_rgb(r, g, b)
         }),
         opacity,
-        tags,
+        parts,
         object,
         background,
         &mut tile,
@@ -115,7 +104,7 @@ pub(super) fn bar_fills(
     marks: &[ChartMark],
     color: Color32,
     opacity: f64,
-    tags: Option<&SavedTags>,
+    parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
     mut tile: impl FnMut(&Fill) -> Option<Tile>,
@@ -129,7 +118,7 @@ pub(super) fn bar_fills(
     part_fills(
         std::iter::repeat_n(color, marks.len()),
         opacity,
-        tags,
+        parts,
         object,
         background,
         &mut tile,
@@ -139,17 +128,18 @@ pub(super) fn bar_fills(
 fn part_fills(
     colors: impl Iterator<Item = Color32>,
     opacity: f64,
-    tags: Option<&SavedTags>,
+    parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
     mut tile: impl FnMut(&Fill) -> Option<Tile>,
 ) -> Vec<Slice> {
-    let bars = bars(tags);
     colors
         .enumerate()
         .map(|(index, default_color)| {
-            let bar = bars.get(&(index + 1));
-            let mut color = bar.and_then(|bar| bar.color).unwrap_or(default_color);
+            let bar = parts.get(index + 1).map(|part| part.style);
+            let mut color = bar
+                .and_then(|bar| bar.color)
+                .map_or(default_color, |[r, g, b]| Color32::from_rgb(r, g, b));
             let alpha = bar.and_then(|bar| bar.alpha);
             let hatch = bar
                 .and_then(|bar| bar.fill)
@@ -192,64 +182,6 @@ fn part_fills(
             }
         })
         .collect()
-}
-
-/// The tags of each bar of a chart, by `barNumber` (from 1), later tags
-/// over earlier ones as the reader applies them.
-fn bars(tags: Option<&SavedTags>) -> HashMap<usize, Bar> {
-    fn walk(tag: &SavedTag, bars: &mut HashMap<usize, Bar>) {
-        if tag.name == "tag" {
-            let attr = |name: &str| {
-                tag.attributes
-                    .iter()
-                    .find(|[key, _]| key == name)
-                    .map(|[_, value]| value.as_str())
-            };
-            if let (Some(key), Some(value)) = (attr("key"), attr("value")) {
-                if let Some(number) = attr("barNumber")
-                    .and_then(|number| number.parse::<usize>().ok())
-                    .filter(|&number| number > 0)
-                {
-                    let bar = bars.entry(number).or_default();
-                    match key {
-                        "barColor" => bar.color = slice_color(value),
-                        "barAlpha" => {
-                            bar.alpha = value
-                                .parse::<f32>()
-                                .ok()
-                                .filter(|a| a.is_finite())
-                                .map(f64::from)
-                        }
-                        "barFillType" => bar.fill = value.parse().ok(),
-                        "barHatchDistance" => bar.distance = value.parse().ok(),
-                        "barHatchAngle" => bar.angle = value.parse().ok(),
-                        "barSymbol" => bar.symbol = Some(value.to_owned()),
-                        _ => {}
-                    }
-                }
-            }
-        }
-        for child in &tag.children {
-            walk(child, bars);
-        }
-    }
-    let mut bars = HashMap::new();
-    let Some(tags) = tags else {
-        return bars;
-    };
-    for tag in &tags.tags {
-        walk(tag, &mut bars);
-    }
-    bars
-}
-
-/// The colour of a `barColor` tag, `rgba(r, g, b, a)`: the reader keeps the
-/// three channels.
-fn slice_color(text: &str) -> Option<Color32> {
-    let fields = text.strip_prefix("rgba(")?.strip_suffix(')')?;
-    let mut fields = fields.split(',');
-    let mut next = || fields.next()?.trim().parse::<u8>().ok();
-    Some(Color32::from_rgb(next()?, next()?, next()?))
 }
 
 struct Entry {
@@ -764,6 +696,7 @@ mod tests {
     use super::*;
     use crate::{headless, view::Camera};
     use eframe::egui;
+    use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 
     fn key(fill: u8, slices: Vec<Slice>) -> Key {
         Key {
@@ -934,32 +867,40 @@ mod tests {
         }
     }
 
-    fn tags(children: Vec<SavedTag>) -> SavedTags {
-        SavedTags {
-            class: "piechart".to_owned(),
+    /// Gives the chart `label` the tags a snapshot kept.
+    fn set_tags(c: &mut Construction, label: &str, children: Vec<SavedTag>) -> Id {
+        let id = c.id(label).unwrap();
+        let mut style = c.appearance(id).clone();
+        let pie = c.chart(id).unwrap().pie.is_some();
+        let class = if pie { "piechart" } else { "numeric" };
+        style.saved_tags = Some(SavedTags {
+            class: class.to_owned(),
             tags: vec![SavedTag {
                 name: "tags".to_owned(),
                 attributes: Vec::new(),
                 children,
             }],
-        }
+        });
+        c.set_appearance(id, style).unwrap();
+        id
     }
 
     #[test]
     fn bar_fills_take_saved_color_alpha_and_hatch_in_bar_order() {
-        let c = chart_construction("b = BarChart({1, 2, 3}, {2, 4, 6})");
-        let chart = c.chart(c.id("b").unwrap()).unwrap();
-        let saved = tags(vec![
+        let mut c = chart_construction("b = BarChart({1, 2, 3}, {2, 4, 6})");
+        let saved = vec![
             tag("1", "barColor", "rgba(255, 0, 0, 1)"),
             tag("1", "barAlpha", "0.5"),
             tag("2", "barFillType", "1"),
             tag("2", "barHatchDistance", "9"),
-        ]);
+        ];
+        let id = set_tags(&mut c, "b", saved);
+        let chart = c.chart(id).unwrap();
         let fills = bar_fills(
             &chart.marks,
             Color32::BLUE,
             0.24,
-            Some(&saved),
+            &Parts::of(&c, None, id),
             None,
             Color32::WHITE,
             |fill| {
@@ -978,18 +919,20 @@ mod tests {
 
     #[test]
     fn pie_slices_take_their_saved_color_alpha_and_hatch() {
-        let c = chart_construction("p = PieChart({1, 2, 3})");
-        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
-        let saved = tags(vec![
+        let mut c = chart_construction("p = PieChart({1, 2, 3})");
+        let saved = vec![
             tag("2", "barColor", "rgba(255,0,0,1.0)"),
             tag("2", "barAlpha", "0.5"),
             tag("2", "barFillType", "1"),
             tag("2", "barHatchDistance", "12"),
             tag("2", "barHatchAngle", "30"),
-        ]);
+        ];
+        let id = set_tags(&mut c, "p", saved);
+        let pie = c.chart(id).unwrap().pie.as_ref().unwrap();
+        let parts = Parts::of(&c, None, id);
         let texture = TextureId::User(7);
         let mut asked = Vec::new();
-        let slices = slice_fills(pie, 1.0, Some(&saved), None, Color32::WHITE, |fill| {
+        let slices = slice_fills(pie, 1.0, &parts, None, Color32::WHITE, |fill| {
             asked.push((fill.pattern, fill.angle, fill.distance));
             Some((texture, [12.0, 10.0]))
         });
@@ -1014,17 +957,17 @@ mod tests {
 
     #[test]
     fn a_pie_takes_the_hatching_of_its_object_under_a_saved_bar() {
-        let c = chart_construction("p = PieChart({1, 1})");
-        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let mut c = chart_construction("p = PieChart({1, 1})");
+        let id = set_tags(&mut c, "p", vec![tag("1", "barFillType", "2")]);
+        let pie = c.chart(id).unwrap().pie.as_ref().unwrap();
         let object = TextureId::User(9);
         let bar = TextureId::User(10);
         let paper = crate::draw::fill::faded(Color32::WHITE, 0.25);
-        let saved = tags(vec![tag("1", "barFillType", "2")]);
         let mut asked = Vec::new();
         let slices = slice_fills(
             pie,
             0.25,
-            Some(&saved),
+            &Parts::of(&c, None, id),
             Some((
                 Pattern::Hatch,
                 crate::draw::fill::Look {
@@ -1095,16 +1038,18 @@ mod tests {
     #[test]
     fn pie_fill_opacity_fades_the_slices() {
         let c = chart_construction("p = PieChart({1, 1})");
-        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let id = c.id("p").unwrap();
+        let pie = c.chart(id).unwrap().pie.as_ref().unwrap();
+        let parts = Parts::of(&c, None, id);
         let [r, g, b] = Pie::slice_color(0);
-        let faded = slice_fills(pie, 0.4, None, None, Color32::WHITE, |_| None);
+        let faded = slice_fills(pie, 0.4, &parts, None, Color32::WHITE, |_| None);
         assert_eq!(
             faded[0].plain,
             crate::draw::fill::faded(Color32::from_rgb(r, g, b), 0.4)
         );
         assert!(faded[0].plain.a() < 255);
         // At no opacity nothing is painted.
-        let clear = slice_fills(pie, 0.0, None, None, Color32::WHITE, |_| None);
+        let clear = slice_fills(pie, 0.0, &parts, None, Color32::WHITE, |_| None);
         assert_eq!(clear[0].plain, Color32::TRANSPARENT);
     }
 
