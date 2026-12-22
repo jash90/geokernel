@@ -123,6 +123,13 @@ case("curve", ["c = Curve(t, sin(t), t, 0, 3)", "M = {{0, -1}, {1, 0}}",
                "a = ApplyMatrix(M, c)"], "a", "curve under a matrix")
 case("curve", ["s = Spline({(0, 0), (1, 1), (2, 0)})"], "s", "spline")
 
+# A zero-radius factor alongside a traced component.
+case("implicit", ["c: (x^2 + y^2 - 4)((x - 3)^2 + (y - 1)^2) = 0"], "c",
+     "circle and isolated point")
+
+case("list", ["f(x) = x^2", "w = Dilate({f}, 2, (1, 1))"], "w",
+     "anonymous function in a transformed list")
+
 out = pathlib.Path(__file__).with_name("inputs.json")
 out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n")
 print(f"{out}: {len(CASES)} cases")

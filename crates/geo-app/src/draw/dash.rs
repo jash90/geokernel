@@ -55,6 +55,14 @@ pub(super) fn inequality_border(
 
 /// Strokes the polyline `points`, closed or not, with the line type `style`.
 pub(super) fn path(painter: &Painter, points: Vec<Pos2>, closed: bool, stroke: Stroke, style: i32) {
+    if let [a, b] = points.as_slice() {
+        if a == b && a.is_finite() {
+            if !stroke.is_empty() {
+                painter.circle_filled(*a, stroke.width / 2.0, stroke.color);
+            }
+            return;
+        }
+    }
     let Some(pattern) = pattern(style, stroke.width) else {
         painter.add(if closed {
             Shape::closed_line(points, stroke)

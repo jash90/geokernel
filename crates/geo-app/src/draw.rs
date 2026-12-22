@@ -486,7 +486,7 @@ fn paint_layer<'c>(
                 .unwrap_or_else(|e| e.into_inner())
                 .get(painter.ctx(), fill, stroke);
         fill::Look {
-            plain: fill::faded(paper, opacity),
+            plain: fill::faded(paper, (opacity * 255.0).floor() / 255.0),
             tint: color,
             pattern,
         }
@@ -1624,20 +1624,6 @@ fn paint_layer<'c>(
                     .clamp(0.0, 1.0);
                 let mut triangles = Vec::new();
                 let drawing = geo_kernel::plot::inequality::draw(c, id, &frame);
-                let width = line_width(c, id, CURVE_WIDTH);
-                if width > 0.0 {
-                    let stroke = Stroke::new(width, color(id));
-                    for (path, strict) in drawing.borders {
-                        if let &[(x1, y1), (x2, y2)] = path.as_slice() {
-                            dash::inequality_border(
-                                painter,
-                                [place(x1, y1), place(x2, y2)],
-                                stroke,
-                                strict,
-                            );
-                        }
-                    }
-                }
                 for polygon in drawing.fill {
                     let at = |(x, y)| {
                         let q = place(x, y);
@@ -1677,8 +1663,17 @@ fn paint_layer<'c>(
                         for (path, strict) in
                             geo_kernel::plot::inequality::planar_borders(c, id, &frame)
                         {
-                            let points = path.into_iter().map(|(x, y)| place(x, y)).collect();
-                            styled_path(painter, points, stroke, if strict { 10 } else { 0 });
+                            if let [(x1, y1), (x2, y2)] = path.as_slice() {
+                                dash::inequality_border(
+                                    painter,
+                                    [place(*x1, *y1), place(*x2, *y2)],
+                                    stroke,
+                                    strict,
+                                );
+                            } else {
+                                let points = path.into_iter().map(|(x, y)| place(x, y)).collect();
+                                styled_path(painter, points, stroke, if strict { 10 } else { 0 });
+                            }
                         }
                     }
                 }
@@ -2112,13 +2107,28 @@ fn paint_layer<'c>(
         if !c.drawing_style(id).show_label {
             continue;
         }
+        let anchor = (sx, sy);
         // `labelOffsetX/Y` of the object, added to where its label goes.
         let (sx, sy) = match (scene.label_offset)(id) {
             Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
             None => (sx, sy),
         };
+        let kind = c.kind(id);
+        let keep_on_screen = matches!(
+            kind,
+            Kind::Point
+                | Kind::Line
+                | Kind::Ray
+                | Kind::Segment
+                | Kind::Function
+                | Kind::Curve
+                | Kind::ImplicitCurve
+                | Kind::Locus
+        ) || geo_app_core::hit::is_slider(c, id);
         let (wf, hf) = (w as f32, h as f32);
-        if sx < -20.0 || sy < -20.0 || sx > wf + 20.0 || sy > hf + 20.0 {
+        let near =
+            |x: f32, y: f32| (-20.0..=wf + 20.0).contains(&x) && (-20.0..=hf + 20.0).contains(&y);
+        if !(near(sx, sy) || keep_on_screen && near(anchor.0, anchor.1)) {
             continue;
         }
         // The slider formatter already applies its caption and file rounding,
@@ -2145,11 +2155,31 @@ fn paint_layer<'c>(
         };
         let galley = painter.layout_no_wrap(text.into_owned(), font.clone(), color);
         let r = align.anchor_size(origin + vec2(sx, sy), galley.size());
+        let r = if keep_on_screen {
+            fit_label(r, rect)
+        } else {
+            r
+        };
         painter.galley(r.min, galley, color);
         if let Some(rects) = rects.as_mut() {
             rects.push((id, r.translate(-origin.to_vec2()).core()));
         }
     }
+}
+
+/// Keep the same rectangle for paint and label picking.
+fn fit_label(label: Rect, view: Rect) -> Rect {
+    let right = view.right() - label.width();
+    let x = if right < view.left() {
+        view.center().x - label.width() * 0.5
+    } else {
+        let inset = 3.0_f32.min((right - view.left()) * 0.5);
+        label.left().clamp(view.left() + inset, right - inset)
+    };
+    let y = label
+        .top()
+        .clamp(view.top(), (view.bottom() - label.height()).max(view.top()));
+    Rect::from_min_size(Pos2::new(x, y), label.size())
 }
 
 /// Where the vector `id` is drawn from: the start point the window or the
