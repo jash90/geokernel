@@ -1396,6 +1396,9 @@ pub struct Construction {
     conics: Vec<(usize, ConicData)>,
     /// The output permutation and previous positions of conic intersections.
     conic_intersections: Vec<(usize, PairState)>,
+    /// Literal circle selectors share one branch history in continuous mode.
+    /// The first output owns it until that output is rolled back.
+    indexed_circles: BTreeMap<(Id, Id), (usize, Box<PairState>)>,
     /// Raw coordinates of points with a non-unit weight, indexed by object.
     homogeneous_points: BTreeMap<usize, (f64, f64, f64)>,
     /// Directions whose triple has weight one after normalization.
@@ -3096,6 +3099,15 @@ impl Construction {
         // A saved text start point is a dependency. Keep its presentation
         // until its edge has been unregistered, as in GeoText.doRemove.
         for id in (at.len..self.defs.len()).rev().map(Id) {
+            if let Def::IntersectCircles { c1, c2, .. } = self.defs[id.0] {
+                if self
+                    .indexed_circles
+                    .get(&(c1, c2))
+                    .is_some_and(|(owner, _)| *owner == id.0)
+                {
+                    self.indexed_circles.remove(&(c1, c2));
+                }
+            }
             for parent in self.reads(id) {
                 if parent.0 < at.len {
                     self.children[parent.0].remove(id);
@@ -4410,6 +4422,12 @@ impl Construction {
                     return Err(error);
                 }
             },
+            Def::IntersectCircles {
+                c1,
+                c2,
+                which,
+                special: Some(false),
+            } if self.continuous() && c1 != c2 => self.indexed_circle_value(id.0, c1, c2, which),
             Def::IntersectConics(d) => {
                 let mut state = self.create_conic_intersection(d);
                 state.label_output(d);
@@ -5835,6 +5853,18 @@ impl Construction {
                         continue;
                     }
                 }
+                Def::IntersectCircles {
+                    c1,
+                    c2,
+                    which,
+                    special: Some(false),
+                } if self.continuous() && c1 != c2 => {
+                    let value = self.indexed_circle_value(i, c1, c2, which);
+                    if value.identical(&self.values[i]) {
+                        continue;
+                    }
+                    self.values[i] = value;
+                }
                 Def::IntersectConics(d) => {
                     if !self.update_conic_intersection(i, d, refresh_definitions) {
                         continue;
@@ -6253,6 +6283,15 @@ impl Construction {
                 let shared = circles_special_point(self, c1, c2, hint);
                 let special = shared.is_some();
                 let key = (c1, c2);
+                // A redefinition restores the slot from the current point
+                // below, so its old permutation must not also be applied.
+                if self
+                    .indexed_circles
+                    .get(&key)
+                    .is_some_and(|(owner, _)| *owner == i)
+                {
+                    self.indexed_circles.remove(&key);
+                }
                 let swap = if restored_pairs.contains(&key) {
                     None
                 } else if let Some(point) = shared {
@@ -6448,7 +6487,44 @@ impl Construction {
 
     /// Track intersections, tangent branches, bisectors and conic axes on edits.
     pub fn set_conic_intersections_continuous(&mut self, continuous: bool) {
+        if self.continuous() == continuous {
+            return;
+        }
         self.continuous_conic_intersections = continuous;
+        self.indexed_circles.clear();
+        // Seed from the current operands before the first live edit.
+        if continuous {
+            for i in 0..self.len() {
+                if let Def::IntersectCircles {
+                    c1,
+                    c2,
+                    which,
+                    special: Some(false),
+                } = self.defs[i]
+                {
+                    if c1 != c2 {
+                        self.indexed_circle_value(i, c1, c2, which);
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline(never)]
+    fn indexed_circle_value(&mut self, i: usize, c1: Id, c2: Id, which: u8) -> Value {
+        let key = (c1, c2);
+        let swap = self.intersection_swaps.contains(&key);
+        let d = PairDef::indexed(c1, c2, which ^ u8::from(swap));
+        // Take the state out while reading the operands. A second output
+        // sees unchanged operands and reads the same pair of slots.
+        let (owner, mut state) = self
+            .indexed_circles
+            .remove(&key)
+            .unwrap_or_else(|| (i, Box::new(d.create(self, None, true))));
+        state.refresh(d, self, true);
+        let value = state.value(d, self).unwrap_or(Value::Undefined);
+        self.indexed_circles.insert(key, (owner, state));
+        value
     }
 
     /// With path and region parameters disabled, project the previous
@@ -6491,7 +6567,28 @@ impl Construction {
             .previous(self)
             .and_then(|id| self.conic_intersection_slot(id.0))
             .map(|slot| &self.conic_intersections[slot].1);
-        d.create(self, previous, self.continuous_conic_intersections)
+        let key = (d.first, d.second);
+        let literal = self
+            .indexed_circles
+            .get(&key)
+            .map(|(_, state)| state.as_ref());
+        let mut state = d.create(
+            self,
+            previous.or(literal),
+            self.continuous_conic_intersections,
+        );
+        // Literal indexes apply the restored swap at lookup. The first
+        // numeric selector of the pair takes the swapped slots over once.
+        if previous.is_none()
+            && !d.has_saved_slots()
+            && self.intersection_swaps.contains(&key)
+            && self.construction_children(d.first).any(|id| {
+                matches!(self.def(id), Def::IntersectCircles { c1, c2, .. } if (c1, c2) == key)
+            })
+        {
+            state.swap_circle_slots();
+        }
+        state
     }
 
     pub(crate) fn preview_conic_intersection(&self, d: PairDef) -> Option<Value> {

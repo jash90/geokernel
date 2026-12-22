@@ -95,6 +95,16 @@ impl Intersection {
         self.labelled[1] = saved.labelled_second;
     }
 
+    /// Transfer the restored output order, leaving the raw pencil and
+    /// candidate scratch in solver order.
+    pub(crate) fn swap_circle_slots(&mut self) {
+        self.current.swap(0, 1);
+        self.previous.swap(0, 1);
+        self.order.swap(0, 1);
+        self.age.swap(0, 1);
+        self.alive.swap(0, 1);
+    }
+
     pub(crate) fn current(&self) -> Points {
         self.current
     }

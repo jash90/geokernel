@@ -578,6 +578,7 @@ pub(crate) struct Saved {
     paths: Vec<(usize, PathState)>,
     closest_angles: BTreeMap<usize, f64>,
     bisectors: Vec<(usize, Option<(f64, f64)>)>,
+    tangents: BTreeMap<usize, super::TangentState>,
     replay: bool,
     text_boxes: Vec<(usize, crate::kernel::text::TextBox)>,
     conics: Vec<(usize, crate::algo::conic_nd::ConicData)>,
@@ -598,6 +599,7 @@ impl Saved {
             paths: Vec::new(),
             closest_angles: BTreeMap::new(),
             bisectors: Vec::new(),
+            tangents: BTreeMap::new(),
             replay: c.last_update_requires_replay,
             text_boxes: Vec::new(),
             conics: Vec::new(),
@@ -617,6 +619,16 @@ impl Saved {
             };
             s.values.push((i, value));
             s.defs.push((i, def));
+            // Both tangent outputs read the same contact points. The helper
+            // can belong to a sibling outside the sampled chain.
+            if c.continuous() && super::TangentDef::of(def).is_some() {
+                if let Some(slot) = c.tangent_slot(i) {
+                    let helper = c.tangent_outputs[slot].helper;
+                    s.tangents
+                        .entry(helper)
+                        .or_insert(c.tangent_outputs[helper].state);
+                }
+            }
             if matches!(def, Def::Lines(super::LineDef::AngleBisectorLines { .. })) {
                 s.bisectors
                     .push((i, c.hidden_bisector_normals.get(&i).copied()));
@@ -692,6 +704,9 @@ impl Saved {
     /// ran out of work. Other records can refresh from the restored inputs,
     /// after which the saved values and geometry are reinstated.
     pub(crate) fn restore(self, c: &mut Construction, chain: &[usize]) {
+        for (helper, state) in self.tangents {
+            c.tangent_outputs[helper].state = state;
+        }
         for &(i, def) in &self.defs {
             c.defs[i] = def;
         }
@@ -1987,6 +2002,100 @@ impl Cache {
     }
 }
 
+/// Keep the branch chosen at the previous sample without advancing the
+/// live document's intersection solvers. A later output of the same pair
+/// can own the current permutation even if it is outside the locus chain.
+#[derive(Default)]
+struct Branches {
+    lines: BTreeMap<usize, super::LineConicState>,
+    pairs: BTreeMap<usize, super::PairState>,
+}
+
+impl Branches {
+    // Copy the live ordering before the mover changes the center line.
+    // The local solver may advance without affecting the document.
+    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
+        let mut branches = Self::default();
+        if c.continuous() {
+            for &i in chain {
+                if let Def::IntersectCircles {
+                    c1,
+                    c2,
+                    which,
+                    special: Some(false),
+                } = c.defs[i]
+                {
+                    if !crate::expr::reserve_work(1) {
+                        return None;
+                    }
+                    let d = super::PairDef::indexed(c1, c2, which);
+                    let state = c.indexed_circles.get(&(c1, c2)).map_or_else(
+                        || d.create(c, None, true),
+                        |(_, state)| state.as_ref().clone(),
+                    );
+                    branches.pairs.insert(i, state);
+                }
+            }
+        }
+        Some(branches)
+    }
+
+    fn step(&mut self, c: &mut Construction, i: usize) {
+        if !c.continuous() {
+            return recompute(c, i);
+        }
+        let def = c.defs[i];
+        let value = if let Def::IntersectConics(d) = def {
+            let state = self.pairs.entry(i).or_insert_with(|| {
+                let slot = c.conic_intersection_slot(i).expect("conic pair output");
+                let own = &c.conic_intersections[slot].1;
+                d.previous(c)
+                    .and_then(|id| c.conic_intersection_slot(id.0))
+                    .map_or_else(
+                        || own.clone(),
+                        |latest| c.conic_intersections[latest].1.for_output(own),
+                    )
+            });
+            state.refresh(d, c, true);
+            state.value(d, c)
+        } else if let Def::IntersectCircles {
+            c1,
+            c2,
+            which,
+            special: Some(false),
+        } = def
+        {
+            let swap = c.intersection_swaps.contains(&(c1, c2));
+            let d = super::PairDef::indexed(c1, c2, which ^ u8::from(swap));
+            let state = self.pairs.get_mut(&i).expect("seeded circle pair");
+            state.refresh(d, c, true);
+            state.value(d, c)
+        } else if let Some(d) = super::TangentDef::of(def) {
+            // Intersect(tangent, conic) reads the contact from this
+            // helper directly. Saved restores it even on work exhaustion.
+            c.update_tangent(i, d);
+            return;
+        } else {
+            let d = match def {
+                Def::IntersectLineConic(d) => d,
+                _ => match super::LineConicDef::from_indexed(def) {
+                    Some(d) => d,
+                    None => return recompute(c, i),
+                },
+            };
+            let state = self.lines.entry(i).or_insert_with(|| {
+                let slot = c.line_conic_slot(i).expect("line/conic output");
+                let mut state = c.line_conic_outputs[c.line_conic_pairs[&d.key()]].state;
+                state.set_nearest(c.line_conic_outputs[slot].state.nearest());
+                state
+            });
+            state.refresh(d, c, true, false);
+            state.value(d, c)
+        };
+        c.values[i] = value.unwrap_or(Value::Undefined);
+    }
+}
+
 /// One run of the sampling loop (`compute` with its fields).
 struct Run<'a, M> {
     q: Id,
@@ -1995,6 +2104,7 @@ struct Run<'a, M> {
     view: View,
     mover: Mover,
     cache: Cache,
+    branches: Branches,
     points: Vec<LocusPoint>,
     last: (f64, f64),
     last_far: [bool; 3],
@@ -2079,7 +2189,7 @@ impl<M: Moving> Run<'_, M> {
             match c.defs[i] {
                 Def::Optimize(d) => c.values[i] = crate::algo::optimize::search(c, d, None),
                 Def::Number(_) => {}
-                _ => recompute(c, i),
+                _ => self.branches.step(c, i),
             }
         }
         let q = c.point(self.q);
@@ -2113,7 +2223,7 @@ impl<M: Moving> Run<'_, M> {
                         return None;
                     }
                     if !matches!(c.defs[i], Def::Number(_)) {
-                        recompute(c, i);
+                        self.branches.step(c, i);
                     }
                 }
                 if crate::expr::work_done() >= crate::expr::work_deadline() {
@@ -2164,12 +2274,16 @@ fn sample<M: Moving>(
         view
     };
     let views = view.count();
+    let Some(branches) = Branches::start(c, chain) else {
+        return LocusData::default();
+    };
     let mut run = Run {
         q,
         chain,
         exhausted: false,
         view,
         mover,
+        branches,
         cache: Cache {
             params: [f64::NAN; 3],
             points: [None; 3],
@@ -2601,6 +2715,34 @@ mod tests {
             assert!(super::ends_equal(&trace.points));
             assert!(c.value(g).identical(&saved));
         }
+    }
+
+    #[test]
+    fn refused_continuous_locus_restores_the_other_tangents_helper() {
+        let mut c = crate::script::load(
+            "a=Slider(-3,3,0.1)\nO=(0,0)\nP=(a,2)\nm=Circle(O,1)\ng=Tangent(P,m)\nQ=Intersect(g_2,m,1)",
+        ).unwrap();
+        c.set_conic_intersections_continuous(true);
+        let slider = c.id("a").unwrap();
+        let q = c.id("Q").unwrap();
+        let helper = c.resolve_label("g_1").unwrap();
+        let snapshot =
+            |c: &crate::Construction| format!("{:?}", c.intersection_state(helper).unwrap());
+        let before = snapshot(&c);
+        let point = c.value(q);
+        for allowance in 96..=104 {
+            let end = crate::expr::work_done() + allowance;
+            let data =
+                crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, slider, q));
+            assert!(!data.defined);
+            // The last reserved visit can still evaluate (a, 2), at
+            // most three nodes. No further cascade visit can start.
+            assert!((end..=end + 3).contains(&crate::expr::work_done()));
+            assert_eq!(snapshot(&c), before);
+            assert!(c.value(q).identical(&point));
+        }
+        assert!(super::record_slider(&mut c, q, slider, q).defined);
+        assert_eq!(snapshot(&c), before);
     }
 
     #[test]

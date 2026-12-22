@@ -86,6 +86,10 @@ const MAX_ROUNDS_PER_SCRIPT: u64 = 25;
 /// for a slow host while a real hang still ends.
 const CORPUS_TIMEOUT: u64 = 1800;
 
+/// A hang guard for the generated inputs. They end within seconds on an idle
+/// machine and passed 120 s on a loaded Intel macOS runner.
+const GUARD_TIMEOUT: u64 = 900;
+
 /// What went wrong with one input line, as a short stable key and a detail.
 struct Problem {
     key: String,
@@ -975,7 +979,7 @@ fn mutate_numbers(rng: &mut Rng, line: &str) -> String {
 
 #[test]
 fn random_text_never_panics() {
-    with_timeout("random text", 120, || {
+    with_timeout("random text", GUARD_TIMEOUT, || {
         let mut findings = Findings::default();
         let prefix = context_lines();
         let pool = context();
@@ -1021,7 +1025,7 @@ fn random_text_never_panics() {
 
 #[test]
 fn numbers_at_the_limits_and_oversized_lines() {
-    with_timeout("numbers and sizes", 120, || {
+    with_timeout("numbers and sizes", GUARD_TIMEOUT, || {
         let mut findings = Findings::default();
         let prefix = context_lines();
         for line in number_lines().iter().chain(&size_lines()) {
