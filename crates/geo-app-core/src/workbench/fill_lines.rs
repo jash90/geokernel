@@ -108,9 +108,18 @@ impl Workbench {
             }
             Err(error) => return Err(error),
         }
+        // The style a file gave a removed cell goes with it, although the
+        // new one has its label.
+        let mut styles = self.file_object_styles.clone();
+        if removed
+            .iter()
+            .any(|cell| styles.contains_key(cell.as_str()))
+        {
+            Arc::make_mut(&mut styles).retain(|label, _| !removed.iter().any(|c| **c == **label));
+        }
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(error) = self.restore(next) {
+        if let Err(error) = self.restore_state(next, false, Some(styles)) {
             self.abandon_group(group);
             return Err(error);
         }
