@@ -251,6 +251,11 @@ impl Slots {
         self.needs_permutation = true;
     }
 
+    /// Whether an update has found two different points and with them an order.
+    pub(crate) fn has_order(&self) -> bool {
+        !self.first
+    }
+
     /// Whether the first point lies on `line` (`GeoLine.isOnFullLine`).
     pub(crate) fn starts_on(&self, line: Option<(f64, f64, f64)>) -> bool {
         self.current[0].is_some_and(|p| {

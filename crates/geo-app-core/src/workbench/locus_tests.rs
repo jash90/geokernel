@@ -55,12 +55,13 @@ fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
     // the journal is replayed
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_eq!(loci(&w), touching);
+    // For the steps that end with P on the circle the reference reads a file
+    // and then has no second tangent, as after opening one below
+    // (DIFFERENCES.md).
     assert!(w.undo());
     assert_eq!(loci(&w), touching);
     assert!(w.undo());
     assert_eq!(loci(&w), outside);
-    // The reference reads a file for this step and then has no second
-    // tangent, as after opening one below (DIFFERENCES.md).
     assert!(w.redo());
     assert_eq!(loci(&w), touching);
 
