@@ -609,6 +609,24 @@ fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
     }
 }
 
+/// Without two tangent points at the live position the samples keep the order
+/// of the pair that was there before. The continuous mode was recorded with a
+/// harness patched by hand.
+#[test]
+fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
+    for continuous in [false, true] {
+        for traced in ["Q", "Reflect(A,g_2)"] {
+            let mut c = slider_tangent("Circle(O,1)", "(a+2,0.6)", traced, continuous);
+            let before = points(&c, "l");
+            // P is on the circle at -1.2 and -2.8, and inside at -2
+            for a in [-1.2, -2.0, -2.8, -4.0, 0.0] {
+                c.set_number(id(&c, "a"), a).unwrap();
+                assert_eq!(points(&c, "l"), before, "{traced} at {a}, {continuous}");
+            }
+        }
+    }
+}
+
 /// Loci over tangents that changed places when P jumped across the circle in
 /// the continuous mode. The same pinned GeoGebra with a harness patched by
 /// hand agrees with both tests; no committed recording has these cases.

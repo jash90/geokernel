@@ -84,6 +84,9 @@ case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}] + late_loci
 # the loci are made while both tangents are defined and have changed places:
 # the file starts the pair anew inside the circle, and P then jumps across it
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci)
+# then P comes onto the circle, where both points are the same
+case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
+     + [setn("a", -2 - 0.75 ** 0.5), setn("a", -4)])
 case("moved", slider() + slider_loci, [mv("O", -3, -1)])
 
 # the tangents become undefined together with the circle and P, or with the
