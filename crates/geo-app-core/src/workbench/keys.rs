@@ -262,9 +262,66 @@ impl Workbench {
             };
             moved |= self.move_point(id, along(x, by.0), along(y, by.1));
         }
+        moved |= self.move_screen_objects_by_key(ids, by);
         if !moved {
             for &id in ids {
                 moved |= self.toggle_boolean(id);
+            }
+        }
+        moved
+    }
+
+    fn move_screen_objects_by_key(&mut self, ids: &[Id], (dx, dy): (f64, f64)) -> bool {
+        use crate::interact::TextMove;
+        use geo_kernel::kernel::{image::ImagePlacement, text::TextPosition};
+        let [.., xs, ys] = self.construction.view();
+        let offset = [
+            (dx * xs + 0.5).floor() as i32,
+            ((dy * ys + 0.5).floor() as i32).saturating_neg(),
+        ];
+        if offset == [0, 0] {
+            return false;
+        }
+        let moved_to = |[x, y]: [f64; 2]| {
+            [
+                (x as i32).saturating_add(offset[0]),
+                (y as i32).saturating_add(offset[1]),
+            ]
+        };
+        let mut images = Vec::new();
+        let mut moved = false;
+        for &id in ids {
+            if self.locked(id) {
+                continue;
+            }
+            if let Some(text) = self.construction.text_presentation(id) {
+                if !text.fixed {
+                    if let TextPosition::Screen { x, y } = text.position {
+                        let [next_x, next_y] = moved_to([x, y]);
+                        if [next_x, next_y] != [x as i32, y as i32] {
+                            self.move_text(
+                                id,
+                                TextMove::Screen {
+                                    x: next_x,
+                                    y: next_y,
+                                },
+                            );
+                            moved = true;
+                        }
+                    }
+                }
+            } else if let Some(image) = self.construction.image(id) {
+                if let ImagePlacement::Screen(xy) = image.placement {
+                    let next = moved_to(xy).map(f64::from);
+                    if next != xy {
+                        images.push((self.construction.label(id).to_owned(), next));
+                    }
+                }
+            }
+        }
+        for (label, [x, y]) in images {
+            if let Some(id) = self.construction.id(&label) {
+                moved |= self.set_image_coords(id, x, y).is_ok();
             }
         }
         moved
@@ -505,6 +562,63 @@ mod tests {
     fn press_with(w: &mut Workbench, labels: &[&str], key: MoveKey, m: KeyModifiers) -> bool {
         let labels: Vec<String> = labels.iter().map(|&l| l.to_owned()).collect();
         w.press_move_key(&labels, key, m, None).is_some()
+    }
+
+    #[test]
+    fn screen_texts_and_images_use_the_view_scale_for_arrow_keys() {
+        use crate::properties::Field;
+        use geo_kernel::kernel::image::ImagePlacement;
+        use geo_kernel::kernel::text::TextPosition;
+        let mut w = document(r#"T = "A label""#);
+        let view = crate::view::Camera::STANDARD.transform(800.0, 600.0);
+        w.set_view(view);
+        w.edit_property(&["T".into()], Field::Absolute, "true", Some(&view))
+            .unwrap();
+        let image = w
+            .insert_image(
+                &crate::editor::ImageRequest {
+                    corners: Vec::new(),
+                    at: (0.0, 0.0),
+                    scale: view.xscale(),
+                    yscale: view.yscale(),
+                    xmax: 8.0,
+                    ymax: 6.0,
+                },
+                include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png")
+                    .to_vec(),
+            )
+            .unwrap();
+        let image_label = w.construction().label(image).to_owned();
+        w.edit_property(
+            std::slice::from_ref(&image_label),
+            Field::Absolute,
+            "true",
+            Some(&view),
+        )
+        .unwrap();
+        let image_xy = |w: &Workbench| {
+            let c = w.construction();
+            let ImagePlacement::Screen(xy) =
+                c.image(c.id(&image_label).unwrap()).unwrap().placement
+            else {
+                panic!("image must remain on the screen");
+            };
+            xy
+        };
+        let text_xy = |w: &Workbench| {
+            let c = w.construction();
+            let Some(TextPosition::Screen { x, y }) = c.text_position(c.id("T").unwrap()) else {
+                panic!("text must remain on the screen");
+            };
+            [x, y]
+        };
+        let before = [text_xy(&w), image_xy(&w)];
+        assert!(press(&mut w, &["T", &image_label], MoveKey::Right));
+        let shift = (view.xscale() * 0.1).round();
+        assert_eq!(text_xy(&w), [before[0][0] + shift, before[0][1]]);
+        assert_eq!(image_xy(&w), [before[1][0] + shift, before[1][1]]);
+        assert!(w.undo());
+        assert_eq!([text_xy(&w), image_xy(&w)], before);
     }
 
     fn value(w: &Workbench, label: &str) -> Value {
