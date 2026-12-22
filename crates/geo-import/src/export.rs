@@ -111,6 +111,8 @@ pub struct ObjectStyle {
     pub caption: String,
     /// A saved literal point or number had an `<expression>` tag.
     pub literal_expression: bool,
+    /// An independent undefined number created by its element tag.
+    pub bare_undefined_number: bool,
     /// `<show label=>`.
     pub show_label: Option<bool>,
     /// The file had no `<show>` tag, so its reader decides the visibility.
@@ -222,6 +224,8 @@ pub struct Fill {
     pub inverse: Option<bool>,
     /// `image`.
     pub image: Option<FillImage>,
+    /// Archive name retained with an imported raster.
+    pub image_name: Option<String>,
 }
 
 /// The picture of an image fill.
@@ -877,6 +881,16 @@ impl Writer<'_> {
         // The element already stores these values. A spreadsheet edit can
         // clear the cell source while its journal still names a fill command.
         let saved_style = self.presentation.object_styles.get(label);
+        if c.kind(id) == Kind::Number
+            && saved_style.is_some_and(|style| style.bare_undefined_number)
+            && script::split_comment(line)
+                .0
+                .split_once('=')
+                .is_some_and(|(_, source)| source.trim() == "?")
+            && !c.value(id).is_defined()
+        {
+            return Ok(());
+        }
         match def {
             Def::Angle(_) => return Ok(()),
             Def::AngleObject(_) if def.is_free() => return Ok(()),

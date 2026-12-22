@@ -1069,6 +1069,9 @@ impl Format {
     /// The printed value `text` of the operand `i`, bracketed when the
     /// definition of `i` is a fraction (`StringTemplate.isSinglePowerArg`).
     fn fraction_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
+        if self.style_xml && matches!(ctx.node(i), Node::Obj(_)) {
+            return text;
+        }
         if expr::fraction::definition_is_fraction(ctx.c, ctx.e, i) {
             self.parenthesize(&text)
         } else {

@@ -7658,6 +7658,11 @@ impl Construction {
         }
     }
 
+    /// Whether a line or conic equation has no construction dependencies.
+    pub fn is_independent_equation(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Equation(d) if expr::equation::parents(self, d).is_empty())
+    }
+
     pub(crate) fn check(&self, def: &Def) -> Result<(), Error> {
         match *def {
             Def::XAxis

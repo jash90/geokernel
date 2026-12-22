@@ -67,7 +67,7 @@ impl Construction {
             .all(|(node, literal)| {
                 if let (Node::Num(value), expr::Lit::Special(exact, spelling)) = (node, literal) {
                     if *value == std::f64::consts::PI {
-                        return spelling.is_none();
+                        return spelling.as_deref().is_none_or(|s| matches!(s, "pi" | "π"));
                     }
                     if *value == std::f64::consts::E {
                         return false;
@@ -84,6 +84,7 @@ impl Construction {
                         | Node::AngleLiteral(_)
                         | Node::Obj(_)
                         | Node::Bool(_)
+                        | Node::Text
                         | Node::ObjectDefined(_)
                         | Node::Defined(..)
                         | Node::Un(..)

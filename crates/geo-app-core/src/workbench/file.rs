@@ -975,12 +975,18 @@ impl Workbench {
                 // The symbol is written with a pattern of symbols only, inverse
                 // filling only when it is on (`appendObjectColorXML`).
                 let symbols = fill.pattern == crate::hatching::Pattern::Symbols.code();
+                let image = crate::fill::image(c, original.copied(), id);
+                let original_fill = original.and_then(|style| style.fill.as_deref());
+                let unchanged = original_fill.is_some_and(|saved| saved.image == image);
                 style.fill = Some(Box::new(export::Fill {
                     pattern: fill.pattern,
                     hatch: fill.hatch,
                     symbol: fill.symbol.clone().filter(|_| symbols),
                     inverse: fill.inverse.filter(|&on| on),
-                    image: crate::fill::image(c, original.copied(), id),
+                    image_name: original_fill
+                        .filter(|_| unchanged)
+                        .and_then(|saved| saved.image_name.clone()),
+                    image,
                 }));
                 // `GeoButton` and `GeoTurtle` save the picture as a file too.
                 let holds_icon = c.kind(id) == Kind::Button || c.turtle(id).is_some();
@@ -990,10 +996,6 @@ impl Workbench {
                     // An imported objColor image may have no separate file
                     // tag. Journaling that image for snapshots is not a
                     // picture edit and must preserve the original icon.
-                    let unchanged = matches!(
-                        original.and_then(|s| s.fill.as_ref()?.image.as_ref()),
-                        Some(export::FillImage::Raster(saved)) if saved.id() == asset.id()
-                    );
                     if holds_icon && fill.image.is_some() && !unchanged {
                         style.widget_icon = Some((c.kind(id), asset));
                     }
