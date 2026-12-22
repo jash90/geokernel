@@ -15,6 +15,7 @@ mod pictures;
 
 use super::*;
 use geo_kernel::script::saved::Property;
+use geo_kernel::spreadsheet::input_formula;
 pub(crate) use pictures::Pictures;
 use std::collections::HashMap;
 
@@ -126,7 +127,7 @@ fn rename_property(property: &Property, names: &Names) -> Result<Property, Strin
     };
     let new = names.get(label).ok_or("missing label of a property")?;
     let words = |text: &str| rename_labels(text, names, &|word| word == PLACEHOLDER);
-    let mut renamed = property_renamed(property, label, PLACEHOLDER)?;
+    let mut renamed = property_renamed(property, label, PLACEHOLDER, true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
             for channel in style.dynamic.channels.iter_mut().flatten() {
@@ -152,10 +153,15 @@ fn rename_property(property: &Property, names: &Names) -> Result<Property, Strin
                 *step = words(step).into();
             }
         }
-        Property::CellInput { input, .. } => *input = words(input),
+        // The clip does not tell a text from a formula.
+        Property::CellInput { input, .. } => {
+            if let Some((prefix, formula)) = input_formula(input, true) {
+                *input = format!("{prefix}{}", words(formula));
+            }
+        }
         _ => {}
     }
-    property_renamed(&renamed, PLACEHOLDER, new)
+    property_renamed(&renamed, PLACEHOLDER, new, true)
 }
 
 /// The line of `entry` under the labels `labels`. A command with several

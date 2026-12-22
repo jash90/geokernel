@@ -44,6 +44,7 @@ use crate::bound::Bound;
 use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
+pub(crate) use geo_kernel::bound::{rename_line, rename_words};
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::kernel::text::TextPosition;
@@ -602,63 +603,6 @@ fn named_output<'a>(line: &'a str, labels: &[String], label: &str) -> Option<&'a
     }
 }
 
-/// A journal line with `from` written as `to`, in the typed input of a
-/// cell edit too: the reference renames the object in the definitions.
-fn rename_line(line: &str, from: &str, to: &str) -> String {
-    let renamed = rename_words(line, from, to);
-    let edit = renamed.split_once(" = ").and_then(|(label, source)| {
-        let address = geo_kernel::spreadsheet::Address::parse(label.trim())?;
-        let input = geo_kernel::spreadsheet::stored_input(source)?;
-        Some(geo_kernel::spreadsheet::edit_line(
-            address,
-            &rename_words(&input, from, to),
-        ))
-    });
-    edit.unwrap_or(renamed)
-}
-
-/// `text` with every whole word `from` replaced by `to`, outside the quoted
-/// strings and journal comments such as `# equation value`.
-pub(crate) fn rename_words(text: &str, from: &str, to: &str) -> String {
-    if from == to || !text.contains(from) {
-        return text.to_owned();
-    }
-    let (text, comment) = split_comment(text);
-    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
-    let bound = Bound::new(text);
-    let mut out = String::with_capacity(text.len());
-    let (mut quoted, mut escaped) = (false, false);
-    let mut at = 0;
-    while at < text.len() {
-        let ch = text[at..].chars().next().expect("a character boundary");
-        if escaped {
-            escaped = false;
-        } else if quoted && ch == '\\' {
-            escaped = true;
-        } else if ch == '"' {
-            quoted = !quoted;
-        }
-        let after = at + from.len();
-        let boundary = |c: char| !word(c);
-        if !quoted
-            && text[at..].starts_with(from)
-            && text[..at].chars().next_back().is_none_or(boundary)
-            && text[after..].chars().next().is_none_or(boundary)
-            && !bound.binds(from, at)
-        {
-            out.push_str(to);
-            at = after;
-            continue;
-        }
-        out.push(ch);
-        at += ch.len_utf8();
-    }
-    if let Some(comment) = comment {
-        out.push_str(comment);
-    }
-    out
-}
-
 /// Attributes of window-set file tags that name another object.
 pub(crate) const NAMED_FILE_TAGS: &[(&str, &str)] = &[
     (crate::style::DYNAMIC_CAPTION, "val"),
@@ -691,8 +635,14 @@ fn rename_start_point(
     }
 }
 
-/// The saved property with the object `from` named `to`.
-fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Property, String> {
+/// The saved property with the object `from` named `to`. `text`: its object
+/// is a text.
+fn property_renamed(
+    property: &Property,
+    from: &str,
+    to: &str,
+    text: bool,
+) -> Result<Property, String> {
     let name = |label: &str| if label == from { to } else { label }.to_owned();
     Ok(match property {
         Property::DrawingStyle { label, style } => Property::DrawingStyle {
@@ -777,7 +727,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
         },
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
-            input: rename_words(input, from, to),
+            input: geo_kernel::spreadsheet::renamed_input(input, from, to, text),
         },
         Property::SliderBounds { label, bounds } => Property::SliderBounds {
             label: name(label),
@@ -2302,23 +2252,34 @@ impl Log {
     /// reads it, the hidden labels, the visibility conditions, the
     /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
     /// they are; an encoded field that would have to change is refused.
-    pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
-        let log = self.renamed_exactly(from, to, 0)?;
+    /// `c` tells the texts among the cells, whose input stays.
+    pub(crate) fn renamed(&self, c: &Construction, from: &str, to: &str) -> Result<Log, String> {
+        let log = self.renamed_exactly(c, from, to, 0)?;
         // A definition can read the alternate spelling when it has no
         // object of its own.
         match brace_twin(from) {
             Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
                 let origins = log.origins.clone();
                 // `to` is the object itself by now.
-                log.renamed_exactly(&twin, to, 0)
+                log.renamed_exactly(c, &twin, to, 0)
                     .map(|log| Log { origins, ..log })
             }
             _ => Ok(log),
         }
     }
 
-    fn renamed_exactly(&self, from: &str, to: &str, start: usize) -> Result<Log, String> {
+    fn renamed_exactly(
+        &self,
+        c: &Construction,
+        from: &str,
+        to: &str,
+        start: usize,
+    ) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
+        let text = |label: Option<&str>| {
+            let id = label.and_then(|label| c.id(label));
+            id.is_some_and(|id| c.is_independent_text(id))
+        };
         let mut ops = self.ops.prefix(start);
         for op in self.ops.items().into_iter().skip(start) {
             ops.push(match op {
@@ -2334,7 +2295,10 @@ impl Log {
                             labels.join(", "),
                             rename_words(rhs, from, to)
                         ),
-                        None => rename_line(&entry.line, from, to),
+                        None => {
+                            let text = text(entry.labels.first().map(String::as_str));
+                            rename_line(&entry.line, from, to, text)
+                        }
                     };
                     Op::Define(Entry { labels, line })
                 }
@@ -2362,7 +2326,8 @@ impl Log {
                 ),
                 Op::TextProperties(line) => Op::TextProperties(rename_words(line, from, to).into()),
                 Op::SavedProperty(property) => {
-                    Op::SavedProperty(Box::new(property_renamed(property, from, to)?))
+                    let text = text(property.label());
+                    Op::SavedProperty(Box::new(property_renamed(property, from, to, text)?))
                 }
                 Op::EquationStyle { label, form } => Op::EquationStyle {
                     label: name(label),
@@ -2513,7 +2478,7 @@ impl Log {
                 }
                 Op::Define(e) if rename => Op::Define(Entry {
                     labels: e.labels.clone(),
-                    line: rename_line(&e.line, from, into),
+                    line: rename_line(&e.line, from, into, false),
                 }),
                 Op::TextProperties(line) if rename => {
                     Op::TextProperties(rename_words(line, from, into).into())

@@ -368,7 +368,7 @@ impl Log {
                     .or_else(|| c.id(label).filter(|id| !changes.published.contains(id)))
             };
             if let Some(start) = log.first_definition(c, id, from, &holder) {
-                log = log.renamed_exactly(from, to, start).ok()?;
+                log = log.renamed_exactly(c, from, to, start).ok()?;
             }
         }
         Some(log)

@@ -561,6 +561,27 @@ fn map_references(
     Ok(mapped)
 }
 
+/// The equals sign of the input of a cell and the formula behind it. Any
+/// input but a text is a formula of the desktop editor (`equalsRequired`
+/// off). `None` for a text.
+pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
+    match input.strip_prefix('=') {
+        Some(formula) => Some(("=", formula)),
+        None => (!text).then_some(("", input)),
+    }
+}
+
+/// The input of a cell after the rename of an object, which a text does not
+/// follow.
+pub fn renamed_input(input: &str, from: &str, to: &str, text: bool) -> String {
+    match input_formula(input, text) {
+        Some((prefix, formula)) => {
+            format!("{prefix}{}", crate::bound::rename_words(formula, from, to))
+        }
+        None => input.to_owned(),
+    }
+}
+
 /// The text between the quotes of a stored cell edit, if `source` is one.
 pub fn stored_input(source: &str) -> Option<String> {
     let encoded = source.trim().strip_prefix("$cell(")?.strip_suffix(')')?;

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use geo_import::export::Origin;
 use geo_kernel::script::saved::Property;
 use geo_kernel::spreadsheet::{
-    edit_line, is_fill_line, move_references, stored_input, Address, MAX_INPUT_BYTES,
+    edit_line, input_formula, is_fill_line, move_references, stored_input, Address, MAX_INPUT_BYTES,
 };
 use geo_kernel::Construction;
 
@@ -197,17 +197,14 @@ fn move_entry(
     Ok(())
 }
 
-/// The input of a cell that moves. Any input but a text is a formula of
-/// the desktop editor (`equalsRequired` off), whose cells move with it.
+/// The input of a cell that moves, whose cells move with it.
 fn move_input(
     input: &str,
     to: &dyn Fn(Address) -> Option<Address>,
     text: bool,
 ) -> Result<String, String> {
-    let (prefix, formula) = match input.strip_prefix('=') {
-        Some(formula) => ("=", formula),
-        None if !text => ("", input),
-        None => return Ok(input.to_owned()),
+    let Some((prefix, formula)) = input_formula(input, text) else {
+        return Ok(input.to_owned());
     };
     // A formula that does not read is an undefined cell.
     let next = move_references(formula, to).unwrap_or_else(|_| formula.to_owned());
