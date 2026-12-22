@@ -2986,7 +2986,7 @@ mod tests {
     }
 
     #[test]
-    fn only_sides_defined_at_creation_are_created() {
+    fn only_sides_defined_at_creation_get_public_labels() {
         let mut c = load(
             "A = (0, 0)\nC = (4, 3)\nO = (10, 0)\nr = 1\nk = Circle(O, r)\n\
              l = Line(A, C)\nX = Intersect(l, k)\n",
@@ -2995,12 +2995,21 @@ mod tests {
         let n = c.len();
         // `x` is reserved: the side from C to A, named after X, is `x_1`
         run(&mut c, "p = Polygon(A, X, C)").unwrap();
-        assert_eq!(labels(&c, n), ["p", "x_1"]);
+        let visible = |c: &Construction, from| {
+            labels(c, from)
+                .into_iter()
+                .filter(|label| !label.starts_with('\0'))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(visible(&c, n), ["p", "x_1"]);
+        assert_eq!(c.len() - n, 4);
         assert_eq!(c.value(c.id("p").unwrap()), Value::Undefined);
+        let n = c.len();
         run(&mut c, "q = Polygon(A, X)").unwrap();
-        assert_eq!(labels(&c, n + 2), ["q"]);
+        assert_eq!(visible(&c, n), ["q"]);
+        let n = c.len();
         run(&mut c, "s = Polygon(A)").unwrap();
-        assert_eq!(labels(&c, n + 3), ["s"]);
+        assert_eq!(visible(&c, n), ["s"]);
     }
 
     #[test]

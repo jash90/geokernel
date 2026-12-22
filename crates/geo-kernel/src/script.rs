@@ -4666,6 +4666,9 @@ fn exec_geometry_slots(
         .first()
         .is_some_and(|&def| retained_output_index(def).is_some())
     {
+        if slots.len() < defs.len() {
+            return add_named_outputs(c, slots, defs);
+        }
         let defs = with_second_tangent(defs);
         let mut slots = slots.to_vec();
         slots.resize(slots.len().max(defs.len()), "");
@@ -4858,7 +4861,12 @@ fn add_named_retained_outputs(
     if let Some(owner) = owner {
         for (&slot, def) in slots.iter().zip(defs) {
             if slot.is_empty() {
-                let id = match c.retain_output(owner, def, LateLabel::Default) {
+                let pending = if c.file_labels() {
+                    LateLabel::Default
+                } else {
+                    LateLabel::Dormant
+                };
+                let id = match c.retain_output(owner, def, pending) {
                     Ok(id) => id,
                     Err(error) => {
                         c.discard_since(start);
@@ -5349,9 +5357,9 @@ mod tests {
             .unwrap();
         assert_eq!(c.label(first), "t_{1}");
         assert!(c.id("t_{2}").is_some() && c.id("t").is_none());
-        // any labels, an empty slot creates nothing
+        // An empty script slot is retained without a public label.
         exec(&mut c, "{u, } = Tangent(P, k)").unwrap();
-        assert!(c.id("u").is_some() && c.len() == 11);
+        assert!(c.id("u").is_some() && c.len() == 12);
         exec(&mut c, "{, w} = Tangent(P, k)").unwrap();
         assert!(matches!(
             c.def(c.id("w").unwrap()),
@@ -5360,8 +5368,8 @@ mod tests {
         // the labels do not depend on how many outputs are defined
         exec(&mut c, "{b1, b2} = AngularBisector(l, m)").unwrap();
         assert!(c.id("b1").is_some() && c.id("b2").is_some());
-        // the second tangent from a point on the circle: an empty slot creates nothing; a label
-        // creates it undefined until the point leaves the circle (`equalLines`)
+        // The second tangent from a point on the circle starts undefined
+        // even when a label is supplied (`equalLines`).
         exec(&mut c, "T = (2, 0)").unwrap();
         exec(&mut c, "{o, } = Tangent(T, k)").unwrap();
         exec(&mut c, "T2 = (0, 2)").unwrap();
