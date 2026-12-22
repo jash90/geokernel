@@ -161,6 +161,7 @@ impl<'a> Writer<'a> {
             .and_then(|(_, rhs)| script::split_call(rhs.trim_start_matches('=').trim()))
             .filter(|(command, args)| *command == "Slider" && args.len() >= 2);
         let saved_bounds = self.presentation.slider_bounds.get(label).copied();
+        let format_slider_expressions = saved.is_some() && slider_command.is_none();
         let explicit = saved_bounds.is_some() || slider_command.is_some();
         let mut bounds: [Option<String>; 2] = match c.def(id) {
             Def::Number(_) => match (saved_bounds, slider_command.as_ref()) {
@@ -220,12 +221,7 @@ impl<'a> Writer<'a> {
             // `GeoNumeric.getStyleXML` starts with it
             self.symbolic_mode(id)?;
             if bounded || layout.is_some() {
-                self.slider(
-                    id,
-                    bounds,
-                    layout,
-                    saved.is_some() && slider_command.is_none(),
-                )?;
+                self.slider(id, bounds, layout, format_slider_expressions)?;
             }
         }
         // A free number without bounds is no slider: `XMLBuilder` writes no
@@ -624,14 +620,17 @@ impl<'a> Writer<'a> {
             let [step, speed] = c.slider_animation_options(id);
             let style_step = c.slider_style(id).step.map(number);
             match animation {
-                Some(animation) => self.animation(&SliderAnimation {
-                    step: step.map(str::to_owned).or_else(|| animation.step.clone()),
-                    speed: speed_object
-                        .or_else(|| speed.map(str::to_owned))
-                        .or_else(|| animation.speed.clone()),
-                    playing: c.animation(id).map_or(animation.playing, |a| a.playing),
-                    mode: animation.mode,
-                })?,
+                Some(animation) => self.animation(
+                    &SliderAnimation {
+                        step: step.map(str::to_owned).or_else(|| animation.step.clone()),
+                        speed: speed_object
+                            .or_else(|| speed.map(str::to_owned))
+                            .or_else(|| animation.speed.clone()),
+                        playing: c.animation(id).map_or(animation.playing, |a| a.playing),
+                        mode: animation.mode,
+                    },
+                    format_slider_expressions,
+                )?,
                 // The file of the slider had no such tag.
                 None if saved.is_some() && step.is_none() && speed.is_none() => {}
                 // An animation the construction runs (`SlowPlot`).
@@ -696,7 +695,7 @@ impl<'a> Writer<'a> {
             // An input box is never moved: it writes no animation tag
             // (`GeoElement.needsAnimationAttributes`), whatever its file had.
         } else if let Some(animation) = animation {
-            self.animation(animation)?;
+            self.animation(animation, true)?;
         } else if matches!(c.def(id), Def::Number(_)) || free_number {
             self.xml
                 .tag("animation", &[("type", "0"), ("playing", "false")])?;
@@ -1052,7 +1051,11 @@ impl<'a> Writer<'a> {
     /// expressions; one that is no arithmetic over the construction any more
     /// (an object it names is gone) is left out, one whose inputs are
     /// undefined right now is kept.
-    fn animation(&mut self, animation: &SliderAnimation) -> Result<(), ExportError> {
+    fn animation(
+        &mut self,
+        animation: &SliderAnimation,
+        format_expressions: bool,
+    ) -> Result<(), ExportError> {
         let c = self.c;
         let mut numeric = |source: &Option<String>| {
             source
@@ -1062,8 +1065,18 @@ impl<'a> Writer<'a> {
         let step = numeric(&animation.step);
         // `GeoElement.getXMLAnimationTags` leaves out a speed of 1.
         let speed = numeric(&animation.speed).filter(|speed| speed != "1");
-        let step = step.as_deref().map(|value| self.numeric_label(value));
-        let speed = speed.as_deref().map(|value| self.numeric_label(value));
+        let step = step.as_deref().map(|value| {
+            if format_expressions {
+                self.numeric_label(value)
+            } else {
+                slider_label(value)
+            }
+        });
+        let speed = if format_expressions {
+            speed.as_deref().map(|value| self.numeric_label(value))
+        } else {
+            speed
+        };
         let mode = animation.mode.to_string();
         let mut attrs = vec![
             ("type", mode.as_str()),
