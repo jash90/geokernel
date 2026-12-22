@@ -131,7 +131,11 @@ impl Workbench {
             Some(Redefined::Other) => self.record_lost_parts(&mut next, target),
             Some(Redefined::Same | Redefined::Values) | None => {}
         }
-        let before = held.is_some().then(|| self.state(self.copy(&self.log)));
+        let before = held.is_some().then(|| {
+            let mut log = self.copy(&self.log);
+            log.record_random_values(c);
+            self.state(log)
+        });
         // A new chart has not seen the rows of the old one.
         let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
         self.restore_renamed(next, false, None, renamed)
@@ -164,9 +168,11 @@ impl Workbench {
             label_presentation,
             ..
         } = before;
-        let back = self.restore_presentation(log, false, file_object_styles, label_presentation);
-        let id = self.construction.id(label).filter(|_| back.is_ok());
-        if let (Some(id), Some(count)) = (id, count) {
+        if let Err(why) =
+            self.restore_presentation(log, false, file_object_styles, label_presentation)
+        {
+            self.keep_unrevertable(&why);
+        } else if let (Some(id), Some(count)) = (self.construction.id(label), count) {
             self.construction.keep_chart_parts(id, count);
         }
     }

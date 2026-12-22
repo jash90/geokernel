@@ -37,8 +37,14 @@ fn a_large_pie_that_takes_the_place_of_another_can_be_saved() {
 #[test]
 fn a_chart_with_more_colors_than_a_file_can_hold_is_refused() {
     let mut wb = pie(MANY);
+    wb.run_line("r = random()").unwrap();
     wb.run_line("M = {1, 2}").unwrap();
     assert!(wb.undo());
+    let drawn = |wb: &Workbench| {
+        let c = wb.construction();
+        c.value(c.id("r").unwrap())
+    };
+    let number = drawn(&wb);
     let state = |wb: &Workbench| {
         (
             wb.snapshot_text(),
@@ -49,6 +55,7 @@ fn a_chart_with_more_colors_than_a_file_can_hold_is_refused() {
     let before = state(&wb);
     let refused = Err("object appearance is too large".to_owned());
     assert_eq!(wb.run_line(&format!("p = {}", sticks(MANY))), refused);
+    assert_eq!(drawn(&wb), number);
     assert!(state(&wb) == before);
     assert_eq!(wb.saved_style("p"), None);
     assert!(wb.redo());
