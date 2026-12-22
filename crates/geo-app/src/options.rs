@@ -329,12 +329,27 @@ fn styles(
         let Some(mut value) = defaults::value(style, field) else {
             continue;
         };
+        // Only the object dialog can attach an image. Keep an existing
+        // image default visible without offering it as a new choice.
+        let input = match (field, field.input()) {
+            (Field::FillType, Input::Choice(choices))
+                if value.parse::<u8>().ok()
+                    != Some(geo_kernel::kernel::appearance::FillStyle::IMAGE) =>
+            {
+                Input::Choice(
+                    choices
+                        .strip_suffix(&[geo_app_core::properties::IMAGE_FILL])
+                        .unwrap_or(choices),
+                )
+            }
+            (_, input) => input,
+        };
         let key = Key::Default(kind, field);
         ui.push_id((kind, field), |ui| {
             if field_input(
                 ui,
                 key,
-                field.input(),
+                input,
                 field.label(),
                 &mut value,
                 previous,

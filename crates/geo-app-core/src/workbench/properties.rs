@@ -806,13 +806,23 @@ impl Workbench {
             let mut style = Box::new(c.appearance(id).clone());
             style.fill = Some(fill_record(&fill));
             style.fill_opacity = Some(1.0);
+            if existing.is_some()
+                && c.appearance(id).fill_opacity == style.fill_opacity
+                && c.appearance(id).fill == style.fill
+            {
+                continue;
+            }
             changes.push((
                 id,
+                label,
                 Property::Appearance {
                     label: label.clone(),
                     style,
                 },
             ));
+        }
+        if changes.is_empty() {
+            return Ok(());
         }
         let before = self.state(self.copy(&self.log));
         if existing.is_none() {
@@ -828,7 +838,7 @@ impl Workbench {
             self.log
                 .record_saved_property(Property::ImageAsset { name, asset });
         }
-        for ((id, property), label) in changes.into_iter().zip(labels) {
+        for (id, label, property) in changes {
             if self
                 .apply_property(id, label, Field::FillType, Change::Saved(property))
                 .is_err()

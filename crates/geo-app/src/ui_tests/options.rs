@@ -1180,3 +1180,17 @@ fn axes_and_grid_are_part_of_the_undo_states() {
     assert!(h.state().wb.construction().id("B").is_none());
     assert_eq!(h.state().decor, hidden, "the grid of the stored state");
 }
+
+#[test]
+fn default_fill_choices_do_not_offer_an_image_without_a_picker() {
+    let mut h = harness("A = (1, 1)");
+    open(&mut h, Page::Defaults);
+    choose(&mut h, "Rodzaj obiektu", "Wycinek krzywej stożkowej");
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, Field::FillType.label())
+        .click();
+    h.run();
+    assert!(h.query_by_label("Symbole").is_some());
+    assert!(h
+        .query_by_label(geo_app_core::properties::IMAGE_FILL)
+        .is_none());
+}

@@ -754,3 +754,29 @@ fn replacing_a_picture_fill_reuses_the_existing_asset_across_edits() {
         assert_eq!(value(&restored, label, FillType), "9");
     }
 }
+
+#[test]
+fn reselecting_a_picture_skips_unchanged_targets_but_restores_opacity() {
+    const PNG: &[u8] =
+        include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    let mut w = script();
+    let plain = value(&w, "q", FillType);
+    let targets = ["k".to_string(), "q".to_string()];
+    w.set_fill_image(&targets[..1], PNG.to_vec()).unwrap();
+    let depth = w.undo_depth();
+    let before = w.snapshot_text();
+    w.set_fill_image(&targets[..1], PNG.to_vec()).unwrap();
+    assert_eq!(w.undo_depth(), depth);
+    assert_eq!(w.snapshot_text(), before);
+    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    assert_eq!(value(&w, "q", FillType), "9");
+    edit(&mut w, "q", FillOpacity, "30").unwrap();
+    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    assert_eq!(value(&w, "q", FillOpacity), "100");
+    assert!(w.undo());
+    assert_eq!(value(&w, "q", FillOpacity), "30");
+    assert!(w.undo());
+    assert!(w.undo());
+    assert_eq!(value(&w, "q", FillType), plain);
+    assert_eq!(value(&w, "k", FillType), "9");
+}
