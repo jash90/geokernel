@@ -502,8 +502,11 @@ fn breaks(trace: &[(f64, f64, bool)]) -> usize {
 
 #[test]
 fn a_tangent_locus_leaves_a_hyperbola_through_infinity_without_moving_the_live_tangent() {
-    // Pinned GeoGebra in both modes. Far out the quadratic test cannot tell
-    // that P is on the hyperbola, and then the polar overflows.
+    // Far out the quadratic test cannot tell that P is on the hyperbola, and
+    // then the polar overflows. The samples of the default mode are those of
+    // `tangentlocus-hyperbola-001` and `-003`. Those of the continuous mode
+    // come from the same pinned GeoGebra with a harness patched by hand to
+    // switch that mode on; no committed recording has them.
     let src =
         "F=(-1,0);G=(3,2);h=Hyperbola(F,G,1);P=Point(h);g=Tangent(P,h);A=(1,3);Q=Reflect(A,g)";
     for continuous in [false, true] {
@@ -516,29 +519,97 @@ fn a_tangent_locus_leaves_a_hyperbola_through_infinity_without_moving_the_live_t
     }
 }
 
-#[test]
-fn a_slider_locus_keeps_its_own_tangent_points_between_updates() {
-    // Samples of pinned GeoGebra after each update. The live pair is
-    // undefined when the locus is made, and later it never moves.
-    for (continuous, expected) in [(false, [276, 269, 262, 276]), (true, [1996, 205, 205, 216])] {
-        let mut c = Construction::new();
-        c.set_conic_intersections_continuous(continuous);
-        for line in "a=Slider(-5,5,0.1);O=(0,0);k=Circle(O,1);P=(a+2,0.5);g=Tangent(P,k);A=(2,1);Q=Reflect(A,g_1)".split(';') {
-            script::exec(&mut c, line).unwrap();
-        }
-        let live = c.value(id(&c, "g_{1}"));
-        c.set_number(id(&c, "a"), -2.0).unwrap();
-        script::exec(&mut c, "l=Locus(Q,a)").unwrap();
-        let mut counts = vec![points(&c, "l").len()];
-        c.move_point(id(&c, "A"), 1.0, 2.0).unwrap();
-        counts.push(points(&c, "l").len());
-        c.set_number(id(&c, "a"), 0.0).unwrap();
-        counts.push(points(&c, "l").len());
-        c.move_point(id(&c, "A"), 2.0, 1.0).unwrap();
-        counts.push(points(&c, "l").len());
-        assert_eq!(counts, expected, "continuous={continuous}");
-        assert_eq!(c.value(id(&c, "g_{1}")), live);
+/// `l` follows `traced` over the slider `a`, which moves `P` along a chord
+/// line: both tangents of the circle become undefined and come back.
+fn slider_tangent(circle: &str, point: &str, traced: &str, continuous: bool) -> Construction {
+    let mut c = Construction::new();
+    c.set_conic_intersections_continuous(continuous);
+    let src = format!(
+        "n=1;a=Slider(-5,5,0.1);O=(0,0);k={circle};P={point};g=Tangent(P,k);A=(2,1);\
+         Q=Reflect(A,g_1);T={traced};l=Locus(T,a)"
+    );
+    for line in src.split(';') {
+        script::exec(&mut c, line).unwrap();
     }
+    c
+}
+
+#[test]
+fn a_tangent_locus_does_not_depend_on_earlier_updates() {
+    // each edit ends at the construction it started from
+    type Edit = fn(&mut Construction);
+    let edits: [(&str, Edit); 3] = [
+        ("the reflected point", |c| {
+            for (x, y) in [(1.0, 2.0), (3.0, 2.0), (2.0, 1.0)] {
+                c.move_point(id(c, "A"), x, y).unwrap();
+            }
+        }),
+        ("the circle", |c| {
+            for (x, y) in [(0.0, 1.0), (0.0, 0.0)] {
+                c.move_point(id(c, "O"), x, y).unwrap();
+            }
+        }),
+        ("the traced point alone is undefined", |c| {
+            for n in [-1.0, 1.0] {
+                c.set_number(id(c, "n"), n).unwrap();
+            }
+        }),
+    ];
+    let traced = "(x(Q),sqrt(n)*y(Q))";
+    let mut changed = Vec::new();
+    for continuous in [false, true] {
+        for (name, edit) in edits {
+            let mut c = slider_tangent("Circle(O,1)", "(a+2,0.5)", traced, continuous);
+            let (tangent, before) = (c.value(id(&c, "g_{1}")), points(&c, "l"));
+            edit(&mut c);
+            assert_eq!(c.value(id(&c, "g_{1}")), tangent);
+            if points(&c, "l") != before {
+                changed.push((name, continuous));
+            }
+        }
+    }
+    assert_eq!(changed, []);
+}
+
+#[test]
+fn a_tangent_locus_is_undefined_with_its_circle_and_point() {
+    for continuous in [false, true] {
+        let mut c = slider_tangent("Circle(O,sqrt(n))", "(a+2*sqrt(n),0.5)", "Q", continuous);
+        let before = points(&c, "l");
+        c.set_number(id(&c, "n"), -1.0).unwrap();
+        assert!(!c.locus(id(&c, "l")).unwrap().defined);
+        c.set_number(id(&c, "n"), 1.0).unwrap();
+        assert_eq!(points(&c, "l"), before);
+    }
+}
+
+/// Loci over tangents that changed places when P jumped across the circle in
+/// the continuous mode. The same pinned GeoGebra with a harness patched by
+/// hand agrees with both tests; no committed recording has these cases.
+#[test]
+fn a_new_tangent_locus_starts_in_the_order_of_the_live_pair() {
+    let mut c = slider_tangent("Circle(O,1)", "(a+2,0.5)", "Q", true);
+    let before = points(&c, "l");
+    c.set_number(id(&c, "a"), -4.0).unwrap();
+    script::exec(&mut c, "m=Locus(T,a)").unwrap();
+    assert_eq!(points(&c, "m"), before);
+}
+
+#[test]
+fn a_tangent_locus_fixes_the_live_order_before_it_samples() {
+    // Back in the default mode the order at the live position holds for all
+    // samples. The locus then starts where that of the other tangent does if
+    // the pair never changed places.
+    let start = |continuous, traced| {
+        let mut c = slider_tangent("Circle(O,1)", "(a-2,0.5)", traced, continuous);
+        c.set_number(id(&c, "a"), 4.0).unwrap();
+        c.set_conic_intersections_continuous(false);
+        script::exec(&mut c, "m=Locus(T,a)").unwrap();
+        points(&c, "m")[0]
+    };
+    let [first, second] = ["Q", "Reflect(A,g_2)"];
+    assert_eq!(start(true, first), start(false, second));
+    assert_ne!(start(false, first), start(false, second));
 }
 
 #[test]

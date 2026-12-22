@@ -262,14 +262,28 @@ impl Slots {
 
     /// Exchanges the two points and asks for a new permutation, which then
     /// starts from them (`AlgoTangentPoint.initForNearToRelationship`).
-    pub(crate) fn exchange(&mut self) {
+    /// `set` tells which slots the algorithm was given a point for.
+    pub(crate) fn exchange(&mut self, set: &mut [bool; 2]) {
         self.reset_permutation();
         let [first, second] = self.current;
-        self.replace_current([second, first]);
-        // `setIntersectionPoint` ignores an undefined point. The other slot
-        // then loses the point it had.
-        if first.is_some() || second.is_some() {
-            self.previous = self.current;
+        self.set_point(0, second, set);
+        self.current[1] = first;
+        self.set_point(1, first, set);
+    }
+
+    /// `AlgoIntersectND.setIntersectionPoint`: an undefined point changes
+    /// nothing, and the other slot is emptied if it was never set.
+    fn set_point(&mut self, slot: usize, point: Pt, set: &mut [bool; 2]) {
+        if point.is_none() {
+            return;
+        }
+        self.current[slot] = point;
+        self.previous[slot] = point;
+        set[slot] = true;
+        let other = 1 - slot;
+        if !set[other] {
+            self.current[other] = None;
+            self.previous[other] = None;
         }
     }
 
@@ -541,5 +555,36 @@ impl LineConicState {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Slots;
+
+    // Read in `AlgoTangentPoint.initForNearToRelationship`, not recorded.
+    #[test]
+    fn an_exchange_ignores_an_undefined_point() {
+        let p = Some((1.0, 0.0));
+        let mut slots = Slots {
+            current: [p, None],
+            ..Slots::default()
+        };
+        let mut set = [false; 2];
+        let mut after = Vec::new();
+        for _ in 0..3 {
+            slots.exchange(&mut set);
+            after.push((slots.current, slots.previous, set));
+        }
+        assert_eq!(
+            after,
+            [
+                // the first slot was never set, so it is emptied
+                ([None, p], [None, p], [false, true]),
+                // the second slot was set and keeps its previous point
+                ([p, None], [p, p], [true, true]),
+                ([p, p], [p, p], [true, true]),
+            ]
+        );
     }
 }

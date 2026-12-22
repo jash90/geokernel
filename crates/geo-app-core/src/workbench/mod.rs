@@ -2914,6 +2914,8 @@ mod image_placement;
 mod images;
 mod input_box;
 pub mod keys;
+#[cfg(test)]
+mod locus_tests;
 mod options;
 #[cfg(test)]
 mod options_tests;

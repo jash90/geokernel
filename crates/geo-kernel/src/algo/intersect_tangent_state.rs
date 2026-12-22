@@ -96,42 +96,34 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
-    /// The state of a locus's own copy of the algorithm when it starts to
-    /// sample, from the one it had after the last sampling or, for a new
-    /// copy, `None`.
+    /// The state of a locus's own copy of this algorithm when it starts to
+    /// sample. A new copy finds its tangent points at the live position.
+    /// Both passes of `Construction.updateConstruction` then exchange them
+    /// if the first is off the live first tangent, and the algorithm fixes
+    /// that order before the mover leaves.
     ///
-    /// `AlgoLocusND.resetMacroConstruction` puts the live lines into the
-    /// copy, but not the private tangent points, which are still those of
-    /// the last sample. `Construction.updateConstruction` therefore finds
-    /// the first point off the first line in both of its passes and matches
-    /// the points of that sample with those of the live position. The order
-    /// can turn over with each sampling.
-    pub(crate) fn enter_copy(
-        copy: Option<Self>,
-        live: &Self,
-        c: &Construction,
-        d: TangentDef,
-        continuous: bool,
-    ) -> Self {
-        let mut state = copy.unwrap_or_else(|| {
-            let mut new = Self::default();
-            new.refresh(c, d, continuous);
-            new
-        });
-        let line = live.values[0].and_then(|value| match value {
+    /// The reference makes the copy once and keeps its tangent points from
+    /// one update of the locus to the next. Here each update takes a new
+    /// copy, so that the samples do not depend on the number of updates
+    /// (DIFFERENCES.md).
+    pub(crate) fn locus_copy(&self, c: &Construction, d: TangentDef, continuous: bool) -> Self {
+        let mut copy = Self::default();
+        copy.refresh(c, d, continuous);
+        let line = self.values[0].and_then(|value| match value {
             Value::Line { a, b, c } => Some((a, b, c)),
             _ => None,
         });
+        let mut set = [false; 2];
         for _ in 0..2 {
-            if !state.slots.starts_on(line) {
-                state.slots.exchange();
+            if !copy.slots.starts_on(line) {
+                copy.slots.exchange(&mut set);
             }
         }
-        // the algorithm computes even when its inputs did not change
-        state.source = None;
-        state.conic = None;
-        state.refresh(c, d, continuous);
-        state
+        // compute again although the inputs are the same
+        copy.source = None;
+        copy.conic = None;
+        copy.refresh(c, d, continuous);
+        copy
     }
 
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {

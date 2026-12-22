@@ -130,10 +130,6 @@ pub struct LocusData {
     pub defined: bool,
     bounds: Option<[f64; 4]>,
     macro_view: bool,
-    /// The tangent algorithms of the construction copy the locus samples,
-    /// by the output that holds the live state. They keep their private
-    /// tangent points between two samplings.
-    tangents: BTreeMap<usize, super::TangentState>,
 }
 
 impl LocusData {
@@ -407,7 +403,6 @@ impl Construction {
         };
         let new = record(self);
         if new.same(&self.loci[slot].1) {
-            self.loci[slot].1.tangents = new.tangents;
             return false;
         }
         self.values[i] = new.value();
@@ -1054,13 +1049,6 @@ pub(crate) fn record(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData 
         _ => record_samples(c, d, owner),
     };
     data.macro_view = macro_view;
-    if data.tangents.is_empty() {
-        // nothing was sampled or no sample was defined: the copy keeps the
-        // points it had
-        if let Some(slot) = c.locus_slot(owner.0) {
-            data.tangents = std::mem::take(&mut c.loci[slot].1.tangents);
-        }
-    }
     c.analysis.leave_copy(owner.0, live);
     data
 }
@@ -2025,33 +2013,25 @@ impl Cache {
 struct Branches {
     lines: BTreeMap<usize, super::LineConicState>,
     pairs: BTreeMap<usize, super::PairState>,
-    /// The outputs that hold the tangent states of the chain. During the
-    /// sampling the copy's states are in their place.
-    tangents: BTreeSet<usize>,
 }
 
 impl Branches {
     // Copy the live ordering before the mover changes the center line.
-    // The local solver may advance without affecting the document. The
-    // parts of a locus over a list of paths have no `owner`: each samples a
-    // new copy.
-    fn start(c: &mut Construction, chain: &[usize], owner: Option<Id>) -> Option<Self> {
+    // The local solver may advance without affecting the document.
+    fn start(c: &mut Construction, chain: &[usize]) -> Option<Self> {
         let mut branches = Self::default();
+        let mut copied = BTreeSet::new();
         for &i in chain {
             let (Some(d), Some(slot)) = (super::TangentDef::of(c.defs[i]), c.tangent_slot(i))
             else {
                 continue;
             };
+            // both tangents of a pair read the state of one output
             let helper = c.tangent_outputs[slot].helper;
-            if !branches.tangents.insert(helper) {
-                continue;
+            if copied.insert(helper) {
+                let live = c.tangent_outputs[helper].state;
+                c.tangent_outputs[helper].state = live.locus_copy(c, d, c.continuous());
             }
-            let copy = owner
-                .and_then(|owner| c.locus_slot(owner.0))
-                .and_then(|slot| c.loci[slot].1.tangents.get(&helper).copied());
-            let live = c.tangent_outputs[helper].state;
-            c.tangent_outputs[helper].state =
-                super::TangentState::enter_copy(copy, &live, c, d, c.continuous());
         }
         if c.continuous() {
             for &i in chain {
@@ -2324,7 +2304,7 @@ fn sample<M: Moving>(
         view
     };
     let views = view.count();
-    let Some(branches) = Branches::start(c, chain, owner) else {
+    let Some(branches) = Branches::start(c, chain) else {
         return LocusData::default();
     };
     let mut run = Run {
@@ -2474,14 +2454,7 @@ fn sample<M: Moving>(
             }
         }
     }
-    let mut data = locus_from_points(run.points);
-    data.tangents = run
-        .branches
-        .tangents
-        .iter()
-        .map(|&helper| (helper, c.tangent_outputs[helper].state))
-        .collect();
-    data
+    locus_from_points(run.points)
 }
 
 /// Whether a sample runs a `Maximize` or `Minimize` over a number outside
@@ -2510,7 +2483,6 @@ pub(crate) fn locus_from_points(points: Vec<LocusPoint>) -> LocusData {
         defined: true,
         bounds,
         macro_view: false,
-        tangents: BTreeMap::new(),
     }
 }
 
