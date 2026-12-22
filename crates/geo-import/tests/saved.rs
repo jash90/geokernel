@@ -199,6 +199,30 @@ fn inline_command_inputs_are_live_and_create_only_saved_labels() {
 }
 
 #[test]
+fn an_imported_intersection_reuses_its_anonymous_seed_after_updates() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="a"><value val="8"/></element>
+        <expression label="f" exp="f(x) = x (a - x)"/>
+        <element type="function" label="f"/>
+        <command name="Segment"><input a0="(0, 0)" a1="(12, 0)"/><output a0="s"/></command>
+        <element type="segment" label="s"/>
+        <command name="Intersect"><input a0="f" a1="s" a2="(7, 0)"/><output a0="A"/></command>
+        <element type="point" label="A"><coords x="8" y="0" z="1"/></element>
+    </construction></geogebra>"#;
+    let imported = import(xml.as_bytes()).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let mut c = script::load(&imported.script.join("\n")).unwrap();
+    let a = c.id("a").unwrap();
+    let point = c.id("A").unwrap();
+    // The same root transitions as valueupdates-seed-001.
+    for (parameter, root) in [(8.0, 8.0), (3.0, 3.0), (-2.0, 0.0), (8.0, 0.0)] {
+        c.set_number(a, parameter).unwrap();
+        let (x, y) = c.point(point).unwrap();
+        assert!((x - root).abs() < 1e-8 && y.abs() < 1e-8);
+    }
+}
+
+#[test]
 fn saved_style_fixtures_import_every_object_with_a_style() {
     let dir = repo_root().join("golden/ggb/saved");
     let mut fixtures = 0;
