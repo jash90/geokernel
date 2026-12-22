@@ -1897,10 +1897,16 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
         || (command == "ClosestPoint"
             && args.len() == 2
             && args.iter().any(|arg| c.id(arg).is_some()));
+    let constant_intersection = command == "Intersect"
+        && args.len() >= 2
+        && args[..2]
+            .iter()
+            .any(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Function));
     let mut rewritten = false;
     let args = args
         .iter()
-        .map(|&arg| {
+        .enumerate()
+        .map(|(index, &arg)| {
             let distribution_segment = matches!(
                 command,
                 "Normal"
@@ -1929,7 +1935,8 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
             });
             let inline = c.id(arg).is_none()
                 && !arg.starts_with("$arg(")
-                && (equations && crate::expr::equation::split_equation(arg).is_ok()
+                && (constant_intersection && index < 2 && crate::expr::plain_number(arg).is_some()
+                    || equations && crate::expr::equation::split_equation(arg).is_ok()
                     || point_arguments && arg.starts_with('(')
                     || command == crate::algo::attach::NAME
                         // The stroke reader needs the raw triplets, including NaN breaks.
