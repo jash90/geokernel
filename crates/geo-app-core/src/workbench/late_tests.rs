@@ -8,9 +8,9 @@ use crate::{defaults, scriptlog::Log};
 use geo_kernel::Value;
 
 const TANGENT: &str = "A = (0, 0)\nP = (1, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
-const HYPERBOLA: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+pub(super) const HYPERBOLA: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
 
-fn labels(wb: &Workbench) -> Vec<String> {
+pub(super) fn labels(wb: &Workbench) -> Vec<String> {
     let c = wb.construction();
     let mut labels: Vec<_> = wb.object_ids().map(|id| c.label(id).to_owned()).collect();
     labels.sort();
@@ -27,7 +27,7 @@ fn values(wb: &Workbench) -> Vec<(String, Value)> {
         .collect()
 }
 
-fn set(wb: &mut Workbench, label: &str, value: f64) {
+pub(super) fn set(wb: &mut Workbench, label: &str, value: f64) {
     let id = wb.construction().id(label).unwrap();
     assert!(wb.set_number(id, value), "{label}");
 }
@@ -48,7 +48,7 @@ fn tangent(more: &str) -> Workbench {
 }
 
 /// The journal makes the document again, by each of its readers.
-fn assert_replays(wb: &Workbench, what: &str) {
+pub(super) fn assert_replays(wb: &Workbench, what: &str) {
     assert_rebuilds(wb, what);
     let (c, _) = Log::load(&wb.log.to_script()).unwrap_or_else(|e| panic!("{what}: {e}"));
     assert_same(wb, &c, &format!("{what}: the script"));
@@ -103,7 +103,8 @@ fn late_labels_stand_in_the_order_of_the_algorithm() {
     let line = "{p, a, b, , } = Polygon(A, B, C, D)";
     assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
     assert_replays(&wb, "one side");
-    // A replay keeps the names that the other sides wait for.
+    // The other sides wait for the names that a replay chooses again from
+    // the vertices.
     wb.rename_object("b", "side").unwrap();
     set(&mut wb, "m", 1.0);
     let line = "{p, a, side, c, d} = Polygon(A, B, C, D)";
@@ -153,50 +154,54 @@ fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it
     assert!(!wb.is_visible(moved));
 }
 
+const INPUTS: &str = "B = (4, 0)\nC = (4, 3)\nD = (1, 5)\nd = Circle((6, 6), 2)\n\
+                  e: x^2 / 9 + y^2 / 4 = 1\nh: x^2 / 9 - y^2 / 4 = 1\ng = Line(B, D)\n\
+                  l = Line(A, C)\nq(x) = x^3 - x\nz1(x) = x\nT = Polygon(B, C, D)\n\
+                  M = (2, 0)\nN = (6, 0)\nO = (4, 4)\nU = Polygon(M, N, O)\nL = {(1, 7), (2, 7)}";
+
+/// Every command with several outputs.
+const COMMANDS: [&str; 31] = [
+    "Tangent(D, e)",
+    "Tangent(c, d)",
+    "Tangent(g, e)",
+    "AngularBisector(g, l)",
+    "Focus(e)",
+    "Vertex(e)",
+    "Vertex(h)",
+    "Directrix(e)",
+    "Asymptote(h)",
+    "Axes(e)",
+    "Intersect(l, e)",
+    "Intersect(e, h)",
+    "Intersect(q, z1, -2, 2)",
+    "Root(q)",
+    "Extremum(q)",
+    "Point(L)",
+    "Segment(B, 3)",
+    "Rotate(T, 1)",
+    "Mirror(U, B)",
+    "Polygon(B, C, 5)",
+    "Polygon(B, C, 2)",
+    "Polygon((7, 0), (8, 0), (8, 1))",
+    "RigidPolygon((7, 0), (8, 0), (8, 1))",
+    "Union(T, U)",
+    "IntersectPath(T, U)",
+    "IntersectPath(g, T)",
+    "PolyLine(B, C, D)",
+    "Vertex(T)",
+    "InteriorAngles(T)",
+    "Angle(T)",
+    "Vertex(x + y < 4 && x > 0 && y > 0)",
+];
+
 /// Every command with several outputs between the command and the update
 /// that labels its output.
 #[test]
 fn lines_after_the_command_state_their_labels() {
-    let inputs = "B = (4, 0)\nC = (4, 3)\nD = (1, 5)\nd = Circle((6, 6), 2)\n\
-                  e: x^2 / 9 + y^2 / 4 = 1\nh: x^2 / 9 - y^2 / 4 = 1\ng = Line(B, D)\n\
-                  l = Line(A, C)\nq(x) = x^3 - x\nz1(x) = x\nT = Polygon(B, C, D)\n\
-                  M = (2, 0)\nN = (6, 0)\nO = (4, 4)\nU = Polygon(M, N, O)\nL = {(1, 7), (2, 7)}";
-    let lines = [
-        "X = Tangent(D, e)",
-        "X = Tangent(c, d)",
-        "X = Tangent(g, e)",
-        "X = AngularBisector(g, l)",
-        "X = Focus(e)",
-        "X = Vertex(e)",
-        "X = Vertex(h)",
-        "X = Directrix(e)",
-        "X = Asymptote(h)",
-        "X = Axes(e)",
-        "X = Intersect(l, e)",
-        "X = Intersect(e, h)",
-        "X = Intersect(q, z1, -2, 2)",
-        "X = Root(q)",
-        "X = Extremum(q)",
-        "X = Point(L)",
-        "X = Segment(B, 3)",
-        "X = Rotate(T, 1)",
-        "X = Mirror(U, B)",
-        "X = Polygon(B, C, 5)",
-        "X = Polygon(B, C, 2)",
-        "X = Polygon((7, 0), (8, 0), (8, 1))",
-        "X = RigidPolygon((7, 0), (8, 0), (8, 1))",
-        "X = Union(T, U)",
-        "X = IntersectPath(T, U)",
-        "X = IntersectPath(g, T)",
-        "X = PolyLine(B, C, D)",
-        "X = Vertex(T)",
-        "X = InteriorAngles(T)",
-        "X = Angle(T)",
-        "X = Vertex(x + y < 4 && x > 0 && y > 0)",
-    ];
-    for line in lines {
+    for command in COMMANDS {
+        let line = &format!("X = {command}");
         // The label `f` is free again when the tangent gets its own.
-        let mut wb = Workbench::from_script(&format!("{TANGENT}\n{inputs}")).unwrap();
+        let mut wb = Workbench::from_script(&format!("{TANGENT}\n{INPUTS}")).unwrap();
         place(&mut wb, "P", 2.0, 0.0);
         place(&mut wb, "P", 1.0, 0.0);
         assert!(wb.undo() && wb.undo(), "{line}");
@@ -222,6 +227,29 @@ fn lines_after_the_command_state_their_labels() {
         wb.rename_object("S", "S_9").unwrap();
         assert!(wb.undo() && wb.undo() && wb.redo(), "{line}");
         assert_eq!(labels(&wb), after, "{line}");
+    }
+}
+
+/// The outputs of every command make room for a late label.
+#[test]
+fn outputs_of_a_later_line_make_room_for_a_late_label() {
+    for command in COMMANDS {
+        let script = format!("{HYPERBOLA}\nA = (0, 0)\n{INPUTS}\nc_{{2}} = Circle(A, 1)");
+        let command = command.replace("Tangent(c,", "Tangent(c_{2},");
+        let mut wb = Workbench::from_script(&script).unwrap();
+        wb.run_line(&format!("V_{{3}} = {command}"))
+            .unwrap_or_else(|e| panic!("{command}: {e}"));
+        let before = labels(&wb);
+        set(&mut wb, "k", 1.0);
+        let after = labels(&wb);
+        assert_eq!(after.len(), before.len() + 2, "{command}: {after:?}");
+        for label in &after {
+            assert!(wb.definition(label).is_some(), "{command}: {label}");
+        }
+        assert_rebuilds(&wb, &command);
+        wb.rename_object("O", "O_9").unwrap();
+        assert!(wb.undo() && wb.redo() && wb.undo(), "{command}");
+        assert_eq!(labels(&wb), after, "{command}");
     }
 }
 
@@ -285,13 +313,18 @@ fn a_late_output_can_be_redefined_through_the_dialog() {
 }
 
 #[test]
-fn a_label_from_an_animation_frame_can_be_deleted() {
+fn a_label_from_an_animation_frame_can_be_deleted_and_renamed() {
     let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
     let k = wb.construction().id("k").unwrap();
     assert!(wb.trace_test_frame(k, 1.0));
     let vertex = wb.construction().id("V_{3}").unwrap();
     assert!(wb.delete(vertex));
     assert_eq!(labels(&wb), ["c", "k"]);
+    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+    assert!(wb.trace_test_frame(k, 1.0));
+    wb.rename_object("V_{3}", "W").unwrap();
+    assert_eq!(wb.definition("W"), Some("Vertex(c)"));
+    assert_replays(&wb, "renamed");
 }
 
 /// The second bisector is made first when the lines have opposite directions,

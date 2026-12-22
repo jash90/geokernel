@@ -56,6 +56,7 @@ use geo_kernel::script::{
     boundary_slot_owner, find_top_level, first_slot_owner, free_label_for, growth_owner,
     restore_boundary_labels, split_comment, BoundaryOutputs, EQUATION_VALUE,
 };
+use late::LoadedLabels;
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
@@ -63,7 +64,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
-mod late;
+pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
@@ -776,7 +777,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
         },
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
-            input: input.clone(),
+            input: rename_words(input, from, to),
         },
         Property::SliderBounds { label, bounds } => Property::SliderBounds {
             label: name(label),
@@ -1846,11 +1847,21 @@ impl Log {
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
     ) -> (bool, OutputLabelChanges) {
+        self.grow_with(c, groups, changed, Log::settle_output_labels)
+    }
+
+    fn grow_with(
+        &mut self,
+        c: &mut Construction,
+        groups: &mut BoundaryOutputs,
+        changed: impl Iterator<Item = Id> + Clone,
+        settle: impl FnOnce(&mut Log, &mut Construction) -> OutputLabelChanges,
+    ) -> (bool, OutputLabelChanges) {
         let mut births = Vec::new();
         let released = groups.grow_after(c, changed, |_, id, line| {
             births.push((id, line.to_owned()));
         });
-        let changes = self.settle_output_labels(c);
+        let changes = settle(self, c);
         for (id, line) in &births {
             self.record_definition(c, c.len(), Some(*id), line);
         }
@@ -1863,25 +1874,6 @@ impl Log {
             released || changes.relabelled || !births.is_empty(),
             changes,
         )
-    }
-
-    /// Whether every line that names one of the objects could be rewritten.
-    fn record_output_renames(&mut self, renames: &[(String, String)]) -> bool {
-        let mut complete = true;
-        for (old, new) in renames {
-            let start = self
-                .ops
-                .items()
-                .iter()
-                .rposition(|op| matches!(op, Op::Define(entry) if entry.labels.contains(old)));
-            if let Some(start) = start {
-                match self.renamed_exactly(old, new, start) {
-                    Ok(log) => *self = log,
-                    Err(_) => complete = false,
-                }
-            }
-        }
-        complete
     }
 
     pub(crate) fn grow_after_step(
@@ -2829,6 +2821,15 @@ impl Log {
         &self,
         previous: Option<&Construction>,
     ) -> Result<(Construction, Log), String> {
+        let (mut c, mut kept) = self.replayed(previous)?;
+        kept.settle_output_labels(&mut c);
+        kept.prune_image_assets(&mut c);
+        Ok((c, kept))
+    }
+
+    /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
+    /// that outputs got in the replay.
+    fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
@@ -2918,6 +2919,7 @@ impl Log {
                     if stated.is_some() {
                         diverge(&mut kept, &mut same);
                     }
+                    let typed = e;
                     let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
@@ -2948,6 +2950,9 @@ impl Log {
                             match &mut same {
                                 Some(n) => *n = i + 1,
                                 None => kept.record_definition(&c, before, first, &e.line),
+                            }
+                            if stated.is_some() {
+                                kept.keep_cell_input(&mut c, typed)?;
                             }
                         }
                         Err(err) => {
@@ -3116,8 +3121,6 @@ impl Log {
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
-        kept.settle_output_labels(&mut c);
-        kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
 
@@ -3230,6 +3233,7 @@ impl Log {
                             stated = Some(entry);
                         }
                     }
+                    let typed = e;
                     let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
@@ -3251,6 +3255,9 @@ impl Log {
                                 }
                             }
                             kept.record_definition(&c, before, first, &e.line);
+                            if stated.is_some() {
+                                kept.keep_cell_input(&mut c, typed)?;
+                            }
                         }
                         Err(err) => {
                             if c.len() != before || !uses_removed_object(e, &gone) {
@@ -3763,6 +3770,19 @@ impl Log {
         src: &str,
         checked: bool,
     ) -> Result<(Construction, Log, Vec<Rejected>), String> {
+        let mut late = LoadedLabels::new(true);
+        let (c, log, rejected) = Self::load_tolerant_with(src, checked, &mut late)?;
+        if let Some(log) = late.checked(&log, &c) {
+            return Ok((c, log, rejected));
+        }
+        Self::load_tolerant_with(src, checked, &mut LoadedLabels::new(false))
+    }
+
+    fn load_tolerant_with(
+        src: &str,
+        checked: bool,
+        late: &mut LoadedLabels,
+    ) -> Result<(Construction, Log, Vec<Rejected>), String> {
         let mut c = Construction::new();
         let mut log = Log::default();
         let mut groups = BoundaryOutputs::for_script(src);
@@ -3846,7 +3866,8 @@ impl Log {
                     Some(d) => d.and_then(|d| {
                         let changed = log.apply(&mut c, d, &mut reset_budget)?;
                         if grow && !changed.is_empty() {
-                            log.grow_boundary_outputs(&mut c, &mut groups, changed.into_iter());
+                            let changed = changed.into_iter();
+                            log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
                         } else if !changed.is_empty() {
                             groups.release_after(&mut c, changed.into_iter());
                         }
@@ -3863,6 +3884,7 @@ impl Log {
                         let step_before = c.step();
                         let slider = geo_kernel::script::slider_assignment_target(&c, &line);
                         let first = log.define_checked(&mut c, &line, expected)?;
+                        late.recorded(&mut log, &mut c, before);
                         if !checked && !line.contains("$saved(") {
                             log.hide_new_booleans(&c, before);
                         }
@@ -3874,7 +3896,10 @@ impl Log {
                         }
                         match slider {
                             Some(id) if grow => {
-                                log.grow_boundary_outputs(&mut c, &mut groups, std::iter::once(id));
+                                let changed = std::iter::once(id);
+                                log.grow_with(&mut c, &mut groups, changed, |l, c| {
+                                    late.settle(l, c)
+                                });
                             }
                             Some(id) => {
                                 groups.release_after(&mut c, std::iter::once(id));
@@ -3896,7 +3921,7 @@ impl Log {
                 });
             }
         }
-        log.settle_output_labels(&mut c);
+        late.finish(&mut log, &mut c);
         if checked {
             log.reset_inequality_helpers(&mut c);
         }
@@ -3980,11 +4005,28 @@ impl Log {
     }
 
     /// `file`: the lines come from a saved file (see [`Log::file_labels`]).
+    /// `c` is empty.
     pub(crate) fn load_with_assets(
+        c: Construction,
+        src: &str,
+        assets: &[Property],
+        file: bool,
+    ) -> Result<(Construction, Log), String> {
+        let again = c.empty_with_same_random();
+        let mut late = LoadedLabels::new(true);
+        let (c, log) = Self::load_with(c, src, assets, file, &mut late)?;
+        if let Some(log) = late.checked(&log, &c) {
+            return Ok((c, log));
+        }
+        Self::load_with(again, src, assets, file, &mut LoadedLabels::new(false))
+    }
+
+    fn load_with(
         mut c: Construction,
         src: &str,
         assets: &[Property],
         file: bool,
+        late: &mut LoadedLabels,
     ) -> Result<(Construction, Log), String> {
         c.set_file_labels(file);
         let mut log = Log {
@@ -4024,7 +4066,8 @@ impl Log {
                     .apply(&mut c, d.map_err(at)?, &mut reset_budget)
                     .map_err(at)?;
                 if grow && !changed.is_empty() {
-                    log.grow_boundary_outputs(&mut c, &mut groups, changed.into_iter());
+                    let changed = changed.into_iter();
+                    log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
                 }
                 continue;
             }
@@ -4051,7 +4094,7 @@ impl Log {
                     None => defined_labels(&line).collect(),
                 });
                 // The object that takes the name has no line yet.
-                log.settle_output_labels(&mut c);
+                late.settle(&mut log, &mut c);
             }
             let explicit = file
                 || labels.as_ref().is_some_and(|labels| {
@@ -4065,6 +4108,7 @@ impl Log {
             }
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
+            late.recorded(&mut log, &mut c, before);
             log.apply_hidden_requests(&mut c);
             if !file && !line.contains("$saved(") {
                 log.hide_new_booleans(&c, before);
@@ -4076,10 +4120,11 @@ impl Log {
                 log.grow_after_step(&mut c, &mut groups);
             }
             if let Some(id) = slider.filter(|_| grow) {
-                log.grow_boundary_outputs(&mut c, &mut groups, std::iter::once(id));
+                let changed = std::iter::once(id);
+                log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
             }
         }
-        log.settle_output_labels(&mut c);
+        late.finish(&mut log, &mut c);
         // What the file says of an output without a name: a snapshot does not
         // tell where the lines come from.
         if file && c.unlabelled_outputs().next().is_some() {

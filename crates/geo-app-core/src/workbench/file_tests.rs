@@ -783,9 +783,13 @@ fn native_save_follows_the_objects_that_late_labels_move() {
     assert!(wb.set_number(b, 2.0));
     assert!(wb.construction().id("A").is_none());
     assert!(wb.set_number(k, 1.0));
-    let vertex = wb.construction().id("A").unwrap();
-    assert_eq!(wb.definition("A"), Some("Vertex(c)"));
     assert_eq!(native_input(&wb), None);
+    // The root still has its label where the vertices are made, so their
+    // line cannot take it: the journal is replayed as it was.
+    wb.rename_object("k", "m").unwrap();
+    let vertex = wb.construction().id("A").unwrap();
+    assert!(wb.construction().output_owner(vertex).is_some());
+    let b = wb.construction().id("b").unwrap();
     assert!(wb.set_number(b, 10.0));
     assert_eq!(wb.construction().label(vertex), "A_{1}");
     assert_eq!(native_input(&wb).as_deref(), Some("A"));

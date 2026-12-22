@@ -2,6 +2,8 @@
 //! `scriptlog/late.rs`).
 
 use super::Workbench;
+use crate::scriptlog::late::{same_outputs, waiting_slots};
+use crate::scriptlog::Log;
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::Id;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,6 +14,41 @@ impl Workbench {
     pub(super) fn settle_output_labels(&mut self) {
         let changes = self.log.settle_output_labels(&mut self.construction);
         self.follow_output_labels(&changes);
+    }
+
+    /// Refuses the rename `pairs` when `log`, the journal after it, would make
+    /// an output of a renamed object's command wait for another label than it
+    /// does now: the line lists the labels that are there, and the others
+    /// follow from them.
+    pub(super) fn check_awaited_labels(
+        &self,
+        log: &Log,
+        pairs: &[(String, String)],
+    ) -> Result<(), String> {
+        let c = &self.construction;
+        let waiting = |label: &str| waiting_slots(c, c.id(label)?);
+        let groups: BTreeSet<Id> = pairs
+            .iter()
+            .filter_map(|(label, _)| waiting(label)?.first().copied())
+            .collect();
+        if groups.is_empty() {
+            return Ok(());
+        }
+        let name = |label: &str| {
+            let pair = pairs.iter().find(|(from, _)| from == label);
+            pair.map_or(label, |(_, to)| to).to_owned()
+        };
+        let (made, _) = self.replay(log)?;
+        if groups
+            .iter()
+            .all(|&id| same_outputs(c, &made, id, &name, true))
+        {
+            return Ok(());
+        }
+        let label = c.label(*groups.first().expect("a group")).to_owned();
+        Err(format!(
+            "the outputs beside `{label}` that have no label yet would get other ones"
+        ))
     }
 
     pub(super) fn follow_output_labels(&mut self, changes: &OutputLabelChanges) {

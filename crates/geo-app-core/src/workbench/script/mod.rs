@@ -1392,11 +1392,13 @@ impl Workbench {
         turtle: Option<(&str, &str)>,
     ) -> Result<(), String> {
         self.settle_output_labels();
-        let mut log = self.copy(&self.log);
-        log.state_waiting_outputs(&self.construction);
+        let mut log = self
+            .copy(&self.log)
+            .ready_for_renames(&self.construction, pairs);
         for (label, new) in pairs {
             log = log.renamed(label, new)?;
         }
+        self.check_awaited_labels(&log, pairs)?;
         // What the document keeps by label follows the object.
         let selected = self
             .selected

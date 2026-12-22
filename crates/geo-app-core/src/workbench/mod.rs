@@ -2953,6 +2953,8 @@ mod input_box;
 pub mod keys;
 mod late;
 #[cfg(test)]
+mod late_edit_tests;
+#[cfg(test)]
 mod late_tests;
 #[cfg(test)]
 mod locus_tests;
