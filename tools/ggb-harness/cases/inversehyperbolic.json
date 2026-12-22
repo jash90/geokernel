@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "inversehyperbolic-domain-001", "group": "inversehyperbolic", "script": ["a = 1", "b = -1", "h = acosh(a)", "s = asinh(a)", "t = atanh(a)", "u = asinh(b)", "v = atanh(b)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 0.1}, {"action": "set_number", "label": "a", "value": 1e+160}, {"action": "set_number", "label": "b", "value": -1e+160}, {"action": "set_number", "label": "b", "value": -0.02}]}
+  ]
+}

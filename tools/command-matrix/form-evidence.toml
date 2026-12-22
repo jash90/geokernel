@@ -1545,13 +1545,12 @@ cases = ["calculus-derivative-002", "funcrest-derivative-001"]
 [[form]]
 command = "Derivative"
 form = "function,any"
-difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
+cases = ["kernelparitybis-derivativevariable-001"]
 
 [[form]]
 command = "Derivative"
 form = "function,any,number"
 cases = ["calculus-curvederivative-011"]
-difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "Derivative"
@@ -1561,13 +1560,12 @@ cases = ["calculus-curvederivative-001", "calculus-curvederivative-004", "calcul
 [[form]]
 command = "Derivative"
 form = "curve,any"
-difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
+cases = ["kernelparitybis-derivativevariable-001"]
 
 [[form]]
 command = "Derivative"
 form = "curve,any,number"
 cases = ["calculus-curvederivative-013"]
-difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "NDerivative"
@@ -2735,7 +2733,7 @@ cases = ["funcanalysis-forms-015"]
 [[form]]
 command = "Iteration"
 form = "function,any,..."
-difference = "numerical-function-analysis: `Iteration(function, any, ...)`, `IterationList(function, any, ...)`"
+cases = ["sampledcommands-function-001"]
 
 [[form]]
 command = "IterationList"
@@ -2750,7 +2748,7 @@ cases = ["funcanalysis-forms-015"]
 [[form]]
 command = "IterationList"
 form = "function,any,..."
-difference = "numerical-function-analysis: `Iteration(function, any, ...)`, `IterationList(function, any, ...)`"
+cases = ["sampledcommands-polygon-001", "sampledcommands-function-001"]
 
 [[form]]
 command = "SlopeField"

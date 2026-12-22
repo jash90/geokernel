@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "partialnonpoly-nonpolynomial-001", "group": "partialnonpoly", "script": ["a = 2", "n = 2", "f(x, y) = a sin(x) + x exp(y)", "g = NDerivative(f, x, n)", "h = NDerivative(f, y)", "p = g(1, 0)", "q = h(1, 0)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "set_number", "label": "a", "value": 3.0}, {"action": "set_number", "label": "n", "value": 0.0}]}
+  ]
+}

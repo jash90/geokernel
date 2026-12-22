@@ -1,0 +1,44 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "stroketext-value-001",
+      "group": "stroketext",
+      "script": [
+        "p = PenStroke(1, 1, 2, 2)",
+        "t = Text(p)",
+        "d = Text(p, false)",
+        "u = LaTeX(p)",
+        "v = LaTeX(p, false)",
+        "w = LaTeX(p, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "p": {
+            "type": "stroke",
+            "defined": true,
+            "points": [
+              [1.0, 1.0, 1],
+              [2.0, 2.0, 0],
+              [
+                null,
+                null,
+                0
+              ]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "PenStrokeBezier[1.0000E0,1.0000E0,1,2.0000E0,2.0000E0,0,NaN,NaN,0]" },
+          "d": { "type": "text", "defined": true, "text": "PenStrokeBezier[1.0000E0,1.0000E0,1,2.0000E0,2.0000E0,0,NaN,NaN,0]" },
+          "u": { "type": "text", "defined": true, "text": "PenStrokeBezier\\left[1.0000E0,1.0000E0,1,2.0000E0,2.0000E0,0,NaN,NaN,0 \\right]" },
+          "v": { "type": "text", "defined": true, "text": "PenStrokeBezier\\left[1.0000E0,1.0000E0,1,2.0000E0,2.0000E0,0,NaN,NaN,0 \\right]" },
+          "w": { "type": "text", "defined": true, "text": "p\\, = \\,PenStrokeBezier\\left[1.0000E0,1.0000E0,1,2.0000E0,2.0000E0,0,NaN,NaN,0 \\right]" }
+        }
+      ]
+    }
+  ]
+}

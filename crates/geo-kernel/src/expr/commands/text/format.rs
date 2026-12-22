@@ -752,6 +752,10 @@ impl Format {
         let kind = ctx.c.kind(id);
         let value = ctx.c.value(id);
         let def = ctx.c.def(id);
+        // GeoLocusStroke uses its stored Bézier definition for either flag.
+        if def == Def::PenStroke {
+            return self.object_value(ctx, id);
+        }
         if let Some(entry) = ctx.c.assigned_function(id).filter(|_| value.is_defined()) {
             return self.assigned_function_text(ctx, entry, substitute);
         }
