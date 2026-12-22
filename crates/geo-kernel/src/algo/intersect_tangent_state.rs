@@ -61,7 +61,7 @@ impl TangentDef {
     }
 
     /// Whether the tangent is taken at a path point of its own conic, which
-    /// is incident by construction.
+    /// is incident by construction. An arc is left out.
     pub(crate) fn at_path_point(self, c: &Construction) -> bool {
         self.point
             && c.arc(self.conic).is_none()

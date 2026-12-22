@@ -608,9 +608,10 @@ fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
     }
 }
 
-/// Without two tangent points at the live position the samples keep the order
-/// of the pair that was there before. The continuous mode was recorded with a
-/// harness patched by hand.
+/// Without two tangent points at the live position the samples have a fixed
+/// order in the default mode, and in the continuous mode the order of the pair
+/// that was there before. The latter was recorded with a harness patched by
+/// hand.
 #[test]
 fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
     for continuous in [false, true] {
