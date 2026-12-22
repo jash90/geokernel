@@ -435,3 +435,33 @@ fn the_thumbnail_is_of_the_active_view() {
     assert_ne!(first, second);
     assert_eq!(h.state().wb.active_view(), ViewId::Second);
 }
+
+#[test]
+fn a_framed_panel_stays_open_across_archive_reload_and_can_be_docked() {
+    let mut h = two_views("A = (0, 0)");
+    let app = h.state_mut();
+    app.set_panel_in_frame(dock::GRAPHICS_2, true);
+    app.set_panel_window(
+        dock::GRAPHICS_2,
+        [Some(124), Some(57), Some(421), Some(310)],
+    );
+    let area = geo_app_core::geom::Rect::from_min_max(
+        geo_app_core::geom::Point::new(0.0, 0.0),
+        geo_app_core::geom::Point::new(900.0, 700.0),
+    );
+    let places = dock::places(app.wb.arranged().unwrap(), area);
+    assert!(places.panel(dock::GRAPHICS_2).is_none());
+    assert!(app.shows_panel(dock::GRAPHICS_2));
+
+    let bytes = app.wb.export_ggb(None).unwrap();
+    let mut reopened = geo_app_core::workbench::Workbench::default();
+    reopened.load_bytes(&bytes, "framed.ggb").unwrap();
+    let layout = reopened.arranged().unwrap();
+    let panel = layout.panel(dock::GRAPHICS_2).unwrap();
+    assert!(panel.visible && panel.in_frame);
+    assert_eq!(panel.window, [124, 57, 421, 310]);
+
+    app.set_panel_in_frame(dock::GRAPHICS_2, false);
+    let places = dock::places(app.wb.arranged().unwrap(), area);
+    assert!(places.panel(dock::GRAPHICS_2).is_some());
+}

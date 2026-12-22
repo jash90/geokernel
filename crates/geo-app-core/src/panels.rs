@@ -115,6 +115,19 @@ impl App {
             .change_layout(|layout| dock::dock(layout, panel, target, side, area));
     }
 
+    pub fn set_panel_in_frame(&mut self, panel: i32, in_frame: bool) {
+        let area = self.wb.panels_area();
+        let mut layout = self.current_layout();
+        if dock::set_in_frame(&mut layout, panel, in_frame, area) {
+            self.wb.set_layout(Some(layout));
+            self.sync_panels();
+        }
+    }
+
+    pub fn set_panel_window(&mut self, panel: i32, bounds: [Option<i32>; 4]) {
+        self.wb.update_panel_window(panel, bounds);
+    }
+
     /// Moves the divider of a pane to a distance from the start of its split.
     pub fn move_divider(&mut self, pane: usize, first: f32) {
         let area = self.wb.panels_area();
