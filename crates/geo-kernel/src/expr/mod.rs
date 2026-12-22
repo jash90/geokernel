@@ -1344,7 +1344,12 @@ impl Entry {
 
     fn new(c: &Construction, p: parse::Parsed, function: bool) -> Self {
         let multivariate = matches!(p.nodes[p.root as usize], Node::SystemFunction(..));
-        let checks_branches = p.nodes.iter().any(|n| match n {
+        let checks_branches = p.nodes.iter().any(|n| match *n {
+            Node::ListOp(ListOp::Sum, list, _)
+                if p.tys[list as usize] == Ty::List(Elem::Function) =>
+            {
+                function
+            }
             Node::Probability(..) => function || multivariate,
             _ => {
                 function
@@ -3139,6 +3144,12 @@ fn defined_below(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
         // The predicate returns a boolean even when its operand is undefined.
         Node::Defined(..) | Node::ObjectDefined(_) => true,
         Node::IntervalBound(..) => !ctx.full_number(i).is_nan(),
+        Node::ListOp(ListOp::Sum, list, count)
+            if ctx.e.tys[list as usize] == Ty::List(Elem::Function) =>
+        {
+            ctx.function_sum_terms(list, count)
+                .is_some_and(|terms| terms.iter().all(|term| term.value.is_defined()))
+        }
         // CmdLength supplies a numeric helper for a point or vector.
         Node::Un(Un::Length, a) => defined_below(ctx, a) && !ctx.full_number(i).is_nan(),
         Node::Inverse(a) => defined_below(ctx, a) && inverse::sample(ctx, a, 1.0).is_some(),

@@ -428,6 +428,20 @@ impl Definitions<'_> {
             let den = fraction.den.map(|den| b.push(Node::Num(den)));
             return Some(Definition::Parts(num, den));
         };
+        // The output of a list selection holds the chosen number.
+        // It has no fraction expression for the selection command itself.
+        if matches!(
+            definition.nodes[definition.root as usize],
+            Node::ListOp(
+                super::ListOp::Element(_)
+                    | super::ListOp::ObjectIndex(_)
+                    | super::ListOp::Index
+                    | super::ListOp::SelectedElement(_),
+                ..
+            )
+        ) {
+            return None;
+        }
         self.nodes = self.nodes.checked_add(definition.nodes.len())?;
         if self.nodes > MAX_DEFINITION_NODES {
             return None;
