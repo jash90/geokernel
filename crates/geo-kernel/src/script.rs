@@ -4881,7 +4881,7 @@ fn add_named_retained_outputs(
     if let Some(owner) = owner {
         for (&slot, def) in slots.iter().zip(defs) {
             if slot.is_empty() {
-                let pending = if c.file_labels() {
+                let pending = if c.file_slots() {
                     LateLabel::Default
                 } else {
                     next.clone().map_or(LateLabel::Dormant, LateLabel::Wanted)

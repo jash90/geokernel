@@ -1,10 +1,30 @@
 //! Late labels in cells, beside objects that were defined twice, in groups
 //! that still wait, and from updates that no edit of the journal follows.
 
-use super::late_tests::{assert_replays, labels, set, HYPERBOLA};
+use super::late_tests::{assert_replays, in_both_documents, labels, set, Document, HYPERBOLA};
 use super::Workbench;
 use geo_kernel::spreadsheet::Address;
 use geo_kernel::Value;
+
+in_both_documents! {
+    a_late_label_of_a_sheet_formula
+    a_late_side_of_a_polygon_in_a_cell
+    a_sheet_formula_with_several_results_after_a_late_label
+    an_object_defined_twice_makes_room_for_a_late_label
+    a_cell_makes_room_for_a_late_label
+    a_line_that_would_replay_otherwise_stays_as_it_is
+    a_script_gives_late_labels
+    a_typed_cell_can_take_another_name
+    a_rename_never_changes_the_names_that_outputs_wait_for
+    a_rename_touches_no_other_group_that_waits
+    a_cell_of_a_group_that_waits_keeps_its_name
+    a_playing_slider_labels_outputs
+    the_window_size_labels_outputs
+    the_second_view_labels_outputs
+    a_construction_step_labels_outputs
+    a_moved_row_of_the_protocol_labels_outputs
+    the_step_after_an_undo_labels_outputs
+}
 
 const CONIC: &str = "k = -1\nc: x^2 + k y^2 = 4";
 
@@ -54,9 +74,8 @@ fn assert_editable(wb: &mut Workbench, what: &str) {
     assert_replays(wb, what);
 }
 
-#[test]
-fn a_late_label_of_a_sheet_formula() {
-    let mut wb = Workbench::from_script(CONIC).unwrap();
+fn a_late_label_of_a_sheet_formula(document: Document) {
+    let mut wb = document(CONIC);
     edit(&mut wb, "A1", "= Vertex( c )");
     assert_eq!(labels(&wb), ["A1", "B1", "c", "k"]);
     let typed = input(&wb, "A1");
@@ -82,10 +101,9 @@ fn a_late_label_of_a_sheet_formula() {
     assert_replays(&wb, "undone");
 }
 
-#[test]
-fn a_late_side_of_a_polygon_in_a_cell() {
+fn a_late_side_of_a_polygon_in_a_cell(document: Document) {
     let script = "A = (0, 0)\nB = (2, 0)\nn = -1\nC = (0, sqrt(n))\nA1 = Polygon(A, B, C)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     assert_eq!(labels(&wb), ["A", "A1", "B", "C", "c", "n"]);
     set(&mut wb, "n", 4.0);
     assert_eq!(labels(&wb), ["A", "A1", "B", "C", "a", "b", "c", "n"]);
@@ -93,10 +111,9 @@ fn a_late_side_of_a_polygon_in_a_cell() {
     assert_editable(&mut wb, "polygon");
 }
 
-#[test]
-fn a_sheet_formula_with_several_results_after_a_late_label() {
+fn a_sheet_formula_with_several_results_after_a_late_label(document: Document) {
     let script = format!("{HYPERBOLA}\nD = (5, 0)\ne: x^2 / 9 + y^2 / 4 = 1");
-    let mut wb = Workbench::from_script(&script).unwrap();
+    let mut wb = document(&script);
     edit(&mut wb, "A2", "=Tangent(D, e)");
     edit(&mut wb, "A3", "=x(D) + 1");
     edit(&mut wb, "A4", "some text");
@@ -107,9 +124,8 @@ fn a_sheet_formula_with_several_results_after_a_late_label() {
     assert_eq!(input(&wb, "A2").as_deref(), Some("=Tangent(D, e)"));
 }
 
-#[test]
-fn an_object_defined_twice_makes_room_for_a_late_label() {
-    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+fn an_object_defined_twice_makes_room_for_a_late_label(document: Document) {
+    let mut wb = document(HYPERBOLA);
     wb.run_line("V_{3} = (5, 5)").unwrap();
     wb.run_line("V_{3} = (6, 6)").unwrap();
     set(&mut wb, "k", 1.0);
@@ -122,8 +138,7 @@ fn an_object_defined_twice_makes_room_for_a_late_label() {
     assert_editable(&mut wb, "point");
 }
 
-#[test]
-fn a_cell_makes_room_for_a_late_label() {
+fn a_cell_makes_room_for_a_late_label(document: Document) {
     let inputs: [&[&str]; 9] = [
         &["5"],
         &["5", "7"],
@@ -136,7 +151,7 @@ fn a_cell_makes_room_for_a_late_label() {
         &["(3, 4)", "5"],
     ];
     for typed in inputs {
-        let mut wb = Workbench::from_script(&format!("{CONIC}\nA1 = Vertex(c)")).unwrap();
+        let mut wb = document(&format!("{CONIC}\nA1 = Vertex(c)"));
         for input in typed {
             edit(&mut wb, "C1", input);
         }
@@ -165,9 +180,8 @@ fn a_cell_makes_room_for_a_late_label() {
 
 /// The formula reads the empty cell that was there first, a replay with the
 /// label in the line of the command would give it the vertex.
-#[test]
-fn a_line_that_would_replay_otherwise_stays_as_it_is() {
-    let mut wb = Workbench::from_script(&format!("{CONIC}\nA1 = Vertex(c)\nS = C1 + 1")).unwrap();
+fn a_line_that_would_replay_otherwise_stays_as_it_is(document: Document) {
+    let mut wb = document(&format!("{CONIC}\nA1 = Vertex(c)\nS = C1 + 1"));
     set(&mut wb, "k", 1.0);
     assert_eq!(labels(&wb), ["A1", "B1", "C1", "D1", "S", "c", "k"]);
     let text = wb.snapshot_text();
@@ -179,15 +193,14 @@ fn a_line_that_would_replay_otherwise_stays_as_it_is() {
 }
 
 /// The same in a script that moves the objects itself.
-#[test]
-fn a_script_gives_late_labels() {
+fn a_script_gives_late_labels(document: Document) {
     let script = format!("{HYPERBOLA}\nV_{{3}} = (5, 5)\nV_{{3}} = (6, 6)\nSetValue(k, 1)");
-    let mut wb = Workbench::from_script(&script).unwrap();
+    let mut wb = document(&script);
     assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
     assert_eq!(wb.definition("V_{4}"), Some("(6, 6)"));
     assert_editable(&mut wb, "script");
     let script = format!("{CONIC}\nA1 = Vertex(c)\nS = C1 + 1\nSetValue(k, 1)");
-    let mut wb = Workbench::from_script(&script).unwrap();
+    let mut wb = document(&script);
     assert_eq!(labels(&wb), ["A1", "B1", "C1", "D1", "S", "c", "k"]);
     let text = wb.snapshot_text();
     assert!(
@@ -198,8 +211,7 @@ fn a_script_gives_late_labels() {
 }
 
 /// A name that is no cell address takes what was typed.
-#[test]
-fn a_typed_cell_can_take_another_name() {
+fn a_typed_cell_can_take_another_name(document: Document) {
     let script = format!("{CONIC}\ne: x^2 / 9 + y^2 / 4 = 1");
     for (typed, definition) in [
         ("5", "5"),
@@ -207,7 +219,7 @@ fn a_typed_cell_can_take_another_name() {
         ("some text", "\"some text\""),
         ("=Vertex(e)", "Vertex(e)"),
     ] {
-        let mut wb = Workbench::from_script(&script).unwrap();
+        let mut wb = document(&script);
         edit(&mut wb, "A1", typed);
         let before = (labels(&wb).len(), value(&wb, "A1"));
         wb.rename_object("A1", "W")
@@ -221,8 +233,7 @@ fn a_typed_cell_can_take_another_name() {
 /// `V = Vertex(c)` waits for `V_{3}` twice, and the one that comes first
 /// moves on to the first free index (`lateoutputs-latepartial-002`). A
 /// rename after which the line would wait for other names is refused.
-#[test]
-fn a_rename_never_changes_the_names_that_outputs_wait_for() {
+fn a_rename_never_changes_the_names_that_outputs_wait_for(document: Document) {
     let first: &[_] = &[("V_{1}", "U", true)];
     let both: &[_] = &[("V_{1}", "U", true), ("V_{2}", "W", false)];
     let renames = [
@@ -232,7 +243,7 @@ fn a_rename_never_changes_the_names_that_outputs_wait_for() {
         (&[("V_{2}", "V_{9}", false)], ["V_{3}", "V_{4}"]),
     ];
     for (pairs, late) in renames {
-        let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+        let mut wb = document(HYPERBOLA);
         for &(from, to, done) in pairs {
             let state = |wb: &Workbench| (labels(wb), wb.snapshot_text(), wb.undo_depth());
             let before = state(&wb);
@@ -249,10 +260,9 @@ fn a_rename_never_changes_the_names_that_outputs_wait_for() {
     }
 }
 
-#[test]
-fn a_rename_touches_no_other_group_that_waits() {
+fn a_rename_touches_no_other_group_that_waits(document: Document) {
     for typed in [false, true] {
-        let mut wb = Workbench::from_script(&format!("{CONIC}\nV = Vertex(c)")).unwrap();
+        let mut wb = document(&format!("{CONIC}\nV = Vertex(c)"));
         if typed {
             edit(&mut wb, "A1", "=Vertex(c)");
         } else {
@@ -277,10 +287,9 @@ fn a_rename_touches_no_other_group_that_waits() {
 
 /// The names of the other outputs follow from the cell of the first one, so
 /// a cell of a group that waits keeps its address.
-#[test]
-fn a_cell_of_a_group_that_waits_keeps_its_name() {
+fn a_cell_of_a_group_that_waits_keeps_its_name(document: Document) {
     for label in ["A1", "B1"] {
-        let mut wb = Workbench::from_script(&format!("{CONIC}\nA1 = Vertex(c)")).unwrap();
+        let mut wb = document(&format!("{CONIC}\nA1 = Vertex(c)"));
         let before = wb.snapshot_text();
         assert!(wb.rename_object(label, "W").is_err(), "{label}");
         assert_eq!(wb.snapshot_text(), before);
@@ -301,11 +310,10 @@ fn assert_settled(wb: &mut Workbench, what: &str) {
     assert!(wb.construction().id("X").is_some(), "{what}");
 }
 
-#[test]
-fn a_playing_slider_labels_outputs() {
+fn a_playing_slider_labels_outputs(document: Document) {
     for scripts in [false, true] {
         let script = "n = 1\nk = Slider(-1, 1, 0.5)\nk = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
-        let mut wb = Workbench::from_script(script).unwrap();
+        let mut wb = document(script);
         assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "c", "k", "n"]);
         wb.set_scripts_allowed(true);
         if scripts {
@@ -324,19 +332,17 @@ fn a_playing_slider_labels_outputs() {
     }
 }
 
-#[test]
-fn the_window_size_labels_outputs() {
+fn the_window_size_labels_outputs(document: Document) {
     let script = "Q = Corner(6)\nc: x^2 + (x(Q) - 2000) y^2 = 4\nV = Vertex(c)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     assert_eq!(labels(&wb), ["Q", "V_{1}", "V_{2}", "c"]);
     wb.set_window_size([3000, 500]);
     assert_settled(&mut wb, "window");
 }
 
-#[test]
-fn the_second_view_labels_outputs() {
+fn the_second_view_labels_outputs(document: Document) {
     let script = "Q = Corner(2, 1)\nc: x^2 + x(Q) y^2 = 4";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     let view = |xmin: f64| {
         let view = geo_kernel::svg::View {
             xmin,
@@ -355,9 +361,8 @@ fn the_second_view_labels_outputs() {
 
 const STEP: &str = "s = ConstructionStep()\nc: x^2 + (1.5 - s) y^2 = 4\nV = Vertex(c)";
 
-#[test]
-fn a_construction_step_labels_outputs() {
-    let mut wb = Workbench::from_script(STEP).unwrap();
+fn a_construction_step_labels_outputs(document: Document) {
+    let mut wb = document(STEP);
     assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "c", "s"]);
     assert!(wb.set_construction_step(0));
     for label in ["V_{3}", "V_{4}"] {
@@ -365,18 +370,17 @@ fn a_construction_step_labels_outputs() {
     }
     assert!(wb.go_to_last_step());
     assert_settled(&mut wb, "step");
-    let mut wb = Workbench::from_script(STEP).unwrap();
+    let mut wb = document(STEP);
     wb.run_line("SetConstructionStep(1)").unwrap();
     assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
     assert!(wb.go_to_last_step());
     assert_settled(&mut wb, "command");
 }
 
-#[test]
-fn a_moved_row_of_the_protocol_labels_outputs() {
+fn a_moved_row_of_the_protocol_labels_outputs(document: Document) {
     let script = "W = (1, 1)\nZ = (2, 2)\ns = ConstructionStep(Z)\n\
                   c: x^2 + (1.5 - s) y^2 = 4\nV = Vertex(c)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "W", "Z", "c", "s"]);
     assert!(wb.move_protocol_element(0, 1));
     assert_settled(&mut wb, "row");
@@ -384,10 +388,9 @@ fn a_moved_row_of_the_protocol_labels_outputs() {
 
 /// The step that an undo shows is the last one, the journal may end in
 /// another.
-#[test]
-fn the_step_after_an_undo_labels_outputs() {
+fn the_step_after_an_undo_labels_outputs(document: Document) {
     let script = "s = ConstructionStep()\nc: x^2 + (s - 3.5) y^2 = 4\nV = Vertex(c)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     for line in ["SetConstructionStep(1)", "Z = (1, 1)", "Y = (2, 2)"] {
         wb.run_line(line).unwrap();
         assert!(wb.construction().id("V_{3}").is_none(), "{line}");

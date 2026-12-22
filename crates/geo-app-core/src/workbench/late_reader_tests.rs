@@ -1,8 +1,85 @@
 //! What reads the name of an output before or after the output gets it: a
 //! rebuild of the document changes no value, no kind and no definition.
 
+use super::late_tests::{assert_replays, documents, labels, set, HYPERBOLA};
 use super::Workbench;
 use geo_kernel::spreadsheet::Address;
+
+const POLYGON: &str = "A = (0, 0)\nB = (2, 0)\nk = -1\nC = (0, sqrt(k))\np = Polygon(A, B, C)";
+
+/// An opened file has its own rules for the outputs it lists without a name,
+/// a line that is typed into it has those of every other document.
+#[test]
+fn a_polygon_typed_into_an_opened_file_waits_for_the_names_of_its_vertices() {
+    let script = "A = (0, 0)\nB = (2, 0)\nn = -1\nm = -1\nC = (2, sqrt(n))\n\
+                  D = (sqrt(m) - 1, 1)\np = Polygon(A, B, C, D)";
+    for (at, mut wb) in documents(script).into_iter().enumerate() {
+        set(&mut wb, "n", 4.0);
+        wb.run_line("Z = (9, 9)").unwrap();
+        let z = wb.construction().id("Z").unwrap();
+        assert!(wb.delete(z));
+        set(&mut wb, "m", 1.0);
+        let all = ["A", "B", "C", "D", "a", "b", "c", "d", "m", "n", "p"];
+        assert_eq!(labels(&wb), all, "{at}");
+        assert_replays(&wb, "sides");
+    }
+}
+
+#[test]
+fn a_rename_beside_waiting_sides_is_done_in_an_opened_file_too() {
+    for (from, to) in [("p", "q"), ("c", "w")] {
+        for (at, mut wb) in documents(POLYGON).into_iter().enumerate() {
+            wb.rename_object(from, to)
+                .unwrap_or_else(|e| panic!("{from}, {at}: {e}"));
+            set(&mut wb, "k", 4.0);
+            let mut all = vec!["A", "B", "C", "a", "b", "c", "k", "p"];
+            all.retain(|label| *label != from);
+            all.push(to);
+            all.sort_unstable();
+            assert_eq!(labels(&wb), all, "{at}");
+            assert_replays(&wb, "renamed");
+        }
+    }
+}
+
+/// The groups of the file take default names, the typed ones do not, in
+/// whatever order they get them.
+#[test]
+fn a_file_with_waiting_outputs_takes_typed_ones_beside_them() {
+    let bytes = Workbench::from_script(HYPERBOLA)
+        .unwrap()
+        .export_ggb(None)
+        .unwrap();
+    let typed = "A_{1} = (0, 0)\nB_{1} = (2, 0)\nn = -1\nC_{1} = (0, sqrt(n))\n\
+                 p = Polygon(A_{1}, B_{1}, C_{1})\nh: x^2 + n y^2 = 4\nW = Vertex(h)\nZ = (9, 9)";
+    for file_first in [false, true] {
+        let mut wb = Workbench::default();
+        wb.load_bytes(&bytes, "waiting.ggb").unwrap();
+        for line in typed.lines() {
+            wb.run_line(line).unwrap();
+        }
+        wb.rename_object("W_{1}", "U").unwrap();
+        wb.rename_object("U", "W_{1}").unwrap();
+        let mut order = ["n", "k"];
+        if file_first {
+            order.reverse();
+        }
+        for name in order {
+            set(&mut wb, name, 4.0);
+            wb.run_line("Y = (8, 8)").unwrap();
+            let y = wb.construction().id("Y").unwrap();
+            assert!(wb.delete(y));
+        }
+        for label in ["A", "B", "a_{1}", "b_{1}", "c_{1}", "W_{3}", "W_{4}"] {
+            assert!(
+                wb.construction().id(label).is_some(),
+                "{label}: {:?}",
+                labels(&wb)
+            );
+        }
+        assert_replays(&wb, "both");
+    }
+}
 
 /// The input of a cell follows a rename as the cell itself does: a text does
 /// not.

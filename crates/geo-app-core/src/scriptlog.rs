@@ -1049,7 +1049,21 @@ pub struct Log {
 /// How the lines were read, not part of the document: two logs that differ
 /// only in it are equal.
 #[derive(Clone, Copy, Debug, Default)]
-struct FileLabels(bool);
+struct FileLabels {
+    file: bool,
+    /// The lines of the file end with a `RestoreEmptyOutputLabels` entry,
+    /// and until then an output without a name takes a default one.
+    slots: bool,
+}
+
+impl FileLabels {
+    fn apply(self, c: &mut Construction) {
+        c.set_file_labels(self.file);
+        if !self.slots {
+            c.end_file_slots();
+        }
+    }
+}
 
 /// What became of the objects of the file a partial import read; empty for
 /// every other document. Like `FileLabels` no part of the document.
@@ -2799,7 +2813,7 @@ impl Log {
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
         c.set_tools(self.tools.clone());
-        c.set_file_labels(self.file_labels.0);
+        self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
@@ -3144,7 +3158,7 @@ impl Log {
     ) -> Result<(Construction, Log), String> {
         let mut c = previous.empty_with_same_random();
         c.set_tools(self.tools.clone());
-        c.set_file_labels(self.file_labels.0);
+        self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
@@ -3995,7 +4009,7 @@ impl Log {
     ) -> Result<(Construction, Log), String> {
         c.set_file_labels(file);
         let mut log = Log {
-            file_labels: FileLabels(file),
+            file_labels: FileLabels { file, slots: false },
             ..Log::default()
         };
         for asset in assets {
@@ -4094,7 +4108,9 @@ impl Log {
         // tell where the lines come from.
         if file && c.unlabelled_outputs().next().is_some() {
             log.record_saved_property(Property::RestoreEmptyOutputLabels);
+            log.file_labels.slots = true;
         }
+        c.end_file_slots();
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();
         Ok((c, log))

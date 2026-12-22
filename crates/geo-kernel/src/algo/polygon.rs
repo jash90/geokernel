@@ -1997,7 +1997,7 @@ fn rename_irregular_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> 
         if slot.is_empty() {
             // The archive has no name for the side. In a line it waits for
             // the one that the polygon just chose from its vertices.
-            if c.file_labels() || !c.waits_for_label(id) {
+            if c.file_slots() || !c.waits_for_label(id) {
                 c.set_output_label(id, LateLabel::Default);
             }
             c.publish_output_label(id);

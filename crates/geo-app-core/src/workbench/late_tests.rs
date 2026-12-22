@@ -10,6 +10,66 @@ use geo_kernel::Value;
 const TANGENT: &str = "A = (0, 0)\nP = (1, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
 pub(super) const HYPERBOLA: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
 
+/// Makes a document of the lines of a script.
+pub(super) type Document = fn(&str) -> Workbench;
+
+pub(super) fn typed(script: &str) -> Workbench {
+    Workbench::from_script(script).unwrap()
+}
+
+/// A file is opened and the lines are typed into it.
+pub(super) fn opened(script: &str) -> Workbench {
+    let empty = Workbench::default().export_ggb(None).unwrap();
+    let mut wb = Workbench::default();
+    wb.load_bytes(&empty, "empty.ggb").unwrap();
+    for line in script.lines() {
+        wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+    wb
+}
+
+pub(super) fn documents(script: &str) -> [Workbench; 2] {
+    [typed(script), opened(script)]
+}
+
+/// Runs the tests in both kinds of document. (`name(` after the sign of a
+/// macro variable would count as a form of the journal.)
+macro_rules! in_both_documents {
+    ($($test:ident)*) => {
+        in_both_documents! { typed: $($test)* }
+        in_both_documents! { opened: $($test)* }
+    };
+    ($document:ident: $($test:ident)*) => {
+        mod $document {
+            use super::super::late_tests::Document;
+            const DOCUMENT: Document = super::super::late_tests::$document;
+            $(
+                #[test]
+                fn $test () {
+                    let test: fn(Document) = super::$test;
+                    test(DOCUMENT)
+                }
+            )*
+        }
+    };
+}
+pub(super) use in_both_documents;
+
+in_both_documents! {
+    a_late_label_is_written_into_the_line_of_its_command
+    late_labels_stand_in_the_order_of_the_algorithm
+    an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it
+    lines_after_the_command_state_their_labels
+    outputs_of_a_later_line_make_room_for_a_late_label
+    an_undo_step_names_outputs_in_the_order_of_the_file
+    a_late_output_looks_like_a_new_object
+    a_late_output_is_in_the_view_of_its_command
+    a_late_output_can_be_redefined_through_the_dialog
+    a_label_from_an_animation_frame_can_be_deleted_and_renamed
+    a_late_label_keeps_the_written_order_of_the_protocol
+    a_label_from_a_change_of_the_view_can_be_deleted
+}
+
 pub(super) fn labels(wb: &Workbench) -> Vec<String> {
     let c = wb.construction();
     let mut labels: Vec<_> = wb.object_ids().map(|id| c.label(id).to_owned()).collect();
@@ -39,8 +99,8 @@ fn place(wb: &mut Workbench, label: &str, x: f64, y: f64) {
 
 /// The second tangent has no label while the point is on the circle. An undo
 /// step names it `f` when the step has both.
-fn tangent(more: &str) -> Workbench {
-    let mut wb = Workbench::from_script(&format!("{TANGENT}\n{more}")).unwrap();
+fn tangent(document: Document, more: &str) -> Workbench {
+    let mut wb = document(format!("{TANGENT}\n{more}").trim_end());
     place(&mut wb, "P", 2.0, 0.0);
     place(&mut wb, "P", 3.0, 0.0);
     assert!(wb.undo());
@@ -76,9 +136,8 @@ fn assert_rebuilds(wb: &Workbench, what: &str) {
     assert_same(wb, &c, &format!("{what}: the snapshot"));
 }
 
-#[test]
-fn a_late_label_is_written_into_the_line_of_its_command() {
-    let mut wb = tangent("");
+fn a_late_label_is_written_into_the_line_of_its_command(document: Document) {
+    let mut wb = tangent(document, "");
     assert_eq!(labels(&wb), ["A", "P", "c", "f", "t"]);
     assert_eq!(wb.definition("f"), Some("Tangent(P, c)"));
     assert!(wb.snapshot_text().contains("{t, f} = Tangent(P, c)\n"));
@@ -94,11 +153,10 @@ fn a_late_label_is_written_into_the_line_of_its_command() {
 }
 
 /// The first of the outputs gets its label last here.
-#[test]
-fn late_labels_stand_in_the_order_of_the_algorithm() {
+fn late_labels_stand_in_the_order_of_the_algorithm(document: Document) {
     let script = "A = (0, 0)\nB = (2, 0)\nn = -1\nm = -1\nC = (2, sqrt(n))\n\
                   D = (sqrt(m) - 1, 1)\np = Polygon(A, B, C, D)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     set(&mut wb, "n", 4.0);
     let line = "{p, a, b, , } = Polygon(A, B, C, D)";
     assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
@@ -111,7 +169,7 @@ fn late_labels_stand_in_the_order_of_the_algorithm() {
     assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
     assert_replays(&wb, "every side");
     let script = "A = (0, 0)\nB = (2, 0)\nn = -1\np = Polygon(A, B, (0, sqrt(n)))";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     let before = labels(&wb).len();
     set(&mut wb, "n", 4.0);
     assert_eq!(labels(&wb).len(), before + 2);
@@ -120,9 +178,10 @@ fn late_labels_stand_in_the_order_of_the_algorithm() {
     assert_replays(&wb, "a renamed vertex");
 }
 
-#[test]
-fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it() {
-    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it(
+    document: Document,
+) {
+    let mut wb = document(HYPERBOLA);
     for line in ["V_{3} = (5, 5)", "M = Midpoint(V_{3}, (0, 0))"] {
         wb.run_line(line).unwrap();
     }
@@ -196,12 +255,11 @@ const COMMANDS: [&str; 31] = [
 
 /// Every command with several outputs between the command and the update
 /// that labels its output.
-#[test]
-fn lines_after_the_command_state_their_labels() {
+fn lines_after_the_command_state_their_labels(document: Document) {
     for command in COMMANDS {
         let line = &format!("X = {command}");
         // The label `f` is free again when the tangent gets its own.
-        let mut wb = Workbench::from_script(&format!("{TANGENT}\n{INPUTS}")).unwrap();
+        let mut wb = document(&format!("{TANGENT}\n{INPUTS}"));
         place(&mut wb, "P", 2.0, 0.0);
         place(&mut wb, "P", 1.0, 0.0);
         assert!(wb.undo() && wb.undo(), "{line}");
@@ -231,12 +289,11 @@ fn lines_after_the_command_state_their_labels() {
 }
 
 /// The outputs of every command make room for a late label.
-#[test]
-fn outputs_of_a_later_line_make_room_for_a_late_label() {
+fn outputs_of_a_later_line_make_room_for_a_late_label(document: Document) {
     for command in COMMANDS {
         let script = format!("{HYPERBOLA}\nA = (0, 0)\n{INPUTS}\nc_{{2}} = Circle(A, 1)");
         let command = command.replace("Tangent(c,", "Tangent(c_{2},");
-        let mut wb = Workbench::from_script(&script).unwrap();
+        let mut wb = document(&script);
         wb.run_line(&format!("V_{{3}} = {command}"))
             .unwrap_or_else(|e| panic!("{command}: {e}"));
         let before = labels(&wb);
@@ -253,20 +310,18 @@ fn outputs_of_a_later_line_make_room_for_a_late_label() {
     }
 }
 
-#[test]
-fn an_undo_step_names_outputs_in_the_order_of_the_file() {
+fn an_undo_step_names_outputs_in_the_order_of_the_file(document: Document) {
     // The step is read as a file: `f` is free when the tangent comes, and
     // the side that comes later moves the tangent on.
-    let wb = tangent("q = Polygon((3, 0), (4, 0), (4, 1))\nf_{1} = 3");
+    let wb = tangent(document, "q = Polygon((3, 0), (4, 0), (4, 1))\nf_{1} = 3");
     let c = wb.construction();
     assert_eq!(c.kind(c.id("f_{2}").unwrap()), geo_kernel::Kind::Line);
     assert_eq!(c.kind(c.id("f").unwrap()), geo_kernel::Kind::Segment);
     assert_replays(&wb, "side");
 }
 
-#[test]
-fn a_late_output_looks_like_a_new_object() {
-    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+fn a_late_output_looks_like_a_new_object(document: Document) {
+    let mut wb = document(HYPERBOLA);
     wb.set_default(defaults::POINT_DEPENDENT, Field::Color, "#123456")
         .unwrap();
     set(&mut wb, "k", 1.0);
@@ -276,7 +331,7 @@ fn a_late_output_looks_like_a_new_object() {
     assert_eq!(color(&wb, "V_{3}"), "#123456");
     assert_ne!(color(&wb, "V_{1}"), "#123456");
     assert_replays(&wb, "styled");
-    let mut wb = Workbench::from_script(TANGENT).unwrap();
+    let mut wb = document(TANGENT);
     place(&mut wb, "P", 2.0, 0.0);
     place(&mut wb, "P", 3.0, 0.0);
     wb.set_default(defaults::LINE, Field::Color, "#123456")
@@ -286,9 +341,8 @@ fn a_late_output_looks_like_a_new_object() {
     assert_ne!(color(&wb, "t"), "#123456");
 }
 
-#[test]
-fn a_late_output_is_in_the_view_of_its_command() {
-    let mut wb = Workbench::from_script("k = -1\nc: x^2 + k y^2 = 4").unwrap();
+fn a_late_output_is_in_the_view_of_its_command(document: Document) {
+    let mut wb = document("k = -1\nc: x^2 + k y^2 = 4");
     wb.set_perspective("GD").unwrap();
     assert!(wb.set_active_view(ViewId::Second));
     wb.run_line("V = Vertex(c)").unwrap();
@@ -301,9 +355,8 @@ fn a_late_output_is_in_the_view_of_its_command() {
     }
 }
 
-#[test]
-fn a_late_output_can_be_redefined_through_the_dialog() {
-    let mut wb = tangent("");
+fn a_late_output_can_be_redefined_through_the_dialog(document: Document) {
+    let mut wb = tangent(document, "");
     assert_eq!(wb.redefinition_head("f").as_deref(), Some("f ="));
     assert_eq!(wb.redefinition_head("c").as_deref(), Some("c ="));
     wb.run_line("f = Line(A, (1, 5))").unwrap();
@@ -312,15 +365,14 @@ fn a_late_output_can_be_redefined_through_the_dialog() {
     assert_eq!(labels(&wb), ["A", "P", "c", "f", "t"]);
 }
 
-#[test]
-fn a_label_from_an_animation_frame_can_be_deleted_and_renamed() {
-    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+fn a_label_from_an_animation_frame_can_be_deleted_and_renamed(document: Document) {
+    let mut wb = document(HYPERBOLA);
     let k = wb.construction().id("k").unwrap();
     assert!(wb.trace_test_frame(k, 1.0));
     let vertex = wb.construction().id("V_{3}").unwrap();
     assert!(wb.delete(vertex));
     assert_eq!(labels(&wb), ["c", "k"]);
-    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+    let mut wb = document(HYPERBOLA);
     assert!(wb.trace_test_frame(k, 1.0));
     wb.rename_object("V_{3}", "W").unwrap();
     assert_eq!(wb.definition("W"), Some("Vertex(c)"));
@@ -329,11 +381,10 @@ fn a_label_from_an_animation_frame_can_be_deleted_and_renamed() {
 
 /// The second bisector is made first when the lines have opposite directions,
 /// a replay makes them in the order of the algorithm.
-#[test]
-fn a_late_label_keeps_the_written_order_of_the_protocol() {
+fn a_late_label_keeps_the_written_order_of_the_protocol(document: Document) {
     let script = "A = (0, 0)\nB = (1, 0)\nC = (0, 2)\nD = (1, 2)\ng = Line(A, B)\n\
                   h = Line(D, C)\nE = (7, 7)\nt = AngularBisector(g, h)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     let last = wb.construction().protocol_elements().len() - 1;
     assert!(wb.move_protocol_element(last - 1, last));
     place(&mut wb, "D", 1.0, 3.0);
@@ -390,10 +441,9 @@ fn a_snapshot_keeps_that_the_file_has_no_name_for_an_output() {
     }
 }
 
-#[test]
-fn a_label_from_a_change_of_the_view_can_be_deleted() {
+fn a_label_from_a_change_of_the_view_can_be_deleted(document: Document) {
     let script = "Q = Corner(1)\nc: x^2 + x(Q) y^2 = 4\nV = Vertex(c)";
-    let mut wb = Workbench::from_script(script).unwrap();
+    let mut wb = document(script);
     let view = |xmin: f64| {
         let view = geo_kernel::svg::View {
             xmin,

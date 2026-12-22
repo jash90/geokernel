@@ -146,8 +146,10 @@ impl Construction {
         std::mem::take(&mut self.output_label_changes)
     }
 
-    /// Empty XML slots reopen without a preferred name.
+    /// Empty XML slots reopen without a preferred name. The entry of the
+    /// journal for it ends the lines of a file.
     pub fn restore_empty_output_labels(&mut self) -> bool {
+        self.end_file_slots();
         if self.output_labels.is_empty() {
             return false;
         }

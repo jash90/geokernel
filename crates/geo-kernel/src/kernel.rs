@@ -1367,6 +1367,9 @@ pub struct Construction {
     /// Whether the construction was read from a file, whose objects may have
     /// the label `z` (`Construction.isFileLoading`).
     file_labels: bool,
+    /// Whether the lines of that file are being read: an output they list
+    /// without a label takes a default one.
+    file_slots: bool,
     /// A replay receives the actual output labels from the journal or XML.
     explicit_labels: bool,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
@@ -2388,6 +2391,17 @@ impl Construction {
     /// cannot give (the reference reads files with `isFileLoading`).
     pub fn set_file_labels(&mut self, on: bool) {
         self.file_labels = on;
+        self.file_slots = on;
+    }
+
+    /// The file ends here. An output that a later line lists without a label
+    /// waits for the one its command gives it.
+    pub fn end_file_slots(&mut self) {
+        self.file_slots = false;
+    }
+
+    pub(crate) fn file_slots(&self) -> bool {
+        self.file_slots
     }
 
     /// Whether [`Self::set_file_labels`] is on.

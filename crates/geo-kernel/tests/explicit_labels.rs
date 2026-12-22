@@ -101,6 +101,35 @@ fn an_empty_slot_waits_for_the_name_of_the_command() {
     assert_eq!(names(&c, c.id("p").unwrap()), ["p", "f_{1}", "d", "e"]);
 }
 
+/// Only while a file is read does an empty slot mean that the output has no
+/// name and takes a default one.
+#[test]
+fn an_empty_slot_of_a_file_takes_a_default_name() {
+    let conic = "k = -1\nc: x^2 + k y^2 = 4\n{V_{1}, V_{2}, , } = Vertex(c)";
+    let sides = "D = (0, 0)\nE = (2, 0)\nk = -1\nF = (0, sqrt(k))\n{p, f, , } = Polygon(D, E, F)";
+    for (script, file, native) in [
+        (conic, ["A", "B"], ["V_{3}", "V_{4}"]),
+        (sides, ["g", "h"], ["d", "e"]),
+    ] {
+        for (ended, late) in [(false, file), (true, native)] {
+            let mut c = Construction::new();
+            c.set_file_labels(true);
+            if ended {
+                c.end_file_slots();
+            }
+            assert!(c.file_labels());
+            for line in script.lines() {
+                exec(&mut c, line).unwrap();
+            }
+            let k = c.id("k").unwrap();
+            c.set_number(k, 1.0).unwrap();
+            for label in late {
+                assert!(c.id(label).is_some(), "{label}: {:?}", labels(&c));
+            }
+        }
+    }
+}
+
 /// A polygon in a cell keeps its cell in a list of labels; the list makes no
 /// other cell.
 #[test]
