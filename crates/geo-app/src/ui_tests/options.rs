@@ -960,6 +960,14 @@ fn the_algebra_view_sorts_and_leaves_out_what_the_options_say() {
     h.get_by_label("Pokaż obiekty pomocnicze").click();
     h.run();
     assert_eq!(shown(&h), built);
+    choose(&mut h, "Sortuj według", "Zależności");
+    h.get_by_label("Obiekty pomocnicze").click();
+    h.run();
+    assert!(h.state().wb.collapsed_groups().contains(&2));
+    h.get_by_label("Obiekty pomocnicze").click();
+    h.run();
+    assert!(!h.state().wb.collapsed_groups().contains(&2));
+    choose(&mut h, "Sortuj według", "Kolejności konstrukcji");
     let row = |h: &Harness<'_, App>| {
         let row = h.state().wb.current_rows().last().unwrap().clone();
         (row.head, row.value)
