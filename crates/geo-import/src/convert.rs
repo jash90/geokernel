@@ -463,12 +463,18 @@ pub(crate) fn convert_tool(
         }
         saved_style.saved_angle_style = c.kernel.angle_style(id);
         if let Some(name) = el.widget_icon.as_deref().filter(|name| !name.is_empty()) {
-            match assets.load(&mut c.kernel, archive, name) {
-                Ok(asset) => saved_style.widget_icon = Some((c.kernel.kind(id), asset)),
-                Err(reason) => c
-                    .out
-                    .notes
-                    .push(format!("icon of `{label}`: {}", quote(&reason))),
+            let kind = c.kernel.kind(id);
+            if let Some(icon) = crate::widget_icons::asset(name) {
+                saved_style.widget_icon = Some((kind, icon));
+                saved_style.widget_icon_path = Some((kind, name.to_owned()));
+            } else {
+                match assets.load(&mut c.kernel, archive, name) {
+                    Ok(asset) => saved_style.widget_icon = Some((kind, asset)),
+                    Err(reason) => c
+                        .out
+                        .notes
+                        .push(format!("icon of `{label}`: {}", quote(&reason))),
+                }
             }
         }
         if let Some(dynamic) = saved_style.dynamic_color.take() {

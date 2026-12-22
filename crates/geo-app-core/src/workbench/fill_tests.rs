@@ -911,3 +911,32 @@ fn fixing_a_picture_button_keeps_its_fitted_bounds() {
     assert!(w.redo());
     assert_eq!(bounds(&w), (fitted, Some([116., 59.])));
 }
+
+#[test]
+fn application_widget_icon_paths_survive_archive_reload() {
+    const ICON: &str = "/org/geogebra/common/icons/svg/common/play.svg";
+    let xml = format!(
+        r#"<geogebra format="5.0"><construction>
+        <element type="button" label="b"><file name="{ICON}"/><show object="true" label="true"/></element>
+        <element type="textfield" label="t"><file name="{ICON}"/><show object="true" label="true"/></element>
+        </construction></geogebra>"#
+    );
+    let mut w = Workbench::default();
+    w.load_bytes(xml.as_bytes(), "widget icons").unwrap();
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&w.export_ggb(None).unwrap(), "widget icons.ggb")
+        .unwrap();
+    for doc in [&w, &archive] {
+        for label in ["b", "t"] {
+            let style = doc.saved_style(label).unwrap();
+            assert_eq!(style.widget_icon_path.as_ref().unwrap().1, ICON);
+            assert_eq!(style.widget_icon.as_ref().unwrap().1.size(), [24, 24]);
+        }
+    }
+    let mut native = Workbench::default();
+    native.restore_text(&w.snapshot_text()).unwrap();
+    let b = id(&native, "b");
+    let look = crate::widget::Look::of(native.construction(), None, b);
+    assert_eq!(look.picture_size, Some([24, 24]));
+}

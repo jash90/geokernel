@@ -156,10 +156,9 @@ impl Look {
             dynamic_caption: c.kind(id) == Kind::InputBox
                 && crate::style::uses_dynamic_caption(c, saved, id),
             picture_size: if c.kind(id) == Kind::Button {
-                match crate::fill::image(c, saved, id) {
-                    Some(crate::fill::FillImage::Raster(asset)) => Some(asset.size()),
-                    _ => None,
-                }
+                crate::fill::image(c, saved, id)
+                    .and_then(|image| image.widget_raster())
+                    .map(|asset| asset.size())
             } else {
                 None
             },

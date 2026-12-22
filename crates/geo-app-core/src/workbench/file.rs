@@ -235,8 +235,16 @@ impl Workbench {
                 .flatten();
             let kind = self.construction.kind(id);
             let picture_fill = crate::fill::saved_image(style, kind).and_then(|image| {
-                let export::FillImage::Raster(asset) = image else {
-                    return None;
+                let asset = match image {
+                    export::FillImage::Raster(asset) => asset,
+                    export::FillImage::Internal(name) if kind == Kind::Button => {
+                        return Some(FillStyle {
+                            pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
+                            image: Some(name),
+                            ..Default::default()
+                        });
+                    }
+                    export::FillImage::Internal(_) => return None,
                 };
                 let name = if let Some(key) = pictures.get(&asset.id()) {
                     key.clone()
@@ -998,14 +1006,19 @@ impl Workbench {
                 }));
                 // `GeoButton` and `GeoTurtle` save the picture as a file too.
                 let holds_icon = c.kind(id) == Kind::Button || c.turtle(id).is_some();
-                if let Some(export::FillImage::Raster(asset)) =
-                    style.fill.as_ref().and_then(|fill| fill.image.clone())
-                {
-                    // An imported objColor image may have no separate file
-                    // tag. Journaling that image for snapshots is not a
-                    // picture edit and must preserve the original icon.
-                    if holds_icon && fill.image.is_some() && !unchanged {
-                        style.widget_icon = Some((c.kind(id), asset));
+                // Journaling an imported image for snapshots must preserve
+                // the original file tag. Only an edit replaces it.
+                if holds_icon && fill.image.is_some() && !unchanged {
+                    match style.fill.as_ref().and_then(|fill| fill.image.clone()) {
+                        Some(export::FillImage::Raster(asset)) => {
+                            style.widget_icon = Some((c.kind(id), asset));
+                            style.widget_icon_path = None;
+                        }
+                        Some(export::FillImage::Internal(name)) => {
+                            style.widget_icon = None;
+                            style.widget_icon_path = Some((c.kind(id), name));
+                        }
+                        None => {}
                     }
                 }
             }

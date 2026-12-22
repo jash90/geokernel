@@ -183,6 +183,9 @@ pub fn image(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fi
 /// A button may carry only a file tag, without an object colour image.
 pub(crate) fn saved_image(style: &ObjectStyle, kind: Kind) -> Option<FillImage> {
     if kind == Kind::Button {
+        if let Some((Kind::Button, name)) = &style.widget_icon_path {
+            return Some(FillImage::Internal(name.clone()));
+        }
         if let Some((Kind::Button, asset)) = &style.widget_icon {
             return Some(FillImage::Raster(asset.clone()));
         }

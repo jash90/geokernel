@@ -1643,10 +1643,8 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.screen_rect(c, id, t).map(|v| v as f32);
             let text = look.button_caption(c, id);
-            let picture = match geo_app_core::fill::image(c, palette.imported_style(id), id) {
-                Some(geo_app_core::fill::FillImage::Raster(asset)) => Some(asset),
-                _ => None,
-            };
+            let picture = geo_app_core::fill::image(c, palette.imported_style(id), id)
+                .and_then(|image| image.widget_raster());
             let color = palette.color(id).egui();
             let font = |size| theme::canvas_font(size, look.serif, look.bold);
             let source = geo_kernel::kernel::control::latex_caption(text);
