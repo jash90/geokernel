@@ -592,6 +592,9 @@ impl Workbench {
             };
             if let Some(condition) = of_tool.or_else(|| self.log.condition_source(label)) {
                 presentation.conditions.insert(label, condition);
+                presentation
+                    .condition_visibility
+                    .insert(label, self.is_visible(id));
             }
             if let Some((x, y)) = self.label_offset(id) {
                 presentation
