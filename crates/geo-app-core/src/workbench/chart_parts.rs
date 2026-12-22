@@ -10,6 +10,7 @@ use geo_import::SavedParts;
 use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
+use geo_kernel::script::{assignment_target, writes_again};
 use geo_kernel::Id;
 use std::sync::Arc;
 
@@ -58,34 +59,72 @@ impl Workbench {
         false
     }
 
-    /// Whether the definition the chart `id` was just refused is the one it
-    /// has: `Construction.replace` leaves the object alone then.
-    pub(super) fn keeps_chart(&self, id: Id) -> bool {
-        self.construction.redefined_parts(id) == Some(Redefined::Same)
+    /// What becomes of the chart `target` when `line` writes the definition
+    /// it has: nothing, but its random numbers are drawn again.
+    fn written_again(&self, target: Id, line: &str) -> Option<Redefined> {
+        let c = &self.construction;
+        let label = c.label(target);
+        let old = self
+            .log
+            .rhs_of(label)
+            .filter(|_| c.has_chart_parts(target))?;
+        writes_again(c, &format!("{label} = {old}"), line).then(|| {
+            if c.draws_inputs(target) {
+                Redefined::Values
+            } else {
+                Redefined::Same
+            }
+        })
+    }
+
+    /// What `line`, which the construction just refused as the definition of
+    /// `target`, makes of the parts of the chart `target`. Where the kernel
+    /// finds other inputs, the line of the journal decides.
+    fn redefined_chart(&self, target: Id, line: &str) -> Option<Redefined> {
+        let change = self.construction.redefined_parts(target);
+        match change {
+            Some(Redefined::Chart(..) | Redefined::Values) => {
+                self.written_again(target, line).or(change)
+            }
+            Some(Redefined::Same | Redefined::Other) | None => change,
+        }
+    }
+
+    /// The chart that has the definition `line` already, which was refused
+    /// with `error`: `Construction.replace` leaves it alone. The line can hold
+    /// an argument that only the reader of a file defines.
+    pub(super) fn kept_chart(&self, line: &str, error: &str) -> Option<Id> {
+        let target = assignment_target(&self.construction, line)?;
+        let change = if Self::requires_redefinition_replay(error) {
+            self.redefined_chart(target, line)
+        } else {
+            self.written_again(target, line)
+        };
+        (change == Some(Redefined::Same)).then_some(target)
     }
 
     /// Builds the journal `next`, which gives the label of `target` the
-    /// definition the construction just refused. A chart that takes the place
-    /// of another one gets the colours of its bars or slices alone; without
-    /// room in the journal they stay with the styles of the document's file.
-    /// On error the document is unchanged; the reason is given when it is the
-    /// size of the styles.
+    /// definition `line` the construction just refused. A chart that takes the
+    /// place of another one gets the colours of its bars or slices alone;
+    /// without room in the journal they stay with the styles of the document's
+    /// file. On error the document is unchanged; the reason is given when it
+    /// is the size of the styles.
     pub(super) fn restore_redefined(
         &mut self,
         mut next: Log,
         target: Id,
+        line: &str,
     ) -> Result<(), Option<String>> {
         let c = &self.construction;
         let label = c.label(target).to_owned();
-        let change = c.redefined_parts(target);
+        let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());
         let mut held = None;
         match change {
             Some(Redefined::Chart(kind, count)) => {
-                let refused = |()| Some("object appearance is too large".to_owned());
                 held = self
                     .record_new_chart(&mut next, target, element_class(kind), count)
-                    .map_err(refused)?;
+                    .map_err(|()| Some("object appearance is too large".to_owned()))?;
             }
             Some(Redefined::Other) => self.record_lost_parts(&mut next, target),
             Some(Redefined::Same | Redefined::Values) | None => {}

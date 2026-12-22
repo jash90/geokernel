@@ -1,0 +1,155 @@
+//! Whether a line writes the definition an object has already.
+
+use super::{assignment, normalize_calls, split_arguments, split_call, split_comment};
+use super::{split_list_literal, ungroup};
+use crate::expr::{
+    self,
+    lex::{tokens, Tok},
+};
+use crate::kernel::Construction;
+
+/// The deepest arguments that are compared one by one.
+const MAX_DEPTH: usize = 32;
+
+/// Whether `line` writes the definition of the journal line `old`, as
+/// `Construction.replace` finds by comparing the printed ones: the same
+/// commands and lists around the same expressions.
+pub fn writes_again(c: &Construction, old: &str, line: &str) -> bool {
+    match (definition(c, old), definition(c, line)) {
+        (Some(old), Some(new)) => same(c, &old, &new, MAX_DEPTH),
+        _ => false,
+    }
+}
+
+/// The right side of `line` in round brackets, or the input of its cell.
+fn definition(c: &Construction, line: &str) -> Option<String> {
+    let line = split_comment(line).0;
+    let (_, rhs, _) = assignment(line)?;
+    let input = crate::spreadsheet::stored_input(rhs);
+    let rhs = input.as_deref().map_or(rhs, |input| {
+        let input = input.trim();
+        input.strip_prefix('=').unwrap_or(input)
+    });
+    let line = format!("x = {}", rhs.trim());
+    let line = normalize_calls(c, &line).unwrap_or(line);
+    Some(line["x = ".len()..].to_owned())
+}
+
+/// `source` without the mark of an imported argument and without brackets
+/// around all of it.
+fn bare(mut source: &str) -> &str {
+    loop {
+        source = source.trim();
+        let inner = match split_call(source) {
+            Some(("$arg", args)) => match args[..] {
+                [inner] => inner,
+                _ => return source,
+            },
+            _ => ungroup(source),
+        };
+        // `(1, 2)` and `(1; 2)` are points.
+        let one = split_arguments(inner).is_some_and(|args| args.len() == 1);
+        if inner.len() == source.len() || !one || inner.contains(';') {
+            return source;
+        }
+        source = inner;
+    }
+}
+
+fn same(c: &Construction, old: &str, new: &str, depth: usize) -> bool {
+    let (old, new) = (bare(old), bare(new));
+    if same_tokens(old, new) {
+        return true;
+    }
+    let Some(depth) = depth.checked_sub(1) else {
+        return false;
+    };
+    let all = |old: &[&str], new: &[&str]| {
+        old.len() == new.len()
+            && old
+                .iter()
+                .zip(new)
+                .all(|(old, new)| same(c, old, new, depth))
+    };
+    if let (Some(old), Some(new)) = (split_list_literal(old), split_list_literal(new)) {
+        return all(&old, &new);
+    }
+    if let (Some((command, old)), Some((other, new))) = (split_call(old), split_call(new)) {
+        if command == other {
+            return all(&old, &new);
+        }
+    }
+    expr::inline::same_source(c, old, new)
+}
+
+/// Whether two sources differ in their spaces alone. A number counts as it is
+/// written.
+fn same_tokens(old: &str, new: &str) -> bool {
+    let (Ok(a), Ok(b)) = (tokens(old), tokens(new)) else {
+        return false;
+    };
+    a.len() == b.len()
+        && a.iter().zip(&b).all(|(a, b)| {
+            a.tok == b.tok
+                && (!matches!(a.tok, Tok::Num(_)) || old[a.start..a.end] == new[b.start..b.end])
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_is_compared_command_by_command() {
+        let script = "f(x) = x^2\nA = (0, 0)\nB = (3, 0)\nk = 2\nchart = PieChart({1, k, 3})";
+        let c = crate::script::load(script).unwrap();
+        let cell = |input: &str| format!("chart = $cell(\"={input}\")");
+        let line = |rhs: &str| format!("chart = {rhs}");
+        for (old, new, same) in [
+            ("PieChart({1, k})", "PieChart[{1,k}]", true),
+            ("PieChart({1, k})", "PieChart({1, (k)})", true),
+            ("PieChart({1, k})", "PieChart({k, 1})", false),
+            ("PieChart({1, k})", "PieChart({1, k, 2})", false),
+            ("PieChart({1, k})", "Mean({1, k})", false),
+            ("PieChart({1, 2 k})", "PieChart({1, 2 * k})", true),
+            ("PieChart({1, 2 (k + 1)})", "PieChart({1, 2 k + 1})", false),
+            ("PieChart({1, -f(k)})", "PieChart({1, - f(k)})", true),
+            ("PieChart({1, 2 * -k})", "PieChart({1, 2 - k})", false),
+            ("PieChart({1, 0.5})", "PieChart({1, 1 / 2})", false),
+            ("PieChart({1, 2.0})", "PieChart({1, 2})", false),
+            ("PieChart({1, k}, (1, 2))", "PieChart({1, k}, (1, 2))", true),
+            (
+                "PieChart({1, k}, (1, 2))",
+                "PieChart({1, k}, (1, 1 + 1))",
+                false,
+            ),
+            ("PieChart({1, k}, (1, 2))", "PieChart({1, k}, 1, 2)", false),
+            (
+                "PieChart($arg({1, Tool(A, B)}), $arg(Midpoint(A, B)))",
+                "PieChart({1, Tool(A, B)}, Midpoint(A, B))",
+                true,
+            ),
+            (
+                "PieChart({1, Tool($arg(Midpoint(A, B)), 2 k)})",
+                "PieChart({1, Tool(Midpoint(A, B), 2*k)})",
+                true,
+            ),
+            (
+                "PieChart({1, Tool(A, B)})",
+                "PieChart({1, Tool(B, A)})",
+                false,
+            ),
+            (
+                "PieChart({Length(\"1 2\")})",
+                "PieChart({Length(\"12\")})",
+                false,
+            ),
+        ] {
+            let found = writes_again(&c, &line(old), &line(new));
+            assert_eq!(found, same, "{old} -> {new}");
+            let quoted = old.contains('"');
+            let found = quoted || writes_again(&c, &cell(old), &cell(new));
+            assert_eq!(found, same || quoted, "{old} -> {new} in a cell");
+        }
+    }
+}

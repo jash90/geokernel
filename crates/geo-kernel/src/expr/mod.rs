@@ -141,6 +141,7 @@ mod eval;
 mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
+pub(crate) mod inline;
 mod inverse;
 pub(crate) mod range_functions;
 mod sequence_product;
@@ -2090,36 +2091,6 @@ pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
         Def::Expr(d) => entry(c, d).inputs.is_empty(),
         _ => def.is_free(),
     }
-}
-
-/// Whether the tree of `d` reads no object and holds none of the commands
-/// below: the reference makes an independent object of it, while the output
-/// of a command depends on its algorithm (`Inspecting.isDynamicGeoElement`).
-/// The rarer commands that have nodes of their own are not told apart.
-pub(crate) fn is_constant(c: &Construction, d: ExprDef) -> bool {
-    let entry = entry(c, d);
-    let command = |node: &Node| match *node {
-        Node::ListOp(op, ..) => op != ListOp::Index,
-        Node::Bin(op, ..) => matches!(
-            op,
-            Bin::Mod | Bin::IntDiv | Bin::Gcd | Bin::Lcm | Bin::Max | Bin::Min
-        ),
-        Node::If(mode, ..) => mode == IfMode::Algo,
-        Node::Cmd(..)
-        | Node::TextCmd(..)
-        | Node::Algebra(..)
-        | Node::Financial(..)
-        | Node::Probability(..)
-        | Node::Extremum(..)
-        | Node::Iteration { .. }
-        | Node::Call(..)
-        | Node::Seq(..)
-        | Node::Range(..)
-        | Node::Random(..)
-        | Node::RandomList(..) => true,
-        _ => false,
-    };
-    entry.parents.is_empty() && !entry.nodes.iter().any(command)
 }
 
 /// Equality of parsed definitions in different expression slots. Ignore

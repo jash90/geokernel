@@ -1,5 +1,5 @@
 //! The styles of single bars and slices when a chart is defined again,
-//! against the files `saved-chart-parts-013` to `-019` record.
+//! against the files `saved-chart-parts-013` to `-023` record.
 
 use super::chart_parts_tests::{
     bar_chart, color_tags, colored, edit, opened, pictures, recorded, restored, saved, tags_of,
@@ -10,7 +10,7 @@ use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
 
 /// The style most of the cases give the second part of every chart.
-fn hatched() -> PartStyle {
+pub(super) fn hatched() -> PartStyle {
     PartStyle {
         alpha: Some(0.5),
         distance: Some(10),
@@ -21,7 +21,7 @@ fn hatched() -> PartStyle {
 }
 
 /// The document of a case with its styled charts, and the lines it runs then.
-fn styled(case: usize) -> (Workbench, Vec<String>) {
+pub(super) fn styled(case: usize) -> (Workbench, Vec<String>) {
     let file = "/../../tools/ggb-harness/saved/saved.json";
     let json = std::fs::read(format!("{}{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let json: serde_json::Value = serde_json::from_slice(&json).unwrap();
@@ -42,6 +42,8 @@ fn styled(case: usize) -> (Workbench, Vec<String>) {
                 let bar = step["bar"].as_u64().unwrap() as u32;
                 style.parts = Some([(bar, part)].into());
             }),
+            // `copies` holds a document that was read again.
+            "reopen" => {}
             "set_number" => lines.push(format!("{} = {}", text(&step["label"]), step["value"])),
             _ => lines.push(text(&step["input"])),
         }
@@ -51,7 +53,7 @@ fn styled(case: usize) -> (Workbench, Vec<String>) {
 
 /// The document as it is made, as a snapshot keeps it, as one did before the
 /// parts had a record, and as a file does.
-fn copies(wb: Workbench) -> [Workbench; 4] {
+pub(super) fn copies(wb: Workbench) -> [Workbench; 4] {
     let back = restored(&wb);
     let mut older = restored(&wb);
     for label in saved(&wb).into_keys() {
@@ -112,7 +114,7 @@ fn older_tags(class: &str, parts: &ChartParts) -> SavedTags {
 #[test]
 fn a_chart_defined_again_keeps_the_styles_the_reference_keeps() {
     let mut wrong = Vec::new();
-    for case in 13..=19 {
+    for case in 13..=23 {
         let expected = tags_of(&recorded(case as u32));
         let (wb, lines) = styled(case);
         let before = saved(&wb);

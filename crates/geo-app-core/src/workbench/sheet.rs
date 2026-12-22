@@ -169,17 +169,11 @@ impl Workbench {
         let target = geo_kernel::script::assignment_target(&self.construction, line)
             .ok_or_else(|| error.clone())?;
         let label = self.construction.label(target).to_owned();
-        if self.keeps_chart(target) {
-            if let Some(tool_use) = &mut self.tool_use {
-                tool_use.changed = true;
-            }
-            return Ok(());
-        }
         let next = self
             .log
             .replaced(&label, line)
             .ok_or_else(|| error.clone())?;
-        let restored = self.restore_redefined(next, target);
+        let restored = self.restore_redefined(next, target, line);
         restored.map_err(|refused| refused.unwrap_or(error))?;
         self.construction.forget_blank_cells();
         if let Some(tool_use) = &mut self.tool_use {
@@ -219,6 +213,12 @@ impl Workbench {
 
     fn run_sheet_line(&mut self, line: &String) -> Result<(), String> {
         match self.exec_lines(std::slice::from_ref(line), true) {
+            Err(error) if self.kept_chart(line, &error).is_some() => {
+                if let Some(tool_use) = &mut self.tool_use {
+                    tool_use.changed = true;
+                }
+                Ok(())
+            }
             Err(error) if Self::requires_redefinition_replay(&error) => {
                 self.replace_in_sheet_use(line, error)
             }

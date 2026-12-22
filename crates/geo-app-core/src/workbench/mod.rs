@@ -1532,7 +1532,7 @@ impl Workbench {
         let Some(next) = snapshot.replaced(&label, line) else {
             return Err(error);
         };
-        if self.restore_redefined(next, target).is_err() {
+        if self.restore_redefined(next, target, line).is_err() {
             let _ = self.restore(snapshot);
             return Err(error);
         }
@@ -1544,15 +1544,9 @@ impl Workbench {
     }
 
     fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
-        if !Self::requires_redefinition_replay(&error) {
-            return Err(error);
-        }
-        let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
-            return Err(error);
-        };
-        let label = self.construction.label(target).to_owned();
-        if self.keeps_chart(target) {
+        if let Some(chart) = self.kept_chart(line, &error) {
             // One undo step all the same, as for any other line.
+            let label = self.construction.label(chart).to_owned();
             let group = self.begin_event_group();
             self.note_change();
             self.version += 1;
@@ -1560,6 +1554,13 @@ impl Workbench {
             self.end_group(group);
             return Ok(());
         }
+        if !Self::requires_redefinition_replay(&error) {
+            return Err(error);
+        }
+        let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
+            return Err(error);
+        };
+        let label = self.construction.label(target).to_owned();
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
         let line = self
@@ -1598,7 +1599,7 @@ impl Workbench {
         }
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if let Err(refused) = self.restore_redefined(next, target) {
+        if let Err(refused) = self.restore_redefined(next, target, &line) {
             self.abandon_group(group);
             return Err(refused.unwrap_or(error));
         }
@@ -2919,6 +2920,8 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+#[cfg(test)]
+mod chart_argument_tests;
 mod chart_parts;
 #[cfg(test)]
 mod chart_parts_tests;

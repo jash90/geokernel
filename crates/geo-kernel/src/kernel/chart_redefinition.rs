@@ -36,24 +36,18 @@ impl Construction {
         let before = chart(old)?;
         let change = chart(new).map_or(Redefined::Other, |after| {
             let parts = || self.chart(new).map_or(0, |chart| chart.parts());
-            self.kept_chart(before, after)
+            self.kept_chart(before, (new, after))
                 .unwrap_or_else(|| Redefined::Chart(self.kind(new), parts()))
         });
         Some((old, change))
     }
 
     /// `Same` or `Values` when a chart stays the object it is with the inputs
-    /// of `after`.
-    fn kept_chart(&self, before: ChartDef, after: ChartDef) -> Option<Redefined> {
+    /// of the chart `after`.
+    fn kept_chart(&self, before: ChartDef, (new, after): (Id, ChartDef)) -> Option<Redefined> {
         let inputs = before.inputs_beside(after, self)?;
         if inputs.iter().all(|&pair| self.same_input(pair)) {
-            // A random number is drawn again.
-            let drawn = |&id: &Id| {
-                self.is_inline(id)
-                    && matches!(self.def(id), Def::Expr(def) if expr::has_random(self, def))
-            };
-            let drawn = inputs.iter().flatten().flatten().any(drawn);
-            return Some(if drawn {
+            return Some(if self.draws_inputs(new) {
                 Redefined::Values
             } else {
                 Redefined::Same
@@ -62,15 +56,26 @@ impl Construction {
         (inputs.iter().all(|&pair| self.settable_input(pair))).then_some(Redefined::Values)
     }
 
+    /// Whether an input of `id` without a label draws a random number, which
+    /// the same definition draws again (`AlgoElement.updateUnlabeledRandomGeos`).
+    pub fn draws_inputs(&self, id: Id) -> bool {
+        let mut pending: Vec<Id> = self.inputs(id).collect();
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if self.is_inline(id) && seen.insert(id) {
+                if self.has_own_random_draws(id) {
+                    return true;
+                }
+                pending.extend(self.reads(id));
+            }
+        }
+        false
+    }
+
     /// Whether two inputs of charts have one definition.
     fn same_input(&self, pair: [Option<Id>; 2]) -> bool {
         match pair {
-            [Some(old), Some(new)] => {
-                old == new
-                    || self.is_inline(old)
-                        && self.is_inline(new)
-                        && expr::same_definition(self, self.def(old), self.def(new))
-            }
+            [Some(old), Some(new)] => expr::inline::same_input(self, old, new),
             [None, None] => true,
             // The centre of a pie that names none.
             [Some(center), None] | [None, Some(center)] => {
@@ -95,14 +100,14 @@ impl Construction {
     }
 
     /// Whether `id` was written in the place of an argument.
-    fn is_inline(&self, id: Id) -> bool {
+    pub(crate) fn is_inline(&self, id: Id) -> bool {
         self.label(id).starts_with('\0')
     }
 
     fn is_constant_input(&self, id: Id) -> bool {
         self.is_inline(id)
             && match self.def(id) {
-                Def::Expr(def) => expr::is_constant(self, def),
+                Def::Expr(def) => expr::inline::is_constant(self, def),
                 def => def.is_free(),
             }
     }
@@ -112,16 +117,26 @@ impl Construction {
 mod tests {
     use super::*;
 
-    /// Inputs as in the cases 13 to 19 of the topic `chart-parts`.
+    /// Inputs as in the cases 13 to 23 of the topic `chart-parts`.
     #[test]
     fn a_refused_definition_says_what_becomes_of_the_parts() {
-        let script = "k = 2\nL = {2, 3, 4}\nM = {2, 3, 4}\nA = (0, 0)\nB = (3, 0)";
+        let script = "k = 2\nL = {2, 3, 4}\nM = {2, 3, 4}\nA = (0, 0)\nB = (3, 0)\n\
+            f(x) = x^2\ng(x) = x^2";
         let list = "{2, 3, 4}";
         let bars = |xs: &str, ys: &str| format!("BarChart({xs}, {ys})");
         let plain = bars(list, list);
+        let integral = |bounds: &str| bars(&format!("{{Integral(f, {bounds}), 3, 4}}"), list);
+        let wide = |width: &str| format!("BarChart({list}, {list}, {width})");
+        let centred = |center: &str| format!("PieChart({{1, 2}}, {center})");
+        let other = |first: &str, last| {
+            let ys = format!("{{2, 3, {last}}}");
+            bars(&format!("{{{first}, 3, 4}}"), &ys)
+        };
         let chart = |kind, parts| Some(Redefined::Chart(kind, parts));
         let number = |parts| chart(Kind::Number, parts);
+        let pie = |parts| chart(Kind::PieChart, parts);
         let (same, values) = (Some(Redefined::Same), Some(Redefined::Values));
+        let mut wrong = Vec::new();
         for (old, new, change) in [
             (&*plain, &*plain, same),
             (&plain, "BarChart[{2,3,4},{2,3,4}]", same),
@@ -166,6 +181,99 @@ mod tests {
                 same,
             ),
             (&plain, &bars("{DivisorsSum(3), 3, 4}", list), number(3)),
+            // Inputs that read objects without a label.
+            (&integral("0, 1"), &integral("0,1"), same),
+            (&integral("0, 1"), &integral("0, 2"), number(3)),
+            (&integral("0, 1"), &integral("0, k"), number(3)),
+            (&integral("0, k"), &integral("0, k"), same),
+            (&integral("0, 1 / 2"), &integral("0, 0.5"), number(3)),
+            (
+                &integral("0, 1"),
+                &bars("{Integral(g, 0, 1), 3, 4}", list),
+                number(3),
+            ),
+            (
+                &integral("0, 1"),
+                &bars("{NIntegral(f, 0, 1), 3, 4}", list),
+                number(3),
+            ),
+            (&integral("0, random()"), &integral("0, random()"), values),
+            (
+                &bars("{2 Integral(f, 0, 1) + 1, 3, 4}", list),
+                &bars("{2 * Integral(f, 0, 1) + 1, 3, 4}", list),
+                same,
+            ),
+            (
+                &bars("{2 Integral(f, 0, 1) + 1, 3, 4}", list),
+                &bars("{3 Integral(f, 0, 1) + 1, 3, 4}", list),
+                number(3),
+            ),
+            // A command that is an object or a part of an expression.
+            (&wide("$arg(Distance(A, B))"), &wide("Distance(A, B)"), same),
+            (&wide("Distance(A, B)"), &wide("$arg(Distance(A, B))"), same),
+            (
+                &wide("$arg(Distance(A, B))"),
+                &wide("Distance(B, A)"),
+                number(3),
+            ),
+            (
+                &wide("$arg(Distance(A, B) + 1)"),
+                &wide("Distance(A, B) + 1"),
+                same,
+            ),
+            (
+                &wide("$arg(Integral(f, 0, 1))"),
+                &wide("$arg(Integral(f, 0, 1))"),
+                same,
+            ),
+            (
+                &centred("$arg(Midpoint(A, B))"),
+                &centred("Midpoint(A, B)"),
+                same,
+            ),
+            (
+                &centred("Midpoint(A, B)"),
+                &centred("$arg(Midpoint(A, B))"),
+                same,
+            ),
+            (
+                &centred("Midpoint(A, B)"),
+                &centred("Midpoint(B, A)"),
+                pie(2),
+            ),
+            // The output of a command is no constant.
+            (
+                &other("CommonDenominator(1 / 2, 1 / 3)", 4),
+                &other("CommonDenominator(1 / 2, 1 / 3)", 9),
+                number(3),
+            ),
+            (
+                &other("FromBase(\"11\", 2)", 4),
+                &other("FromBase(\"11\", 2)", 9),
+                number(3),
+            ),
+            (
+                &other("Length((3, 4))", 4),
+                &other("Length((3, 4))", 9),
+                number(3),
+            ),
+            (
+                &other("If(Defined(2), 2, 5)", 4),
+                &other("If(Defined(2), 2, 5)", 9),
+                number(3),
+            ),
+            (
+                &other("Sum(2, x, 1, 3)", 4),
+                &other("Sum(2, x, 1, 3)", 9),
+                number(3),
+            ),
+            (&other("nCr(4, 2)", 4), &other("nCr(4, 2)", 9), values),
+            (&other("{5, 6}(1)", 4), &other("{5, 6}(1)", 9), values),
+            (
+                &bars("KeepIf(a > 1, a, {1, 2, 3, 4})", list),
+                &bars("KeepIf(a > 1, a, {1, 2, 3, 4})", "{2, 3, 9}"),
+                number(3),
+            ),
             (&plain, "2 + 3", Some(Redefined::Other)),
             (&plain, "Histogram({0, 1}, {3})", Some(Redefined::Other)),
             ("Histogram({0, 1}, {3})", &plain, None),
@@ -174,11 +282,15 @@ mod tests {
             let mut c = crate::script::load(&format!("{script}\nchart = {old}")).unwrap();
             let id = c.id("chart").unwrap();
             assert!(crate::script::exec(&mut c, &format!("chart = {new}")).is_err());
-            assert_eq!(c.redefined_parts(id), change, "{old} -> {new}");
+            let found = c.redefined_parts(id);
+            if found != change {
+                wrong.push(format!("{old} -> {new}: {found:?} instead of {change:?}"));
+            }
             // The next definition forgets it.
             let k = c.id("k").unwrap();
             crate::script::exec(&mut c, "k = 3").unwrap();
             assert_eq!((c.redefined_parts(id), c.redefined_parts(k)), (None, None));
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }
