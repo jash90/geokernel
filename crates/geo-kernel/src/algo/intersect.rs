@@ -132,6 +132,24 @@ pub(crate) fn parse_multi(c: &Construction, name: &str, args: &[&str]) -> Option
     Some(defs)
 }
 
+pub(crate) fn saved_interval(
+    c: &mut Construction,
+    args: &[&str],
+) -> Option<Result<BoundaryDef, String>> {
+    if args.len() != 4 {
+        return None;
+    }
+    let defs = functions::FunctionIntersection::selected(c, args)?;
+    Some(defs.and_then(|defs| {
+        let Some(Def::IntersectBoundary(def)) =
+            defs.first().copied().map(boundary::BoundaryDef::function)
+        else {
+            return Err("invalid interval intersection".into());
+        };
+        Ok(def)
+    }))
+}
+
 /// Whether this line/circle output has coordinates at creation.
 pub(crate) fn probe_line_circle(c: &Construction, line: Id, circle: Id, which: u8) -> bool {
     line_circle(c, line, circle, which, Hint::Lookup).is_some()

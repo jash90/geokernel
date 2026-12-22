@@ -101,7 +101,7 @@ fn dragging_into_the_circle_undefines_both_tangents_and_they_come_back() {
 }
 
 #[test]
-fn a_single_tangent_stays_one_object_when_the_point_moves_outside() {
+fn a_retained_tangent_gets_a_label_when_undo_reopens_it() {
     let script = TANGENTS.replace("(5, 0)", "(1, 0)");
     let all = ["A", "r", "k", "P", "t", "Q"];
     let mut h = harness(&script);
@@ -109,18 +109,29 @@ fn a_single_tangent_stays_one_object_when_the_point_moves_outside() {
     drag(&mut h, world(1.0, 0.0), world(5.0, 0.0));
     assert_eq!(labels(&h), all, "no new object appears");
     assert!(!is_undefined(&h, "t"));
-    let state = snapshot(&h);
     let q = h.state().wb.construction().id("Q").unwrap();
     assert!(h.state_mut().wb.delete(q));
     undo(&mut h);
-    assert_eq!(snapshot(&h), state);
+    let restored = labels(&h);
+    assert_eq!(
+        restored
+            .iter()
+            .filter(|label| *label != "f")
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        all
+    );
+    assert!(!is_undefined(&h, "f"));
+    let state = snapshot(&h);
     undo(&mut h);
+    assert_eq!(labels(&h), all);
     assert!(is_undefined(&h, "t"));
     redo(&mut h);
     assert_eq!(snapshot(&h), state);
     drag(&mut h, world(5.0, 0.0), world(1.0, 0.0));
-    assert_eq!(labels(&h), all);
+    assert_eq!(labels(&h), restored);
     assert!(is_undefined(&h, "t"));
+    assert!(is_undefined(&h, "f"));
     assert!(h.state().wb.notice.is_none());
 }
 

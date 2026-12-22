@@ -429,6 +429,7 @@ impl Walker<'_> {
             | Node::Extremum(..)
             | Node::SystemFunction(..)
             | Node::RootList(..)
+            | Node::InequalityVertices(..)
             | Node::FunctionAsymptotes(..)
             | Node::VertexForm(..)
             | Node::Iteration { .. }

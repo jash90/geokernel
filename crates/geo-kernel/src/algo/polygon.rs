@@ -1481,6 +1481,10 @@ pub(crate) fn default_point_label(c: &Construction) -> String {
     next_indexed_label(c, &Taken::new(), POINT_LABELS)
 }
 
+pub(crate) fn default_point_label_avoiding(c: &Construction, taken: &Taken) -> String {
+    next_indexed_label(c, taken, POINT_LABELS)
+}
+
 pub(crate) fn default_line_label(c: &Construction, taken: &HashSet<String>) -> Option<String> {
     DefaultLabels::new(c, LINE_LABELS)
         .next(c, taken, Some(&IntersectionWork::new()))
@@ -1628,6 +1632,7 @@ impl<'a> IndexedLabels<'a> {
 /// One object a line will create.
 enum Planned {
     Def(Def),
+    DeferredSide(Def),
     RegularSide {
         allocated: u32,
         k: u32,
@@ -1675,7 +1680,7 @@ impl Plan {
     fn commit(self, c: &mut Construction) -> Result<Id, String> {
         for (_, item) in &self.items {
             match item {
-                Planned::Def(def) => {
+                Planned::Def(def) | Planned::DeferredSide(def) => {
                     c.evaluate(*def).map_err(|e| e.to_string())?;
                 }
                 Planned::RegularSide { .. } => {}
@@ -1694,6 +1699,12 @@ impl Plan {
             // share it in the protocol
             let added = match (&first, item) {
                 (Some(owner), Planned::Def(def)) => c.add_output(&label, def, *owner),
+                (Some(owner), Planned::DeferredSide(def)) => c.retain_output(
+                    *owner,
+                    def,
+                    crate::kernel::output_labels::LateLabel::Wanted(label),
+                ),
+                (None, Planned::DeferredSide(_)) => unreachable!("a side follows its polygon"),
                 (None, Planned::Def(def)) => c.add(&label, def),
                 (&Some(poly), Planned::RegularSide { allocated, k }) => c.add_output(
                     &label,
@@ -1886,6 +1897,11 @@ pub(crate) fn exec_labelled(
     };
     let start = c.checkpoint();
     let before = c.len();
+    let irregular = command == "Polygon"
+        && slots.len() == args.len() + 1
+        && args
+            .iter()
+            .all(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Point));
     let result = if command == "Polygon" && slots.len() > 1 {
         polygon_line(c, name, &args, true).map(Some)
     } else {
@@ -1895,7 +1911,7 @@ pub(crate) fn exec_labelled(
         Ok(Some(first)) => {
             let made: Vec<Id> = c
                 .ids_from(before)
-                .filter(|&id| !c.label(id).starts_with('\0'))
+                .filter(|&id| irregular || !c.label(id).starts_with('\0'))
                 .collect();
             let mut labels = std::collections::HashSet::new();
             let valid = |label: &&str| crate::script::is_free_output_label(label);
@@ -1916,7 +1932,10 @@ pub(crate) fn exec_labelled(
             {
                 Err(format!("the label `{label}` is used twice"))
             } else {
-                let result = if slots.iter().any(|label| label.is_empty()) {
+                let deferred = irregular && made.iter().any(|&id| c.label(id).starts_with('\0'));
+                let result = if deferred {
+                    rename_irregular_slots(c, &made, slots)
+                } else if slots.iter().any(|label| label.is_empty()) {
                     complete_polygon_slots(c, &made, slots)
                 } else {
                     c.relabel_new(&made, slots).map_err(|e| e.to_string())
@@ -1930,6 +1949,34 @@ pub(crate) fn exec_labelled(
         c.discard_since(start);
     }
     Some(result)
+}
+
+fn rename_irregular_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> Result<(), String> {
+    use crate::kernel::output_labels::LateLabel;
+
+    let names: Vec<_> = made
+        .iter()
+        .zip(slots)
+        .map(|(&id, &label)| {
+            if label.is_empty() {
+                format!("\0output{}", id.index())
+            } else {
+                label.to_owned()
+            }
+        })
+        .collect();
+    let labels: Vec<_> = names.iter().map(String::as_str).collect();
+    c.relabel_new(made, &labels)
+        .map_err(|error| error.to_string())?;
+    for (&id, &slot) in made.iter().zip(slots) {
+        if slot.is_empty() {
+            c.set_output_label(id, LateLabel::Default);
+            c.publish_output_label(id);
+        } else {
+            c.clear_output_label(id);
+        }
+    }
+    Ok(())
 }
 
 fn complete_polygon_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> Result<(), String> {
@@ -2503,7 +2550,8 @@ fn polygon_line(
         }
     }
     let ids = points(c, args)?;
-    plan_polygon_sides(c, &mut plan, name, &ids, &ids)?;
+    plan.first(name, Planned::List(ids.clone(), PolygonDef::Polygon));
+    plan_sides_inner(c, &mut plan, &ids, &ids, !name.starts_with('\0'))?;
     plan.commit(c)
 }
 
@@ -2546,18 +2594,33 @@ fn plan_sides(
     ids: &[Id],
     side_names: &[Id],
 ) -> Result<(), String> {
+    plan_sides_inner(c, plan, ids, side_names, false)
+}
+
+fn plan_sides_inner(
+    c: &Construction,
+    plan: &mut Plan,
+    ids: &[Id],
+    side_names: &[Id],
+    retain: bool,
+) -> Result<(), String> {
     let n = ids.len();
     // `Polygon(A)` makes a polygon from a list, which has no sides.
     if n >= 2 {
         for i in 0..n {
             let side = Def::Segment(ids[i], ids[(i + 1) % n]);
-            if !defined(c, side)? {
+            let visible = defined(c, side)?;
+            if !visible && !retain {
                 continue;
             }
             // `GeoPolygon.defaultSegmentLabels`
             let named_after = side_names[if n == 3 { (i + 2) % 3 } else { i }];
             let label = side_label(c, &plan.taken, c.label(named_after));
-            plan.push(label, Planned::Def(side));
+            if visible {
+                plan.push(label, Planned::Def(side));
+            } else {
+                plan.items.push((label, Planned::DeferredSide(side)));
+            }
         }
     }
     Ok(())
@@ -2924,7 +2987,7 @@ mod tests {
     }
 
     #[test]
-    fn only_sides_defined_at_creation_are_created() {
+    fn only_sides_defined_at_creation_get_public_labels() {
         let mut c = load(
             "A = (0, 0)\nC = (4, 3)\nO = (10, 0)\nr = 1\nk = Circle(O, r)\n\
              l = Line(A, C)\nX = Intersect(l, k)\n",
@@ -2933,12 +2996,21 @@ mod tests {
         let n = c.len();
         // `x` is reserved: the side from C to A, named after X, is `x_1`
         run(&mut c, "p = Polygon(A, X, C)").unwrap();
-        assert_eq!(labels(&c, n), ["p", "x_1"]);
+        let visible = |c: &Construction, from| {
+            labels(c, from)
+                .into_iter()
+                .filter(|label| !label.starts_with('\0'))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(visible(&c, n), ["p", "x_1"]);
+        assert_eq!(c.len() - n, 4);
         assert_eq!(c.value(c.id("p").unwrap()), Value::Undefined);
+        let n = c.len();
         run(&mut c, "q = Polygon(A, X)").unwrap();
-        assert_eq!(labels(&c, n + 2), ["q"]);
+        assert_eq!(visible(&c, n), ["q"]);
+        let n = c.len();
         run(&mut c, "s = Polygon(A)").unwrap();
-        assert_eq!(labels(&c, n + 3), ["s"]);
+        assert_eq!(visible(&c, n), ["s"]);
     }
 
     #[test]

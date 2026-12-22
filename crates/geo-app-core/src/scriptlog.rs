@@ -1612,6 +1612,11 @@ impl Log {
     }
 
     pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) {
+        if c.restore_empty_output_labels()
+            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
+        {
+            self.record_saved_property(Property::RestoreEmptyOutputLabels);
+        }
         if c.reset_circle_records() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetCircleRecords)));
@@ -1799,17 +1804,36 @@ impl Log {
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
     ) -> bool {
-        let mut recorded = false;
-        let released = groups.grow_after(c, changed, |c, id, line| {
-            recorded = true;
-            // A freed slot labelled again is an older object.
-            self.record_definition(c, c.len(), Some(id), line);
+        let mut births = Vec::new();
+        let released = groups.grow_after(c, changed, |_, id, line| {
+            births.push((id, line.to_owned()));
         });
+        let renamed = self.record_output_renames(c);
+        for (id, line) in &births {
+            self.record_definition(c, c.len(), Some(*id), line);
+        }
         if released {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
         }
-        released || recorded
+        released || renamed || !births.is_empty()
+    }
+
+    fn record_output_renames(&mut self, c: &mut Construction) -> bool {
+        let (changed, renames) = c.take_output_label_changes();
+        for (old, new) in &renames {
+            let start = self
+                .ops
+                .items()
+                .iter()
+                .rposition(|op| matches!(op, Op::Define(entry) if entry.labels.contains(old)));
+            if let Some(start) = start {
+                if let Ok(log) = self.renamed_exactly(old, new, start) {
+                    *self = log;
+                }
+            }
+        }
+        changed
     }
 
     pub(crate) fn grow_after_step(
@@ -2234,21 +2258,21 @@ impl Log {
     /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
     /// they are; an encoded field that would have to change is refused.
     pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
-        let log = self.renamed_exactly(from, to)?;
+        let log = self.renamed_exactly(from, to, 0)?;
         // A definition can read the alternate spelling when it has no
         // object of its own.
         match brace_twin(from) {
             Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
-                log.renamed_exactly(&twin, to)
+                log.renamed_exactly(&twin, to, 0)
             }
             _ => Ok(log),
         }
     }
 
-    fn renamed_exactly(&self, from: &str, to: &str) -> Result<Log, String> {
+    fn renamed_exactly(&self, from: &str, to: &str, start: usize) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
-        let mut ops = Chain::default();
-        for op in self.ops.items() {
+        let mut ops = self.ops.prefix(start);
+        for op in self.ops.items().into_iter().skip(start) {
             ops.push(match op {
                 Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
                     return Err(format!("`{to}` is a variable in `{}`", entry.line));
@@ -2589,6 +2613,66 @@ impl Log {
         }
         next.removed.extend(gone);
         Some(next)
+    }
+
+    /// Moves a command and its readers past the definitions of new inputs.
+    /// The reordered journal is still probed and replayed before installation.
+    pub(crate) fn replaced_after_inputs(
+        &self,
+        label: &str,
+        line: &str,
+        inputs: &[&str],
+    ) -> Option<Log> {
+        let ops = self.ops.items();
+        let at = ops.iter().position(
+            |op| matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| name == label)),
+        )?;
+        let last = ops.iter().rposition(|op| {
+            matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| inputs.contains(&name.as_str())))
+        })?;
+        if last <= at {
+            return None;
+        }
+        let mut names = BTreeSet::new();
+        let mut moved = Vec::new();
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        for (index, &op) in ops.iter().enumerate().take(last + 1).skip(at) {
+            let reads_moved = |text| names.iter().any(|name: &&str| names_word(text, name));
+            let move_op = match op {
+                Op::Define(entry) => index == at || reads_moved(&entry.line),
+                Op::Set { label, .. }
+                | Op::Freeze { label, .. }
+                | Op::EquationStyle { label, .. } => names.contains(label.as_str()),
+                Op::MovePoints(points) => points
+                    .iter()
+                    .any(|(label, ..)| names.contains(label.as_str())),
+                Op::SavedProperty(property) => {
+                    property.label().is_some_and(|label| names.contains(label))
+                }
+                Op::TextProperties(text) => reads_moved(text),
+                Op::KeptLabels | Op::ResetInequalityHelpers(_) => return None,
+            };
+            if move_op {
+                if let Op::Define(entry) = op {
+                    if entry
+                        .labels
+                        .iter()
+                        .any(|name| inputs.contains(&name.as_str()))
+                    {
+                        return None;
+                    }
+                    names.extend(entry.labels.iter().map(String::as_str));
+                }
+                moved.push(op);
+            } else {
+                next.ops.push(op.clone());
+            }
+        }
+        for op in moved.into_iter().chain(ops[last + 1..].iter().copied()) {
+            next.ops.push(op.clone());
+        }
+        next.replaced(label, line)
     }
 
     /// Replays the journal on a fresh construction. Every line must create

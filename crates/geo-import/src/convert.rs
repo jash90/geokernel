@@ -1394,7 +1394,7 @@ impl Converter {
             .with_explicit_labels(|kernel| exec(kernel, line));
         self.note_constants_made(before, expected);
         // Inline arguments can make anonymous objects in addition to the outputs.
-        let created = self
+        let made: Vec<_> = self
             .kernel
             .ids_from(before)
             .filter(|&id| {
@@ -1402,8 +1402,14 @@ impl Converter {
                     && !self.kernel.is_blank_cell(id)
                     && !self.constants_made.contains(self.kernel.label(id))
             })
-            .count();
-        let matches = created + vacancies.len() == expected.len()
+            .collect();
+        let created = made.len();
+        let filled_empty_slots = line.starts_with('{')
+            && made
+                .iter()
+                .filter(|&&id| !expected.iter().any(|label| label == self.kernel.label(id)))
+                .all(|&id| self.kernel.is_labelled_saved_slot(id));
+        let matches = (created + vacancies.len() == expected.len() || filled_empty_slots)
             && expected.iter().all(|label| {
                 self.kernel.id(label).is_some_and(|id| {
                     !self.kernel.is_blank_cell(id)
@@ -1411,7 +1417,11 @@ impl Converter {
                 })
             });
         match result {
-            Ok(_) if matches => Ok(Ok(())),
+            Ok(_) if matches => {
+                self.seen
+                    .extend(made.into_iter().map(|id| self.kernel.label(id).to_owned()));
+                Ok(Ok(()))
+            }
             Ok(_) => Err(ImportError::Internal(format!(
                 "`{line}` created {created} objects, expected {expected:?}"
             ))),
@@ -1940,6 +1950,34 @@ impl Converter {
         };
         let call = format!("{command}({})", args.join(", "));
         let labelled: Vec<String> = outputs.iter().filter(|l| !l.is_empty()).cloned().collect();
+        if name == "Intersect" && args.len() == 4 && outputs.len() > 1 {
+            return Ok(vec![Step {
+                line: format!("{{{}}} = {call}", outputs.join(", ")),
+                labels: labelled,
+                auto: false,
+            }]);
+        }
+        if name == "Polygon"
+            && outputs.len() == args.len() + 1
+            && !outputs[0].is_empty()
+            && args.iter().all(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| self.kernel.kind(id) == Kind::Point)
+            })
+            && args.iter().any(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| !self.kernel.value(id).is_defined())
+            })
+            && outputs.iter().any(String::is_empty)
+        {
+            return Ok(vec![Step {
+                line: format!("{{{}}} = {call}", outputs.join(", ")),
+                labels: labelled,
+                auto: false,
+            }]);
+        }
         if matches!(name, "Vertex" | "Corner" | "Angle" | "InteriorAngles")
             && matches!(args.as_slice(), [source] if self.kernel.id(source).is_some_and(|id| {
                 matches!(self.kernel.kind(id), Kind::Polygon | Kind::PolyLine)

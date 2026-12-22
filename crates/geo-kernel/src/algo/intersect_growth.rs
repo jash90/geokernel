@@ -222,6 +222,10 @@ impl BoundaryOutputs {
 
     /// Rebuilds the registry from a definition that has already executed.
     pub fn record(&mut self, c: &Construction, line: &str, first: Id, count: usize) {
+        let output = first;
+        let first = c.output_owner(first).filter(|&owner| {
+            matches!(c.def(owner), Def::IntersectBoundary(def) if def.interval_index() == Some(0))
+        }).unwrap_or(first);
         let anchor = GrowthAnchor::of(c, first);
         let command = boundary_command(line).or_else(|| {
             // A saved command can label more outputs than are defined now.
@@ -234,6 +238,9 @@ impl BoundaryOutputs {
                     Some((c.label(first), rhs))
                 }
                 Some(GrowthAnchor::RegularPolygon { .. }) => Some((c.label(first), rhs)),
+                Some(GrowthAnchor::Intersection(def)) if def.grows_with_default_labels() => {
+                    Some((c.label(first), rhs))
+                }
                 Some(GrowthAnchor::PolygonOutputs(..)) => {
                     Some((indexed_prefix(c.label(first)), rhs))
                 }
@@ -246,13 +253,27 @@ impl BoundaryOutputs {
                 .map_or("", |(name, _)| name.trim());
             let name = if lhs.starts_with('{') || matches!(anchor, Some(GrowthAnchor::PointRows(_)))
             {
-                c.label(first)
+                c.former_owner_label(first).unwrap_or_else(|| {
+                    if c.is_freed_output(first) {
+                        ""
+                    } else {
+                        c.label(first)
+                    }
+                })
             } else {
                 lhs
             };
             if count > 0 && anchor.is_some() {
                 // Inline arguments are added before the first output.
-                let slots = count.min(c.len() - first.index());
+                let slots = if matches!(anchor, Some(GrowthAnchor::Intersection(def)) if def.grows_with_default_labels())
+                {
+                    1 + c
+                        .ids_from(first.index() + 1)
+                        .take_while(|&id| c.output_owner(id) == Some(first))
+                        .count()
+                } else {
+                    count.min(c.len() - first.index())
+                };
                 let mut ids = Vec::with_capacity(slots);
                 for index in first.index()..first.index() + slots {
                     let id = Id(index);
@@ -287,7 +308,7 @@ impl BoundaryOutputs {
                     }
                     // A later object may have taken the label of a freed slot.
                     let def = GrowthAnchor::of(c, owner).and_then(|a| a.slot(slot));
-                    group.ids[slot] = (def == Some(c.def(first))).then_some(first);
+                    group.ids[slot] = (def == Some(c.def(output))).then_some(output);
                 }
             }
         }
@@ -473,7 +494,19 @@ impl BoundaryOutputs {
             }
             let start = if frees { 0 } else { group.ids.len() };
             for slot in start..count {
-                let owner = owner_name(c, group.first).to_owned();
+                let owner = if c.is_freed_output(group.first)
+                    && c.former_owner_label(group.first).is_none()
+                {
+                    group
+                        .ids
+                        .iter()
+                        .flatten()
+                        .find(|&&id| !c.label(id).starts_with('\0'))
+                        .map_or_else(|| owner_name(c, group.first), |&id| c.label(id))
+                        .to_owned()
+                } else {
+                    owner_name(c, group.first).to_owned()
+                };
                 let existing = if slot < group.ids.len() {
                     match group.slot_id(c, &anchor, slot) {
                         Some(id) if c.is_freed_output(id) => Some(id),
@@ -485,10 +518,10 @@ impl BoundaryOutputs {
                 if self.recorded.contains(&(owner.clone(), slot)) {
                     break;
                 }
-                let label = if slot == 0 {
-                    // `labels[0]`; a reference that renames the object
-                    // holding it is not reproduced
-                    if c.resolve_label(&group.name).is_some() {
+                let label = if slot == 0 && !group.name.is_empty() {
+                    if c.resolve_label(&group.name).is_some()
+                        && !matches!(anchor, GrowthAnchor::Intersection(d) if d.grows_with_default_labels())
+                    {
                         continue;
                     }
                     group.name.clone()
@@ -506,7 +539,12 @@ impl BoundaryOutputs {
                 };
                 let id = match existing {
                     Some(id) => {
-                        if c.relabel_output(id, &label).is_err() {
+                        if slot == 0
+                            && !group.name.is_empty()
+                            && matches!(anchor, GrowthAnchor::Intersection(d) if d.grows_with_default_labels())
+                        {
+                            c.reclaim_output_label(id, &label);
+                        } else if c.relabel_output(id, &label).is_err() {
                             break;
                         }
                         id
@@ -593,10 +631,14 @@ fn slot_args(rhs: &str) -> Option<(&str, usize)> {
 /// output by its label, or by the label it had once the user deleted it
 /// (`AlgoPointsFromList.remove`).
 fn slot_owner(c: &Construction, anchor: &str, slot: usize) -> Option<Id> {
+    let interval_owner = c.id(anchor).and_then(|id| c.output_owner(id)).filter(
+        |&id| matches!(c.def(id), Def::IntersectBoundary(def) if def.interval_index() == Some(0)),
+    );
     if slot == 0 {
         c.freed_owner(anchor)
+            .or_else(|| interval_owner.filter(|&id| c.is_freed_output(id)))
     } else {
-        c.id(anchor).or_else(|| {
+        interval_owner.or_else(|| c.id(anchor)).or_else(|| {
             c.freed_owner(anchor)
                 .filter(|&id| matches!(c.def(id), Def::Point(PointDef::Coordinates { .. })))
         })
@@ -658,6 +700,12 @@ pub fn first_slot_owner(rhs: &str) -> Option<&str> {
     slot_args(rhs).and_then(|(owner, slot)| (slot == 0).then_some(owner))
 }
 
+pub(crate) fn interval_reclaim(c: &Construction, rhs: &str) -> bool {
+    first_slot_owner(rhs)
+        .and_then(|owner| c.freed_owner(owner))
+        .is_some_and(|id| matches!(c.def(id), Def::IntersectBoundary(def) if def.grows_with_default_labels()))
+}
+
 /// The first output of a command recorded under `label`, also when its
 /// label was freed.
 pub fn growth_owner(c: &Construction, label: &str) -> Option<Id> {
@@ -714,6 +762,18 @@ pub fn restore_boundary_labels(
         return None;
     }
     if script::is_function_analysis_command(command) {
+        return Some(script::exec(
+            c,
+            &format!("{{{}}} = {rhs}", labels.join(", ")),
+        ));
+    }
+    if command == "Intersect"
+        && args.len() == 4
+        && args[..2].iter().any(|arg| {
+            c.id(arg)
+                .is_some_and(|id| c.kind(id) == crate::Kind::Function)
+        })
+    {
         return Some(script::exec(
             c,
             &format!("{{{}}} = {rhs}", labels.join(", ")),

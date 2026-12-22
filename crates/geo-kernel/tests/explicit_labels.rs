@@ -37,17 +37,23 @@ fn explicit_labels_replace_the_rule_of_the_kernel() {
     );
     assert_ne!(first, second);
     assert_eq!(first, explicit.value(explicit.id("t_{1}").unwrap()));
-    // a slot left empty creates nothing
+    // The empty slot is retained without a public label.
     let c = load(&format!("{BASE}{{, second}} = Tangent(P, k)\n")).unwrap();
-    assert!(c.id("second").is_some());
-    assert_eq!(c.len(), load(BASE).unwrap().len() + 1);
+    let second = c.id("second").unwrap();
+    let hidden = c.ids().last().unwrap();
+    assert_eq!(c.output_owner(hidden), Some(second));
+    assert!(c.label(hidden).starts_with('\0'));
+    assert_eq!(c.len(), load(BASE).unwrap().len() + 2);
 }
 
 #[test]
 fn explicit_labels_do_not_depend_on_what_is_defined() {
-    // Tangents from the centre are undefined; the rule would create one object.
+    // Tangents from the centre are undefined; the rule labels one slot.
     let rule = load(&format!("{BASE}t = Tangent(A, k)\n")).unwrap();
-    assert_eq!(rule.len(), load(BASE).unwrap().len() + 1);
+    assert_eq!(rule.len(), load(BASE).unwrap().len() + 2);
+    let hidden = rule.ids().last().unwrap();
+    assert_eq!(rule.output_owner(hidden), rule.id("t"));
+    assert!(rule.label(hidden).starts_with('\0'));
     let c = load(&format!("{BASE}{{u, v}} = Tangent(A, k)\n")).unwrap();
     assert_eq!(c.len(), load(BASE).unwrap().len() + 2);
     assert_eq!(c.value(c.id("u").unwrap()), Value::Undefined);

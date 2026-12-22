@@ -667,6 +667,7 @@ fn type_node(
                 0,
             )
         }
+        Node::InequalityVertices(a) => (Ty::List(Elem::Vec), state.depth[a as usize] + 1, 2, 0),
         Node::Iteration {
             mode,
             collect,

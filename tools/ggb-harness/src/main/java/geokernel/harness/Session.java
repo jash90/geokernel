@@ -988,6 +988,15 @@ final class Session {
         if (!scripted) {
             return;
         }
+        collectLabelledObjects();
+    }
+
+    void trackLiveObjects() {
+        refreshObjects();
+        collectLabelledObjects();
+    }
+
+    private void collectLabelledObjects() {
         objects.entrySet().removeIf(entry -> !entry.getValue().isLabelSet()
                 || !entry.getKey().equals(entry.getValue().getLabelSimple()));
         for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
