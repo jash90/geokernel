@@ -62,9 +62,9 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
 
 /// Whether the inputs `a` and `b` print one definition. Labels are the only
 /// names in it, so objects without one are compared by what defines them, as
-/// a command object or as a node of an expression. A command whose own inputs
-/// have no label is only known for the integral, the distance and the
-/// midpoint: the others count as different.
+/// a command object or as a node of an expression. A command object whose own
+/// inputs have no label is only known for the definite integral, the distance
+/// and the midpoint: any other counts as different here.
 pub(crate) fn same_input(c: &Construction, a: Id, b: Id) -> bool {
     let mut pending = vec![(term(c, a), term(c, b))];
     for _ in 0..MAX_COMPARED {
@@ -107,36 +107,47 @@ fn same_literal(c: &Construction, a: Option<Id>, b: Option<Id>) -> bool {
 }
 
 fn same_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>) -> bool {
-    use CalculusDef::DefiniteIntegral;
-    let gid = |id: u32| Id(id as usize);
-    let inputs: Vec<[Id; 2]> = match (a, b) {
+    match (a, b) {
         (Def::Distance(p, q), Def::Distance(r, s)) | (Def::Midpoint(p, q), Def::Midpoint(r, s)) => {
-            vec![[p, r], [q, s]]
+            pending.extend([(term(c, p), term(c, r)), (term(c, q), term(c, s))]);
+            true
         }
-        (
-            Def::Calculus(DefiniteIntegral {
-                function: f,
-                a: from_a,
-                b: to_a,
-                evaluate: None,
-                numeric,
-            }),
-            Def::Calculus(DefiniteIntegral {
-                function: g,
-                a: from_b,
-                b: to_b,
-                evaluate: None,
-                numeric: other,
-            }),
-        ) if numeric == other => [[f, g], [from_a, from_b], [to_a, to_b]]
-            .map(|pair| pair.map(gid))
-            .to_vec(),
+        (Def::Calculus(a), Def::Calculus(b)) => match (integral(a), integral(b)) {
+            (Some((command, old)), Some((other, new))) => {
+                let id = |id: u32| term(c, Id(id as usize));
+                let same = command == other && old.len() == new.len();
+                pending.extend(old.into_iter().zip(new).map(|(a, b)| (id(a), id(b))));
+                same
+            }
+            _ => a == b,
+        },
         // The construction keeps what these are made of beside them.
-        (Def::PenStroke | Def::Turtle | Def::Walk(_) | Def::Image(_), _) => return false,
-        _ => return a == b,
+        (Def::PenStroke | Def::Turtle | Def::Walk(_) | Def::Image(_), _) => false,
+        _ => a == b,
+    }
+}
+
+/// The inputs of a definite integral, with what else tells its commands
+/// apart: whether it is between two functions, and the numeric one.
+fn integral(def: CalculusDef) -> Option<([bool; 2], Vec<u32>)> {
+    let (command, inputs, evaluate) = match def {
+        CalculusDef::DefiniteIntegral {
+            function,
+            a,
+            b,
+            evaluate,
+            numeric,
+        } => ([false, numeric], vec![function, a, b], evaluate),
+        CalculusDef::IntegralFunctions {
+            f,
+            g,
+            a,
+            b,
+            evaluate,
+        } => ([true, false], vec![f, g, a, b], evaluate),
+        _ => return None,
     };
-    pending.extend(inputs.into_iter().map(|[a, b]| (term(c, a), term(c, b))));
-    true
+    Some((command, inputs.into_iter().chain(evaluate).collect()))
 }
 
 fn same_node(

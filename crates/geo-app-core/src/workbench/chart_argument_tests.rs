@@ -183,3 +183,43 @@ fn a_cell_keeps_its_chart_of_integrals() {
         assert_eq!(saved(&wb)["B1"].len(), 2, "{how}: colours alone");
     }
 }
+
+/// `2 c` and `2 * c` print one definition, whatever command `c` is.
+#[test]
+fn the_operations_around_a_command_can_be_written_in_another_way() {
+    let commands = [
+        "Integral(f, 0, 1)",
+        "Integral(f, 0, 1, true)",
+        "NIntegral(f, 0, 1)",
+        "IntegralBetween(q, f, 0, 0.5)",
+        "Angle(A, B, C)",
+        "Area(A, B, C)",
+        "Area(c)",
+        "Distance(A, h)",
+        "Length(Vector(A, B))",
+        "Mean(L)",
+        "Radius(c)",
+        "x(Center(c))",
+        "x(ClosestPoint(h, A))",
+        "x(Element({A, B}, 2))",
+        "x(Intersect(g, h))",
+        "x(Midpoint(A, B))",
+        "x(Translate(B, v))",
+    ];
+    for command in commands {
+        let mut wb = prepared();
+        wb.run_line("q(x) = (x - 1)^2 + 1").unwrap();
+        wb.run_line(&format!("pie = PieChart({{2 {command} + 3, 2}})"))
+            .unwrap();
+        edit(&mut wb, "pie", |style| {
+            style.parts = Some([(2, hatched())].into());
+        });
+        let line = format!("pie = PieChart({{2*({command}) + 3, 2}})");
+        for (how, _, mut wb) in copies(wb) {
+            let journal = wb.snapshot_text();
+            assert!(saved(&wb).contains_key("pie"), "{how}: {command}");
+            wb.run_line(&line).unwrap();
+            assert!(wb.snapshot_text() == journal, "{how}: {command}");
+        }
+    }
+}

@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn a_refused_definition_says_what_becomes_of_the_parts() {
         let script = "k = 2\nL = {2, 3, 4}\nM = {2, 3, 4}\nA = (0, 0)\nB = (3, 0)\n\
-            f(x) = x^2\ng(x) = x^2";
+            f(x) = x^2\ng(x) = x^2\nh(x) = x + 2";
         let list = "{2, 3, 4}";
         let bars = |xs: &str, ys: &str| format!("BarChart({xs}, {ys})");
         let plain = bars(list, list);
@@ -208,7 +208,25 @@ mod tests {
                 &bars("{3 Integral(f, 0, 1) + 1, 3, 4}", list),
                 number(3),
             ),
+            (
+                &bars("{2 IntegralBetween(h, g, 0, 1), 3, 4}", list),
+                &bars("{2 * IntegralBetween(h, g, 0, 1), 3, 4}", list),
+                same,
+            ),
+            (
+                &bars("{2 IntegralBetween(h, g, 0, 1), 3, 4}", list),
+                &bars("{2 IntegralBetween(g, h, 0, 1), 3, 4}", list),
+                number(3),
+            ),
+            (&integral("0, 1, true"), &integral("0, 1, (true)"), same),
+            (&integral("0, 1, true"), &integral("0, 1, false"), number(0)),
+            (&integral("0, 1, true"), &integral("0, 1"), number(3)),
             // A command that is an object or a part of an expression.
+            (
+                &bars("{2 Distance(A, B), 3, 4}", list),
+                &bars("{2 * Distance(A, B), 3, 4}", list),
+                same,
+            ),
             (&wide("$arg(Distance(A, B))"), &wide("Distance(A, B)"), same),
             (&wide("Distance(A, B)"), &wide("$arg(Distance(A, B))"), same),
             (
