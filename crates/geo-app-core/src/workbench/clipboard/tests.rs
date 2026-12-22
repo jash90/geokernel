@@ -576,3 +576,46 @@ fn overwriting_removes_old_dependents_and_is_one_undo_step() {
     assert!(target.redo());
     assert!(target.construction().id("s").is_some());
 }
+
+/// What the removal of the old object drops must not be what the new one of
+/// its label brings.
+#[test]
+fn an_object_that_overwrites_another_keeps_its_own_properties() {
+    use geo_kernel::script::saved::Property;
+    let source = || {
+        let mut w = wb("t = 2\nA1 = 3\nf(x) = t x\nB1 = A1 + 1\nC = (1, 1)");
+        let mut style = w
+            .construction()
+            .appearance(w.construction().id("C").unwrap())
+            .clone();
+        style.caption = Some("new".into());
+        let property = Property::Appearance {
+            label: "C".into(),
+            style: Box::new(style),
+        };
+        property.apply(&mut w.construction).unwrap();
+        w.log.record_saved_property(property);
+        w
+    };
+    let mut target = wb("t = 5\nA1 = 7\nC = (4, 4)\nold = t + A1");
+    target.toggle_visible(target.construction().id("C").unwrap());
+    let before = state(&target);
+    let mut file = source().copy_for_insert().unwrap().unwrap();
+    target.insert_objects(&mut file, true).unwrap();
+    let after = state(&target);
+    let caption = |w: &Workbench| {
+        let c = w.construction();
+        c.appearance(c.id("C").unwrap()).caption.clone()
+    };
+    let mut restored = Workbench::default();
+    restored.restore_text(&target.snapshot_text()).unwrap();
+    for doc in [&target, &restored] {
+        assert_eq!(state(doc), state(&source()));
+        assert_eq!(caption(doc).as_deref(), Some("new"));
+    }
+    assert!(target.undo());
+    assert_eq!(state(&target), before);
+    assert!(target.redo());
+    assert_eq!(state(&target), after);
+    assert_eq!(caption(&target).as_deref(), Some("new"));
+}

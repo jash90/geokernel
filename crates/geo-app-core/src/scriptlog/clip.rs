@@ -557,6 +557,17 @@ pub(crate) fn rename_text(text: &str, names: &Names) -> String {
 }
 
 impl Log {
+    /// Drops what the journal keeps by label for objects that `c` no longer
+    /// has, so that a new object of such a label starts without it.
+    pub(crate) fn forget_missing(&mut self, c: &Construction) {
+        self.hidden.retain(|label| c.id(label).is_some());
+        self.protocol
+            .breakpoints
+            .retain(|label| c.id(label).is_some());
+        self.views.retain(|label| c.id(label).is_some());
+        Arc::make_mut(&mut self.traces).retain(|label, _| c.id(label).is_some());
+    }
+
     /// [`Log::remove`] for several objects at once, with the starts the
     /// removed lines froze on other lines (see [`Log::keep_frozen_start`]).
     pub(crate) fn remove_all(

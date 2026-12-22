@@ -723,6 +723,11 @@ impl Workbench {
             ) {
                 return Err("could not remove the objects to replace".into());
             }
+            // The old objects are gone before the new ones come
+            // (`CopyPasteD.insertFrom`): the removal would take the lines and
+            // the properties of a new object of the same label with it.
+            let (left, mut base) = self.replay(&base)?;
+            base.forget_missing(&left);
             with_clip(&base, &names)?
         };
         if !moved.is_empty() {
