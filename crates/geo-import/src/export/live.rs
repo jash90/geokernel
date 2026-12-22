@@ -60,6 +60,47 @@ impl Writer<'_> {
         Ok(())
     }
 
+    /// Once the replacement points have their own definitions, the file
+    /// makes an ordinary polygon. Its unlabelled sides occupy empty slots.
+    pub(super) fn live_replacement_polygon(
+        &mut self,
+        points: &[Id],
+        outputs: &[Id],
+    ) -> Result<bool, ExportError> {
+        let c = self.c;
+        if points.iter().any(|&id| c.label(id).starts_with('\0')) {
+            return Ok(false);
+        }
+        let Some((&polygon, sides)) = outputs.split_first() else {
+            return Ok(false);
+        };
+        let mut sides = sides.iter().copied().peekable();
+        let mut slots = vec![c.label(polygon)];
+        for (i, &start) in points.iter().enumerate() {
+            let end = points[(i + 1) % points.len()];
+            let label = if sides
+                .peek()
+                .is_some_and(|&id| c.def(id) == Def::Segment(start, end))
+            {
+                c.label(sides.next().expect("checked side"))
+            } else {
+                ""
+            };
+            slots.push(label);
+        }
+        if sides.next().is_some() {
+            return Ok(false);
+        }
+        self.xml.open("command", &[("name", "Polygon")])?;
+        self.xml.numbered(
+            "input",
+            points.iter().map(|&id| c.label(id)).collect::<Vec<_>>(),
+        )?;
+        self.xml.numbered("output", slots)?;
+        self.xml.buffer.push_str("</command>\n");
+        Ok(true)
+    }
+
     pub(super) fn live_definition(
         &mut self,
         def: Def,

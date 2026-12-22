@@ -873,6 +873,19 @@ impl Writer<'_> {
         // labels. The live command path is for definitions with named inputs.
         // A fixed segment whose endpoint has its own new definition is
         // written as a segment between the two live points.
+        if let Def::Polygon(PolygonDef::Polygon(points)) = def {
+            let rigid = script::split_comment(line)
+                .0
+                .split_once([':', '='])
+                .and_then(|(_, rhs)| script::split_call(rhs.trim()))
+                .is_some_and(|(name, _)| name == "RigidPolygon");
+            if rigid
+                && c.rigid_vertices_need_definitions()
+                && self.live_replacement_polygon(c.list(points), outputs)?
+            {
+                return Ok(());
+            }
+        }
         if (c.construction_source(id).is_none() || matches!(def, Def::Segment(..)))
             && self.live_definition(def, outputs)?
         {
@@ -948,13 +961,6 @@ impl Writer<'_> {
             Some((inner, _)) => script::split_call(inner),
             None => script::split_call(source),
         };
-        if matches!(&call, Some(("RigidPolygon", _)))
-            && matches!(def, Def::Polygon(PolygonDef::Polygon(_)))
-            && c.rigid_vertices_need_definitions()
-            && self.live_definition(def, outputs)?
-        {
-            return Ok(());
-        }
 
         match def {
             Def::Image(_) | Def::Boolean(_) | Def::Button => return Ok(()),
