@@ -1812,15 +1812,38 @@ fn closing_pen_keeps_both_gestures_in_one_frame() {
         ]);
     }
     h.step();
-    let c = h.state().wb.construction();
-    let points = || {
-        c.ids()
-            .filter_map(|id| c.stroke(id))
-            .flat_map(|s| s.defined_points())
+    let check = |wb: &Workbench, second| {
+        let c = wb.construction();
+        let stroke = c.stroke(c.id("stroke1").unwrap()).unwrap();
+        assert!(c.id("stroke2").is_none());
+        assert!(stroke.defined_points().any(|p| p.y > 0.5));
+        assert_eq!(stroke.defined_points().any(|p| p.y < -1.5), second);
+        assert_eq!(stroke.runs(8).len(), if second { 2 } else { 1 });
     };
-    assert!(points().any(|p| p.y > 0.5));
-    assert!(points().any(|p| p.y < -1.5));
+    check(&h.state().wb, true);
     assert_eq!(h.state().wb.undo_depth(), (2, 0));
+    assert!(h.state_mut().wb.undo());
+    check(&h.state().wb, false);
+    assert!(h.state_mut().wb.redo());
+    check(&h.state().wb, true);
+    let [native, archive] = property_window::reopened(&h.state().wb);
+    check(&native, true);
+    check(&archive, true);
+}
+
+#[test]
+fn pen_starts_a_new_object_after_the_grouping_timer() {
+    let mut h = harness("");
+    h.state_mut().select_tool(Tool::PenStroke);
+    drag(&mut h, world(0.0, 0.0), world(2.0, 0.0));
+    let (_, _, _, finished) = h.state().pen_group.unwrap();
+    crate::canvas::finish_pen_stroke(
+        h.state_mut(),
+        vec![(0.0, -2.0), (2.0, -2.0)],
+        finished + 1.5,
+    );
+    let c = h.state().wb.construction();
+    assert!(c.id("stroke1").is_some() && c.id("stroke2").is_some());
 }
 
 #[test]

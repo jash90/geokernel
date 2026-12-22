@@ -893,6 +893,32 @@ impl Construction {
         self.strokes.get(&id)
     }
 
+    /// Smooths the next gesture independently of the already frozen subpaths.
+    pub fn extended_pen_stroke(&self, id: Id, input: &[(f64, f64)]) -> Option<StrokeData> {
+        // Every gesture writes another undo state, including the full outline.
+        const MAX_GROUPED_POINTS: usize = 4096;
+        if input.is_empty()
+            || input.len() > MAX_GROUPED_POINTS
+            || !matches!(self.def(id), crate::Def::PenStroke)
+        {
+            return None;
+        }
+        let current = self.stroke(id).filter(|stroke| stroke.defined)?;
+        let added = smooth(input, StrokeView::of(self));
+        if added.is_empty() || current.points.len() + added.len() + 1 > MAX_GROUPED_POINTS {
+            return None;
+        }
+        let mut points = current.points.as_ref().clone();
+        if points.last().is_some_and(StrokePoint::is_defined) {
+            points.push(StrokePoint::BREAK);
+        }
+        points.extend(added);
+        Some(StrokeData {
+            points: Arc::new(points),
+            defined: true,
+        })
+    }
+
     /// Adds a pen stroke with the given points, as `PenStroke` freezes
     /// them or a saved file restores them.
     pub fn add_stroke(&mut self, label: &str, data: StrokeData) -> Result<Id, String> {

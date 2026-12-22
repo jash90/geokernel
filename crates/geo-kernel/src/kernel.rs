@@ -5241,6 +5241,17 @@ impl Construction {
         Ok(self.set_number_if_changed(id, v)?.unwrap_or(0))
     }
 
+    /// Updates the frozen outline of a pen stroke without replacing its object.
+    pub fn set_pen_stroke(&mut self, id: Id, data: algo::stroke::StrokeData) -> bool {
+        if !matches!(self.defs.get(id.0), Some(Def::PenStroke)) {
+            return false;
+        }
+        self.values[id.0] = data.value();
+        self.strokes.insert(id, data);
+        self.propagate(id);
+        true
+    }
+
     /// Sets the number, returning the number of recomputed objects when the
     /// value or its definition changed.
     pub fn set_number_if_changed(&mut self, id: Id, v: f64) -> Result<Option<usize>, Error> {
