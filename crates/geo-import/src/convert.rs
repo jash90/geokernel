@@ -1926,6 +1926,11 @@ impl Converter {
                     .id(arg)
                     .is_some_and(|id| self.kernel.kind(id) == Kind::Point)
             })
+            && args.iter().any(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| !self.kernel.value(id).is_defined())
+            })
             && outputs.iter().any(String::is_empty)
         {
             return Ok(vec![Step {
