@@ -64,6 +64,31 @@ impl Workbench {
         fits(style) || style.saved_tags.take().is_some() && fits(style)
     }
 
+    /// The journal `next` gives the label of the chart `id` to the object of
+    /// `line`. If that has bars or slices too, they take the colours alone.
+    pub(super) fn record_replaced_parts(&self, next: &mut Log, id: geo_kernel::Id, line: &str) {
+        let command = line
+            .split_once('=')
+            .and_then(|(_, rhs)| script::split_call(rhs.trim()));
+        if !command.is_some_and(|(name, _)| geo_kernel::algo::charts::makes_parts(name)) {
+            return;
+        }
+        let c = &self.construction;
+        let label = c.label(id);
+        let Some(parts) = crate::chart_parts::replacement(c, self.saved_style(label), id) else {
+            return;
+        };
+        let mut style = c.appearance(id).clone();
+        style.parts = Some(parts);
+        if !self.fit_appearance(label, &mut style) {
+            style.parts = Some(BTreeMap::new());
+        }
+        next.record_saved_property(geo_kernel::script::saved::Property::Appearance {
+            label: label.to_owned(),
+            style: Box::new(style),
+        });
+    }
+
     /// Replaces the whole document with a file's contents: a saved
     /// construction (zip or XML, found by its contents, not its name) or a
     /// script. `name` prefixes every error. On error the document is

@@ -424,3 +424,54 @@ fn a_number_no_bar_can_have_styles_nothing() {
         [r#"<tag key="barAlpha" barNumber="2" value="0.5"/>"#]
     );
 }
+
+#[test]
+fn a_chart_that_replaces_another_takes_the_colors_of_its_parts_alone() {
+    let hatched = |rgb, fill| PartStyle {
+        alpha: Some(0.5),
+        distance: Some(10),
+        angle: Some(45),
+        fill: Some(fill),
+        ..colored(rgb)
+    };
+    let mut wb = Workbench::from_script(
+        "bars = BarChart({2, 3, 4}, {2, 3, 4})\npie = PieChart({1, 2, 3})\n\
+         gone = BarChart({2, 3, 4}, {2, 3, 4})\nplain = PieChart({1, 2})",
+    )
+    .unwrap();
+    for (label, style) in [
+        ("bars", hatched([200, 10, 20], 1)),
+        ("pie", hatched([10, 20, 30], 6)),
+        ("gone", hatched([1, 2, 3], 1)),
+    ] {
+        edit(&mut wb, label, |now| now.parts = Some([(2, style)].into()));
+    }
+    let before = saved(&wb);
+    let reopened = opened(&wb.export_ggb(None).unwrap());
+    let recorded = tags_of(&recorded(12));
+    for mut wb in [wb, reopened] {
+        wb.run_line("bars = StickGraph({1, 2, 3}, {2, 3, 4})")
+            .unwrap();
+        wb.run_line("pie = BarChart({1, 2, 3}, {2, 3, 4})").unwrap();
+        wb.run_line("gone = 2 + 3").unwrap();
+        let styled = wb.construction.appearances().count();
+        wb.run_line("plain = 2 + 3").unwrap();
+        assert_eq!(wb.construction.appearances().count(), styled);
+        let [now, back] = [saved(&wb), saved(&restored(&wb))];
+        for label in ["bars", "pie"] {
+            assert_eq!(now[label], recorded[label], "{label}");
+            assert_eq!(back[label], recorded[label], "{label}");
+        }
+        assert!(!now.contains_key("gone"));
+        assert!(!wb.snapshot_text().contains(&hex("[1,2,3]")));
+        for _ in 0..4 {
+            assert!(wb.undo());
+        }
+        assert_eq!(saved(&wb), before);
+    }
+}
+
+/// A piece of a style as a snapshot writes it.
+fn hex(text: &str) -> String {
+    geo_kernel::kernel::control::encode_text(text)[1..].to_owned()
+}

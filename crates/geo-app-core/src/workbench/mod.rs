@@ -1575,6 +1575,7 @@ impl Workbench {
         if let Some(constant) = self.construction.arbitrary_constant_of(target) {
             next.release_arbitrary_constant(self.construction.label(constant));
         }
+        self.record_replaced_parts(&mut next, target, &line);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if self.restore(next).is_err() {

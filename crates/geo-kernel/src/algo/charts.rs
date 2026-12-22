@@ -51,6 +51,10 @@ impl Command {
         })
     }
 
+    fn has_parts(self) -> bool {
+        matches!(self, Self::Bar | Self::Stick | Self::Step | Self::Pie)
+    }
+
     fn forms(self) -> &'static [&'static [Kind]] {
         use Kind::{Boolean as B, Function as F, List as L, Number as N, Point as P};
         const HISTOGRAM: &[&[Kind]] = &[
@@ -116,10 +120,7 @@ impl ChartDef {
 
     /// The reference's output implements ChartStyleGeo for these commands.
     pub fn has_bar_style(self) -> bool {
-        matches!(
-            self.command,
-            Command::Bar | Command::Stick | Command::Step | Command::Pie
-        )
+        self.command.has_parts()
     }
 
     /// The reference allows fixing a box plot even when it is visible.
@@ -197,6 +198,12 @@ impl ChartDef {
         };
         data
     }
+}
+
+/// Whether the command `name` makes a chart whose bars or slices have
+/// styles of their own.
+pub fn makes_parts(name: &str) -> bool {
+    Command::of(name).is_some_and(Command::has_parts)
 }
 
 fn same_kind(expected: Kind, actual: Kind) -> bool {

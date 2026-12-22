@@ -6,6 +6,7 @@
 
 use geo_import::export::{element_class, ObjectStyle};
 use geo_import::{SavedPart, SavedParts};
+use geo_kernel::algo::charts::Pie;
 use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{Construction, Id};
@@ -118,6 +119,33 @@ pub(crate) fn write_tags<'s>(
     if !kept {
         style().set_chart_parts(class, chart.parts(), &parts);
     }
+}
+
+/// The record another chart gets with the label of the chart `id`:
+/// `Construction.replace` copies the visual style of the old object, and
+/// `GeoElement.setColorVisualStyle` of its parts the colours alone, those of
+/// the palette too. `None` when `id` has no parts to copy.
+pub(crate) fn replacement(
+    c: &Construction,
+    saved: Option<&ObjectStyle>,
+    id: Id,
+) -> Option<ChartParts> {
+    let chart = c.chart(id).filter(|_| c.has_chart_parts(id))?;
+    let parts = Parts::of(c, saved, id);
+    if chart.pie.is_none() && matches!(parts.source, Source::None) {
+        return None;
+    }
+    let color = |part: usize| {
+        let own = parts.get(part).and_then(|part| part.style.color);
+        let palette = || chart.pie.as_ref().map(|_| Pie::slice_color(part - 1));
+        let color = own.or_else(palette)?;
+        let style = PartStyle {
+            color: Some(color),
+            ..PartStyle::default()
+        };
+        Some((u32::try_from(part).ok()?, style))
+    };
+    Some((1..=chart.parts()).filter_map(color).collect())
 }
 
 /// Whether the file of `id` holds the styles of the record `parts`, so that
