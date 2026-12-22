@@ -379,6 +379,15 @@ impl fmt::Display for ExportError {
 
 impl std::error::Error for ExportError {}
 
+const TOO_MANY_ITEMS: &str = "construction exceeds the import object limit";
+
+impl ExportError {
+    /// Whether the file would have more items than a reader takes.
+    pub fn too_many_items(&self) -> bool {
+        self.0 == TOO_MANY_ITEMS
+    }
+}
+
 /// `Kernel.defaultLibraryJavaScript`.
 pub const DEFAULT_LIBRARY_JAVASCRIPT: &str = "function ggbOnInit() {}";
 
@@ -1598,7 +1607,7 @@ impl Xml {
     fn charge_items(&mut self, count: usize) -> Result<(), ExportError> {
         self.items += count;
         if self.items > crate::xml::MAX_ITEMS {
-            return Err(failure("construction exceeds the import object limit"));
+            return Err(failure(TOO_MANY_ITEMS));
         }
         Ok(())
     }

@@ -2,7 +2,7 @@
 //! and the room an object's style has in the journal.
 
 use super::file::APPEARANCE_LIMIT;
-use super::Workbench;
+use super::{UndoState, Workbench};
 use crate::chart_parts::{in_file, replacement, saved_parts};
 use crate::scriptlog::Log;
 use geo_import::export::element_class;
@@ -13,6 +13,8 @@ use geo_kernel::script::saved::Property;
 use geo_kernel::script::{assignment_target, writes_again};
 use geo_kernel::Id;
 use std::sync::Arc;
+
+const TOO_LARGE: &str = "object appearance is too large";
 
 fn fits(label: &str, style: &Appearance) -> bool {
     let line = Property::Appearance {
@@ -124,11 +126,12 @@ impl Workbench {
             Some(Redefined::Chart(kind, count)) => {
                 held = self
                     .record_new_chart(&mut next, target, element_class(kind), count)
-                    .map_err(|()| Some("object appearance is too large".to_owned()))?;
+                    .map_err(|()| Some(TOO_LARGE.to_owned()))?;
             }
             Some(Redefined::Other) => self.record_lost_parts(&mut next, target),
             Some(Redefined::Same | Redefined::Values) | None => {}
         }
+        let before = held.is_some().then(|| self.state(self.copy(&self.log)));
         // A new chart has not seen the rows of the old one.
         let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
         self.restore_renamed(next, false, None, renamed)
@@ -137,11 +140,35 @@ impl Workbench {
             if let (Some(Redefined::Values), Some(count)) = (change, count) {
                 self.construction.keep_chart_parts(id, count);
             }
-            if let Some(parts) = held {
+            if let Some((parts, before)) = held.zip(before) {
                 self.hold_parts(id, &parts);
+                // A file has room for so many parts, whatever else it holds.
+                if self
+                    .export_ggb(None)
+                    .is_err_and(|error| error.too_many_items())
+                {
+                    self.take_back(before, &label, count);
+                    return Err(Some(TOO_LARGE.to_owned()));
+                }
             }
         }
         Ok(())
+    }
+
+    /// Goes back to the document `before` a new chart took the label `label`
+    /// of one that had `count` parts.
+    fn take_back(&mut self, before: UndoState, label: &str, count: Option<usize>) {
+        let UndoState {
+            log,
+            file_object_styles,
+            label_presentation,
+            ..
+        } = before;
+        let back = self.restore_presentation(log, false, file_object_styles, label_presentation);
+        let id = self.construction.id(label).filter(|_| back.is_ok());
+        if let (Some(id), Some(count)) = (id, count) {
+            self.construction.keep_chart_parts(id, count);
+        }
     }
 
     /// Adds `parts` to what the document's file says about the chart `id`. If
@@ -194,7 +221,7 @@ impl Workbench {
     ) -> Result<Option<SavedParts>, ()> {
         let c = &self.construction;
         let label = c.label(id);
-        let Some(mut parts) = replacement(c, self.saved_style(label), id) else {
+        let Some(mut parts) = replacement(c, self.saved_style(label), id, class) else {
             return Ok(None);
         };
         // With a reader the reference builds the construction again from its

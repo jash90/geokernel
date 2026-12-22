@@ -9,7 +9,7 @@ use geo_import::{SavedPart, SavedParts};
 use geo_kernel::algo::charts::Pie;
 use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
 use geo_kernel::kernel::image::RasterAsset;
-use geo_kernel::{Construction, Id};
+use geo_kernel::{Construction, Id, Kind};
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -124,21 +124,28 @@ pub(crate) fn write_tags<'s>(
 /// The record another chart gets with the label of the chart `id`:
 /// `Construction.replace` copies the visual style of the old object, and
 /// `GeoElement.setColorVisualStyle` of its parts the colours alone, those of
-/// the palette too. `None` when `id` has no parts to copy.
+/// the palette too. `class` is the one of the other chart: a pie has the
+/// palette without a record. `None` when `id` has no parts to copy.
 pub(crate) fn replacement(
     c: &Construction,
     saved: Option<&ObjectStyle>,
     id: Id,
+    class: &str,
 ) -> Option<ChartParts> {
     let chart = c.chart(id).filter(|_| c.has_chart_parts(id))?;
     let parts = Parts::of(c, saved, id);
     if chart.pie.is_none() && matches!(parts.source, Source::None) {
         return None;
     }
+    let to_pie = class == element_class(Kind::PieChart);
     let color = |part: usize| {
         let own = parts.get(part).and_then(|part| part.style.color);
-        let palette = || chart.pie.as_ref().map(|_| Pie::slice_color(part - 1));
+        let slice = Pie::slice_color(part - 1);
+        let palette = || chart.pie.as_ref().map(|_| slice);
         let color = own.or_else(palette)?;
+        if to_pie && color == slice {
+            return None;
+        }
         let style = PartStyle {
             color: Some(color),
             ..PartStyle::default()

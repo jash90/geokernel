@@ -2927,6 +2927,8 @@ mod chart_parts;
 mod chart_parts_tests;
 #[cfg(test)]
 mod chart_redefinition_tests;
+#[cfg(test)]
+mod chart_size_tests;
 pub mod clipboard;
 mod customtools;
 mod defaults;
