@@ -282,6 +282,8 @@ pub struct App {
     pub rotation_center: Option<String>,
     pub press_rotation: Option<Drag>,
     pub pen_samples: Vec<(f64, f64)>,
+    /// The last pen object, its view, document revision and completion time.
+    pub pen_group: Option<(Id, crate::views::ViewId, u64, f64)>,
     /// The label and current contents of the active canvas editor.
     pub input_box_edit: Option<InputBoxEdit>,
     /// Where the regions were in the last frame.
@@ -564,6 +566,7 @@ impl App {
             rotation_center: None,
             press_rotation: None,
             pen_samples: Vec::new(),
+            pen_group: None,
             input_box_edit: None,
             regions: Regions::new(Rect::ZERO, false, &Metrics::desktop()),
             overlays: Overlays::new(),
@@ -1065,6 +1068,7 @@ impl App {
         self.press_rotation = None;
         self.image_request = None;
         self.pen_samples.clear();
+        self.pen_group = None;
         self.relation_report = None;
         self.relation_details.clear();
         self.tool.reset();

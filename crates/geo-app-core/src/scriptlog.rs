@@ -1418,6 +1418,28 @@ impl Log {
         self.ops.push(Op::Define(Entry { labels, line }));
     }
 
+    /// Rewrites the last stroke created by the pen, preserving its place in
+    /// the construction and any style operations after its definition.
+    pub(crate) fn replace_last_pen_definition(&mut self, label: &str, line: String) -> bool {
+        let items = self.ops.items();
+        let Some(at) = items.iter().rposition(|op| matches!(op, Op::Define(_))) else {
+            return false;
+        };
+        if !matches!(items[at], Op::Define(e) if e.labels.as_slice() == [label]) {
+            return false;
+        }
+        let mut ops = self.ops.prefix(at);
+        ops.push(Op::Define(Entry {
+            labels: vec![label.to_owned()],
+            line,
+        }));
+        for &op in &items[at + 1..] {
+            ops.push(op.clone());
+        }
+        self.ops = ops;
+        true
+    }
+
     pub(crate) fn record_fill_writes(&mut self, writes: Vec<geo_kernel::spreadsheet::FillWrite>) {
         for write in writes {
             self.push_definition(write.outputs, write.line);

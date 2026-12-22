@@ -435,19 +435,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         // the freehand tools draw with the secondary button too
         // (`EuclidianPen.isErasingEvent`: not for freehand)
         let secondary = tool != Tool::PenStroke;
-        let strokes = ui.input(|i| {
-            feed_pen(
-                &mut app.pen_samples,
-                &t,
-                &i.events,
-                secondary,
-                owns,
-                to_local,
+        let (strokes, time) = ui.input(|i| {
+            (
+                feed_pen(
+                    &mut app.pen_samples,
+                    &t,
+                    &i.events,
+                    secondary,
+                    owns,
+                    to_local,
+                ),
+                i.time,
             )
         });
         for samples in strokes {
             if tool == Tool::PenStroke {
-                finish_pen_stroke(app, samples);
+                finish_pen_stroke(app, samples, time);
             } else {
                 match app
                     .wb
@@ -2365,8 +2368,22 @@ fn pen_button(button: egui::PointerButton, secondary: bool) -> bool {
         || (secondary && button == egui::PointerButton::Secondary)
 }
 
-fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
+pub(crate) fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>, time: f64) {
     use std::fmt::Write as _;
+    let view = app.view_at();
+    let revision = app.wb.rebuilds();
+    // EuclidianPen starts a new object when its 1500 ms timer fires.
+    if let Some((id, previous_view, previous_revision, previous_time)) = app.pen_group.take() {
+        if (0.0..1.5).contains(&(time - previous_time))
+            && view == previous_view
+            && revision == previous_revision
+            && app.wb.extend_pen_stroke(id, &samples)
+        {
+            app.pen_group = Some((id, view, revision, previous_time));
+            app.select_only(Some(id));
+            return;
+        }
+    }
     let c = app.wb.construction();
     let label = geo_app_core::labels::next_label(Kind::PenStroke, |label| c.id(label).is_some());
     let mut line = format!("{label} = PenStroke(");
@@ -2378,6 +2395,9 @@ fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
     }
     line.push(')');
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
+    if let Some(id) = app.wb.construction().id(&label) {
+        app.pen_group = Some((id, view, app.wb.rebuilds(), time));
+    }
 }
 
 const MAX_LIST_TOOL_MEMBERS: usize = 256;
