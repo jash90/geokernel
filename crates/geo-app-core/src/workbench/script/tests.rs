@@ -16,6 +16,24 @@ fn allowed(wb: &mut Workbench, script: &str) {
 }
 
 #[test]
+fn an_unknown_view_background_reports_invalid_input_and_the_script_continues() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1\nB = (0, 0)");
+    let background = wb.option_value(crate::options::Opt::Background);
+    let line = r#"SetBackgroundColor("NoSuchColor")"#;
+    assert_eq!(wb.run_line(line).unwrap_err(), "Please check your input");
+    wb.attach_script("B", "click", &format!("{line}\nSetValue(a, 2)"))
+        .unwrap();
+    assert!(wb.click("B", None).unwrap());
+    assert_eq!(wb.option_value(crate::options::Opt::Background), background);
+    assert_eq!(number(&wb, "a"), 2.0);
+    assert_eq!(
+        wb.script_error(),
+        Some("Błąd w skrypcie w wierszu 1 (o nazwie od B)\nSprawdź swoje dane wejściowe")
+    );
+}
+
+#[test]
 fn a_click_script_runs_its_lines_as_one_undo_step() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "a = 1\nb = 0\nB = (0, 0)");

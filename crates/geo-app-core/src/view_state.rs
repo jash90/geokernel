@@ -36,6 +36,7 @@ struct ViewState {
     axis: Option<crate::camera::AxisDrag>,
     rectangle: Option<crate::rectangle::Rectangle>,
     pen_samples: Vec<(f64, f64)>,
+    pen_started: f64,
     key_zoom: Option<f64>,
     key_view: Option<crate::shortcuts::KeyView>,
     label_rects: RefCell<Vec<(Id, crate::geom::Rect)>>,
@@ -90,6 +91,7 @@ impl ViewState {
             axis: None,
             rectangle: None,
             pen_samples: Vec::new(),
+            pen_started: 0.0,
             key_zoom: None,
             key_view: None,
             label_rects: Default::default(),
@@ -126,6 +128,7 @@ impl ViewState {
         swap(&mut self.axis, &mut app.axis);
         swap(&mut self.rectangle, &mut app.rectangle);
         swap(&mut self.pen_samples, &mut app.pen_samples);
+        swap(&mut self.pen_started, &mut app.pen_started);
         swap(&mut self.key_zoom, &mut app.key_zoom);
         swap(&mut self.key_view, &mut app.key_view);
         swap(&mut self.label_rects, &mut app.label_rects);

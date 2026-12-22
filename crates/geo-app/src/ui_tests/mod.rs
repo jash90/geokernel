@@ -1841,6 +1841,7 @@ fn pen_starts_a_new_object_after_the_grouping_timer() {
         h.state_mut(),
         vec![(0.0, -2.0), (2.0, -2.0)],
         finished + 1.5,
+        finished + 1.5,
     );
     let c = h.state().wb.construction();
     assert!(c.id("stroke1").is_some() && c.id("stroke2").is_some());

@@ -8,6 +8,22 @@ fn math(source: &str, size: f32, style: Style) -> Layout {
 }
 
 #[test]
+fn editor_cursor_and_input_placeholders_have_layout() {
+    let cursor = math(r"\jlmcursor{100%}", 20.0, Style::Text);
+    assert_eq!(cursor.width, 0.0);
+    assert_eq!(cursor.depth, 0.0);
+    assert_eq!(cursor.ink[0].color, Some([76, 66, 161]));
+    let shorter = math(r"\jlmcursor.5", 20.0, Style::Text);
+    assert_eq!(shorter.height, cursor.height / 2.0);
+    let input = math(r"\jlminput{\frac{x}{y}}", 20.0, Style::Text);
+    let fraction = math(r"\frac{x}{y}", 20.0, Style::Text);
+    assert!((input.width - fraction.width - 22.8).abs() < 0.01);
+    assert!(matches!(input.ink[0].shape, Shape::Stroke { .. }));
+    let empty = math(r"\jlminput{}", 20.0, Style::Text);
+    assert!((empty.height - 25.4).abs() < 0.01);
+}
+
+#[test]
 fn upstream_serializations_are_typeset() {
     // LaTeXSerializationTest and StringTemplateTest exercise fraction,
     // nth-root, Unicode label and conditional-array layout.

@@ -57,7 +57,7 @@ fn set_background_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> 
         // One or three arguments colour the view itself, whose colour has no
         // opacity. The reference fails on a name it does not know.
         [color] => {
-            let [r, g, b, _] = w.color_text(color)?.ok_or_else(|| argument_error(color))?;
+            let [r, g, b, _] = w.color_text(color)?.ok_or(crate::errors::INVALID_INPUT)?;
             w.script_option(Opt::Background, &format!("#{r:02X}{g:02X}{b:02X}"));
             return Ok(());
         }

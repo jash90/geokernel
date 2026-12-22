@@ -22,6 +22,7 @@ const PORTRAIT_ALGEBRA_SHARE: f32 = 0.4;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Regions {
     pub toolbar: Rect,
+    pub menu_bar: Option<Rect>,
     pub algebra: Rect,
     pub splitter: Rect,
     pub graphics: Rect,
@@ -45,8 +46,8 @@ const INPUT: f32 = 44.0;
 const INPUT_ERROR: f32 = 26.0;
 /// The width of the sidebar.
 const SIDEBAR: f32 = 12.0;
-/// The height of what stays of a hidden toolbar: the main menu.
-const HIDDEN_TOOLBAR: f32 = 36.0;
+/// The height of the standalone menu bar.
+const MENU_BAR: f32 = 28.0;
 
 /// The bars around the views.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -135,30 +136,30 @@ impl Regions {
         let mut inner = window;
         inner.max.y = keyboard.map_or(window.bottom(), |k| k.top());
         let portrait = window.width() < m.portrait_below;
+        let menu_bar = frame
+            .toolbar_hidden
+            .then(|| cut(&mut inner, Edge::Top, MENU_BAR));
         let sidebar = frame.sidebar_east.map(|east| {
             let edge = if east { Edge::Right } else { Edge::Left };
             cut(&mut inner, edge, SIDEBAR)
         });
-        let size = match frame.toolbar_hidden {
-            true => HIDDEN_TOOLBAR.min(m.toolbar_height),
-            false => m.toolbar_height,
-        };
-        let mut toolbar = match frame.toolbar {
-            Edge::Top => {
+        let size = m.toolbar_height;
+        let mut toolbar = match (frame.toolbar_hidden, frame.toolbar) {
+            (true, _) | (_, Edge::Bottom) => Rect::ZERO,
+            (_, Edge::Top) => {
                 let mut bar = inner;
                 bar.max.y = inner.min.y + size;
                 inner.min.y = bar.max.y;
                 bar
             }
-            edge @ (Edge::Left | Edge::Right) => cut(&mut inner, edge, size),
-            Edge::Bottom => Rect::ZERO,
+            (_, edge @ (Edge::Left | Edge::Right)) => cut(&mut inner, edge, size),
         };
         let input_height = INPUT + if frame.input_error { INPUT_ERROR } else { 0.0 };
         let mut input = None;
         if frame.input_top == Some(false) {
             input = Some(cut(&mut inner, Edge::Bottom, input_height));
         }
-        if frame.toolbar == Edge::Bottom {
+        if !frame.toolbar_hidden && frame.toolbar == Edge::Bottom {
             toolbar = cut(&mut inner, Edge::Bottom, size);
         }
         let help_edge = match frame.toolbar {
@@ -175,6 +176,7 @@ impl Regions {
         };
         Regions {
             toolbar,
+            menu_bar,
             algebra,
             splitter,
             graphics,
@@ -338,8 +340,9 @@ mod tests {
         let sidebar = framed(&|_| {}).sidebar.unwrap();
         assert_eq!((sidebar.right(), sidebar.width()), (1600.0, SIDEBAR));
         let hidden = framed(&|bars| bars.toolbar = false);
-        assert_eq!(hidden.toolbar.height(), HIDDEN_TOOLBAR);
-        assert_eq!(hidden.graphics.top(), HIDDEN_TOOLBAR);
+        assert_eq!(hidden.toolbar, Rect::ZERO);
+        assert_eq!(hidden.menu_bar.unwrap().height(), MENU_BAR);
+        assert_eq!(hidden.graphics.top(), MENU_BAR);
         for edge in Edge::ALL {
             let r = framed(&|bars| {
                 bars.toolbar_position = edge.code();

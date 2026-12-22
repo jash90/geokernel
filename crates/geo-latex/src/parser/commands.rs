@@ -65,6 +65,8 @@ impl<'a> Parser<'a> {
                     self.unsupported_environment(environment, start)?
                 }
             }
+            "jlmcursor" => Node::EditorCursor(self.cursor_size()?),
+            "jlminput" => Node::EditorInput(Box::new(self.arg())),
             "text" | "textrm" | "textnormal" | "textsf" | "mbox" => {
                 self.variant(Variant::Text, true)
             }
@@ -335,6 +337,33 @@ impl<'a> Parser<'a> {
     fn variant(&mut self, variant: Variant, text: bool) -> Node<'a> {
         let child = if text { self.text_arg() } else { self.arg() };
         Node::Variant(variant, Box::new(child))
+    }
+
+    fn cursor_size(&mut self) -> Result<f32> {
+        self.space();
+        let size = if self.rest.starts_with('{') {
+            let raw = self.raw_group()?.trim();
+            if let Some(percent) = raw.strip_suffix('%') {
+                number(percent).map(|size| size / 100.0)
+            } else {
+                number(raw)
+            }
+        } else {
+            let unsigned = self.rest.trim_start_matches(['+', '-']);
+            let sign = self.rest.len() - unsigned.len();
+            let mut parts = unsigned.splitn(2, '.');
+            let whole = parts.next().unwrap_or_default();
+            let mut end = whole.bytes().take_while(u8::is_ascii_digit).count();
+            if end == whole.len() {
+                if let Some(fraction) = parts.next() {
+                    end += 1 + fraction.bytes().take_while(u8::is_ascii_digit).count();
+                }
+            }
+            let (raw, rest) = self.rest.split_at(sign + end);
+            self.rest = rest;
+            number(raw)
+        };
+        size.map(|size| size.clamp(0.0, 100.0)).ok_or(())
     }
 
     fn accent(&mut self, accent: Accent) -> Node<'a> {
