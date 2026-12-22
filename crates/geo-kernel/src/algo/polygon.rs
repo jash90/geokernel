@@ -1932,7 +1932,8 @@ pub(crate) fn exec_labelled(
             {
                 Err(format!("the label `{label}` is used twice"))
             } else {
-                let result = if irregular {
+                let deferred = irregular && made.iter().any(|&id| c.label(id).starts_with('\0'));
+                let result = if deferred {
                     rename_irregular_slots(c, &made, slots)
                 } else if slots.iter().any(|label| label.is_empty()) {
                     complete_polygon_slots(c, &made, slots)

@@ -1920,6 +1920,7 @@ impl Converter {
         }
         if name == "Polygon"
             && outputs.len() == args.len() + 1
+            && !outputs[0].is_empty()
             && args.iter().all(|arg| {
                 self.kernel
                     .id(arg)
