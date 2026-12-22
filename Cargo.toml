@@ -18,5 +18,10 @@ codegen-units = 1
 # frame counters of `geo-app` (allocations and bytes of one thread) depended
 # on which test thread created an id first or made that table grow. Release
 # builds have no such table, which the counters now match.
+# The property, fuzz and history tests run about ten times faster with light
+# optimisation. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 1
+
 [profile.test.package.egui]
 debug-assertions = false
