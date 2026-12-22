@@ -1,4 +1,4 @@
-// The reading of SVG pictures follows MyImageD.java and ImageManager.java,
+// The reading of SVG pictures follows MyImageD.java, JSVGModel.java and ImageManager.java,
 // upstream revision 112919f2d450ec7430a5cd3b65dba226fdc43b74.
 // Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
 
@@ -31,6 +31,33 @@ fn within_depth(node: roxmltree::Node<'_, '_>, remaining: usize) -> bool {
             .children()
             .filter(roxmltree::Node::is_element)
             .all(|child| within_depth(child, remaining - 1))
+}
+
+/// JSVGModel.setFill sets the root presentation attribute. A blanket pixel
+/// tint would also recolour explicit child fills, strokes and gradients.
+pub(super) fn button_source(bytes: &[u8], [r, g, b]: [u8; 3]) -> Option<String> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let document = roxmltree::Document::parse_with_options(
+        text,
+        roxmltree::ParsingOptions {
+            allow_dtd: true,
+            ..Default::default()
+        },
+    )
+    .ok()?;
+    let root = document.root_element();
+    let mut source = text.to_owned();
+    let color = format!("#{r:02x}{g:02x}{b:02x}");
+    if let Some(fill) = root.attribute_node("fill") {
+        let range = fill.range_value();
+        text.get(range.clone())?;
+        source.replace_range(range, &color);
+    } else {
+        let start = root.range().start + 1;
+        let end = text.get(start..)?.find([' ', '\t', '\n', '\r', '/', '>'])? + start;
+        source.insert_str(end, &format!(" fill=\"{color}\""));
+    }
+    Some(source)
 }
 
 /// The pixels of an SVG picture at its own size. `reserve` charges the
@@ -125,5 +152,28 @@ mod tests {
             pixels(deep.as_bytes(), &mut |_, _, _| Ok(())).unwrap_err(),
             "the SVG picture is nested too deeply"
         );
+    }
+}
+
+#[test]
+fn button_svg_replaces_only_the_root_fill_and_preserves_the_archive() {
+    for root in ["", " fill='#f00'", " fill = \"none\""] {
+        let bytes = format!(r##"<?xml version="1.0"?><!-- <svg/> --><svg xmlns="http://www.w3.org/2000/svg" width="4" height="1"{root}>
+        <rect width="1" height="1"/>
+        <rect x="1" width="1" height="1" fill="#ff0000"/>
+        <rect x="2" width="1" height="1" fill="none"/>
+        <g fill="#00ff00"><rect x="3" width="1" height="1"/></g>
+        </svg>"##).into_bytes();
+        let asset = super::RasterAsset::decode(bytes.clone()).unwrap();
+        let original = asset.rgba().to_vec();
+        for [r, g, b] in [[7, 45, 199], [234, 19, 33]] {
+            let rgba = asset.button_svg_pixels([r, g, b]).unwrap();
+            assert_eq!(
+                rgba,
+                [r, g, b, 255, 255, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 255]
+            );
+        }
+        assert_eq!(asset.bytes(), bytes);
+        assert_eq!(asset.rgba(), original);
     }
 }

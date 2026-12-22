@@ -228,6 +228,24 @@ impl RasterAsset {
         })
     }
 
+    /// Repaint an SVG with the button's inherited fill. Keep the source
+    /// and the pixels used by images and other controls unchanged.
+    pub fn button_svg_pixels(&self, rgb: [u8; 3]) -> Option<Vec<u8>> {
+        if !self.is_svg() {
+            return None;
+        }
+        let source = svg::button_source(self.bytes(), rgb)?;
+        svg::pixels(source.as_bytes(), &mut |w, h, bytes| {
+            if [w, h] == self.size() && bytes == self.rgba().len() as u64 {
+                Ok(())
+            } else {
+                Err("button tint changed SVG dimensions")
+            }
+        })
+        .ok()
+        .map(|pixels| pixels.into_raw())
+    }
+
     /// Whether the picture is an SVG document (drawn at its own size).
     pub fn is_svg(&self) -> bool {
         self.extension == "svg"
