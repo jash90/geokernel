@@ -12,6 +12,7 @@ use geo_app_core::metrics::Metrics;
 use geo_app_core::toolbar::Item;
 use geo_kernel::kernel::Value;
 
+mod algebra_view;
 mod angle_slider;
 mod angle_slider_window;
 mod chrome;
