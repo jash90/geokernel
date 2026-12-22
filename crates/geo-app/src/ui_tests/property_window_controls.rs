@@ -208,6 +208,25 @@ fn wide_slider_tracks_and_clamped_text_percentages_survive_saves() {
 }
 
 #[test]
+fn wide_position_and_slider_values_survive_saves() {
+    let mut h = harness("a = Slider(0, 10)\nT = \"text\"");
+    kept(
+        &mut h,
+        &[
+            ("a", Field::SliderWidth, "-20000"),
+            ("a", Field::SliderKnob, "120"),
+            ("a", Field::SliderStep, "2000000000"),
+            ("T", Field::PositionX, "3000000000"),
+        ],
+    );
+    let c = h.state().wb.construction();
+    let a = c.id("a").unwrap();
+    let slider = c.slider_geometry(a, (1.0, 1.0), |p| p).unwrap();
+    assert_eq!(slider.radius, 120.5);
+    assert_eq!(slider.pointer(slider.end), (20000.0, 20000.0));
+}
+
+#[test]
 fn the_fix_control_blocks_a_free_point_and_survives_two_saves() {
     use Field::Fixed;
     let mut h = harness("A = (1, 2)");

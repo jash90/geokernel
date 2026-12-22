@@ -279,19 +279,19 @@ fields! {
     TextItalic, Text, "Kursywa", Check;
     TextSerif, Text, "Czcionka szeryfowa", Check;
     TextLatex, Text, "Formuła LaTeX", Check;
-    SliderKnob, Slider, "Rozmiar uchwytu suwaka (px)", Number(1.0, 63.5);
+    SliderKnob, Slider, "Rozmiar uchwytu suwaka (px)", Number(0.0, f64::MAX);
     Absolute, Position, "Położenie względem ekranu", Check;
     Anchor, Position, "Punkt zaczepienia", Text;
-    PositionX, Position, "Położenie X", Number(-1e9, 1e9);
-    PositionY, Position, "Położenie Y", Number(-1e9, 1e9);
+    PositionX, Position, "Położenie X", Number(f64::MIN, f64::MAX);
+    PositionY, Position, "Położenie Y", Number(f64::MIN, f64::MAX);
     StartPoint, Position, "Punkt początkowy", Text;
     ImageCorner1, Position, "Róg 1", Text;
     ImageCorner2, Position, "Róg 2", Text;
     ImageCorner4, Position, "Róg 4", Text;
     ImageCenter, Position, "Środek", Text;
     CenterImage, Position, "Wyśrodkuj obraz", Check;
-    LabelX, Position, "Przesunięcie etykiety X (px)", Integer(-32768, 32767);
-    LabelY, Position, "Przesunięcie etykiety Y (px)", Integer(-32768, 32767);
+    LabelX, Position, "Przesunięcie etykiety X (px)", Integer(i32::MIN, i32::MAX);
+    LabelY, Position, "Przesunięcie etykiety Y (px)", Integer(i32::MIN, i32::MAX);
     Condition, Advanced, "Warunek wyświetlania", Text;
     DynamicSpace, Advanced, "Przestrzeń kolorów", Choice(&["RGB", "HSV", "HSL"]);
     DynamicRed, Advanced, "Składowa koloru 1", Text;
@@ -308,11 +308,11 @@ fields! {
     CoordStyle, Algebra, "Współrzędne", Choice(&["Współrzędne kartezjańskie", "Współrzędne biegunowe", "Liczba zespolona"]);
     SliderMin, Slider, "Minimum suwaka", Text;
     SliderMax, Slider, "Maksimum suwaka", Text;
-    SliderWidth, Slider, "Długość suwaka", Number(0.1, 10000.0);
+    SliderWidth, Slider, "Długość suwaka", Number(f64::MIN, f64::MAX);
     SliderHorizontal, Slider, "Suwak poziomy", Check;
     SliderFixed, Slider, "Zablokuj położenie suwaka", Check;
     SliderRandom, Slider, "Losowe wartości suwaka", Check;
-    SliderStep, Slider, "Krok suwaka", Number(0.0, 1e9);
+    SliderStep, Slider, "Krok suwaka", Number(0.0, f64::MAX);
     AnimationStep, Algebra, "Przyrost", Text;
     VerticalIncrement, Algebra, "Przyrost pionowy", Text;
     // The reference's speed field takes any finite number; the kernel
