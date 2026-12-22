@@ -473,7 +473,7 @@ pub fn ggb<'a>(
             let source = construction
                 .file_definition(first)
                 .unwrap_or(definition.line);
-            if construction.has_rigid_output_removals()
+            if construction.rigid_vertices_need_definitions()
                 && ids
                     .iter()
                     .all(|&id| live::is_rigid_vertex(construction.def(id)))
@@ -948,6 +948,13 @@ impl Writer<'_> {
             Some((inner, _)) => script::split_call(inner),
             None => script::split_call(source),
         };
+        if matches!(&call, Some(("RigidPolygon", _)))
+            && matches!(def, Def::Polygon(PolygonDef::Polygon(_)))
+            && c.rigid_vertices_need_definitions()
+            && self.live_definition(def, outputs)?
+        {
+            return Ok(());
+        }
 
         match def {
             Def::Image(_) | Def::Boolean(_) | Def::Button => return Ok(()),

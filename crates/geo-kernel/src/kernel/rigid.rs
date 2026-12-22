@@ -39,9 +39,18 @@ pub(super) struct RemovalPlan {
 }
 
 impl Construction {
-    /// Whether a rigid vertex superseded an algorithm with other outputs.
-    pub fn has_rigid_output_removals(&self) -> bool {
+    /// Whether an archive must write the replacement definitions themselves.
+    pub fn rigid_vertices_need_definitions(&self) -> bool {
         !self.rigid_removals.is_empty()
+            || self.rigid_replacements.iter().any(|replacement| {
+                matches!(
+                    self.def(replacement.point),
+                    Def::Polygon(crate::algo::polygon::PolygonDef::RigidFrameVertex {
+                        offset: None,
+                        ..
+                    })
+                )
+            })
     }
 
     pub(super) fn plan_rigid_removal(
