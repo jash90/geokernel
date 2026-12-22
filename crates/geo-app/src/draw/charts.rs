@@ -9,6 +9,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+use super::hatch::{Full, Hatch};
 use crate::interact::ViewTransform;
 use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::{RectShape, TessellationOptions, Tessellator, Vertex};
@@ -17,7 +18,6 @@ use eframe::egui::{
     TextureId, Vec2,
 };
 use geo_app_core::chart_parts::Parts;
-use geo_app_core::fill::Fill;
 use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::charts::{ChartData, ChartMark, Pie};
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Value};
@@ -85,7 +85,7 @@ pub(super) fn slice_fills(
     parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
-    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+    mut tile: impl FnMut(Hatch<'_>) -> Result<Option<Tile>, Full>,
 ) -> Vec<Slice> {
     part_fills(
         pie.slices().map(|(index, _, _)| {
@@ -107,7 +107,7 @@ pub(super) fn bar_fills(
     parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
-    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+    mut tile: impl FnMut(Hatch<'_>) -> Result<Option<Tile>, Full>,
 ) -> Vec<Slice> {
     if !marks
         .iter()
@@ -131,7 +131,7 @@ fn part_fills(
     parts: &Parts<'_>,
     object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
-    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+    mut tile: impl FnMut(Hatch<'_>) -> Result<Option<Tile>, Full>,
 ) -> Vec<Slice> {
     colors
         .enumerate()
@@ -145,22 +145,23 @@ fn part_fills(
                 .and_then(|bar| bar.fill)
                 .and_then(Pattern::from_code)
                 .filter(|pattern| pattern.is_hatch());
-            let (plain, pattern) = if let Some(pattern) = hatch {
-                let fill = Fill {
+            let hatched = hatch.and_then(|pattern| {
+                let hatch = Hatch {
                     pattern,
                     // The reference clamps the angle and distance of a tile.
                     angle: bar.and_then(|bar| bar.angle).unwrap_or(-1),
                     distance: bar.and_then(|bar| bar.distance).unwrap_or(-1),
-                    symbol: bar.and_then(|bar| bar.symbol.clone()),
-                    inverse: false,
-                    image: None,
-                    image_name: None,
+                    symbol: bar.and_then(|bar| bar.symbol.as_deref()),
                 };
                 let paper = match alpha {
                     Some(alpha) if alpha > 0.0 => super::fill::faded(background, alpha),
                     _ => Color32::TRANSPARENT,
                 };
-                (paper, tile(&fill))
+                // Without room for its pattern a part looks as if it had none.
+                tile(hatch).ok().map(|pattern| (paper, pattern))
+            });
+            let (plain, pattern) = if let Some(hatched) = hatched {
+                hatched
             } else if let Some((kind, look)) = object {
                 if kind == Pattern::Image {
                     color = look.tint;
@@ -905,7 +906,7 @@ mod tests {
             Color32::WHITE,
             |fill| {
                 assert_eq!(fill.distance, 9);
-                Some((TextureId::Managed(20), [9.0, 9.0]))
+                Ok(Some((TextureId::Managed(20), [9.0, 9.0])))
             },
         );
         assert_eq!(fills[0].color, Color32::RED);
@@ -934,7 +935,7 @@ mod tests {
         let mut asked = Vec::new();
         let slices = slice_fills(pie, 1.0, &parts, None, Color32::WHITE, |fill| {
             asked.push((fill.pattern, fill.angle, fill.distance));
-            Some((texture, [12.0, 10.0]))
+            Ok(Some((texture, [12.0, 10.0])))
         });
         assert_eq!(slices.len(), 3);
         // The first slice has the palette colour at the object's opacity.
@@ -979,7 +980,7 @@ mod tests {
             Color32::WHITE,
             |fill| {
                 asked.push(fill.pattern);
-                Some((bar, [4.0, 4.0]))
+                Ok(Some((bar, [4.0, 4.0])))
             },
         );
         // The first slice has a saved fill of its own: it wins.
@@ -1042,14 +1043,14 @@ mod tests {
         let pie = c.chart(id).unwrap().pie.as_ref().unwrap();
         let parts = Parts::of(&c, None, id);
         let [r, g, b] = Pie::slice_color(0);
-        let faded = slice_fills(pie, 0.4, &parts, None, Color32::WHITE, |_| None);
+        let faded = slice_fills(pie, 0.4, &parts, None, Color32::WHITE, |_| Ok(None));
         assert_eq!(
             faded[0].plain,
             crate::draw::fill::faded(Color32::from_rgb(r, g, b), 0.4)
         );
         assert!(faded[0].plain.a() < 255);
         // At no opacity nothing is painted.
-        let clear = slice_fills(pie, 0.0, &parts, None, Color32::WHITE, |_| None);
+        let clear = slice_fills(pie, 0.0, &parts, None, Color32::WHITE, |_| Ok(None));
         assert_eq!(clear[0].plain, Color32::TRANSPARENT);
     }
 

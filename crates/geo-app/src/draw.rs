@@ -100,7 +100,7 @@ pub(crate) mod dropdown;
 mod fill;
 mod fill_image;
 pub(crate) use fill_image::paint_button_picture;
-mod hatch;
+pub(crate) mod hatch;
 pub(crate) mod image;
 mod locus_label;
 #[cfg(test)]
@@ -484,11 +484,10 @@ fn paint_layer<'c>(
             background
         };
         let stroke = line_width(c, id, CURVE_WIDTH);
-        let pattern =
-            tiles
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .get(painter.ctx(), fill, stroke);
+        let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
+        let Ok(pattern) = tiles.get(painter.ctx(), fill, stroke, hatch::User::Object) else {
+            return fill::Look::plain(color, opacity);
+        };
         fill::Look {
             plain: fill::faded(paper, (opacity * 255.0).floor() / 255.0),
             tint: color,
@@ -700,7 +699,9 @@ fn paint_layer<'c>(
             });
             let stroke = line_width(c, id, CURVE_WIDTH);
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-            let tile = |fill: &geo_app_core::fill::Fill| tiles.get(painter.ctx(), fill, stroke);
+            let tile = |hatch: hatch::Hatch<'_>| {
+                tiles.get(painter.ctx(), hatch, stroke, hatch::User::Part)
+            };
             if let Some(pie) = chart.pie.as_ref() {
                 charts::slice_fills(pie, opacity, &parts, object, background, tile)
             } else {

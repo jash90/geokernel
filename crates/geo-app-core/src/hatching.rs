@@ -293,19 +293,24 @@ fn bricks(angle: f64, x_int: i32, y_int: i32) -> Vec<Mark> {
     }
 }
 
+/// The angle, in steps of 5 degrees, and the distance in pixels that a tile
+/// is drawn with for the saved ones: `getHatchingTexture` rounds the angle,
+/// takes one outside 0 to 175 degrees for 0 and keeps the distance between 5
+/// and 50.
+pub fn drawn(angle: i32, distance: i32) -> (i32, i32) {
+    let steps = round(f64::from(angle) / 5.0);
+    let steps = if (0..36).contains(&steps) { steps } else { 0 };
+    (steps as i32, distance.clamp(5, 50))
+}
+
 /// The tile of `pattern` for a saved angle and distance, as
 /// `HatchingHandler.getHatchingTexture` makes it for the screen. `font` is
 /// the ascent and the descent of the font at [`symbol_size`]; the symbols
 /// of a hatch without a symbol make an empty tile.
 pub fn tile(pattern: Pattern, angle: i32, distance: i32, font: Option<(f64, f64)>) -> Tile {
-    // round to nearest 5 degrees
-    let mut a = round(f64::from(angle) / 5.0) as f64 * PI / 36.0;
-    // constrain angle between 0 and 175 degrees
-    if !(0.0..PI).contains(&a) {
-        a = 0.0;
-    }
-    // constrain distance between 5 and 50 pixels
-    let mut dist = f64::from(distance).clamp(5.0, 50.0);
+    let (steps, distance) = drawn(angle, distance);
+    let a = f64::from(steps) * PI / 36.0;
+    let mut dist = f64::from(distance);
     let x = dist / a.sin();
     let y = dist / a.cos();
     let mut x_int = narrow(round(x).abs());
