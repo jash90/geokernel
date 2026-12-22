@@ -89,6 +89,29 @@ fn set_value_of_a_random_element_survives_reopen() {
     assert_eq!(point(&again), Value::Point { x: 7.0, y: 7.0 });
 }
 
+#[test]
+fn replacing_a_dependent_list_replays_random_algorithms_in_load_order() {
+    let mut w = Workbench::default();
+    w.set_scripts_allowed(true);
+    for line in [
+        "left = {1, 2}",
+        "right = {3, 4}",
+        "last = {5}",
+        "joined = Join({left, right})",
+        "read = Element(joined, 3)",
+        "SetSeed(1)",
+        "order = Shuffle(right)",
+        "offset = RandomBetween(-20, 20) / 2",
+        "joined = Join(left, right, last)",
+        "check = RandomBetween(1, 10000)",
+    ] {
+        w.run_command(line).unwrap();
+    }
+    // Recorded with the pinned GeoGebra harness after the two passes of
+    // the XML rebuild, including the anonymous draw in the quotient.
+    assert_eq!(number(&w, "check"), 5593.0);
+}
+
 fn value(w: &Workbench, label: &str) -> Value {
     let c = w.construction();
     c.value(c.id(label).unwrap())

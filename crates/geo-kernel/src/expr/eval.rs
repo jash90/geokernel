@@ -862,7 +862,8 @@ impl<'a, const M: bool> Ctx<'a, M> {
 /// a number result (`toDecimal`).
 #[inline]
 pub(super) fn root(c: &Construction, e: &Entry, lists: Option<&Lists>) -> (Raw, Option<Exact>) {
-    let scalar_meter = (lists.is_none() && (e.inverts || work_deadline() != u64::MAX))
+    let scalar_meter = (lists.is_none()
+        && (e.inverts || c.has_assigned_functions() || work_deadline() != u64::MAX))
         .then(|| Lists::new(Vec::new()));
     let x = match lists.or(scalar_meter.as_ref()) {
         None => Ctx::<false>::new(c, e, &Env::None).full(e.root),
@@ -1369,7 +1370,7 @@ pub(super) fn sample_xy(c: &Construction, e: &Entry, x: f64, y: f64) -> f64 {
 }
 
 fn sample_at(c: &Construction, e: &Entry, node: u32, (x, y): (f64, f64), metered: bool) -> f64 {
-    if !metered && work_deadline() == u64::MAX {
+    if !metered && !c.has_assigned_functions() && work_deadline() == u64::MAX {
         return Ctx::<false>::new(c, e, &Env::Pair(x, y)).fast(node);
     }
     let meter = Lists::new(Vec::new());

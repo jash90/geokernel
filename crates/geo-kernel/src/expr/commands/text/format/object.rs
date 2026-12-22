@@ -653,6 +653,9 @@ impl Format {
                 self.shown(kind, value)
             });
         }
+        if let Some(entry) = ctx.c.assigned_function(id) {
+            return self.assigned_function_text(ctx, entry, true);
+        }
         if let Some(eq) = self.equation::<M>(ctx.c, id, ctx.meter) {
             return Some(eq);
         }

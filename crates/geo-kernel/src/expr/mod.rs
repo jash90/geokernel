@@ -2849,6 +2849,10 @@ pub(crate) fn has_random(c: &Construction, d: ExprDef) -> bool {
         .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
 }
 
+pub(crate) fn restart_random_draws(c: &Construction, def: ExprDef) -> bool {
+    entry(c, def).draws.restart()
+}
+
 /// The random command at the root of `d`, as `SetRandomValue` finds it,
 /// and whether it is the expression of a `Sequence` at the root
 /// (`AlgoSequence.setRandomValue`).
@@ -3231,6 +3235,9 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
 /// function without a tree, such as a freehand function or the image of
 /// one under the transformations of a list.
 pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> {
+    if let Some(entry) = c.assigned_function(id) {
+        return Some(entry);
+    }
     if let Some(entry) = c.tool_function_entry(id) {
         return Some(entry);
     }
@@ -3249,6 +3256,9 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
 /// parser's check of the dependent, so the dependent's evaluation is
 /// metered (`Entry::inverts`).
 fn function_tree_grows(c: &Construction, id: Id) -> bool {
+    if c.assigned_function(id).is_some() {
+        return true;
+    }
     let grows = |id: Id| match c.def(id) {
         Def::Calculus(d) => d.has_record(),
         Def::ToolOutput {
@@ -3412,6 +3422,9 @@ pub fn with_evaluation_budget<T>(units: u64, evaluate: impl FnOnce() -> T) -> T 
 /// `GeoFunction.value`: the value of the function `f` at `x`, `None` when
 /// `f` is not a defined function.
 pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
+    if let Some(entry) = c.assigned_function(f) {
+        return c.value(f).is_defined().then(|| eval::sample(c, entry, x));
+    }
     if let Some((local, output)) = c.tool_source(f) {
         return function_value(local, output, x);
     }
@@ -3441,6 +3454,9 @@ pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
 /// sampling: a chart function, a freehand or data function of lists, or a copy of
 /// a list element.
 pub(crate) fn is_sampled_function(c: &Construction, f: Id) -> bool {
+    if c.assigned_function(f).is_some() {
+        return false;
+    }
     let f = copied_object(c, f).unwrap_or(f);
     if matches!(
         c.def(f),
@@ -3586,6 +3602,46 @@ pub(crate) fn relation_number(c: &Construction, id: Id) -> f64 {
 /// `algo::calculus`), sampled like a function's tree.
 pub(crate) fn function_entry(c: &Construction, parsed: parse::Parsed) -> Entry {
     Entry::new(c, parsed, true)
+}
+
+pub(crate) fn parse_function_value(
+    c: &Construction,
+    source: &str,
+    variable: &str,
+) -> Option<Entry> {
+    let parsed = match variable {
+        "x" => parse::parse_function(c, source),
+        "y" => parse::parse_parameter(c, source, variable),
+        _ => parse::parse_variable(c, source, variable),
+    }
+    .ok()?;
+    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+        || matches!(parsed.nodes[parsed.root as usize], Node::Num(value) if value.is_nan())
+    {
+        return None;
+    }
+    let mut entry = function_entry(c, parsed);
+    entry.grows = true;
+    entry.inverts = true;
+    if variable != "x" {
+        entry.variable = Some(Variable::Named(variable.into()));
+    }
+    Some(entry)
+}
+
+/// Dependent function expressions that expand calls reset the function tree
+/// on computation. Ordinary dependent expressions update only definedness.
+pub(crate) fn replaces_function_value(c: &Construction, def: Def) -> bool {
+    match def {
+        Def::Expr(d) if d.kind == Kind::Function => {
+            let e = entry(c, d);
+            e.copies_element()
+                || e.nodes
+                    .iter()
+                    .any(|node| matches!(node, Node::Apply(..) | Node::Apply2(..)))
+        }
+        _ => true,
+    }
 }
 
 /// The entry of the expression object `d`, for the calculus commands that
@@ -5322,7 +5378,20 @@ pub(crate) fn slope_variables(c: &Construction, text: &str) -> Option<(bool, boo
 
 /// Hidden two-variable function for a slope field or integral curve.
 pub(crate) fn define_slope(c: &mut Construction, label: &str, rhs: &str) -> Result<Id, String> {
-    numeric_function(c, label, parse::parse_equation(c, rhs)?)
+    let reads_nvar = expression_names(rhs).into_iter().any(|name| {
+        c.id(name)
+            .is_some_and(|id| c.kind(id) == Kind::FunctionNVar)
+    });
+    if !reads_nvar {
+        return numeric_function(c, label, parse::parse_equation(c, rhs)?);
+    }
+    // Arithmetic on a named function of two variables uses both of its
+    // coordinates when the result is passed as a slope.
+    let parsed = parse::parse_system(c, rhs, &["x", "y"])?;
+    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+        return Err("a slope must give a number".into());
+    }
+    add(c, label, parsed, Kind::FunctionNVar)
 }
 
 fn numeric_function(c: &mut Construction, name: &str, parsed: parse::Parsed) -> Result<Id, String> {

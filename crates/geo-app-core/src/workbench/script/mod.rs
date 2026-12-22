@@ -504,6 +504,30 @@ impl Workbench {
     /// (`GeoElement.updateCascade`): the script of each changed object,
     /// then those of the objects that depend on them, in creation order.
     pub(crate) fn fire_update(&mut self, roots: &[Id]) {
+        self.update_events(roots, false);
+    }
+
+    pub(super) fn has_immediate_root_update(&self, id: Id) -> bool {
+        self.scripts_run()
+            && !self.scripting.disabled
+            && !self.scripting.block_updates
+            && self.scripting.deferred.is_none()
+            && self.tool_use.is_none()
+            && self
+                .construction
+                .ggbscript(self.construction.label(id), Event::Update.name())
+                .is_some()
+    }
+
+    pub(super) fn run_root_update(&mut self, label: &str) {
+        self.dispatch(Event::Update, label, None, false);
+    }
+
+    pub(super) fn fire_dependent_updates(&mut self, root: Id) {
+        self.update_events(&[root], true);
+    }
+
+    fn update_events(&mut self, roots: &[Id], skip_roots: bool) {
         self.refresh_script_bounds();
         if self.scripting.consent != Consent::Allowed
             || !self.construction.has_ggbscripts()
@@ -539,7 +563,9 @@ impl Workbench {
             .iter()
             .chain(dependents.iter().filter(|label| !changed.contains(label)))
         {
-            self.dispatch(Event::Update, target, None, false);
+            if !skip_roots || !changed.contains(target) {
+                self.dispatch(Event::Update, target, None, false);
+            }
             for (label, boolean) in &conditioned {
                 if boolean == target {
                     self.dispatch(Event::Update, label, None, false);
@@ -991,12 +1017,20 @@ impl Workbench {
             return false;
         };
         let mut ok = true;
-        for (index, raw) in source.split('\n').enumerate() {
-            let line = raw.trim();
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
-            let result = self.charged_line().and_then(|()| self.script_line(line));
+        let mut lines = source
+            .split('\n')
+            .map(str::trim)
+            .enumerate()
+            .filter(|(_, line)| !line.is_empty() && !line.starts_with('#'))
+            .peekable();
+        while let Some((index, line)) = lines.next() {
+            let result = self.charged_line().and_then(|()| {
+                if let Some(result) = self.script_delete_batch(line, &mut lines) {
+                    result
+                } else {
+                    self.script_line(line)
+                }
+            });
             if let Err(error) = result {
                 ok = false;
                 self.report(format!(
@@ -1011,6 +1045,59 @@ impl Workbench {
             }
         }
         ok
+    }
+
+    /// Consecutive deletes of named objects have no intermediate update events.
+    /// Replay their removal once, so surviving algorithms are computed once.
+    fn script_delete_batch<'a>(
+        &mut self,
+        first: &'a str,
+        lines: &mut std::iter::Peekable<impl Iterator<Item = (usize, &'a str)>>,
+    ) -> Option<Result<(), String>> {
+        let first = self.batch_delete_label(first)?;
+        self.batch_delete_label(lines.peek()?.1)?;
+        let cost = self.construction.len() / 32;
+        let available = self.scripting.run.as_ref()?.lines_left.checked_sub(cost)?;
+        let additional = available / (1 + cost);
+        if additional == 0 {
+            return None;
+        }
+        let mut labels = vec![first];
+        for _ in 0..additional.min(63) {
+            let Some(label) = lines
+                .peek()
+                .and_then(|&(_, line)| self.batch_delete_label(line))
+            else {
+                break;
+            };
+            lines.next();
+            labels.push(label);
+        }
+        // Keep the per-delete limit. The current size bounds the smaller
+        // constructions the individual deletes would have replayed.
+        let run = self.scripting.run.as_mut()?;
+        run.lines_left -= (1 + cost) * labels.len() - 1;
+        Some(
+            self.delete_objects(&labels, false)
+                .then_some(())
+                .ok_or_else(|| "the objects could not be deleted".into()),
+        )
+    }
+
+    fn batch_delete_label(&self, line: &str) -> Option<String> {
+        let (command, args) = call(line)?;
+        let [label] = args.as_slice() else {
+            return None;
+        };
+        if !command.eq_ignore_ascii_case("Delete") {
+            return None;
+        }
+        let id = self.construction.id(label)?;
+        if id.index() >= self.construction.len() || self.protected(id) || self.holds_fixed_cell(id)
+        {
+            return None;
+        }
+        Some((*label).to_owned())
     }
 
     /// Whether the run of the event was stopped by a bound.
@@ -1380,6 +1467,17 @@ impl Workbench {
                 Ok(polygon_area(&self.construction, id, 0))
             }
             Ok(Arg::Object(id)) => Err(id),
+            Ok(value @ (Arg::Point(..) | Arg::Vector(..))) => {
+                let (kind, command, x, y) = match value {
+                    Arg::Point(x, y) => (Kind::Point, "$point", x, y),
+                    Arg::Vector(x, y) => (Kind::Vector, "$vector", x, y),
+                    _ => unreachable!(),
+                };
+                let label = label.map(str::to_owned).unwrap_or_else(|| {
+                    crate::labels::next_label(kind, |l| self.construction.id(l).is_some())
+                });
+                return self.run_labeled_definition(format!("{label} = {command}({x}, {y})"));
+            }
             Ok(value @ Arg::List(_)) if needs_copy_checkpoint(&value) => {
                 let label = label.map(str::to_owned).unwrap_or_else(|| {
                     crate::labels::next_label(Kind::List, |l| self.construction.id(l).is_some())

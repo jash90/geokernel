@@ -262,7 +262,7 @@ pub fn object_text(c: &Construction, id: Id) -> String {
 }
 
 fn locus_text(c: &Construction, id: Id) -> String {
-    use geo_kernel::{Def, LocusDef};
+    use geo_kernel::{Def, Kind, LocusDef};
     if let Some(source) = c.construction_source(id) {
         return source.to_owned();
     }
@@ -278,6 +278,26 @@ fn locus_text(c: &Construction, id: Id) -> String {
             format!("SolveODE({}, {})", label(source), label(point))
         }
         Def::Locus(LocusDef::SlopeField(source)) => format!("SlopeField({})", label(source)),
+        Def::Locus(LocusDef::Numeric(_)) => c
+            .command_source(id)
+            .and_then(geo_kernel::script::split_call)
+            .map(|(command, args)| {
+                let args: Vec<_> = args
+                    .into_iter()
+                    .map(|arg| {
+                        if let Some(name) = arg.strip_prefix('-') {
+                            if c.id(name)
+                                .is_some_and(|id| c.kind(id) == Kind::FunctionNVar)
+                            {
+                                return format!("-{name}(x, y)");
+                            }
+                        }
+                        arg.to_owned()
+                    })
+                    .collect();
+                format!("{command}({})", args.join(", "))
+            })
+            .unwrap_or_else(|| c.label(id).to_owned()),
         _ => c.label(id).to_owned(),
     }
 }

@@ -301,7 +301,11 @@ impl Workbench {
                     };
                     return self.define(&format!("{label} = {number}"));
                 }
-                self.changed(&[id], |w| w.set_number(id, v));
+                if self.has_immediate_root_update(id) {
+                    self.put_number_with_root_update(id, v, true);
+                } else {
+                    self.changed(&[id], |w| w.set_number(id, v));
+                }
                 Ok(())
             }
             (Kind::Boolean, value) => {
