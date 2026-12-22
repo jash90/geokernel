@@ -776,6 +776,98 @@ fn native_save_drops_the_reader_of_a_label_another_object_took() {
     assert_eq!(native_input(&wb), None);
 }
 
+/// Inserts the objects of `script` into the document.
+fn insert_script(wb: &mut Workbench, script: &str, overwrite: bool) {
+    let source = Workbench::from_script(script).unwrap();
+    let mut file = source.copy_for_insert().unwrap().unwrap();
+    wb.insert_objects(&mut file, overwrite).unwrap();
+}
+
+#[test]
+fn native_save_adds_the_objects_of_an_inserted_file() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    // The file has a `B` too, which we cannot show.
+    insert_script(&mut wb, "A = (7, 8)\nB = (9, 9)\nM = Midpoint(A, B)", false);
+    let check = |wb: &Workbench| {
+        let (xml, reopened) = saved_over(wb);
+        assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+        assert!(xml.contains(r#"<input a0="A"/>"#), "{xml}");
+        assert!(xml.contains(r#"<input a0="A" a1="Native_{1}"/>"#), "{xml}");
+        let c = reopened.construction();
+        for (label, place) in [
+            ("A", (1.0, 2.0)),
+            ("A_{1}", (7.0, 8.0)),
+            ("B", (9.0, 9.0)),
+            ("M", (8.0, 8.5)),
+        ] {
+            assert_eq!(c.point(c.id(label).unwrap()), Some(place), "{label}: {xml}");
+        }
+    };
+    check(&wb);
+    assert!(wb.undo());
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(reopened.construction().id("M").is_none(), "{xml}");
+    assert!(wb.redo());
+    check(&wb);
+    // The inserted object is not the one of the file, whatever its label.
+    wb.rename_object("A", "Start").unwrap();
+    wb.rename_object("A_{1}", "A").unwrap();
+    let (xml, _) = saved_over(&wb);
+    assert!(xml.contains(r#"<input a0="Start"/>"#), "{xml}");
+}
+
+#[test]
+fn native_save_drops_the_readers_of_an_object_an_inserted_file_replaces() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    insert_script(&mut wb, "A = (7, 8)", true);
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (0, 0), "{xml}");
+    assert!(!xml.contains("NoSuchCommand"), "{xml}");
+    let c = reopened.construction();
+    assert_eq!(c.point(c.id("A").unwrap()), Some((7.0, 8.0)));
+    assert!(wb.undo());
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(xml.contains(r#"<input a0="A"/>"#), "{xml}");
+}
+
+#[test]
+fn native_save_tells_a_copied_object_from_the_output_whose_label_it_took() {
+    let script = "f(x) = sin(x)\nh(x) = 0\nb = 10\n{A, B, C} = Intersect(f, h, 1, b)\nd = x(C)";
+    for pasted in [false, true] {
+        let mut wb = with_native_reader(script, "A");
+        let b = wb.construction().id("b").unwrap();
+        assert!(wb.set_number(b, 2.0));
+        assert!(wb.construction().id("A").is_none());
+        if pasted {
+            let source = Workbench::from_script("A = (6, 8)").unwrap();
+            let mut copied = source.copy_objects(&["A".into()]).unwrap().unwrap();
+            assert_eq!(wb.paste_objects(&mut copied).unwrap(), ["A"]);
+        } else {
+            insert_script(&mut wb, "A = (6, 8)", false);
+        }
+        assert_eq!(native_input(&wb), None, "pasted {pasted}");
+        assert!(wb.undo());
+        assert!(wb.construction().id("A").is_none());
+        assert!(wb.redo());
+        assert_eq!(native_input(&wb), None, "pasted {pasted}");
+        // The output takes its label back, and its reader with it.
+        let b = wb.construction().id("b").unwrap();
+        assert!(wb.set_number(b, 10.0));
+        let point = wb.construction().id("A_{1}").unwrap();
+        assert_eq!(
+            wb.construction().value(point),
+            Value::Point { x: 6.0, y: 8.0 }
+        );
+        assert_eq!(native_input(&wb).as_deref(), Some("A"), "pasted {pasted}");
+    }
+}
+
 #[test]
 fn a_fixed_point_from_a_file_stays_locked_after_saving() {
     let source = br#"<geogebra format="5.0"><construction>

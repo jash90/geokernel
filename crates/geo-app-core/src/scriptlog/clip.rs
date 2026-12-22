@@ -488,6 +488,11 @@ impl Log {
                 log.ops.push(op);
             }
         }
+        // A copy is no object of the file the document came from, also where
+        // it takes a label that an output of the file gave up.
+        if !log.origins.is_empty() {
+            log.note_taken(&names.values().cloned().collect::<Vec<_>>());
+        }
         for label in clip.hidden.iter().chain(hide) {
             if let Some(label) = names.get(label) {
                 log.hidden.insert(label.clone());
