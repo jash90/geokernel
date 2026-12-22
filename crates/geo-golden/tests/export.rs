@@ -1703,8 +1703,14 @@ const PROPERTY_LIMITS: &[(&str, &str)] = &[
         "Point",
         "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
     ),
-    ("Button", "built-in icons without an archive entry are omitted"),
-    ("InputBox", "built-in icons without an archive entry are omitted"),
+    (
+        "Button",
+        "unrecognized built-in icon paths without an archive entry are omitted",
+    ),
+    (
+        "InputBox",
+        "unrecognized built-in icon paths without an archive entry are omitted",
+    ),
 ];
 
 fn definition_limit(kind: &str) -> &'static str {
