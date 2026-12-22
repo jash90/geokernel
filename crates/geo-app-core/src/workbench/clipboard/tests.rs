@@ -1,5 +1,7 @@
 use super::*;
 
+mod pictures;
+
 fn wb(script: &str) -> Workbench {
     Workbench::from_script(script).unwrap()
 }
@@ -575,4 +577,122 @@ fn overwriting_removes_old_dependents_and_is_one_undo_step() {
     assert_eq!(state(&target), original);
     assert!(target.redo());
     assert!(target.construction().id("s").is_some());
+}
+
+/// What the removal of the old object drops must not be what the new one of
+/// its label brings.
+#[test]
+fn an_object_that_overwrites_another_keeps_its_own_properties() {
+    use geo_kernel::script::saved::Property;
+    let source = || {
+        let mut w = wb("t = 2\nA1 = 3\nf(x) = t x\nB1 = A1 + 1\nC = (1, 1)");
+        let mut style = w
+            .construction()
+            .appearance(w.construction().id("C").unwrap())
+            .clone();
+        style.caption = Some("new".into());
+        let property = Property::Appearance {
+            label: "C".into(),
+            style: Box::new(style),
+        };
+        property.apply(&mut w.construction).unwrap();
+        w.log.record_saved_property(property);
+        w
+    };
+    let mut target = wb("t = 5\nA1 = 7\nC = (4, 4)\nold = t + A1");
+    target.toggle_visible(target.construction().id("C").unwrap());
+    let before = state(&target);
+    let mut file = source().copy_for_insert().unwrap().unwrap();
+    target.insert_objects(&mut file, true).unwrap();
+    let after = state(&target);
+    let caption = |w: &Workbench| {
+        let c = w.construction();
+        c.appearance(c.id("C").unwrap()).caption.clone()
+    };
+    let mut restored = Workbench::default();
+    restored.restore_text(&target.snapshot_text()).unwrap();
+    for doc in [&target, &restored] {
+        assert_eq!(state(doc), state(&source()));
+        assert_eq!(caption(doc).as_deref(), Some("new"));
+    }
+    assert!(target.undo());
+    assert_eq!(state(&target), before);
+    assert!(target.redo());
+    assert_eq!(state(&target), after);
+    assert_eq!(caption(&target).as_deref(), Some("new"));
+}
+
+/// `CopyPasteD.insertFrom` removes the old object first, so the new one
+/// takes no place in the construction protocol from it.
+#[test]
+fn an_object_that_overwrites_another_comes_after_its_inputs() {
+    let source = wb("P = (5, 5)\nQ = (6, 6)\nC = Midpoint(P, Q)");
+    let order = protocol_labels;
+    let insert = |w: &mut Workbench, overwrite: bool, expected: &[&str]| {
+        let before = order(w);
+        let mut file = source.copy_for_insert().unwrap().unwrap();
+        w.insert_objects(&mut file, overwrite).unwrap();
+        assert_eq!(order(w), expected);
+        let mut restored = Workbench::default();
+        restored.restore_text(&w.snapshot_text()).unwrap();
+        assert_eq!(order(&restored), expected);
+        assert!(w.undo());
+        assert_eq!(order(w), before);
+        assert!(w.redo());
+        assert_eq!(order(w), expected);
+    };
+    // The order is written down once an element was moved.
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nC = (2, 2)");
+    assert!(target.move_protocol_element(2, 0));
+    assert_eq!(order(&target), ["C", "A", "B"]);
+    insert(&mut target, true, &["A", "B", "P", "Q", "C"]);
+    // Nor from an object that was deleted before.
+    assert!(target.undo());
+    assert!(target.delete(target.construction().id("C").unwrap()));
+    insert(&mut target, false, &["A", "B", "P", "Q", "C"]);
+    // The object created last does not take the new ones along to where it
+    // was moved.
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nC = (2, 2)\nD = (3, 3)");
+    assert!(target.move_protocol_element(3, 0));
+    insert(&mut target, true, &["D", "A", "B", "P", "Q", "C"]);
+    let mut target = wb("A = (0, 0)\nB = (1, 1)\nD = (3, 3)");
+    assert!(target.move_protocol_element(2, 0));
+    insert(&mut target, false, &["D", "A", "B", "P", "Q", "C"]);
+    // New objects follow the current step.
+    let mut target = wb("A = (0, 0)\nC = (2, 2)\nB = (1, 1)");
+    assert!(target.set_construction_step(1));
+    insert(&mut target, true, &["A", "P", "Q", "C", "B"]);
+}
+
+/// The labels in protocol order, each after all it reads.
+fn protocol_labels(w: &Workbench) -> Vec<String> {
+    let c = w.construction();
+    let labels: Vec<_> = c
+        .protocol_elements()
+        .map(|id| c.label(id).to_owned())
+        .collect();
+    assert!(c.protocol_can_be_read_in_order(), "{labels:?}");
+    labels
+}
+
+/// The object created last was moved before the slider that the copy reads.
+#[test]
+fn a_copy_comes_last_in_a_rearranged_protocol() {
+    let mut w = wb("a = 1\nP = (a, 0)\nB = (1, 1)");
+    assert!(w.move_protocol_element(2, 0));
+    let mut copied = copy(&w, &["P"]);
+    assert_eq!(paste(&mut w, &mut copied), ["P_{1}"]);
+    assert_eq!(protocol_labels(&w), ["B", "a", "P", "P_{1}"]);
+}
+
+/// A paste labels the selected objects first, then what they read.
+#[test]
+fn copies_at_an_earlier_step_keep_the_order_of_their_creation() {
+    let source = wb("P = (0, 0)\nQ = (1, 1)\ns = Segment(P, Q)");
+    let mut copied = copy(&source, &["s"]);
+    let mut w = wb("A = (5, 5)\nB = (6, 6)");
+    assert!(w.set_construction_step(0));
+    assert_eq!(w.paste_objects(&mut copied).unwrap(), ["s", "P", "Q"]);
+    assert_eq!(protocol_labels(&w), ["A", "P", "Q", "s", "B"]);
+    assert_eq!(w.construction_step(), 3);
 }

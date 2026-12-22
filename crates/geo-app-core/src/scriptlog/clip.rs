@@ -11,8 +11,11 @@
 //! out of a journal, [`Log::with_clip`] appends them under other labels.
 //! Both walk the journal once.
 
+mod pictures;
+
 use super::*;
 use geo_kernel::script::saved::Property;
+pub(crate) use pictures::Pictures;
 use std::collections::HashMap;
 
 /// The objects of a copy: what a journal says about them.
@@ -415,10 +418,12 @@ impl Log {
     /// Adds the tools of a copy that the journal does not have, under free
     /// commands, and returns the commands that changed.
     fn add_copied_tools(&mut self, copied: &[Arc<Tool>]) -> Result<Vec<(String, String)>, String> {
+        // A save can write an icon under another name (`export::tools`).
         let same = |known: &Tool, tool: &Tool, uses: &[(String, u32)]| {
             known.uses == uses
                 && Tool {
                     uid: tool.uid,
+                    icon: tool.icon.clone(),
                     uses: tool.uses.clone(),
                     ..known.clone()
                 } == *tool
@@ -459,39 +464,23 @@ impl Log {
 
     /// The journal followed by `clip` under the labels of `names`, with the
     /// objects `hide` (old labels) hidden. `reads` gives what each copied
-    /// object reads, by the old labels.
+    /// object reads, by the old labels. A replay must pass
+    /// [`Pictures::check`].
     pub(crate) fn with_clip(
         &self,
         clip: &Clip,
         names: &Names,
         hide: &BTreeSet<String>,
         reads: &HashMap<String, BTreeSet<String>>,
-    ) -> Result<Log, String> {
+    ) -> Result<(Log, Pictures), String> {
         let mut log = self.clone();
         let commands = log.add_copied_tools(&clip.tools)?;
-        let assets: HashMap<&str, &Property> = self
-            .ops
-            .items()
-            .into_iter()
-            .filter_map(|op| match op {
-                Op::SavedProperty(property) => match property.as_ref() {
-                    Property::ImageAsset { name, .. } => Some((name.as_ref(), property.as_ref())),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
+        let pictures = Pictures::new(self, &clip.ops)?;
         for op in &clip.ops {
-            if let Op::SavedProperty(property) = op {
-                if let Property::ImageAsset { name, .. } = property.as_ref() {
-                    match assets.get(name.as_ref()) {
-                        Some(&known) if known == property.as_ref() => continue,
-                        Some(_) => return Err(format!("another image is named `{name}`")),
-                        None => {}
-                    }
-                }
-            }
-            if let Some(mut op) = op.pasted(names, reads, &clip.growing)? {
+            let Some(op) = op.pasted(names, reads, &clip.growing)? else {
+                continue;
+            };
+            if let Some(mut op) = pictures.renamed(op)? {
                 if let Op::Define(entry) = &mut op {
                     if let Some(line) =
                         geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
@@ -501,6 +490,11 @@ impl Log {
                 }
                 log.ops.push(op);
             }
+        }
+        // A copy is no object of the file the document came from, also where
+        // it takes a label that an output of the file gave up.
+        if !log.origins.is_empty() {
+            log.note_taken(&names.values().cloned().collect::<Vec<_>>());
         }
         for label in clip.hidden.iter().chain(hide) {
             if let Some(label) = names.get(label) {
@@ -522,7 +516,7 @@ impl Log {
                 );
             }
         }
-        Ok(log)
+        Ok((log, pictures))
     }
 }
 
@@ -557,6 +551,17 @@ pub(crate) fn rename_text(text: &str, names: &Names) -> String {
 }
 
 impl Log {
+    /// Drops what the journal keeps by label for objects that `c` no longer
+    /// has, so that a new object of such a label starts without it.
+    pub(crate) fn forget_missing(&mut self, c: &Construction) {
+        self.hidden.retain(|label| c.id(label).is_some());
+        self.protocol
+            .breakpoints
+            .retain(|label| c.id(label).is_some());
+        self.views.retain(|label| c.id(label).is_some());
+        Arc::make_mut(&mut self.traces).retain(|label, _| c.id(label).is_some());
+    }
+
     /// [`Log::remove`] for several objects at once, with the starts the
     /// removed lines froze on other lines (see [`Log::keep_frozen_start`]).
     pub(crate) fn remove_all(

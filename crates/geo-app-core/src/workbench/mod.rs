@@ -1283,12 +1283,28 @@ impl Workbench {
         file_object_styles: Option<FileObjectStyles>,
         renamed: Option<(&str, &str)>,
     ) -> Result<(), String> {
+        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_| Ok(()))
+    }
+
+    /// `restore_renamed` when `accept` takes the replayed construction. When it
+    /// does not, nothing changes.
+    fn restore_accepted(
+        &mut self,
+        log: Log,
+        snapshot: bool,
+        file_object_styles: Option<FileObjectStyles>,
+        renamed: Option<(&str, &str)>,
+        accept: impl FnOnce(&Construction) -> Result<(), String>,
+    ) -> Result<(), String> {
         #[cfg(test)]
         if let Some(e) = self.fail_rebuilds.clone() {
             self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));
             return Err(e);
         }
-        let (mut c, mut kept) = match self.replay(&log) {
+        let replayed = self
+            .replay(&log)
+            .and_then(|(c, kept)| accept(&c).map(|()| (c, kept)));
+        let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {
                 self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));

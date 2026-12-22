@@ -741,6 +741,43 @@ fn insert_file_asks_about_conflicts_without_replacing_the_document() {
     assert!(h.state().source_path.is_none());
 }
 
+/// The journals of both documents name their first picture `fill1`.
+#[test]
+fn insert_file_brings_its_pictures_beside_those_of_the_document() {
+    use geo_app_core::fill::{image, FillImage};
+    let recorded = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../golden/ggb/saved/saved-fill-image-001.ggb"
+    );
+    let png = geo_kernel::kernel::image::encode_png(2, 1, &[9; 6]).unwrap();
+    let mut h = harness("m = Circle((0, 0), 1)");
+    h.state_mut()
+        .wb
+        .set_fill_image(&["m".to_owned()], png.clone())
+        .unwrap();
+    file_row(&mut h, "Wstaw plik…");
+    h.state_mut().files.construction_path.as_mut().unwrap().1 = recorded.into();
+    h.run();
+    press_button(&mut h, "Otwórz");
+    assert_eq!(h.state().load_error, None);
+    let mut source = geo_app_core::workbench::Workbench::default();
+    source
+        .load_bytes(&std::fs::read(recorded).unwrap(), "recorded.ggb")
+        .unwrap();
+    let picture = |w: &geo_app_core::workbench::Workbench, label: &str| {
+        let c = w.construction();
+        match image(c, w.saved_style(label), c.id(label).unwrap()) {
+            Some(FillImage::Raster(asset)) => asset.bytes().to_vec(),
+            other => panic!("{label}: {other:?}"),
+        }
+    };
+    let wb = &h.state().wb;
+    assert_eq!(picture(wb, "m"), png);
+    for label in ["tri", "k", "go"] {
+        assert_eq!(picture(wb, label), picture(&source, label), "{label}");
+    }
+}
+
 #[test]
 fn insert_file_keeps_supported_objects_and_reports_the_others() {
     let folder = Folder::new("partial-insert");

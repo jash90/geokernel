@@ -141,12 +141,25 @@ pub fn preserve_native_file(
                 let relocated = xml::rename_assets(&edited, &remapped)?;
                 write_entry(&mut output, name, relocated.as_deref().unwrap_or(&edited))?;
             }
+            // The reference writes the pictures before the thumbnail and
+            // skips an entry whose name is taken (`writeImageToZip`).
+            (Some(old), Some(_), Some(source))
+                if name == archive::THUMBNAIL_FILE && names_picture(&main, name)? =>
+            {
+                copy_entry(&mut output, source, old)?;
+            }
             (_, Some(new), _) => copy_entry(&mut output, &mut edited, new)?,
             (Some(old), None, Some(source)) => copy_entry(&mut output, source, old)?,
             _ => {}
         }
     }
     output.finish().map(Cursor::into_inner).map_err(error)
+}
+
+/// Whether an object of the document shows the picture `name`.
+fn names_picture(xml: &str, name: &str) -> Result<bool, ExportError> {
+    let other = BTreeMap::from([(name, String::new())]);
+    Ok(xml::rename_assets(xml, &other)?.is_some())
 }
 
 fn archive_names<'a>(

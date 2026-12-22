@@ -55,7 +55,7 @@ use geo_kernel::script::{
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
@@ -2405,13 +2405,15 @@ impl Log {
     /// An object took one of `labels`, which an output of the file gave up
     /// while it is undefined (`AlgoRoots` frees the labels of lost roots).
     fn note_taken(&mut self, labels: &[String]) {
+        // A file and a copy can both have very many objects.
+        let labels: HashSet<&str> = labels.iter().map(String::as_str).collect();
         let freed = |origin: &Origin| match origin {
-            Origin::Kept(label) => labels.contains(label),
+            Origin::Kept(label) => labels.contains(label.as_str()),
             _ => false,
         };
         if self.origins.values().any(freed) {
             self.origins = self.origins_with(|label| {
-                if labels.iter().any(|taken| taken == label) {
+                if labels.contains(label) {
                     Origin::Freed(label.to_owned())
                 } else {
                     Origin::Kept(label.to_owned())

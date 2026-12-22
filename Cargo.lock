@@ -1274,6 +1274,7 @@ dependencies = [
  "geo-kernel",
  "geo-latex",
  "serde_json",
+ "zip",
 ]
 
 [[package]]
