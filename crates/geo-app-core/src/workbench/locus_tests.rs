@@ -78,3 +78,32 @@ fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
     assert!(set(&mut w, 1.0));
     assert_eq!(loci(&w), touching);
 }
+
+/// Two moves of a slider become one entry, so after a replay the pair of
+/// tangents has had two points only once when the locus is made.
+#[test]
+fn a_locus_keeps_its_tangent_when_moves_of_the_slider_are_merged() {
+    let mut w = Workbench::from_script(
+        "a = Slider(-5, 5, 0.1)\nO = (0, 0)\nc = Circle(O, 1)\nP = (a + 2, 0.5)\n\
+         g = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nZ = (5, 5)\n",
+    )
+    .unwrap();
+    let set = |w: &mut Workbench, a| w.set_number(w.construction().id("a").unwrap(), a);
+    let points = |w: &Workbench| {
+        let c = w.construction();
+        c.locus(c.id("L").unwrap()).unwrap().points.to_vec()
+    };
+    // the file makes the pair with P inside the circle
+    assert!(set(&mut w, -2.0));
+    let bytes = w.export_ggb(None).unwrap();
+    let mut w = Workbench::default();
+    w.load_bytes(&bytes, "inside.ggb").unwrap();
+    let entries = w.log.len();
+    assert!(set(&mut w, 0.0));
+    assert!(set(&mut w, 1.0));
+    assert_eq!(w.log.len(), entries + 1, "the moves are one entry");
+    w.run_line("L = Locus(R, a)").unwrap();
+    let live = points(&w);
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_eq!(points(&w), live);
+}

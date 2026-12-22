@@ -2018,9 +2018,16 @@ struct Branches {
 impl Branches {
     // Copy the live ordering before the mover changes the center line.
     // The local solver may advance without affecting the document.
-    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
+    fn start(c: &mut Construction, chain: &[usize]) -> Option<Self> {
         let mut branches = Self::default();
-        if c.continuous() {
+        if !c.continuous() {
+            for &i in chain {
+                if let Some(slot) = c.tangent_slot(i) {
+                    let helper = c.tangent_outputs[slot].helper;
+                    c.tangent_outputs[helper].state.settle_order();
+                }
+            }
+        } else {
             for &i in chain {
                 if let Def::IntersectCircles {
                     c1,

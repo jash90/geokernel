@@ -251,6 +251,16 @@ impl Slots {
         self.needs_permutation = true;
     }
 
+    /// Fixes the order that samples start with. Without a point at the start
+    /// it is the natural one (`AlgoIntersectND.setNearTo` finds only ties).
+    pub(crate) fn settle_order(&mut self) {
+        if self.first || self.current == [None; 2] {
+            self.first = false;
+            self.order = [0, 1];
+        }
+        self.needs_permutation = false;
+    }
+
     pub(crate) fn update(
         &mut self,
         candidates: [Pt; 2],

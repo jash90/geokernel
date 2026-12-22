@@ -96,6 +96,13 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
+    /// Before a locus samples: a pair that has no fixed order yet would take
+    /// one from the first two samples, which can lie on both sides of the
+    /// conic.
+    pub(crate) fn settle_order(&mut self) {
+        self.slots.settle_order();
+    }
+
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
         let part = c.arc(d.conic);
         let outlying = c.allow_outlying_intersections(d.conic);
