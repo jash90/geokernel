@@ -21,7 +21,7 @@ fn press(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
 /// One frame `dt` seconds after the last one, with `events`: the harness
 /// clock only runs while it is asked to, so a drag crosses its gates in
 /// the steps the test makes.
-fn frame_later(h: &mut Harness<'_, App>, dt: f64, events: Vec<Event>) {
+pub(super) fn frame_later(h: &mut Harness<'_, App>, dt: f64, events: Vec<Event>) {
     let now = h.ctx.input(|i| i.time);
     h.input_mut().time = Some(now + dt);
     h.input_mut().events.extend(events);
