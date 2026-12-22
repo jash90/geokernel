@@ -3950,7 +3950,7 @@ pub(crate) fn is_identifier(s: &str) -> bool {
 }
 
 pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
-    if let Ok(value) = ungroup(rhs).parse::<bool>() {
+    if let Ok(value) = rhs.parse::<bool>() {
         return Ok(Def::Boolean(value));
     }
     // (x, y)
