@@ -1179,6 +1179,27 @@ fn saved_angle_sliders_keep_both_endpoints() {
 }
 
 #[test]
+fn a_slider_with_coincident_bounds_is_hidden_until_the_interval_reopens() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="limit"><value val="3"/></element>
+        <element type="numeric" label="n">
+            <value val="1"/><show object="true" label="true"/>
+            <slider min="0" max="limit" width="100" fixed="false"
+                    horizontal="true" absoluteScreenLocation="true"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut w = Workbench::default();
+    w.load_bytes(xml.as_bytes(), "slider.ggb").unwrap();
+    let n = w.construction().id("n").unwrap();
+    assert!(w.is_visible(n));
+    w.run_command("SetValue(limit, 0)").unwrap();
+    assert_eq!(w.construction().value(n), Value::Number(0.0));
+    assert!(!w.is_visible(n));
+    w.run_command("SetValue(limit, 2)").unwrap();
+    assert!(w.is_visible(n));
+}
+
+#[test]
 fn an_equation_prints_in_the_rounding_of_its_document() {
     // `toValueString(defaultTemplate)` writes the coefficients with the
     // kernel's `<decimals>`, the form of the equation aside.
