@@ -4050,8 +4050,11 @@ fn undo_freezes_the_lists_used_by_data_functions() {
 #[test]
 fn conic_intersection_slots_follow_undo_and_redo() {
     let mut wb = Workbench::from_script(
-        "A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)",
+        "A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)\nn=0",
     ).unwrap();
+    wb.set_scripts_allowed(true);
+    wb.attach_script("A", "update", "SetValue(n, n + 1)")
+        .unwrap();
     let points = |w: &Workbench| {
         let c = w.construction();
         c.ids()
@@ -4062,16 +4065,106 @@ fn conic_intersection_slots_follow_undo_and_redo() {
     let before = points(&wb);
     assert_eq!(before.iter().filter(|value| value.is_defined()).count(), 4);
     let a = wb.construction().id("A").unwrap();
+    let snapshots = wb.conic_snapshots.get();
     wb.begin_gesture();
     assert!(wb.drag_point(a, -2.0, -1.0));
     assert!(wb.drag_point(a, -4.0, -1.5));
     wb.end_gesture();
+    assert_eq!(wb.conic_snapshots.get() - snapshots, 1);
+    assert_eq!(
+        wb.construction().value(wb.construction().id("n").unwrap()),
+        Value::Number(2.0)
+    );
     let after = points(&wb);
     assert_ne!(before, after);
     assert!(wb.undo());
     assert_eq!(points(&wb), before);
     assert!(wb.redo());
     assert_eq!(points(&wb), after);
+}
+
+#[test]
+fn conic_intersection_labels_survive_typed_edits_rotation_and_boolean_changes() {
+    let tail = "\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)";
+    let read = |wb: &Workbench| {
+        let c = wb.construction();
+        ["S_{1}", "S_{2}", "S_{3}", "S_{4}"].map(|label| c.value(c.id(label).unwrap()))
+    };
+    let check = |mut wb: Workbench, edit: fn(&mut Workbench)| {
+        let before = read(&wb);
+        assert!(before.iter().all(Value::is_defined));
+        edit(&mut wb);
+        let after = read(&wb);
+        assert_ne!(before, after);
+        assert!(wb.undo());
+        assert_eq!(read(&wb), before);
+        assert!(wb.redo());
+        assert_eq!(read(&wb), after);
+        assert!(wb.undo());
+        assert_eq!(read(&wb), before);
+    };
+    let construct = |head| Workbench::from_script(&format!("{head}{tail}")).unwrap();
+    check(construct("A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)"), |wb| {
+        wb.run_line("A=(3,3)").unwrap();
+    });
+    check(
+        Workbench::from_script("c: x^2/4 + y^2 = 1\nk: x^2 + y^2/4 = 1\nS=Intersect(c,k)").unwrap(),
+        |wb| {
+            let c = wb.construction().id("c").unwrap();
+            assert!(wb.turn(c, (0.0, 0.0), 0.35));
+        },
+    );
+    check(
+        construct("s=true\nA=If(s,(-3,0),(3,3))\nB=(3,0)\ne=Ellipse(A,B,5)"),
+        |wb| {
+            let s = wb.construction().id("s").unwrap();
+            assert!(wb.set_boolean(s, false));
+        },
+    );
+}
+
+#[test]
+fn a_reclaimed_root_label_leaves_the_displaced_objects_presentation_with_it() {
+    let mut w = Workbench::from_script(
+        "f(x) = sin(x)\nh(x) = 0\nb = 10\nR = Intersect(f, h, 1, b)\nd = x(R_{3})",
+    )
+    .unwrap();
+    let b = w.construction().id("b").unwrap();
+    assert!(w.set_number(b, 2.0));
+    w.run_line("R = (6, 8)").unwrap();
+    let point = w.construction().id("R").unwrap();
+    w.set_label_offset(point, (40.0, 30.0));
+    let labels = ["R".to_owned()];
+    w.edit_property(&labels, Field::Caption, "Displaced point", None)
+        .unwrap();
+    w.edit_property(&labels, Field::Layer, "4", None).unwrap();
+    w.toggle_visible(point);
+    let check = |w: &Workbench, label| {
+        let id = w.construction().id(label).unwrap();
+        assert_eq!(w.construction().value(id), Value::Point { x: 6.0, y: 8.0 });
+        assert_eq!(w.label_offset(id), Some((40.0, 30.0)));
+        assert!(!w.is_visible(id));
+        assert_eq!(w.property_value(id, Field::Caption), "Displaced point");
+        assert_eq!(w.construction().drawing_style(id).layer, 4);
+    };
+    assert!(w.set_number(b, 10.0));
+    check(&w, "R_{1}");
+    let root = w.construction().id("R").unwrap();
+    assert_eq!(w.label_offset(root), None);
+    assert!(w.is_visible(root));
+    assert_ne!(w.construction().drawing_style(root).layer, 4);
+    assert!(w.undo());
+    check(&w, "R");
+    assert!(w.redo());
+    check(&w, "R_{1}");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "roots.ggb").unwrap();
+    check(&reopened, "R_{1}");
+    assert_eq!(
+        reopened.label_offset(reopened.construction().id("R").unwrap()),
+        None
+    );
 }
 
 #[test]

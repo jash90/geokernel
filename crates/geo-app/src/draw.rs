@@ -3191,6 +3191,34 @@ mod tests {
     }
 
     #[test]
+    fn the_canvas_keeps_a_displaced_points_label_offset_when_a_root_returns() {
+        let mut w = crate::workbench::Workbench::from_script(
+            "f(x)=sin(x)\nh(x)=0\nb=10\nR=Intersect(f,h,1,b)\nd=x(R_{3})",
+        )
+        .unwrap();
+        let b = w.construction().id("b").unwrap();
+        assert!(w.set_number(b, 2.0));
+        w.run_line("R=(1,3)").unwrap();
+        let id = w.construction().id("R").unwrap();
+        let label_at = |w: &crate::workbench::Workbench, label| {
+            frame(w)
+                .into_iter()
+                .find_map(|shape| {
+                    let Shape::Text(text) = shape else {
+                        return None;
+                    };
+                    (text.galley.text() == label).then_some(text.pos)
+                })
+                .unwrap_or_else(|| panic!("no label drawn for {label}"))
+        };
+        let before = label_at(&w, "R");
+        w.set_label_offset(id, (40.0, 30.0));
+        assert_eq!(label_at(&w, "R") - before, vec2(40.0, 30.0));
+        assert!(w.set_number(b, 10.0));
+        assert_eq!(label_at(&w, "R_{1}") - before, vec2(40.0, 30.0));
+    }
+
+    #[test]
     fn a_function_draws_its_graph_and_label() {
         let base = shapes("A = (5, 5)\n");
         assert_eq!(shapes("A = (5, 5)\nf(x) = x^2\n"), base + 2);

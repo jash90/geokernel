@@ -51,11 +51,20 @@ pub struct Row {
 type FileObjectStyles = Arc<ImportedStyles>;
 type ConicOrders = Option<Arc<[(String, ConicIntersectionOrder)]>>;
 
+#[derive(Clone, Debug, Default)]
+struct LabelPresentation {
+    offsets: BTreeMap<String, (f64, f64)>,
+    slider_animation: BTreeMap<String, geo_import::export::SliderAnimation>,
+    // A rename changes who owns a label. Ordinary undo keeps live offsets.
+    ownership: Arc<()>,
+}
+
 /// A drag in progress: all moves of it are one undo step.
 struct Gesture {
     snapshot: Log,
     conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
+    label_presentation: Arc<LabelPresentation>,
     committed: bool,
 }
 
@@ -69,6 +78,7 @@ struct ToolUse {
     snapshot: Log,
     conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
+    label_presentation: Arc<LabelPresentation>,
     changed: bool,
 }
 
@@ -82,6 +92,7 @@ struct UndoState {
     log: Log,
     conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
+    label_presentation: Arc<LabelPresentation>,
     cas: crate::cas::Table,
     cas_only: bool,
     camera: Option<Camera>,
@@ -119,7 +130,7 @@ pub struct Workbench {
     /// close into a polygon.
     freehand_edges: crate::tools::freehand::Edges,
     file_object_styles: FileObjectStyles,
-    file_slider_animation: BTreeMap<String, geo_import::export::SliderAnimation>,
+    label_presentation: Arc<LabelPresentation>,
     file_view: Option<geo_import::export::View>,
     pub(crate) scale_limits: crate::view::ScaleLimits,
     file_cas_visible: Option<bool>,
@@ -208,11 +219,6 @@ pub struct Workbench {
     pub notice: Option<String>,
     /// `SetPerspective("customize:")` asked for the toolbar dialog.
     toolbar_dialog_asked: bool,
-    /// The labels moved away from their place, by object label: the offset
-    /// in pixels (`GeoElement.labelOffsetX/Y`). A label drag is no undo step
-    /// (`moveLabel`), so they are kept outside the journal: undo leaves them,
-    /// and a label that goes away takes its offset along. Included in .ggb export.
-    label_offsets: BTreeMap<String, (f64, f64)>,
     /// The algebra rows, the values each was made from, and the state they
     /// were brought up to date with (see `rows.rs`).
     rows: Vec<Row>,
@@ -235,6 +241,8 @@ pub struct Workbench {
     /// storage, to compare the two.
     #[cfg(test)]
     pub(crate) unshared: bool,
+    #[cfg(test)]
+    conic_snapshots: std::cell::Cell<usize>,
     /// A change and everything it triggers are one undo step
     /// (`script::Workbench::begin_group`).
     in_script_group: bool,
@@ -374,10 +382,19 @@ impl Workbench {
     /// The undo state of a journal snapshot: the journal and the camera
     /// as it was when the change began.
     fn state(&self, log: Log) -> UndoState {
+        let order = self.gesture.as_ref().map_or_else(
+            || self.current_conic_order(),
+            |gesture| gesture.conic_order.clone(),
+        );
+        self.state_with_conic_order(log, order)
+    }
+
+    fn state_with_conic_order(&self, log: Log, conic_order: ConicOrders) -> UndoState {
         UndoState {
             log,
-            conic_order: self.current_conic_order(),
+            conic_order,
             file_object_styles: self.file_object_styles.clone(),
+            label_presentation: self.label_presentation.clone(),
             cas: self.cas.clone(),
             cas_only: false,
             camera: self.camera,
@@ -391,6 +408,8 @@ impl Workbench {
     }
 
     fn current_conic_order(&self) -> ConicOrders {
+        #[cfg(test)]
+        self.conic_snapshots.set(self.conic_snapshots.get() + 1);
         let order = self.construction.conic_intersection_order();
         (!order.is_empty()).then(|| Arc::from(order))
     }
@@ -404,15 +423,9 @@ impl Workbench {
     }
 
     fn note_geometry_change(&mut self, order: ConicOrders) -> Option<script::Group> {
-        let mut group = self.begin_event_group();
-        if let Some(group) = &mut group {
-            group.before.conic_order = order.clone();
-        }
-        self.note_change_with(|w| {
-            let mut state = w.state(w.copy(&w.log));
-            state.conic_order = order;
-            state
-        });
+        let group = self
+            .begin_event_group_with(|w| w.state_with_conic_order(w.copy(&w.log), order.clone()));
+        self.note_change_with(|w| w.state_with_conic_order(w.copy(&w.log), order));
         group
     }
 
@@ -524,7 +537,7 @@ impl Workbench {
         self.cas = crate::cas::Table::default();
         self.objects_changed();
         self.log = log;
-        self.label_offsets.clear();
+        self.label_presentation = Arc::default();
         self.file_settings = geo_import::Settings::default();
         self.file_import_losses = (0, 0);
         self.partial_source = None;
@@ -534,7 +547,6 @@ impl Workbench {
         self.unstored_before = None;
         self.unstored_step = false;
         self.file_object_styles = Arc::default();
-        self.file_slider_animation.clear();
         self.file_view = None;
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
@@ -871,16 +883,18 @@ impl Workbench {
         let step = self.construction.step();
         let pending = self.copy(&self.log);
         let pending_styles = self.file_object_styles.clone();
-        if let Err(why) = self.restore_state(
+        let pending_presentation = self.label_presentation.clone();
+        if let Err(why) = self.restore_presentation(
             self.copy(&t.snapshot),
             false,
-            Some(t.file_object_styles.clone()),
+            t.file_object_styles.clone(),
+            t.label_presentation.clone(),
         ) {
             self.keep_unrevertable(&why);
             return change(self);
         }
         change(self).inspect_err(|_| {
-            match self.restore_state(pending, false, Some(pending_styles)) {
+            match self.restore_presentation(pending, false, pending_styles, pending_presentation) {
                 Ok(()) => {
                     self.construction.go_to_step(step);
                     self.tool_use = Some(t);
@@ -907,6 +921,7 @@ impl Workbench {
                 snapshot: self.copy(&self.log),
                 conic_order: self.current_conic_order(),
                 file_object_styles: self.file_object_styles.clone(),
+                label_presentation: self.label_presentation.clone(),
                 changed: false,
             });
         }
@@ -923,9 +938,9 @@ impl Workbench {
     pub fn end_tool_use(&mut self) {
         if let Some(t) = self.tool_use.take() {
             if t.changed {
-                let mut state = self.state(t.snapshot);
-                state.conic_order = t.conic_order;
+                let mut state = self.state_with_conic_order(t.snapshot, t.conic_order);
                 state.file_object_styles = t.file_object_styles;
+                state.label_presentation = t.label_presentation;
                 self.record_undo(state);
             }
         }
@@ -942,7 +957,12 @@ impl Workbench {
         if !t.changed {
             return false;
         }
-        if let Err(why) = self.restore_state(t.snapshot, false, Some(t.file_object_styles)) {
+        if let Err(why) = self.restore_presentation(
+            t.snapshot,
+            false,
+            t.file_object_styles,
+            t.label_presentation,
+        ) {
             self.keep_unrevertable(&why);
         }
         true
@@ -960,7 +980,19 @@ impl Workbench {
     ) -> Result<(), String> {
         let snapshot = self.copy(&self.log);
         let file_object_styles = self.file_object_styles.clone();
-        let group = (!in_tool).then(|| self.begin_event_group()).flatten();
+        let label_presentation = self.label_presentation.clone();
+        let order = if in_tool {
+            None
+        } else {
+            self.before_geometry_change()
+        };
+        let group = (!in_tool)
+            .then(|| {
+                self.begin_event_group_with(|w| {
+                    w.state_with_conic_order(w.copy(&w.log), order.clone())
+                })
+            })
+            .flatten();
         let n0 = self.construction.len();
         let mut updated = false;
         let mut redefined = false;
@@ -1147,9 +1179,18 @@ impl Workbench {
         match failure {
             Some(e) => {
                 if changed {
-                    if let Err(why) = self.restore_state(snapshot, false, Some(file_object_styles))
-                    {
-                        self.keep_unrevertable(&why);
+                    match self.restore_presentation(
+                        snapshot,
+                        false,
+                        file_object_styles,
+                        label_presentation,
+                    ) {
+                        Ok(()) => {
+                            if let Some(order) = order {
+                                self.construction.restore_conic_intersection_order(&order);
+                            }
+                        }
+                        Err(why) => self.keep_unrevertable(&why),
                     }
                     self.construction.go_to_step(start_step);
                 }
@@ -1165,8 +1206,9 @@ impl Workbench {
                         Some(t) if in_tool => t.changed = true,
                         _ if in_gesture => self.note_change(),
                         _ => {
-                            let mut state = self.state(snapshot);
+                            let mut state = self.state_with_conic_order(snapshot, order);
                             state.file_object_styles = file_object_styles;
+                            state.label_presentation = label_presentation;
                             self.record_undo(state);
                         }
                     }
@@ -1215,6 +1257,21 @@ impl Workbench {
         file_object_styles: Option<FileObjectStyles>,
     ) -> Result<(), String> {
         self.restore_renamed(log, snapshot, file_object_styles, None)
+    }
+
+    fn restore_presentation(
+        &mut self,
+        log: Log,
+        snapshot: bool,
+        styles: FileObjectStyles,
+        presentation: Arc<LabelPresentation>,
+    ) -> Result<(), String> {
+        if Arc::ptr_eq(&self.label_presentation.ownership, &presentation.ownership) {
+            return self.restore_state(log, snapshot, Some(styles));
+        }
+        let current = std::mem::replace(&mut self.label_presentation, presentation);
+        self.restore_state(log, snapshot, Some(styles))
+            .inspect_err(|_| self.label_presentation = current)
     }
 
     /// `restore_state` where an object has another label in `log`: the old
@@ -1298,9 +1355,20 @@ impl Workbench {
         if kept.traces.keys().any(|l| c.id(l).is_none()) {
             Arc::make_mut(&mut kept.traces).retain(|l, _| c.id(l).is_some());
         }
-        self.label_offsets.retain(|l, _| c.id(l).is_some());
+        if self
+            .label_presentation
+            .offsets
+            .keys()
+            .chain(self.label_presentation.slider_animation.keys())
+            .any(|l| c.id(l).is_none())
+        {
+            let presentation = Arc::make_mut(&mut self.label_presentation);
+            presentation.offsets.retain(|l, _| c.id(l).is_some());
+            presentation
+                .slider_animation
+                .retain(|l, _| c.id(l).is_some());
+        }
         Self::prune_file_object_styles(&mut self.file_object_styles, &c);
-        self.file_slider_animation.retain(|l, _| c.id(l).is_some());
         self.boundary_outputs = kept.boundary_outputs(&c);
         self.construction = c;
         self.apply_options();
@@ -1686,7 +1754,7 @@ impl Workbench {
                 .log
                 .with_tools(&self.log.tools)
                 .without_deleted_constants();
-            self.restore_state(log, true, Some(next.file_object_styles))?;
+            self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -1755,6 +1823,7 @@ impl Workbench {
             snapshot: self.copy(&self.log),
             conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
+            label_presentation: self.label_presentation.clone(),
             committed: false,
         });
     }
@@ -1855,7 +1924,12 @@ impl Workbench {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
             self.discard_last_step();
-            if let Err(why) = self.restore_state(g.snapshot, false, Some(g.file_object_styles)) {
+            if let Err(why) = self.restore_presentation(
+                g.snapshot,
+                false,
+                g.file_object_styles,
+                g.label_presentation,
+            ) {
                 self.keep_unrevertable(&why);
             }
         }
@@ -1871,9 +1945,9 @@ impl Workbench {
         match &self.gesture {
             Some(g) if !g.committed => {
                 let snapshot = self.copy(&g.snapshot);
-                let mut state = self.state(snapshot);
-                state.conic_order = g.conic_order.clone();
+                let mut state = self.state_with_conic_order(snapshot, g.conic_order.clone());
                 state.file_object_styles = g.file_object_styles.clone();
+                state.label_presentation = g.label_presentation.clone();
                 self.record_undo(state);
                 if let Some(g) = &mut self.gesture {
                     g.committed = true;
@@ -2322,11 +2396,16 @@ impl Workbench {
 
     fn grow_boundary_outputs(&mut self, changed: impl Iterator<Item = Id> + Clone) {
         let before = self.construction.len();
-        let relabelled = self.log.grow_boundary_outputs(
+        let (relabelled, renames) = self.log.grow_boundary_outputs(
             &mut self.construction,
             &mut self.boundary_outputs,
             changed,
         );
+        if !renames.is_empty() {
+            let mut styles = self.file_object_styles.clone();
+            self.rename_presentation(&renames, &mut styles);
+            self.file_object_styles = styles;
+        }
         if relabelled || self.construction.len() != before {
             self.objects_changed();
             // Existing outputs acquire new siblings for the same command.
@@ -2427,6 +2506,7 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return false;
         }
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.turn(id, angle, center) else {
             return false;
         };
@@ -2442,8 +2522,7 @@ impl Workbench {
                 None => return false,
             },
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
         self.log.record_update(&self.construction, &label, setting);
         if recomputed > 0 {
@@ -2487,7 +2566,11 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return None;
         }
-        let old = self.label_offsets.get(self.construction.label(id)).copied();
+        let old = self
+            .label_presentation
+            .offsets
+            .get(self.construction.label(id))
+            .copied();
         let [x, y] = self.construction.appearance(id).label_offset;
         if x.is_none() && y.is_none() {
             return old;
@@ -2518,9 +2601,13 @@ impl Workbench {
                 .expect("moving a label does not change a color channel");
             self.log.record_saved_property(property);
         } else if offset == (0.0, 0.0) {
-            self.label_offsets.remove(&label);
+            Arc::make_mut(&mut self.label_presentation)
+                .offsets
+                .remove(&label);
         } else {
-            self.label_offsets.insert(label, offset);
+            Arc::make_mut(&mut self.label_presentation)
+                .offsets
+                .insert(label, offset);
         }
     }
 
@@ -2773,11 +2860,11 @@ impl Workbench {
         if self.tool_use_pending() {
             self.cancel_tool_use();
         }
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.set_boolean(id, value) else {
             return false;
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
         self.log
             .record_update(&self.construction, &label, Setting::Boolean(value));

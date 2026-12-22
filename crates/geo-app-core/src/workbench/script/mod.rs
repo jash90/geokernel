@@ -125,7 +125,7 @@ impl Event {
 /// One undo step for a change and everything it triggers (see
 /// [`Workbench::begin_group`]).
 pub(crate) struct Group {
-    pub(super) before: UndoState,
+    before: UndoState,
     version: u64,
     rebuilds: u64,
 }
@@ -351,6 +351,10 @@ impl Workbench {
     /// Starts a change that is one undo step together with everything it
     /// triggers. `None` while a group is open: the outer one covers it.
     pub(crate) fn begin_group(&mut self) -> Option<Group> {
+        self.begin_group_with(|w| w.state(w.copy(&w.log)))
+    }
+
+    fn begin_group_with(&mut self, before: impl FnOnce(&Self) -> UndoState) -> Option<Group> {
         if self.in_script_group {
             return None;
         }
@@ -358,7 +362,7 @@ impl Workbench {
         self.in_script_group = true;
         self.scripting.zoom_started = false;
         Some(Group {
-            before: self.state(self.copy(&self.log)),
+            before: before(self),
             version: self.version,
             rebuilds: self.rebuilds,
         })
@@ -367,10 +371,17 @@ impl Workbench {
     /// The group of a change that may run update scripts. A document whose
     /// scripts do not run records the change itself, as without a script.
     pub(crate) fn begin_event_group(&mut self) -> Option<Group> {
+        self.begin_event_group_with(|w| w.state(w.copy(&w.log)))
+    }
+
+    pub(super) fn begin_event_group_with(
+        &mut self,
+        before: impl FnOnce(&Self) -> UndoState,
+    ) -> Option<Group> {
         if self.scripting.consent != Consent::Allowed || !self.construction.has_ggbscripts() {
             return None;
         }
-        self.begin_group()
+        self.begin_group_with(before)
     }
 
     /// Ends the group of `begin_group` and records its step when the
@@ -1326,41 +1337,29 @@ impl Workbench {
         self.rename_all(&[(label.to_owned(), new.to_owned())], Some((label, new)))
     }
 
-    /// Gives every object of `pairs` its new label at once, as `rename`
-    /// does, with one replay. The new labels are free. When the replay
-    /// fails, nothing changes.
-    pub(crate) fn rename_all(
+    pub(super) fn rename_presentation(
         &mut self,
         pairs: &[(String, String)],
-        turtle: Option<(&str, &str)>,
-    ) -> Result<(), String> {
-        let mut log = self.copy(&self.log);
-        for (label, new) in pairs {
-            log = log.renamed(label, new)?;
-        }
-        // What the document keeps by label follows the object.
-        let selected = self
-            .selected
-            .filter(|id| id.index() < self.construction.len())
-            .map(|id| self.construction.label(id).to_owned());
-        let kept = (
-            self.label_offsets.clone(),
-            self.file_slider_animation.clone(),
-            self.fresh_in_first_view.clone(),
-        );
-        let mut styles = self.file_object_styles.clone();
+        styles: &mut super::FileObjectStyles,
+    ) {
+        let presentation = std::sync::Arc::make_mut(&mut self.label_presentation);
+        let mut moved = false;
         for (label, new) in pairs {
             let (label, new) = (label.as_str(), new.as_str());
-            if let Some(offset) = self.label_offsets.remove(label) {
-                self.label_offsets.insert(new.to_owned(), offset);
+            if let Some(offset) = presentation.offsets.remove(label) {
+                presentation.offsets.insert(new.to_owned(), offset);
+                moved = true;
             }
-            if let Some(animation) = self.file_slider_animation.remove(label) {
-                self.file_slider_animation.insert(new.to_owned(), animation);
+            if let Some(animation) = presentation.slider_animation.remove(label) {
+                presentation
+                    .slider_animation
+                    .insert(new.to_owned(), animation);
+                moved = true;
             }
             if self.fresh_in_first_view.remove(label) {
                 self.fresh_in_first_view.insert(new.to_owned());
             }
-            let styles = std::sync::Arc::make_mut(&mut styles);
+            let styles = std::sync::Arc::make_mut(styles);
             if let Some(style) = styles.remove(label) {
                 styles.insert(std::sync::Arc::from(new), style);
             }
@@ -1379,17 +1378,41 @@ impl Workbench {
                 }
             }
         }
+        if moved {
+            presentation.ownership = std::sync::Arc::new(());
+        }
+    }
+
+    /// Gives every object of `pairs` its new label at once, as `rename`
+    /// does, with one replay. The new labels are free. When the replay
+    /// fails, nothing changes.
+    pub(crate) fn rename_all(
+        &mut self,
+        pairs: &[(String, String)],
+        turtle: Option<(&str, &str)>,
+    ) -> Result<(), String> {
+        let mut log = self.copy(&self.log);
+        for (label, new) in pairs {
+            log = log.renamed(label, new)?;
+        }
+        // What the document keeps by label follows the object.
+        let selected = self
+            .selected
+            .filter(|id| id.index() < self.construction.len())
+            .map(|id| self.construction.label(id).to_owned());
+        let kept = (
+            self.label_presentation.clone(),
+            self.fresh_in_first_view.clone(),
+        );
+        let mut styles = self.file_object_styles.clone();
+        self.rename_presentation(pairs, &mut styles);
         // a rename inside a drag keeps it: the drag is one undo step
         let gesture = self.gesture.take();
         let step = self.construction.step();
         let restored = self.restore_renamed(log, false, Some(styles), turtle);
         self.gesture = gesture;
         if let Err(error) = restored {
-            (
-                self.label_offsets,
-                self.file_slider_animation,
-                self.fresh_in_first_view,
-            ) = kept;
+            (self.label_presentation, self.fresh_in_first_view) = kept;
             return Err(error);
         }
         self.construction.go_to_step(step);

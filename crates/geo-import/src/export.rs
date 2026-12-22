@@ -541,8 +541,11 @@ pub fn ggb<'a>(
         }
         ids.retain(|&id| !construction.is_blank_cell(id));
         if let Some(&first) = ids.first() {
+            // A returning interval root can carry the journal's slot
+            // definition. The group supplies the original Intersect call.
             let source = construction
                 .file_definition(first)
+                .filter(|_| saved_interval_index(construction.def(first)).is_none())
                 .unwrap_or(definition.line);
             if construction.rigid_vertices_need_definitions()
                 && ids
