@@ -5084,7 +5084,8 @@ pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<boo
             let def = CalculusDef::Derivative {
                 function: function.0 as u32,
                 order: None,
-                numeric: false,
+                // Operation.DERIVATIVE asks for the fast derivative.
+                numeric: true,
             };
             c.add(&label, Def::Calculus(def))
                 .map_err(|e| e.to_string())?;
