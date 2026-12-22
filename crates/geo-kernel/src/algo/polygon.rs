@@ -2622,25 +2622,53 @@ fn vertex_line(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, St
 
 /// Commands that create one object per vertex.
 #[derive(Clone, Copy)]
-enum Outputs {
+pub(crate) enum Outputs {
     Vertices,
     /// `true` for `InteriorAngles`, `false` for `Angle`.
     Angles(bool),
 }
 
-pub(crate) fn vertex_output_source(c: &Construction, command: &str, args: &[&str]) -> Option<Id> {
-    let ("Vertex" | "Corner", [source]) = (command, args) else {
-        return None;
-    };
-    c.id(source).filter(|&id| POLY.contains(&c.kind(id)))
+impl Outputs {
+    fn kinds(self) -> &'static [Kind] {
+        match self {
+            Self::Vertices => POLY,
+            Self::Angles(_) => POLYGON,
+        }
+    }
+
+    pub(crate) fn count(self, c: &Construction, poly: Id) -> usize {
+        // AlgoVertexPolygon waits for a defined polygon before growing.
+        if matches!(self, Self::Vertices) && !poly_defined(c, poly) {
+            1
+        } else {
+            Shape::of(c, poly).len().max(1)
+        }
+    }
+
+    pub(crate) fn slot(self, poly: Id, k: u32) -> Def {
+        Def::Polygon(match self {
+            Self::Vertices => PolygonDef::VertexAt { poly, k },
+            Self::Angles(internal) => PolygonDef::Angle { poly, k, internal },
+        })
+    }
 }
 
-pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
-    if poly_defined(c, poly) {
-        Shape::of(c, poly).len().max(1)
-    } else {
-        1
-    }
+pub(crate) fn polygon_output_source(
+    c: &Construction,
+    command: &str,
+    args: &[&str],
+) -> Option<(Id, Outputs)> {
+    let [source] = args else { return None };
+    let what = match command {
+        "Vertex" | "Corner" => Outputs::Vertices,
+        "Angle" => Outputs::Angles(false),
+        "InteriorAngles" => Outputs::Angles(true),
+        _ => return None,
+    };
+    let poly = c
+        .id(source)
+        .filter(|&id| what.kinds().contains(&c.kind(id)))?;
+    Some((poly, what))
 }
 
 /// `Vertex(p)`, `InteriorAngles(p)` and `Angle(p)`: one output per vertex
@@ -2649,23 +2677,14 @@ pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
 /// several results, `name` itself must be free.
 fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> Result<Id, String> {
     let poly = object(c, arg)?;
-    let expected = match what {
-        Outputs::Vertices => POLY,
-        Outputs::Angles(_) => POLYGON,
-    };
-    c.expect(poly, expected).map_err(|e| e.to_string())?;
+    c.expect(poly, what.kinds()).map_err(|e| e.to_string())?;
     // `name` is not used itself, only its indexed forms are; but as for
     // other commands with several results it must be free.
     if c.id(name).is_some() {
         return Err(Error::DuplicateLabel(name.to_string()).to_string());
     }
     let mut plan = Plan::default();
-    let count = match what {
-        // `AlgoVertexPolygon.compute`: grows from one output only when the
-        // polygon is defined.
-        Outputs::Vertices => vertex_output_count(c, poly),
-        Outputs::Angles(_) => Shape::of(c, poly).len().max(1),
-    };
+    let count = what.count(c, poly);
     // Construction.getIndexLabel: the prefix is the name up to the first `_`.
     let prefix = match name.split('_').next() {
         Some(p) if !p.is_empty() => p.to_string(),
@@ -2674,12 +2693,8 @@ fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> R
     let mut labels = IndexedLabels::new(c, &prefix);
     let label_work = IntersectionWork::new();
     for k in 0..count as u32 {
-        let def = match what {
-            Outputs::Vertices => PolygonDef::VertexAt { poly, k },
-            Outputs::Angles(internal) => PolygonDef::Angle { poly, k, internal },
-        };
         let label = labels.next(c, &plan.taken, &label_work)?;
-        plan.push(label, Planned::Def(Def::Polygon(def)));
+        plan.push(label, Planned::Def(what.slot(poly, k)));
     }
     plan.commit(c)
 }

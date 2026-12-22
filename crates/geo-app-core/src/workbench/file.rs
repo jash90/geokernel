@@ -700,6 +700,7 @@ impl Workbench {
                     geo_kernel::Def::Point(geo_kernel::algo::point::PointDef::Coordinates { .. })
                         | geo_kernel::Def::Polygon(
                             geo_kernel::algo::polygon::PolygonDef::VertexAt { .. }
+                                | geo_kernel::algo::polygon::PolygonDef::Angle { .. }
                                 | geo_kernel::algo::polygon::PolygonDef::Regular { .. }
                         )
                 );
