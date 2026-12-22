@@ -103,9 +103,13 @@ impl Workbench {
                     (Kind::Ray, _) | (Kind::Conic, Def::Conic(_) | Def::GeneralConic(_)) => {
                         Some(EquationForm::Implicit)
                     }
-                    (Kind::Circle, Def::Conic(_) | Def::GeneralConic(_)) => {
-                        Some(EquationForm::Specific)
-                    }
+                    (
+                        Kind::Circle,
+                        Def::CircleThrough { .. }
+                        | Def::CircleRadius { .. }
+                        | Def::Conic(_)
+                        | Def::GeneralConic(_),
+                    ) => Some(EquationForm::Specific),
                     _ => None,
                 };
                 if let Some(form) = form {
