@@ -41,19 +41,34 @@ pub(in crate::expr) fn conic_index_equation(c: &Construction, slot: &Slot) -> Op
 }
 
 impl expr::List<'_> {
-    /// The value text of a function tree copied into a list, within the row's work limit.
+    /// The value text of a function in a list, within the row's work limit.
     pub fn copied_function_text(
         &self,
         c: &Construction,
         index: usize,
         remaining: &mut usize,
     ) -> Option<String> {
-        let entry = self.function_tree_at(index)?;
+        let object = self.object(index);
+        let entry = match object {
+            Some(id) if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {
+                expr::function_object_entry(c, id)?
+            }
+            Some(_) => return None,
+            None => self.function_tree_at(index)?,
+        };
         *remaining = remaining.checked_sub(entry.nodes.len())?;
         let meter = Lists::new(Vec::new());
-        Format::new(false)
-            .rounded(c.document_text_rounding())
-            .entry_value::<true>(c, entry, Some(&meter), true)
+        let format = Format::new(false).rounded(c.document_text_rounding());
+        match object {
+            Some(id) => format.object_value(
+                &Ctx::<true> {
+                    meter: Some(&meter),
+                    ..Ctx::new(c, entry, &Env::None)
+                },
+                id,
+            ),
+            None => format.entry_value::<true>(c, entry, Some(&meter), true),
+        }
     }
 }
 
@@ -992,6 +1007,23 @@ impl Format {
             return Some("?".into());
         }
         let form = c.equation_form(id);
+        // AlgoIf copies the selected conic's definition and equation form.
+        if !self.xml
+            && matches!(
+                form,
+                None | Some(EquationForm::Implicit | EquationForm::User)
+            )
+            && matches!(kind, Kind::Circle | Kind::Conic)
+            && matches!(c.def(id), Def::Conditional { .. })
+        {
+            if let Some(text) = c
+                .conditional_source(id)
+                .filter(|&source| c.equation_form(source) == Some(&EquationForm::User))
+                .and_then(|source| self.user_equation::<M>(c, source, meter, true))
+            {
+                return Some(text);
+            }
+        }
         if let (None, Def::Expr(def)) = (form, c.def(id)) {
             let entry = expr::entry(c, def);
             if let (Node::ItemObject(_), Some(source)) =

@@ -2040,6 +2040,8 @@ impl<const M: bool> Ctx<'_, M> {
                     Node::Item(_)
                         | Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, ..)
                 )
+                && !matches!(self.node(original), Node::Un(op, arg) if op != Un::Length
+                    && matches!(self.e.tys[arg as usize], Ty::Num(_)))
                 && matches!(self.e.tys[original as usize], Ty::Num(_))
             {
                 let mark = lists.len();

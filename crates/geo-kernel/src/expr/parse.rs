@@ -2637,19 +2637,29 @@ impl Parser<'_> {
     /// `GeoFunction` of every item of `{x, x+1}` (`GeoList` of
     /// `createTemplateElement`).
     pub(super) fn zip_list_argument(&mut self) -> Result<u32, String> {
-        if !self.zip_list_is_argument() {
+        if !self.whole_list_item() {
             return self.expression();
         }
-        self.expect(&Tok::LBrace, "{")?;
         let equation = std::mem::replace(&mut self.equation, true);
-        let result = self.list_items(Self::function_list_item);
+        let result = self.function_list_literal();
         self.equation = equation;
+        result
+    }
+
+    fn function_list_literal(&mut self) -> Result<u32, String> {
+        if self.nesting >= MAX_NESTING {
+            return Err("the expression is nested too deeply".into());
+        }
+        self.expect(&Tok::LBrace, "{")?;
+        self.nesting += 1;
+        let result = self.list_items(Self::function_list_item);
+        self.nesting -= 1;
         result
     }
 
     /// Whether the list argument at the next token is a whole `{...}`
     /// literal, the only shape whose items can be read as functions.
-    fn zip_list_is_argument(&self) -> bool {
+    fn whole_list_item(&self) -> bool {
         if self.toks.get(self.pos).map(|t| &t.tok) != Some(&Tok::LBrace) {
             return false;
         }
@@ -2662,7 +2672,7 @@ impl Parser<'_> {
                     if depth == 0 {
                         return matches!(
                             self.toks.get(j + 1).map(|t| &t.tok),
-                            Some(Tok::Comma | Tok::RParen)
+                            Some(Tok::Comma | Tok::RParen | Tok::RBrace)
                         );
                     }
                 }
@@ -2675,6 +2685,9 @@ impl Parser<'_> {
     /// One item of a `Sequence` or `Zip` list: an expression in the function
     /// variable is a function of it, which the list holds.
     pub(super) fn function_list_item(&mut self) -> Result<u32, String> {
+        if self.whole_list_item() {
+            return self.function_list_literal();
+        }
         let saved = (
             self.uses_var,
             self.uses_y,

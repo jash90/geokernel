@@ -1,0 +1,104 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "valueforms-conic-001",
+      "group": "valueforms",
+      "script": [
+        "a = 2",
+        "p: (x - a)^2 - 3 * a * (y - 1) = 0",
+        "r: (y - a)^2 - 3 * a * (x - 1) = 0",
+        "q = If(a > 0, p, r)",
+        "T = \"\" + q"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -4.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 10.0, 0.0, -2.0, -3.0],
+            "vertex": [2.0, 1.0],
+            "p": 3.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "r": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 10.0, 0.0, -3.0, -2.0],
+            "vertex": [1.0, 2.0],
+            "p": 3.0,
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "q": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 10.0, 0.0, -2.0, -3.0],
+            "vertex": [2.0, 1.0],
+            "p": 3.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "T": { "type": "text", "defined": true, "text": "(x - 2)² - 3 * 2 (y - 1) = 0" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -4.0 },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 4.0, 0.0, 4.0, 6.0],
+            "vertex": [-4.0, 1.0],
+            "p": 6.0,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "r": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 4.0, 0.0, 6.0, 4.0],
+            "vertex": [1.0, -4.0],
+            "p": 6.0,
+            "eigenvectors": [
+              [-1.0, -0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "q": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [0.0, 1.0, 4.0, 0.0, 6.0, 4.0],
+            "vertex": [1.0, -4.0],
+            "p": 6.0,
+            "eigenvectors": [
+              [-1.0, -0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "T": { "type": "text", "defined": true, "text": "(y + 4)² - 3(-4) (x - 1) = 0" }
+        }
+      ]
+    }
+  ]
+}

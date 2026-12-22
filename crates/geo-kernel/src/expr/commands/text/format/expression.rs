@@ -1356,7 +1356,21 @@ impl Format {
                 };
                 (40, format!("{left}{sign}{term}"))
             }
-            Bin::Div => (50, format!("{} / {}", term(a, 60)?, term(b, 60)?)),
+            Bin::Div => {
+                let operand = |i| {
+                    let text = term(i, 60)?;
+                    Some(
+                        if matches!(ctx.node(i), Node::Obj(_))
+                            && !single_operand(ctx, i, substitute)
+                        {
+                            self.parenthesize(text)
+                        } else {
+                            text
+                        },
+                    )
+                };
+                (50, format!("{} / {}", operand(a)?, operand(b)?))
+            }
             // `COMPAREterm`, also `⊆`, `⊂`, `∥` and `⟂`: an operand is
             // bracketed below `∈` (`StringTemplate.append` by the
             // `Operation` order)
