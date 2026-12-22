@@ -25,13 +25,13 @@ pub(super) fn anchor(
         .find(|p| p.x.is_finite() && p.y.is_finite())?;
     let (mut x, mut y) = (last.x, last.y);
     for p in points {
-        if p.x + p.y < x + y {
+        if p.x.is_finite() && p.y.is_finite() && p.x + p.y < x + y {
             (x, y) = (p.x, p.y);
         }
     }
     let (sx, sy) = screen(x, y);
     Some((
-        f64::from(sx as i32 + 5),
+        f64::from(sx as i32) + 5.0,
         f64::from(sy as i32) + 4.0 + font_size,
     ))
 }

@@ -244,6 +244,34 @@ fn a_locus_draws_its_label_and_a_pen_stroke_none() {
     assert_eq!(reopened.property_value(ink, Field::ShowLabel), "true");
 }
 
+#[test]
+fn a_locus_label_is_clamped_from_a_distant_anchor() {
+    let mut wb = crate::workbench::Workbench::from_script(
+        "A = (-20, 1)\nB = (4, 1)\ns = Segment(A, B)\nP = Point(s)\nQ = (x(P), y(P) + 1)\npath = Locus(Q, P)",
+    )
+    .unwrap();
+    edit(&mut wb, "path", Field::ShowLabel, "true");
+    let at = texts(&frame(&wb))
+        .into_iter()
+        .find_map(|(text, at)| (text == "path").then_some(at))
+        .expect("locus label");
+    assert_eq!(at.x, 3.0);
+    assert!((0.0..600.0).contains(&at.y));
+}
+
+#[test]
+fn a_visible_point_keeps_its_label_after_a_large_offset() {
+    let mut wb = crate::workbench::Workbench::from_script("A = (0, 0)").unwrap();
+    let id = wb.construction().id("A").unwrap();
+    wb.set_label_offset(id, (1500.0, -1500.0));
+    let at = texts(&frame(&wb))
+        .into_iter()
+        .find_map(|(text, at)| (text == "A").then_some(at))
+        .expect("point label");
+    assert!((750.0..800.0).contains(&at.x));
+    assert_eq!(at.y, 0.0);
+}
+
 /// A saved list uses the selected size but keeps plain text in the box
 /// (CanvasDrawable.setLabelFont). Segment end styles remain visible.
 #[test]
