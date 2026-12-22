@@ -24,7 +24,7 @@ mod paired;
 mod ranks;
 
 use crate::algo::measure::segment_length;
-use crate::expr::eval::{number_of, slot_val, Ctx, Lists, Val};
+use crate::expr::eval::{geometry_number, number_of, slot_val, Ctx, Lists, Val};
 use crate::expr::parse::{list_arity, list_form, ListHead, Parser};
 use crate::expr::types::of_numbers;
 use crate::expr::{Bin, CallOp, Elem, ListOp, Node, Slot, Ty, NONE};
@@ -237,6 +237,15 @@ pub(super) fn angle_result(
     let Node::ListOp(op, l, _) = node else {
         return Ok(node);
     };
+    if op == ListOp::Sum
+        && list_ty == Some(Ty::List(Elem::Object))
+        && matches!(
+            p.list_head_with_locals(start, l, true)?,
+            ListHead::First(kind) if !numeric_magnitude(kind)
+        )
+    {
+        return Err("Sum needs a list of numbers, coordinates, functions or text".into());
+    }
     let stats = matches!(
         op,
         ListOp::Sum
@@ -427,6 +436,7 @@ pub(super) fn list_type(
         ListOp::Sum if elem == Elem::Function && matches!(nodes[l as usize], Node::Obj(_)) => {
             Ty::Num(0)
         }
+        ListOp::Sum if elem == Elem::Object => Ty::Num(0),
         ListOp::Sum => of_numbers(numbers)?,
         // `AlgoStats1D` of a list of points is undefined
         ListOp::Mean if n == NONE && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Num(0),
@@ -511,12 +521,10 @@ fn numeric_magnitude(kind: Kind) -> bool {
 }
 
 fn magnitude_sample(slot: Slot) -> Option<f64> {
+    if let Some(value) = geometry_number(&slot) {
+        return Some(value);
+    }
     match (slot.kind, slot.value) {
-        (Kind::Polygon, Value::Polygon { area }) => Some(area.abs()),
-        (Kind::PolyLine, Value::PolyLine { length }) | (Kind::Arc, Value::Arc { length }) => {
-            Some(length)
-        }
-        (Kind::Sector, Value::Sector { area }) => Some(area),
         (Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector, Value::Undefined) => {
             Some(f64::NAN)
         }
@@ -990,7 +998,13 @@ impl<const M: bool> Ctx<'_, M> {
             return f64::NAN;
         }
         for k in 0..size {
-            let Some(v) = number_of(lists.read(self.c, start + k)) else {
+            let slot = lists.read(self.c, start + k);
+            let value = if op == ListOp::Sum {
+                magnitude_sample(slot)
+            } else {
+                number_of(slot)
+            };
+            let Some(v) = value else {
                 return f64::NAN;
             };
             sum += v;
@@ -1024,18 +1038,18 @@ impl<const M: bool> Ctx<'_, M> {
         }
         let mut sum = 0.0;
         for k in 0..size {
-            let Some(value) = number_of(lists.read(self.c, start + k)) else {
+            let Some(value) = magnitude_sample(lists.read(self.c, start + k)) else {
                 return f64::NAN;
             };
             let value = if classes {
-                match number_of(lists.read(self.c, start + k + 1)) {
+                match magnitude_sample(lists.read(self.c, start + k + 1)) {
                     Some(next) => (value + next) / 2.0,
                     None => return f64::NAN,
                 }
             } else {
                 value
             };
-            let Some(frequency) = number_of(lists.read(self.c, fstart + k)) else {
+            let Some(frequency) = magnitude_sample(lists.read(self.c, fstart + k)) else {
                 return f64::NAN;
             };
             if frequency < 0.0 {

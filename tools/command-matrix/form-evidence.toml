@@ -6167,7 +6167,7 @@ difference = "numerical-function-analysis: `Locus(point, point)` of an optimum a
 command = "Point"
 form = "path,number"
 cases = ["openforms-pathparameter-001", "geomrest-pathlist-002", "geomrest-pathlist-003", "locuspathorder-segments-001", "locuslist-named-001"]
-difference = "geometry-command-arguments: `Point(path)` and `Point(path, number)`"
+difference = "points-on-paths-arcs-and-sectors: Start position of `Point(path)` and `Point(path, number)`"
 
 [[form]]
 command = "Segment"
@@ -6531,7 +6531,7 @@ cases = ["geomextras-pointlist-004", "geomextras-pointlist-005"]
 command = "Point"
 form = "path"
 cases = ["misc-minimizepoint-001", "geomrest-pathlist-001", "locuspathorder-driver-001", "locuslist-open-001", "locuslist-inline-001"]
-difference = "geometry-command-arguments: `Point(path)` and `Point(path, number)`"
+difference = "points-on-paths-arcs-and-sectors: Start position of `Point(path)` and `Point(path, number)`"
 
 [[form]]
 command = "ClosestPointRegion"
