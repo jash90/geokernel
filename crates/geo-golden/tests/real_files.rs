@@ -197,21 +197,6 @@ fn command_of(definition: &str, class: &str) -> String {
     }
 }
 
-/// Whether `id` can be drawn: `GeoElement.isEuclidianVisible`, which the
-/// recordings hold, also asks `showInEuclidianView`, false for an undefined
-/// object in most classes, a point at infinity (`z = 0`) and a vector
-/// with an infinite coordinate. GeoImplicitCurve always passes this check.
-fn drawn(c: &Construction, id: Id) -> bool {
-    if c.kind(id) == Kind::ImplicitCurve {
-        return true;
-    }
-    match c.value(id) {
-        KernelValue::Vector { x, y } => x.is_finite() && y.is_finite(),
-        KernelValue::HomogeneousPoint { z, .. } => z != 0.0,
-        value => value.is_defined(),
-    }
-}
-
 fn caption(wb: &Workbench, id: Id) -> std::borrow::Cow<'_, str> {
     let c = wb.construction();
     let raw = c
@@ -401,7 +386,7 @@ fn compare_file(corpus: &Path, recording: &Value) -> Outcome {
                     Err(why) => note(label, index, "unreadable recording".into(), why),
                 }
             }
-            let visible = wb.is_visible(id) && drawn(c, id);
+            let visible = wb.is_euclidian_visible(id);
             if fields["visible"].as_bool() != Some(visible) {
                 note(
                     label,

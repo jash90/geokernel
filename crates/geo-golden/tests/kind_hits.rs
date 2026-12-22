@@ -10,20 +10,13 @@
 use geo_app_core::describe;
 use geo_app_core::hit::{self, Reach};
 use geo_app_core::interact::ViewTransform;
+use geo_app_core::workbench::Workbench;
 use geo_kernel::svg::View;
-use geo_kernel::{script, Construction};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// Cases whose value text the kernel does not write yet, with why.
 const OPEN_TEXTS: &[(&str, &str)] = &[];
-
-/// Cases whose value text is not compared, with why.
-const UNCOMPARED_TEXTS: &[(&str, &str)] = &[(
-    "kindhits-curve-012",
-    "a rotation by 90° prints the factor cos(π / 2), of the order 1e-17, as 0; \
-     its last bit is the platform's",
-)];
 
 fn recorded() -> Value {
     serde_json::from_str(include_str!("fixtures/kind_hits.json")).unwrap()
@@ -56,19 +49,20 @@ const SCRIPT_FORMS: &[(&str, &str)] = &[
     ),
 ];
 
-fn build(case: &Value) -> Construction {
-    let mut c = Construction::new();
-    for line in case["script"].as_array().unwrap() {
-        let line = line.as_str().unwrap();
-        let line = SCRIPT_FORMS
-            .iter()
-            .find(|(reference, _)| *reference == line)
-            .map_or(line, |(_, kernel)| kernel);
-        for line in line.lines() {
-            script::exec(&mut c, line).unwrap_or_else(|e| panic!("`{line}`: {e}"));
-        }
-    }
-    c
+fn build(case: &Value) -> Workbench {
+    let lines: Vec<_> = case["script"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|line| {
+            let line = line.as_str().unwrap();
+            SCRIPT_FORMS
+                .iter()
+                .find(|(reference, _)| *reference == line)
+                .map_or(line, |(_, kernel)| kernel)
+        })
+        .collect();
+    Workbench::from_script(&lines.join("\n")).unwrap_or_else(|e| panic!("{}: {e}", case["id"]))
 }
 
 /// The probed pixels a hit covers, from runs of `[y, first x, last x]`.
@@ -90,7 +84,12 @@ fn recorded_pixels(case: &Value, step: i64) -> BTreeSet<(i64, i64)> {
     pixels
 }
 
-fn kernel_pixels(c: &Construction, label: &str, size: i64, step: i64) -> BTreeSet<(i64, i64)> {
+fn kernel_pixels(wb: &Workbench, label: &str, size: i64, step: i64) -> BTreeSet<(i64, i64)> {
+    let c = wb.construction();
+    let id = c.id(label).unwrap();
+    if !wb.is_visible(id) {
+        return BTreeSet::new();
+    }
     let half = size as f64 / 100.0;
     let view = View {
         xmin: -half,
@@ -99,7 +98,6 @@ fn kernel_pixels(c: &Construction, label: &str, size: i64, step: i64) -> BTreeSe
         ymax: half,
     };
     let tr = ViewTransform::new(view, size as f64, size as f64);
-    let id = c.id(label).unwrap();
     let reach = Reach::square(3.0);
     let mut pixels = BTreeSet::new();
     for y in (0..=size).step_by(step as usize) {
@@ -140,10 +138,10 @@ fn the_kernel_hits_where_the_reference_hits() {
     let mut errors = Vec::new();
     for case in recorded["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
-        let c = build(case);
+        let wb = build(case);
         let label = case["target"].as_str().unwrap();
         let expected = recorded_pixels(case, step);
-        let actual = kernel_pixels(&c, label, size, step);
+        let actual = kernel_pixels(&wb, label, size, step);
         let missed = unmatched(&expected, &actual, step);
         let extra = unmatched(&actual, &expected, step);
         if !missed.is_empty() || !extra.is_empty() {
@@ -170,10 +168,10 @@ fn objects_the_reference_does_not_show_are_not_hit() {
         if case["shown"] == true {
             continue;
         }
-        let c = build(case);
+        let wb = build(case);
         let label = case["target"].as_str().unwrap();
         assert!(
-            kernel_pixels(&c, label, size, step).is_empty(),
+            kernel_pixels(&wb, label, size, step).is_empty(),
             "{}",
             case["id"]
         );
@@ -188,12 +186,10 @@ fn value_texts_of_curves_and_booleans_are_those_of_the_reference() {
         if !matches!(case["class"].as_str(), Some("CURVE_CARTESIAN" | "BOOLEAN")) {
             continue;
         }
-        if UNCOMPARED_TEXTS.iter().any(|(id, _)| case["id"] == *id) {
-            continue;
-        }
-        let c = build(case);
+        let wb = build(case);
+        let c = wb.construction();
         let id = c.id(case["target"].as_str().unwrap()).unwrap();
-        let text = describe::object_text(&c, id);
+        let text = describe::object_text(c, id);
         let open = OPEN_TEXTS.iter().any(|(open, _)| case["id"] == *open);
         if open {
             assert_ne!(

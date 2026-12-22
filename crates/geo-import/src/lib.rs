@@ -49,6 +49,7 @@ mod properties;
 pub use properties::{FileTags, WidgetFont};
 pub mod toolbar;
 pub mod tools;
+mod widget_icons;
 pub mod xml;
 
 use geo_kernel::kernel::tools::Tools;
@@ -135,12 +136,19 @@ pub struct Imported {
     /// Things worth telling the user that are not an object (for example that
     /// the file was saved with continuity on).
     pub notes: Vec<String>,
+    /// Polish notices for file data that could not be restored.
+    pub load_warnings: Vec<String>,
     /// Objects whose kind or value disagrees with the file (relative
     /// tolerance `1e-9`). The object stays in the script.
     pub mismatched: Vec<Mismatch>,
 }
 
 impl Imported {
+    fn warn(&mut self, diagnostic: String, message: String) {
+        self.notes.push(diagnostic);
+        self.load_warnings.push(message);
+    }
+
     /// What the script needs before its first line: the tools and the images.
     pub fn assets(&self) -> Vec<geo_kernel::script::saved::Property> {
         let tools = self.tools.iter().cloned();
@@ -207,6 +215,8 @@ pub enum ImportError {
     MissingXml,
     /// The XML (or the text inside the archive) is damaged.
     Xml(String),
+    /// A saved tag contains a number the reference reader refuses.
+    UnreadableTag { label: String, tag: String },
     /// The file has no `<construction>`.
     NoConstruction,
     /// The unpacked XML is bigger than [`archive::MAX_XML_BYTES`].
@@ -238,6 +248,12 @@ impl fmt::Display for ImportError {
             ImportError::Zip(e) => write!(f, "not a readable zip archive: {e}"),
             ImportError::MissingXml => write!(f, "the archive has no geogebra.xml"),
             ImportError::Xml(e) => write!(f, "damaged XML: {e}"),
+            ImportError::UnreadableTag { label, tag } => {
+                write!(
+                    f,
+                    "damaged XML: `<{tag}>` of `{label}` has a number GeoGebra cannot read"
+                )
+            }
             ImportError::NoConstruction => write!(f, "the file has no construction"),
             ImportError::TooLarge => write!(
                 f,
@@ -353,9 +369,18 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
     }
     let tools = Tools::new(library.tools);
     let mut imported = convert::convert_with_assets(doc, archive.as_ref(), tools)?;
-    imported.notes.extend(library.notes);
+    if !library.notes.is_empty() {
+        imported.load_warnings.push(format!(
+            "Nie udało się wczytać wszystkich narzędzi użytkownika (uwagi: {}).",
+            library.notes.len()
+        ));
+        imported.notes.extend(library.notes);
+    }
     if let Some(error) = archive_error {
-        imported.notes.push(format!("Archive extras: {error}"));
+        imported.warn(
+            format!("Archive extras: {error}"),
+            "Nie udało się wczytać dodatkowych danych z archiwum.".into(),
+        );
     }
     if let Some(archive) = archive {
         match archive.javascript() {
@@ -367,11 +392,17 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
                 }
                 imported.javascript = script;
             }
-            Err(error) => imported.notes.push(format!("JavaScript library: {error}")),
+            Err(error) => imported.warn(
+                format!("JavaScript library: {error}"),
+                "Nie udało się wczytać biblioteki JavaScript.".into(),
+            ),
         }
         match defaults::Defaults::from_archive(&archive) {
             Ok(styles) => imported.defaults = styles,
-            Err(error) => imported.notes.push(format!("Default styles: {error}")),
+            Err(error) => imported.warn(
+                format!("Default styles: {error}"),
+                "Nie udało się wczytać domyślnych stylów obiektów.".into(),
+            ),
         }
     }
     Ok(imported)

@@ -659,11 +659,12 @@ pub const CHECKBOX_HIT_SIZE: f64 = CHECKBOX_SIZE + 12.0;
 impl SliderGeometry {
     /// Pointer distance and track length in the same screen units.
     pub fn pointer(self, at: Position) -> (f64, f64) {
-        if self.horizontal {
+        let (offset, length) = if self.horizontal {
             (at.0 - self.start.0, self.end.0 - self.start.0)
         } else {
             (self.start.1 - at.1, self.start.1 - self.end.1)
-        }
+        };
+        (offset * length.signum(), length.abs())
     }
 
     /// Label anchor at the knob, with room for the handle's outline.
@@ -775,11 +776,13 @@ impl Construction {
         let finite = [start.0, start.1, end.0, end.1, knob.0, knob.1]
             .into_iter()
             .all(|x: f64| (x as f32).is_finite());
-        (finite && start != end && width > 0.0).then_some(SliderGeometry {
+        finite.then_some(SliderGeometry {
             start,
             end,
             knob,
-            radius: (style.knob_size.unwrap_or(5.0) + 0.5).clamp(1.0, 64.0),
+            // The desktop computes the diameter as twice an integer radius
+            // plus one. Keep it representable for both painting and picking.
+            radius: (style.knob_size.unwrap_or(5.0) + 0.5).clamp(0.5, f64::from(i32::MAX) / 2.0),
             horizontal: style.horizontal,
         })
     }

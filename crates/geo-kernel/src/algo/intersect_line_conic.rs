@@ -87,6 +87,17 @@ impl LineConicDef {
         (self.line, self.conic)
     }
 
+    pub(crate) fn with_swapped_slots(mut self) -> Self {
+        self.saved = Some(SavedSlots {
+            first: false,
+            needs_permutation: false,
+            swapped: true,
+            labelled_second: false,
+            nearest: 0,
+        });
+        self
+    }
+
     pub(crate) fn with_state(mut self, state: &LineConicState) -> Self {
         self.saved = Some(SavedSlots {
             first: state.slots.first,
@@ -366,7 +377,9 @@ impl LineConicState {
             state.nearest = usize::from(saved.nearest);
             state.inputs = None;
         }
-        state.refresh(d, c, continuous, false);
+        // A saved order seeds the initial coordinates before continuous
+        // matching has any previous points to compare.
+        state.refresh(d, c, continuous && d.saved.is_none(), false);
         if !matches!(d.output, Output::Slot(_)) && d.saved.is_none() {
             // AlgoIntersectSingle initializes the parent and computes it
             // once more before it reads the selected slot.

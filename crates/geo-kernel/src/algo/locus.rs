@@ -2234,7 +2234,18 @@ impl<M: Moving> Run<'_, M> {
                     self.exhausted = true;
                     return None;
                 }
-                let q = c.point(self.q);
+                // GeoPoint tests the homogeneous weight for infinity. A
+                // Cartesian coordinate can overflow even with weight one.
+                let q = match c.stored_value(self.q) {
+                    Value::Point { x, y } => Some((x, y)),
+                    Value::HomogeneousPoint { x, y, z }
+                        if !crate::kernel::point_at_infinity(x, y, z) =>
+                    {
+                        let (x, y) = (x / z, y / z);
+                        (!(x.is_nan() || y.is_nan())).then_some((x, y))
+                    }
+                    _ => None,
+                };
                 self.cache.put(key, q);
                 q
             }

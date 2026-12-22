@@ -14,6 +14,24 @@ use crate::algo::random_objects::RandomPoint;
 use crate::expr;
 
 impl Construction {
+    /// An XML rebuild does not carry over algorithms with unlabelled outputs.
+    pub(super) fn discard_unlabelled_shuffles(&mut self) {
+        for i in 0..self.len() {
+            let Def::Expr(def) = self.defs[i] else {
+                continue;
+            };
+            if !self.labels[i].starts_with("\0shuffle") {
+                continue;
+            }
+            for parent in self.reads(Id(i)) {
+                self.children[parent.0].remove(Id(i));
+            }
+            expr::reset_list_records(self, def);
+            self.defs[i] = Def::Number(f64::NAN);
+            self.values[i] = Value::Undefined;
+        }
+    }
+
     /// Loads a document with the application's current random stream.
     pub fn empty_with_same_random(&self) -> Self {
         Self {

@@ -240,6 +240,13 @@ impl FunctionIntersection {
         matches!(self.method, Method::Interval { .. }).then(|| self.with_slot(slot))
     }
 
+    pub(super) fn interval_index(self) -> Option<usize> {
+        match self.method {
+            Method::Interval { slot, .. } => Some(slot as usize),
+            _ => None,
+        }
+    }
+
     fn with_slot(self, slot: u32) -> Self {
         let method = match self.method {
             Method::Conic(_) => Method::Conic(slot),

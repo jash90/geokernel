@@ -335,11 +335,14 @@ pub(crate) fn convert_tool(
                 });
                 match result {
                     Ok(source) => c.out.conditions.push((label.to_owned(), source)),
-                    Err(reason) => c.out.notes.push(format!(
-                        "visibility condition for `{}`: {}",
-                        quote(label),
-                        quote(&reason)
-                    )),
+                    Err(reason) => c.out.warn(
+                        format!(
+                            "visibility condition for `{}`: {}",
+                            quote(label),
+                            quote(&reason)
+                        ),
+                        format!("Nie udało się wczytać warunku widoczności obiektu „{label}”."),
+                    ),
                 }
             }
         }
@@ -439,21 +442,27 @@ pub(crate) fn convert_tool(
                     return false;
                 }
                 if !tag.validate_import(&c.kernel, id, &mut expressions) {
-                    c.out.notes.push(format!(
-                        "{} of `{label}`: unsupported saved attributes",
-                        tag.name
-                    ));
+                    c.out.warn(
+                        format!("{} of `{label}`: unsupported saved attributes", tag.name),
+                        format!(
+                            "Pominięto nieobsługiwane atrybuty znacznika <{}> obiektu „{label}”.",
+                            tag.name
+                        ),
+                    );
                     return false;
                 }
                 if let Some(name) = tag.chart_image_name() {
                     match assets.load(&mut c.kernel, archive, name) {
                         Ok(asset) => tag.set_chart_image(asset),
                         Err(reason) => {
-                            c.out.notes.push(format!(
-                                "chart image of `{label}` (`{}`): {}",
-                                quote(name),
-                                quote(&reason)
-                            ));
+                            c.out.warn(
+                                format!(
+                                    "chart image of `{label}` (`{}`): {}",
+                                    quote(name),
+                                    quote(&reason)
+                                ),
+                                format!("Nie udało się wczytać obrazu „{name}” wykresu „{label}”."),
+                            );
                             return false;
                         }
                     }
@@ -463,21 +472,27 @@ pub(crate) fn convert_tool(
         }
         saved_style.saved_angle_style = c.kernel.angle_style(id);
         if let Some(name) = el.widget_icon.as_deref().filter(|name| !name.is_empty()) {
-            match assets.load(&mut c.kernel, archive, name) {
-                Ok(asset) => saved_style.widget_icon = Some((c.kernel.kind(id), asset)),
-                Err(reason) => c
-                    .out
-                    .notes
-                    .push(format!("icon of `{label}`: {}", quote(&reason))),
+            let kind = c.kernel.kind(id);
+            if let Some(icon) = crate::widget_icons::asset(name) {
+                saved_style.widget_icon = Some((kind, icon));
+                saved_style.widget_icon_path = Some((kind, name.to_owned()));
+            } else {
+                match assets.load(&mut c.kernel, archive, name) {
+                    Ok(asset) => saved_style.widget_icon = Some((kind, asset)),
+                    Err(reason) => c.out.warn(
+                        format!("icon of `{label}`: {}", quote(&reason)),
+                        format!("Nie udało się wczytać ikony obiektu „{label}”."),
+                    ),
+                }
             }
         }
         if let Some(dynamic) = saved_style.dynamic_color.take() {
             match expressions.dynamic_color(&c.kernel, &dynamic) {
                 Ok(dynamic) => saved_style.dynamic_color = Some(Box::new(dynamic)),
-                Err(reason) => c
-                    .out
-                    .notes
-                    .push(format!("dynamic colour of `{label}`: {}", quote(&reason))),
+                Err(reason) => c.out.warn(
+                    format!("dynamic colour of `{label}`: {}", quote(&reason)),
+                    format!("Nie udało się wczytać koloru dynamicznego obiektu „{label}”."),
+                ),
             }
         }
         if let Some(fill) = saved_style.fill.as_deref_mut() {
@@ -497,10 +512,13 @@ pub(crate) fn convert_tool(
             match image {
                 Ok(image) => fill.image = Some(image),
                 Err(reason) if fill.pattern == Fill::IMAGE_PATTERN => {
-                    c.out.notes.push(format!(
-                        "the image fill of `{label}` is not kept: {}",
-                        quote(&reason)
-                    ));
+                    c.out.warn(
+                        format!(
+                            "the image fill of `{label}` is not kept: {}",
+                            quote(&reason)
+                        ),
+                        format!("Nie udało się wczytać wypełnienia obrazem obiektu „{label}”."),
+                    );
                     fill.pattern = 0;
                 }
                 Err(_) => {}
@@ -521,17 +539,18 @@ pub(crate) fn convert_tool(
             {
                 saved_style.dynamic_caption = Some(caption);
             } else {
-                c.out.notes.push(format!(
-                    "dynamic caption of `{label}`: `{}` is not a text",
-                    quote(&caption)
-                ));
+                c.out.warn(
+                    format!("dynamic caption of `{label}`: `{}` is not a text", quote(&caption)),
+                    format!("Nie udało się wczytać podpisu obiektu „{label}”. „{caption}” nie jest tekstem."),
+                );
             }
         }
         // The reference reader gives up the whole file at such a tag.
         if let Some(tag) = el.reader_stops.first() {
-            return Err(ImportError::Xml(format!(
-                "`<{tag}>` of `{label}` has a number GeoGebra cannot read"
-            )));
+            return Err(ImportError::UnreadableTag {
+                label: label.to_owned(),
+                tag: (*tag).into(),
+            });
         }
         if let Some(mut animation) = el.slider_animation.clone() {
             for (text, what) in [
@@ -541,10 +560,17 @@ pub(crate) fn convert_tool(
                 let Some(source) = text.take() else { continue };
                 match expressions.number(&c.kernel, &source) {
                     Ok(source) => *text = Some(source),
-                    Err(reason) => c
-                        .out
-                        .notes
-                        .push(format!("animation {what} of `{label}`: {}", quote(&reason))),
+                    Err(reason) => c.out.warn(
+                        format!("animation {what} of `{label}`: {}", quote(&reason)),
+                        format!(
+                            "Nie udało się wczytać {} animacji obiektu „{label}”.",
+                            if what == "step" {
+                                "kroku"
+                            } else {
+                                "prędkości"
+                            }
+                        ),
+                    ),
                 }
             }
             if el.slider.is_some() {
@@ -783,10 +809,11 @@ pub(crate) fn convert_tool(
     out.options.complete();
     out.view = doc.view;
     if out.settings.continuous {
-        out.notes.push(
+        out.warn(
             "the construction was saved with continuity on; the kernel does not use it, so \
              the choice between two intersection points can differ from what the file shows"
                 .into(),
+            "Konstrukcję zapisano z włączoną ciągłością. Wybór punktów przecięcia może różnić się od zapisanego.".into(),
         );
     }
     if doc.constructions > 1 {
@@ -1367,7 +1394,7 @@ impl Converter {
             .with_explicit_labels(|kernel| exec(kernel, line));
         self.note_constants_made(before, expected);
         // Inline arguments can make anonymous objects in addition to the outputs.
-        let created = self
+        let made: Vec<_> = self
             .kernel
             .ids_from(before)
             .filter(|&id| {
@@ -1375,8 +1402,14 @@ impl Converter {
                     && !self.kernel.is_blank_cell(id)
                     && !self.constants_made.contains(self.kernel.label(id))
             })
-            .count();
-        let matches = created + vacancies.len() == expected.len()
+            .collect();
+        let created = made.len();
+        let filled_empty_slots = line.starts_with('{')
+            && made
+                .iter()
+                .filter(|&&id| !expected.iter().any(|label| label == self.kernel.label(id)))
+                .all(|&id| self.kernel.is_labelled_saved_slot(id));
+        let matches = (created + vacancies.len() == expected.len() || filled_empty_slots)
             && expected.iter().all(|label| {
                 self.kernel.id(label).is_some_and(|id| {
                     !self.kernel.is_blank_cell(id)
@@ -1384,7 +1417,11 @@ impl Converter {
                 })
             });
         match result {
-            Ok(_) if matches => Ok(Ok(())),
+            Ok(_) if matches => {
+                self.seen
+                    .extend(made.into_iter().map(|id| self.kernel.label(id).to_owned()));
+                Ok(Ok(()))
+            }
             Ok(_) => Err(ImportError::Internal(format!(
                 "`{line}` created {created} objects, expected {expected:?}"
             ))),
@@ -1807,9 +1844,16 @@ impl Converter {
             // With every output labelled the file holds one shared algorithm
             // whose labelled second point survives a tangency
             // (`AlgoIntersect.avoidDoubleTangentPoint`), so the outputs stay
-            // one group. A swapped pair keeps the indexed form below.
+            // one group. A line/conic pair can also restore its saved order.
             let call = format!("Intersect({}, {})", args[0], args[1]);
-            if !swapped
+            let swapped_line_conic = swapped
+                && outputs.len() == 2
+                && args.iter().any(|arg| {
+                    self.kernel
+                        .id(arg)
+                        .is_some_and(|id| self.kernel.kind(id) == Kind::Line)
+                });
+            if (!swapped || swapped_line_conic)
                 && outputs[..2].iter().all(|label| !label.is_empty())
                 && !args.iter().any(|arg| arg.starts_with("$arg("))
                 && matches!(
@@ -1817,6 +1861,11 @@ impl Converter {
                     Some(Ok(count)) if count == outputs.len()
                 )
             {
+                let call = if swapped_line_conic {
+                    format!("$swappedLineConic({}, {})", args[0], args[1])
+                } else {
+                    call
+                };
                 return Ok(vec![Step {
                     line: format!("{{{}}} = {call}", outputs.join(", ")),
                     labels: outputs.iter().filter(|l| !l.is_empty()).cloned().collect(),
@@ -1901,14 +1950,42 @@ impl Converter {
         };
         let call = format!("{command}({})", args.join(", "));
         let labelled: Vec<String> = outputs.iter().filter(|l| !l.is_empty()).cloned().collect();
-        if matches!(name, "Vertex" | "Corner")
+        if name == "Intersect" && args.len() == 4 && outputs.len() > 1 {
+            return Ok(vec![Step {
+                line: format!("{{{}}} = {call}", outputs.join(", ")),
+                labels: labelled,
+                auto: false,
+            }]);
+        }
+        if name == "Polygon"
+            && outputs.len() == args.len() + 1
+            && !outputs[0].is_empty()
+            && args.iter().all(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| self.kernel.kind(id) == Kind::Point)
+            })
+            && args.iter().any(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| !self.kernel.value(id).is_defined())
+            })
+            && outputs.iter().any(String::is_empty)
+        {
+            return Ok(vec![Step {
+                line: format!("{{{}}} = {call}", outputs.join(", ")),
+                labels: labelled,
+                auto: false,
+            }]);
+        }
+        if matches!(name, "Vertex" | "Corner" | "Angle" | "InteriorAngles")
             && matches!(args.as_slice(), [source] if self.kernel.id(source).is_some_and(|id| {
                 matches!(self.kernel.kind(id), Kind::Polygon | Kind::PolyLine)
             }))
             && matches!(multi_output_count(&self.kernel, &call), Some(Ok(count)) if outputs.len() >= count)
         {
-            // A saved polygon can have labelled vertices that are currently
-            // undefined. Preserve their original slots and labels.
+            // A saved polygon can have labelled vertices or angles that
+            // are currently undefined. Preserve their slots and labels.
             return Ok(vec![Step {
                 line: format!("{{{}}} = {call}", outputs.join(", ")),
                 labels: labelled,
@@ -2540,10 +2617,13 @@ impl Converter {
                 .to_string();
                 match exec(&mut self.kernel, &line) {
                     Ok(_) => self.out.script.push(line),
-                    Err(e) => self
-                        .out
-                        .notes
-                        .push(format!("equation style for `{}`: {e}", quote(&el.label))),
+                    Err(e) => self.out.warn(
+                        format!("equation style for `{}`: {e}", quote(&el.label)),
+                        format!(
+                            "Nie udało się wczytać postaci równania obiektu „{}”.",
+                            el.label
+                        ),
+                    ),
                 }
             }
             if let Some(current) = self.kernel.angle_style(id) {
@@ -2562,10 +2642,10 @@ impl Converter {
                     let line = format!("$angleStyle({}, {})", el.label, style.xml_code());
                     match exec(&mut self.kernel, &line) {
                         Ok(_) => self.out.script.push(line),
-                        Err(e) => self
-                            .out
-                            .notes
-                            .push(format!("angle style for `{}`: {e}", quote(&el.label))),
+                        Err(e) => self.out.warn(
+                            format!("angle style for `{}`: {e}", quote(&el.label)),
+                            format!("Nie udało się wczytać stylu kąta obiektu „{}”.", el.label),
+                        ),
                     }
                 }
             }
@@ -2581,10 +2661,13 @@ impl Converter {
                     let line = format!("$coordStyle({}, {})", el.label, style.xml_name());
                     match exec(&mut self.kernel, &line) {
                         Ok(_) => self.out.script.push(line),
-                        Err(e) => self
-                            .out
-                            .notes
-                            .push(format!("coordinate style for `{}`: {e}", quote(&el.label))),
+                        Err(e) => self.out.warn(
+                            format!("coordinate style for `{}`: {e}", quote(&el.label)),
+                            format!(
+                                "Nie udało się wczytać zapisu współrzędnych obiektu „{}”.",
+                                el.label
+                            ),
+                        ),
                     }
                 }
             }
@@ -2606,10 +2689,13 @@ impl Converter {
                 let line = format!("$symbolic({}, {})", el.label, symbolic == Some(true));
                 match exec(&mut self.kernel, &line) {
                     Ok(_) => self.out.script.push(line),
-                    Err(e) => self
-                        .out
-                        .notes
-                        .push(format!("symbolic mode of `{}`: {e}", quote(&el.label))),
+                    Err(e) => self.out.warn(
+                        format!("symbolic mode of `{}`: {e}", quote(&el.label)),
+                        format!(
+                            "Nie udało się wczytać trybu symbolicznego obiektu „{}”.",
+                            el.label
+                        ),
+                    ),
                 }
             }
             // The reader hides an object that its element tag creates until
@@ -2760,11 +2846,13 @@ impl Converter {
             random: true,
         };
         if let Err(reason) = property.apply(&mut self.kernel) {
-            self.out.notes.push(format!(
-                "random slider `{}`: {}",
-                quote(&el.label),
-                quote(&reason)
-            ));
+            self.out.warn(
+                format!("random slider `{}`: {}", quote(&el.label), quote(&reason)),
+                format!(
+                    "Nie udało się wczytać ustawienia losowości suwaka „{}”.",
+                    el.label
+                ),
+            );
         } else {
             self.out.script.push(property.to_string());
         }
@@ -2821,16 +2909,17 @@ impl Converter {
                     .animation(id)
                     .is_some_and(|a| a.speed_object.is_none() && !a.speed.is_nan());
                 if refused {
-                    self.out.notes.push(format!(
-                        "animation of `{label}`: its saved speed is not a number"
-                    ));
+                    self.out.warn(
+                        format!("animation of `{label}`: its saved speed is not a number"),
+                        format!("Zapisana prędkość animacji obiektu „{label}” nie jest liczbą."),
+                    );
                 }
                 self.out.script.push(property.to_string());
             }
-            Err(reason) => self
-                .out
-                .notes
-                .push(format!("animation of `{label}`: {}", quote(&reason))),
+            Err(reason) => self.out.warn(
+                format!("animation of `{label}`: {}", quote(&reason)),
+                format!("Nie udało się wczytać animacji obiektu „{label}”."),
+            ),
         }
     }
 
@@ -2857,10 +2946,13 @@ impl Converter {
             if let Some(source) = saved {
                 match expression_line(source) {
                     Ok(source) => *bound = Some(source),
-                    Err(reason) => self
-                        .out
-                        .notes
-                        .push(format!("slider `{label}` {endpoint}: {}", quote(&reason))),
+                    Err(reason) => self.out.warn(
+                        format!("slider `{label}` {endpoint}: {}", quote(&reason)),
+                        format!(
+                            "Nie udało się wczytać {} suwaka „{label}”.",
+                            if k == 0 { "minimum" } else { "maksimum" }
+                        ),
+                    ),
                 }
             }
             // what the file leaves out, or what the reference's parser
@@ -2905,9 +2997,17 @@ impl Converter {
             self.out.script.push(property.to_string());
         }
         for reason in errors {
-            self.out
-                .notes
-                .push(format!("slider `{label}` bounds: {}", quote(&reason)));
+            let bound = if reason.starts_with("minimum") {
+                "minimum"
+            } else if reason.starts_with("maximum") {
+                "maksimum"
+            } else {
+                "zakresu"
+            };
+            self.out.warn(
+                format!("slider `{label}` bounds: {}", quote(&reason)),
+                format!("Nie udało się wczytać {bound} suwaka „{label}”."),
+            );
         }
     }
 
@@ -3016,10 +3116,13 @@ impl Converter {
         };
         match property.apply(&mut self.kernel) {
             Ok(()) => self.out.script.push(property.to_string()),
-            Err(e) => self
-                .out
-                .notes
-                .push(format!("text rounding for `{}`: {e}", quote(&el.label))),
+            Err(e) => self.out.warn(
+                format!("text rounding for `{}`: {e}", quote(&el.label)),
+                format!(
+                    "Nie udało się wczytać zaokrąglenia tekstu obiektu „{}”.",
+                    el.label
+                ),
+            ),
         }
     }
 
@@ -3042,11 +3145,10 @@ impl Converter {
                     .id(label)
                     .is_some_and(|p| self.kernel.kind(p) == Kind::Point)
                 {
-                    self.out.notes.push(format!(
-                        "text `{}` has an unavailable start point `{}`",
-                        quote(&el.label),
-                        quote(label)
-                    ));
+                    self.out.warn(
+                        format!("text `{}` has an unavailable start point `{}`", quote(&el.label), quote(label)),
+                        format!("Tekst „{}” odwołuje się do niedostępnego punktu początkowego „{label}”.", el.label),
+                    );
                     None
                 } else if matches!(saved, TextPosition::ScreenPoint(_)) {
                     Some(TextPosition::ScreenPoint(label.as_str()))
@@ -3077,10 +3179,10 @@ impl Converter {
         let properties = TextProperties { label, overrides };
         match properties.apply(&mut self.kernel) {
             Ok(()) => self.out.script.push(properties.to_string()),
-            Err(e) => self
-                .out
-                .notes
-                .push(format!("text properties for `{}`: {e}", quote(label))),
+            Err(e) => self.out.warn(
+                format!("text properties for `{}`: {e}", quote(label)),
+                format!("Nie udało się wczytać właściwości tekstu „{label}”."),
+            ),
         }
     }
 
@@ -3280,6 +3382,7 @@ impl Converter {
             "penstroke" => {
                 use geo_kernel::algo::stroke::{
                     parse_saved_coords, saved_definition, smooth_saved_vertices, StrokeData,
+                    StrokeView,
                 };
                 // Bezier points replace whatever the vertices made; the
                 // vertices apply to a stroke without points
@@ -3298,18 +3401,14 @@ impl Converter {
                         None => Ok(format!("{label} = PenStroke()")),
                         Some(coords) => match parse_saved_coords(coords) {
                             Err(reason) => Err(reason),
-                            // The reference smooths the vertices in the view
-                            // its application has while it reads, which the
-                            // file does not determine: only pieces of fewer
-                            // than three points, which no view changes, are
-                            // restored.
-                            Ok(numbers) => smooth_saved_vertices(&numbers, None)
-                                .map(|data| format!("{label} = {}", saved_definition(&data)))
-                                .ok_or_else(|| {
-                                    "the stroke vertices are smoothed in the view the reader \
-                                     has, which the file does not determine"
-                                        .into()
-                                }),
+                            // The reference reader uses its live view before
+                            // the saved view is applied to the construction.
+                            Ok(numbers) => {
+                                let view = StrokeView::of(&self.kernel);
+                                smooth_saved_vertices(&numbers, Some(view))
+                                    .map(|data| format!("{label} = {}", saved_definition(&data)))
+                                    .ok_or_else(|| "invalid view for smoothing a pen stroke".into())
+                            }
                         },
                     },
                 }

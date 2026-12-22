@@ -1971,7 +1971,30 @@ impl Parser<'_> {
 
     fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
         let free = |s: &str| self.c.id(s).is_none();
-        if text.len() <= 64 && text.chars().all(char::is_alphanumeric) {
+        let alphanumeric = text.chars().all(char::is_alphanumeric);
+        let unary_prefix = alphanumeric
+            && text
+                .char_indices()
+                .skip(1)
+                .take_while(|(end, _)| *end <= MAX_NESTING as usize)
+                .any(|(end, _)| unary_builtin(&text[..end]).is_some());
+        if let Some(factors) = (!unary_prefix)
+            .then(|| self.juxtaposed_labels(text))
+            .flatten()
+        {
+            let mut factors = factors.into_iter();
+            let mut product = self.name(factors.next().expect("nonempty product"), false)?;
+            for factor in factors {
+                let right = if let Some(number) = super::plain_number(factor) {
+                    self.push_special(number, Dec::parse(factor), None)
+                } else {
+                    self.name(factor, false)?
+                };
+                product = self.implicit_product(product, right);
+            }
+            return Ok(product);
+        }
+        if alphanumeric && text.len() <= MAX_NESTING as usize {
             if let Some(node) = self.compact_name(text)? {
                 return Ok(node);
             }
@@ -2039,6 +2062,71 @@ impl Parser<'_> {
             }
         }
         Err(format!("unknown object `{text}`"))
+    }
+
+    /// Once the whole name failed lookup, InputTokenizer takes the first
+    /// matching label at each position, preserving any attached subscript.
+    fn juxtaposed_labels<'t>(&self, mut rest: &'t str) -> Option<Vec<&'t str>> {
+        let mut factors = Vec::new();
+        let mut multi_letter = false;
+        // Name lookup hashes each prefix. Bound the total bytes looked up,
+        // independently of the depth of the product that was found.
+        let mut work = MAX_COST;
+        while !rest.is_empty() {
+            if factors.len() >= MAX_DEPTH as usize {
+                return None;
+            }
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            if digits > 0 {
+                factors.push(&rest[..digits]);
+                rest = &rest[digits..];
+                continue;
+            }
+            let mut in_index = false;
+            let mut label = None;
+            for (i, ch) in rest.char_indices() {
+                in_index = match ch {
+                    '{' => true,
+                    '}' => false,
+                    _ => in_index,
+                };
+                let end = i + ch.len_utf8();
+                let (head, tail) = rest.split_at(end);
+                if in_index || tail.starts_with(['_', '\'']) {
+                    continue;
+                }
+                work = work.checked_sub(end as u64)?;
+                let object = self.lookup(head).is_some_and(|_| {
+                    !(tail.starts_with(|ch: char| ch.is_ascii_digit())
+                        && crate::spreadsheet::Address::parse(head).is_some())
+                });
+                let local = self.parameter == Some(head)
+                    || self.locals.iter().any(|(name, _)| name == head);
+                if object || local {
+                    label = Some((head, tail));
+                    break;
+                }
+            }
+            let (head, tail) = if let Some((head, tail)) = label {
+                multi_letter |= head.chars().count() > 1;
+                (head, tail)
+            } else {
+                ["pi", "Pi", "π", "ℯ", "e", "i", "x", "y"]
+                    .into_iter()
+                    .filter(|&head| match head {
+                        "x" => !self.only_parameter,
+                        "y" => self.equation,
+                        _ => true,
+                    })
+                    .find_map(|head| {
+                        let tail = rest.strip_prefix(head)?;
+                        (!tail.starts_with('_')).then_some((head, tail))
+                    })?
+            };
+            factors.push(head);
+            rest = tail;
+        }
+        (multi_letter && factors.len() > 1).then_some(factors)
     }
 
     /// `VariableReplacerAlgorithm` reads unary functions and constants at
@@ -2637,19 +2725,29 @@ impl Parser<'_> {
     /// `GeoFunction` of every item of `{x, x+1}` (`GeoList` of
     /// `createTemplateElement`).
     pub(super) fn zip_list_argument(&mut self) -> Result<u32, String> {
-        if !self.zip_list_is_argument() {
+        if !self.whole_list_item() {
             return self.expression();
         }
-        self.expect(&Tok::LBrace, "{")?;
         let equation = std::mem::replace(&mut self.equation, true);
-        let result = self.list_items(Self::function_list_item);
+        let result = self.function_list_literal();
         self.equation = equation;
+        result
+    }
+
+    fn function_list_literal(&mut self) -> Result<u32, String> {
+        if self.nesting >= MAX_NESTING {
+            return Err("the expression is nested too deeply".into());
+        }
+        self.expect(&Tok::LBrace, "{")?;
+        self.nesting += 1;
+        let result = self.list_items(Self::function_list_item);
+        self.nesting -= 1;
         result
     }
 
     /// Whether the list argument at the next token is a whole `{...}`
     /// literal, the only shape whose items can be read as functions.
-    fn zip_list_is_argument(&self) -> bool {
+    fn whole_list_item(&self) -> bool {
         if self.toks.get(self.pos).map(|t| &t.tok) != Some(&Tok::LBrace) {
             return false;
         }
@@ -2662,7 +2760,7 @@ impl Parser<'_> {
                     if depth == 0 {
                         return matches!(
                             self.toks.get(j + 1).map(|t| &t.tok),
-                            Some(Tok::Comma | Tok::RParen)
+                            Some(Tok::Comma | Tok::RParen | Tok::RBrace)
                         );
                     }
                 }
@@ -2675,6 +2773,9 @@ impl Parser<'_> {
     /// One item of a `Sequence` or `Zip` list: an expression in the function
     /// variable is a function of it, which the list holds.
     pub(super) fn function_list_item(&mut self) -> Result<u32, String> {
+        if self.whole_list_item() {
+            return self.function_list_literal();
+        }
         let saved = (
             self.uses_var,
             self.uses_y,

@@ -1,0 +1,218 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelrows-lines-001",
+      "group": "kernelrows",
+      "script": [
+        "A = (0, 2)",
+        "B = (1, 2)",
+        "C = (1, 1)",
+        "a = Line(A, B)",
+        "b = Line(A, C)",
+        "f(x) = a(x)",
+        "g(x) = 1 + a(x)",
+        "h(x) = b(2x)",
+        "s = Text(f)",
+        "t = Text(g)",
+        "u = Text(h)",
+        "r = FormulaText(h)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 2.0, "y": 4.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "b": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 3.0],
+              [-2.0, 3.0],
+              [-1.0, 3.0],
+              [-0.5, 3.0],
+              [0.0, 3.0],
+              [0.5, 3.0],
+              [1.0, 3.0],
+              [2.0, 3.0],
+              [4.0, 3.0],
+              [8.0, 3.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 10.0],
+              [-2.0, 6.0],
+              [-1.0, 4.0],
+              [-0.5, 3.0],
+              [0.0, 2.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, -2.0],
+              [4.0, -6.0],
+              [8.0, -14.0]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "2" },
+          "t": { "type": "text", "defined": true, "text": "1 + 0x + 2" },
+          "u": { "type": "text", "defined": true, "text": "-2x + 2" },
+          "r": { "type": "text", "defined": true, "text": "-2 \\; x + 2" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "a": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -4.0 },
+          "b": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -6.0],
+              [-4.0, -2.0],
+              [-2.0, 0.0],
+              [-1.0, 1.0],
+              [-0.5, 1.5],
+              [0.0, 2.0],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, 4.0],
+              [4.0, 6.0],
+              [8.0, 10.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -5.0],
+              [-4.0, -1.0],
+              [-2.0, 1.0],
+              [-1.0, 2.0],
+              [-0.5, 2.5],
+              [0.0, 3.0],
+              [0.5, 3.5],
+              [1.0, 4.0],
+              [2.0, 5.0],
+              [4.0, 7.0],
+              [8.0, 11.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 10.0],
+              [-2.0, 6.0],
+              [-1.0, 4.0],
+              [-0.5, 3.0],
+              [0.0, 2.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, -2.0],
+              [4.0, -6.0],
+              [8.0, -14.0]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "x + 2" },
+          "t": { "type": "text", "defined": true, "text": "1 + x + 2" },
+          "u": { "type": "text", "defined": true, "text": "-2x + 2" },
+          "r": { "type": "text", "defined": true, "text": "-2 \\; x + 2" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "b": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 3.0],
+              [-2.0, 3.0],
+              [-1.0, 3.0],
+              [-0.5, 3.0],
+              [0.0, 3.0],
+              [0.5, 3.0],
+              [1.0, 3.0],
+              [2.0, 3.0],
+              [4.0, 3.0],
+              [8.0, 3.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 10.0],
+              [-2.0, 6.0],
+              [-1.0, 4.0],
+              [-0.5, 3.0],
+              [0.0, 2.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, -2.0],
+              [4.0, -6.0],
+              [8.0, -14.0]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "2" },
+          "t": { "type": "text", "defined": true, "text": "1 + 0x + 2" },
+          "u": { "type": "text", "defined": true, "text": "-2x + 2" },
+          "r": { "type": "text", "defined": true, "text": "-2 \\; x + 2" }
+        }
+      ]
+    }
+  ]
+}

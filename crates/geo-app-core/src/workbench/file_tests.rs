@@ -1265,3 +1265,44 @@ fn a_data_function_beside_other_terms_is_saved_and_reopened() {
     assert_eq!(read.file_import_losses(), (0, 0));
     assert_eq!(at(&mut read, "b"), Value::Number(12.0));
 }
+
+#[test]
+fn function_bounds_queries_resolve_unknown_3d_view_membership() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <expression label="f" exp="f(x) = x + 1" type="function"/>
+        <element type="function" label="f"><show object="true" label="false"/></element>
+        <expression label="g" exp="g(x) = x * x" type="function"/>
+        <element type="function" label="g"><show object="true" label="false"/></element>
+        <expression label="h" exp="h(x) = x + 2" type="function"/>
+        <element type="function" label="h"><show object="false" label="false"/></element>
+        <command name="Point"><input a0="h"/><output a0="P"/></command>
+        <element type="point" label="P"><coords x="1" y="3" z="1"/></element>
+        <expression label="j" exp="j(x) = x * x * x" type="function"/>
+        <element type="function" label="j"><show object="true" label="false" ev="8"/></element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "function-views.ggb").unwrap();
+    let saved = wb.export_ggb(None).unwrap();
+    let doc = geo_import::import(&saved).unwrap();
+    for (label, views) in [("f", 0), ("g", 4), ("h", 4), ("j", 8)] {
+        assert_eq!(doc.object_styles[label].views, Some(views), "{label}");
+    }
+}
+
+#[test]
+fn scripted_lists_and_numbers_report_visibility_of_their_drawables() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="button" label="b"><ggbscript
+            val="L = Sequence(k, k, 1, 3)&#10;r = Sum(L)&#10;M = Sequence((k, k), k, 1, 3)"/>
+        </element>
+    </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "script-drawables.ggb")
+        .unwrap();
+    wb.set_scripts_allowed(true);
+    wb.click("b", None).unwrap();
+    for (label, visible) in [("L", false), ("r", false), ("M", true)] {
+        let id = wb.construction().id(label).unwrap();
+        assert_eq!(wb.is_euclidian_visible(id), visible, "{label}");
+    }
+}

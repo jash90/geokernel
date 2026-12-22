@@ -122,7 +122,12 @@ impl<'a> Writer<'a> {
         // An object from a file writes the tags its file had. A tag the file
         // left out stays out, so the reader keeps the same default.
         let saved = self.presentation.object_styles.get(label).copied();
-        if let Some((_, icon)) = saved
+        if let Some((_, name)) = saved
+            .and_then(|style| style.widget_icon_path.as_ref())
+            .filter(|(owner_kind, _)| *owner_kind == object_kind)
+        {
+            self.xml.tag("file", &[("name", name)])?;
+        } else if let Some((_, icon)) = saved
             .and_then(|style| style.widget_icon.as_ref())
             .filter(|(owner_kind, _)| *owner_kind == object_kind)
         {
@@ -248,13 +253,30 @@ impl<'a> Writer<'a> {
             }
             None => free_number,
         };
-        let views = self
+        let mut views = self
             .presentation
             .views
             .get(label)
             .copied()
             .or_else(|| saved.and_then(|style| style.views))
             .unwrap_or_default();
+        if object_kind == Kind::Function
+            && views & 12 == 0
+            && (self.function_paths.contains(&id)
+                || (views & 1 == 0
+                    && self
+                        .presentation
+                        .condition_visibility
+                        .get(label)
+                        .copied()
+                        .unwrap_or(shown)
+                    && c.value(id).is_defined()
+                    && geo_kernel::expr::function_plot_queries_path_bounds(c, id)))
+        {
+            // Kernel.getViewBoundsForGeo resolves unknown 3D membership
+            // while a point or the parametric plotter queries the domain.
+            views |= if views & 1 == 0 { 4 } else { 8 };
+        }
         let views = (views != 0).then(|| views.to_string());
         if !reader_decides || views.is_some() || drawable_copy {
             // a free number without bounds stays no slider

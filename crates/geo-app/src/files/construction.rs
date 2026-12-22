@@ -87,18 +87,15 @@ fn open(app: &mut App, action: ConstructionAction, path: &Path) -> Result<(), St
         }
         ConstructionAction::Insert => {
             source.load_bytes(&bytes, "Konstrukcja")?;
-            let (skipped, _) = source.file_import_losses();
-            if skipped != 0 {
-                return Err(format!(
-                    "Nie można wstawić {skipped} obiektów z tego pliku."
-                ));
-            }
+            let notice = source.notice.take();
             if let Some(clipboard) = source.copy_for_insert()? {
                 if conflicts(app, &clipboard).next().is_some() {
-                    app.files.insert_clipboard = Some(clipboard);
+                    app.files.insert_clipboard = Some((clipboard, notice));
                 } else {
-                    insert(app, clipboard, false)?;
+                    insert(app, clipboard, false, notice)?;
                 }
+            } else if let Some(notice) = notice {
+                app.wb.notice = Some(notice);
             }
         }
     }
@@ -115,7 +112,7 @@ fn conflicts<'a>(app: &'a App, clipboard: &'a Clipboard) -> impl Iterator<Item =
 }
 
 fn conflict_dialog(app: &mut App, ctx: &egui::Context) {
-    let Some(clipboard) = app.files.insert_clipboard.as_ref() else {
+    let Some((clipboard, _)) = app.files.insert_clipboard.as_ref() else {
         return;
     };
     let modal = egui::Modal::new(egui::Id::unique("insert-file-conflicts")).show(ctx, |ui| {
@@ -140,16 +137,21 @@ fn conflict_dialog(app: &mut App, ctx: &egui::Context) {
         .inner
     });
     if let Some(choice) = modal.inner.or_else(|| modal.should_close().then_some(None)) {
-        let clipboard = app.files.insert_clipboard.take().expect("pending insert");
+        let (clipboard, notice) = app.files.insert_clipboard.take().expect("pending insert");
         if let Some(overwrite) = choice {
-            if let Err(error) = insert(app, clipboard, overwrite) {
+            if let Err(error) = insert(app, clipboard, overwrite, notice) {
                 app.load_error = Some(error);
             }
         }
     }
 }
 
-fn insert(app: &mut App, mut clipboard: Clipboard, overwrite: bool) -> Result<(), String> {
+fn insert(
+    app: &mut App,
+    mut clipboard: Clipboard,
+    overwrite: bool,
+    notice: Option<String>,
+) -> Result<(), String> {
     let labels = app.wb.insert_objects(&mut clipboard, overwrite)?;
     app.select_only(
         labels
@@ -157,5 +159,8 @@ fn insert(app: &mut App, mut clipboard: Clipboard, overwrite: bool) -> Result<()
             .and_then(|label| app.wb.construction().id(label)),
     );
     app.property_selection = labels.into_iter().collect();
+    if notice.is_some() {
+        app.wb.notice = notice;
+    }
     Ok(())
 }

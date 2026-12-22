@@ -15,6 +15,7 @@ use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::{self, ConicPartDef};
 use crate::algo::line_value;
 use crate::algo::lines::{self, LineDef};
+use crate::algo::path::PathDef;
 use crate::kernel::{Construction, Def, Id, Value};
 use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
 
@@ -102,7 +103,14 @@ impl TangentState {
             .map(|part| part.conic)
             .or_else(|| c.conic(d.conic))
             .filter(|data| data.defined);
-        let source = if d.point {
+        let incident_path = d.point
+            && part.is_none()
+            && matches!(c.def(d.input), Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == d.conic);
+        let source = if incident_path {
+            c.path_state(d.input)
+                .filter(|p| p.is_defined())
+                .map(|p| p.coords())
+        } else if d.point {
             c.point(d.input).map(|(x, y)| (x, y, 1.0))
         } else {
             c.raw_carrier(d.input)
@@ -130,16 +138,17 @@ impl TangentState {
             let incident = |p: (f64, f64), eps: f64| {
                 part.is_none_or(|part| part_incident_with_precision(&part, outlying, p, eps))
             };
-            let on_conic = d.point
-                && c.point(d.input).is_some_and(|p| {
-                    let on = if let Some(circle) = &circle {
-                        circle.is_on(p.0, p.1, STANDARD_PRECISION)
-                    } else {
-                        data.on_full_conic(p, STANDARD_PRECISION)
-                            || super::on_general_conic_by_construction(c, d.input, d.conic)
-                    };
-                    on && incident(p, STANDARD_PRECISION)
-                });
+            let on_conic = incident_path
+                || d.point
+                    && c.point(d.input).is_some_and(|p| {
+                        let on = if let Some(circle) = &circle {
+                            circle.is_on(p.0, p.1, STANDARD_PRECISION)
+                        } else {
+                            data.on_full_conic(p, STANDARD_PRECISION)
+                                || super::on_general_conic_by_construction(c, d.input, d.conic)
+                        };
+                        on && incident(p, STANDARD_PRECISION)
+                    });
             if !self.initialized || !on_conic {
                 let candidates = source.map_or([None; 2], |(x, y, _)| {
                     let g = match &circle {
@@ -170,20 +179,25 @@ impl TangentState {
                     self.equal_lines = false;
                 }
             }
-            if let Some((x, y, _)) = source {
+            if let Some((x, y, weight)) = source {
                 if on_conic {
-                    let [a, b, z] = circle.map_or_else(
-                        || conic_parts::polar(&data, (x, y)),
-                        |circle| {
-                            let (a, b, z) = circle.polar(x, y);
-                            [a, b, z]
-                        },
-                    );
+                    // AlgoPointOnPath registers incidence. GeoGebra reads
+                    // the homogeneous polar even when the path parameter
+                    // makes a quadratic point-on-conic test overflow.
+                    let [a, b, z] = if incident_path && (circle.is_none() || weight != 1.0) {
+                        conic_parts::polar_homogeneous(&data, (x, y, weight))
+                    } else {
+                        circle.map_or_else(
+                            || conic_parts::polar(&data, (x, y)),
+                            |circle| circle.polar(x, y).into(),
+                        )
+                    };
                     self.equal_lines |= !self.initialized;
-                    let p = Some((x, y));
+                    let p = c.point(d.input);
                     self.contacts = [p, if self.equal_lines { None } else { p }];
                     self.slots.replace_current(self.contacts);
-                    self.values = self.contacts.map(|p| p.and_then(|_| line_value(a, b, z)));
+                    let tangent = line_value(a, b, z);
+                    self.values = [tangent, if self.equal_lines { None } else { tangent }];
                 } else if d.point {
                     self.values = self
                         .contacts

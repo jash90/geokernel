@@ -387,6 +387,7 @@ pub(crate) enum Node {
     /// A numerical extremum on a bounded interval. The function's x is local.
     Extremum(bool, u32, u32, u32),
     RootList(u32),
+    InequalityVertices(u32),
     FunctionAsymptotes(u32),
     VertexForm(u32),
     Iteration {
@@ -1344,7 +1345,12 @@ impl Entry {
 
     fn new(c: &Construction, p: parse::Parsed, function: bool) -> Self {
         let multivariate = matches!(p.nodes[p.root as usize], Node::SystemFunction(..));
-        let checks_branches = p.nodes.iter().any(|n| match n {
+        let checks_branches = p.nodes.iter().any(|n| match *n {
+            Node::ListOp(ListOp::Sum, list, _)
+                if p.tys[list as usize] == Ty::List(Elem::Function) =>
+            {
+                function
+            }
             Node::Probability(..) => function || multivariate,
             _ => {
                 function
@@ -1660,6 +1666,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         } => fixed[..2].copy_from_slice(&[list, condition]),
         Node::Defined(a, _)
         | Node::RootList(a)
+        | Node::InequalityVertices(a)
         | Node::FunctionAsymptotes(a)
         | Node::VertexForm(a)
         | Node::SystemFunction(_, a) => fixed[0] = a,
@@ -1742,6 +1749,7 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         }
         Node::Defined(a, _)
         | Node::RootList(a)
+        | Node::InequalityVertices(a)
         | Node::FunctionAsymptotes(a)
         | Node::VertexForm(a)
         | Node::SystemFunction(_, a) => shift(a),
@@ -1796,6 +1804,7 @@ fn is_list_node(node: &Node) -> bool {
             | Node::Algebra(..)
             | Node::Extremum(..)
             | Node::RootList(..)
+            | Node::InequalityVertices(..)
             | Node::FunctionAsymptotes(..)
             | Node::VertexForm(..)
             | Node::Iteration { .. }
@@ -2102,6 +2111,20 @@ pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {
         }
         _ => a == b,
     }
+}
+
+/// A Shuffle algorithm reading a single named list, which stays attached
+/// to that list when the same command is submitted again.
+pub(crate) fn is_named_list_shuffle(c: &Construction, def: Def) -> bool {
+    let Def::Expr(d) = def else {
+        return false;
+    };
+    let tree = entry(c, d);
+    matches!(
+        tree.nodes[tree.root as usize],
+        Node::RandomList(commands::random::RandomOp::Shuffle, [list, _, _])
+            if matches!(tree.nodes[list as usize], Node::Obj(_))
+    )
 }
 
 /// The tree of the expression object `id`, or the decimal of an exact free
@@ -2849,6 +2872,10 @@ pub(crate) fn has_random(c: &Construction, d: ExprDef) -> bool {
         .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
 }
 
+pub(crate) fn restart_random_draws(c: &Construction, def: ExprDef) -> bool {
+    entry(c, def).draws.restart()
+}
+
 /// The random command at the root of `d`, as `SetRandomValue` finds it,
 /// and whether it is the expression of a `Sequence` at the root
 /// (`AlgoSequence.setRandomValue`).
@@ -3139,6 +3166,12 @@ fn defined_below(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
         // The predicate returns a boolean even when its operand is undefined.
         Node::Defined(..) | Node::ObjectDefined(_) => true,
         Node::IntervalBound(..) => !ctx.full_number(i).is_nan(),
+        Node::ListOp(ListOp::Sum, list, count)
+            if ctx.e.tys[list as usize] == Ty::List(Elem::Function) =>
+        {
+            ctx.function_sum_terms(list, count)
+                .is_some_and(|terms| terms.iter().all(|term| term.value.is_defined()))
+        }
         // CmdLength supplies a numeric helper for a point or vector.
         Node::Un(Un::Length, a) => defined_below(ctx, a) && !ctx.full_number(i).is_nan(),
         Node::Inverse(a) => defined_below(ctx, a) && inverse::sample(ctx, a, 1.0).is_some(),
@@ -3231,6 +3264,9 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
 /// function without a tree, such as a freehand function or the image of
 /// one under the transformations of a list.
 pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> {
+    if let Some(entry) = c.assigned_function(id) {
+        return Some(entry);
+    }
     if let Some(entry) = c.tool_function_entry(id) {
         return Some(entry);
     }
@@ -3243,12 +3279,86 @@ pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> 
     }
 }
 
+/// Whether drawing this function falls back to sampling its path bounds.
+/// The interval plotter accepts at most one occurrence of the variable.
+pub fn function_plot_queries_path_bounds(c: &Construction, mut id: Id) -> bool {
+    let mut copies = 0;
+    let e = loop {
+        let Some(e) = function_object_entry(c, id) else {
+            return false;
+        };
+        // AlgoFunctionInterval copies the named function's expression.
+        if e.interval.is_some() {
+            if let Node::Apply(source, arg) = e.nodes[e.root as usize] {
+                if matches!(e.nodes[arg as usize], Node::Var) && copies < parse::MAX_DEPTH {
+                    id = source;
+                    copies += 1;
+                    continue;
+                }
+            }
+        }
+        break e;
+    };
+    if !matches!(e.root_ty(), Ty::Num(_)) {
+        return false;
+    }
+    let mut variables = 0;
+    let mut pending = vec![e.root];
+    while let Some(i) = pending.pop() {
+        let node = &e.nodes[i as usize];
+        let supported = match *node {
+            Node::Var => {
+                variables += 1;
+                variables <= 1
+            }
+            Node::Num(_) | Node::MinusOne | Node::Obj(_) | Node::Degree | Node::AngleLiteral(_) => {
+                true
+            }
+            Node::Bin(Bin::Add | Bin::Sub | Bin::Div | Bin::RootPow | Bin::LogB, ..) => true,
+            Node::Bin(Bin::Mul, a, b) => {
+                (e.tys[a as usize] == Ty::Vec) == (e.tys[b as usize] == Ty::Vec)
+            }
+            Node::Bin(Bin::Pow, _, b) => !sample_subtree(c, e, b, f64::NAN).is_nan(),
+            Node::Un(
+                Un::Abs
+                | Un::Acos
+                | Un::Asin
+                | Un::Atan
+                | Un::Cos
+                | Un::Cosh
+                | Un::Cot
+                | Un::Csc
+                | Un::Exp
+                | Un::Ln
+                | Un::Log2
+                | Un::Log10
+                | Un::Sec
+                | Un::Sin
+                | Un::Sinh
+                | Un::Sqrt
+                | Un::Tan
+                | Un::Tanh,
+                _,
+            ) => true,
+            _ => false,
+        };
+        if !supported {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
+}
+
 /// Whether the tree of the function object `id` can change after a
 /// dependent was parsed: a function a calculus command made, directly or
 /// through a copy of a list element. Such a tree is not bounded by the
 /// parser's check of the dependent, so the dependent's evaluation is
 /// metered (`Entry::inverts`).
 fn function_tree_grows(c: &Construction, id: Id) -> bool {
+    if c.assigned_function(id).is_some() {
+        return true;
+    }
     let grows = |id: Id| match c.def(id) {
         Def::Calculus(d) => d.has_record(),
         Def::ToolOutput {
@@ -3412,6 +3522,9 @@ pub fn with_evaluation_budget<T>(units: u64, evaluate: impl FnOnce() -> T) -> T 
 /// `GeoFunction.value`: the value of the function `f` at `x`, `None` when
 /// `f` is not a defined function.
 pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
+    if let Some(entry) = c.assigned_function(f) {
+        return c.value(f).is_defined().then(|| eval::sample(c, entry, x));
+    }
     if let Some((local, output)) = c.tool_source(f) {
         return function_value(local, output, x);
     }
@@ -3441,6 +3554,9 @@ pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
 /// sampling: a chart function, a freehand or data function of lists, or a copy of
 /// a list element.
 pub(crate) fn is_sampled_function(c: &Construction, f: Id) -> bool {
+    if c.assigned_function(f).is_some() {
+        return false;
+    }
     let f = copied_object(c, f).unwrap_or(f);
     if matches!(
         c.def(f),
@@ -3586,6 +3702,46 @@ pub(crate) fn relation_number(c: &Construction, id: Id) -> f64 {
 /// `algo::calculus`), sampled like a function's tree.
 pub(crate) fn function_entry(c: &Construction, parsed: parse::Parsed) -> Entry {
     Entry::new(c, parsed, true)
+}
+
+pub(crate) fn parse_function_value(
+    c: &Construction,
+    source: &str,
+    variable: &str,
+) -> Option<Entry> {
+    let parsed = match variable {
+        "x" => parse::parse_function(c, source),
+        "y" => parse::parse_parameter(c, source, variable),
+        _ => parse::parse_variable(c, source, variable),
+    }
+    .ok()?;
+    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool)
+        || matches!(parsed.nodes[parsed.root as usize], Node::Num(value) if value.is_nan())
+    {
+        return None;
+    }
+    let mut entry = function_entry(c, parsed);
+    entry.grows = true;
+    entry.inverts = true;
+    if variable != "x" {
+        entry.variable = Some(Variable::Named(variable.into()));
+    }
+    Some(entry)
+}
+
+/// Dependent function expressions that expand calls reset the function tree
+/// on computation. Ordinary dependent expressions update only definedness.
+pub(crate) fn replaces_function_value(c: &Construction, def: Def) -> bool {
+    match def {
+        Def::Expr(d) if d.kind == Kind::Function => {
+            let e = entry(c, d);
+            e.copies_element()
+                || e.nodes
+                    .iter()
+                    .any(|node| matches!(node, Node::Apply(..) | Node::Apply2(..)))
+        }
+        _ => true,
+    }
 }
 
 /// The entry of the expression object `d`, for the calculus commands that
@@ -3937,6 +4093,14 @@ pub(crate) fn list_of_objects(
     add(c, label, parsed, Kind::List)
 }
 
+pub(crate) fn inequality_vertex_list(c: &mut Construction, anchor: Id) -> Option<String> {
+    let nodes = [Node::Obj(anchor), Node::InequalityVertices(0)];
+    let parsed = reparse(c, Kind::List, &nodes, &[Lit::default(), Lit::default()], 1)?;
+    let label = format!("\0arg{}", c.len());
+    add(c, &label, parsed, Kind::List).ok()?;
+    Some(label)
+}
+
 /// Evaluates a self-contained scalar argument without adding a construction
 /// object. The second result marks a value entered with an angle dimension.
 pub(crate) fn constant_number(c: &Construction, text: &str) -> Option<(f64, bool)> {
@@ -4175,16 +4339,17 @@ pub fn validate_point_increment(
             return Ok(None);
         };
         increment
-    } else if parsed.nodes.iter().all(arithmetic_node) {
-        PointIncrement::Scalar
     } else {
-        return Ok(None);
+        PointIncrement::Scalar
     };
     match increment {
         // A standalone length needs only the type of its named operand.
         PointIncrement::ListLength(_) => return Ok(Some(increment)),
         _ if remaining == 0 => return Ok(None),
-        PointIncrement::Scalar => return Ok(value_of_tree(c, &parsed).map(|_| increment)),
+        PointIncrement::Scalar => {
+            let entry = Entry::new(c, parsed, false);
+            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
+        }
         PointIncrement::ListExpression(_) => {}
     }
     with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
@@ -4206,14 +4371,9 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
         return None;
     }
-    if !reads_list(&parsed.nodes, &parsed.tys) {
-        return if parsed.nodes.iter().all(arithmetic_node) {
-            value_of_tree(c, &parsed)
-        } else {
-            None
-        };
+    if reads_list(&parsed.nodes, &parsed.tys) {
+        point_list_increment(c, &parsed)?;
     }
-    point_list_increment(c, &parsed)?;
     presentation_value(c, &Entry::new(c, parsed, false))
 }
 
@@ -5322,7 +5482,20 @@ pub(crate) fn slope_variables(c: &Construction, text: &str) -> Option<(bool, boo
 
 /// Hidden two-variable function for a slope field or integral curve.
 pub(crate) fn define_slope(c: &mut Construction, label: &str, rhs: &str) -> Result<Id, String> {
-    numeric_function(c, label, parse::parse_equation(c, rhs)?)
+    let reads_nvar = expression_names(rhs).into_iter().any(|name| {
+        c.id(name)
+            .is_some_and(|id| c.kind(id) == Kind::FunctionNVar)
+    });
+    if !reads_nvar {
+        return numeric_function(c, label, parse::parse_equation(c, rhs)?);
+    }
+    // Arithmetic on a named function of two variables uses both of its
+    // coordinates when the result is passed as a slope.
+    let parsed = parse::parse_system(c, rhs, &["x", "y"])?;
+    if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+        return Err("a slope must give a number".into());
+    }
+    add(c, label, parsed, Kind::FunctionNVar)
 }
 
 fn numeric_function(c: &mut Construction, name: &str, parsed: parse::Parsed) -> Result<Id, String> {

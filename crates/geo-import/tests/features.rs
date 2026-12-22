@@ -134,32 +134,32 @@ fn a_labelled_second_intersection_survives_a_tangency_and_resaving() {
     assert!(again.script.iter().any(|l| l == "{P, Q} = Intersect(f, k)"));
 }
 
+fn save(c: &geo_kernel::Construction, script: &[String]) -> Vec<u8> {
+    let definitions: Vec<(&String, Vec<String>)> = script
+        .iter()
+        .map(|line| {
+            let lhs = line.split(" = ").next().unwrap();
+            let outputs = lhs
+                .trim_matches(|ch| ch == '{' || ch == '}')
+                .split(", ")
+                .map(str::to_owned)
+                .collect();
+            (line, outputs)
+        })
+        .collect();
+    geo_import::export::ggb(
+        c,
+        definitions
+            .iter()
+            .map(|(line, outputs)| geo_import::export::Definition { line, outputs }),
+        &Default::default(),
+    )
+    .unwrap()
+}
+
 #[test]
 fn both_tangent_labels_load_when_the_point_is_on_the_circle() {
     use geo_kernel::{script, Value};
-
-    fn save(c: &geo_kernel::Construction, script: &[String]) -> Vec<u8> {
-        let definitions: Vec<(&String, Vec<String>)> = script
-            .iter()
-            .map(|line| {
-                let lhs = line.split(" = ").next().unwrap();
-                let outputs = lhs
-                    .trim_matches(|ch| ch == '{' || ch == '}')
-                    .split(", ")
-                    .map(str::to_owned)
-                    .collect();
-                (line, outputs)
-            })
-            .collect();
-        geo_import::export::ggb(
-            c,
-            definitions
-                .iter()
-                .map(|(line, outputs)| geo_import::export::Definition { line, outputs }),
-            &Default::default(),
-        )
-        .unwrap()
-    }
 
     // P was moved onto k after both tangents were labelled; the reader then
     // keeps the second one undefined (`AlgoTangentPointND.equalLines`). The
@@ -255,6 +255,39 @@ fn the_saved_value_is_checked_against_the_computed_one() {
     assert!(wrong.script.iter().any(|l| l == "{P, Q} = Intersect(f, k)"));
     assert_eq!(wrong.mismatched[0].label, "P");
     assert!(wrong.mismatched[0].saved.contains("coords"));
+}
+
+#[test]
+fn a_saved_swapped_unindexed_intersection_keeps_both_labels_at_tangency() {
+    let imported = ok(&line_circle(
+        r#"<output a0="P" a1="Q"/>"#,
+        &(free("P", "3", "0") + &free("Q", "1", "0")),
+    ));
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+    for script in [
+        imported.script.clone(),
+        geo_import::import(&save(
+            &geo_kernel::script::load(&imported.script.join("\n")).unwrap(),
+            &imported.script,
+        ))
+        .unwrap()
+        .script,
+    ] {
+        let mut c = geo_kernel::script::load(&script.join("\n")).unwrap();
+        let (a, b, p, q) = (
+            c.id("A").unwrap(),
+            c.id("B").unwrap(),
+            c.id("P").unwrap(),
+            c.id("Q").unwrap(),
+        );
+        assert_eq!(c.point(p), Some((3.0, 0.0)));
+        assert_eq!(c.point(q), Some((1.0, 0.0)));
+        c.move_point(a, 0.0, 1.0).unwrap();
+        c.move_point(b, 4.0, 1.0).unwrap();
+        assert_eq!(c.point(p), Some((2.0, 1.0)));
+        assert_eq!(c.point(q), Some((2.0, 1.0)));
+    }
 }
 
 #[test]

@@ -748,6 +748,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             angle: *angle,
         },
         Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
+        Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
             allowed: *allowed,
@@ -853,6 +854,19 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
         Property::RandomValues { label, values } => Property::RandomValues {
             label: name(label),
             values: values.clone(),
+        },
+        Property::FunctionValue {
+            label,
+            variable,
+            body,
+        } => Property::FunctionValue {
+            label: name(label),
+            variable: variable.clone(),
+            body: if from == variable {
+                body.clone()
+            } else {
+                rename_words(body, from, to)
+            },
         },
         other => other.clone(),
     })
@@ -1418,6 +1432,28 @@ impl Log {
         self.ops.push(Op::Define(Entry { labels, line }));
     }
 
+    /// Rewrites the last stroke created by the pen, preserving its place in
+    /// the construction and any style operations after its definition.
+    pub(crate) fn replace_last_pen_definition(&mut self, label: &str, line: String) -> bool {
+        let items = self.ops.items();
+        let Some(at) = items.iter().rposition(|op| matches!(op, Op::Define(_))) else {
+            return false;
+        };
+        if !matches!(items[at], Op::Define(e) if e.labels.as_slice() == [label]) {
+            return false;
+        }
+        let mut ops = self.ops.prefix(at);
+        ops.push(Op::Define(Entry {
+            labels: vec![label.to_owned()],
+            line,
+        }));
+        for &op in &items[at + 1..] {
+            ops.push(op.clone());
+        }
+        self.ops = ops;
+        true
+    }
+
     pub(crate) fn record_fill_writes(&mut self, writes: Vec<geo_kernel::spreadsheet::FillWrite>) {
         for write in writes {
             self.push_definition(write.outputs, write.line);
@@ -1576,6 +1612,11 @@ impl Log {
     }
 
     pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) {
+        if c.restore_empty_output_labels()
+            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
+        {
+            self.record_saved_property(Property::RestoreEmptyOutputLabels);
+        }
         if c.reset_circle_records() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetCircleRecords)));
@@ -1762,18 +1803,36 @@ impl Log {
         c: &mut Construction,
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
-    ) -> bool {
-        let mut recorded = false;
-        let released = groups.grow_after(c, changed, |c, id, line| {
-            recorded = true;
-            // A freed slot labelled again is an older object.
-            self.record_definition(c, c.len(), Some(id), line);
+    ) -> (bool, Vec<(String, String)>) {
+        let mut births = Vec::new();
+        let released = groups.grow_after(c, changed, |_, id, line| {
+            births.push((id, line.to_owned()));
         });
+        let (renamed, renames) = c.take_output_label_changes();
+        self.record_output_renames(&renames);
+        for (id, line) in &births {
+            self.record_definition(c, c.len(), Some(*id), line);
+        }
         if released {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
         }
-        released || recorded
+        (released || renamed || !births.is_empty(), renames)
+    }
+
+    fn record_output_renames(&mut self, renames: &[(String, String)]) {
+        for (old, new) in renames {
+            let start = self
+                .ops
+                .items()
+                .iter()
+                .rposition(|op| matches!(op, Op::Define(entry) if entry.labels.contains(old)));
+            if let Some(start) = start {
+                if let Ok(log) = self.renamed_exactly(old, new, start) {
+                    *self = log;
+                }
+            }
+        }
     }
 
     pub(crate) fn grow_after_step(
@@ -2198,21 +2257,21 @@ impl Log {
     /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
     /// they are; an encoded field that would have to change is refused.
     pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
-        let log = self.renamed_exactly(from, to)?;
+        let log = self.renamed_exactly(from, to, 0)?;
         // A definition can read the alternate spelling when it has no
         // object of its own.
         match brace_twin(from) {
             Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
-                log.renamed_exactly(&twin, to)
+                log.renamed_exactly(&twin, to, 0)
             }
             _ => Ok(log),
         }
     }
 
-    fn renamed_exactly(&self, from: &str, to: &str) -> Result<Log, String> {
+    fn renamed_exactly(&self, from: &str, to: &str, start: usize) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
-        let mut ops = Chain::default();
-        for op in self.ops.items() {
+        let mut ops = self.ops.prefix(start);
+        for op in self.ops.items().into_iter().skip(start) {
             ops.push(match op {
                 Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
                     return Err(format!("`{to}` is a variable in `{}`", entry.line));
@@ -2370,6 +2429,63 @@ impl Log {
         }
     }
 
+    /// The reference writes the current data cells as list literals for undo.
+    pub(crate) fn with_frozen_data_functions(&self, c: &Construction) -> Option<Log> {
+        use geo_kernel::algo::calculus::CalculusDef;
+        let mut remaining = 8_192;
+        let mut lines = std::collections::BTreeMap::new();
+        for entry in self.entries() {
+            let [label] = entry.labels.as_slice() else {
+                continue;
+            };
+            let Some(id) = c.id(label) else { continue };
+            if !matches!(c.def(id), Def::Calculus(CalculusDef::Data { .. })) {
+                continue;
+            }
+            if !c.inputs(id).any(|input| !is_internal(c, input)) {
+                continue;
+            }
+            let mut cells = 0;
+            for input in c.inputs(id) {
+                cells += c.elements(input).map_or(0, |list| list.len());
+                if cells > remaining || cells > 2_048 {
+                    break;
+                }
+            }
+            if cells > remaining || cells > 2_048 {
+                continue;
+            }
+            let Some(points) = c.data_function_points(id) else {
+                continue;
+            };
+            remaining -= cells;
+            let [keys, values] = points.map(|cells| {
+                cells
+                    .into_iter()
+                    .map(|value| {
+                        if value.is_nan() {
+                            "?".to_owned()
+                        } else if value == f64::INFINITY {
+                            "∞".to_owned()
+                        } else if value == f64::NEG_INFINITY {
+                            "-∞".to_owned()
+                        } else {
+                            value.to_string()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",")
+            });
+            lines.insert(
+                label.clone(),
+                format!("{label} = DataFunction({{{keys}}}, {{{values}}})"),
+            );
+        }
+        (!lines.is_empty())
+            .then(|| self.repositioned(lines))
+            .flatten()
+    }
+
     /// Pinning changes only single-output definitions in place. The caller
     /// replays once and verifies the outputs, instead of rebuilding a prefix
     /// for each stroke (which would also charge every hidden matrix again).
@@ -2481,7 +2597,9 @@ impl Log {
                 op if cell && defines(op) => {}
                 Op::Set { label: moved, .. } if moved == label => {}
                 Op::SavedProperty(property)
-                    if matches!(property.as_ref(), Property::RandomValues { label: owner, .. }
+                    if matches!(property.as_ref(),
+                        Property::RandomValues { label: owner, .. }
+                        | Property::FunctionValue { label: owner, .. }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();
@@ -2494,6 +2612,66 @@ impl Log {
         }
         next.removed.extend(gone);
         Some(next)
+    }
+
+    /// Moves a command and its readers past the definitions of new inputs.
+    /// The reordered journal is still probed and replayed before installation.
+    pub(crate) fn replaced_after_inputs(
+        &self,
+        label: &str,
+        line: &str,
+        inputs: &[&str],
+    ) -> Option<Log> {
+        let ops = self.ops.items();
+        let at = ops.iter().position(
+            |op| matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| name == label)),
+        )?;
+        let last = ops.iter().rposition(|op| {
+            matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| inputs.contains(&name.as_str())))
+        })?;
+        if last <= at {
+            return None;
+        }
+        let mut names = BTreeSet::new();
+        let mut moved = Vec::new();
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        for (index, &op) in ops.iter().enumerate().take(last + 1).skip(at) {
+            let reads_moved = |text| names.iter().any(|name: &&str| names_word(text, name));
+            let move_op = match op {
+                Op::Define(entry) => index == at || reads_moved(&entry.line),
+                Op::Set { label, .. }
+                | Op::Freeze { label, .. }
+                | Op::EquationStyle { label, .. } => names.contains(label.as_str()),
+                Op::MovePoints(points) => points
+                    .iter()
+                    .any(|(label, ..)| names.contains(label.as_str())),
+                Op::SavedProperty(property) => {
+                    property.label().is_some_and(|label| names.contains(label))
+                }
+                Op::TextProperties(text) => reads_moved(text),
+                Op::KeptLabels | Op::ResetInequalityHelpers(_) => return None,
+            };
+            if move_op {
+                if let Op::Define(entry) = op {
+                    if entry
+                        .labels
+                        .iter()
+                        .any(|name| inputs.contains(&name.as_str()))
+                    {
+                        return None;
+                    }
+                    names.extend(entry.labels.iter().map(String::as_str));
+                }
+                moved.push(op);
+            } else {
+                next.ops.push(op.clone());
+            }
+        }
+        for op in moved.into_iter().chain(ops[last + 1..].iter().copied()) {
+            next.ops.push(op.clone());
+        }
+        next.replaced(label, line)
     }
 
     /// Replays the journal on a fresh construction. Every line must create
@@ -2798,6 +2976,14 @@ impl Log {
             if !label.starts_with('\0') && c.id(label) == Some(id) {
                 self.hidden.insert(label.to_owned());
             }
+        }
+    }
+
+    pub(crate) fn hide_new_booleans(&mut self, c: &Construction, from: usize) {
+        for id in c.ids().skip(from).filter(|&id| {
+            matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none() && !is_internal(c, id)
+        }) {
+            self.hidden.insert(c.label(id).to_owned());
         }
     }
 
@@ -3471,11 +3657,17 @@ impl Log {
                 }
                 None => defined_labels(&line).collect(),
             };
+            let property_label = match &parsed {
+                Some(Ok(Directive::SavedProperty(property))) => property.label(),
+                _ => None,
+            };
             let taken = tokens(&line)
                 .chain(named.iter().copied())
+                .chain(property_label)
                 .find(|t| gone.contains(*t))
+                .map(str::to_owned)
                 .filter(|_| !matches!(parsed, Some(Ok(Directive::ProtocolOrder(_)))));
-            let result = if let Some(label) = taken {
+            let result = if let Some(label) = &taken {
                 Err(format!("`{label}` was left out before"))
             } else {
                 match parsed {
@@ -3509,6 +3701,9 @@ impl Log {
                         let step_before = c.step();
                         let slider = geo_kernel::script::slider_assignment_target(&c, &line);
                         let first = log.define_checked(&mut c, &line, expected)?;
+                        if !checked && !line.contains("$saved(") {
+                            log.hide_new_booleans(&c, before);
+                        }
                         if let Some(id) = first {
                             groups.record(&c, &line, id, c.len() - before);
                         }
@@ -3700,6 +3895,9 @@ impl Log {
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
             log.apply_hidden_requests(&mut c);
+            if !file && !line.contains("$saved(") {
+                log.hide_new_booleans(&c, before);
+            }
             if let Some(id) = first.filter(|_| grow) {
                 groups.record(&c, &line, id, c.len() - before);
             }

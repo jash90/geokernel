@@ -213,6 +213,7 @@ fn move_property(
         Ok::<_, String>(())
     };
     match property {
+        Property::UndefinedValue { label } => move_label(label, to),
         Property::CellInput { label, input } => {
             move_label(label, to);
             // The editor text a file saved: its object moves by its definition.
@@ -221,6 +222,10 @@ fn move_property(
         Property::SliderBounds { label, bounds } => {
             move_label(label, to);
             bounds.iter_mut().try_for_each(source)?;
+        }
+        Property::FunctionValue { label, body, .. } => {
+            move_label(label, to);
+            *body = move_references(body, to)?;
         }
         Property::SliderOptions { label, options } => {
             move_label(label, to);
@@ -284,6 +289,7 @@ fn move_property(
         | Property::ResetArcRecords
         | Property::ResetTransposeFlags
         | Property::ResetTransformOutputs
+        | Property::RestoreEmptyOutputLabels
         | Property::ResetDistributionCaches
         | Property::ResetTextBoxes => {}
     }

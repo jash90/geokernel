@@ -501,6 +501,15 @@ mod tests {
     }
 
     #[test]
+    fn fractions_read_the_values_of_selected_numbers() {
+        let c = crate::script::load(
+            "L = {2, 4}\nk = 1\na = Element(L, k)\nb = RandomElement({5})\nn = (a + b) / 3 / 2\n$symbolic(n, true)",
+        )
+        .unwrap();
+        assert_eq!(algebra(&c, "n").as_deref(), Some("7 / 6"));
+    }
+
+    #[test]
     fn symbolic_text_and_formula_recompute_their_fraction_template() {
         let mut c = crate::script::load(
             "n = -1 / 3\n$symbolic(n, true)\nt = Text(n)\nf = FormulaText(n)\ns = \"x = \" + n",

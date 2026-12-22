@@ -11,7 +11,7 @@ use crate::{Construction, Def, Error, Id, Kind, Value};
 mod residual;
 pub(super) use residual::supports_residual;
 mod transform;
-pub(crate) use transform::{exec as exec_transform, inversion_equation, is_image};
+pub(crate) use transform::{exec as exec_transform, inversion_equation, invert, is_image};
 
 /// Coefficients indexed by the power of x, then by the power of y.
 pub type Coefficients = Vec<Vec<f64>>;
@@ -1084,9 +1084,12 @@ pub(crate) fn command(
         let id = add(c, label, record).map_err(|e| e.to_string())?;
         c.set_equation_form(id, crate::kernel::EquationForm::Implicit)
             .map_err(|e| e.to_string())?;
-        if let Source::LocusEquation(locus_equation::Definition::Condition { boolean, .. }) = source
+        if let Source::LocusEquation(locus_equation::Definition::Condition { boolean, mover }) =
+            source
         {
-            let _ = crate::expr::replace_distance_operands(c, boolean);
+            if locus_equation::Definition::reaches_condition_adapter(c, boolean, mover) {
+                let _ = crate::expr::replace_distance_operands(c, boolean);
+            }
         }
         Ok(id)
     })();

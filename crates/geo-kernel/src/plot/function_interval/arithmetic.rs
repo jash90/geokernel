@@ -148,6 +148,25 @@ impl Set {
             image
         }
     }
+
+    pub(super) fn fractional_power(self, numerator: i64, denominator: u64, exponent: f64) -> Self {
+        self.image(|[lo, hi]| {
+            let base = Self::connected(lo, hi);
+            if lo >= 0.0 {
+                return base.power(exponent, false);
+            }
+            // IntervalNodePowerEvaluator raises the base to the reduced
+            // numerator before taking the root, preserving even powers.
+            let positive = base
+                .power(numerator.unsigned_abs() as f64, false)
+                .power(1.0 / denominator as f64, !denominator.is_multiple_of(2));
+            if numerator < 0 {
+                positive.image(reciprocal)
+            } else {
+                positive
+            }
+        })
+    }
 }
 
 fn one() -> Set {

@@ -332,52 +332,71 @@ fn flat_button(
     }
 }
 
+pub fn menu_bar(app: &mut App, ui: &mut Ui) {
+    egui::MenuBar::new().ui(ui, |ui| {
+        menu_sections(app, ui, true);
+    });
+}
+
 fn main_menu(app: &mut App, button: &Response) {
     egui::Popup::menu(button).show(|ui| {
         ui.set_min_width(200.0);
-        ui.menu_button(text::label(Label::File), |ui| crate::files::menu(app, ui));
-        ui.menu_button("Narzędzia", |ui| crate::tool_dialog::menu(app, ui));
-        ui.menu_button(text::label(Label::Edit), |ui| {
-            crate::shortcuts::edit_menu(app, ui)
-        });
-        ui.menu_button("Widok", |ui| crate::views::menu(app, ui));
-        if app.wb.arranged().is_none() {
-            left_panels(app, ui);
-        }
-        let mut navigation = app.navigation_bar();
-        let caption = text::label(Label::ProtocolNavigation);
-        if ui.checkbox(&mut navigation, caption).clicked() {
-            app.show_navigation_bar(navigation);
-        }
-        let mut decor = app.decor;
-        ui.checkbox(&mut decor.axes, text::label(Label::Axes));
-        ui.checkbox(&mut decor.grid, text::label(Label::Grid));
-        if decor != app.decor {
-            app.set_decor_as_step(decor);
-        }
-        if ui.button("Opcje…").clicked() {
-            app.options = Some(Default::default());
-            ui.close();
-        }
-        if ui.button("Widok standardowy").clicked() {
-            app.view_request = Some(ViewRequest::Standard);
-            ui.close();
-        }
-        if ui.button("Pokaż wszystkie obiekty").clicked() {
-            app.view_request = Some(ViewRequest::Fit);
-            ui.close();
-        }
-        ui.separator();
-        let label = if app.keyboard.open {
-            text::label(Label::CloseKeyboard)
-        } else {
-            text::label(Label::OpenKeyboard)
-        };
-        if ui.button(label).clicked() {
-            app.keyboard.open = !app.keyboard.open;
-            ui.close();
+        menu_sections(app, ui, false);
+        view_actions(app, ui);
+    });
+}
+
+fn menu_sections(app: &mut App, ui: &mut Ui, standalone: bool) {
+    ui.menu_button(text::label(Label::File), |ui| crate::files::menu(app, ui));
+    ui.menu_button("Narzędzia", |ui| crate::tool_dialog::menu(app, ui));
+    ui.menu_button(text::label(Label::Edit), |ui| {
+        crate::shortcuts::edit_menu(app, ui)
+    });
+    ui.menu_button("Widok", |ui| {
+        crate::views::menu(app, ui);
+        if standalone {
+            view_actions(app, ui);
         }
     });
+}
+
+fn view_actions(app: &mut App, ui: &mut Ui) {
+    if app.wb.arranged().is_none() {
+        left_panels(app, ui);
+    }
+    let mut navigation = app.navigation_bar();
+    let caption = text::label(Label::ProtocolNavigation);
+    if ui.checkbox(&mut navigation, caption).clicked() {
+        app.show_navigation_bar(navigation);
+    }
+    let mut decor = app.decor;
+    ui.checkbox(&mut decor.axes, text::label(Label::Axes));
+    ui.checkbox(&mut decor.grid, text::label(Label::Grid));
+    if decor != app.decor {
+        app.set_decor_as_step(decor);
+    }
+    if ui.button("Opcje…").clicked() {
+        app.options = Some(Default::default());
+        ui.close();
+    }
+    if ui.button("Widok standardowy").clicked() {
+        app.view_request = Some(ViewRequest::Standard);
+        ui.close();
+    }
+    if ui.button("Pokaż wszystkie obiekty").clicked() {
+        app.view_request = Some(ViewRequest::Fit);
+        ui.close();
+    }
+    ui.separator();
+    let label = if app.keyboard.open {
+        text::label(Label::CloseKeyboard)
+    } else {
+        text::label(Label::OpenKeyboard)
+    };
+    if ui.button(label).clicked() {
+        app.keyboard.open = !app.keyboard.open;
+        ui.close();
+    }
 }
 
 /// The panels that take the place left of the drawing in the default window.

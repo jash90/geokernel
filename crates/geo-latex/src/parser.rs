@@ -149,6 +149,8 @@ pub(crate) enum Node<'a> {
     Arrow(Accent, Box<Self>, Option<Box<Self>>),
     Color(Color, Box<Self>, bool),
     Border(Box<Self>),
+    EditorCursor(f32),
+    EditorInput(Box<Self>),
     Rotate(f32, Box<Self>),
     Scale(f32, f32, Box<Self>),
     CellColor(Color, Box<Self>),

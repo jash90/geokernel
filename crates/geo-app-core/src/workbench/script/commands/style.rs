@@ -529,6 +529,7 @@ impl Workbench {
         self.note_change();
         if shown {
             self.log.hidden.remove(&label);
+            self.give_checkbox_position(id);
         } else {
             self.log.hidden.insert(label);
         }

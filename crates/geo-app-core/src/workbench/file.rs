@@ -10,6 +10,7 @@ use geo_import::export::{self, Definition, Presentation, View};
 use geo_kernel::script::{boundary_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// The format of `snapshot_text`. Its first line is a script comment, so a
 /// snapshot is also a plain script; `restore_text` reads exactly this
@@ -66,8 +67,14 @@ impl Workbench {
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
-            let imported =
-                geo_import::import_for_replay(bytes).map_err(|e| format!("{name}: {e}"))?;
+            let imported = geo_import::import_for_replay(bytes).map_err(|error| {
+                let message = if complete {
+                    error.to_string()
+                } else {
+                    import_error_text(error)
+                };
+                format!("{name}: {message}")
+            })?;
             if complete && (!imported.skipped.is_empty() || !imported.mismatched.is_empty()) {
                 let detail = imported
                     .skipped
@@ -109,7 +116,8 @@ impl Workbench {
                     .map(|(label, style)| (label.into(), style.into()))
                     .collect(),
             );
-            self.file_slider_animation = imported.slider_animation;
+            Arc::make_mut(&mut self.label_presentation).slider_animation =
+                imported.slider_animation;
             self.file_view = imported.view;
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
@@ -127,7 +135,7 @@ impl Workbench {
             }
             self.restore_imported_auto_colors();
             self.apply_options();
-            self.label_offsets = imported.label_offsets;
+            Arc::make_mut(&mut self.label_presentation).offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol, protocol_colors);
             let traces: std::collections::BTreeMap<_, _> = self
@@ -217,7 +225,8 @@ impl Workbench {
                 .and_then(|slider| slider.flags)
                 .map(|flags| flags.show_algebra);
             let animation = self
-                .file_slider_animation
+                .label_presentation
+                .slider_animation
                 .get(label.as_ref())
                 .or(style.animation.as_deref());
             let widget = matches!(
@@ -228,15 +237,23 @@ impl Workbench {
             // the place of a button is its label offset (`getAbsoluteScreenLocX`),
             // which the kernel reads to draw and hit it
             let button_place = (self.construction.kind(id) == Kind::Button)
-                .then(|| self.label_offsets.get(label.as_ref()).copied())
+                .then(|| self.label_presentation.offsets.get(label.as_ref()).copied())
                 .flatten();
             let input_rounding = matches!(self.construction.kind(id), Kind::InputBox | Kind::List)
                 .then(|| super::properties::saved_number_rounding(style.rounding?))
                 .flatten();
             let kind = self.construction.kind(id);
             let picture_fill = crate::fill::saved_image(style, kind).and_then(|image| {
-                let export::FillImage::Raster(asset) = image else {
-                    return None;
+                let asset = match image {
+                    export::FillImage::Raster(asset) => asset,
+                    export::FillImage::Internal(name) if kind == Kind::Button => {
+                        return Some(FillStyle {
+                            pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
+                            image: Some(name),
+                            ..Default::default()
+                        });
+                    }
+                    export::FillImage::Internal(_) => return None,
                 };
                 let name = if let Some(key) = pictures.get(&asset.id()) {
                     key.clone()
@@ -388,7 +405,9 @@ impl Workbench {
             if property.apply(&mut self.construction).is_ok() {
                 self.log.record_saved_property(property);
                 if button_place.is_some() {
-                    self.label_offsets.remove(label.as_ref());
+                    std::sync::Arc::make_mut(&mut self.label_presentation)
+                        .offsets
+                        .remove(label.as_ref());
                 }
             }
         }
@@ -448,6 +467,22 @@ impl Workbench {
         )
     }
 
+    /// The public formula or literal shown in the spreadsheet editor.
+    pub(crate) fn spreadsheet_editor_text(
+        &self,
+        address: geo_kernel::spreadsheet::Address,
+    ) -> Option<String> {
+        let c = self.construction();
+        let id = c.spreadsheet_cell(address).filter(|id| self.at_step(*id))?;
+        let input = c.spreadsheet_input(address)?;
+        Some(match input.strip_prefix('=') {
+            Some(source) if !c.is_independent_text(id) && source.contains('$') => {
+                format!("={}", super::rows::public_definition(c, id, source))
+            }
+            _ => input.into_owned(),
+        })
+    }
+
     /// What the sheet shows in a cell (`SpreadsheetCellRendererD`).
     pub fn spreadsheet_cell_text(&self, address: geo_kernel::spreadsheet::Address) -> String {
         let c = self.construction();
@@ -462,7 +497,7 @@ impl Workbench {
             let dependent = c
                 .spreadsheet_cell(address)
                 .filter(|&id| !c.def(id).is_free());
-            if let Some(input) = dependent.and_then(|_| c.spreadsheet_input(address)) {
+            if let Some(input) = dependent.and_then(|_| self.spreadsheet_editor_text(address)) {
                 let definition = input.strip_prefix('=').unwrap_or(&input);
                 return if crate::options::Opt::SpreadsheetStyle.code(self.options_at()) == 1 {
                     crate::tooltip::made_by(c, definition)
@@ -558,7 +593,8 @@ impl Workbench {
                 .map(|(label, style)| (label.as_ref(), style.as_ref()))
                 .collect(),
             slider_animation: self
-                .file_slider_animation
+                .label_presentation
+                .slider_animation
                 .iter()
                 .map(|(label, animation)| (label.as_str(), animation))
                 .collect(),
@@ -592,6 +628,9 @@ impl Workbench {
             };
             if let Some(condition) = of_tool.or_else(|| self.log.condition_source(label)) {
                 presentation.conditions.insert(label, condition);
+                presentation
+                    .condition_visibility
+                    .insert(label, self.is_visible(id));
             }
             if let Some((x, y)) = self.label_offset(id) {
                 presentation
@@ -682,7 +721,20 @@ impl Workbench {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
         let c = self.construction();
-        let rigid_replacements = c.has_rigid_output_removals();
+        let rigid_replacements = c.rigid_vertices_need_definitions();
+        let interval_owner = |id| {
+            matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
+                .then(|| c.output_owner(id).unwrap_or(id))
+        };
+        let mut intervals = BTreeMap::<_, Vec<String>>::new();
+        for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
+            if let Some(owner) = interval_owner(id) {
+                intervals
+                    .entry(owner)
+                    .or_default()
+                    .push(c.label(id).to_owned());
+            }
+        }
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
         let mut grown: BTreeMap<_, _> = self
@@ -700,6 +752,7 @@ impl Workbench {
                     geo_kernel::Def::Point(geo_kernel::algo::point::PointDef::Coordinates { .. })
                         | geo_kernel::Def::Polygon(
                             geo_kernel::algo::polygon::PolygonDef::VertexAt { .. }
+                                | geo_kernel::algo::polygon::PolygonDef::Angle { .. }
                                 | geo_kernel::algo::polygon::PolygonDef::Regular { .. }
                         )
                 );
@@ -835,6 +888,28 @@ impl Workbench {
             .into_iter()
             .enumerate()
             .filter_map(|(index, entry)| {
+                if script::split_call(entry.rhs())
+                    .is_some_and(|(name, args)| name == "Intersect" && args.len() == 4)
+                {
+                    if let Some(owner) = entry
+                        .labels
+                        .iter()
+                        .find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                    {
+                        return intervals.get(&owner).map(|outputs| Definition {
+                            line: &entry.line,
+                            outputs,
+                        });
+                    }
+                }
+                if boundary_slot_owner(entry.rhs()).is_some()
+                    && entry
+                        .labels
+                        .iter()
+                        .all(|label| c.id(label).is_none_or(|id| interval_owner(id).is_some()))
+                {
+                    return None;
+                }
                 if boundary_slot_owner(entry.rhs()).is_some_and(|owner| grown.contains_key(owner)) {
                     return None;
                 }
@@ -998,14 +1073,19 @@ impl Workbench {
                 }));
                 // `GeoButton` and `GeoTurtle` save the picture as a file too.
                 let holds_icon = c.kind(id) == Kind::Button || c.turtle(id).is_some();
-                if let Some(export::FillImage::Raster(asset)) =
-                    style.fill.as_ref().and_then(|fill| fill.image.clone())
-                {
-                    // An imported objColor image may have no separate file
-                    // tag. Journaling that image for snapshots is not a
-                    // picture edit and must preserve the original icon.
-                    if holds_icon && fill.image.is_some() && !unchanged {
-                        style.widget_icon = Some((c.kind(id), asset));
+                // Journaling an imported image for snapshots must preserve
+                // the original file tag. Only an edit replaces it.
+                if holds_icon && fill.image.is_some() && !unchanged {
+                    match style.fill.as_ref().and_then(|fill| fill.image.clone()) {
+                        Some(export::FillImage::Raster(asset)) => {
+                            style.widget_icon = Some((c.kind(id), asset));
+                            style.widget_icon_path = None;
+                        }
+                        Some(export::FillImage::Internal(name)) => {
+                            style.widget_icon = None;
+                            style.widget_icon_path = Some((c.kind(id), name));
+                        }
+                        None => {}
                     }
                 }
             }
@@ -1317,10 +1397,37 @@ pub fn rejected_notice(rejected: &[Rejected]) -> Option<String> {
     Some(text)
 }
 
-/// The text to show after a file was imported: what was left out (objects the
-/// kernel cannot make, objects that depend on them), objects whose value
-/// differs from the one saved in the file, and the notes of the importer.
-/// `None` when there is nothing to tell.
+fn import_error_text(error: geo_import::ImportError) -> String {
+    use geo_import::ImportError::*;
+    match error {
+        Zip(_) => "Nie można odczytać archiwum.".into(),
+        MissingXml => "W archiwum brakuje pliku geogebra.xml.".into(),
+        Xml(_) => "Nie można odczytać znaczników XML w pliku.".into(),
+        UnreadableTag { label, tag } => {
+            format!("Nie można odczytać liczby w znaczniku <{tag}> obiektu „{label}”.")
+        }
+        NoConstruction => "W pliku brakuje konstrukcji.".into(),
+        TooLarge => "Konstrukcja jest za duża.".into(),
+        TooManyEntries(_) => "Archiwum zawiera za dużo wpisów.".into(),
+        TooManyItems => "Konstrukcja zawiera za dużo elementów.".into(),
+        TooDeep => "Znaczniki XML są zagnieżdżone zbyt głęboko.".into(),
+        TooManyArguments(command) => {
+            format!("Polecenie „{command}” ma za dużo argumentów lub wyników.")
+        }
+        AttributeTooLong => "Wartość atrybutu XML jest za długa.".into(),
+        Internal(_) => "Nie udało się odtworzyć konstrukcji.".into(),
+        BadNumber { label, text } => {
+            format!("Obiekt „{label}” zawiera nieprawidłową liczbę „{text}”.")
+        }
+        DuplicateLabel(label) => format!("W pliku powtarza się nazwa „{label}”."),
+        BadOutputs { command, .. } => {
+            format!("Zapis wyników polecenia „{command}” jest nieprawidłowy.")
+        }
+    }
+}
+
+/// The data the file reader could not restore. The reference recalculates
+/// values on open and does not report differences from the saved values.
 pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
     let dependents = imported
         .skipped
@@ -1328,9 +1435,6 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
         .filter(|s| s.reason.starts_with("depends on"))
         .count();
     let direct = imported.skipped.len() - dependents;
-    // The reference recomputes the objects of a file and says nothing when
-    // a value differs from the saved one: `Imported::mismatched` is kept for
-    // the command line and the tests only.
     let mut parts = Vec::new();
     if direct > 0 {
         parts.push(format!(
@@ -1340,15 +1444,23 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
     if dependents > 0 {
         parts.push(format!("zależne od nich: {dependents}"));
     }
-    if parts.is_empty() && imported.notes.is_empty() {
-        return None;
+    let mut notice = parts.join(", ");
+    if !notice.is_empty() {
+        notice.push('.');
     }
-    parts.push(format!("wczytane linie: {}", imported.script.len()));
-    let mut text = parts.join(", ");
-    if !imported.notes.is_empty() {
-        text.push_str(&format!(". Uwagi: {}", imported.notes.join("; ")));
+    for warning in imported.load_warnings.iter().take(QUOTED) {
+        if !notice.is_empty() {
+            notice.push(' ');
+        }
+        notice.push_str(warning);
     }
-    Some(text)
+    if imported.load_warnings.len() > QUOTED {
+        notice.push_str(&format!(
+            " Pozostałe uwagi: {}.",
+            imported.load_warnings.len() - QUOTED
+        ));
+    }
+    (!notice.is_empty()).then_some(notice)
 }
 
 #[cfg(test)]
@@ -1518,7 +1630,7 @@ mod tests {
             .notice
             .as_deref()
             .unwrap_or("")
-            .contains("slider `k` bounds: maximum"));
+            .contains("Nie udało się wczytać maksimum suwaka „k”."));
         // the maximum the kernel cannot evaluate is undefined, as the
         // reference reads it back
         let k = id(&wb, "k");
@@ -1554,11 +1666,8 @@ mod tests {
             "object-scripts.xml",
         )
         .unwrap();
-        assert!(wb
-            .notice
-            .as_deref()
-            .unwrap_or("")
-            .contains("scripts stay off until you allow them"));
+        assert!(wb.has_scripts());
+        assert_eq!(wb.notice, None);
         let snapshot = wb.snapshot_text();
         for source in [
             "SetValue(a, 7)",
@@ -2415,7 +2524,11 @@ mod tests {
         let text = snapshot_with_a_refused_line(&lines, "k = ");
         let mut wb = Workbench::default();
         let rejected = wb.restore_text(&text).unwrap();
-        let texts: Vec<&str> = rejected.iter().map(|r| r.text.as_str()).collect();
+        let texts: Vec<&str> = rejected
+            .iter()
+            .map(|r| r.text.as_str())
+            .filter(|text| !text.starts_with('$'))
+            .collect();
         assert_eq!(texts.len(), 5, "{texts:?}");
         assert_eq!(texts[0], "k = Nope(A)");
         assert!(texts[1].starts_with("{t_{1}, t_{2}} = Tangent"));
@@ -2769,13 +2882,14 @@ mod tests {
                 saved: String::new(),
                 computed: String::new(),
             }],
-            notes: vec!["continuity".into()],
+            notes: vec!["the file has 3 fixed objects".into()],
+            load_warnings: vec!["Nie udało się wczytać stylu obiektu „a”.".into()],
             ..Imported::default()
         };
         assert_eq!(
             import_notice(&imported).unwrap(),
-            "Pominięte obiekty: 1 (jądro ich nie obsługuje), zależne od nich: 2, wczytane linie: 7. \
-             Uwagi: continuity"
+            "Pominięte obiekty: 1 (jądro ich nie obsługuje), zależne od nich: 2. \
+             Nie udało się wczytać stylu obiektu „a”."
         );
     }
 }

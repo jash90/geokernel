@@ -138,6 +138,11 @@ pub enum PolygonDef {
         along: f64,
         across: f64,
     },
+    /// There is no local frame when the first edge started at length zero.
+    RigidDegenerateVertex {
+        anchor: Id,
+        pivot: Id,
+    },
     /// A vertex in a rigid copy whose shape follows its source polygon,
     /// turned by the bearing of `pivot`, the copy's second vertex, from
     /// `anchor` (`p0 + Rotate(P_k - P_0, arg(p1 - p0) - arg(P_1 - P_0))`).
@@ -928,7 +933,8 @@ impl Group for PolygonDef {
             PolygonDef::Angle { .. } => Kind::Number,
             PolygonDef::RigidVertex { .. }
             | PolygonDef::RigidCopyVertex { .. }
-            | PolygonDef::RigidFrameVertex { .. } => Kind::Point,
+            | PolygonDef::RigidFrameVertex { .. }
+            | PolygonDef::RigidDegenerateVertex { .. } => Kind::Point,
             PolygonDef::Polygon(_)
             | PolygonDef::PolygonFromList(_)
             | PolygonDef::Regular { .. } => Kind::Polygon,
@@ -946,7 +952,8 @@ impl Group for PolygonDef {
         match *self {
             PolygonDef::Clip(d) => d.parents(),
             PolygonDef::RigidVertex { anchor, .. } => Parents::of(&[anchor]),
-            PolygonDef::RigidFrameVertex { anchor, pivot, .. } => Parents::of(&[anchor, pivot]),
+            PolygonDef::RigidFrameVertex { anchor, pivot, .. }
+            | PolygonDef::RigidDegenerateVertex { anchor, pivot } => Parents::of(&[anchor, pivot]),
             PolygonDef::ImageVertex { poly, source } => Parents::of(&[poly, source]),
             PolygonDef::RigidCopyVertex {
                 poly,
@@ -1015,6 +1022,10 @@ impl Group for PolygonDef {
                 } else {
                     Err(Error::NotFinite)
                 }
+            }
+            PolygonDef::RigidDegenerateVertex { anchor, pivot } => {
+                c.expect(anchor, POINT)?;
+                c.expect(pivot, POINT)
             }
             PolygonDef::RigidVertex { anchor, x, y } => {
                 c.expect(anchor, POINT)?;
@@ -1101,6 +1112,7 @@ impl Group for PolygonDef {
                     y + along * sin + across * cos,
                 ))
             }
+            PolygonDef::RigidDegenerateVertex { .. } => None,
             PolygonDef::RigidVertex { anchor, x, y } => {
                 let (ax, ay) = c.point(anchor)?;
                 point((ax + x, ay + y))
@@ -1469,6 +1481,10 @@ pub(crate) fn default_point_label(c: &Construction) -> String {
     next_indexed_label(c, &Taken::new(), POINT_LABELS)
 }
 
+pub(crate) fn default_point_label_avoiding(c: &Construction, taken: &Taken) -> String {
+    next_indexed_label(c, taken, POINT_LABELS)
+}
+
 pub(crate) fn default_line_label(c: &Construction, taken: &HashSet<String>) -> Option<String> {
     DefaultLabels::new(c, LINE_LABELS)
         .next(c, taken, Some(&IntersectionWork::new()))
@@ -1616,6 +1632,7 @@ impl<'a> IndexedLabels<'a> {
 /// One object a line will create.
 enum Planned {
     Def(Def),
+    DeferredSide(Def),
     RegularSide {
         allocated: u32,
         k: u32,
@@ -1663,7 +1680,7 @@ impl Plan {
     fn commit(self, c: &mut Construction) -> Result<Id, String> {
         for (_, item) in &self.items {
             match item {
-                Planned::Def(def) => {
+                Planned::Def(def) | Planned::DeferredSide(def) => {
                     c.evaluate(*def).map_err(|e| e.to_string())?;
                 }
                 Planned::RegularSide { .. } => {}
@@ -1682,6 +1699,12 @@ impl Plan {
             // share it in the protocol
             let added = match (&first, item) {
                 (Some(owner), Planned::Def(def)) => c.add_output(&label, def, *owner),
+                (Some(owner), Planned::DeferredSide(def)) => c.retain_output(
+                    *owner,
+                    def,
+                    crate::kernel::output_labels::LateLabel::Wanted(label),
+                ),
+                (None, Planned::DeferredSide(_)) => unreachable!("a side follows its polygon"),
                 (None, Planned::Def(def)) => c.add(&label, def),
                 (&Some(poly), Planned::RegularSide { allocated, k }) => c.add_output(
                     &label,
@@ -1874,6 +1897,11 @@ pub(crate) fn exec_labelled(
     };
     let start = c.checkpoint();
     let before = c.len();
+    let irregular = command == "Polygon"
+        && slots.len() == args.len() + 1
+        && args
+            .iter()
+            .all(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Point));
     let result = if command == "Polygon" && slots.len() > 1 {
         polygon_line(c, name, &args, true).map(Some)
     } else {
@@ -1883,7 +1911,7 @@ pub(crate) fn exec_labelled(
         Ok(Some(first)) => {
             let made: Vec<Id> = c
                 .ids_from(before)
-                .filter(|&id| !c.label(id).starts_with('\0'))
+                .filter(|&id| irregular || !c.label(id).starts_with('\0'))
                 .collect();
             let mut labels = std::collections::HashSet::new();
             let valid = |label: &&str| crate::script::is_free_output_label(label);
@@ -1904,7 +1932,10 @@ pub(crate) fn exec_labelled(
             {
                 Err(format!("the label `{label}` is used twice"))
             } else {
-                let result = if slots.iter().any(|label| label.is_empty()) {
+                let deferred = irregular && made.iter().any(|&id| c.label(id).starts_with('\0'));
+                let result = if deferred {
+                    rename_irregular_slots(c, &made, slots)
+                } else if slots.iter().any(|label| label.is_empty()) {
                     complete_polygon_slots(c, &made, slots)
                 } else {
                     c.relabel_new(&made, slots).map_err(|e| e.to_string())
@@ -1918,6 +1949,34 @@ pub(crate) fn exec_labelled(
         c.discard_since(start);
     }
     Some(result)
+}
+
+fn rename_irregular_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> Result<(), String> {
+    use crate::kernel::output_labels::LateLabel;
+
+    let names: Vec<_> = made
+        .iter()
+        .zip(slots)
+        .map(|(&id, &label)| {
+            if label.is_empty() {
+                format!("\0output{}", id.index())
+            } else {
+                label.to_owned()
+            }
+        })
+        .collect();
+    let labels: Vec<_> = names.iter().map(String::as_str).collect();
+    c.relabel_new(made, &labels)
+        .map_err(|error| error.to_string())?;
+    for (&id, &slot) in made.iter().zip(slots) {
+        if slot.is_empty() {
+            c.set_output_label(id, LateLabel::Default);
+            c.publish_output_label(id);
+        } else {
+            c.clear_output_label(id);
+        }
+    }
+    Ok(())
 }
 
 fn complete_polygon_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> Result<(), String> {
@@ -2421,10 +2480,9 @@ fn rigid_point_definitions(
     let (px, py) = c.point(pivot)?;
     let (dx, dy) = (px - x, py - y);
     let radius = dx.hypot(dy);
-    if !radius.is_finite() || radius == 0.0 {
+    if !radius.is_finite() {
         return None;
     }
-    let (cos, sin) = (dx / radius, dy / radius);
     let mut defs = Vec::with_capacity(points.len() - 1);
     defs.push((
         pivot,
@@ -2436,20 +2494,23 @@ fn rigid_point_definitions(
     ));
     for &id in rest {
         let (u, v) = c.point(id)?;
-        let (u, v) = (u - x, v - y);
-        let (along, across) = (u * cos + v * sin, v * cos - u * sin);
-        if !(along.is_finite() && across.is_finite()) {
-            return None;
-        }
-        defs.push((
-            id,
-            Def::Polygon(PolygonDef::RigidFrameVertex {
+        let definition = if radius == 0.0 {
+            PolygonDef::RigidDegenerateVertex { anchor, pivot }
+        } else {
+            let (cos, sin) = (dx / radius, dy / radius);
+            let (u, v) = (u - x, v - y);
+            let (along, across) = (u * cos + v * sin, v * cos - u * sin);
+            if !(along.is_finite() && across.is_finite()) {
+                return None;
+            }
+            PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
                 along,
                 across,
-            }),
-        ));
+            }
+        };
+        defs.push((id, Def::Polygon(definition)));
     }
     defs.sort_by_key(|&(id, _)| id);
     defs.dedup_by_key(|item| item.0);
@@ -2489,7 +2550,8 @@ fn polygon_line(
         }
     }
     let ids = points(c, args)?;
-    plan_polygon_sides(c, &mut plan, name, &ids, &ids)?;
+    plan.first(name, Planned::List(ids.clone(), PolygonDef::Polygon));
+    plan_sides_inner(c, &mut plan, &ids, &ids, !name.starts_with('\0'))?;
     plan.commit(c)
 }
 
@@ -2532,18 +2594,33 @@ fn plan_sides(
     ids: &[Id],
     side_names: &[Id],
 ) -> Result<(), String> {
+    plan_sides_inner(c, plan, ids, side_names, false)
+}
+
+fn plan_sides_inner(
+    c: &Construction,
+    plan: &mut Plan,
+    ids: &[Id],
+    side_names: &[Id],
+    retain: bool,
+) -> Result<(), String> {
     let n = ids.len();
     // `Polygon(A)` makes a polygon from a list, which has no sides.
     if n >= 2 {
         for i in 0..n {
             let side = Def::Segment(ids[i], ids[(i + 1) % n]);
-            if !defined(c, side)? {
+            let visible = defined(c, side)?;
+            if !visible && !retain {
                 continue;
             }
             // `GeoPolygon.defaultSegmentLabels`
             let named_after = side_names[if n == 3 { (i + 2) % 3 } else { i }];
             let label = side_label(c, &plan.taken, c.label(named_after));
-            plan.push(label, Planned::Def(side));
+            if visible {
+                plan.push(label, Planned::Def(side));
+            } else {
+                plan.items.push((label, Planned::DeferredSide(side)));
+            }
         }
     }
     Ok(())
@@ -2619,25 +2696,53 @@ fn vertex_line(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, St
 
 /// Commands that create one object per vertex.
 #[derive(Clone, Copy)]
-enum Outputs {
+pub(crate) enum Outputs {
     Vertices,
     /// `true` for `InteriorAngles`, `false` for `Angle`.
     Angles(bool),
 }
 
-pub(crate) fn vertex_output_source(c: &Construction, command: &str, args: &[&str]) -> Option<Id> {
-    let ("Vertex" | "Corner", [source]) = (command, args) else {
-        return None;
-    };
-    c.id(source).filter(|&id| POLY.contains(&c.kind(id)))
+impl Outputs {
+    fn kinds(self) -> &'static [Kind] {
+        match self {
+            Self::Vertices => POLY,
+            Self::Angles(_) => POLYGON,
+        }
+    }
+
+    pub(crate) fn count(self, c: &Construction, poly: Id) -> usize {
+        // AlgoVertexPolygon waits for a defined polygon before growing.
+        if matches!(self, Self::Vertices) && !poly_defined(c, poly) {
+            1
+        } else {
+            Shape::of(c, poly).len().max(1)
+        }
+    }
+
+    pub(crate) fn slot(self, poly: Id, k: u32) -> Def {
+        Def::Polygon(match self {
+            Self::Vertices => PolygonDef::VertexAt { poly, k },
+            Self::Angles(internal) => PolygonDef::Angle { poly, k, internal },
+        })
+    }
 }
 
-pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
-    if poly_defined(c, poly) {
-        Shape::of(c, poly).len().max(1)
-    } else {
-        1
-    }
+pub(crate) fn polygon_output_source(
+    c: &Construction,
+    command: &str,
+    args: &[&str],
+) -> Option<(Id, Outputs)> {
+    let [source] = args else { return None };
+    let what = match command {
+        "Vertex" | "Corner" => Outputs::Vertices,
+        "Angle" => Outputs::Angles(false),
+        "InteriorAngles" => Outputs::Angles(true),
+        _ => return None,
+    };
+    let poly = c
+        .id(source)
+        .filter(|&id| what.kinds().contains(&c.kind(id)))?;
+    Some((poly, what))
 }
 
 /// `Vertex(p)`, `InteriorAngles(p)` and `Angle(p)`: one output per vertex
@@ -2646,23 +2751,14 @@ pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
 /// several results, `name` itself must be free.
 fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> Result<Id, String> {
     let poly = object(c, arg)?;
-    let expected = match what {
-        Outputs::Vertices => POLY,
-        Outputs::Angles(_) => POLYGON,
-    };
-    c.expect(poly, expected).map_err(|e| e.to_string())?;
+    c.expect(poly, what.kinds()).map_err(|e| e.to_string())?;
     // `name` is not used itself, only its indexed forms are; but as for
     // other commands with several results it must be free.
     if c.id(name).is_some() {
         return Err(Error::DuplicateLabel(name.to_string()).to_string());
     }
     let mut plan = Plan::default();
-    let count = match what {
-        // `AlgoVertexPolygon.compute`: grows from one output only when the
-        // polygon is defined.
-        Outputs::Vertices => vertex_output_count(c, poly),
-        Outputs::Angles(_) => Shape::of(c, poly).len().max(1),
-    };
+    let count = what.count(c, poly);
     // Construction.getIndexLabel: the prefix is the name up to the first `_`.
     let prefix = match name.split('_').next() {
         Some(p) if !p.is_empty() => p.to_string(),
@@ -2671,12 +2767,8 @@ fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> R
     let mut labels = IndexedLabels::new(c, &prefix);
     let label_work = IntersectionWork::new();
     for k in 0..count as u32 {
-        let def = match what {
-            Outputs::Vertices => PolygonDef::VertexAt { poly, k },
-            Outputs::Angles(internal) => PolygonDef::Angle { poly, k, internal },
-        };
         let label = labels.next(c, &plan.taken, &label_work)?;
-        plan.push(label, Planned::Def(Def::Polygon(def)));
+        plan.push(label, Planned::Def(what.slot(poly, k)));
     }
     plan.commit(c)
 }
@@ -2895,7 +2987,7 @@ mod tests {
     }
 
     #[test]
-    fn only_sides_defined_at_creation_are_created() {
+    fn only_sides_defined_at_creation_get_public_labels() {
         let mut c = load(
             "A = (0, 0)\nC = (4, 3)\nO = (10, 0)\nr = 1\nk = Circle(O, r)\n\
              l = Line(A, C)\nX = Intersect(l, k)\n",
@@ -2904,12 +2996,21 @@ mod tests {
         let n = c.len();
         // `x` is reserved: the side from C to A, named after X, is `x_1`
         run(&mut c, "p = Polygon(A, X, C)").unwrap();
-        assert_eq!(labels(&c, n), ["p", "x_1"]);
+        let visible = |c: &Construction, from| {
+            labels(c, from)
+                .into_iter()
+                .filter(|label| !label.starts_with('\0'))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(visible(&c, n), ["p", "x_1"]);
+        assert_eq!(c.len() - n, 4);
         assert_eq!(c.value(c.id("p").unwrap()), Value::Undefined);
+        let n = c.len();
         run(&mut c, "q = Polygon(A, X)").unwrap();
-        assert_eq!(labels(&c, n + 2), ["q"]);
+        assert_eq!(visible(&c, n), ["q"]);
+        let n = c.len();
         run(&mut c, "s = Polygon(A)").unwrap();
-        assert_eq!(labels(&c, n + 3), ["s"]);
+        assert_eq!(visible(&c, n), ["s"]);
     }
 
     #[test]

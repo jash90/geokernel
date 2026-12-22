@@ -11,11 +11,16 @@ use eframe::egui::{
     self, text::CCursor, text::CCursorRange, vec2, Align2, Color32, CursorIcon, FontId, Pos2, Rect,
     Sense, Stroke, Ui,
 };
+use geo_app_core::app::RedefineDialog;
 use geo_app_core::text::{self, Label};
 use geo_app_core::workbench::AlgebraGroup;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+
+mod indices;
+
+use indices::paint_indexed;
 
 /// Row heights: one line for a free object, two for a dependent one.
 const ROW_FREE: f32 = 50.0;
@@ -44,6 +49,9 @@ struct Actions {
     toggle: Option<Id>,
     animate: Option<Id>,
     properties: Option<Id>,
+    edit: Option<Id>,
+    submit_edit: bool,
+    cancel_edit: bool,
     delete: Option<Id>,
     set_number: Option<(Id, f64)>,
     set_boolean: Option<(Id, bool)>,
@@ -54,6 +62,8 @@ struct Actions {
 pub fn show(app: &mut App, ui: &mut Ui) {
     crate::app::file_notices(app, ui);
     app.wb.refresh_rows();
+    app.dismiss_stale_redefine();
+    let mut editor = app.redefine.take_if(|dialog| dialog.inline);
     let mut actions = Actions::default();
     let kept: Option<String> = ui.data(|d| d.get_temp(kept_id()));
     let all = lay_out_all_rows();
@@ -128,11 +138,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     &mut formulas,
                 );
                 let in_view = top + height > viewport.min.y && top < viewport.max.y;
-                if all || in_view || kept.as_deref() == Some(row.label.as_str()) {
+                let edit = editor.as_mut().filter(|edit| edit.object == row.id);
+                if all || in_view || edit.is_some() || kept.as_deref() == Some(row.label.as_str()) {
                     ui.add_space(skipped);
                     skipped = 0.0;
                     let math = row_math(app.wb.construction(), ui.painter(), row, &mut formulas);
-                    if paint_row(app, ui, row, math.as_ref(), height, &mut actions) {
+                    if paint_row(app, ui, row, math.as_ref(), height, edit, &mut actions) {
                         keep = Some(row.label.clone());
                     }
                 } else {
@@ -169,6 +180,39 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     if let Some((id, extend)) = actions.select {
         app.select_algebra_object(id, extend);
+    }
+    if let Some(editor) = editor.filter(|_| !actions.cancel_edit) {
+        app.redefine = Some(editor);
+        if actions.submit_edit {
+            app.submit_redefine();
+            if let Some(editor) = &app.redefine {
+                let field = row_id(app.wb.construction().label(editor.object)).with("edit");
+                ui.memory_mut(|m| m.request_focus(field));
+            } else {
+                // A redefinition can rebuild the construction and change
+                // the IDs of all the remaining row actions.
+                return;
+            }
+        }
+    }
+    if let Some(id) = actions.edit {
+        if matches!(
+            app.wb.construction().kind(id),
+            Kind::Image | Kind::PenStroke
+        ) {
+            crate::properties::open(app, id);
+        } else {
+            app.open_redefine(id);
+            let c = app.wb.construction();
+            if let Some(editor) = app.redefine.as_mut().filter(|edit| edit.object == id) {
+                // Classic AlgebraViewD edits changeable points on paths
+                // and regions in the tree, including dependent points.
+                editor.inline = c.path_state(id).is_some();
+                if editor.inline {
+                    ui.memory_mut(|m| m.request_focus(row_id(c.label(id)).with("edit")));
+                }
+            }
+        }
     }
     if let Some(id) = actions.properties {
         crate::properties::open(app, id);
@@ -460,6 +504,7 @@ fn paint_row(
     row: &Row,
     math: Option<&RowMath>,
     height: f32,
+    edit: Option<&mut RedefineDialog>,
     actions: &mut Actions,
 ) -> bool {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
@@ -492,6 +537,10 @@ fn paint_row(
             row.id,
             ui.input(|i| i.modifiers.command || i.modifiers.shift),
         ));
+    }
+
+    if body_response.double_clicked() {
+        actions.edit = Some(row.id);
     }
 
     // The marker toggles visibility.
@@ -539,27 +588,41 @@ fn paint_row(
         .appearance(row.id)
         .algebra_label
         .unwrap_or(true);
-    if app.wb.construction().control(row.id).is_some() {
+    let animation = app.wb.animation_item(row.id).filter(|_| {
+        kebab_rect.left() - rect.left() > TEXT_X + crate::play_button::ROW_WIDTH + 12.0
+    });
+    let text_left = rect.left() + TEXT_X;
+    let text_right = kebab_rect.left()
+        - if animation.is_some() {
+            crate::play_button::ROW_WIDTH + 8.0
+        } else {
+            4.0
+        };
+    if text_right > text_left {
         let contents = Rect::from_min_max(
-            Pos2::new(rect.left() + TEXT_X, rect.top() + 8.0),
-            Pos2::new(
-                kebab_rect.left().max(rect.left() + TEXT_X),
-                rect.bottom() - 8.0,
-            ),
+            Pos2::new(text_left, rect.top()),
+            Pos2::new(text_right, rect.bottom()),
         );
-        keep |= paint_control(app, ui, row, id, contents, actions);
-    } else if let Some(math) = math {
-        paint_math(&painter, row, math, rect, kebab_rect.left(), label_visible);
-    } else {
-        keep |= paint_value(ui, &painter, row, id, rect, actions, label_visible);
+        let text_painter = painter.with_clip_rect(contents);
+        if let Some(edit) = edit {
+            paint_edit(ui, &text_painter, row, contents, edit, actions);
+            keep = true;
+        } else if app.wb.construction().control(row.id).is_some() {
+            keep |= paint_control(app, ui, row, id, contents.shrink2(vec2(0.0, 8.0)), actions);
+        } else if let Some(math) = math {
+            paint_math(&text_painter, row, math, rect, text_right, label_visible);
+        } else {
+            keep |= paint_value(ui, &text_painter, row, id, rect, actions, label_visible);
+        }
     }
 
-    // The play button of a slider or a point on a path, where there is room.
-    if let Some(playing) = app.wb.animation_item(row.id) {
-        let center = Pos2::new(kebab_rect.left() - 14.0, kebab_rect.center().y);
-        if rect.width() > theme::MARKER_CELL + 240.0
-            && crate::play_button::in_row(ui, id, center, &row.label, playing)
-        {
+    // Keep the entire hit area to the left of the menu.
+    if let Some(playing) = animation {
+        let center = Pos2::new(
+            kebab_rect.left() - crate::play_button::ROW_WIDTH / 2.0 - 4.0,
+            kebab_rect.center().y,
+        );
+        if crate::play_button::in_row(ui, id, center, &row.label, playing) {
             actions.animate = Some(row.id);
         }
     }
@@ -622,6 +685,54 @@ fn paint_row(
     keep || menu.is_some()
 }
 
+fn paint_edit(
+    ui: &mut Ui,
+    painter: &egui::Painter,
+    row: &Row,
+    contents: Rect,
+    edit: &mut RedefineDialog,
+    actions: &mut Actions,
+) {
+    let k = scale(ui.ctx());
+    let y = head_y(row, contents, k);
+    let limit = contents.left() + contents.width() / 2.0;
+    let prefix = Rect::from_min_max(contents.min, Pos2::new(limit, contents.bottom()));
+    let left = paint_indexed(
+        &painter.with_clip_rect(prefix),
+        Pos2::new(contents.left(), y),
+        &format!("{} =", row.label),
+        FONT * k,
+    ) + 4.0;
+    let field = Rect::from_min_max(
+        Pos2::new(left.min(limit), y - 16.0 * k),
+        Pos2::new(contents.right(), y + 16.0 * k),
+    );
+    let mut editor = ui.new_child(egui::UiBuilder::new().max_rect(field));
+    editor.set_clip_rect(painter.clip_rect());
+    let response = editor.add(
+        egui::TextEdit::singleline(&mut edit.text)
+            .id(row_id(&row.label).with("edit"))
+            .font(FontId::proportional(FONT * k))
+            .desired_width(field.width()),
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::text_edit(true, String::new(), edit.text.clone(), "Definicja")
+    });
+    let enter = ui.input(|input| input.key_pressed(egui::Key::Enter));
+    let escape = ui.input(|input| input.key_pressed(egui::Key::Escape));
+    actions.submit_edit = response.lost_focus() && enter;
+    actions.cancel_edit = response.lost_focus() && !enter || response.has_focus() && escape;
+    if let Some(error) = &edit.error {
+        painter.text(
+            Pos2::new(contents.left(), contents.bottom() - 24.0 * k),
+            Align2::LEFT_CENTER,
+            error,
+            FontId::proportional(14.0 * k),
+            theme::ERROR,
+        );
+    }
+}
+
 /// A row's first line without the object's label and the assignment
 /// delimiter after it: the right side the reference shows when a file saved
 /// `algebraLabelVisible="false"` (`GeoElement.getLaTeXDescriptionRHS`).
@@ -666,13 +777,7 @@ fn paint_math(
         } else {
             without_label(&row.head, &row.label)
         };
-        painter.text(
-            Pos2::new(x, rect.top() + 30.0 * k),
-            Align2::LEFT_CENTER,
-            head,
-            FontId::proportional(FONT * k),
-            theme::TEXT,
-        );
+        paint_indexed(painter, Pos2::new(x, rect.top() + 30.0 * k), head, FONT * k);
         rect.top() + 48.0 * k + (rect.height() - 48.0 * k) / 2.0
     } else {
         rect.center().y
@@ -685,19 +790,11 @@ fn paint_math(
         None
     };
     if let Some(label) = label {
-        let placed = painter.text(
-            Pos2::new(x, y),
-            Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(FONT * k),
-            theme::TEXT,
-        );
-        start = placed.right() + 7.0 * k;
+        start = paint_indexed(painter, Pos2::new(x, y), &label, FONT * k) + 7.0 * k;
     }
     if start < right {
-        let clip = Rect::from_min_max(rect.min, Pos2::new(right, rect.bottom()));
         math.formula.paint(
-            &painter.with_clip_rect(clip),
+            painter,
             Pos2::new(start, y - math.formula.size.y / 2.0),
             theme::TEXT,
         );
@@ -723,29 +820,31 @@ fn paint_value(
     } else {
         without_label(&row.head, &row.label)
     };
-    let head_galley = painter.layout_no_wrap(head.to_owned(), font.clone(), theme::TEXT);
-    let head_width = head_galley.size().x;
-    if !head.is_empty() {
-        painter.text(
-            head_pos,
-            Align2::LEFT_CENTER,
-            head,
-            font.clone(),
-            theme::TEXT,
-        );
-    }
-    if let Some(n) = row.free_number {
+    let head_right = if row.kind == Kind::Text && row.free && !row.label.contains('_') {
+        painter
+            .text(
+                head_pos,
+                Align2::LEFT_CENTER,
+                head,
+                font.clone(),
+                theme::TEXT,
+            )
+            .right()
+    } else {
+        paint_indexed(painter, head_pos, head, FONT * k)
+    };
+    let field_left = if head.is_empty() {
+        head_pos.x
+    } else {
+        head_right + 8.0 * k
+    };
+    let field_width = (painter.clip_rect().right() - field_left).min(84.0 * k);
+    if let Some(n) = row.free_number.filter(|_| field_width > 8.0) {
         let mut v = n;
         let speed = (n.abs() * 0.01).max(0.01);
-        // A hidden label leaves the field at the row's text start.
-        let gap = if head.is_empty() {
-            0.0
-        } else {
-            head_width + 8.0 * k
-        };
         let r = Rect::from_min_size(
-            Pos2::new(head_pos.x + gap, head_y - 13.0 * k),
-            vec2(84.0 * k, 26.0 * k),
+            Pos2::new(field_left, head_y - 13.0 * k),
+            vec2(field_width, 26.0 * k),
         );
         let drag = if row.angle {
             angle_drag(&mut v)
@@ -764,6 +863,7 @@ fn paint_value(
                     egui::Direction::TopDown,
                 )),
         );
+        field.set_clip_rect(painter.clip_rect());
         let response = field.add(drag);
         keep |= response.has_focus();
         response.widget_info(|| {
@@ -791,13 +891,22 @@ fn paint_value(
             font.clone(),
             theme::TEXT,
         );
-        painter.text(
-            Pos2::new(rect.left() + TEXT_X + 22.0 * k, y),
-            Align2::LEFT_CENTER,
-            value,
-            font,
-            theme::TEXT,
-        );
+        if row.kind == Kind::Text {
+            painter.text(
+                Pos2::new(rect.left() + TEXT_X + 22.0 * k, y),
+                Align2::LEFT_CENTER,
+                value,
+                font,
+                theme::TEXT,
+            );
+        } else {
+            paint_indexed(
+                painter,
+                Pos2::new(rect.left() + TEXT_X + 22.0 * k, y),
+                value,
+                FONT * k,
+            );
+        }
     }
 
     keep
@@ -841,6 +950,7 @@ fn paint_control(
             .max_rect(rect)
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
+    field.set_clip_rect(field.clip_rect().intersect(rect));
     let def = c.def(row.id);
     if !matches!(def, Def::Boolean(_)) && !app.wb.is_visible(row.id) {
         field.disable();

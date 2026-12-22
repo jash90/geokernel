@@ -203,6 +203,7 @@ pub fn object_text(c: &Construction, id: Id) -> String {
             | geo_kernel::Kind::Circle
             | geo_kernel::Kind::Conic
     ) && (c.equation_form(id).is_some()
+        || matches!(c.def(id), geo_kernel::Def::Conditional { .. })
         || c.kind(id) == geo_kernel::Kind::Ray
         || matches!(c.value(id), Value::Circle { r, .. } if r.abs() < geo_kernel::tol::STANDARD_PRECISION))
     {
@@ -262,7 +263,7 @@ pub fn object_text(c: &Construction, id: Id) -> String {
 }
 
 fn locus_text(c: &Construction, id: Id) -> String {
-    use geo_kernel::{Def, LocusDef};
+    use geo_kernel::{Def, Kind, LocusDef};
     if let Some(source) = c.construction_source(id) {
         return source.to_owned();
     }
@@ -278,6 +279,26 @@ fn locus_text(c: &Construction, id: Id) -> String {
             format!("SolveODE({}, {})", label(source), label(point))
         }
         Def::Locus(LocusDef::SlopeField(source)) => format!("SlopeField({})", label(source)),
+        Def::Locus(LocusDef::Numeric(_)) => c
+            .command_source(id)
+            .and_then(geo_kernel::script::split_call)
+            .map(|(command, args)| {
+                let args: Vec<_> = args
+                    .into_iter()
+                    .map(|arg| {
+                        if let Some(name) = arg.strip_prefix('-') {
+                            if c.id(name)
+                                .is_some_and(|id| c.kind(id) == Kind::FunctionNVar)
+                            {
+                                return format!("-{name}(x, y)");
+                            }
+                        }
+                        arg.to_owned()
+                    })
+                    .collect();
+                format!("{command}({})", args.join(", "))
+            })
+            .unwrap_or_else(|| c.label(id).to_owned()),
         _ => c.label(id).to_owned(),
     }
 }
@@ -311,7 +332,10 @@ fn list_value(
         }
         let cost = match element {
             Element::Value(
-                geo_kernel::Kind::Number | geo_kernel::Kind::Angle | geo_kernel::Kind::Boolean,
+                geo_kernel::Kind::Number
+                | geo_kernel::Kind::Angle
+                | geo_kernel::Kind::Boolean
+                | geo_kernel::Kind::Segment,
                 _,
             ) => 1,
             Element::Text(_) | Element::List(_) => 4,
@@ -361,12 +385,14 @@ fn list_value(
                 text.push('?');
             }
             Element::Value(_, value) => {
-                if let Some(object) = list.object(i) {
+                if matches!(value, Value::Function | Value::FunctionNVar) {
+                    if let Some(function) = list.copied_function_text(c, i, remaining) {
+                        append_list_value(text, &function);
+                    }
+                } else if let Some(object) = list.object(i) {
                     append_list_value(text, &object_text(c, object));
                 } else if let Some(fraction) = fractions.get(path.as_slice()) {
                     append_list_value(text, fraction);
-                } else if let Some(function) = list.copied_function_text(c, i, remaining) {
-                    append_list_value(text, &function);
                 } else if let Value::Ray { a, b, c: d, .. } = value {
                     append_list_value(text, &c.displayed_ray_equation(a, b, d));
                 } else {
@@ -954,6 +980,24 @@ fn canvas_list_algebra_formats_members_as_values() {
 
 #[cfg(test)]
 #[test]
+fn list_algebra_shows_the_bodies_of_imported_interval_functions() {
+    let xml = br#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="a"><value val="3"/></element>
+        <expression label="L" exp="{Function[a^2 - x^2, 0, a], Function[x^2, a, 5]}"/>
+        <element type="list" label="L"/>
+    </construction></geogebra>"#;
+    let mut w = crate::workbench::Workbench::default();
+    w.load_bytes(xml, "function intervals").unwrap();
+    let c = w.construction();
+    let a = c.id("a").unwrap();
+    let list = c.id("L").unwrap();
+    assert_eq!(object_text(c, list), "{3² - x², x²}");
+    assert!(w.set_number(a, 2.0));
+    assert_eq!(object_text(w.construction(), list), "{2² - x², x²}");
+}
+
+#[cfg(test)]
+#[test]
 fn list_algebra_keeps_latex_and_formats_several_hundred_members() {
     let latex = r"\frac{3}{2}";
     let literal = geo_kernel::script::text::literal(latex);
@@ -981,6 +1025,26 @@ fn list_algebra_prints_the_whole_3999_element_sequence() {
         .collect::<Vec<_>>()
         .join(", ");
     assert_eq!(object_text(&c, id), format!("{{{expected}}}"));
+}
+
+#[cfg(test)]
+#[test]
+fn nested_segment_sequences_show_all_lengths() {
+    let c = geo_kernel::script::load(
+        "lengths = Sequence(Sequence(Segment((0, 0), (i, j - j)), i, 1, 20), j, 1, 20)",
+    )
+    .unwrap();
+    let row = format!(
+        "{{{}}}",
+        (1..=20)
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    assert_eq!(
+        object_text(&c, c.id("lengths").unwrap()),
+        format!("{{{}}}", vec![row; 20].join(", "))
+    );
 }
 
 #[cfg(test)]

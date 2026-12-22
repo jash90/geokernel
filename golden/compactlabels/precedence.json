@@ -1,0 +1,58 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "compactlabels-precedence-001",
+      "group": "compactlabels",
+      "script": [
+        "ab = 2",
+        "cd = 3",
+        "abcd = 7",
+        "p = abcd",
+        "a = 5",
+        "bce = 11",
+        "ce = 13",
+        "q = abce + 0 a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "bce", "value": 17.0 },
+        { "action": "set_number", "label": "ab", "value": 19.0 }
+      ],
+      "snapshots": [
+        {
+          "ab": { "type": "number", "defined": true, "value": 2.0 },
+          "cd": { "type": "number", "defined": true, "value": 3.0 },
+          "abcd": { "type": "number", "defined": true, "value": 7.0 },
+          "p": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "bce": { "type": "number", "defined": true, "value": 11.0 },
+          "ce": { "type": "number", "defined": true, "value": 13.0 },
+          "q": { "type": "number", "defined": true, "value": 55.0 }
+        },
+        {
+          "ab": { "type": "number", "defined": true, "value": 2.0 },
+          "cd": { "type": "number", "defined": true, "value": 3.0 },
+          "abcd": { "type": "number", "defined": true, "value": 7.0 },
+          "p": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "bce": { "type": "number", "defined": true, "value": 17.0 },
+          "ce": { "type": "number", "defined": true, "value": 13.0 },
+          "q": { "type": "number", "defined": true, "value": 85.0 }
+        },
+        {
+          "ab": { "type": "number", "defined": true, "value": 19.0 },
+          "cd": { "type": "number", "defined": true, "value": 3.0 },
+          "abcd": { "type": "number", "defined": true, "value": 7.0 },
+          "p": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "bce": { "type": "number", "defined": true, "value": 17.0 },
+          "ce": { "type": "number", "defined": true, "value": 13.0 },
+          "q": { "type": "number", "defined": true, "value": 85.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -98,14 +98,58 @@ pub(super) fn slice_fills(
     background: Color32,
     mut tile: impl FnMut(&Fill) -> Option<Tile>,
 ) -> Vec<Slice> {
-    let bars = bars(tags);
-    pie.slices()
-        .map(|(index, _, _)| {
-            let bar = bars.get(&(index + 1));
+    part_fills(
+        pie.slices().map(|(index, _, _)| {
             let [r, g, b] = Pie::slice_color(index);
-            let mut color = bar
-                .and_then(|bar| bar.color)
-                .unwrap_or(Color32::from_rgb(r, g, b));
+            Color32::from_rgb(r, g, b)
+        }),
+        opacity,
+        tags,
+        object,
+        background,
+        &mut tile,
+    )
+}
+
+pub(super) fn bar_fills(
+    marks: &[ChartMark],
+    color: Color32,
+    opacity: f64,
+    tags: Option<&SavedTags>,
+    object: Option<(Pattern, super::fill::Look)>,
+    background: Color32,
+    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+) -> Vec<Slice> {
+    if !marks
+        .iter()
+        .any(|mark| matches!(mark, ChartMark::Bar { .. }))
+    {
+        return Vec::new();
+    }
+    part_fills(
+        std::iter::repeat_n(color, marks.len()),
+        opacity,
+        tags,
+        object,
+        background,
+        &mut tile,
+    )
+}
+
+fn part_fills(
+    colors: impl Iterator<Item = Color32>,
+    opacity: f64,
+    tags: Option<&SavedTags>,
+    object: Option<(Pattern, super::fill::Look)>,
+    background: Color32,
+    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+) -> Vec<Slice> {
+    let bars = bars(tags);
+    colors
+        .enumerate()
+        .map(|(index, default_color)| {
+            let bar = bars.get(&(index + 1));
+            let mut color = bar.and_then(|bar| bar.color).unwrap_or(default_color);
             let alpha = bar.and_then(|bar| bar.alpha);
             let hatch = bar
                 .and_then(|bar| bar.fill)
@@ -114,7 +158,7 @@ pub(super) fn slice_fills(
             let (plain, pattern) = if let Some(pattern) = hatch {
                 let fill = Fill {
                     pattern,
-                    // the reference clamps the angle and distance of a tile
+                    // The reference clamps the angle and distance of a tile.
                     angle: bar.and_then(|bar| bar.angle).unwrap_or(-1),
                     distance: bar.and_then(|bar| bar.distance).unwrap_or(-1),
                     symbol: bar.and_then(|bar| bar.symbol.clone()),
@@ -122,8 +166,6 @@ pub(super) fn slice_fills(
                     image: None,
                     image_name: None,
                 };
-                // `HatchingHandler.createImage`: the background at the
-                // saved alpha, and none when the file set no alpha.
                 let paper = match alpha {
                     Some(alpha) if alpha > 0.0 => super::fill::faded(background, alpha),
                     _ => Color32::TRANSPARENT,
@@ -135,7 +177,6 @@ pub(super) fn slice_fills(
                 }
                 (look.plain, look.pattern)
             } else {
-                // `setColorFromBarOrGeo`: the bar's alpha, else the object's.
                 let alpha = alpha.filter(|&alpha| alpha >= 0.0).unwrap_or(opacity);
                 let plain = if opacity > 0.0 {
                     super::fill::faded(color, alpha)
@@ -302,8 +343,11 @@ impl<'a> Frame<'a> {
             ..
         } = c.drawing_style(id);
         let pattern_origin = if style.slices.iter().any(|slice| slice.pattern.is_some()) {
-            let pie = chart.pie.as_ref()?;
-            let (x, y) = self.view.world_to_screen(pie.center.0, pie.center.1);
+            let origin = chart.pie.as_ref().map(|pie| pie.center).or_else(|| {
+                ChartMark::bounds(&chart.marks)
+                    .map(|[x, y, x1, y1]| (x.midpoint(x1), y.midpoint(y1)))
+            })?;
+            let (x, y) = self.view.world_to_screen(origin.0, origin.1);
             let density = f64::from(self.pixels_per_point.max(1e-6));
             let shift = |v: f32| (f64::from(v) * density).fract() / density;
             (x + shift(self.rect.min.x), y + shift(self.rect.min.y))
@@ -446,7 +490,10 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         .map_or(4.0, |stack| stack.radius() as f32);
     let extent = Rect::from_two_pos(screen((world[0], world[1])), screen((world[2], world[3])))
         .expand(radius.max(4.0) + stroke.width + 2.0);
-    let mut raster = (marks.len() >= 256)
+    let patterned = key.slices.iter().any(|look| look.pattern.is_some());
+    let mut patterns: HashMap<TextureId, Mesh> = HashMap::new();
+    let mut outlines = Vec::new();
+    let mut raster = (marks.len() >= 256 && !patterned)
         .then(|| raster::Layer::new(extent, key.pixels_per_point, painter.ctx()))
         .flatten();
     let mut draw = |shape| {
@@ -456,7 +503,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             tess.tessellate_shape(shape, &mut mesh);
         }
     };
-    for &mark in marks {
+    for (index, &mark) in marks.iter().enumerate() {
         let shape = match mark {
             ChartMark::Bar {
                 left,
@@ -467,14 +514,50 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
                 if !rect.is_finite() {
                     continue;
                 }
+                let look = key.slices.get(index);
+                let mut bar_stroke = stroke;
+                if let Some(look) = look {
+                    bar_stroke.color = look.color;
+                }
                 if left >= right {
-                    Shape::line_segment([screen((left, 0.0)), screen((left, height))], stroke)
+                    Shape::line_segment([screen((left, 0.0)), screen((left, height))], bar_stroke)
                 } else {
+                    if let Some(Slice {
+                        pattern: Some((texture, size)),
+                        color,
+                        ..
+                    }) = look
+                    {
+                        let uv = |p: Pos2| {
+                            pos2(
+                                ((f64::from(p.x) + key.pattern_origin.0) / size[0]) as f32,
+                                ((f64::from(p.y) + key.pattern_origin.1) / size[1]) as f32,
+                            )
+                        };
+                        patterns
+                            .entry(*texture)
+                            .or_insert_with(|| Mesh::with_texture(*texture))
+                            .add_rect_with_uv(
+                                rect,
+                                Rect::from_min_max(uv(rect.min), uv(rect.max)),
+                                *color,
+                            );
+                        outlines.push(Shape::rect_stroke(
+                            rect,
+                            0.0,
+                            bar_stroke,
+                            StrokeKind::Middle,
+                        ));
+                        bar_stroke = Stroke::NONE;
+                    }
                     Shape::Rect(RectShape::new(
                         rect,
                         0.0,
-                        key.color.gamma_multiply(0.24),
-                        stroke,
+                        look.map_or_else(
+                            || key.color.gamma_multiply(f32::from(key.fill) / 255.0),
+                            |look| look.plain,
+                        ),
+                        bar_stroke,
                         StrokeKind::Middle,
                     ))
                 }
@@ -524,8 +607,23 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         let (texture, bounds) = layer.finish(painter.ctx());
         (Drawing::Raster(texture), bounds)
     } else {
-        let bounds = mesh.calc_bounds();
-        (Drawing::Meshes(vec![Arc::new(mesh)]), bounds)
+        let mut meshes = vec![Arc::new(mesh)];
+        let mut patterns: Vec<_> = patterns.into_values().collect();
+        patterns.sort_unstable_by_key(|mesh| mesh.texture_id);
+        meshes.extend(patterns.into_iter().map(Arc::new));
+        let mut outline = Mesh::default();
+        for shape in outlines {
+            tess.tessellate_shape(shape, &mut outline);
+        }
+        if !outline.is_empty() {
+            meshes.push(Arc::new(outline));
+        }
+        let bounds = meshes
+            .iter()
+            .map(|mesh| mesh.calc_bounds())
+            .reduce(Rect::union)
+            .unwrap_or(Rect::NOTHING);
+        (Drawing::Meshes(meshes), bounds)
     };
     Entry {
         key,
@@ -845,6 +943,37 @@ mod tests {
                 children,
             }],
         }
+    }
+
+    #[test]
+    fn bar_fills_take_saved_color_alpha_and_hatch_in_bar_order() {
+        let c = chart_construction("b = BarChart({1, 2, 3}, {2, 4, 6})");
+        let chart = c.chart(c.id("b").unwrap()).unwrap();
+        let saved = tags(vec![
+            tag("1", "barColor", "rgba(255, 0, 0, 1)"),
+            tag("1", "barAlpha", "0.5"),
+            tag("2", "barFillType", "1"),
+            tag("2", "barHatchDistance", "9"),
+        ]);
+        let fills = bar_fills(
+            &chart.marks,
+            Color32::BLUE,
+            0.24,
+            Some(&saved),
+            None,
+            Color32::WHITE,
+            |fill| {
+                assert_eq!(fill.distance, 9);
+                Some((TextureId::Managed(20), [9.0, 9.0]))
+            },
+        );
+        assert_eq!(fills[0].color, Color32::RED);
+        assert_eq!(fills[0].plain, super::super::fill::faded(Color32::RED, 0.5));
+        assert_eq!(fills[1].pattern, Some((TextureId::Managed(20), [9.0, 9.0])));
+        assert_eq!(
+            fills[2].plain,
+            super::super::fill::faded(Color32::BLUE, 0.24)
+        );
     }
 
     #[test]

@@ -72,9 +72,8 @@ fn arguments(
     };
     // A free function reads no object (`isIndependent`), also when the
     // kernel keeps its expression.
-    let free = w.construction.def(id).is_free()
-        || kind == Kind::Function && w.construction.reads(id).is_empty();
-    if w.construction.kind(id) != kind || !free {
+    if w.construction.kind(id) != kind || kind == Kind::Number && !w.construction.def(id).is_free()
+    {
         return Err(argument_error(target));
     }
     let text = w
@@ -129,6 +128,19 @@ fn run_function(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     // The free function takes the expression of the text
     // (`GeoFunction.set`); one that is no function makes it undefined.
     let (variable, body) = function_text(text.trim());
+    if !w.construction.reads(id).is_empty() {
+        let property = geo_kernel::script::saved::Property::FunctionValue {
+            label,
+            variable: variable.to_owned(),
+            body: body.to_owned(),
+        };
+        w.note_change();
+        property.apply(&mut w.construction)?;
+        w.log.record_saved_property(property);
+        w.version += 1;
+        w.fire_update(&[id]);
+        return Ok(());
+    }
     match w.define(&format!("{label}({variable}) = {body}")) {
         Ok(()) => Ok(()),
         Err(_) => w.define(&format!("{label}({variable}) = ?")),

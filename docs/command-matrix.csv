@@ -99,13 +99,13 @@ Ordinal,,text,P2,done,1,1,
 ContinuedFraction,,text,P2,done,4,4,
 ReplaceAll,,text,P2,done,1,1,
 Split,,text,P2,done,1,1,
-If,,logical,P2,done,2,2,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
+If,,logical,P2,done,5,5,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
 CountIf,,logical,P2,done,2,2,
 IsInteger,,logical,P2,done,1,1,
 KeepIf,,logical,P2,done,2,2,
-Relation,,logical,P2,done,2,2,Numerical reports for supported objects. CAS function comparisons and the symbolic prover are outside scope.
-Defined,,logical,P2,done,1,1,
-IsInRegion,,logical,P2,done,1,1,
+Relation,,logical,P2,done,20,20,Numerical reports for supported objects. CAS function comparisons and the symbolic prover are outside scope.
+Defined,,logical,P2,done,9,9,
+IsInRegion,,logical,P2,done,2,2,
 Root,,function,P2,done,4,4,"Seed, interval, polynomial factors and legacy function intersection. Additional results acquire labels when an edit reveals them."
 Roots,,function,P2,done,2,2,Numerical crossings in a supplied interval or the active sampling window. Additional results acquire labels when an edit reveals them.
 TurningPoint,,function,P2,done,1,1,
@@ -427,7 +427,7 @@ AxisStepX,,geogebra,P2,done,1,1,
 AxisStepY,,geogebra,P2,done,1,1,
 ConstructionStep,,geogebra,P2,done,2,2,
 Object,,geogebra,P2,done,1,1,
-Name,,geogebra,P2,done,1,1,
+Name,,geogebra,P2,done,2,2,
 SlowPlot,,geogebra,P2,done,4,4,"Functions and lines follow a slider that plays with the reference's frame step, automatic increment and repeat modes; the source graph is hidden."
 ToolImage,,geogebra,,out_of_scope,,,"A script command. The mode -1 makes a text with the version of GeoGebra; the mode of a tool places its icon as an image, drawn by the app, so the replay of the kernel does not run it."
 DynamicCoordinates,,geogebra,P2,done,1,1,
@@ -516,7 +516,7 @@ CommonDenominator,,algebra,P2,done,2,2,Number pairs and rational-function pairs.
 Cross,,algebra,P2,done,5,5,"point or vector pairs and list pairs of equal length 2 or 3, including row lists (vectorforms-listcross-001 and vectorforms-nestedcross-001)"
 CSolutions,,algebra,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. All algebra-input forms delegate to the CAS.
 CSolve,,algebra,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. All algebra-input forms delegate to the CAS.
-Dot,,algebra,P2,done,1,1,
+Dot,,algebra,P2,done,6,6,
 Eliminate,,cas,P2,done,1,1,"Done only with the giac feature (docs/cas-giac.md): Eliminate(list, list)."
 GroebnerLex,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): GroebnerLex(list), GroebnerLex(list, list)."
 GroebnerDegRevLex,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): GroebnerDegRevLex(list), GroebnerDegRevLex(list, list)."

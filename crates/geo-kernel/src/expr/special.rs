@@ -4,7 +4,8 @@
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74. The classes are
 // `special.Gamma`, `special.Beta`, `special.Erf`, `util.ContinuedFraction`,
 // `distribution.GammaDistribution`, `distribution.TDistribution`,
-// `distribution.AbstractRealDistribution` and `analysis.solvers.BrentSolver`.
+// `distribution.AbstractRealDistribution`, `analysis.solvers.BrentSolver`
+// and `util.FastMath` (inverse hyperbolic functions).
 // That build calls `java.lang.Math`, not `FastMath`.
 
 //! Special functions and continuous distributions of GeoGebra's math
@@ -48,6 +49,62 @@ const MAX_ITERATIONS: u32 = 100_000;
 const SERIES_STEP: u64 = 1;
 const FRACTION_STEP: u64 = 3;
 const SOLVER_STEP: u64 = 16;
+
+/// `FastMath.acosh` uses the square directly, including its overflow.
+pub(super) fn acosh(x: f64) -> f64 {
+    libm::log(x + (x * x - 1.0).sqrt())
+}
+
+/// `FastMath.asinh` switches between a logarithm and a short series for
+/// small arguments. Preserve the order of the series operations.
+pub(super) fn asinh(x: f64) -> f64 {
+    let a = x.abs();
+    let result = if a > 0.167 {
+        libm::log((a * a + 1.0).sqrt() + a)
+    } else {
+        let terms = if a > 0.097 {
+            8
+        } else if a > 0.036 {
+            6
+        } else if a > 0.0036 {
+            4
+        } else {
+            2
+        };
+        let squared = a * a;
+        let mut series = 1.0 / f64::from(2 * terms + 1);
+        for n in (1..=terms).rev() {
+            let even = f64::from(2 * n);
+            series = 1.0 / (even - 1.0) - squared * series * ((even - 1.0) / even);
+        }
+        a * series
+    };
+    result.copysign(x)
+}
+
+/// `FastMath.atanh` uses the odd Taylor terms for small arguments.
+pub(super) fn atanh(x: f64) -> f64 {
+    let a = x.abs();
+    if a > 0.15 {
+        // A negative logarithm argument is outside the domain.
+        return (0.5 * libm::log((1.0 + a) / (1.0 - a))).copysign(x);
+    }
+    let terms = if a > 0.087 {
+        8
+    } else if a > 0.031 {
+        6
+    } else if a > 0.003 {
+        4
+    } else {
+        2
+    };
+    let squared = a * a;
+    let mut series = 1.0 / f64::from(2 * terms + 1);
+    for n in (0..terms).rev() {
+        series = 1.0 / f64::from(2 * n + 1) + squared * series;
+    }
+    (a * series).copysign(x)
+}
 
 /// `Gamma.lanczos`.
 pub(crate) fn lanczos(x: f64) -> f64 {

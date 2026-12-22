@@ -222,9 +222,27 @@ fn conic_image(c: &Construction, slot: &Slot, step: &Step) -> Option<Slot> {
         Step::Map { map, .. } => crate::algo::general_conic::map_conic(&mut data, &map),
         Step::Invert(k) => {
             if !matches!(data.ty, ConicType::Circle | ConicType::SinglePoint) {
-                // `AlgoMirror.getResultTemplate`: an implicit curve, of which
-                // a list holds no image
-                return Some(Slot::undefined(Kind::ImplicitCurve));
+                // GeoConicND.getImplicitCoeff writes the symmetric terms
+                // twice and supplies a 3 by 3 matrix.
+                let [xx, yy, z, xy, x, y] = data.matrix;
+                let p = [
+                    vec![z, 2.0 * y, yy],
+                    vec![2.0 * x, 2.0 * xy, 0.0],
+                    vec![xx, 0.0, 0.0],
+                ];
+                let (cx, cy, r) = circle(k);
+                let coefficients = (data.defined && r.is_finite())
+                    .then(|| crate::expr::equation::implicit::invert(&p, cx, cy, r))
+                    .flatten()
+                    .filter(|p| {
+                        p.iter()
+                            .flatten()
+                            .all(|coefficient| coefficient.is_finite())
+                    });
+                return Some(
+                    coefficients
+                        .map_or_else(|| Slot::undefined(Kind::ImplicitCurve), Slot::with_implicit),
+                );
             }
             if !data.defined {
                 return Some(Slot::undefined(conic_kind(&data)));

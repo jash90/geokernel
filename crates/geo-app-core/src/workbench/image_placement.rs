@@ -118,7 +118,7 @@ impl Workbench {
             raw.replace(',', ".")
                 .parse::<f64>()
                 .ok()
-                .filter(|v| v.is_finite() && v.abs() <= 1e9)
+                .filter(|v| v.is_finite())
                 .ok_or(invalid)
         };
         let checked = || raw.parse::<bool>().map_err(|_| invalid);

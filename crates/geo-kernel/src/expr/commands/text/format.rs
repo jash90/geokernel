@@ -752,6 +752,13 @@ impl Format {
         let kind = ctx.c.kind(id);
         let value = ctx.c.value(id);
         let def = ctx.c.def(id);
+        // GeoLocusStroke uses its stored Bézier definition for either flag.
+        if def == Def::PenStroke {
+            return self.object_value(ctx, id);
+        }
+        if let Some(entry) = ctx.c.assigned_function(id).filter(|_| value.is_defined()) {
+            return self.assigned_function_text(ctx, entry, substitute);
+        }
         if !substitute && matches!(def, Def::Equation(_)) {
             return self.user_equation::<M>(ctx.c, id, ctx.meter, false);
         }
@@ -797,6 +804,27 @@ impl Format {
             return self.list(ctx, ctx.list(input), 0);
         }
         self.object_value(ctx, id)
+    }
+
+    fn assigned_function_text<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        entry: &Entry,
+        substitute: bool,
+    ) -> Option<String> {
+        let expanded = expand::calls_functions(ctx.c, entry)
+            .then(|| expand::expanded(ctx.c, entry))
+            .flatten();
+        let format = Self {
+            expanded: expanded.is_some(),
+            ..self
+        };
+        format.entry_value::<M>(
+            ctx.c,
+            expanded.as_ref().unwrap_or(entry),
+            ctx.meter,
+            substitute,
+        )
     }
 
     /// The call that made `id` (see [`Construction::command_source`]), when
@@ -1024,7 +1052,11 @@ impl Format {
         } else if let Some(id) = slot.object_id().filter(|_| slot.value.is_defined()) {
             self.object_value(ctx, id)?
         } else if let Some(entry) = slot.function_tree() {
-            self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?
+            let format = Self {
+                keep_zero_terms: self.keep_zero_terms || slot.kind == Kind::FunctionNVar,
+                ..self
+            };
+            format.entry_value::<M>(ctx.c, entry, ctx.meter, true)?
         } else if matches!(slot.value, Value::Conic { .. }) {
             self.conic_equation(&slot.conic(ctx.c)?)
         } else if slot.kind == Kind::Text {

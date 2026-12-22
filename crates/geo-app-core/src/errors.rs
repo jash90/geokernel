@@ -1,5 +1,7 @@
 //! Polish wording for the kernel's English script errors.
 
+pub(crate) const INVALID_INPUT: &str = "Please check your input";
+
 /// Turns a kernel error message into a short Polish one. Messages that have
 /// no translation keep their English text after a Polish prefix.
 pub fn polish(message: &str) -> String {
@@ -8,6 +10,9 @@ pub fn polish(message: &str) -> String {
         let end = s[start + 1..].find('`')? + start + 1;
         Some(s[start + 1..end].to_owned())
     };
+    if message == INVALID_INPUT {
+        return "Sprawdź swoje dane wejściowe".into();
+    }
     if message.starts_with("expected `name = definition`") {
         return "Oczekiwano postaci nazwa = definicja".into();
     }

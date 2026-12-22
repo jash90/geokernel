@@ -18,8 +18,14 @@ pub enum Property {
     ResetArcRecords,
     ResetTransposeFlags,
     ResetTransformOutputs,
+    RestoreEmptyOutputLabels,
     ResetDistributionCaches,
     ResetTextBoxes,
+    FunctionValue {
+        label: String,
+        variable: String,
+        body: String,
+    },
     ImageAsset {
         name: Arc<str>,
         asset: Arc<RasterAsset>,
@@ -71,6 +77,9 @@ pub enum Property {
     /// outputs stay (`AlgoPointsFromList.remove`): it loses its label and
     /// stays as the hidden owner of the others.
     FreedListPoint {
+        label: String,
+    },
+    UndefinedValue {
         label: String,
     },
     /// Whether intersections with the segment, ray, arc or sector may lie
@@ -195,7 +204,9 @@ impl Property {
             | Self::ObjectScripts { label, .. }
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. }
-            | Self::RandomValues { label, .. } => Some(label),
+            | Self::RandomValues { label, .. }
+            | Self::FunctionValue { label, .. } => Some(label),
+            Self::UndefinedValue { label } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
@@ -205,6 +216,7 @@ impl Property {
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
+            | Self::RestoreEmptyOutputLabels
             | Self::ResetDistributionCaches
             | Self::ResetTextBoxes => None,
         }
@@ -212,6 +224,14 @@ impl Property {
 
     pub fn apply(&self, c: &mut Construction) -> Result<(), String> {
         match self {
+            Self::FunctionValue {
+                label,
+                variable,
+                body,
+            } => {
+                let id = object(c, label)?;
+                c.assign_function_value(id, variable, body).map(drop)
+            }
             Self::ResetCircleRecords => {
                 c.reset_circle_records();
                 Ok(())
@@ -225,6 +245,10 @@ impl Property {
                 Ok(())
             }
             Self::ResetTransformOutputs => c.apply_saved_transform_reset().map(|_| ()),
+            Self::RestoreEmptyOutputLabels => {
+                c.restore_empty_output_labels();
+                Ok(())
+            }
             Self::ResetDistributionCaches => {
                 c.reset_distribution_caches();
                 Ok(())
@@ -289,6 +313,12 @@ impl Property {
             Self::FreedListPoint { label } => c
                 .free_list_point(object(c, label)?)
                 .map_err(|e| e.to_string()),
+            Self::UndefinedValue { label } => {
+                let id = object(c, label)?;
+                c.set_undefined_until_computed(id)
+                    .ok_or("object is missing")?;
+                Ok(())
+            }
             Self::OutlyingIntersections { label, allowed } => c
                 .set_allow_outlying_intersections(object(c, label)?, *allowed)
                 .map(|_| ())
@@ -476,10 +506,22 @@ impl Property {
 impl fmt::Display for Property {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::FunctionValue {
+                label,
+                variable,
+                body,
+            } => write!(
+                f,
+                "$functionValue({}, {}, {})",
+                encode_text(label),
+                encode_text(variable),
+                encode_text(body)
+            ),
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
+            Self::RestoreEmptyOutputLabels => f.write_str("$restoreEmptyOutputLabels()"),
             Self::ResetDistributionCaches => f.write_str("$resetDistributionCaches()"),
             Self::ResetTextBoxes => f.write_str("$resetTextBoxes()"),
             Self::Tool(tool) => tool.fmt(f),
@@ -571,6 +613,7 @@ impl fmt::Display for Property {
             Self::FreedListPoint { label } => {
                 write!(f, "$freedListPoint({})", encode_text(label))
             }
+            Self::UndefinedValue { label } => write!(f, "$undefinedValue({})", encode_text(label)),
             Self::OutlyingIntersections { label, allowed } => {
                 write!(
                     f,
@@ -763,6 +806,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     if line == "$resetTransformOutputs()" {
         return Some(Ok(Property::ResetTransformOutputs));
     }
+    if line == "$restoreEmptyOutputLabels()" {
+        return Some(Ok(Property::RestoreEmptyOutputLabels));
+    }
     if line == "$resetDistributionCaches()" {
         return Some(Ok(Property::ResetDistributionCaches));
     }
@@ -770,6 +816,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
+        && !line.starts_with("$functionValue(")
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$randomValues(")
@@ -795,6 +842,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
         && !line.starts_with("$freedListPoint(")
+        && !line.starts_with("$undefinedValue(")
         && !line.starts_with("$regularVertex(")
         && !line.starts_with("$pathPoint(")
     {
@@ -803,6 +851,16 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
+            ("$functionValue", [label, variable, body]) => {
+                if variable.len() > 8193 || body.len() > 8193 {
+                    return Err("invalid function value".into());
+                }
+                Ok(Property::FunctionValue {
+                    label: decode_text(label)?,
+                    variable: decode_text(variable)?,
+                    body: decode_text(body)?,
+                })
+            }
             ("$objectAppearance", [label, json]) => {
                 if json.len() > 32_768 {
                     return Err("object appearance is too large".into());
@@ -902,6 +960,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
+                label: decode_text(label)?,
+            }),
+            ("$undefinedValue", [label]) => Ok(Property::UndefinedValue {
                 label: decode_text(label)?,
             }),
             ("$deletedArbitraryConstant", [value]) => Ok(Property::DeletedArbitraryConstant {

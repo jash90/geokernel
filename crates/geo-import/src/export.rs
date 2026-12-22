@@ -18,6 +18,7 @@ pub mod tools;
 use crate::options::Section;
 use crate::{archive, Settings};
 use geo_kernel::algo::measure::MeasureDef;
+use geo_kernel::algo::path::PathDef;
 use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{script, Construction, Def, Id, Kind};
@@ -91,6 +92,8 @@ pub struct Presentation<'a> {
     /// The breakpoints; without them the saved styles say which they are.
     pub breakpoints: Option<HashSet<&'a str>>,
     pub conditions: BTreeMap<&'a str, &'a str>,
+    /// The current results of show conditions used when updating drawables.
+    pub condition_visibility: BTreeMap<&'a str, bool>,
     pub label_offsets: BTreeMap<&'a str, (i32, i32)>,
     pub object_styles: BTreeMap<&'a str, &'a ObjectStyle>,
     pub slider_animation: BTreeMap<&'a str, &'a SliderAnimation>,
@@ -187,6 +190,8 @@ pub struct ObjectStyle {
     pub saved_angle_style: Option<geo_kernel::kernel::angle::AngleStyle>,
     /// A decoded icon referenced by the file's button or text field.
     pub widget_icon: Option<(Kind, std::sync::Arc<RasterAsset>)>,
+    /// Application resource referenced by a widget's file tag.
+    pub widget_icon_path: Option<(Kind, String)>,
     /// Additional file properties without live fields.
     pub preserved: Option<Box<crate::properties::Properties>>,
 }
@@ -241,6 +246,13 @@ impl FillImage {
     /// The path the pictures of the application start with
     /// (`GeoElementGraphicsAdapterD`).
     pub const INTERNAL_ROOT: &'static str = "/org/geogebra";
+
+    pub fn widget_raster(&self) -> Option<std::sync::Arc<RasterAsset>> {
+        match self {
+            Self::Raster(asset) => Some(asset.clone()),
+            Self::Internal(name) => crate::widget_icons::asset(name),
+        }
+    }
 }
 
 impl Fill {
@@ -374,6 +386,13 @@ fn failure(message: impl Into<String>) -> ExportError {
     ExportError(message.into())
 }
 
+fn saved_interval_index(def: Def) -> Option<usize> {
+    match def {
+        Def::IntersectBoundary(def) => def.interval_index(),
+        _ => None,
+    }
+}
+
 /// The definitions in the order of the reference's construction list: an
 /// arbitrary constant after the command whose answer made it
 /// (`ArbitraryConstantRegistry` labels it while the command computes), so
@@ -418,10 +437,11 @@ pub fn ggb<'a>(
     presentation: &Presentation<'_>,
 ) -> Result<Vec<u8>, ExportError> {
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
-    if construction
-        .ids()
-        .any(|id| construction.is_freed_output(id) && !construction.is_deleted_point_row_owner(id))
-    {
+    if construction.ids().any(|id| {
+        construction.is_freed_output(id)
+            && !construction.is_deleted_point_row_owner(id)
+            && saved_interval_index(construction.def(id)).is_none()
+    }) {
         return Err(failure(
             "an interval intersection has an output whose label it freed, \
              which the export cannot save as an empty output slot",
@@ -433,6 +453,17 @@ pub fn ggb<'a>(
         xml: Xml::default(),
         images: BTreeMap::new(),
         seen: HashSet::new(),
+        function_paths: construction
+            .ids()
+            .filter_map(|id| match construction.def(id) {
+                Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. })
+                    if construction.kind(path) == Kind::Function =>
+                {
+                    Some(path)
+                }
+                _ => None,
+            })
+            .collect(),
         defined_by_expression: HashSet::new(),
         export_helpers: 0,
         expressions: crate::convert::StyleExpressions::default(),
@@ -445,6 +476,25 @@ pub fn ggb<'a>(
         .xml
         .buffer
         .push_str("<construction title=\"\" author=\"\" date=\"\">\n");
+    let mut retained_groups = BTreeMap::<Id, Vec<Id>>::new();
+    for id in construction.ids() {
+        let owner = construction.output_owner(id);
+        if script::retained_output_index(construction.def(id)).is_some()
+            || saved_interval_index(construction.def(id)).is_some()
+        {
+            retained_groups
+                .entry(owner.unwrap_or(id))
+                .or_default()
+                .push(id);
+        } else if let Some(owner) = owner.filter(|&owner| {
+            matches!(
+                construction.def(owner),
+                Def::Polygon(PolygonDef::Polygon(_))
+            ) && matches!(construction.def(id), Def::Segment(..))
+        }) {
+            retained_groups.entry(owner).or_default().push(id);
+        }
+    }
     for definition in reference_order(construction, definitions) {
         let mut ids = definition
             .outputs
@@ -459,6 +509,27 @@ pub fn ggb<'a>(
                 Ok(id)
             })
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(slots) = ids.first().and_then(|&id| {
+            let owner = if saved_interval_index(construction.def(id)).is_some() {
+                construction.output_owner(id).unwrap_or(id)
+            } else {
+                id
+            };
+            retained_groups.remove(&owner)
+        }) {
+            let owner = ids[0];
+            for id in slots {
+                if writer.seen.insert(id) {
+                    ids.push(id);
+                }
+            }
+            if matches!(
+                construction.def(owner),
+                Def::Polygon(PolygonDef::Polygon(_))
+            ) {
+                ids[1..].sort_unstable();
+            }
+        }
         // An empty cell an expression names is an undefined object of the
         // reference (`createSpreadsheetGeoElement`), saved before its reader.
         for &id in &ids {
@@ -470,10 +541,13 @@ pub fn ggb<'a>(
         }
         ids.retain(|&id| !construction.is_blank_cell(id));
         if let Some(&first) = ids.first() {
+            // A returning interval root can carry the journal's slot
+            // definition. The group supplies the original Intersect call.
             let source = construction
                 .file_definition(first)
+                .filter(|_| saved_interval_index(construction.def(first)).is_none())
                 .unwrap_or(definition.line);
-            if construction.has_rigid_output_removals()
+            if construction.rigid_vertices_need_definitions()
                 && ids
                     .iter()
                     .all(|&id| live::is_rigid_vertex(construction.def(id)))
@@ -488,7 +562,9 @@ pub fn ggb<'a>(
                 // Without a definition the element tag creates the object.
                 let bare = writer.xml.buffer.len() == start;
                 for id in ids {
-                    writer.element(id, source, bare)?;
+                    if !construction.label(id).starts_with('\0') {
+                        writer.element(id, source, bare)?;
+                    }
                 }
             }
         }
@@ -609,6 +685,7 @@ struct Writer<'a> {
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
     seen: HashSet<Id>,
+    function_paths: HashSet<Id>,
     /// The objects saved with an `<expression>`: a number among them has a
     /// definition (`GeoElement.getDefinition`).
     defined_by_expression: HashSet<Id>,
@@ -768,6 +845,18 @@ impl Writer<'_> {
         let settings = &self.presentation.settings;
         self.xml.buffer.push_str("</euclidianView>\n");
         self.second_view()?;
+        self.kept_options(Section::Legacy, &["spreadsheetLayoutSuite"])?;
+        if self
+            .presentation
+            .options
+            .section(Section::Legacy)
+            .tag("spreadsheetLayoutSuite", None)
+            .is_some()
+        {
+            self.xml.open("spreadsheetLayoutSuite", &[])?;
+            self.kept_options(Section::SuiteSpreadsheet, &[])?;
+            self.xml.close("spreadsheetLayoutSuite");
+        }
         if self.has_options(Section::Algebra) {
             self.xml.open("algebraView", &[])?;
             self.kept_options(Section::Algebra, &[])?;
@@ -836,7 +925,21 @@ impl Writer<'_> {
         let c = self.c;
         let def = c.def(id);
         let regular_outputs;
-        let outputs = if matches!(def, Def::Polygon(PolygonDef::Regular { .. })) {
+        let outputs = if saved_interval_index(def).is_some() {
+            regular_outputs = {
+                let mut ordered = outputs.to_vec();
+                ordered.sort_by_key(|&id| saved_interval_index(c.def(id)));
+                ordered
+            };
+            regular_outputs.as_slice()
+        } else if script::retained_output_index(def).is_some() {
+            regular_outputs = {
+                let mut ordered = outputs.to_vec();
+                ordered.sort_by_key(|&id| script::retained_output_index(c.def(id)));
+                ordered
+            };
+            regular_outputs.as_slice()
+        } else if matches!(def, Def::Polygon(PolygonDef::Regular { .. })) {
             // The archive lists the sides before the vertices, even when
             // the construction allocated both groups in several updates.
             regular_outputs = {
@@ -873,6 +976,19 @@ impl Writer<'_> {
         // labels. The live command path is for definitions with named inputs.
         // A fixed segment whose endpoint has its own new definition is
         // written as a segment between the two live points.
+        if let Def::Polygon(PolygonDef::Polygon(points)) = def {
+            let rigid = script::split_comment(line)
+                .0
+                .split_once([':', '='])
+                .and_then(|(_, rhs)| script::split_call(rhs.trim()))
+                .is_some_and(|(name, _)| name == "RigidPolygon");
+            if rigid
+                && c.rigid_vertices_need_definitions()
+                && self.live_replacement_polygon(c.list(points), outputs)?
+            {
+                return Ok(());
+            }
+        }
         if (c.construction_source(id).is_none() || matches!(def, Def::Segment(..)))
             && self.live_definition(def, outputs)?
         {
@@ -1059,6 +1175,7 @@ impl Writer<'_> {
                 // command that made it (`CmdFunction`)
                 "$functionInterval" => "Function",
                 "$invertVector" => "Mirror",
+                "$swappedLineConic" => "Intersect",
                 name => name,
             };
             if let Some(tool) = geo_kernel::kernel::tools::find(c.tools(), name) {
@@ -1212,7 +1329,11 @@ impl Writer<'_> {
                 &[("val", &format!("{polygons},{points},{edges}"))],
             )?;
         }
-        let mut slots: Vec<&str> = outputs.iter().map(|&id| self.c.label(id)).collect();
+        let mut slots: Vec<&str> = outputs
+            .iter()
+            .map(|&id| self.c.label(id))
+            .map(|label| if label.starts_with('\0') { "" } else { label })
+            .collect();
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
         if let Some(sizes) = sizes {

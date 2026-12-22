@@ -90,6 +90,15 @@ impl Draws {
         self.lock().is_some()
     }
 
+    pub(super) fn restart(&self) -> bool {
+        let mut records = self.lock();
+        let Some(records) = records.as_deref_mut() else {
+            return false;
+        };
+        *records = Records::default();
+        true
+    }
+
     fn lock(&self) -> MutexGuard<'_, Option<Box<Records>>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }

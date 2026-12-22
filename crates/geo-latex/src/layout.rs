@@ -347,6 +347,70 @@ fn typeset(node: &Node<'_>, env: Env) -> Layout {
         }
         Node::CellColor(_, body) | Node::Classified(_, body) => typeset(body, env),
         Node::Border(body) => decorations::border(body, env),
+        Node::EditorCursor(scale) => {
+            // CursorBox centers a coloured glyph on a zero-width box.
+            let mut cursor = glyphs(
+                "|".into(),
+                env.glyph_face('|'),
+                Env {
+                    color: Some([76, 66, 161]),
+                    ..env
+                },
+            );
+            for ink in &mut cursor.ink {
+                ink.transform.origin[0] -= cursor.width / 2.0;
+            }
+            cursor.width = 0.0;
+            cursor.height *= scale;
+            cursor.depth = 0.0;
+            cursor
+        }
+        Node::EditorInput(body) => {
+            // InputAtom uses a rounded outline with 0.5 em of padding.
+            let content = typeset(body, env);
+            let em = env.em();
+            let padding = 0.57 * em;
+            let thickness = 0.07 * em;
+            let mut out = Layout {
+                width: content.width + 2.0 * padding,
+                height: (content.height + padding).max(1.27 * em),
+                depth: content.depth + padding,
+                ..Layout::default()
+            };
+            let half = thickness / 2.0;
+            let left = half;
+            let right = out.width - half;
+            let top = -out.height + half;
+            let bottom = out.depth - half;
+            let radius =
+                0.15 * (out.width - 2.0 * thickness).min(out.height + out.depth - 2.0 * thickness);
+            let corners = [
+                (right - radius, top + radius),
+                (right - radius, bottom - radius),
+                (left + radius, bottom - radius),
+                (left + radius, top + radius),
+            ];
+            let mut points = Vec::with_capacity(17);
+            for (corner, (x, y)) in corners.into_iter().enumerate() {
+                for step in 0..4 {
+                    let angle =
+                        ((corner as f32 - 1.0) + step as f32 / 3.0) * std::f32::consts::FRAC_PI_2;
+                    let (sn, cs) = angle.sin_cos();
+                    points.push([x + radius * cs, y + radius * sn]);
+                }
+            }
+            points.push(points[0]);
+            out.item(
+                Shape::Stroke {
+                    points,
+                    width: thickness,
+                },
+                [0.0, 0.0],
+                env.color,
+            );
+            out.put(content, padding, 0.0);
+            out
+        }
         Node::Rotate(angle, body) => {
             let (sin, cos) = angle.sin_cos();
             typeset(body, env).transformed(Transform {
@@ -425,7 +489,10 @@ fn atom_class(node: &Node<'_>) -> Option<Class> {
         Node::Operator(..) => Operator,
         Node::Fraction(..) | Node::Delimited(..) | Node::Grid(..) => Inner,
         Node::Script { base, .. } => return atom_class(base),
-        Node::Color(_, body, _) | Node::Styled(_, Some(body)) | Node::Variant(_, body) => {
+        Node::Color(_, body, _)
+        | Node::Styled(_, Some(body))
+        | Node::Variant(_, body)
+        | Node::EditorInput(body) => {
             return atom_class(body);
         }
         Node::Arrow(..) => Class::Relation,

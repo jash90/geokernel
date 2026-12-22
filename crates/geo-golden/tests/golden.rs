@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 9214;
+const MIN_GOLDEN_CASES: usize = 9250;
 
 // Parse the corpus once per test binary. Platform-specific adjustments
 // must stay local to the full replay so focused tests see the recordings.
@@ -419,6 +419,18 @@ fn transformed_and_implicit_paths_match_geogebra() {
     assert_eq!(cases.len(), 5);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn late_output_slots_match_geogebra() {
+    let cases: Vec<_> = CASES
+        .iter()
+        .filter(|case| case.group == "lateoutputs")
+        .cloned()
+        .collect();
+    assert_eq!(cases.len(), 8);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
 }
 
 #[test]

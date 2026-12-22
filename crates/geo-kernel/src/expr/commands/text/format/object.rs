@@ -8,7 +8,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-use super::Format;
+use super::{Format, MAX_TEXT_BYTES};
 use crate::algo::analysis::AnalysisDef;
 use crate::algo::calculus::{self, CalculusDef};
 use crate::algo::conic_nd::ConicData;
@@ -41,19 +41,41 @@ pub(in crate::expr) fn conic_index_equation(c: &Construction, slot: &Slot) -> Op
 }
 
 impl expr::List<'_> {
-    /// The value text of a function tree copied into a list, within the row's work limit.
+    /// The value text of a function in a list, within the row's work limit.
     pub fn copied_function_text(
         &self,
         c: &Construction,
         index: usize,
         remaining: &mut usize,
     ) -> Option<String> {
-        let entry = self.function_tree_at(index)?;
+        let object = self.object(index);
+        let entry = match object {
+            Some(id) if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) => {
+                expr::function_object_entry(c, id)?
+            }
+            Some(_) => return None,
+            None => self.function_tree_at(index)?,
+        };
         *remaining = remaining.checked_sub(entry.nodes.len())?;
         let meter = Lists::new(Vec::new());
-        Format::new(false)
-            .rounded(c.document_text_rounding())
-            .entry_value::<true>(c, entry, Some(&meter), true)
+        let format = Format::new(false).rounded(c.document_text_rounding());
+        match object {
+            Some(id) => format.object_value(
+                &Ctx::<true> {
+                    meter: Some(&meter),
+                    ..Ctx::new(c, entry, &Env::None)
+                },
+                id,
+            ),
+            None => Format {
+                keep_zero_terms: matches!(
+                    self.get(index),
+                    Some(expr::Element::Value(Kind::FunctionNVar, _))
+                ),
+                ..format
+            }
+            .entry_value::<true>(c, entry, Some(&meter), true),
+        }
     }
 }
 
@@ -69,6 +91,49 @@ fn xml_angle(value: f64) -> String {
 }
 
 impl Construction {
+    /// Print a dependent arithmetic definition with the Algebra template.
+    /// Keep labels and operation order, and leave command definitions to
+    /// their own formatter.
+    pub fn algebra_scalar_definition(&self, source: &str) -> Option<String> {
+        if source.len() > MAX_TEXT_BYTES {
+            return None;
+        }
+        let parsed = expr::parse::parse_argument(self, source).ok()?;
+        if !parsed.nodes.iter().all(|node| {
+            if let Node::Obj(id) = node {
+                return !self.label(*id).starts_with('\0');
+            }
+            matches!(
+                node,
+                Node::Num(_)
+                    | Node::MinusOne
+                    | Node::Degree
+                    | Node::AngleLiteral(_)
+                    | Node::Un(..)
+                    | Node::Bin(
+                        expr::Bin::Add
+                            | expr::Bin::Sub
+                            | expr::Bin::Mul
+                            | expr::Bin::Div
+                            | expr::Bin::Pow,
+                        ..
+                    )
+            )
+        }) {
+            return None;
+        }
+        let entry = Entry::new(self, parsed, false);
+        let meter = Lists::new(Vec::new());
+        let ctx = Ctx {
+            meter: Some(&meter),
+            ..Ctx::<true>::new(self, &entry, &Env::None)
+        };
+        let text = Format::new(false)
+            .rounded(self.document_text_rounding())
+            .expression(&ctx, entry.root, false, 0)?;
+        (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
+    }
+
     /// Formats a style expression like the XML label of an anonymous object.
     pub fn presentation_expression_xml(&self, source: &str) -> Option<String> {
         if self.id(source).is_some() {
@@ -654,6 +719,9 @@ impl Format {
                 self.shown(kind, value)
             });
         }
+        if let Some(entry) = ctx.c.assigned_function(id) {
+            return self.assigned_function_text(ctx, entry, true);
+        }
         if let Some(eq) = self.equation::<M>(ctx.c, id, ctx.meter) {
             return Some(eq);
         }
@@ -734,6 +802,18 @@ impl Format {
                 .c
                 .curve_text_in::<M>(self, id, ctx.meter)
                 .or_else(|| Some(self.shown_complex(Kind::Curve, value, style))),
+            Def::PenStroke => {
+                let stroke = ctx.c.stroke(id)?;
+                let coords = crate::algo::stroke::saved_coords(stroke);
+                let (left, right) = if self.latex {
+                    (r"\left[", r" \right]")
+                } else {
+                    ("[", "]")
+                };
+                let command = "PenStrokeBezier";
+                ctx.bounded_text(command.len() + left.len() + coords.len() + right.len())?;
+                Some(format!("{command}{left}{coords}{right}"))
+            }
             Def::Locus(locus) => {
                 let (command, objects) = match locus {
                     LocusDef::Path { point, mover } => ("Locus", [Some(point), Some(mover)]),
@@ -989,6 +1069,23 @@ impl Format {
             return Some("?".into());
         }
         let form = c.equation_form(id);
+        // AlgoIf copies the selected conic's definition and equation form.
+        if !self.xml
+            && matches!(
+                form,
+                None | Some(EquationForm::Implicit | EquationForm::User)
+            )
+            && matches!(kind, Kind::Circle | Kind::Conic)
+            && matches!(c.def(id), Def::Conditional { .. })
+        {
+            if let Some(text) = c
+                .conditional_source(id)
+                .filter(|&source| c.equation_form(source) == Some(&EquationForm::User))
+                .and_then(|source| self.user_equation::<M>(c, source, meter, true))
+            {
+                return Some(text);
+            }
+        }
         if let (None, Def::Expr(def)) = (form, c.def(id)) {
             let entry = expr::entry(c, def);
             if let (Node::ItemObject(_), Some(source)) =

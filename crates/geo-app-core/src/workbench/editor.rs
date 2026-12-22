@@ -8,6 +8,29 @@ use geo_kernel::{Id, Kind, Value};
 use std::sync::Arc;
 
 impl Workbench {
+    /// Adds one subpath and records its own undo step. Returns false when
+    /// this gesture needs a fresh pen object.
+    pub fn extend_pen_stroke(&mut self, id: Id, input: &[(f64, f64)]) -> bool {
+        if id.index() >= self.construction.len() || !self.construction.at_last_step() {
+            return false;
+        }
+        let Some(stroke) = self.construction.extended_pen_stroke(id, input) else {
+            return false;
+        };
+        let label = self.construction.label(id).to_owned();
+        let definition = geo_kernel::algo::stroke::saved_definition(&stroke);
+        self.finish_style_edits();
+        let mut next = self.log.clone();
+        if !next.replace_last_pen_definition(&label, format!("{label} = {definition}")) {
+            return false;
+        }
+        self.note_change();
+        self.log = next;
+        self.construction.set_pen_stroke(id, stroke);
+        self.version += 1;
+        true
+    }
+
     pub fn recognize_stroke(
         &mut self,
         points: &[(f64, f64)],

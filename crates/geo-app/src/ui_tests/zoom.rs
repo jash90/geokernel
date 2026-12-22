@@ -21,7 +21,7 @@ fn press(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
 /// One frame `dt` seconds after the last one, with `events`: the harness
 /// clock only runs while it is asked to, so a drag crosses its gates in
 /// the steps the test makes.
-fn frame_later(h: &mut Harness<'_, App>, dt: f64, events: Vec<Event>) {
+pub(super) fn frame_later(h: &mut Harness<'_, App>, dt: f64, events: Vec<Event>) {
     let now = h.ctx.input(|i| i.time);
     h.input_mut().time = Some(now + dt);
     h.input_mut().events.extend(events);
@@ -32,6 +32,25 @@ fn frame_later(h: &mut Harness<'_, App>, dt: f64, events: Vec<Event>) {
 fn scales(h: &Harness<'_, App>) -> (f64, f64) {
     let c = h.state().camera.unwrap();
     (c.xscale, c.yscale)
+}
+
+#[test]
+fn a_script_factor_zoom_draws_intermediate_steps_and_keeps_one_undo_point() {
+    let mut h = harness("A = (1, 1)");
+    h.state_mut().wb.set_scripts_allowed(true);
+    let (before, _) = scales(&h);
+    let depth = h.state().wb.undo_depth().0;
+    h.state_mut().wb.run_command("ZoomIn(2)").unwrap();
+    frame_later(&mut h, 0.001, vec![]);
+    frame_later(&mut h, 0.021, vec![]);
+    let (middle, _) = scales(&h);
+    assert!(close(middle, before * 1.5), "{middle}");
+    frame_later(&mut h, 0.021, vec![]);
+    assert!(close(scales(&h).0, before * 2.0));
+    assert_eq!(h.state().wb.undo_depth().0, depth + 1);
+    assert!(h.state_mut().wb.undo());
+    frame_later(&mut h, 0.021, vec![]);
+    assert!(close(scales(&h).0, before));
 }
 
 /// The world rectangle the drawing area shows.

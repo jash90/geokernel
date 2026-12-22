@@ -221,6 +221,7 @@ enum SlotExtra {
     Angle(AngleGeometry),
     Function(SlotFunction),
     Conic(Box<SlotConic>),
+    Implicit(Vec<Vec<f64>>),
     Image(Image),
     Text(String),
     /// An arc or a sector that a transformation of its list made.
@@ -590,6 +591,13 @@ impl Slot {
             value: Value::ImplicitCurve,
             extra: Some(Arc::new(SlotExtra::GiacImplicit(coefficients, equation))),
             ..Self::undefined(Kind::ImplicitCurve)
+        }
+    }
+
+    pub(crate) fn with_implicit(coefficients: Vec<Vec<f64>>) -> Self {
+        Self {
+            extra: Some(Arc::new(SlotExtra::Implicit(coefficients))),
+            ..Self::with_value(Kind::ImplicitCurve, Value::ImplicitCurve)
         }
     }
 
@@ -996,6 +1004,9 @@ impl CanvasMember<'_> {
         let deadline = super::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
         super::with_work_deadline(deadline, || match self.value {
             Value::Function => {
+                if let Some(id) = self.slot.object_id() {
+                    return crate::plot::function::object(c, id, frame, 0.0).paths;
+                }
                 crate::plot::function::plot(
                     &mut |x| self.function_sample(c, x).unwrap_or(f64::NAN),
                     frame,
@@ -1208,6 +1219,7 @@ impl<'a> List<'a> {
     /// Returns whether traversal finished within the allowance.
     pub fn canvas_members(
         self,
+        c: &Construction,
         frame_remaining: &mut usize,
         mut visit: impl FnMut(CanvasMember<'a>) -> std::ops::ControlFlow<()>,
     ) -> bool {
@@ -1217,7 +1229,7 @@ impl<'a> List<'a> {
             .canvas_drawable
             .unwrap_or_else(|| self.probe_canvas_drawable(&mut remaining))
         {
-            self.visit_canvas_members(&mut remaining, &mut visit, true)
+            self.visit_canvas_members(c, &mut remaining, &mut visit, true)
                 .is_continue()
         } else {
             false
@@ -1244,6 +1256,7 @@ impl<'a> List<'a> {
 
     fn visit_canvas_members(
         self,
+        c: &Construction,
         remaining: &mut usize,
         visit: &mut impl FnMut(CanvasMember<'a>) -> std::ops::ControlFlow<()>,
         owns_text: bool,
@@ -1254,7 +1267,11 @@ impl<'a> List<'a> {
                 return ControlFlow::Break(());
             }
             let slot = &self.slots[self.start as usize + i];
-            let object = slot.object_id();
+            // A restricted function in a list can have a kernel ID for
+            // its evaluator without having a drawable of its own.
+            let object = slot
+                .object_id()
+                .filter(|&id| slot.kind != Kind::Function || !c.label(id).starts_with('\0'));
             let cost = if (matches!(
                 slot.kind,
                 Kind::Circle
@@ -1282,7 +1299,7 @@ impl<'a> List<'a> {
             *remaining = left;
             match self.get(i).unwrap() {
                 Element::List(list) => {
-                    list.visit_canvas_members(remaining, visit, owns_text && object.is_none())?
+                    list.visit_canvas_members(c, remaining, visit, owns_text && object.is_none())?
                 }
                 Element::Value(
                     Kind::Angle
@@ -1482,8 +1499,13 @@ impl<'a> List<'a> {
         k: usize,
     ) -> Option<(&'a [Vec<f64>], bool, String)> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
-        #[cfg(feature = "giac")]
-        if let Some(SlotExtra::GiacImplicit(coefficients, _)) = slot.extra.as_deref() {
+        let coefficients = match slot.extra.as_deref() {
+            Some(SlotExtra::Implicit(coefficients)) => Some(coefficients),
+            #[cfg(feature = "giac")]
+            Some(SlotExtra::GiacImplicit(coefficients, _)) => Some(coefficients),
+            _ => None,
+        };
+        if let Some(coefficients) = coefficients {
             let equation = super::equation::implicit::raw_equation(coefficients, |n| n.to_string());
             return Some((coefficients, false, equation));
         }
@@ -1505,6 +1527,11 @@ impl<'a> List<'a> {
         match slot.extra.as_deref()? {
             SlotExtra::Polynomial(value) => Some(super::cas::print_poly(value)),
             SlotExtra::Symbolic(text) => Some(text.clone()),
+            SlotExtra::Implicit(coefficients) => {
+                Some(super::equation::implicit::raw_equation(coefficients, |n| {
+                    n.to_string()
+                }))
+            }
             #[cfg(feature = "giac")]
             SlotExtra::Giac(f) => Some(f.text().to_string()),
             #[cfg(feature = "giac")]
@@ -1631,7 +1658,7 @@ fn canvas_list_scan_has_shared_and_per_list_limits() {
     let mut remaining = 300;
     let mut visited = 0;
     for _ in 0..2 {
-        list.canvas_members(&mut remaining, |_| {
+        list.canvas_members(&c, &mut remaining, |_| {
             visited += 1;
             std::ops::ControlFlow::Continue(())
         });
@@ -1639,18 +1666,19 @@ fn canvas_list_scan_has_shared_and_per_list_limits() {
     assert_eq!(remaining, 0);
     assert_eq!(visited, 300);
     let mut remaining = 300;
-    list.canvas_members(&mut remaining, |_| std::ops::ControlFlow::Continue(()));
+    list.canvas_members(&c, &mut remaining, |_| std::ops::ControlFlow::Continue(()));
     assert_eq!(remaining, 300 - MAX_CANVAS_LIST_ITEMS);
 }
 
 #[cfg(test)]
 #[test]
 fn uncached_canvas_list_charges_eligibility_and_visits_to_the_same_allowance() {
+    let c = Construction::new();
     let slots = [Slot::coords(Kind::Point, 0.0, 0.0)];
     let list = List::new(&slots, 1);
     for (mut left, expected_visits) in [(1, 0), (2, 1)] {
         let mut visits = 0;
-        list.canvas_members(&mut left, |_| {
+        list.canvas_members(&c, &mut left, |_| {
             visits += 1;
             std::ops::ControlFlow::Break(())
         });
@@ -1670,7 +1698,7 @@ fn canvas_list_checks_eligibility_beyond_the_drawn_prefix() {
         let mut remaining = 4096;
         c.elements(c.id(label).unwrap())
             .unwrap()
-            .canvas_members(&mut remaining, |_| {
+            .canvas_members(&c, &mut remaining, |_| {
                 panic!("{label} is not drawable");
             });
     }
@@ -2193,7 +2221,7 @@ L = {P, {"Anonymous sublist"}}"#,
     let list = c.elements(c.id("L").unwrap()).unwrap();
     let mut left = 5;
     let mut seen = Vec::new();
-    assert!(list.canvas_members(&mut left, |member| {
+    assert!(list.canvas_members(&c, &mut left, |member| {
         seen.push(member.text().unwrap().to_owned());
         std::ops::ControlFlow::Continue(())
     }));

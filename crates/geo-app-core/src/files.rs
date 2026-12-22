@@ -107,7 +107,7 @@ pub struct Files {
     /// The path in the Insert File or Apply Template chooser.
     pub construction_path: Option<(ConstructionAction, String)>,
     /// Insert File is waiting for a duplicate-label decision.
-    pub insert_clipboard: Option<crate::workbench::clipboard::Clipboard>,
+    pub insert_clipboard: Option<(crate::workbench::clipboard::Clipboard, Option<String>)>,
     /// The lines of the dialog that asks for files.
     pub open_paths: Option<String>,
     /// The file chooser of the system; without it the dialog of paths asks.

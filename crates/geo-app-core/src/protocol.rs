@@ -421,7 +421,7 @@ pub fn description(c: &Construction, row: Option<&Row>) -> String {
 /// The sentences of the algorithms that make points (`AlgoIntersectND`,
 /// `AlgoIntersectSingle`, `AlgoMidpoint`, `AlgoPointOnPath`, ...), which a
 /// tooltip never shows.
-fn point_sentence(c: &Construction, definition: &str) -> Option<String> {
+pub(crate) fn point_sentence(c: &Construction, definition: &str) -> Option<String> {
     let (name, arguments) = geo_kernel::script::split_call(definition)?;
     let arg = |at: usize| arguments.get(at).map(|a| a.trim());
     let point = |at: usize| {

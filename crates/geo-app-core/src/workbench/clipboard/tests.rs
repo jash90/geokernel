@@ -490,6 +490,39 @@ fn a_fixed_cell_keeps_what_it_reads() {
     assert!(w.construction().id("B1").is_some());
 }
 
+#[test]
+fn deletion_keeps_the_undefined_value_of_a_line_conic_or_list_in_the_journal() {
+    for source in [
+        "g: y = 2x\nB1 = Slope(g)",
+        "g: x^2 + y^2 = 4\nB1 = Radius(g)",
+        "g = {1, 2, 3}\nB1 = Length(g)",
+    ] {
+        let mut w = wb(source);
+        w.edit_property(
+            &["B1".to_owned()],
+            crate::properties::Field::Fixed,
+            "true",
+            None,
+        )
+        .unwrap();
+        let value = |w: &Workbench| {
+            let c = w.construction();
+            c.value(c.id("g").unwrap())
+        };
+        assert!(value(&w).is_defined());
+        w.set_scripts_allowed(true);
+        w.run_command("Delete(g)").unwrap();
+        assert!(!value(&w).is_defined(), "{source}");
+        let mut saved = Workbench::default();
+        saved.restore_text(&w.snapshot_text()).unwrap();
+        assert!(!value(&saved).is_defined(), "{source}");
+        assert!(w.undo());
+        assert!(value(&w).is_defined());
+        assert!(w.redo());
+        assert!(!value(&w).is_defined(), "{source}");
+    }
+}
+
 /// A regular polygon grows through its own output slots, which
 /// `restore_boundary_labels` does not read. Its copy therefore takes new
 /// labels in braces form and the original keeps its own label; a growing

@@ -18,7 +18,9 @@ pub(super) fn is_rigid_vertex(def: Def) -> bool {
     matches!(
         def,
         Def::Path(PathDef::RigidEndpoint { .. })
-            | Def::Polygon(PolygonDef::RigidFrameVertex { .. })
+            | Def::Polygon(
+                PolygonDef::RigidFrameVertex { .. } | PolygonDef::RigidDegenerateVertex { .. }
+            )
     )
 }
 
@@ -46,9 +48,57 @@ impl Writer<'_> {
                 let y = format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
                 self.expression(id, &format!("({x}, {y})"))?;
             }
+            Def::Polygon(PolygonDef::RigidDegenerateVertex { anchor, pivot }) => {
+                let (anchor, pivot) = (c.label(anchor), c.label(pivot));
+                let exp = format!(
+                    "((x({pivot}) - x({anchor})) * (0 / 0), (y({pivot}) - y({anchor})) * (0 / 0))"
+                );
+                self.expression(id, &exp)?;
+            }
             _ => unreachable!("a replacement rigid vertex"),
         }
         Ok(())
+    }
+
+    /// Once the replacement points have their own definitions, the file
+    /// makes an ordinary polygon. Its unlabelled sides occupy empty slots.
+    pub(super) fn live_replacement_polygon(
+        &mut self,
+        points: &[Id],
+        outputs: &[Id],
+    ) -> Result<bool, ExportError> {
+        let c = self.c;
+        if points.iter().any(|&id| c.label(id).starts_with('\0')) {
+            return Ok(false);
+        }
+        let Some((&polygon, sides)) = outputs.split_first() else {
+            return Ok(false);
+        };
+        let mut sides = sides.iter().copied().peekable();
+        let mut slots = vec![c.label(polygon)];
+        for (i, &start) in points.iter().enumerate() {
+            let end = points[(i + 1) % points.len()];
+            let label = if sides
+                .peek()
+                .is_some_and(|&id| c.def(id) == Def::Segment(start, end))
+            {
+                c.label(sides.next().expect("checked side"))
+            } else {
+                ""
+            };
+            slots.push(label);
+        }
+        if sides.next().is_some() {
+            return Ok(false);
+        }
+        self.xml.open("command", &[("name", "Polygon")])?;
+        self.xml.numbered(
+            "input",
+            points.iter().map(|&id| c.label(id)).collect::<Vec<_>>(),
+        )?;
+        self.xml.numbered("output", slots)?;
+        self.xml.buffer.push_str("</command>\n");
+        Ok(true)
     }
 
     pub(super) fn live_definition(

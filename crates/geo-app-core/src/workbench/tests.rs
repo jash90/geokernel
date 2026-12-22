@@ -639,6 +639,21 @@ fn visibility_is_per_label_and_survives_a_rebuild() {
 }
 
 #[test]
+fn only_independent_booleans_can_show_as_checkboxes() {
+    let mut w = Workbench::from_script("a = $checkBox(true, _)\nn = 5\nb = n > 3").unwrap();
+    let a = w.construction().id("a").unwrap();
+    let b = w.construction().id("b").unwrap();
+    for id in [a, b] {
+        if !w.show_flag(id) {
+            w.toggle_visible(id);
+        }
+    }
+    assert!(w.is_visible(a));
+    assert!(w.show_flag(b));
+    assert!(!w.is_visible(b));
+}
+
+#[test]
 fn rows_describe_free_and_dependent_objects() {
     let mut w = Workbench::from_script(
         "A = (-5.644, 4.44)\nB = (3.3, 3.34)\nf = Line(A, B)\nr = 3\nE = Midpoint(A, B)\n",
@@ -673,6 +688,25 @@ fn equation_rows_keep_the_typed_form_after_a_coefficient_edit() {
     assert!(w.set_number(a, -3.0));
     let row = w.rows().iter().find(|row| row.label == "p").unwrap();
     assert_eq!(row.value.as_deref(), Some("y = -3 x² - x + 1"));
+}
+
+#[test]
+fn conditional_conic_rows_follow_the_selected_equation() {
+    let mut w =
+        Workbench::from_script("n = 1\np: x^2 + y^2 = 4\nr: y^2 + x^2 = 4\nq = If(n > 0, p, r)")
+            .unwrap();
+    let value = |w: &mut Workbench| {
+        w.rows()
+            .iter()
+            .find(|row| row.label == "q")
+            .unwrap()
+            .value
+            .clone()
+    };
+    assert_eq!(value(&mut w).as_deref(), Some("x² + y² = 4"));
+    let n = w.construction().id("n").unwrap();
+    assert!(w.set_number(n, -1.0));
+    assert_eq!(value(&mut w).as_deref(), Some("y² + x² = 4"));
 }
 
 #[test]
@@ -2140,14 +2174,16 @@ fn a_grown_polynomial_root_keeps_its_label_after_reopen() {
 }
 
 #[test]
-fn export_refuses_interval_roots_with_a_freed_label() {
+fn export_reopens_interval_roots_with_a_freed_label() {
     let src = "f(x) = x^2 - 1\nh(x) = 0\na = 3\nb = -3\nR = Intersect(f, h, a, b)";
     let mut w = Workbench::from_script(src).unwrap();
     assert!(w.export_ggb(None).is_ok());
     let a = w.construction().id("a").unwrap();
     assert!(w.set_number(a, -3.0));
-    let error = w.export_ggb(None).unwrap_err().to_string();
-    assert!(error.contains("freed"), "{error}");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_for_export(&bytes, "interval.ggb").unwrap();
+    assert_eq!(labels(&reopened), labels(&w));
 }
 
 #[test]
@@ -3990,4 +4026,170 @@ fn zip_function_arguments_survive_reload_and_stay_live() {
             }
         }
     }
+}
+
+#[test]
+fn undo_freezes_the_lists_used_by_data_functions() {
+    let mut wb = Workbench::from_script("a=2\nX={0,1}\nY={a,8}\nf=DataFunction(X,Y)").unwrap();
+    let value = |w: &Workbench| {
+        let c = w.construction();
+        c.function_value(c.id("f").unwrap(), 0.0).unwrap()
+    };
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 4.0));
+    assert_eq!(value(&wb), 4.0);
+    assert!(wb.undo());
+    assert_eq!(value(&wb), 2.0);
+    assert!(wb.redo());
+    assert_eq!(value(&wb), 4.0);
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 6.0));
+    assert_eq!(value(&wb), 4.0);
+}
+
+#[test]
+fn conic_intersection_slots_follow_undo_and_redo() {
+    let mut wb = Workbench::from_script(
+        "A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)\nn=0",
+    ).unwrap();
+    wb.set_scripts_allowed(true);
+    wb.attach_script("A", "update", "SetValue(n, n + 1)")
+        .unwrap();
+    let points = |w: &Workbench| {
+        let c = w.construction();
+        c.ids()
+            .filter(|&id| c.label(id).starts_with("S_"))
+            .map(|id| c.value(id))
+            .collect::<Vec<_>>()
+    };
+    let before = points(&wb);
+    assert_eq!(before.iter().filter(|value| value.is_defined()).count(), 4);
+    let a = wb.construction().id("A").unwrap();
+    let snapshots = wb.conic_snapshots.get();
+    wb.begin_gesture();
+    assert!(wb.drag_point(a, -2.0, -1.0));
+    assert!(wb.drag_point(a, -4.0, -1.5));
+    wb.end_gesture();
+    assert_eq!(wb.conic_snapshots.get() - snapshots, 1);
+    assert_eq!(
+        wb.construction().value(wb.construction().id("n").unwrap()),
+        Value::Number(2.0)
+    );
+    let after = points(&wb);
+    assert_ne!(before, after);
+    assert!(wb.undo());
+    assert_eq!(points(&wb), before);
+    assert!(wb.redo());
+    assert_eq!(points(&wb), after);
+}
+
+#[test]
+fn conic_intersection_labels_survive_typed_edits_rotation_and_boolean_changes() {
+    let tail = "\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)";
+    let read = |wb: &Workbench| {
+        let c = wb.construction();
+        ["S_{1}", "S_{2}", "S_{3}", "S_{4}"].map(|label| c.value(c.id(label).unwrap()))
+    };
+    let check = |mut wb: Workbench, edit: fn(&mut Workbench)| {
+        let before = read(&wb);
+        assert!(before.iter().all(Value::is_defined));
+        edit(&mut wb);
+        let after = read(&wb);
+        assert_ne!(before, after);
+        assert!(wb.undo());
+        assert_eq!(read(&wb), before);
+        assert!(wb.redo());
+        assert_eq!(read(&wb), after);
+        assert!(wb.undo());
+        assert_eq!(read(&wb), before);
+    };
+    let construct = |head| Workbench::from_script(&format!("{head}{tail}")).unwrap();
+    check(construct("A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)"), |wb| {
+        wb.run_line("A=(3,3)").unwrap();
+    });
+    check(
+        Workbench::from_script("c: x^2/4 + y^2 = 1\nk: x^2 + y^2/4 = 1\nS=Intersect(c,k)").unwrap(),
+        |wb| {
+            let c = wb.construction().id("c").unwrap();
+            assert!(wb.turn(c, (0.0, 0.0), 0.35));
+        },
+    );
+    check(
+        construct("s=true\nA=If(s,(-3,0),(3,3))\nB=(3,0)\ne=Ellipse(A,B,5)"),
+        |wb| {
+            let s = wb.construction().id("s").unwrap();
+            assert!(wb.set_boolean(s, false));
+        },
+    );
+}
+
+#[test]
+fn a_reclaimed_root_label_leaves_the_displaced_objects_presentation_with_it() {
+    let mut w = Workbench::from_script(
+        "f(x) = sin(x)\nh(x) = 0\nb = 10\nR = Intersect(f, h, 1, b)\nd = x(R_{3})",
+    )
+    .unwrap();
+    let b = w.construction().id("b").unwrap();
+    assert!(w.set_number(b, 2.0));
+    w.run_line("R = (6, 8)").unwrap();
+    let point = w.construction().id("R").unwrap();
+    w.set_label_offset(point, (40.0, 30.0));
+    let labels = ["R".to_owned()];
+    w.edit_property(&labels, Field::Caption, "Displaced point", None)
+        .unwrap();
+    w.edit_property(&labels, Field::Layer, "4", None).unwrap();
+    w.toggle_visible(point);
+    let check = |w: &Workbench, label| {
+        let id = w.construction().id(label).unwrap();
+        assert_eq!(w.construction().value(id), Value::Point { x: 6.0, y: 8.0 });
+        assert_eq!(w.label_offset(id), Some((40.0, 30.0)));
+        assert!(!w.is_visible(id));
+        assert_eq!(w.property_value(id, Field::Caption), "Displaced point");
+        assert_eq!(w.construction().drawing_style(id).layer, 4);
+    };
+    assert!(w.set_number(b, 10.0));
+    check(&w, "R_{1}");
+    let root = w.construction().id("R").unwrap();
+    assert_eq!(w.label_offset(root), None);
+    assert!(w.is_visible(root));
+    assert_ne!(w.construction().drawing_style(root).layer, 4);
+    assert!(w.undo());
+    check(&w, "R");
+    assert!(w.redo());
+    check(&w, "R_{1}");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "roots.ggb").unwrap();
+    check(&reopened, "R_{1}");
+    assert_eq!(
+        reopened.label_offset(reopened.construction().id("R").unwrap()),
+        None
+    );
+}
+
+#[test]
+fn free_booleans_get_the_first_visible_checkbox_position_when_shown() {
+    let mut w = Workbench::default();
+    for line in ["a=true", "b=false", "c=true"] {
+        w.run_line(line).unwrap();
+    }
+    let [a, b, c] = ["a", "b", "c"].map(|label| w.construction().id(label).unwrap());
+    assert!(!w.is_visible(a) && !w.is_visible(b) && !w.is_visible(c));
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+    w.toggle_visible(a);
+    assert_eq!(w.construction().checkbox_position(a), Some((5.0, 35.0)));
+    w.toggle_visible(c);
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+}
+
+#[test]
+fn a_literal_list_is_in_the_free_algebra_group() {
+    let mut w = Workbench::from_script("L={1,2}\nM=Reverse(L)").unwrap();
+    w.refresh_rows();
+    let c = w.construction();
+    let [l, m] = ["L", "M"].map(|label| c.id(label).unwrap());
+    assert!(c.is_independent_list(l));
+    assert!(!c.is_independent_list(m));
 }

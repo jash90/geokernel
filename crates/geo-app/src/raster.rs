@@ -38,9 +38,11 @@ impl Textures {
         }
     }
 
-    /// The pixels of a texture.
-    pub(crate) fn get(&self, id: TextureId) -> Option<&ColorImage> {
-        self.0.get(&id).map(|(image, _)| image)
+    /// The pixels and sampling mode of a texture.
+    pub(crate) fn get(&self, id: TextureId) -> Option<(&ColorImage, TextureWrapMode)> {
+        self.0
+            .get(&id)
+            .map(|(image, options)| (image, options.wrap_mode))
     }
 
     /// What a frame frees, after it is drawn.

@@ -41,6 +41,8 @@ const KEEP_FRAMES: u64 = 600;
 pub(super) struct Pictures {
     entries: HashMap<u64, (TextureHandle, u64)>,
     frames: u64,
+    /// The window frame that was noted last.
+    window_frame: Option<u64>,
     tints: HashMap<(u64, Color32), Tint>,
 }
 
@@ -55,8 +57,16 @@ pub(super) fn cache(ctx: &Context) -> Arc<Mutex<Pictures>> {
 }
 
 impl Pictures {
+    /// Notes a painted view. Several views belong to one frame of the
+    /// window, and a picture shown in only one of them is still in use.
+    pub fn begin_view(&mut self, window_frame: u64) {
+        if self.window_frame.replace(window_frame) != Some(window_frame) {
+            self.begin_frame();
+        }
+    }
+
     /// Notes a frame and forgets the pictures nobody drew for a while.
-    pub fn begin_frame(&mut self) {
+    fn begin_frame(&mut self) {
         self.frames += 1;
         self.tints
             .retain(|_, entry| entry.texture.is_some() && entry.seen + 1 >= self.frames);
@@ -341,6 +351,30 @@ mod tests {
             pictures.button(&ctx, &asset, Some(Color32::WHITE)),
             original
         );
+    }
+
+    #[test]
+    fn a_tint_shown_in_one_of_two_views_is_rendered_once() {
+        let ctx = Context::default();
+        let mut pictures = Pictures::default();
+        let asset = RasterAsset::decode(
+            br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>"#.to_vec(),
+        )
+        .unwrap();
+        let mut rendered = 0;
+        for frame in 0..4 {
+            pictures.begin_view(frame);
+            pictures.tinted(&ctx, &asset, Color32::RED, || {
+                rendered += 1;
+                Some(vec![0; 16])
+            });
+            // The second view of the window does not show the button.
+            pictures.begin_view(frame);
+        }
+        assert_eq!(rendered, 1);
+        pictures.begin_view(4);
+        pictures.begin_view(5);
+        assert!(pictures.tints.is_empty());
     }
 
     #[test]

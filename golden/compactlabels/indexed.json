@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "compactlabels-indexed-001",
+      "group": "compactlabels",
+      "script": [
+        "aa_1 = 2",
+        "bb_{23} = 3",
+        "aa = 7",
+        "bb = 11",
+        "p = aa_1bb_{23} + 0 aa",
+        "q = aa2bb + 0 aa"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "aa_1", "value": 5.0 },
+        { "action": "set_number", "label": "bb_{23}", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "aa_1": { "type": "number", "defined": true, "value": 2.0 },
+          "bb_{23}": { "type": "number", "defined": true, "value": 3.0 },
+          "aa": { "type": "number", "defined": true, "value": 7.0 },
+          "bb": { "type": "number", "defined": true, "value": 11.0 },
+          "p": { "type": "number", "defined": true, "value": 6.0 },
+          "q": { "type": "number", "defined": true, "value": 154.0 }
+        },
+        {
+          "aa_1": { "type": "number", "defined": true, "value": 5.0 },
+          "bb_{23}": { "type": "number", "defined": true, "value": 3.0 },
+          "aa": { "type": "number", "defined": true, "value": 7.0 },
+          "bb": { "type": "number", "defined": true, "value": 11.0 },
+          "p": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 154.0 }
+        },
+        {
+          "aa_1": { "type": "number", "defined": true, "value": 5.0 },
+          "bb_{23}": { "type": "number", "defined": true, "value": -1.0 },
+          "aa": { "type": "number", "defined": true, "value": 7.0 },
+          "bb": { "type": "number", "defined": true, "value": 11.0 },
+          "p": { "type": "number", "defined": true, "value": -5.0 },
+          "q": { "type": "number", "defined": true, "value": 154.0 }
+        }
+      ]
+    }
+  ]
+}

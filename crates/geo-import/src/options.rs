@@ -81,10 +81,14 @@ pub enum Section {
     Spreadsheet,
     /// `<keyboard>`, a section that is one tag.
     Keyboard,
+    /// Old document-level layout tags.
+    Legacy,
+    /// The Suite spreadsheet layout wrapper.
+    SuiteSpreadsheet,
 }
 
 impl Section {
-    const COUNT: usize = 7;
+    const COUNT: usize = 9;
 
     fn of(name: &str) -> Option<Self> {
         Some(match name {
@@ -93,6 +97,7 @@ impl Section {
             "gui" => Self::Gui,
             "algebraView" => Self::Algebra,
             "spreadsheetView" => Self::Spreadsheet,
+            "spreadsheetLayoutSuite" => Self::SuiteSpreadsheet,
             _ => return None,
         })
     }
@@ -105,6 +110,8 @@ impl Section {
             Self::Algebra => ALGEBRA,
             Self::Spreadsheet => SPREADSHEET,
             Self::Keyboard => KEYBOARD,
+            Self::Legacy => LEGACY,
+            Self::SuiteSpreadsheet => SPREADSHEET,
         }
     }
 }
@@ -205,11 +212,19 @@ const GUI: &[(&str, &[&str])] = &[
     ("menuFont", &["size"]),
     ("tooltipSettings", &["language", "timeout"]),
     ("graphicsSettings", &["javaLatexFonts"]),
+    (
+        "splitDivider",
+        &["horizontal", "loc", "loc2", "locVertical", "locVertical2"],
+    ),
 ];
 
 const ALGEBRA: &[(&str, &[&str])] = &[("mode", VAL), ("auxiliary", &["show"]), ("collapsed", VAL)];
 
 const SPREADSHEET: &[(&str, &[&str])] = &[("layout", crate::spreadsheet::LAYOUT_ATTRIBUTES)];
+const LEGACY: &[(&str, &[&str])] = &[
+    ("tableview", &["min", "max", "step", "xValues", "xCaption"]),
+    ("spreadsheetLayoutSuite", &[]),
+];
 
 const KEYBOARD: &[(&str, &[&str])] = &[(
     "keyboard",
@@ -624,6 +639,9 @@ impl Collector {
         let name: &str = name.as_ref();
         if ancestors == 1 {
             self.section = Section::of(name);
+            if let Some((tag, keys)) = LEGACY.iter().find(|(tag, _)| *tag == name) {
+                options.keep(Section::Legacy, Tag::read(tag, keys, e)?);
+            }
             if let [(tag, keys)] = KEYBOARD {
                 if name == *tag {
                     options.keep(Section::Keyboard, Tag::read(tag, keys, e)?);

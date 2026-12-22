@@ -740,3 +740,29 @@ fn insert_file_asks_about_conflicts_without_replacing_the_document() {
     assert_eq!(labels(&h), ["A", "A_{1}", "B"]);
     assert!(h.state().source_path.is_none());
 }
+
+#[test]
+fn insert_file_keeps_supported_objects_and_reports_the_others() {
+    let folder = Folder::new("partial-insert");
+    let path = folder.file(
+        "addition.ggb",
+        r#"<geogebra><construction>
+        <element type="point" label="A"><coords x="3" y="4" z="1"/></element>
+        <element type="audio" label="sound"/>
+        </construction></geogebra>"#,
+    );
+    let mut h = harness("A = (0, 0)");
+    file_row(&mut h, "Wstaw plik…");
+    h.state_mut().files.construction_path.as_mut().unwrap().1 = path.to_string_lossy().into();
+    h.run();
+    press_button(&mut h, "Otwórz");
+    press_button(&mut h, "Zmień nazwy wstawianych");
+    assert_eq!(labels(&h), ["A", "A_{1}"]);
+    let state = h.state();
+    assert!(state.load_error.is_none());
+    assert!(state
+        .wb
+        .notice
+        .as_deref()
+        .is_some_and(|text| text.contains("Pominięte obiekty")));
+}

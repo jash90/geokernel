@@ -1,0 +1,74 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inversehyperbolic-domain-001",
+      "group": "inversehyperbolic",
+      "script": [
+        "a = 1",
+        "b = -1",
+        "h = acosh(a)",
+        "s = asinh(a)",
+        "t = atanh(a)",
+        "u = asinh(b)",
+        "v = atanh(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 0.1 },
+        { "action": "set_number", "label": "a", "value": 1.0E160 },
+        { "action": "set_number", "label": "b", "value": -1.0E160 },
+        { "action": "set_number", "label": "b", "value": -0.02 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "h": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.8813735870195429 },
+          "t": { "type": "number", "defined": true, "infinity": 1 },
+          "u": { "type": "number", "defined": true, "value": -0.8813735870195429 },
+          "v": { "type": "number", "defined": true, "infinity": -1 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.1 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "h": { "type": "number", "defined": false },
+          "s": { "type": "number", "defined": true, "value": 0.09983407889920758 },
+          "t": { "type": "number", "defined": true, "value": 0.10033534773107558 },
+          "u": { "type": "number", "defined": true, "value": -0.8813735870195429 },
+          "v": { "type": "number", "defined": true, "infinity": -1 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E160 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "s": { "type": "number", "defined": true, "infinity": 1 },
+          "t": { "type": "number", "defined": false },
+          "u": { "type": "number", "defined": true, "value": -0.8813735870195429 },
+          "v": { "type": "number", "defined": true, "infinity": -1 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E160 },
+          "b": { "type": "number", "defined": true, "value": -1.0E160 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "s": { "type": "number", "defined": true, "infinity": 1 },
+          "t": { "type": "number", "defined": false },
+          "u": { "type": "number", "defined": true, "infinity": -1 },
+          "v": { "type": "number", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E160 },
+          "b": { "type": "number", "defined": true, "value": -0.02 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "s": { "type": "number", "defined": true, "infinity": 1 },
+          "t": { "type": "number", "defined": false },
+          "u": { "type": "number", "defined": true, "value": -0.01999866690660954 },
+          "v": { "type": "number", "defined": true, "value": -0.020002667306849582 }
+        }
+      ]
+    }
+  ]
+}

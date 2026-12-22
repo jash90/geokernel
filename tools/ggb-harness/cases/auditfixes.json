@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "auditfixes-labels-001", "group": "auditfixes", "script": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 3", "product = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb + 0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "steps": [{"action": "initial"}]},
+    {"id": "auditfixes-conditional-001", "group": "auditfixes", "script": ["result = If(false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, 42)"], "steps": [{"action": "initial"}]},
+    {"id": "auditfixes-locus-001", "group": "auditfixes", "script": ["P = (0, 0)", "A = (1, 1)", "B = (3, 4)", "C = (sin(x(A)), 2)", "d = Distance(P, C)", "r = Distance(P, B)", "b = d == r", "c = LocusEquation(b, P)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 1.0, "y": 0.0}]}
+  ]
+}

@@ -346,9 +346,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     crate::window::show(app, ui);
     // Last, so that its drop-downs are above the views.
-    region(app, ui, regions.toolbar.egui(), "toolbar", |app, ui| {
-        toolbar::show(app, ui)
-    });
+    if let Some(menu) = regions.menu_bar {
+        region(app, ui, menu.egui(), "menu-bar", toolbar::menu_bar);
+    } else {
+        region(app, ui, regions.toolbar.egui(), "toolbar", toolbar::show);
+    }
     number_dialog(app, &ctx);
     redefine_dialog(app, &ctx);
     crate::context_menu::show(app, &ctx);
@@ -863,7 +865,7 @@ fn relation_dialog(app: &mut App, ctx: &egui::Context) {
 /// button on the left and OK, Cancel and Apply on the right.
 fn redefine_dialog(app: &mut App, ctx: &egui::Context) {
     app.dismiss_stale_redefine();
-    let Some(dialog) = app.redefine.as_mut() else {
+    let Some(dialog) = app.redefine.as_mut().filter(|dialog| !dialog.inline) else {
         return;
     };
     #[derive(PartialEq)]

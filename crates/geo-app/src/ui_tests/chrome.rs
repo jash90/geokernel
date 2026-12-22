@@ -161,6 +161,25 @@ fn the_style_bar_switches_grid_and_axes() {
 }
 
 #[test]
+fn hiding_the_toolbar_leaves_a_separate_menu_bar() {
+    let mut h = harness("A = (0, 0)\n");
+    h.state_mut()
+        .wb
+        .set_bar(geo_app_core::window::Bar::Toolbar, "false")
+        .unwrap();
+    h.run();
+    let regions = h.state().regions;
+    assert_eq!(regions.toolbar, geo_app_core::geom::Rect::ZERO);
+    let menu = regions.menu_bar.unwrap();
+    assert_eq!(regions.graphics.top(), menu.bottom());
+    h.get_by_label("Widok").click();
+    h.run();
+    h.get_by_label("Siatka").click();
+    h.run();
+    assert!(!h.state().decor.grid);
+}
+
+#[test]
 fn the_main_menu_switches_grid_and_axes() {
     let mut h = harness("A = (0, 0)\n");
     h.get_by_label("Menu").click();

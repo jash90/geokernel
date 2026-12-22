@@ -43,6 +43,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
 /// A frame that draws no graphics view.
 pub(crate) fn show_none(app: &mut App, ui: &mut Ui) {
+    app.script_zoom = None;
     app.wb.defer_scripts();
     let _ = app.take_script_view();
     animate_sliders(app, ui);
@@ -128,7 +129,6 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 && rect.contains(p)
                 && ui.ctx().layer_id_at(p) == Some(response.layer_id)
                 && !app.overlays.contains(p.core())
-                && !app.button_overlays.contains(p.core())
         })
     });
     // A place beyond the array (more than `STARTS` in one frame, never seen
@@ -218,6 +218,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // Ids are only valid until the construction is rebuilt (undo, redo,
     // delete, open): a drag or a half-finished tool must not outlive that.
     if app.seen_rebuilds != app.wb.rebuilds() {
+        app.script_zoom = None;
         app.seen_rebuilds = app.wb.rebuilds();
         if app.drag.take().is_some() {
             // a deletion by a script leaves the step of the drag open
@@ -243,11 +244,47 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let zoomable = app.wb.view_bounds().is_none();
     // A camera that a script set or an undo or redo step restored becomes
     // the view this frame starts from.
+    let factor_zoom = app.wb.take_factor_zoom();
+    let time = ui.input(|input| input.time);
     if let Some(restored) = app.take_script_view() {
-        cam = restored;
-        app.camera = Some(cam);
+        if factor_zoom && restored != cam {
+            app.script_zoom = Some((cam, restored, time));
+        } else {
+            app.script_zoom = None;
+            cam = restored;
+        }
         app.view_gesture = Default::default();
         app.pinching = false;
+    }
+    if let Some((from, to, start)) = app.script_zoom {
+        let interrupted = fed.owned.is_some()
+            || fed.secondary.is_some()
+            || request.is_some()
+            || ui.input(|input| {
+                input
+                    .events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::MouseWheel { .. }))
+            });
+        // CoordSystemAnimationD uses a 10 ms timer for four factor steps.
+        let part = ((time - start) / 0.01).floor() / 4.0;
+        if !zoomable {
+            app.script_zoom = None;
+        } else if part >= 1.0 || interrupted {
+            cam = to;
+            app.script_zoom = None;
+        } else {
+            let xscale = egui::lerp(from.xscale..=to.xscale, part);
+            let yscale = egui::lerp(from.yscale..=to.yscale, part);
+            cam = Camera {
+                cx: egui::lerp(from.cx * from.xscale..=to.cx * to.xscale, part) / xscale,
+                cy: egui::lerp(from.cy * from.yscale..=to.cy * to.yscale, part) / yscale,
+                xscale,
+                yscale,
+            };
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(10));
+        }
     }
     let to_local = |pos: egui::Pos2| {
         let d = pos - rect.min;
@@ -435,19 +472,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         // the freehand tools draw with the secondary button too
         // (`EuclidianPen.isErasingEvent`: not for freehand)
         let secondary = tool != Tool::PenStroke;
-        let strokes = ui.input(|i| {
-            feed_pen(
-                &mut app.pen_samples,
-                &t,
-                &i.events,
-                secondary,
-                owns,
-                to_local,
+        let (strokes, time) = ui.input(|i| {
+            (
+                feed_pen(
+                    (&mut app.pen_samples, &mut app.pen_started),
+                    &t,
+                    (&i.events, i.time),
+                    secondary,
+                    owns,
+                    to_local,
+                ),
+                i.time,
             )
         });
-        for samples in strokes {
+        for (samples, started) in strokes {
             if tool == Tool::PenStroke {
-                finish_pen_stroke(app, samples);
+                finish_pen_stroke(app, samples, started, time);
             } else {
                 match app
                     .wb
@@ -980,6 +1020,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             Step::Slider { x, y } => slider_pointer(app, drag.id(), &now, (x, y), false),
             Step::SliderPosition { x, y } => app.wb.move_slider(drag.id(), (x, y)),
             Step::CheckboxPosition { x, y } => app.wb.move_checkbox(drag.id(), [x, y]),
+            Step::ButtonPosition { x, y, screen } => app.wb.move_button(drag.id(), x, y, screen),
         }
         app.drag = Some(drag);
     }
@@ -1114,9 +1155,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // The automaton alone decides a click (egui's click rules take no part
     // in the drawing); the release must still be over the drawing, not over
     // a button on it.
-    let tap = intents
-        .tap
-        .filter(|p| rect.contains(p.egui()) && !app.overlays.contains(*p));
+    let tap = intents.tap.filter(|p| {
+        rect.contains(p.egui()) && !app.overlays.contains(*p) && !app.button_overlays.contains(*p)
+    });
     if let Some(pos) = tap.map(ToEgui::egui) {
         let local = to_local(pos);
         match tool {
@@ -1312,7 +1353,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             app.wb.record_view_step(before);
         }
     }
-    app.wb.set_camera(cam);
+    if app.script_zoom.is_none() {
+        app.wb.set_camera(cam);
+    }
     app.wb.set_decor(app.decor);
     app.wb
         .set_view_size(f64::from(rect.width()), f64::from(rect.height()));
@@ -1640,10 +1683,8 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.screen_rect(c, id, t).map(|v| v as f32);
             let text = look.button_caption(c, id);
-            let picture = match geo_app_core::fill::image(c, palette.imported_style(id), id) {
-                Some(geo_app_core::fill::FillImage::Raster(asset)) => Some(asset),
-                _ => None,
-            };
+            let picture = geo_app_core::fill::image(c, palette.imported_style(id), id)
+                .and_then(|image| image.widget_raster());
             let color = palette.color(id).egui();
             let font = |size| theme::canvas_font(size, look.serif, look.bold);
             let source = geo_kernel::kernel::control::latex_caption(text);
@@ -2083,6 +2124,7 @@ fn grab_object(
     match c.kind(id) {
         Kind::Text => Drag::text(c, id, at, press),
         Kind::Boolean => Drag::checkbox(c, id, at),
+        Kind::Button => Drag::button(c, id, pt, at),
         _ if c.kind(id) == Kind::Number || hit::is_slider(c, id) => {
             Drag::slider(c, id, pt, at, reach)
         }
@@ -2305,26 +2347,28 @@ fn closing_pen_frame_limits_repeated_presses_at_one_position() {
     let mut samples = Vec::new();
     let t = Camera::STANDARD.transform(400.0, 300.0);
     let strokes = feed_pen(
-        &mut samples,
+        (&mut samples, &mut 0.0),
         &t,
-        &events,
+        (&events, 0.0),
         false,
         |_| true,
         |pos| (f64::from(pos.x), f64::from(pos.y)),
     );
     assert_eq!(strokes.len(), STARTS + 1);
-    assert!(strokes.iter().all(|stroke| stroke.len() == 2));
+    assert!(strokes.iter().all(|(stroke, _)| stroke.len() == 2));
     assert!(samples.is_empty());
 }
 
+type PenSamples = Vec<(f64, f64)>;
+
 fn feed_pen(
-    samples: &mut Vec<(f64, f64)>,
+    (samples, started): (&mut PenSamples, &mut f64),
     t: &ViewTransform,
-    events: &[egui::Event],
+    (events, time): (&[egui::Event], f64),
     secondary: bool,
     owns: impl Fn(egui::Pos2) -> bool,
     local: impl Fn(egui::Pos2) -> (f64, f64),
-) -> Vec<Vec<(f64, f64)>> {
+) -> Vec<(PenSamples, f64)> {
     // One stroke may already be in flight, in addition to the frame's starts.
     let mut completed = Vec::new();
     for event in events {
@@ -2336,6 +2380,7 @@ fn feed_pen(
                 ..
             } if owns(pos) && pen_button(button, secondary) => {
                 samples.clear();
+                *started = time;
                 add_pen_sample(samples, t, local(pos));
             }
             egui::Event::PointerMoved(pos) if !samples.is_empty() => {
@@ -2348,7 +2393,7 @@ fn feed_pen(
                 ..
             } if !samples.is_empty() && pen_button(button, secondary) => {
                 add_pen_sample(samples, t, local(pos));
-                completed.push(std::mem::take(samples));
+                completed.push((std::mem::take(samples), *started));
                 if completed.len() == STARTS + 1 {
                     break;
                 }
@@ -2365,8 +2410,22 @@ fn pen_button(button: egui::PointerButton, secondary: bool) -> bool {
         || (secondary && button == egui::PointerButton::Secondary)
 }
 
-fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
+pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64, released: f64) {
     use std::fmt::Write as _;
+    let view = app.view_at();
+    let revision = app.wb.rebuilds();
+    // EuclidianPen stops the timer on press and restarts it on release.
+    if let Some((id, previous_view, previous_revision, previous_time)) = app.pen_group.take() {
+        if (0.0..1.5).contains(&(started - previous_time))
+            && view == previous_view
+            && revision == previous_revision
+            && app.wb.extend_pen_stroke(id, &samples)
+        {
+            app.pen_group = Some((id, view, revision, released));
+            app.select_only(Some(id));
+            return;
+        }
+    }
     let c = app.wb.construction();
     let label = geo_app_core::labels::next_label(Kind::PenStroke, |label| c.id(label).is_some());
     let mut line = format!("{label} = PenStroke(");
@@ -2378,6 +2437,9 @@ fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
     }
     line.push(')');
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
+    if let Some(id) = app.wb.construction().id(&label) {
+        app.pen_group = Some((id, view, app.wb.rebuilds(), released));
+    }
 }
 
 const MAX_LIST_TOOL_MEMBERS: usize = 256;

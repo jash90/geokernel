@@ -808,6 +808,9 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     // A button and an input box are outside the generic
                     // snapshot schema; the export oracle checks their style.
                     "saved-class-defaults-001",
+                    // The style oracle checks the ray and conic defaults.
+                    // This snapshot describes a ray by its carrier line.
+                    "saved-class-defaults-003",
                     // Rays, an input box and a list that commands inside it
                     // make are outside this comparison; geo-app's property
                     // window tests compare these fixtures.
@@ -937,23 +940,21 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
     assert!(compared >= 300, "only {compared} objects compared");
 }
 
-/// Older stroke vertices of three or more points are smoothed in whatever
-/// view the reference reader has, which the file does not fix: the stroke
-/// is skipped with that reason instead of a guess. The saved stroke limit
-/// of the kernel is the attribute limit of the importer.
 #[test]
-fn older_stroke_vertices_that_need_a_view_are_skipped() {
-    let xml = br#"<geogebra format="5.0"><construction>
+fn older_stroke_vertices_use_the_initial_reader_view() {
+    let xml = br#"<geogebra format="5.0">
+<euclidianView><coordSystem xZero="215" yZero="315" scale="10" yscale="10"/></euclidianView>
+<construction>
 <expression label="t" exp="PenStroke[]"/>
-<element type="penstroke" label="t"><strokeCoords val="-3,3,4,3,2,5"/></element>
+<element type="penstroke" label="t"><strokeCoords val="0,0,0.1,0.1,0.2,0.3,1,1"/></element>
 <expression label="s" exp="PenStroke[]"/>
 <element type="penstroke" label="s"><strokeCoords val="0,0,1,1"/></element>
 </construction></geogebra>"#;
     let imported = import(xml).unwrap();
-    assert_eq!(imported.skipped.len(), 1, "{:?}", imported.skipped);
-    assert_eq!(imported.skipped[0].label, "t");
-    assert!(imported.skipped[0].reason.contains("view"));
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
     let c = script::load(&imported.script.join("\n")).unwrap();
+    let t = c.stroke(c.id("t").unwrap()).unwrap();
+    assert_eq!(t.points.len(), 17);
     let s = c.stroke(c.id("s").unwrap()).unwrap();
     assert_eq!(s.points.len(), 3);
     assert_eq!(

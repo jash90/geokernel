@@ -862,7 +862,8 @@ impl<'a, const M: bool> Ctx<'a, M> {
 /// a number result (`toDecimal`).
 #[inline]
 pub(super) fn root(c: &Construction, e: &Entry, lists: Option<&Lists>) -> (Raw, Option<Exact>) {
-    let scalar_meter = (lists.is_none() && (e.inverts || work_deadline() != u64::MAX))
+    let scalar_meter = (lists.is_none()
+        && (e.inverts || c.has_assigned_functions() || work_deadline() != u64::MAX))
         .then(|| Lists::new(Vec::new()));
     let x = match lists.or(scalar_meter.as_ref()) {
         None => Ctx::<false>::new(c, e, &Env::None).full(e.root),
@@ -1369,7 +1370,7 @@ pub(super) fn sample_xy(c: &Construction, e: &Entry, x: f64, y: f64) -> f64 {
 }
 
 fn sample_at(c: &Construction, e: &Entry, node: u32, (x, y): (f64, f64), metered: bool) -> f64 {
-    if !metered && work_deadline() == u64::MAX {
+    if !metered && !c.has_assigned_functions() && work_deadline() == u64::MAX {
         return Ctx::<false>::new(c, e, &Env::Pair(x, y)).fast(node);
     }
     let meter = Lists::new(Vec::new());
@@ -1709,7 +1710,9 @@ impl<const M: bool> Ctx<'_, M> {
                     }),
             ),
             Node::SystemFunction(_, a) => self.full(a),
-            Node::RootList(_) | Node::FunctionAsymptotes(_) => Ex::plain(N(f64::NAN)),
+            Node::RootList(_) | Node::InequalityVertices(_) | Node::FunctionAsymptotes(_) => {
+                Ex::plain(N(f64::NAN))
+            }
             Node::Extremum(minimum, f, a, b) => Ex::plain(self.extremum(minimum, f, a, b)),
             Node::Financial(op, args) => Ex::plain(commands::financial::value(self, op, &args)),
             Node::Probability(op, args) => {
@@ -1796,7 +1799,15 @@ impl<const M: bool> Ctx<'_, M> {
             };
             return Val::B(equal == Some(op == Bin::Equal), equal.is_some());
         }
-        let (l, r) = (self.full(a).val, self.full(b).val);
+        let operand = |i| {
+            if let (Bin::Equal | Bin::NotEqual, Node::Obj(id)) = (op, self.node(i)) {
+                if let Some(value) = geometry_value(self.c.kind(id), self.c.value(id)) {
+                    return Val::N(value);
+                }
+            }
+            self.full(i).val
+        };
+        let (l, r) = (operand(a), operand(b));
         // `ExpressionNode.isEqual`: two objects that are not numbers,
         // points, vectors or Booleans compare by `isEqualExtended`.
         let object = |node: Node| match node {
@@ -2039,6 +2050,8 @@ impl<const M: bool> Ctx<'_, M> {
                     Node::Item(_)
                         | Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, ..)
                 )
+                && !matches!(self.node(original), Node::Un(op, arg) if op != Un::Length
+                    && matches!(self.e.tys[arg as usize], Ty::Num(_)))
                 && matches!(self.e.tys[original as usize], Ty::Num(_))
             {
                 let mark = lists.len();
@@ -2751,6 +2764,33 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
             Node::RootList(a) => self.root_list(a),
+            Node::InequalityVertices(a) => {
+                let Node::Obj(anchor) = self.node(a) else {
+                    return None;
+                };
+                let crate::Def::Point(crate::algo::point::PointDef::InequalityVertex {
+                    source,
+                    owner,
+                    ..
+                }) = self.c.def(anchor)
+                else {
+                    return None;
+                };
+                let points = super::inequality::vertices(self.c, source, owner);
+                let count = points.len().max(1) as u32;
+                let start = lists.reserve(count)?;
+                if points.is_empty() {
+                    lists.set(start, super::list::Slot::point(crate::Value::Undefined));
+                } else {
+                    for (i, &(x, y)) in points.iter().enumerate() {
+                        lists.set(
+                            start + i as u32,
+                            super::list::Slot::point(crate::Value::Point { x, y }),
+                        );
+                    }
+                }
+                Some((start, count))
+            }
             Node::FunctionAsymptotes(a) => self.function_asymptotes(a),
             Node::Iteration {
                 collect: true,
@@ -3930,13 +3970,16 @@ pub(super) fn count(lists: &Lists, values: impl Fn(&mut dyn FnMut(f64) -> bool))
 /// The `NumberValue` of a list element: the area of a polygon, the length
 /// of a polyline, an arc or a sector, or the length of a segment
 /// (`GeoNumberValue`); `None` for anything else.
-fn geometry_number(slot: &Slot) -> Option<f64> {
-    Some(match (slot.kind, slot.value) {
+pub(super) fn geometry_number(slot: &Slot) -> Option<f64> {
+    geometry_value(slot.kind, slot.value)
+}
+
+fn geometry_value(kind: Kind, value: Value) -> Option<f64> {
+    Some(match (kind, value) {
         (Kind::Segment, Value::Segment { x1, y1, x2, y2 }) => segment_length(x1, y1, x2, y2),
-        (Kind::Polygon, Value::Polygon { area }) => area,
-        (Kind::PolyLine, Value::PolyLine { length }) => length,
-        (Kind::Arc, Value::Arc { length }) => length,
+        (Kind::Polygon, Value::Polygon { area }) => area.abs(),
         (Kind::Sector, Value::Sector { area }) => area,
+        (Kind::PolyLine, Value::PolyLine { length }) | (Kind::Arc, Value::Arc { length }) => length,
         _ => return None,
     })
 }
@@ -4049,9 +4092,9 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         Un::Asin | Un::AsinD => math::asin(x),
         Un::Acos | Un::AcosD => math::acos(x),
         Un::Atan | Un::AtanD => x.atan(),
-        Un::Asinh => x.asinh(),
-        Un::Acosh => x.acosh(),
-        Un::Atanh => x.atanh(),
+        Un::Asinh => super::special::asinh(x),
+        Un::Acosh => super::special::acosh(x),
+        Un::Atanh => super::special::atanh(x),
         Un::Sqrt => x.sqrt(),
         Un::Cbrt => math::cbrt(x),
         Un::Abs => x.abs(),

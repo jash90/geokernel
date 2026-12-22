@@ -960,6 +960,19 @@ fn the_algebra_view_sorts_and_leaves_out_what_the_options_say() {
     h.get_by_label("Pokaż obiekty pomocnicze").click();
     h.run();
     assert_eq!(shown(&h), built);
+    choose(&mut h, "Sortuj według", "Zależności");
+    let wb = &h.state().wb;
+    let auxiliary = wb.shown_rows().find(|row| row.label == "s").unwrap();
+    assert!(matches!(
+        wb.row_group(auxiliary),
+        Some(geo_app_core::workbench::AlgebraGroup::Dependency(2))
+    ));
+    h.state_mut().wb.toggle_group(2);
+    assert!(h.state().wb.collapsed_groups().contains(&2));
+    h.state_mut().wb.toggle_group(2);
+    h.run();
+    assert!(!h.state().wb.collapsed_groups().contains(&2));
+    choose(&mut h, "Sortuj według", "Kolejności konstrukcji");
     let row = |h: &Harness<'_, App>| {
         let row = h.state().wb.current_rows().last().unwrap().clone();
         (row.head, row.value)

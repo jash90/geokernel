@@ -307,11 +307,12 @@ fn transformed_kinds<'a>(
 fn numeric_wildcard(command: &str, form: &str) -> bool {
     matches!(
         (command, form),
-        ("Dot" | "Relation", "any,any")
-            | ("Defined", "any")
-            | ("Name" | "ConstructionStep", "any")
-            | ("IsInRegion", "point,region")
-            | ("Function", "function,any,number,number")
+        ("Function", "function,any,number,number")
+            | (
+                "Derivative",
+                "function,any" | "curve,any" | "function,any,number" | "curve,any,number"
+            )
+            | ("Iteration" | "IterationList", "function,any,...")
             | ("If", "function,any,...")
             | ("CountIf", "any,any,list")
             | ("KeepIf", "boolean,any,list")

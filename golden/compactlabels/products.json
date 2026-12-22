@@ -1,0 +1,122 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "compactlabels-products-001",
+      "group": "compactlabels",
+      "script": [
+        "uv = 2",
+        "mn = 3",
+        "p = uvmn + 0 uv",
+        "q = mnuv + 0 mn",
+        "values = {uvmn, 2uvmn, uv}",
+        "f(x) = uvmnx + 0 uv"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "uv", "value": 5.0 },
+        { "action": "set_number", "label": "mn", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "uv": { "type": "number", "defined": true, "value": 2.0 },
+          "mn": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 6.0 },
+          "q": { "type": "number", "defined": true, "value": 6.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 12.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          }
+        },
+        {
+          "uv": { "type": "number", "defined": true, "value": 5.0 },
+          "mn": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 15.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 15.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -120.0],
+              [-4.0, -60.0],
+              [-2.0, -30.0],
+              [-1.0, -15.0],
+              [-0.5, -7.5],
+              [0.0, 0.0],
+              [0.5, 7.5],
+              [1.0, 15.0],
+              [2.0, 30.0],
+              [4.0, 60.0],
+              [8.0, 120.0]
+            ]
+          }
+        },
+        {
+          "uv": { "type": "number", "defined": true, "value": 5.0 },
+          "mn": { "type": "number", "defined": true, "value": -1.0 },
+          "p": { "type": "number", "defined": true, "value": -5.0 },
+          "q": { "type": "number", "defined": true, "value": -5.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -5.0 },
+              { "type": "number", "defined": true, "value": -10.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 40.0],
+              [-4.0, 20.0],
+              [-2.0, 10.0],
+              [-1.0, 5.0],
+              [-0.5, 2.5],
+              [0.0, 0.0],
+              [0.5, -2.5],
+              [1.0, -5.0],
+              [2.0, -10.0],
+              [4.0, -20.0],
+              [8.0, -40.0]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

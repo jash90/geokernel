@@ -484,3 +484,35 @@ fn template_applies_defaults_to_the_selection_and_preserves_visibility() {
     assert!(target.undo());
     assert_eq!(target.palette().color(a), before);
 }
+
+#[test]
+fn undo_keeps_default_styles_changed_in_the_options_but_takes_a_template_back() {
+    let color = |w: &Workbench| {
+        let style = w.defaults().style(defaults::POINT_FREE).unwrap();
+        defaults::value(style, Field::Color).unwrap()
+    };
+    let mut w = Workbench::from_script("A = (0, 0)").unwrap();
+    w.run_line("B = (1, 0)").unwrap();
+    w.set_default(defaults::POINT_FREE, Field::Color, "#123456")
+        .unwrap();
+    let chosen = color(&w);
+    assert!(w.undo());
+    assert_eq!(color(&w), chosen);
+    assert!(w.redo());
+    assert_eq!(color(&w), chosen);
+
+    let mut template = Workbench::default();
+    template
+        .set_default(defaults::POINT_FREE, Field::Color, "#654321")
+        .unwrap();
+    w.apply_template(&template, &[]);
+    let applied = color(&w);
+    assert_ne!(applied, chosen);
+    w.run_line("P = (2, 0)").unwrap();
+    assert!(w.undo());
+    assert_eq!(color(&w), applied);
+    assert!(w.undo());
+    assert_eq!(color(&w), chosen);
+    assert!(w.redo());
+    assert_eq!(color(&w), applied);
+}

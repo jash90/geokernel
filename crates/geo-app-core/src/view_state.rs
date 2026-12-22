@@ -11,6 +11,7 @@ use crate::views::ViewId;
 /// The parts of `App` that belong to one graphics view.
 struct ViewState {
     camera: Option<crate::view::Camera>,
+    script_zoom: Option<(crate::view::Camera, crate::view::Camera, f64)>,
     locus_sample_time: Option<f64>,
     view_request: Option<ViewRequest>,
     drag: Option<crate::interact::Drag>,
@@ -36,6 +37,7 @@ struct ViewState {
     axis: Option<crate::camera::AxisDrag>,
     rectangle: Option<crate::rectangle::Rectangle>,
     pen_samples: Vec<(f64, f64)>,
+    pen_started: f64,
     key_zoom: Option<f64>,
     key_view: Option<crate::shortcuts::KeyView>,
     label_rects: RefCell<Vec<(Id, crate::geom::Rect)>>,
@@ -66,6 +68,7 @@ impl ViewState {
         gesture.set_pan_lock(app.rules.pan_axis_lock);
         ViewState {
             camera: None,
+            script_zoom: None,
             locus_sample_time: None,
             view_request: Some(ViewRequest::Initial),
             drag: None,
@@ -90,6 +93,7 @@ impl ViewState {
             axis: None,
             rectangle: None,
             pen_samples: Vec::new(),
+            pen_started: 0.0,
             key_zoom: None,
             key_view: None,
             label_rects: Default::default(),
@@ -103,6 +107,7 @@ impl ViewState {
         let decor = self.decor.replace(app.decor);
         app.decor = decor.unwrap_or_else(|| Decor::for_document(&app.wb));
         swap(&mut self.camera, &mut app.camera);
+        swap(&mut self.script_zoom, &mut app.script_zoom);
         swap(&mut self.locus_sample_time, &mut app.locus_sample_time);
         swap(&mut self.view_request, &mut app.view_request);
         swap(&mut self.drag, &mut app.drag);
@@ -126,6 +131,7 @@ impl ViewState {
         swap(&mut self.axis, &mut app.axis);
         swap(&mut self.rectangle, &mut app.rectangle);
         swap(&mut self.pen_samples, &mut app.pen_samples);
+        swap(&mut self.pen_started, &mut app.pen_started);
         swap(&mut self.key_zoom, &mut app.key_zoom);
         swap(&mut self.key_view, &mut app.key_view);
         swap(&mut self.label_rects, &mut app.label_rects);
@@ -187,6 +193,7 @@ impl App {
     /// a view opens as the file's panel says.
     pub fn reset_views(&mut self) {
         self.views = ViewStates::at(self.wb.view_at());
+        self.script_zoom = None;
         self.style_bar = file_style_bar(self, self.wb.view_at());
     }
 }

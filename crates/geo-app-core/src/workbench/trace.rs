@@ -277,7 +277,9 @@ impl Workbench {
         self.outside_tool_use(|w| {
             w.tool_use = Some(ToolUse {
                 snapshot: w.copy(&w.log),
+                conic_order: w.current_conic_order(),
                 file_object_styles: w.file_object_styles.clone(),
+                label_presentation: w.label_presentation.clone(),
                 changed: true,
             });
             let result = change(w);

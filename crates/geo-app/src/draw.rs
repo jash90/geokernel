@@ -308,7 +308,11 @@ pub fn paint_with_list_budget(
     fill_image::cache(painter.ctx())
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .begin_frame();
+        .begin_view(
+            painter
+                .ctx()
+                .cumulative_frame_nr_for(eframe::egui::ViewportId::ROOT),
+        );
     let mut curves = None;
     let mut regions_left = 2;
     for layer in c.drawing_layers() {
@@ -674,13 +678,14 @@ fn paint_layer<'c>(
             .dynamic_fill_opacity(id)
             .or(c.appearance(id).fill_opacity)
             .or_else(|| scene.palette.imported_style(id)?.alpha)
-            .unwrap_or(1.0);
+            .unwrap_or(if chart.pie.is_some() { 1.0 } else { 0.24 });
         let saved = scene.palette.imported_style(id);
-        let slices = chart.pie.as_ref().map_or_else(Vec::new, |pie| {
+        let slices = (|| {
             let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
                 fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())
             });
-            if object.is_none() && c.appearance(id).saved_tags.is_none() {
+            let tags = c.appearance(id).saved_tags.as_ref();
+            if object.is_none() && tags.is_none() {
                 return Vec::new();
             }
             let background = c
@@ -695,15 +700,13 @@ fn paint_layer<'c>(
             });
             let stroke = line_width(c, id, CURVE_WIDTH);
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-            charts::slice_fills(
-                pie,
-                opacity,
-                c.appearance(id).saved_tags.as_ref(),
-                object,
-                background,
-                |fill| tiles.get(painter.ctx(), fill, stroke),
-            )
-        });
+            let tile = |fill: &geo_app_core::fill::Fill| tiles.get(painter.ctx(), fill, stroke);
+            if let Some(pie) = chart.pie.as_ref() {
+                charts::slice_fills(pie, opacity, tags, object, background, tile)
+            } else {
+                charts::bar_fills(&chart.marks, col, opacity, tags, object, background, tile)
+            }
+        })();
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
@@ -1738,7 +1741,7 @@ fn paint_layer<'c>(
                     geo_app_core::properties::file_tags(c, scene.palette.imported_style(id), id)
                         .list_angle_style();
                 let mut text_look = None;
-                list.canvas_members(list_items_left, |member| {
+                list.canvas_members(c, list_items_left, |member| {
                     if member.object.is_some() {
                         return ControlFlow::Continue(());
                     }
@@ -2107,18 +2110,11 @@ fn paint_layer<'c>(
         if !c.drawing_style(id).show_label {
             continue;
         }
-        // `labelOffsetX/Y` of the object, added to where its label goes.
-        let (sx, sy) = match (scene.label_offset)(id) {
-            Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
-            None => (sx, sy),
-        };
         let kind = c.kind(id);
-        let keep_on_screen = matches!(
+        let clamp = matches!(
             kind,
             Kind::Point
                 | Kind::Line
-                | Kind::Ray
-                | Kind::Segment
                 | Kind::Function
                 | Kind::Curve
                 | Kind::ImplicitCurve
@@ -2127,7 +2123,13 @@ fn paint_layer<'c>(
         let (wf, hf) = (w as f32, h as f32);
         let near =
             |x: f32, y: f32| (-20.0..=wf + 20.0).contains(&x) && (-20.0..=hf + 20.0).contains(&y);
-        if !near(sx, sy) {
+        let keep_on_screen = clamp && (kind == Kind::Locus || near(sx, sy));
+        // `labelOffsetX/Y` of the object, added to where its label goes.
+        let (sx, sy) = match (scene.label_offset)(id) {
+            Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
+            None => (sx, sy),
+        };
+        if !keep_on_screen && !near(sx, sy) {
             continue;
         }
         // The slider formatter already applies its caption and file rounding,
@@ -2154,7 +2156,9 @@ fn paint_layer<'c>(
         };
         let galley = painter.layout_no_wrap(text.into_owned(), font.clone(), color);
         let r = align.anchor_size(origin + vec2(sx, sy), galley.size());
-        let r = if keep_on_screen && r.intersects(rect) {
+        let r = if keep_on_screen
+            || (matches!(kind, Kind::Ray | Kind::Segment) && r.intersects(rect))
+        {
             fit_label(r, rect)
         } else {
             r
@@ -2623,7 +2627,7 @@ mod tests {
                 palette: wb.palette(),
                 cull: true,
                 generation: wb.rebuilds(),
-                label_offset: &|_| None,
+                label_offset: &|id| wb.label_offset(id),
                 label_rects: None,
                 text_rects: None,
                 input_box_rects: None,
@@ -3168,6 +3172,50 @@ mod tests {
         assert_eq!(after[&note], first[&note]);
         assert!(!after.contains_key(&readout));
         assert!(after.contains_key(&text(&wb, "readout")));
+    }
+
+    #[test]
+    fn the_canvas_draws_both_branches_of_a_fractional_power() {
+        let w = crate::workbench::Workbench::from_script("f(x)=x^(2/3)\nM={f}").unwrap();
+        let shapes = frame(&w);
+        let graph_points = shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Mesh(mesh) => Some(mesh.vertices.iter().map(|vertex| vertex.pos)),
+                _ => None,
+            })
+            .flatten()
+            .collect::<Vec<_>>();
+        assert!(graph_points.iter().any(|point| point.x < 350.0));
+        assert!(graph_points.iter().any(|point| point.x > 450.0));
+    }
+
+    #[test]
+    fn the_canvas_keeps_a_displaced_points_label_offset_when_a_root_returns() {
+        let mut w = crate::workbench::Workbench::from_script(
+            "f(x)=sin(x)\nh(x)=0\nb=10\nR=Intersect(f,h,1,b)\nd=x(R_{3})",
+        )
+        .unwrap();
+        let b = w.construction().id("b").unwrap();
+        assert!(w.set_number(b, 2.0));
+        w.run_line("R=(1,3)").unwrap();
+        let id = w.construction().id("R").unwrap();
+        let label_at = |w: &crate::workbench::Workbench, label| {
+            frame(w)
+                .into_iter()
+                .find_map(|shape| {
+                    let Shape::Text(text) = shape else {
+                        return None;
+                    };
+                    (text.galley.text() == label).then_some(text.pos)
+                })
+                .unwrap_or_else(|| panic!("no label drawn for {label}"))
+        };
+        let before = label_at(&w, "R");
+        w.set_label_offset(id, (40.0, 30.0));
+        assert_eq!(label_at(&w, "R") - before, vec2(40.0, 30.0));
+        assert!(w.set_number(b, 10.0));
+        assert_eq!(label_at(&w, "R_{1}") - before, vec2(40.0, 30.0));
     }
 
     #[test]

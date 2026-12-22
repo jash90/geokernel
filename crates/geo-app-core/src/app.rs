@@ -126,6 +126,7 @@ pub struct RedefineDialog {
     pub title: String,
     pub text: String,
     pub error: Option<String>,
+    pub inline: bool,
     original: String,
     head: String,
     definition: geo_kernel::Def,
@@ -282,6 +283,9 @@ pub struct App {
     pub rotation_center: Option<String>,
     pub press_rotation: Option<Drag>,
     pub pen_samples: Vec<(f64, f64)>,
+    pub pen_started: f64,
+    /// The last pen object, its view, document revision and completion time.
+    pub pen_group: Option<(Id, crate::views::ViewId, u64, f64)>,
     /// The label and current contents of the active canvas editor.
     pub input_box_edit: Option<InputBoxEdit>,
     /// Where the regions were in the last frame.
@@ -363,6 +367,8 @@ pub struct App {
     /// document it was of (`toggleModeChangedKernel`): stored as one undo
     /// step when the tool is left (`endOfMode`).
     pub zoom_clicks: Option<(Tool, Camera, u64)>,
+    /// Active view, start and target camera, and start time for a factor zoom.
+    pub script_zoom: Option<(Camera, Camera, f64)>,
 }
 
 impl App {
@@ -564,6 +570,8 @@ impl App {
             rotation_center: None,
             press_rotation: None,
             pen_samples: Vec::new(),
+            pen_started: 0.0,
+            pen_group: None,
             input_box_edit: None,
             regions: Regions::new(Rect::ZERO, false, &Metrics::desktop()),
             overlays: Overlays::new(),
@@ -595,6 +603,7 @@ impl App {
             input_box_rects: Vec::new(),
             open_drop_down: None,
             zoom_clicks: None,
+            script_zoom: None,
         };
         app.reset_views();
         app
@@ -677,14 +686,10 @@ impl App {
         if label.len().saturating_add(definition.len()) > crate::tools::MAX_PLACED_TEXT_CHARS {
             return;
         }
+        let definition = self.wb.shown_definition(label).unwrap_or_default();
         let input = match (c.def(id), c.construction_source(id), c.value(id)) {
             (geo_kernel::Def::FreePoint { .. }, None, geo_kernel::Value::Point { x, y }) => {
-                let point = if geo_kernel::script::is_vector_label(label) {
-                    "$point"
-                } else {
-                    ""
-                };
-                format!("{label} = {point}({x}, {y})")
+                format!("{label} = ({x}, {y})")
             }
             _ => match self.wb.redefinition_head(label) {
                 Some(head) => format!("{head} {definition}"),
@@ -761,15 +766,10 @@ impl App {
         };
         let text = match (c.def(id), c.construction_source(id), c.value(id)) {
             (Def::FreePoint { .. }, None, Value::Point { x, y }) => {
-                let point = if geo_kernel::script::is_vector_label(label) {
-                    "$point"
-                } else {
-                    ""
-                };
-                format!("{point}({x}, {y})")
+                format!("({x}, {y})")
             }
-            _ => match self.wb.definition(label) {
-                Some(definition) => definition.to_owned(),
+            _ => match self.wb.shown_definition(label) {
+                Some(definition) => definition,
                 None => return,
             },
         };
@@ -783,6 +783,7 @@ impl App {
             original: text.clone(),
             text,
             error: None,
+            inline: false,
             head,
             definition: c.def(id),
             rebuilds: self.wb.rebuilds(),
@@ -1065,6 +1066,7 @@ impl App {
         self.press_rotation = None;
         self.image_request = None;
         self.pen_samples.clear();
+        self.pen_group = None;
         self.relation_report = None;
         self.relation_details.clear();
         self.tool.reset();

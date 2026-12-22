@@ -83,6 +83,8 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("implicit-equations-003", 2),
     ("lists-objects-001", 0),
     ("locus-slider-001", 0),
+    ("polygonangles-growth-001", 5),
+    ("rigidzero-points-001", 2),
     ("optimizerreview-reload-001", 1),
     ("optimizerreview-roundtrip-001", 4),
     ("optimizerreview-redefine-001", 2),
@@ -1703,8 +1705,14 @@ const PROPERTY_LIMITS: &[(&str, &str)] = &[
         "Point",
         "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
     ),
-    ("Button", "built-in icons without an archive entry are omitted"),
-    ("InputBox", "built-in icons without an archive entry are omitted"),
+    (
+        "Button",
+        "unrecognized built-in icon paths without an archive entry are omitted",
+    ),
+    (
+        "InputBox",
+        "unrecognized built-in icon paths without an archive entry are omitted",
+    ),
 ];
 
 fn definition_limit(kind: &str) -> &'static str {
@@ -5255,6 +5263,50 @@ fn newly_entered_objects_save_the_reference_class_defaults() {
         assert_eq!(actual.fixed, expected.fixed, "{label} fixed");
         assert_eq!(actual.background, expected.background, "{label} background");
         assert_eq!(actual.auxiliary, expected.auxiliary, "{label} auxiliary");
+    }
+}
+
+#[test]
+fn newly_entered_rays_vectors_and_conics_save_the_reference_defaults() {
+    let path = repo_root().join("golden/ggb/saved/saved-class-defaults-003");
+    let witness: Value =
+        serde_json::from_slice(&fs::read(path.with_extension("snapshot")).unwrap()).unwrap();
+    let reference_bytes = fs::read(path.with_extension("xml")).unwrap();
+    let reference = geo_import::import(&reference_bytes).unwrap();
+    let mut wb = Workbench::default();
+    for line in witness["script"].as_array().unwrap() {
+        wb.run_line(line.as_str().unwrap()).unwrap();
+    }
+
+    let bytes = wb.export_ggb(None).unwrap();
+    let saved = geo_import::import(&bytes).unwrap();
+    let mut reference_workbench = Workbench::default();
+    reference_workbench
+        .load_for_export(&reference_bytes, "classic-defaults.ggb")
+        .unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_for_export(&bytes, "exported-defaults.ggb")
+        .unwrap();
+    let expected = reference.object_styles;
+    let actual = saved.object_styles;
+    for label in ["r", "u", "c", "e"] {
+        assert_eq!(actual[label].color, expected[label].color, "{label}");
+        assert_eq!(actual[label].alpha, expected[label].alpha, "{label}");
+        assert_eq!(actual[label].line, expected[label].line, "{label}");
+        assert_eq!(
+            actual[label].show_label, expected[label].show_label,
+            "{label}"
+        );
+        let expected = reference_workbench.construction();
+        let expected = expected.equation_form(expected.id(label).unwrap());
+        for construction in [wb.construction(), reopened.construction()] {
+            assert_eq!(
+                construction.equation_form(construction.id(label).unwrap()),
+                expected,
+                "{label}"
+            );
+        }
     }
 }
 
