@@ -339,23 +339,60 @@ fn two_pictures_of_one_archive_name_are_a_conflict() {
     assert_eq!(target.construction().image_asset_count(), 1);
 }
 
-/// `count` buttons that show pictures of their own; `shade` keeps the
-/// pictures of two documents apart.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The lines of the image object `label` with the picture `name`.
+fn image_lines(label: &str, name: &str, bytes: &[u8]) -> String {
+    let (name, bytes) = (hex(name.as_bytes()), hex(bytes));
+    format!(
+        "$imageAsset(_{name}, _{bytes})\n\
+         {label} = $image(_{name}, 1, false, true, _, screen(0, 0))\n"
+    )
+}
+
+#[test]
+fn only_the_numbered_names_of_the_application_change() {
+    let (one, two) = (png(1), png(2));
+    for (name, numbered) in [
+        ("fill1", true),
+        ("pic1", true),
+        ("icon1", true),
+        ("export1", true),
+        ("pic", false),
+        ("photo1", false),
+        ("pic1.png", false),
+        ("images/image1.png", false),
+    ] {
+        let mut target = wb(&image_lines("p", name, &one));
+        let source = wb(&image_lines("q", name, &two));
+        let mut file = source.copy_for_insert().unwrap().unwrap();
+        let inserted = target.insert_objects(&mut file, false);
+        let bytes = [("p", one.as_slice()), ("q", &two)];
+        if numbered {
+            assert!(inserted.is_ok(), "{name}: {inserted:?}");
+            assert_eq!(shown(&target), expected(&bytes), "{name}");
+        } else {
+            assert_eq!(
+                inserted.unwrap_err(),
+                format!("another image is named `{name}`")
+            );
+            assert_eq!(shown(&target), expected(&bytes[..1]), "{name}");
+        }
+    }
+}
+
+/// Images with pictures of their own; `shade` keeps those of two documents
+/// apart.
 fn gallery(label: &str, count: usize, shade: u8) -> Workbench {
     let mut w = Workbench::default();
-    let mut script = String::new();
-    for i in 1..=count {
+    let lines = (1..=count).map(|i| {
         let [low, high] = (i as u16).to_le_bytes();
         let bytes = encode_png(1, 1, &[shade, high, low]).unwrap();
-        let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-        let name: String = format!("pic{i}")
-            .bytes()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
-        script += &format!("$imageAsset(_{name}, _{hex})\n");
-        script += &format!("{label}{i} = $image(_{name}, 1, false, true, _, screen(0, 0))\n");
-    }
-    w.load_script(&script).unwrap();
+        image_lines(&format!("{label}{i}"), &format!("pic{i}"), &bytes)
+    });
+    w.load_script(&lines.collect::<String>()).unwrap();
     assert_eq!(w.construction().image_asset_count(), count);
     w
 }
@@ -416,6 +453,31 @@ fn entry(archive: &[u8], name: &str) -> Vec<u8> {
     let mut bytes = Vec::new();
     std::io::Read::read_to_end(&mut zip.by_name(name).unwrap(), &mut bytes).unwrap();
     bytes
+}
+
+#[test]
+fn a_partly_read_file_takes_the_pictures_of_an_inserted_one() {
+    let (one, two) = (png(1), png(2));
+    let own = archive(
+        &(UNREADABLE.to_owned() + &circle("c", "aa/one.png")),
+        &[("aa/one.png", &one)],
+    );
+    let source = file(&circle("c", "bb/two.png"), &[("bb/two.png", &two)]);
+    for (overwrite, pictures) in [
+        (false, vec![("c", one.as_slice()), ("c_{1}", &two)]),
+        (true, vec![("c", two.as_slice())]),
+    ] {
+        let mut w = Workbench::default();
+        w.load_bytes(&own, "partly.ggb").unwrap();
+        assert_eq!(w.file_import_losses(), (1, 0));
+        insert(&source, overwrite)(&mut w);
+        let saved = w.preserve_native_save(w.export_ggb(None).unwrap()).unwrap();
+        assert_eq!(entry(&saved, "aa/one.png"), one);
+        let mut again = Workbench::default();
+        again.load_bytes(&saved, "saved.ggb").unwrap();
+        assert_eq!(again.file_import_losses(), (1, 0));
+        assert_eq!(shown(&again), expected(&pictures), "overwrite {overwrite}");
+    }
 }
 
 #[test]

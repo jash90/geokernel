@@ -869,6 +869,18 @@ fn native_save_tells_a_copied_object_from_the_output_whose_label_it_took() {
 }
 
 #[test]
+fn native_save_follows_the_original_whose_label_its_copy_takes() {
+    let script = "O = (0, 0)\nk = Circle(O, 2)\nl: y = x\nS = Intersect(l, k)";
+    let mut wb = with_native_reader(script, "S_{1}");
+    let mut copied = wb.copy_objects(&["S_{2}".into()]).unwrap().unwrap();
+    let pasted = wb.paste_objects(&mut copied).unwrap();
+    assert!(pasted.contains(&"S_{1}".to_owned()), "{pasted:?}");
+    assert_eq!(native_input(&wb).as_deref(), Some("S_{3}"));
+    assert!(wb.undo());
+    assert_eq!(native_input(&wb).as_deref(), Some("S_{1}"));
+}
+
+#[test]
 fn a_fixed_point_from_a_file_stays_locked_after_saving() {
     let source = br#"<geogebra format="5.0"><construction>
         <element type="point" label="A"><coords x="1" y="2" z="1"/><fixed val="true"/></element>
