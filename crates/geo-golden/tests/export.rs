@@ -3265,7 +3265,7 @@ fn chart_images_obey_the_raster_entry_limit_and_report_missing_assets() {
 const RASTER_BUDGET_FILE: &str = "saved-export-raster-budget-001.ggb";
 
 #[test]
-fn save_rejects_images_that_together_would_evict_a_chart_texture_on_reload() {
+fn an_image_that_would_evict_a_chart_texture_on_reload_is_refused() {
     use geo_app_core::{app::App, editor::ImageRequest};
     use std::io::{Cursor, Read};
 
@@ -3289,16 +3289,9 @@ fn save_rejects_images_that_together_would_evict_a_chart_texture_on_reload() {
         ymax: 6.0,
     };
     app.image_request = Some(request.clone());
-    app.finish_image(candidate.clone()).unwrap();
-    let err = app.wb.export_ggb(None).err().unwrap_or_else(|| {
-        panic!("save accepted two 4096×4096 rasters that exceed the shared limit")
-    });
-    assert!(err.to_string().contains("memory limit"), "{err}");
-
-    // `GuiManagerD.loadImage` stores no undo step: the next step takes the
-    // image back with it.
-    app.wb.run_line("m = 1").unwrap();
-    assert!(app.wb.undo());
+    // The document holds the picture of the bar like any other one.
+    let error = app.finish_image(candidate.clone()).unwrap_err();
+    assert!(error.contains("memory limit"), "{error}");
     assert_eq!(app.wb.export_ggb(None).unwrap(), before);
     let mut image_only = App::new(Workbench::default(), None);
     image_only.image_request = Some(request);
