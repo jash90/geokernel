@@ -621,6 +621,12 @@ impl Workbench {
             if fast && clipboard.shared.contains(label) {
                 continue;
             }
+            // Copied interval intersections take a new indexed group. The
+            // original slots may still reclaim their own labels on an edit.
+            if matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
+            {
+                continue;
+            }
             let original = c.label(id).to_owned();
             used.insert(label.clone());
             used.extend(brace_twin(label));
