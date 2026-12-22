@@ -255,10 +255,11 @@ impl Slots {
     }
 
     /// Fixes the order that samples start with. A point that is alone stays
-    /// in the first slot. Without a point the order is the natural one
-    /// (`AlgoIntersectConics.setNearTo` finds only ties).
-    pub(crate) fn settle_order(&mut self) {
-        if self.current == [None; 2] {
+    /// in the first slot. If the live position has no point (`found`), the
+    /// order is the natural one (`AlgoIntersectConics.setNearTo` finds only
+    /// ties).
+    pub(crate) fn settle_order(&mut self, found: bool) {
+        if !found {
             self.order = [0, 1];
         } else if self.first {
             self.order = [self.shown, 1 - self.shown];
@@ -280,7 +281,8 @@ impl Slots {
         }
         if self.first {
             self.current = [None; 2];
-            self.shown = usize::from(candidates[0].is_none() || !on_path[0]);
+            let found = |i: usize| candidates[i].is_some() && on_path[i];
+            self.shown = usize::from(!found(0) && found(1));
             let mut slot = 0;
             for point in (0..2).filter_map(|i| candidates[i].filter(|_| on_path[i])) {
                 self.current[slot] = Some(point);

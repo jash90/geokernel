@@ -628,6 +628,27 @@ fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
     }
 }
 
+/// A pair that changed places loses its order when the circle vanishes. The
+/// pinned GeoGebra has these samples from the second update without the circle
+/// on.
+#[test]
+fn a_tangent_locus_starts_in_the_natural_order_without_its_circle() {
+    for (traced, count, x, y) in [
+        ("Q", 230, -2.102, -3.677),
+        ("Reflect(A,g_2)", 200, 1.271, 0.419),
+    ] {
+        // the pair changes places in the continuous mode
+        let mut c = slider_tangent("Circle(O,If(a<2,1))", "(a+2,0.5)", traced, true);
+        c.set_number(id(&c, "a"), -4.0).unwrap();
+        c.set_conic_intersections_continuous(false);
+        c.set_number(id(&c, "a"), 3.0).unwrap();
+        c.move_point(id(&c, "A"), 1.0, 2.0).unwrap();
+        let samples = points(&c, "l");
+        assert_eq!(samples.len(), count, "{traced}");
+        assert!((samples[0].0 - x).abs() < 1e-3 && (samples[0].1 - y).abs() < 1e-3);
+    }
+}
+
 /// Only one tangent point is on the arc at the live position. The pinned
 /// GeoGebra has these samples after each move of A. The recordings are not in
 /// the corpus, because it samples a new locus in another way until its first

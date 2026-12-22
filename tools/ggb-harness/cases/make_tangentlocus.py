@@ -94,6 +94,9 @@ case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0
 # a pair that changed places loses its order inside the circle
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
      + [setn("a", -2), mv("Q", 1, 2)])
+# a pair made with P inside the circle has no order when P comes onto it
+case("creation", slider() + slider_loci,
+     [setn("a", -2), {"action": "reload_ggb"}, setn("a", -2 + 0.75 ** 0.5), mv("Q", 1, 2)])
 # the first two samples with tangents are on opposite sides of the circle
 jump = ["a = Slider(-0.5, 4.5, 0.01)", pt("O", 0, 0), "c = Circle(O, 0.2)", "P = (12a + 5.75, 0.05)",
         "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci

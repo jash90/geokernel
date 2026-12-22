@@ -100,7 +100,8 @@ impl TangentState {
     /// one from the first two samples, which can lie on both sides of the
     /// conic.
     pub(crate) fn settle_order(&mut self) {
-        self.slots.settle_order();
+        // The slots keep their points when the conic becomes undefined.
+        self.slots.settle_order(self.contacts != [None; 2]);
     }
 
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
