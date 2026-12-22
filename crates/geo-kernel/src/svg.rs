@@ -141,7 +141,7 @@ impl View {
                 }
                 Value::List { .. } if list_items_left > 0 => {
                     if let Some(list) = c.elements(id) {
-                        list.canvas_members(&mut list_items_left, |member| {
+                        list.canvas_members(c, &mut list_items_left, |member| {
                             if let Some(ends) = member.bounds(c) {
                                 for (x, y) in ends {
                                     grow(x, y);
@@ -700,7 +700,7 @@ fn render_geometry(
             Value::List { .. } => {
                 use std::ops::ControlFlow;
                 if let Some(list) = c.elements(id) {
-                    list.canvas_members(list_items_left, |member| {
+                    list.canvas_members(c, list_items_left, |member| {
                         if member.object.is_some() {
                             return ControlFlow::Continue(());
                         }
@@ -725,7 +725,7 @@ fn render_geometry(
                                     write_conic(&mut segments, &d);
                                 }
                             }
-                            Value::Curve { .. } => {
+                            Value::Function | Value::Curve { .. } => {
                                 write_paths(&mut segments, &member.curve_paths(c, &frame));
                             }
                             _ => {
@@ -1359,6 +1359,27 @@ fn canvas_list_svg_draws_anonymous_points_only() {
     assert_eq!(render(&["A", "l", "n"]).matches("<circle ").count(), 3);
     assert_eq!(render(&["l"]).matches("<circle ").count(), 2);
     assert_eq!(render(&["n"]).matches("<circle ").count(), 0);
+}
+
+#[cfg(test)]
+#[test]
+fn svg_renders_the_left_and_right_branches_of_a_fractional_power() {
+    let c = crate::script::load("f(x)=x^(2/3)\nM={f}").unwrap();
+    let view = View {
+        xmin: -4.0,
+        xmax: 4.0,
+        ymin: -4.0,
+        ymax: 4.0,
+    };
+    let svg = render_visible(&c, view, 400, 400, |id| c.label(id) == "f");
+    let xs: Vec<f64> = svg
+        .split(r#"<polyline points=""#)
+        .skip(1)
+        .flat_map(|line| line.split('"').next().unwrap().split_whitespace())
+        .map(|pair| pair.split_once(',').unwrap().0.parse().unwrap())
+        .collect();
+    assert!(xs.iter().any(|&x| x < 190.0));
+    assert!(xs.iter().any(|&x| x > 210.0));
 }
 
 #[cfg(test)]

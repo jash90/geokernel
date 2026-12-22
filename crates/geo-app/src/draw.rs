@@ -1741,7 +1741,7 @@ fn paint_layer<'c>(
                     geo_app_core::properties::file_tags(c, scene.palette.imported_style(id), id)
                         .list_angle_style();
                 let mut text_look = None;
-                list.canvas_members(list_items_left, |member| {
+                list.canvas_members(c, list_items_left, |member| {
                     if member.object.is_some() {
                         return ControlFlow::Continue(());
                     }
@@ -2627,7 +2627,7 @@ mod tests {
                 palette: wb.palette(),
                 cull: true,
                 generation: wb.rebuilds(),
-                label_offset: &|_| None,
+                label_offset: &|id| wb.label_offset(id),
                 label_rects: None,
                 text_rects: None,
                 input_box_rects: None,
@@ -3172,6 +3172,22 @@ mod tests {
         assert_eq!(after[&note], first[&note]);
         assert!(!after.contains_key(&readout));
         assert!(after.contains_key(&text(&wb, "readout")));
+    }
+
+    #[test]
+    fn the_canvas_draws_both_branches_of_a_fractional_power() {
+        let w = crate::workbench::Workbench::from_script("f(x)=x^(2/3)\nM={f}").unwrap();
+        let shapes = frame(&w);
+        let graph_points = shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Mesh(mesh) => Some(mesh.vertices.iter().map(|vertex| vertex.pos)),
+                _ => None,
+            })
+            .flatten()
+            .collect::<Vec<_>>();
+        assert!(graph_points.iter().any(|point| point.x < 350.0));
+        assert!(graph_points.iter().any(|point| point.x > 450.0));
     }
 
     #[test]

@@ -392,7 +392,7 @@ fn list_encloses(
     let mut items = MAX_CANVAS_LIST_ITEMS;
     let mut result = Some(false);
     let mut visited = false;
-    let complete = list.canvas_members(&mut items, |member| {
+    let complete = list.canvas_members(c, &mut items, |member| {
         visited = true;
         if let Some(object) = member.object {
             result = encloses(c, palette, object, t, bounds, work_left);
@@ -583,7 +583,7 @@ pub fn point_list_encloses(
     }
     let mut inside = 0;
     let mut items = MAX_CANVAS_LIST_ITEMS;
-    list.canvas_members(&mut items, |member| {
+    list.canvas_members(c, &mut items, |member| {
         let drawn = match member.object {
             Some(point) => radius(c, palette, point),
             None => style::DEPENDENT_POINT_RADIUS,
@@ -644,7 +644,7 @@ mod tests {
     }
 
     #[test]
-    fn list_rectangles_enclose_anonymous_text_and_restricted_graphs() {
+    fn list_rectangles_enclose_anonymous_text_and_named_restricted_graphs() {
         let w = crate::workbench::Workbench::from_script(
             "L={\"Hello\", (0,0)}\nf(x)=x^2\ng=Function(f,-1,1)\nM={g}",
         )
@@ -667,6 +667,57 @@ mod tests {
         assert_eq!(contains("L", (180.0, 170.0, 208.0, 230.0)), Some(false));
         assert_eq!(contains("M", (140.0, 140.0, 260.0, 210.0)), Some(true));
         assert_eq!(contains("M", (180.0, 140.0, 260.0, 210.0)), Some(false));
+    }
+
+    #[test]
+    fn a_list_rectangle_checks_an_anonymous_restricted_graph() {
+        let w = crate::workbench::Workbench::from_script("M={Function(x^2,-1,1)}").unwrap();
+        let c = w.construction();
+        let id = c.id("M").unwrap();
+        let mut anonymous = false;
+        assert!(c
+            .elements(id)
+            .unwrap()
+            .canvas_members(c, &mut 256, |member| {
+                anonymous |= member.object.is_none() && member.value == Value::Function;
+                ControlFlow::Continue(())
+            }));
+        assert!(anonymous);
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        let palette = w.palette();
+        let contains = |bounds| encloses(c, &palette, id, &t, bounds, &mut 1_024);
+        assert_eq!(contains((140.0, 140.0, 260.0, 210.0)), Some(true));
+        assert_eq!(contains((180.0, 140.0, 260.0, 210.0)), Some(false));
+    }
+
+    #[test]
+    fn a_list_rectangle_checks_both_branches_of_a_fractional_power() {
+        let w = crate::workbench::Workbench::from_script("f(x)=x^(2/3)\nM={f}").unwrap();
+        let c = w.construction();
+        let id = c.id("M").unwrap();
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        let palette = w.palette();
+        let contains = |bounds| encloses(c, &palette, id, &t, bounds, &mut 1_024);
+        assert_eq!(contains((0.0, 70.0, 400.0, 210.0)), Some(true));
+        assert_eq!(contains((195.0, 70.0, 400.0, 210.0)), Some(false));
     }
 
     #[test]

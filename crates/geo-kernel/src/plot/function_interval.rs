@@ -283,23 +283,84 @@ fn compile(
         ) => {
             let left = compile(c, e, a, visits, seen_variable)?;
             if matches!(op, Bin::Pow | Bin::RootPow) {
-                let mut exponent_has_variable = false;
-                let right = compile(c, e, b, visits, &mut exponent_has_variable)?;
-                let Set::Connected([a, b]) = right([0.0, 1.0]) else {
-                    return None;
-                };
-                if exponent_has_variable || a != b || !a.is_finite() {
-                    return None;
-                }
-                let n = (1.0 / a).round();
-                let signed = op == Bin::RootPow && n.is_finite() && n % 2.0 != 0.0;
-                return Some(Box::new(move |x| left(x).power(a, signed)));
+                return compile_power(c, e, b, visits, op, left);
             }
             let right = compile(c, e, b, visits, seen_variable)?;
             Some(Box::new(move |x| left(x).binary(op, right(x))))
         }
         _ => None,
     }
+}
+
+fn compile_power(
+    c: &Construction,
+    e: &Entry,
+    exponent: u32,
+    visits: &mut usize,
+    op: Bin,
+    base: Sample,
+) -> Option<Sample> {
+    let constant = |index, visits: &mut usize| {
+        let mut has_variable = false;
+        let sample = compile(c, e, index, visits, &mut has_variable)?;
+        match sample([0.0, 1.0]) {
+            Set::Connected([a, b]) if !has_variable && a == b && a.is_finite() => Some(a),
+            _ => None,
+        }
+    };
+    let (division, sign) = match e.nodes[exponent as usize] {
+        Node::Bin(Bin::Mul, m, d)
+            if matches!(e.nodes[m as usize], Node::MinusOne)
+                && matches!(e.nodes[d as usize], Node::Bin(Bin::Div, ..)) =>
+        {
+            *visits = visits.checked_sub(2)?;
+            (d, -1.0)
+        }
+        _ => (exponent, 1.0),
+    };
+    let value = if let Node::Bin(Bin::Div, a, b) = e.nodes[division as usize] {
+        *visits = visits.checked_sub(1)?;
+        let (num, den) = (sign * constant(a, visits)?, constant(b, visits)?);
+        let exponent = num / den;
+        if op == Bin::Pow {
+            if let Some((num, den)) = reduced_fraction(num, den) {
+                return Some(Box::new(move |x| {
+                    base(x).fractional_power(num, den, exponent)
+                }));
+            }
+        }
+        exponent
+    } else {
+        constant(exponent, visits)?
+    };
+    let reciprocal = 1.0 / value;
+    let degree = reciprocal.round();
+    let odd = degree.is_finite() && degree.abs() % 2.0 == 1.0;
+    let signed = odd && (op == Bin::RootPow || expr::math::is_integer(reciprocal));
+    value
+        .is_finite()
+        .then(|| Box::new(move |x| base(x).power(value, signed)) as Sample)
+}
+
+fn reduced_fraction(num: f64, den: f64) -> Option<(i64, u64)> {
+    // Keep integer parity exact when passing the reduced powers to f64.
+    const LIMIT: f64 = (1u64 << 53) as f64;
+    if num.abs() >= LIMIT
+        || den.abs() >= LIMIT
+        || !expr::math::is_integer(num)
+        || !expr::math::is_integer(den)
+    {
+        return None;
+    }
+    let (num, den) = (expr::math::java_round(num), expr::math::java_round(den));
+    if den == 0 {
+        return None;
+    }
+    let (mut a, mut b) = (num.unsigned_abs(), den.unsigned_abs());
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    Some((num * den.signum() / a as i64, den.unsigned_abs() / a))
 }
 
 #[cfg(test)]
@@ -357,5 +418,70 @@ mod tests {
         let points = graph.paths.iter().flatten();
         assert!(points.clone().all(|&(x, _)| x >= 11.0));
         assert!(points.clone().any(|&(_, y)| y == 10.0));
+    }
+
+    #[test]
+    fn power_plots_keep_the_reference_branches() {
+        let frame = Frame::fit(
+            View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        for (expression, left, below) in [
+            ("x^(2/3)", true, false),
+            ("x^(1/3)", true, true),
+            ("x^(3/5)", true, true),
+            ("x^(-2/3)", true, false),
+            ("x^(1/2)", false, false),
+            ("x^0.4", false, false),
+            ("(x^2)^(1/3)", true, false),
+            ("x^a", false, false),
+            ("x^b", true, true),
+            ("2^x", true, false),
+            ("x^(4/6)", true, false),
+        ] {
+            let mut c = crate::script::load(&format!(
+                "a = Slider(0, 1)\nb = Slider(0, 1)\nf(x) = {expression}"
+            ))
+            .unwrap();
+            for (name, value) in [("a", 2.0 / 3.0), ("b", 1.0 / 3.0)] {
+                c.set_number(c.id(name).unwrap(), value).unwrap();
+            }
+            let id = c.id("f").unwrap();
+            let graph = if expression == "2^x" {
+                super::super::function::object(&c, id, &frame, 0.0)
+            } else {
+                plot(&c, id, &frame).unwrap()
+            };
+            let points = graph.paths.iter().flatten();
+            assert!(points.clone().any(|&(x, _)| x > 210.0), "{expression}");
+            assert_eq!(
+                points.clone().any(|&(x, _)| x < 190.0),
+                left,
+                "{expression}"
+            );
+            assert_eq!(
+                points.clone().any(|&(x, y)| x < 190.0 && y > 210.0),
+                below,
+                "{expression}"
+            );
+            assert_eq!(
+                points.clone().any(|&(x, y)| x < 190.0 && y < 190.0),
+                left && !below,
+                "{expression}"
+            );
+            if expression == "x^(-2/3)" {
+                assert!(graph.paths.len() >= 2);
+                assert!(graph
+                    .paths
+                    .iter()
+                    .all(|p| p.iter().all(|v| v.0 <= 200.0) || p.iter().all(|v| v.0 >= 200.0)));
+            }
+        }
     }
 }
