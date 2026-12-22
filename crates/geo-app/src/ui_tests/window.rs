@@ -236,6 +236,7 @@ fn f1_opens_local_help_for_the_command_at_the_algebra_caret() {
     h.key_press(egui::Key::F1);
     h.run();
     h.get_by_label("Midpoint(<point>, <point>)");
+    h.get_by_label("Podręcznik GeoGebry");
     h.key_press(egui::Key::Enter);
     h.run();
     assert!(h.query_by_label("Pomoc wprowadzania").is_none());

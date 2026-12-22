@@ -30,6 +30,9 @@ const COMMAND_GROUPS: &[(&str, &str)] = &[
     ("financial", "Finanse"),
     ("optimization", "Optymalizacja"),
     ("scripting", "Skrypty"),
+    ("cas", "Obliczenia symboliczne"),
+    ("geogebra", "Polecenia GeoGebry"),
+    ("english", "Dodatkowe polecenia"),
 ];
 
 fn command_group(name: &str) -> &'static str {
@@ -44,7 +47,7 @@ fn command_group(name: &str) -> &'static str {
             })
             .collect()
     });
-    GROUPS.get(name).copied().unwrap_or("scripting")
+    GROUPS.get(name).copied().unwrap_or("english")
 }
 
 /// Whether the input row is the last row of the algebra view.
