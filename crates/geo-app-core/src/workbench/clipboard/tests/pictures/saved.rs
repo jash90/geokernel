@@ -85,3 +85,25 @@ fn a_thumbnail_does_not_replace_a_picture_of_its_name() {
         assert_eq!(entry(&bytes, NAME), two);
     }
 }
+
+/// A save can give the icon of a tool another name.
+#[test]
+fn a_tool_is_known_again_by_its_icon_after_a_save() {
+    let (one, two) = (png(1), png(2));
+    let mut w = with_tool(POINT, "Mid", "icon.png", &[("icon.png", &one)]);
+    let source = with_tool(POINT, "Half", "icon.png", &[("icon.png", &two)]);
+    insert(&source, false)(&mut w);
+    let (_, mut again) = saved(&w, None);
+    assert_eq!(
+        tool_icons(&again)["Half"],
+        ("icon1.png".into(), two.clone())
+    );
+    insert(&source, false)(&mut again);
+    assert_eq!(tool_icons(&again), tool_icons(&saved(&w, None).1));
+    // The same tool with another icon is another tool.
+    let other = with_tool(POINT, "Half", "icon.png", &[("icon.png", &one)]);
+    insert(&other, false)(&mut again);
+    let icons = tool_icons(&again);
+    assert_eq!(icons.len(), 3, "{icons:?}");
+    assert_eq!(icons["Half1"], ("icon.png".into(), one));
+}

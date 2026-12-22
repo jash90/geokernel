@@ -418,10 +418,12 @@ impl Log {
     /// Adds the tools of a copy that the journal does not have, under free
     /// commands, and returns the commands that changed.
     fn add_copied_tools(&mut self, copied: &[Arc<Tool>]) -> Result<Vec<(String, String)>, String> {
+        // A save can write an icon under another name (`export::tools`).
         let same = |known: &Tool, tool: &Tool, uses: &[(String, u32)]| {
             known.uses == uses
                 && Tool {
                     uid: tool.uid,
+                    icon: tool.icon.clone(),
                     uses: tool.uses.clone(),
                     ..known.clone()
                 } == *tool
