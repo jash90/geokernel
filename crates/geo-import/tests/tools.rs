@@ -252,6 +252,26 @@ fn the_older_of_two_tools_keeps_the_name_of_its_icon() {
     );
 }
 
+/// An icon we could not read is no other tool's icon, and a tool whose icon we
+/// have does not lend it.
+#[test]
+fn a_tool_without_its_icon_does_not_get_the_one_of_another() {
+    let one = png(1);
+    for data in [[&[][..], &one], [&one, &[]]] {
+        let tools = tools_with_icons(&data.map(|data| ("icon.png", data)));
+        let expected = [("icon.png", data[0]), ("icon1.png", data[1])];
+        for picture in [None, Some(("tile.png", one.as_slice()))] {
+            let saved = document(tools.clone(), picture, None);
+            assert_eq!(icons(&geo_import::import(&saved).unwrap().tools), expected);
+        }
+    }
+    // It can still be a picture of the document.
+    let tools = tools_with_icons(&[("tile.png", &[])]);
+    let saved = document(tools, Some(("tile.png", &one)), None);
+    let imported = geo_import::import(&saved).unwrap();
+    assert_eq!(icons(&imported.tools), [("tile.png", one.as_slice())]);
+}
+
 #[test]
 fn an_icon_and_a_picture_of_one_name_are_saved_apart() {
     let (one, two) = (png(1), png(2));

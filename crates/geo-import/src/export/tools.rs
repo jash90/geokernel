@@ -49,7 +49,8 @@ pub(super) fn entries<'a>(
 /// then the later one takes a number before the extension, as in
 /// `ImageManagerD.createImage`. The older tool keeps the name wherever it
 /// stands in the list, so that a save over the source file writes the icons
-/// nobody changed as they were.
+/// nobody changed as they were. A tool whose icon could not be read counts
+/// with an empty one: it gets no other tool's icon, and no entry.
 fn icons<'a>(
     tools: &'a [Arc<Tool>],
     stored: impl IntoIterator<Item = (&'a str, &'a [u8])>,
@@ -58,22 +59,21 @@ fn icons<'a>(
     let mut taken: HashMap<&str, Option<&[u8]>> = RESERVED.map(|name| (name, None)).into();
     taken.extend(stored.into_iter().map(|(name, bytes)| (name, Some(bytes))));
     let mut order: Vec<usize> = (0..tools.len())
-        .filter(|&at| !tools[at].icon.is_empty() && !tools[at].icon_data.is_empty())
+        .filter(|&at| !tools[at].icon.is_empty())
         .collect();
     order.sort_by_key(|&at| tools[at].uid);
     let mut entries = BTreeMap::new();
     order.retain(|&at| {
-        let tool = &tools[at];
-        let known = taken.get(tool.icon.as_str()).copied();
-        if known.is_none() {
-            taken.insert(&tool.icon, Some(&tool.icon_data));
-            entries.insert(tool.icon.clone(), tool.icon_data.clone());
-        }
-        known.is_some_and(|bytes| bytes != Some(&*tool.icon_data))
+        let (name, data) = (tools[at].icon.as_str(), &tools[at].icon_data);
+        let Some(&known) = taken.get(name) else {
+            taken.insert(name, Some(data));
+            entries.insert(name.to_owned(), data.clone());
+            return false;
+        };
+        // An empty icon may have the name of a picture of the document.
+        known != Some(data) && (!data.is_empty() || entries.contains_key(name))
     });
-    // What is left has a name with other contents. A name without an icon is
-    // not free either: its tool would get the picture.
-    taken.extend(tools.iter().map(|tool| (tool.icon.as_str(), None)));
+    // What is left has a name with other contents.
     let mut numbers: HashMap<&str, usize> = HashMap::new();
     let mut renamed: HashMap<&[u8], String> = HashMap::new();
     for at in order {
@@ -93,6 +93,7 @@ fn icons<'a>(
         });
         names[at] = name.clone().into();
     }
+    entries.retain(|_, data| !data.is_empty());
     (names, entries.into_iter().collect())
 }
 

@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
 mod missing;
+mod saved;
 
 type Pictures = BTreeMap<String, Vec<u8>>;
 
