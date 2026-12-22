@@ -308,7 +308,11 @@ pub fn paint_with_list_budget(
     fill_image::cache(painter.ctx())
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .begin_frame();
+        .begin_view(
+            painter
+                .ctx()
+                .cumulative_frame_nr_for(eframe::egui::ViewportId::ROOT),
+        );
     let mut curves = None;
     let mut regions_left = 2;
     for layer in c.drawing_layers() {
