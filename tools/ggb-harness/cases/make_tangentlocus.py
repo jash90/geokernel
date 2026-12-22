@@ -81,6 +81,9 @@ late_loci = [run(line) for line in slider_loci]
 case("creation", slider(), [setn("a", -2)] + late_loci)
 case("creation", slider(), [setn("a", -4), setn("a", -2)] + late_loci)
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}] + late_loci)
+# the loci are made while both tangents are defined and have changed places:
+# the file starts the pair anew inside the circle, and P then jumps across it
+case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci)
 case("moved", slider() + slider_loci, [mv("O", -3, -1)])
 
 # the tangents become undefined together with the circle and P, or with the
@@ -108,4 +111,37 @@ case("part", slider(conic=part("CircularArc")), [setn("a", -2)] + late_loci)
 case("part", [pt("O", 0, 0), f"c = {part('CircularArc')}", "k = Circle(O, 3)", "P = Point(k)", "g = Tangent(P, c)",
               pt("Q", 2, 1)] + pair + loci, [mv("Q", 1, 2)])
 case("part", slider(conic=part("CircularSector")) + slider_loci, [mv("Q", 1, 2)])
+
+
+# ------------------------------------------- P comes onto the conic later
+# A tangent algorithm hides its second tangent if it was made with P on the
+# conic, until P leaves it. These pairs and loci are made with P off the
+# conic, so both tangents stay, also in the samples.
+def turning(conic, position, k=2, bounds="0, 6", before=()):
+    """`P` moves along the conic for k = 1, and off it for the given `k`."""
+    return [num("k", k), f"a = Slider({bounds}, 0.1)", pt("O", 0, 0), *before, f"c = {conic}", f"P = {position}",
+            "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci
+
+
+def crossing(conic):
+    """`P` is on the conic at the minimum of the slider."""
+    return ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), f"c = {conic}", "P = (a + 4, 0)", "g = Tangent(P, c)",
+            pt("Q", 2, 1)] + pair + slider_loci
+
+
+on_circle = "(k cos(a), k sin(a))"
+focal_points = [pt("F", -1, 0), pt("G", 1, 0)]
+case("incident", turning("Circle(O, 1)", on_circle), [setn("k", 1), mv("Q", 1, 2), setn("k", 2)])
+case("incident", turning("Circle(O, 1)", on_circle), [setn("k", 1), {"action": "undo"}])
+case("incident", [num("r", 3), pt("O", 0, 0), "d = Circle(O, r)", "c = Circle(O, 1)", "P = Point(d)",
+                  "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + loci, [setn("r", 1), mv("Q", 1, 2), setn("r", 3)])
+case("incident", crossing("Circle(O, 1)"), [setn("a", -5), mv("Q", 1, 2), setn("a", 0)])
+case("incident", turning("Ellipse(F, G, 2)", "(2k cos(a), sqrt(3) k sin(a))", before=focal_points),
+     [setn("k", 1), mv("Q", 1, 2), setn("k", 2)])
+case("incident", turning("Hyperbola(F, G, 0.6)", "(0.6k cosh(a), 0.8sinh(a))", 0.5, "-2, 2", focal_points),
+     [setn("k", 1), mv("Q", 1, 2), setn("k", 0.5)])
+# on an arc: P leaves the part while it stays on the circle
+case("incident", turning("CircularArc(O, (0.28, -0.96), (-0.6, 0.8))", on_circle),
+     [setn("k", 1), mv("Q", 1, 2), setn("k", 2)])
+case("incident", crossing("CircularArc(O, (0.6, 0.8), (0.6, -0.8))"), [setn("a", -5), mv("Q", 1, 2), setn("a", 0)])
 cases.write()

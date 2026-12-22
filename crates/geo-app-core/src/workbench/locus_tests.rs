@@ -29,3 +29,51 @@ fn deleting_an_unrelated_point_keeps_a_locus_through_a_tangent() {
         assert_eq!(points(&w), live, "redo after {moves} moves");
     }
 }
+
+/// The construction of `tangentlocus-incident-001`: `P` comes onto the circle,
+/// where both tangents are the same line.
+#[test]
+fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
+    let mut w = Workbench::from_script(
+        "k = 2\na = Slider(0, 6, 0.1)\nO = (0, 0)\nc = Circle(O, 1)\n\
+         P = (k cos(a), k sin(a))\ng = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\n\
+         S = Reflect(Q, g_2)\nL = Locus(R, a)\nM = Locus(S, a)\nZ = (5, 5)\n",
+    )
+    .unwrap();
+    let loci = |w: &Workbench| {
+        let c = w.construction();
+        ["L", "M"].map(|label| c.locus(c.id(label).unwrap()).unwrap().points.to_vec())
+    };
+    let sizes = |loci: &[Vec<_>; 2]| [loci[0].len(), loci[1].len()];
+    let set = |w: &mut Workbench, k| w.set_number(w.construction().id("k").unwrap(), k);
+
+    let outside = loci(&w);
+    assert!(set(&mut w, 1.0));
+    let touching = loci(&w);
+    assert_eq!((sizes(&outside), sizes(&touching)), ([411, 396], [409; 2]));
+
+    // the journal is replayed
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_eq!(loci(&w), touching);
+    assert!(w.undo());
+    assert_eq!(loci(&w), touching);
+    assert!(w.undo());
+    assert_eq!(loci(&w), outside);
+    // The reference reads a file for this step and then has no second
+    // tangent, as after opening one below (DIFFERENCES.md).
+    assert!(w.redo());
+    assert_eq!(loci(&w), touching);
+
+    // The file makes the tangents with P on the circle: the second is hidden
+    // until P leaves it.
+    let bytes = w.export_ggb(None).unwrap();
+    let mut w = Workbench::default();
+    w.load_bytes(&bytes, "touching.ggb").unwrap();
+    let c = w.construction();
+    assert!(!c.locus(c.id("M").unwrap()).unwrap().defined);
+    assert_eq!(loci(&w), [touching[0].clone(), Vec::new()]);
+    assert!(set(&mut w, 2.0));
+    assert_eq!(loci(&w), outside);
+    assert!(set(&mut w, 1.0));
+    assert_eq!(loci(&w), touching);
+}

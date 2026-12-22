@@ -583,6 +583,32 @@ fn a_tangent_locus_is_undefined_with_its_circle_and_point() {
     }
 }
 
+/// Both tangents are the polar while P is on the circle. The second one is
+/// hidden only if the algorithm was made there, and the samples follow the live
+/// pair in that. `tangentlocus-incident-001` and `-004` show it for the default
+/// mode; the continuous mode was recorded with a harness patched by hand.
+#[test]
+fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
+    for continuous in [false, true] {
+        let second = "Reflect(A,g_2)";
+        let turning = "((n+1)*cos(a),(n+1)*sin(a))";
+        let mut c = slider_tangent("Circle(O,1)", turning, second, continuous);
+        script::exec(&mut c, "m=Locus(Q,a)").unwrap();
+        let before = points(&c, "l");
+        c.set_number(id(&c, "n"), 0.0).unwrap();
+        assert!(c.locus(id(&c, "l")).unwrap().defined);
+        assert_eq!(points(&c, "l"), points(&c, "m"));
+        c.set_number(id(&c, "n"), 1.0).unwrap();
+        assert_eq!(points(&c, "l"), before);
+
+        // only the first sample is on the circle
+        let mut c = slider_tangent("Circle(O,1)", "(a+4,0)", second, continuous);
+        let before = points(&c, "l");
+        c.set_number(id(&c, "a"), -5.0).unwrap();
+        assert_eq!(points(&c, "l"), before);
+    }
+}
+
 /// Loci over tangents that changed places when P jumped across the circle in
 /// the continuous mode. The same pinned GeoGebra with a harness patched by
 /// hand agrees with both tests; no committed recording has these cases.
