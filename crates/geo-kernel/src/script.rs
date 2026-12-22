@@ -883,7 +883,7 @@ pub(crate) fn define_after_label(
             c.discard_since(start);
             if !expression {
                 let collect = command == "IterationList";
-                if let Some(Ok(id)) = define_iteration_walk(c, Some(name), rhs, collect, &args) {
+                if let Some(Ok(id)) = define_iteration_walk(c, Some(name), rhs, collect, &args, 0) {
                     return Ok(Some(id));
                 }
             }
@@ -1095,7 +1095,7 @@ pub(crate) fn define_after_label(
             // The expression evaluator can use scalar and coordinate results
             // directly. Other command outputs need a real hidden object.
             let retry = c.checkpoint();
-            if let Some(call) = resolve_nested_object_arguments(c, rhs) {
+            if let Some(call) = resolve_nested_object_arguments(c, rhs, 0) {
                 if let Ok(output) = define_resolved(c, name, &call) {
                     if let Some(id) = output {
                         c.remember_construction_source(id, rhs);
@@ -1114,7 +1114,7 @@ pub(crate) fn define_after_label(
                 }
             }
             c.discard_since(retry);
-            if let Some(result) = define_walk(c, Some(name), rhs) {
+            if let Some(result) = define_walk(c, Some(name), rhs, 0) {
                 return result.map(Some).or(Err(error));
             }
             // `CommandProcessor.resArgs`: an argument that names no object
@@ -1229,23 +1229,33 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
     // A single intersection in braces collects its output points.
     // Parse the equations before lexing the list as an arithmetic expression.
-    if let Some([item]) = split_list_literal(rhs).as_deref() {
+    let items = split_list_literal(rhs).unwrap_or_default();
+    if let [item] = items.as_slice() {
         if let Some(("Intersect", args)) = split_call(item) {
             if let [left, right] = args.as_slice() {
-                let mut operand = |source: &str| {
-                    let id = if let Some(id) = c.resolve_label(source) {
-                        id
-                    } else {
-                        let label = format!("\0arg{}", c.len());
-                        crate::expr::equation::define(c, &label, source).ok()?
-                    };
-                    Some(c.label(id).to_owned())
-                };
+                let mut operand = |source: &str| saved_argument(c, source, 0).ok();
                 let (left, right) = (operand(left)?, operand(right)?);
                 let defs = intersect::parse_multi(c, "Intersect", &[&left, &right])?;
                 return analysis::hidden_points(c, defs).map(|points| format!("{{{points}}}"));
             }
         }
+    }
+    let inline = |item: &str| {
+        item.starts_with("$functionInterval(")
+            || !item.starts_with('"') && crate::expr::equation::split_equation(item).is_ok()
+    };
+    if items.iter().any(|&item| inline(item)) {
+        let members = items
+            .iter()
+            .map(|&item| {
+                if inline(item) {
+                    saved_argument(c, item, 0).ok()
+                } else {
+                    Some(item.to_owned())
+                }
+            })
+            .collect::<Option<Vec<_>>>()?;
+        return Some(format!("{{{}}}", members.join(", ")));
     }
     let tokens = tokens(rhs).ok()?;
     let mut result = String::new();
@@ -1307,6 +1317,7 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                         ) || (text == "$frozenLocus" && c.kind(id) == Kind::Locus)
                             || (text == "ParseToFunction"
                                 && matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
+                            || (text == "Function" && c.kind(id) == Kind::Function)
                             || (text == "Iteration"
                                 && matches!(c.kind(id), Kind::Point | Kind::Vector | Kind::Segment))
                     });
@@ -1333,7 +1344,11 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
 
 /// Give nested commands their own hidden object when Defined or a
 /// coordinate accessor needs a construction object.
-fn resolve_nested_object_arguments(c: &mut Construction, rhs: &str) -> Option<String> {
+fn resolve_nested_object_arguments(
+    c: &mut Construction,
+    rhs: &str,
+    depth: usize,
+) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
     let tokens = tokens(rhs).ok()?;
     let mut closes = vec![0; tokens.len()];
@@ -1347,14 +1362,14 @@ fn resolve_nested_object_arguments(c: &mut Construction, rhs: &str) -> Option<St
     }
     let mut result = String::new();
     let mut end = 0;
+    let scoped = split_call(rhs).is_some_and(|(command, _)| {
+        matches!(command, "Sequence" | "Zip" | "Iteration" | "IterationList")
+    });
     for (index, token) in tokens.iter().enumerate() {
         let Tok::Name { text, call: true } = &token.tok else {
             continue;
         };
-        if token.start < end
-            || !matches!(text.as_str(), "Defined" | "IsDefined" | "x" | "y")
-            || c.id(text).is_some()
-        {
+        if token.start < end || c.id(text).is_some() {
             continue;
         }
         let close = *closes.get(index + 1)?;
@@ -1363,10 +1378,42 @@ fn resolve_nested_object_arguments(c: &mut Construction, rhs: &str) -> Option<St
         }
         let start = tokens[index + 1].end;
         let stop = tokens[close].start;
+        if matches!(text.as_str(), "Integral" | "NIntegral" | "IntegralBetween") {
+            if scoped {
+                // The walk binds local variables before lowering the body.
+                continue;
+            }
+            let stop = tokens[close].end;
+            if token.start == 0 && stop == rhs.len() {
+                continue;
+            }
+            let source = &rhs[token.start..stop];
+            let (_, args) = split_call(source)?;
+            if args.len() < 3 {
+                continue;
+            }
+            let hidden = saved_argument(c, source, depth + 1).ok()?;
+            if !c.id(&hidden).is_some_and(|id| c.kind(id).is_number()) {
+                return None;
+            }
+            result.push_str(&rhs[end..token.start]);
+            result.push_str(&hidden);
+            end = stop;
+            continue;
+        }
+        if !matches!(
+            text.as_str(),
+            "Defined" | "IsDefined" | "x" | "y" | "FormulaText" | "LaTeX"
+        ) {
+            continue;
+        }
         let arg = ungroup(rhs[start..stop].trim());
         let Some((command, _)) = split_call(arg) else {
             continue;
         };
+        if matches!(text.as_str(), "FormulaText" | "LaTeX") && command != "Simplify" {
+            continue;
+        }
         let hidden = if analysis::is_analysis(command) {
             // Command.evaluate returns the first object for a scalar
             // accessor, whereas a surrounding list takes all the slots.
@@ -1375,7 +1422,7 @@ fn resolve_nested_object_arguments(c: &mut Construction, rhs: &str) -> Option<St
             if matches!(text.as_str(), "x" | "y") && !matches!(command, "Point" | "Intersect") {
                 continue;
             }
-            saved_argument(c, arg, 0).ok()?
+            saved_argument(c, arg, depth + 1).ok()?
         };
         result.push_str(&rhs[end..start]);
         result.push_str(&hidden);
@@ -1526,17 +1573,28 @@ fn zip_with_curves(
 /// (`AlgoSequence`, `AlgoZip`): every variable becomes a hidden free object
 /// that the expression, a hidden object too, reads in its place (see
 /// [`crate::algo::walk`]). `None` when `rhs` is no such call.
-fn define_walk(c: &mut Construction, name: Option<&str>, rhs: &str) -> Option<Result<Id, String>> {
+fn define_walk(
+    c: &mut Construction,
+    name: Option<&str>,
+    rhs: &str,
+    depth: usize,
+) -> Option<Result<Id, String>> {
     let (command, args) = split_call(rhs)?;
     if matches!(command, "IterationList" | "Iteration") && args.len() >= 4 {
-        return define_iteration_walk(c, name, rhs, command == "IterationList", &args);
+        return define_iteration_walk(c, name, rhs, command == "IterationList", &args, depth);
     }
     let zip = match command {
         "Sequence" if (4..=5).contains(&args.len()) => false,
         "Zip" if args.len() >= 3 && args.len() % 2 == 1 => true,
         _ => return None,
     };
-    split_call(args[0])?;
+    if split_call(args[0]).is_none()
+        && !crate::expr::expression_names(args[0])
+            .iter()
+            .any(|name| matches!(*name, "Integral" | "NIntegral" | "IntegralBetween"))
+    {
+        return None;
+    }
     let names: Vec<&str> = args[1..].iter().step_by(2).copied().collect();
     let names = if zip { names } else { names[..1].to_vec() };
     let plain = |n: &str| {
@@ -1552,7 +1610,7 @@ fn define_walk(c: &mut Construction, name: Option<&str>, rhs: &str) -> Option<Re
     let result = (|| {
         let label = |c: &Construction| format!("\0walk{}", c.len());
         let object = |c: &mut Construction, source: &str| -> Result<Id, String> {
-            let label = saved_argument(c, source, 0)?;
+            let label = saved_argument(c, source, depth + 1)?;
             c.id(&label)
                 .ok_or_else(|| format!("unknown object `{source}`"))
         };
@@ -1618,6 +1676,7 @@ fn define_iteration_walk(
     rhs: &str,
     collect: bool,
     args: &[&str],
+    depth: usize,
 ) -> Option<Result<Id, String>> {
     split_call(args[0])?;
     let names = &args[1..args.len() - 2];
@@ -1633,7 +1692,7 @@ fn define_iteration_walk(
     let start = c.checkpoint();
     let result = (|| {
         let object = |c: &mut Construction, source: &str| -> Result<Id, String> {
-            let label = saved_argument(c, source, 0)?;
+            let label = saved_argument(c, source, depth + 1)?;
             c.id(&label)
                 .ok_or_else(|| format!("unknown object `{source}`"))
         };
@@ -2070,6 +2129,21 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         let label = format!("\0curve{}", c.len());
         return define_cartesian_curve(c, &label, args).map(|_| label);
     }
+    if matches!(call.as_ref(), Some(("Function" | "$functionInterval", _))) {
+        return analysis::exec(c, &label, source)
+            .ok_or("invalid Function argument")?
+            .map(|_| label);
+    }
+    if matches!(
+        call.as_ref(),
+        Some(("Integral" | "NIntegral" | "IntegralBetween", args)) if args.len() >= 3
+    ) {
+        let lowered = resolve_geometry_arguments(c, source);
+        let label = format!("\0arg{}", c.len());
+        return crate::algo::calculus::exec(c, &label, lowered.as_deref().unwrap_or(source))
+            .ok_or("invalid integral arguments")?
+            .and_then(|id| id.map(|_| label).ok_or("the integral has no output".into()));
+    }
     if let Some(("Polygon", args)) = &call {
         // An intersection at the first vertex may itself allocate argN
         // before the polygon is inserted.
@@ -2095,12 +2169,23 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     if !optimize && !vector && crate::expr::define_saved_argument(c, &label, source).is_ok() {
         return Ok(label);
     }
+    if source.contains("Integral") {
+        let retry = c.checkpoint();
+        if let Some(lowered) = resolve_nested_object_arguments(c, source, depth) {
+            let label = format!("\0arg{}", c.len());
+            if crate::expr::define_saved_argument(c, &label, &lowered).is_ok() {
+                c.remember_construction_source(c.id(&label).expect("just defined"), source);
+                return Ok(label);
+            }
+        }
+        c.discard_since(retry);
+    }
     // the walk makes hidden objects first, so its label comes last
-    if let Some(Ok(id)) = define_walk(c, None, source) {
+    if let Some(Ok(id)) = define_walk(c, None, source, depth) {
         return Ok(c.label(id).to_owned());
     }
     let Some((command, args)) = call else {
-        if crate::expr::equation::split_equation(source).is_ok() {
+        if !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok() {
             return crate::expr::equation::define(c, &label, source).map(|_| label);
         }
         return Err(format!("cannot evaluate command input `{source}`"));

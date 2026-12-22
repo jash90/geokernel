@@ -59,6 +59,7 @@ const ITERATED: &[Kind] = &[
 #[derive(Clone, Debug)]
 pub struct WalkData {
     pub(crate) slots: Vec<Slot>,
+    len: u32,
     pub(crate) revision: u64,
     defined: bool,
 }
@@ -81,6 +82,7 @@ impl WalkDef {
             Kind::Arc,
             Kind::Sector,
             Kind::Function,
+            Kind::List,
         ];
         const VARIABLE: &[Kind] = &[Kind::Number, Kind::Point];
         let ids = c.list(self.args);
@@ -187,6 +189,7 @@ impl WalkDef {
         };
         let undefined = WalkData {
             slots: Vec::new(),
+            len: 0,
             revision: crate::expr::new_list_value_revision(),
             defined: false,
         };
@@ -219,6 +222,7 @@ impl WalkDef {
         let slots = crate::expr::with_work_deadline(end, || {
             let saved = Saved::with_expression_results(c, &saved_ids)?;
             let mut slots = Vec::new();
+            let mut rows = Vec::new();
             let (from, to, step) = bounds;
             let mut v = from;
             let mut complete = true;
@@ -254,21 +258,38 @@ impl WalkDef {
                 for &i in &order {
                     recompute(c, i);
                 }
-                let slot = if kind == Kind::Function {
-                    function_copy(c, element, &fixed)
-                } else {
-                    detached(c, element)
+                let slot = match kind {
+                    Kind::Function => function_copy(c, element, &fixed),
+                    Kind::List => match copy_row(c, element, &mut rows) {
+                        Some(row) => Some(row),
+                        None => {
+                            complete = false;
+                            break;
+                        }
+                    },
+                    _ => detached(c, element),
                 }
                 .unwrap_or_else(|| Slot::undefined(kind));
                 crate::expr::charge(slot.copy_cost());
                 slots.push(slot);
             }
             saved.restore(c, &order);
-            (complete && crate::expr::work_done() < end).then_some(slots)
+            if !complete || crate::expr::work_done() >= end {
+                return None;
+            }
+            let len = slots.len() as u32;
+            for slot in slots.iter_mut().chain(&mut rows) {
+                if slot.run().is_some() {
+                    slot.start += len;
+                }
+            }
+            slots.append(&mut rows);
+            Some((slots, len))
         });
         match slots {
-            Some(slots) => WalkData {
+            Some((slots, len)) => WalkData {
                 slots,
+                len,
                 revision: crate::expr::new_list_value_revision(),
                 defined: true,
             },
@@ -291,6 +312,7 @@ impl WalkDef {
         let kind = c.kind(element);
         let undefined = WalkData {
             slots: Vec::new(),
+            len: 0,
             revision: crate::expr::new_list_value_revision(),
             defined: false,
         };
@@ -332,6 +354,7 @@ impl WalkDef {
             .collect();
         if size <= seeds.len() {
             return WalkData {
+                len: slots.len() as u32,
                 slots,
                 revision: crate::expr::new_list_value_revision(),
                 defined: true,
@@ -412,6 +435,7 @@ impl WalkDef {
         });
         match made {
             Some(()) => WalkData {
+                len: slots.len() as u32,
                 slots,
                 revision: crate::expr::new_list_value_revision(),
                 defined: true,
@@ -424,17 +448,32 @@ impl WalkDef {
 impl WalkData {
     pub(crate) fn value(&self) -> Value {
         if self.defined {
-            Value::List {
-                len: self.slots.len() as u32,
-            }
+            Value::List { len: self.len }
         } else {
             Value::Undefined
         }
     }
 
     pub(crate) fn same(&self, other: &WalkData) -> bool {
-        self.defined == other.defined && crate::expr::same_slots(&self.slots, &other.slots)
+        self.defined == other.defined
+            && self.len == other.len
+            && crate::expr::same_slots(&self.slots, &other.slots)
     }
+}
+
+fn copy_row(c: &Construction, id: Id, rows: &mut Vec<Slot>) -> Option<Slot> {
+    let Value::List { len } = c.value(id) else {
+        return Some(Slot::undefined(Kind::List));
+    };
+    let source = crate::expr::list_slots(c, id)?;
+    if (rows.len() + source.len()) as u64 > crate::expr::MAX_ELEMENTS
+        || !crate::expr::reserve_work(source.len() as u64)
+    {
+        return None;
+    }
+    let start = rows.len() as u32;
+    crate::expr::list::copy_tree(source, 0, len, rows, None);
+    Some(Slot::list(start, len))
 }
 
 /// The current state of `id` as a list element of its own, which reads no

@@ -3353,7 +3353,7 @@ pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     Some(entry(c, d).list_value_revision)
 }
 
-fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
+pub(crate) fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
     if let Some(slots) = c.tool_list_slots(id) {
         return Some(slots);
     }
@@ -4705,6 +4705,13 @@ pub fn expression_names(source: &str) -> Vec<&str> {
                 .collect()
         },
     )
+}
+
+/// Coordinate variables resolved by the equation parser in a saved function
+/// expression whose XML omitted the signature.
+pub fn saved_function_coordinates(c: &Construction, source: &str) -> Option<(bool, bool)> {
+    let parsed = parse::parse_equation(c, source).ok()?;
+    Some((parsed.uses_var, parsed.uses_y))
 }
 
 /// The source expressions in a brace-delimited list literal.

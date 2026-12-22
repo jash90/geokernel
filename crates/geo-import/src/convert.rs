@@ -1174,6 +1174,22 @@ impl Converter {
             None if name == "If" && outputs.len() == 1 => {
                 let label = &outputs[0];
                 let element = elements.get(label.as_str());
+                if let Some(el) = element.filter(|el| matches!(el.kind.as_str(), "line" | "conic"))
+                {
+                    let args = inputs
+                        .iter()
+                        .map(|arg| pass_argument(&expression_line(arg)?, false))
+                        .collect::<Result<Vec<_>, _>>();
+                    return self.accept_expression(
+                        label,
+                        name,
+                        args.and_then(|args| {
+                            let kind = expression_kind(&el.kind)?;
+                            Ok((format!("{label} = If({})", args.join(", ")), Some(kind)))
+                        }),
+                        None,
+                    );
+                }
                 let rhs = format!("If({})", inputs.join(", "));
                 let result = if let Some(el) = element {
                     expression_kind(&el.kind).and_then(|kind| {
@@ -3439,7 +3455,11 @@ fn object_expression(
             (!rhs.starts_with('=')).then_some((name.trim(), parameter.trim(), rhs.trim()))
         });
         if kind == Kind::FunctionNVar {
-            let Some((name, parameters, body)) = signature else {
+            let Some((name, parameters, function_body)) = signature else {
+                let body = expression_line(exp)?;
+                if geo_kernel::expr::saved_function_coordinates(c, &body) == Some((true, true)) {
+                    return Ok(format!("{label}(x, y) = {body}"));
+                }
                 return Err("a function of multiple variables needs a signature".into());
             };
             if name != label {
@@ -3447,7 +3467,7 @@ fn object_expression(
             }
             return Ok(format!(
                 "{label}({parameters}) = {}",
-                expression_line(body)?
+                expression_line(function_body)?
             ));
         }
         let (parameter, body) = if let Some((name, parameter, body)) = signature {
@@ -3469,7 +3489,14 @@ fn object_expression(
             }
             (parameter, body)
         } else {
-            ("x", exp)
+            let body = expression_line(exp)?;
+            let parameter =
+                if geo_kernel::expr::saved_function_coordinates(c, &body) == Some((false, true)) {
+                    "y"
+                } else {
+                    "x"
+                };
+            return Ok(format!("{label}({parameter}) = {body}"));
         };
         return Ok(format!("{label}({parameter}) = {}", expression_line(body)?));
     }
@@ -3481,6 +3508,11 @@ fn object_expression(
         exp
     };
     let rhs = expression_line(exp)?;
+    let rhs = if kind == Kind::List {
+        legacy_function_list(rhs)
+    } else {
+        rhs
+    };
     Ok(match kind {
         Kind::Line | Kind::Conic | Kind::ImplicitCurve => format!("{label}: {rhs}"),
         Kind::Point if is_vector_label(label) || geo_kernel::expr::needs_point_context(c, &rhs) => {
@@ -3489,6 +3521,26 @@ fn object_expression(
         Kind::Vector if !is_vector_label(label) => format!("{label} = $vector({rhs})"),
         _ => format!("{label} = {rhs}"),
     })
+}
+
+fn legacy_function_list(rhs: String) -> String {
+    let Some(items) = geo_kernel::script::split_list_literal(&rhs) else {
+        return rhs;
+    };
+    let mut changed = false;
+    let items = items.into_iter().map(|item| {
+        if matches!(geo_kernel::script::split_call(item), Some(("Function", args)) if matches!(args.len(), 3 | 4)) {
+            changed = true;
+            format!("$functionInterval{}", &item["Function".len()..])
+        } else {
+            item.to_owned()
+        }
+    }).collect::<Vec<_>>();
+    if changed {
+        format!("{{{}}}", items.join(", "))
+    } else {
+        rhs
+    }
 }
 
 /// The byte index of the `=` that separates a signature from a body: one
