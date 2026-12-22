@@ -1814,11 +1814,11 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         _ if op.is_comparison() || op.is_logic() => Err("comparing lists is not supported".into()),
         // `MyList.apply`: element by element, or every element with the
         // other operand
+        _ if matches!(a, Ty::List(Elem::List)) || matches!(b, Ty::List(Elem::List)) => {
+            Ok(Ty::List(Elem::List))
+        }
         (la, lb) => {
             let t = scalar_binary_type(op, la.unwrap_or(a), lb.unwrap_or(b))?;
-            if matches!(t, Ty::List(_)) {
-                return Err("arithmetic on lists of lists is not supported".into());
-            }
             Ok(Ty::List(elem_of(t)))
         }
     }

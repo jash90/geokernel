@@ -3229,6 +3229,18 @@ impl<const M: bool> Ctx<'_, M> {
                 return self.list_vector_product(l, r);
             }
         }
+        let nested = self.e.tys[a as usize] == Ty::List(Elem::List)
+            || self.e.tys[b as usize] == Ty::List(Elem::List);
+        if nested {
+            if let (Some(left), Some(right)) = (ra, rb) {
+                return self.arithmetic_list_pair(op, left, right);
+            }
+            if let (Bin::Pow, Some(left), Some(power)) = (op, ra, right) {
+                if let Some(result) = self.matrix_power(left, power.num()) {
+                    return result;
+                }
+            }
+        }
         let len = match (ra, rb) {
             (Some((_, n)), Some((_, m))) if n != m => return Some((lists.len(), 0)),
             (Some((_, n)), _) | (_, Some((_, n))) => n,
@@ -3243,7 +3255,26 @@ impl<const M: bool> Ctx<'_, M> {
         // coordinates here (`MyList.apply`)
         let complex_scalar =
             (!la && matches!(left, Some(Val::C(..)))) || (!lb && matches!(right, Some(Val::C(..))));
+        let scalar_slot = |value| match value {
+            Val::N(x) => Slot::number(x),
+            Val::V(x, y) => Slot::coords(Kind::Point, x, y),
+            Val::C(x, y) => Slot::complex(x, y),
+            Val::B(value, _) => Slot::boolean(value),
+        };
         for k in 0..len {
+            if nested {
+                let l = ra.map_or_else(
+                    || scalar_slot(left.unwrap()),
+                    |(s, _)| lists.read(self.c, s + k),
+                );
+                let r = rb.map_or_else(
+                    || scalar_slot(right.unwrap()),
+                    |(s, _)| lists.read(self.c, s + k),
+                );
+                let slot = self.fold_list_element(op, &l, &r, super::MAX_DEPTH)?;
+                lists.set(start + k, slot);
+                continue;
+            }
             let x = left.unwrap_or_else(|| {
                 ra.map_or(Val::N(f64::NAN), |(s, _)| {
                     slot_val(&lists.read(self.c, s + k))

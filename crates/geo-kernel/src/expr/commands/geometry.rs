@@ -479,6 +479,15 @@ pub(super) fn list_fn<const M: bool>(
         lists.set(out + 1, Slot::number(cols as f64));
         return Some((out, 2));
     }
+    matrix_list_result(ctx, op, (start, len))
+}
+
+pub(super) fn matrix_list_result<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    op: ListOp,
+    (start, len): (u32, u32),
+) -> Option<(u32, u32)> {
+    let lists = ctx.lists?;
     // The matrix may borrow the arena. Stage numbers outside it until the
     // borrow ends, then reserve and fill the result's runs.
     let (data, rows, cols) = lists.with_list(ctx.c, start, len, |m| {
