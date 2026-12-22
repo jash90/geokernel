@@ -674,13 +674,14 @@ fn paint_layer<'c>(
             .dynamic_fill_opacity(id)
             .or(c.appearance(id).fill_opacity)
             .or_else(|| scene.palette.imported_style(id)?.alpha)
-            .unwrap_or(1.0);
+            .unwrap_or(if chart.pie.is_some() { 1.0 } else { 0.24 });
         let saved = scene.palette.imported_style(id);
-        let slices = chart.pie.as_ref().map_or_else(Vec::new, |pie| {
+        let slices = (|| {
             let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
                 fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())
             });
-            if object.is_none() && c.appearance(id).saved_tags.is_none() {
+            let tags = c.appearance(id).saved_tags.as_ref();
+            if object.is_none() && tags.is_none() {
                 return Vec::new();
             }
             let background = c
@@ -695,15 +696,13 @@ fn paint_layer<'c>(
             });
             let stroke = line_width(c, id, CURVE_WIDTH);
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-            charts::slice_fills(
-                pie,
-                opacity,
-                c.appearance(id).saved_tags.as_ref(),
-                object,
-                background,
-                |fill| tiles.get(painter.ctx(), fill, stroke),
-            )
-        });
+            let tile = |fill: &geo_app_core::fill::Fill| tiles.get(painter.ctx(), fill, stroke);
+            if let Some(pie) = chart.pie.as_ref() {
+                charts::slice_fills(pie, opacity, tags, object, background, tile)
+            } else {
+                charts::bar_fills(&chart.marks, col, opacity, tags, object, background, tile)
+            }
+        })();
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
