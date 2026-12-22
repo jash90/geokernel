@@ -88,7 +88,9 @@ struct UndoState {
     view: crate::views::ViewId,
     other: (Option<Camera>, Option<crate::app::Decor>),
     options: Arc<geo_import::options::Options>,
-    defaults: Arc<geo_import::defaults::Defaults>,
+    /// The default styles, held only by a step that replaced them (a
+    /// template). A change in the options window is no undo step.
+    defaults: Option<Arc<geo_import::defaults::Defaults>>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -379,7 +381,7 @@ impl Workbench {
             view: self.view_at(),
             other: (self.other_camera(), None),
             options: self.options.clone(),
-            defaults: self.defaults.clone(),
+            defaults: None,
         }
     }
 
@@ -1572,6 +1574,9 @@ impl Workbench {
         // state kept for redo is view-only too: it never replays either.
         current.view_only = self.undo.undo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.undo_is_view_only(|s| s.cas_only);
+        if self.undo.undo_is_view_only(|s| s.defaults.is_some()) {
+            current.defaults = Some(self.defaults.clone());
+        }
         self.keep_decor(&mut current, |undo, has| undo.undo_is_view_only(has));
         self.stamp_decor(&mut current);
         let Some(prev) = self.undo.undo(current) else {
@@ -1610,7 +1615,9 @@ impl Workbench {
         // (`clearConstruction`), which stops what has no label
         self.construction.clear_unlabelled_animations();
         self.cas = next.cas;
-        self.defaults = next.defaults;
+        if let Some(defaults) = next.defaults {
+            self.defaults = defaults;
+        }
         self.restore_options(next.options);
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
@@ -1632,6 +1639,9 @@ impl Workbench {
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
+        if self.undo.redo_is_view_only(|s| s.defaults.is_some()) {
+            current.defaults = Some(self.defaults.clone());
+        }
         self.keep_decor(&mut current, |undo, has| undo.redo_is_view_only(has));
         self.stamp_decor(&mut current);
         let Some(next) = self.undo.redo(current) else {

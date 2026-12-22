@@ -268,7 +268,8 @@ impl Workbench {
     /// labelled object, as `TemplateHelper.applyTemplate` does.
     pub fn apply_template(&mut self, template: &Workbench, selection: &[String]) {
         self.cancel_tool_use();
-        let before = self.state(self.copy(&self.log));
+        let mut before = self.state(self.copy(&self.log));
+        before.defaults = Some(self.defaults.clone());
         let c = &self.construction;
         let ids = if selection.is_empty() {
             c.ids()
