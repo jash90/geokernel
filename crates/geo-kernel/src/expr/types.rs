@@ -1122,7 +1122,9 @@ fn type_node(
                 1 + state.depth[l as usize].max(nd),
                 1u64.saturating_add(state.cost[l as usize])
                     .saturating_add(nc),
-                state.vars[l as usize].saturating_add(nv),
+                state.vars[l as usize]
+                    .saturating_add(nv)
+                    .saturating_add(u64::from(op == ListOp::Sum && elem == Elem::Function)),
             )
         }
         Node::Range(..) | Node::Seq(..) => {

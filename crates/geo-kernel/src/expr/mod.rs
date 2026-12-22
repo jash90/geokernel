@@ -1826,6 +1826,9 @@ fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
         Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
+        Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
+            true
+        }
         // `Sum` and `Product` of an expression in `x` over a range
         // (`AlgoFoldExpression` of a function): numbers only
         Node::Call(CallOp::Fold | CallOp::SumFold, ..) | Node::Local(_, Elem::Num) => {

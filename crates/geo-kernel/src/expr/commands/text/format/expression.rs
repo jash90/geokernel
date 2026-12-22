@@ -405,6 +405,28 @@ impl Format {
             {
                 return self.function_sum(ctx, first, substitute, outer);
             }
+            Node::ListOp(expr::ListOp::Sum, list, limit)
+                if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
+            {
+                let mut terms = String::new();
+                for term in ctx.function_sum_terms(list, limit)? {
+                    let entry = if let Some(id) = term.object_id() {
+                        expr::function_object_entry(ctx.c, id)?
+                    } else {
+                        term.function_tree()?
+                    };
+                    let value = self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?;
+                    if !terms.is_empty() {
+                        self.append(&mut terms, " + ")?;
+                    }
+                    self.append(&mut terms, &value)?;
+                }
+                return Some(if outer > 0 {
+                    self.parenthesize(terms)
+                } else {
+                    terms
+                });
+            }
             Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
                 (true, Some(cols)) => {
                     // `MyList.toMatrixString`

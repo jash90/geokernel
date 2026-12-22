@@ -3445,6 +3445,9 @@ impl<const M: bool> Ctx<'_, M> {
     /// is a helper object, and what it built is dropped.
     #[inline(never)]
     fn list_command(&self, i: u32, op: ListOp, l: u32, n: u32) -> Ex {
+        if op == ListOp::Sum && self.e.tys[l as usize] == Ty::List(Elem::Function) {
+            return Ex::plain(Val::N(self.function_sum(l, n).unwrap_or(f64::NAN)));
+        }
         let Some(lists) = self.lists else {
             return Ex::plain(Val::N(f64::NAN));
         };
@@ -3455,6 +3458,33 @@ impl<const M: bool> Ctx<'_, M> {
             obj: true,
             ..Ex::plain(val)
         }
+    }
+
+    pub(super) fn function_sum_terms(&self, list: u32, limit: u32) -> Option<&[Slot]> {
+        let Node::Obj(id) = self.node(list) else {
+            return None;
+        };
+        let Value::List { len } = self.c.value(id) else {
+            return None;
+        };
+        let count = if limit == super::NONE {
+            len
+        } else {
+            u32::try_from(self.full_number(limit) as i32).ok()?
+        };
+        if count == 0 || count > len || self.stop(u64::from(count)) {
+            return None;
+        }
+        super::list_slots(self.c, id)?.get(..count as usize)
+    }
+
+    fn function_sum(&self, list: u32, limit: u32) -> Option<f64> {
+        let x = self.variable();
+        let mut sum = 0.0;
+        for term in self.function_sum_terms(list, limit)? {
+            sum += self.apply_slot(term, x, None)?;
+        }
+        Some(sum)
     }
 
     /// A command of more arguments than a [`Node::ListOp`] holds that gives
