@@ -1,0 +1,54 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "curvevaluetext-coefficients-001",
+      "group": "curvevaluetext",
+      "script": [
+        "a = 3",
+        "c = Curve(a * t, -7 * t^3 + 4 * t^2, t, 0, 3)",
+        "plain = Text(c)",
+        "formula = FormulaText(c)",
+        "symbolic = FormulaText(c, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "set_number", "label": "a", "value": -1.0 },
+        { "action": "set_number", "label": "a", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "plain": { "type": "text", "defined": true, "text": "(3 t, -7 t³ + 4t²)" },
+          "formula": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = 3 \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" },
+          "symbolic": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = a \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "plain": { "type": "text", "defined": true, "text": "(1 t, -7 t³ + 4t²)" },
+          "formula": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" },
+          "symbolic": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = a \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "plain": { "type": "text", "defined": true, "text": "(-1 t, -7 t³ + 4t²)" },
+          "formula": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = -t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" },
+          "symbolic": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = a \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "plain": { "type": "text", "defined": true, "text": "(0 t, -7 t³ + 4t²)" },
+          "formula": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = 0 \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" },
+          "symbolic": { "type": "text", "defined": true, "text": "\\left.\\begin{array}{lll}x = a \\; t\\\\ y = -7 \\; t^{3} + 4 \\; t^{2} \\end{array}\\right\\} \\; 0 \\le t \\le 3" }
+        }
+      ]
+    }
+  ]
+}

@@ -381,6 +381,8 @@ fn escape_percent(value: String) -> String {
 struct Format {
     latex: bool,
     simplify_coefficients: bool,
+    /// Omit unit multipliers while retaining zero terms.
+    simplify_unit_factors: bool,
     /// The tree is an expanded one (`expand::expanded`): a call that stayed
     /// is of a function that keeps its tree secret.
     expanded: bool,
@@ -476,6 +478,7 @@ impl Format {
         Self {
             latex,
             simplify_coefficients: false,
+            simplify_unit_factors: false,
             expanded: false,
             rounding: None,
             xml: false,

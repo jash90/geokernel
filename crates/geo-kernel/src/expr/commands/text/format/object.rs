@@ -535,8 +535,14 @@ impl Format {
         let Value::Curve { start, end } = ctx.c.value(id) else {
             return Some("?".into());
         };
+        // AlgoLaTeX derives a template that simplifies unit multipliers
+        // without omitting zero coefficients.
+        let format = Self {
+            simplify_unit_factors: true,
+            ..self
+        };
         let [x, y] =
-            self.cartesian_curve_coordinates::<M>(ctx.c, coordinates, ctx.meter, substitute)?;
+            format.cartesian_curve_coordinates::<M>(ctx.c, coordinates, ctx.meter, substitute)?;
         let parameter = ctx.c.curve_parameter(id).unwrap_or("t");
         Some(format!(
             r"\left.\begin{{array}}{{lll}}x = {x}\\ y = {y} \end{{array}}\right\}} \; {} \le {parameter} \le {}",

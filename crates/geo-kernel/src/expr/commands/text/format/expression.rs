@@ -1187,7 +1187,7 @@ impl Format {
                 };
                 (50, format!("{left} / {right}"))
             }
-            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => {
+            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) && !self.simplify_unit_factors => {
                 // with the simplifications on, `handleSpecialMultiplier` reads
                 // the printed `-1` and appends the right side at the order of
                 // the product; without them `-x` brackets a product or a
@@ -1266,11 +1266,22 @@ impl Format {
                 // product or a difference that prints as `1` or `-1` is one too
                 // (`append` with the product's order: a product or a quotient
                 // on the right keeps no brackets, `-(1 - x)^(11 - 1)`)
-                if substitute && self.simplify_coefficients && matches!(ctx.node(a), Node::Bin(..))
+                if self.simplify_unit_factors
+                    || substitute
+                        && self.simplify_coefficients
+                        && matches!(ctx.node(a), Node::Bin(..))
                 {
                     match left.as_str() {
                         "1" => return term(b, 50),
-                        "-1" => return Some(format!("-{}", term(b, 50)?)),
+                        "-1" => {
+                            let right = term(b, 50)?;
+                            if self.simplify_unit_factors && cancels_negative(ctx, b) {
+                                if let Some(positive) = right.strip_prefix('-') {
+                                    return Some(positive.into());
+                                }
+                            }
+                            return Some(format!("-{right}"));
+                        }
                         _ => (),
                     }
                 }
@@ -1812,6 +1823,8 @@ fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
                 && x != std::f64::consts::PI
                 && x != std::f64::consts::E
                 && !matches!(ctx.e.lits[i as usize], Lit::NondigitNumber)
+                // MySpecialDouble tests the first character of its spelling.
+                && !(x.is_sign_negative() && ctx.e.lits[i as usize].special())
         }
         Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right),
         _ => false,

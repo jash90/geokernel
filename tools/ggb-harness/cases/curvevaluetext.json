@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "curvevaluetext-coefficients-001", "group": "curvevaluetext", "script": ["a = 3", "c = Curve(a * t, -7 * t^3 + 4 * t^2, t, 0, 3)", "plain = Text(c)", "formula = FormulaText(c)", "symbolic = FormulaText(c, false)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 1.0}, {"action": "set_number", "label": "a", "value": -1.0}, {"action": "set_number", "label": "a", "value": 0.0}]}
+  ]
+}
