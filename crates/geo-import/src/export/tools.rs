@@ -30,7 +30,7 @@ const RESERVED: [&str; 5] = [
 ];
 
 /// The entries of the archive that hold `tools`; none without tools. `stored`
-/// are the pictures the archive has already.
+/// are the pictures the archive has already, with the thumbnail.
 pub(super) fn entries<'a>(
     tools: &'a [Arc<Tool>],
     stored: impl IntoIterator<Item = (&'a str, &'a [u8])>,
@@ -38,23 +38,22 @@ pub(super) fn entries<'a>(
     if tools.is_empty() {
         return Ok(Vec::new());
     }
-    let (names, icons) = icons(tools, stored);
-    let mut entries: Vec<Entry> = icons.into_iter().collect();
+    let (names, mut entries) = icons(tools, stored);
     let text = macros_xml(tools, &names)?;
     entries.push((FILE.to_owned(), text.into_bytes().into()));
     Ok(entries)
 }
 
 /// The archive name of the icon of every tool and the entries of the icons.
-/// Two tools can bring different icons of one name, as every document has
-/// its own table of pictures here: then the later one takes a number before
-/// the extension (`ImageManagerD.createImage`). The older tool keeps its
-/// name wherever it stands, so that a save over the source file writes the
-/// icons it did not change as they were.
+/// A tool holds its own icon, so two of them can name different icons alike:
+/// then the later one takes a number before the extension, as in
+/// `ImageManagerD.createImage`. The older tool keeps the name wherever it
+/// stands in the list, so that a save over the source file writes the icons
+/// nobody changed as they were.
 fn icons<'a>(
     tools: &'a [Arc<Tool>],
     stored: impl IntoIterator<Item = (&'a str, &'a [u8])>,
-) -> (Vec<Cow<'a, str>>, BTreeMap<String, Arc<[u8]>>) {
+) -> (Vec<Cow<'a, str>>, Vec<Entry>) {
     let mut names: Vec<Cow<str>> = tools.iter().map(|tool| (*tool.icon).into()).collect();
     let mut taken: HashMap<&str, Option<&[u8]>> = RESERVED.map(|name| (name, None)).into();
     taken.extend(stored.into_iter().map(|(name, bytes)| (name, Some(bytes))));
@@ -94,7 +93,7 @@ fn icons<'a>(
         });
         names[at] = name.clone().into();
     }
-    (names, entries)
+    (names, entries.into_iter().collect())
 }
 
 /// `MyXMLio.getFullMacroXML` with the archive names of the icons.
