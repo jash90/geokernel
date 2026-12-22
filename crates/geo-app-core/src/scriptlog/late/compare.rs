@@ -100,3 +100,53 @@ pub(super) fn same_document(
     }
     pairs.finish()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CONIC: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+    const POINTS: &str = "a = 1\nb = 2\nA = (0, 0)\nB = (1, 1)\n";
+
+    fn same(one: &(Construction, Log), other: &(Construction, Log)) -> bool {
+        let (there, back) = (
+            same_document((&one.0, &one.1), (&other.0, &other.1)),
+            same_document((&other.0, &other.1), (&one.0, &one.1)),
+        );
+        assert_eq!(there, back);
+        there
+    }
+
+    #[test]
+    fn documents_differ_by_kind_input_condition_and_awaited_name() {
+        let load = |lines: &str| Log::load(&format!("{POINTS}{lines}")).unwrap();
+        for (lines, others) in [
+            ("q = 1", "q = (1, 1)"),
+            ("q = 1", "q = 1\nr = 2"),
+            ("q = 1", "r = 1"),
+            ("q = a + 1", "q = b + 1"),
+            ("q = a + 1", "q = 2"),
+            ("M = Midpoint(A, B)", "M = Midpoint(B, A)"),
+            // The second point has no label of its own.
+            ("M = Midpoint(A, B + (1, 0))", "M = Midpoint(A, A + (1, 0))"),
+        ] {
+            assert!(same(&load(lines), &load(lines)), "{lines}");
+            assert!(!same(&load(lines), &load(others)), "{lines}: {others}");
+        }
+        let shown = |source: &str| {
+            let (mut c, mut log) = load("q = 1");
+            log.set_condition(&mut c, "A", source).unwrap();
+            (c, log)
+        };
+        assert!(same(&shown("a > 1"), &shown("a > 1")));
+        assert!(!same(&shown("a > 1"), &shown("b > 1")));
+        assert!(!same(&shown("a > 1"), &load("q = 1")));
+        let mut named = Log::load(CONIC).unwrap();
+        assert!(same(&named, &Log::load(CONIC).unwrap()));
+        named.0.restore_empty_output_labels();
+        assert!(!same(&named, &Log::load(CONIC).unwrap()));
+        // A random number draws again.
+        let random = "r = RandomBetween(1, 1000)";
+        assert!(same(&load(random), &load(random)));
+    }
+}
