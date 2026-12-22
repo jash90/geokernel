@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "sequencevaluetext-inequality-001", "group": "sequencevaluetext", "script": ["a = 2", "L = Sequence(y < k * 1.25 * (x + a) - 4, k, 1, 2)", "plain = Text(L)", "formula = FormulaText(L)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 3.0}]}
+  ]
+}

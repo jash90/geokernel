@@ -24,6 +24,7 @@ use std::{
 };
 
 const FUNCTION: &[Kind] = &[Kind::Function];
+const FUNCTION_OR_NUMBER: &[Kind] = &[Kind::Function, Kind::Number, Kind::Angle];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct FunctionIntersection {
@@ -42,7 +43,10 @@ enum Method {
         line_first: bool,
     },
     /// The most recent successful x coordinate, stored as float bits.
-    Automatic(u64),
+    Automatic {
+        seed: u64,
+        line_first: bool,
+    },
     Conic(u32),
     Interval {
         left: u32,
@@ -205,7 +209,9 @@ impl FunctionIntersection {
     fn pair(c: &Construction, first: &str, second: &str) -> Option<(Id, Id)> {
         let (a, b) = (c.id(first)?, c.id(second)?);
         let graph_partner = |kind| {
-            kind == Kind::Function || CARRIERS.contains(&kind) || CONIC_OBJECTS.contains(&kind)
+            FUNCTION_OR_NUMBER.contains(&kind)
+                || CARRIERS.contains(&kind)
+                || CONIC_OBJECTS.contains(&kind)
         };
         match (c.kind(a), c.kind(b)) {
             (Kind::Function, kind) if graph_partner(kind) => Some((a, b)),
@@ -244,7 +250,7 @@ impl FunctionIntersection {
     }
 
     fn outputs(self, c: &Construction) -> Vec<Self> {
-        if matches!(self.method, Method::Automatic(_)) {
+        if matches!(self.method, Method::Automatic { .. }) {
             return vec![self];
         }
         let count = self.with_points(c, |points| points.len()).max(1) as u32;
@@ -264,7 +270,10 @@ impl FunctionIntersection {
         {
             Method::Polynomial(0)
         } else {
-            Method::Automatic(0)
+            Method::Automatic {
+                seed: 0,
+                line_first: false,
+            }
         };
         Some(
             Self {
@@ -293,9 +302,18 @@ impl FunctionIntersection {
                     c.store_intersection_argument(selector)
                         .and_then(|(id, kind)| match kind {
                             Kind::Point if !CONIC_OBJECTS.contains(&c.kind(other)) => {
+                                let line_first = c.id(first) == Some(other);
+                                // The reference moves a free, unlabelled seed
+                                // to each successful intersection.
+                                if let Some(x) = c.free_intersection_seed(id) {
+                                    return Ok(Method::Automatic {
+                                        seed: x.to_bits(),
+                                        line_first,
+                                    });
+                                }
                                 Ok(Method::Seed {
                                     point: id,
-                                    line_first: c.id(first) == Some(other),
+                                    line_first,
                                 })
                             }
                             kind if kind.is_number() => Ok(Method::Indexed(id)),
@@ -303,7 +321,7 @@ impl FunctionIntersection {
                         })
                 }
             }
-            [right] if c.kind(other) == Kind::Function => (|| {
+            [right] if FUNCTION_OR_NUMBER.contains(&c.kind(other)) => (|| {
                 let (left, left_kind) = c.store_intersection_argument(selector)?;
                 let (right, right_kind) = c.store_intersection_argument(right)?;
                 if !(left_kind.is_number() && right_kind.is_number()) {
@@ -357,19 +375,23 @@ impl FunctionIntersection {
     }
 
     pub(super) fn with_root(self, value: Value) -> Option<Self> {
-        let (Method::Automatic(previous), Value::Point { x, .. }) = (self.method, value) else {
+        let (Method::Automatic { seed, line_first }, Value::Point { x, .. }) = (self.method, value)
+        else {
             return None;
         };
         let bits = x.to_bits();
-        (bits != previous).then_some(Self {
-            method: Method::Automatic(bits),
+        (bits != seed).then_some(Self {
+            method: Method::Automatic {
+                seed: bits,
+                line_first,
+            },
             ..self
         })
     }
 
     fn with_points<R>(self, c: &Construction, read: impl FnOnce(&[(f64, f64)]) -> R) -> R {
         let key = match self.method {
-            Method::Seed { .. } | Method::Automatic(_) => self,
+            Method::Seed { .. } | Method::Automatic { .. } => self,
             _ if CONIC_OBJECTS.contains(&c.kind(self.other)) => Self {
                 method: Method::Conic(0),
                 ..self
@@ -395,8 +417,12 @@ impl FunctionIntersection {
             return self.conic_points(c, work);
         }
         let f = |x| work.sample(c, self.function, x);
-        if other == Kind::Function {
-            let g = |x| work.sample(c, self.other, x);
+        if FUNCTION_OR_NUMBER.contains(&other) {
+            // GeoNumeric.getFunction supplies a live constant function.
+            let constant = other
+                .is_number()
+                .then(|| c.number(self.other).unwrap_or(f64::NAN));
+            let g = |x| constant.unwrap_or_else(|| work.sample(c, self.other, x));
             let difference = |x| f(x) - g(x);
             match self.method {
                 Method::Interval { left, right, .. } => {
@@ -411,7 +437,7 @@ impl FunctionIntersection {
                         || work.exhausted(),
                     )
                 }
-                Method::Seed { .. } | Method::Automatic(_) => self
+                Method::Seed { .. } | Method::Automatic { .. } => self
                     .seed(c)
                     .and_then(|seed| {
                         root_near(
@@ -423,7 +449,9 @@ impl FunctionIntersection {
                             },
                             seed,
                             || {
-                                if let Some(target) = work.constant(c, self.other) {
+                                if let Some(target) =
+                                    constant.or_else(|| work.constant(c, self.other))
+                                {
                                     work.inverse(c, self.function, target)
                                 } else {
                                     let target = work.constant(c, self.function)?;
@@ -436,7 +464,9 @@ impl FunctionIntersection {
                     .collect(),
                 _ => match (
                     work.fraction(c, self.function),
-                    work.fraction(c, self.other),
+                    constant
+                        .map(|value| (vec![value], vec![1.0]))
+                        .or_else(|| work.fraction(c, self.other)),
                 ) {
                     (Some((p, q)), Some((r, s)))
                         if work.charge((p.len() * s.len() + r.len() * q.len()) as u64) =>
@@ -465,7 +495,7 @@ impl FunctionIntersection {
                 Raw::Vec(x, y) if x.is_finite() && y.is_finite() => Some(x),
                 _ => None,
             },
-            Method::Automatic(bits) => Some(f64::from_bits(bits)),
+            Method::Automatic { seed, .. } => Some(f64::from_bits(seed)),
             _ => None,
         }
     }
@@ -481,7 +511,7 @@ impl FunctionIntersection {
         };
         let (a, b, d) = line.line;
         let vertical = b.abs() < STANDARD_PRECISION;
-        let numeric = matches!(self.method, Method::Seed { .. } | Method::Automatic(_));
+        let numeric = matches!(self.method, Method::Seed { .. } | Method::Automatic { .. });
         let line_value = |x: f64| -(a * x + d) / b;
         let difference = |x| f(x) - line_value(x);
         let roots = if numeric {
@@ -510,6 +540,9 @@ impl FunctionIntersection {
                     if matches!(
                         self.method,
                         Method::Seed {
+                            line_first: true,
+                            ..
+                        } | Method::Automatic {
                             line_first: true,
                             ..
                         }
@@ -631,7 +664,7 @@ impl Group for FunctionIntersection {
                 .ok_or(Error::UnknownObject)?;
         }
         match c.kind(self.other) {
-            Kind::Function => c.expect(self.other, FUNCTION),
+            kind if FUNCTION_OR_NUMBER.contains(&kind) => c.expect(self.other, FUNCTION_OR_NUMBER),
             kind if CARRIERS.contains(&kind) => c.expect(self.other, CARRIERS),
             _ => c.expect(self.other, CONIC_OBJECTS),
         }
@@ -644,7 +677,7 @@ impl Group for FunctionIntersection {
             | Method::Interval { slot, .. }
             | Method::Polynomial(slot)
             | Method::Conic(slot) => slot,
-            Method::Seed { .. } | Method::Automatic(_) => 0,
+            Method::Seed { .. } | Method::Automatic { .. } => 0,
         };
         let (x, y) = self.with_points(c, |points| points.get(slot as usize).copied())?;
         Some(Value::Point { x, y })

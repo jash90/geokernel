@@ -1,0 +1,226 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "seededreplay-text-001",
+      "group": "seededreplay",
+      "script": [
+        "groups = {{\"one\", \"two\"}, {\"three\", \"four\"}}",
+        "choices = Join(groups)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetSeed(1)", "reported": false, "message": null },
+        { "action": "run", "line": "order = Shuffle(Sequence(4))", "reported": false, "message": null },
+        { "action": "run", "line": "chosen = Element(choices, Element(order, 2))", "reported": false, "message": null },
+        { "action": "run", "line": "UpdateConstruction()", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "groups": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "one" },
+                  { "type": "text", "defined": true, "text": "two" }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "three" },
+                  { "type": "text", "defined": true, "text": "four" }
+                ]
+              }
+            ]
+          },
+          "choices": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "text", "defined": true, "text": "three" },
+              { "type": "text", "defined": true, "text": "four" }
+            ]
+          }
+        },
+        {
+          "groups": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "one" },
+                  { "type": "text", "defined": true, "text": "two" }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "three" },
+                  { "type": "text", "defined": true, "text": "four" }
+                ]
+              }
+            ]
+          },
+          "choices": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "text", "defined": true, "text": "three" },
+              { "type": "text", "defined": true, "text": "four" }
+            ]
+          }
+        },
+        {
+          "groups": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "one" },
+                  { "type": "text", "defined": true, "text": "two" }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "three" },
+                  { "type": "text", "defined": true, "text": "four" }
+                ]
+              }
+            ]
+          },
+          "choices": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "text", "defined": true, "text": "three" },
+              { "type": "text", "defined": true, "text": "four" }
+            ]
+          },
+          "order": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          }
+        },
+        {
+          "groups": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "one" },
+                  { "type": "text", "defined": true, "text": "two" }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "three" },
+                  { "type": "text", "defined": true, "text": "four" }
+                ]
+              }
+            ]
+          },
+          "choices": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "text", "defined": true, "text": "three" },
+              { "type": "text", "defined": true, "text": "four" }
+            ]
+          },
+          "order": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "chosen": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "groups": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "one" },
+                  { "type": "text", "defined": true, "text": "two" }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "three" },
+                  { "type": "text", "defined": true, "text": "four" }
+                ]
+              }
+            ]
+          },
+          "choices": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "text", "defined": true, "text": "three" },
+              { "type": "text", "defined": true, "text": "four" }
+            ]
+          },
+          "order": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "chosen": { "type": "text", "defined": true, "text": "one" }
+        }
+      ]
+    }
+  ]
+}

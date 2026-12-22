@@ -237,9 +237,9 @@ pub fn compare_list(
             Element::Value(Kind::Curve, value) => {
                 compare_curve(w, &value, |t| got.curve_sample_at(c, k, t))
             }
-            Element::Value(Kind::FunctionNVar, value) => match (&w.data, got.object_at(k)) {
-                (Some(ExpectedData::FunctionNVar(samples)), Some(id)) if value.is_defined() => {
-                    compare_nvar_samples(samples, |x, y| c.function_value_xy(id, x, y))
+            Element::Value(Kind::FunctionNVar, value) => match &w.data {
+                Some(ExpectedData::FunctionNVar(samples)) if value.is_defined() => {
+                    compare_nvar_samples(samples, |x, y| got.function_sample_xy_at(c, k, x, y))
                 }
                 _ => compare(w, Kind::FunctionNVar, &value),
             },

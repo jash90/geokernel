@@ -299,6 +299,7 @@ mod tests {
                     symbol: symbol.map(str::to_owned),
                     inverse: Some(inverse),
                     image: None,
+                    image_name: None,
                 })),
                 ..Default::default()
             })

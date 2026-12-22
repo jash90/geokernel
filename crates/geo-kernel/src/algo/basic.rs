@@ -97,6 +97,10 @@ pub(crate) fn raw_parallel(
 /// `AlgoOrthoLinePointLine`: the cross product of `P` with the normal of
 /// the line, rescaled by powers of two into `[1e-2, 1e7]`.
 pub(crate) fn perpendicular(c: &Construction, through: Id, to: Id) -> Option<Value> {
+    if let Value::Ray { a, b, c: z, .. } = c.stored_value(to) {
+        let (a, b, c) = raw_perpendicular(c, through, (a, b, z))?;
+        return line_value(a, b, c).or(Some(Value::UndefinedLine { a, b, c }));
+    }
     let (x, y, z) = raw_perpendicular(c, through, carrier(c, to)?)?;
     line_value(x, y, z)
 }

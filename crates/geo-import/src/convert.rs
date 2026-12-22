@@ -366,7 +366,22 @@ pub(crate) fn convert_tool(
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        if c.kernel.kind(id) == Kind::PolyLine && saved_style.views.unwrap_or_default() & 12 == 0 {
+            // ConsElementXMLHandler initializes polylines as hidden in 3D.
+            saved_style.views = Some(saved_style.views.unwrap_or_default() | 8);
+        }
+        if let Some(mode) = saved_style.label_mode.as_mut() {
+            let default = geo_kernel::kernel::appearance::default_label_mode(&c.kernel, id);
+            *mode = geo_kernel::kernel::control::resolve_label_mode(*mode, default);
+        }
         saved_style.literal_expression = c.literal_expressions.contains(&el.label);
+        saved_style.bare_undefined_number = el.kind == "numeric"
+            && el
+                .value
+                .as_deref()
+                .is_some_and(|value| value.trim() == "NaN")
+            && c.element_made.contains(&el.label)
+            && !c.produced.contains(&el.label);
         if untagged_layers.contains_key(el.label.as_str()) {
             saved_style.layer = Some(layer);
         }
@@ -382,6 +397,10 @@ pub(crate) fn convert_tool(
         // functions to zero width. Even a type-only lineStyle suppresses it.
         if !el.line_style_seen && c.kernel.is_numeric_two_variable_function(id) {
             style.line_thickness = 0;
+            saved_style.line = Some(crate::export::LineStyle {
+                thickness: Some(0),
+                ..Default::default()
+            });
         }
         saved_style.show_label = el.label_shown;
         saved_style.untagged = el.shown.is_none();
@@ -467,9 +486,12 @@ pub(crate) fn convert_tool(
                 Some(FillImage::Internal(name)) if name.starts_with(FillImage::INTERNAL_ROOT) => {
                     Ok(FillImage::Internal(name))
                 }
-                Some(FillImage::Internal(name)) => assets
-                    .load(&mut c.kernel, archive, &name)
-                    .map(FillImage::Raster),
+                Some(FillImage::Internal(name)) => {
+                    assets.load(&mut c.kernel, archive, &name).map(|asset| {
+                        fill.image_name = Some(name);
+                        FillImage::Raster(asset)
+                    })
+                }
                 other => other.ok_or_else(|| "no image is named".into()),
             };
             match image {
@@ -529,6 +551,27 @@ pub(crate) fn convert_tool(
                 c.out.slider_animation.insert(el.label.clone(), animation);
             } else {
                 saved_style.animation = Some(Box::new(animation));
+            }
+        } else if !c.produced.contains(&el.label) && !c.element_made.contains(&el.label) {
+            // GeoElement.needsAnimationAttributes includes independent equations
+            // and functions even when they are fixed.
+            let independent = match c.kernel.def(id) {
+                Def::Equation(_) if c.kernel.kind(id) == Kind::Line => {
+                    c.kernel.is_independent_equation(id)
+                }
+                Def::Expr(_) => c
+                    .kernel
+                    .function_formula_inputs(id)
+                    .is_some_and(<[_]>::is_empty),
+                _ => false,
+            };
+            if independent {
+                saved_style.animation = Some(Box::new(crate::export::SliderAnimation {
+                    step: Some("0.1".into()),
+                    speed: None,
+                    mode: 0,
+                    playing: false,
+                }));
             }
         }
         let canvas_property = match c.kernel.def(id) {
@@ -1072,26 +1115,24 @@ fn stated_line(
 ) -> Option<String> {
     let call = step.line.split_once('=')?.1.trim();
     let polygon = call.starts_with("Polygon(") || call.starts_with("$regularPolygon(");
-    if polygon && slots.len() == made.len() && slots.iter().skip(1).any(String::is_empty) {
+    if polygon && slots.len() == made.len() && slots.iter().any(String::is_empty) {
         let (first, rest) = slots.split_first()?;
-        if !first.is_empty() {
-            let vertices = made
-                .iter()
-                .skip(1)
-                .take_while(|label| {
-                    kernel
-                        .id(label)
-                        .is_some_and(|id| kernel.kind(id) == Kind::Point)
-                })
-                .count();
-            let (sides, vertices) = rest.split_at(rest.len() - vertices);
-            let labels: Vec<_> = std::iter::once(first)
-                .chain(vertices)
-                .chain(sides)
-                .map(String::as_str)
-                .collect();
-            return Some(format!("{{{}}} = {call}", labels.join(", ")));
-        }
+        let vertices = made
+            .iter()
+            .skip(1)
+            .take_while(|label| {
+                kernel
+                    .id(label)
+                    .is_some_and(|id| kernel.kind(id) == Kind::Point)
+            })
+            .count();
+        let (sides, vertices) = rest.split_at(rest.len() - vertices);
+        let labels: Vec<_> = std::iter::once(first)
+            .chain(vertices)
+            .chain(sides)
+            .map(String::as_str)
+            .collect();
+        return Some(format!("{{{}}} = {call}", labels.join(", ")));
     }
     // AlgoVertexPolygon keeps outputs when the polygon loses vertices.
     let retained_vertices = call.starts_with("Vertex(") && made.len() < step.labels.len();
@@ -1174,6 +1215,22 @@ impl Converter {
             None if name == "If" && outputs.len() == 1 => {
                 let label = &outputs[0];
                 let element = elements.get(label.as_str());
+                if let Some(el) = element.filter(|el| matches!(el.kind.as_str(), "line" | "conic"))
+                {
+                    let args = inputs
+                        .iter()
+                        .map(|arg| pass_argument(&expression_line(arg)?, false))
+                        .collect::<Result<Vec<_>, _>>();
+                    return self.accept_expression(
+                        label,
+                        name,
+                        args.and_then(|args| {
+                            let kind = expression_kind(&el.kind)?;
+                            Ok((format!("{label} = If({})", args.join(", ")), Some(kind)))
+                        }),
+                        None,
+                    );
+                }
                 let rhs = format!("If({})", inputs.join(", "));
                 let result = if let Some(el) = element {
                     expression_kind(&el.kind).and_then(|kind| {
@@ -1804,10 +1861,14 @@ impl Converter {
                 return Ok(vec![Step {
                     line: format!(
                         "{} = $regularPolygon({}, {allocated})",
-                        outputs[0],
+                        outputs.iter().find(|label| !label.is_empty()).unwrap(),
                         args.join(", ")
                     ),
-                    labels: outputs.to_vec(),
+                    labels: outputs
+                        .iter()
+                        .filter(|label| !label.is_empty())
+                        .cloned()
+                        .collect(),
                     auto: true,
                 }]);
             }
@@ -2077,9 +2138,10 @@ impl Converter {
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
         if matches!(el.kind.as_str(), "numeric" | "point")
-            && expression
-                .as_deref()
-                .is_some_and(|exp| has_saved_literal(el, exp))
+            && expression.as_deref().is_some_and(|exp| {
+                has_saved_literal(el, exp)
+                    || (el.kind == "numeric" && exp.trim().parse::<f64>().is_ok_and(f64::is_finite))
+            })
         {
             self.literal_expressions.insert(el.label.clone());
         }
@@ -2112,6 +2174,7 @@ impl Converter {
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
+        self.apply_coefficient_simplification(el)?;
         self.record_element(el, expression.as_deref());
         if let Some(checks) = deferred_checks {
             checks.push(SavedCheck {
@@ -2164,6 +2227,35 @@ impl Converter {
             .apply(&mut self.kernel)
             .map_err(ImportError::Internal)?;
         self.out.script.push(property.to_string());
+        Ok(())
+    }
+
+    fn apply_coefficient_simplification(&mut self, el: &Element) -> Result<(), ImportError> {
+        let Some(id) = self
+            .kernel
+            .id(&el.label)
+            .filter(|&id| el.kind == "function" && self.kernel.kind(id) == Kind::Function)
+        else {
+            return Ok(());
+        };
+        // ConsElementXMLHandler disables simplification before reading the tag.
+        let tag = "simplifyCoefficients";
+        let simplify = el.object_style.preserved_attribute("function", tag, "val") == Some("true");
+        if self.kernel.simplifies_coefficients(id) != simplify {
+            let mut style = self.kernel.appearance(id).clone();
+            style.file_tags.insert(
+                tag.to_owned(),
+                vec![("val".to_owned(), simplify.to_string())],
+            );
+            let property = Property::Appearance {
+                label: el.label.clone(),
+                style: Box::new(style),
+            };
+            property
+                .apply(&mut self.kernel)
+                .map_err(ImportError::Internal)?;
+            self.out.script.push(property.to_string());
+        }
         Ok(())
     }
 
@@ -2266,11 +2358,7 @@ impl Converter {
                 .image
                 .as_deref()
                 .ok_or("the image has no saved properties")?;
-            let name = image
-                .file
-                .as_deref()
-                .filter(|name| !name.is_empty())
-                .ok_or("the image has no asset name")?;
+            let name = image.file.as_deref().unwrap_or_default();
             if image.invalid_position {
                 return Err("invalid image position".into());
             }
@@ -2321,7 +2409,9 @@ impl Converter {
                     screen_coords: image.anchors_in_screen_coords,
                 },
             };
-            assets.load(&mut self.kernel, archive, name)?;
+            if !name.is_empty() {
+                assets.load(&mut self.kernel, archive, name)?;
+            }
             let rhs = geo_kernel::script::image::definition(name, placement, image.style);
             Ok(format!("{} = {rhs}", el.label))
         })();
@@ -2340,7 +2430,7 @@ impl Converter {
                 Ok(()) => {
                     let id = self.kernel.id(&el.label).expect("accepted image");
                     let image = self.kernel.image(id).expect("accepted raster");
-                    if assets.emitted.insert(image.name.clone()) {
+                    if !image.name.is_empty() && assets.emitted.insert(image.name.clone()) {
                         self.out.image_assets.push(Property::ImageAsset {
                             name: image.name.clone(),
                             asset: image.asset.clone(),
@@ -3441,7 +3531,11 @@ fn object_expression(
             (!rhs.starts_with('=')).then_some((name.trim(), parameter.trim(), rhs.trim()))
         });
         if kind == Kind::FunctionNVar {
-            let Some((name, parameters, body)) = signature else {
+            let Some((name, parameters, function_body)) = signature else {
+                let body = expression_line(exp)?;
+                if geo_kernel::expr::saved_function_coordinates(c, &body) == Some((true, true)) {
+                    return Ok(format!("{label}(x, y) = {body}"));
+                }
                 return Err("a function of multiple variables needs a signature".into());
             };
             if name != label {
@@ -3449,7 +3543,7 @@ fn object_expression(
             }
             return Ok(format!(
                 "{label}({parameters}) = {}",
-                expression_line(body)?
+                expression_line(function_body)?
             ));
         }
         let (parameter, body) = if let Some((name, parameter, body)) = signature {
@@ -3471,7 +3565,14 @@ fn object_expression(
             }
             (parameter, body)
         } else {
-            ("x", exp)
+            let body = expression_line(exp)?;
+            let parameter =
+                if geo_kernel::expr::saved_function_coordinates(c, &body) == Some((false, true)) {
+                    "y"
+                } else {
+                    "x"
+                };
+            return Ok(format!("{label}({parameter}) = {body}"));
         };
         return Ok(format!("{label}({parameter}) = {}", expression_line(body)?));
     }
@@ -3483,6 +3584,11 @@ fn object_expression(
         exp
     };
     let rhs = expression_line(exp)?;
+    let rhs = if kind == Kind::List {
+        legacy_function_list(rhs)
+    } else {
+        rhs
+    };
     Ok(match kind {
         Kind::Line | Kind::Conic | Kind::ImplicitCurve => format!("{label}: {rhs}"),
         Kind::Point if is_vector_label(label) || geo_kernel::expr::needs_point_context(c, &rhs) => {
@@ -3491,6 +3597,26 @@ fn object_expression(
         Kind::Vector if !is_vector_label(label) => format!("{label} = $vector({rhs})"),
         _ => format!("{label} = {rhs}"),
     })
+}
+
+fn legacy_function_list(rhs: String) -> String {
+    let Some(items) = geo_kernel::script::split_list_literal(&rhs) else {
+        return rhs;
+    };
+    let mut changed = false;
+    let items = items.into_iter().map(|item| {
+        if matches!(geo_kernel::script::split_call(item), Some(("Function", args)) if matches!(args.len(), 3 | 4)) {
+            changed = true;
+            format!("$functionInterval{}", &item["Function".len()..])
+        } else {
+            item.to_owned()
+        }
+    }).collect::<Vec<_>>();
+    if changed {
+        format!("{{{}}}", items.join(", "))
+    } else {
+        rhs
+    }
 }
 
 /// The byte index of the `=` that separates a signature from a body: one

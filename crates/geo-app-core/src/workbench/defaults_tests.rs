@@ -456,3 +456,31 @@ fn restoring_the_defaults_keeps_the_camera_and_drops_the_spreadsheet_settings() 
     assert_eq!(wb.camera(), Some(camera));
     assert!(wb.spreadsheet_view().is_none());
 }
+
+#[test]
+fn template_applies_defaults_to_the_selection_and_preserves_visibility() {
+    let mut target = Workbench::from_script("A = (0, 0)\nB = (1, 0)").unwrap();
+    let mut template = Workbench::default();
+    template
+        .set_default(defaults::POINT_FREE, Field::Color, "#123456")
+        .unwrap();
+    let a = target.construction().id("A").unwrap();
+    let b = target.construction().id("B").unwrap();
+    target.toggle_label(a);
+    let show_label = target.construction().drawing_style(a).show_label;
+    let before = target.palette().color(a);
+    let untouched = target.palette().color(b);
+    target.apply_template(&template, &["A".into()]);
+    assert_ne!(target.palette().color(a), before);
+    assert_eq!(target.palette().color(b), untouched);
+    assert_eq!(
+        target.construction().drawing_style(a).show_label,
+        show_label
+    );
+    target.run_line("P = (2, 0)").unwrap();
+    let p = target.construction().id("P").unwrap();
+    assert_eq!(target.palette().color(p), target.palette().color(a));
+    assert!(target.undo());
+    assert!(target.undo());
+    assert_eq!(target.palette().color(a), before);
+}

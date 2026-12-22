@@ -586,6 +586,27 @@ impl Workbench {
         self.version += 1;
     }
 
+    /// Persists the rectangle reported by the native panel window.
+    pub(crate) fn update_panel_window(&mut self, id: i32, bounds: [Option<i32>; 4]) {
+        let Some(layout) = &mut self.views.layout else {
+            return;
+        };
+        let Some(panel) = layout.panel(id) else {
+            return;
+        };
+        let window = std::array::from_fn(|i| bounds[i].unwrap_or(panel.window[i]));
+        if window != panel.window {
+            if let Some(panel) = Arc::make_mut(layout)
+                .panels
+                .iter_mut()
+                .find(|panel| panel.id == id)
+            {
+                panel.window = window;
+                self.version += 1;
+            }
+        }
+    }
+
     /// Changes the panels of the window.
     pub fn change_layout(&mut self, change: impl FnOnce(&mut Layout)) {
         if let Some(layout) = &self.views.layout {
@@ -740,6 +761,13 @@ const INITIAL_ALGEBRA: f32 = 300.0;
 /// Whether the default window shows the panels: the first graphics view
 /// and, left of it, one other.
 fn is_default(layout: &Layout) -> bool {
+    if layout
+        .panels
+        .iter()
+        .any(|panel| panel.visible && panel.in_frame)
+    {
+        return false;
+    }
     let area = crate::geom::Rect::from_min_max(crate::geom::Point::new(0.0, 0.0), PANELS_AREA);
     let places = dock::places(layout, area);
     let [(a, at), (b, bt)] = places.panels[..] else {

@@ -1156,10 +1156,7 @@ impl Construction {
     /// one, then every transformation maps the value. A dilation of factor
     /// zero leaves the function undefined.
     pub(crate) fn image_function_sample(&self, image: &Image, x: f64) -> Option<f64> {
-        let mut argument = x;
-        for transform in image.transforms().rev() {
-            argument = function_preimage(argument, transform)?;
-        }
+        let argument = image_function_argument(image, x)?;
         let mut value = crate::expr::function_value(self, image.source, argument)?;
         let boolean =
             crate::expr::function_signature(self, image.source).is_some_and(|f| f.boolean);
@@ -1172,6 +1169,10 @@ impl Construction {
         }
         Some(value)
     }
+}
+
+pub(crate) fn image_function_argument(image: &Image, x: f64) -> Option<f64> {
+    image.transforms().rev().try_fold(x, function_preimage)
 }
 
 /// The argument the image of a function reads for `x`: the transformation

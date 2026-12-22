@@ -184,7 +184,18 @@ pub(in crate::expr) fn function(
     if let Some(result) = super::giac::rewrite::function(c, e, op, a) {
         return result;
     }
-    evaluate(&eval::Ctx::<true>::new(c, e, &eval::Env::None), op, a, b)
+    evaluate(&eval::Ctx::<true>::new(c, e, &eval::Env::None), op, a, b).or_else(|| {
+        // AlgoCasBaseSingleArgument keeps a defined input when its
+        // rewrite yields an undefined output.
+        if op != Op::Simplify || !matches!(e.nodes[a as usize], super::Node::FunctionObject(_)) {
+            return None;
+        }
+        let (source, root) = super::argument_tree(c, e, a)?;
+        if source.root != root || !eval::reserve_work(source.nodes.len() as u64) {
+            return None;
+        }
+        Some(FunctionResult::Tree(Arc::new(source.clone())))
+    })
 }
 
 pub(in crate::expr) fn evaluate<const M: bool>(

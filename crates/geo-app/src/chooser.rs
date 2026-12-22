@@ -37,6 +37,8 @@ pub fn available() -> bool {
 pub(crate) enum Chooser<'a> {
     /// Documents, tools and web pages, several at once (`openFile`).
     Open(Option<&'a Path>, Option<&'a Path>),
+    /// One native construction for Insert File or Apply Template.
+    Construction(Option<&'a Path>, &'static str),
     /// One picture (`getImageFromFile`).
     Image(Option<&'a Path>),
     /// A table for the spreadsheet (`getDataFile`).
@@ -104,6 +106,11 @@ fn system(chooser: Chooser<'_>) -> Chosen {
                 dialog.add_filter("Wszystkie pliki", &["*"]).pick_files()
             }
         }
+        Chooser::Construction(folder, title) => start(dialog, folder)
+            .set_title(title)
+            .add_filter("Konstrukcja GeoGebry", &["ggb"])
+            .pick_file()
+            .map(|file| vec![file]),
         Chooser::Image(folder) => start(dialog, folder)
             .add_filter("Obraz", &IMAGES)
             .pick_file()

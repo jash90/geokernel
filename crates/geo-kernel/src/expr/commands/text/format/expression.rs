@@ -405,6 +405,28 @@ impl Format {
             {
                 return self.function_sum(ctx, first, substitute, outer);
             }
+            Node::ListOp(expr::ListOp::Sum, list, limit)
+                if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function) =>
+            {
+                let mut terms = String::new();
+                for term in ctx.function_sum_terms(list, limit)? {
+                    let entry = if let Some(id) = term.object_id() {
+                        expr::function_object_entry(ctx.c, id)?
+                    } else {
+                        term.function_tree()?
+                    };
+                    let value = self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?;
+                    if !terms.is_empty() {
+                        self.append(&mut terms, " + ")?;
+                    }
+                    self.append(&mut terms, &value)?;
+                }
+                return Some(if outer > 0 {
+                    self.parenthesize(terms)
+                } else {
+                    terms
+                });
+            }
             Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
                 (true, Some(cols)) => {
                     // `MyList.toMatrixString`
@@ -1069,6 +1091,9 @@ impl Format {
     /// The printed value `text` of the operand `i`, bracketed when the
     /// definition of `i` is a fraction (`StringTemplate.isSinglePowerArg`).
     fn fraction_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
+        if self.style_xml && matches!(ctx.node(i), Node::Obj(_)) {
+            return text;
+        }
         if expr::fraction::definition_is_fraction(ctx.c, ctx.e, i) {
             self.parenthesize(&text)
         } else {
@@ -1187,7 +1212,7 @@ impl Format {
                 };
                 (50, format!("{left} / {right}"))
             }
-            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => {
+            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) && !self.simplify_unit_factors => {
                 // with the simplifications on, `handleSpecialMultiplier` reads
                 // the printed `-1` and appends the right side at the order of
                 // the product; without them `-x` brackets a product or a
@@ -1266,11 +1291,22 @@ impl Format {
                 // product or a difference that prints as `1` or `-1` is one too
                 // (`append` with the product's order: a product or a quotient
                 // on the right keeps no brackets, `-(1 - x)^(11 - 1)`)
-                if substitute && self.simplify_coefficients && matches!(ctx.node(a), Node::Bin(..))
+                if self.simplify_unit_factors
+                    || substitute
+                        && self.simplify_coefficients
+                        && matches!(ctx.node(a), Node::Bin(..))
                 {
                     match left.as_str() {
                         "1" => return term(b, 50),
-                        "-1" => return Some(format!("-{}", term(b, 50)?)),
+                        "-1" => {
+                            let right = term(b, 50)?;
+                            if self.simplify_unit_factors && cancels_negative(ctx, b) {
+                                if let Some(positive) = right.strip_prefix('-') {
+                                    return Some(positive.into());
+                                }
+                            }
+                            return Some(format!("-{right}"));
+                        }
                         _ => (),
                     }
                 }
@@ -1292,7 +1328,7 @@ impl Format {
                     _ => false,
                 };
                 // the XML template drops a zero of a sum only
-                if substitute && !(self.xml && op == Bin::Sub) {
+                if substitute && !(self.keep_zero_terms || self.xml && op == Bin::Sub) {
                     if zero(b) {
                         return term(a, outer);
                     }
@@ -1812,6 +1848,8 @@ fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
                 && x != std::f64::consts::PI
                 && x != std::f64::consts::E
                 && !matches!(ctx.e.lits[i as usize], Lit::NondigitNumber)
+                // MySpecialDouble tests the first character of its spelling.
+                && !(x.is_sign_negative() && ctx.e.lits[i as usize].special())
         }
         Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right),
         _ => false,

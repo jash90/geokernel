@@ -75,13 +75,13 @@ impl<'a> FunctionDerivative<'a> {
     }
 
     pub(crate) fn slope(&self, x: f64) -> f64 {
-        let env = Env::Value(x);
-        Walker {
-            ctx: self.context(self.function, &env),
+        gradient_at(
+            self.construction,
+            self.function,
             x,
-            budget: &self.budget,
-        }
-        .gradient(self.function.root, super::parse::MAX_DEPTH)
+            &self.budget,
+            super::MAX_DEPTH,
+        )
         .unwrap_or(f64::NAN)
     }
 
@@ -113,6 +113,42 @@ impl<'a> FunctionDerivative<'a> {
             super::parse::MAX_DEPTH,
         )
     }
+}
+
+/// The tangent slope of a defined function, including an affine image.
+pub(crate) fn function_slope(c: &Construction, id: Id, x: f64) -> Option<f64> {
+    let budget = Lists::new(Vec::new());
+    applied_slope(c, id, x, &budget, super::MAX_DEPTH)
+}
+
+fn applied_slope(c: &Construction, id: Id, x: f64, budget: &Lists, depth: u32) -> Option<f64> {
+    if c.value(id) != Value::Function {
+        return None;
+    }
+    if let Some(e) = super::eval::function_entry(c, id) {
+        return gradient_at(c, e, x, budget, depth);
+    }
+    let image = super::element_slot(c, id)?.image()?;
+    if !budget.charge(image.transforms().count() as u64 + 1) {
+        return None;
+    }
+    // Both axes scale by the same factor under each transformation
+    // that keeps a function a function, so the slope is unchanged.
+    let argument = crate::algo::curve::image_function_argument(image, x)?;
+    applied_slope(c, image.source, argument, budget, depth.checked_sub(1)?)
+}
+
+fn gradient_at(c: &Construction, e: &Entry, x: f64, budget: &Lists, depth: u32) -> Option<f64> {
+    let env = Env::Value(x);
+    Walker {
+        ctx: Ctx {
+            meter: Some(budget),
+            ..Ctx::new(c, e, &env)
+        },
+        x,
+        budget,
+    }
+    .gradient(e.root, depth)
 }
 
 /// A lone leaf `MyDouble` of zero.
@@ -326,20 +362,12 @@ impl Walker<'_> {
                 let arg_value = self.value(arg);
                 let expanded = self.ctx.application_entry(f);
                 let df = if let Some(e) = expanded {
-                    let env = Env::Value(arg_value);
-                    Walker {
-                        ctx: Ctx {
-                            meter: Some(self.budget),
-                            ..Ctx::new(self.ctx.c, e, &env)
-                        },
-                        x: arg_value,
-                        budget: self.budget,
-                    }
-                    .gradient(e.root, depth)?
+                    gradient_at(self.ctx.c, e, arg_value, self.budget, depth)?
                 } else if let Some((a, b, _)) = self.ctx.c.raw_line(f) {
                     -a / b
                 } else {
-                    return Some(f64::NAN);
+                    applied_slope(self.ctx.c, f, arg_value, self.budget, depth)
+                        .unwrap_or(f64::NAN)
                 };
                 // A constant body can omit the argument derivative. A
                 // typed body with a live zero slope still differentiates it.

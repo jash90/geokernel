@@ -397,7 +397,11 @@ impl Value {
             Self::HomogeneousPoint { .. }
             | Self::NormalizedPointAtInfinity { .. }
             | Self::UndefinedLine { .. } => Self::Undefined,
-            Self::Ray { x, y, .. } if !x.is_finite() || !y.is_finite() => Self::Undefined,
+            Self::Ray { x, y, a, b, c }
+                if !x.is_finite() || !y.is_finite() || !algo::line_is_defined([a, b, c]) =>
+            {
+                Self::Undefined
+            }
             _ => self,
         }
     }
@@ -3467,6 +3471,27 @@ impl Construction {
         self.replacement_target = Some(id);
         let result = define(self);
 
+        if let (Ok(Some(new)), Def::Polygon(PolygonDef::Polygon(vertices))) = (&result, old) {
+            if matches!(self.def(*new), Def::Polygon(PolygonDef::Polygon(other))
+                if self.list(vertices) == self.list(other))
+                && new.0 == checkpoint.len
+            {
+                // Construction.replace updates the existing algorithm when
+                // the definition matches, including its labelled sides.
+                self.replacement_target = None;
+                self.discard_since(checkpoint);
+                if let Some(scripts) = scripts {
+                    self.object_scripts.insert(label.clone(), scripts);
+                }
+                self.by_label.insert(label, id);
+                let mut dirty = std::mem::take(&mut self.dirty);
+                dirty.fit(self.len());
+                dirty.insert(self.evaluation_rank(id));
+                self.propagate_dirty(dirty, 0);
+                return Ok(Some(id));
+            }
+        }
+
         let replacement = (|| {
             let new = result
                 .map_err(|error| {
@@ -3490,7 +3515,8 @@ impl Construction {
             if self.input_box_replacement == Some(id) && def.kind() != old.kind() {
                 return Err(refuse("the input box must keep the linked object's kind"));
             }
-            let same_line = matches!(old, Def::Line(..)) && old == def;
+            let same_algorithm = old == def
+                && matches!(old, Def::Line(..) | Def::Point(PointDef::ViewCorner { .. }));
             let typed_conic = matches!(
                 (old, def),
                 (Def::Equation(a), Def::Equation(b)) if a.conic && b.conic
@@ -3505,7 +3531,7 @@ impl Construction {
             // an image placed anew (`ImageCornerModel`, `CenterImageModel`,
             // `AbsoluteScreenLocationModel`) stays the same image
             let image = matches!((old, def), (Def::Image(_), Def::Image(_)));
-            if !redefinable(old) && !same_line && !typed_conic && !free_equation && !image {
+            if !redefinable(old) && !same_algorithm && !typed_conic && !free_equation && !image {
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len
@@ -3517,7 +3543,7 @@ impl Construction {
             {
                 return Err(refuse("a replacement must have one visible output"));
             }
-            if !redefinable(def) && !same_line && !typed_conic && !free_equation && !image {
+            if !redefinable(def) && !same_algorithm && !typed_conic && !free_equation && !image {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
             if def.kind() != old.kind()
@@ -7658,6 +7684,11 @@ impl Construction {
         }
     }
 
+    /// Whether a line or conic equation has no construction dependencies.
+    pub fn is_independent_equation(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::Equation(d) if expr::equation::parents(self, d).is_empty())
+    }
+
     pub(crate) fn check(&self, def: &Def) -> Result<(), Error> {
         match *def {
             Def::XAxis
@@ -8117,7 +8148,8 @@ impl Construction {
     /// all zero when the end points coincide.
     pub(crate) fn raw_carrier(&self, id: Id) -> Option<(f64, f64, f64)> {
         match self.value_slot(id) {
-            Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => Some((a, b, c)),
+            Value::Line { a, b, c } => Some((a, b, c)),
+            Value::Ray { a, b, c, .. } if algo::line_is_defined([a, b, c]) => Some((a, b, c)),
             Value::Segment { .. } if self.segment_carriers.contains_key(&id) => {
                 Some(self.segment_carriers[&id])
             }

@@ -82,7 +82,9 @@ mod tests {
             egui::vec2(1000.0, 700.0),
         );
         let (rect, _) = app.view.unwrap();
-        let bytes = crate::app::saved_file_bytes(&mut app).unwrap();
+        let bytes =
+            crate::app::saved_file_bytes(&mut app, std::path::Path::new("construction.ggb"))
+                .unwrap();
         // the file opens as before
         let mut again = Workbench::default();
         again.load_bytes(&bytes, "saved.ggb").unwrap();

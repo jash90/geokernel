@@ -969,6 +969,11 @@ impl CanvasMember<'_> {
         crate::algo::curve::plot_image_samples(c, image, start, end, visit)
     }
 
+    /// The value of an anonymous function drawn as part of this list.
+    pub fn function_sample(&self, c: &Construction, x: f64) -> Option<f64> {
+        List::new(std::slice::from_ref(self.slot), 1).function_sample_at(c, 0, x)
+    }
+
     /// The graph or parametric curve of a member copied into the list, in
     /// frame pixels.
     pub fn curve_paths(
@@ -992,7 +997,7 @@ impl CanvasMember<'_> {
         super::with_work_deadline(deadline, || match self.value {
             Value::Function => {
                 crate::plot::function::plot(
-                    &mut |x| list.function_sample_at(c, 0, x).unwrap_or(f64::NAN),
+                    &mut |x| self.function_sample(c, x).unwrap_or(f64::NAN),
                     frame,
                 )
                 .paths
@@ -1290,7 +1295,6 @@ impl<'a> List<'a> {
                     | Kind::Conic
                     | Kind::Arc
                     | Kind::Sector
-                    | Kind::Angle
                     | Kind::Polygon
                     | Kind::PolyLine
                     | Kind::Function
@@ -1302,8 +1306,7 @@ impl<'a> List<'a> {
                     slot,
                 })?,
                 Element::Value(
-                    Kind::Function
-                    | Kind::FunctionNVar
+                    Kind::FunctionNVar
                     | Kind::Image
                     | Kind::ImplicitCurve
                     | Kind::Locus
@@ -1386,6 +1389,23 @@ impl<'a> List<'a> {
             Some(SlotExtra::Image(image)) => c.image_function_sample(image, x),
             _ => c.function_value(self.function_at(k)?, x),
         }
+    }
+
+    /// Samples a two-variable function or inequality in the list.
+    pub fn function_sample_xy_at(&self, c: &Construction, k: usize, x: f64, y: f64) -> Option<f64> {
+        if let Some(entry) = self.function_tree_at(k) {
+            let super::Node::SystemFunction(2, body) = entry.nodes[entry.root as usize] else {
+                return None;
+            };
+            let meter = super::eval::Lists::new(Vec::new());
+            let env = super::eval::Env::Pair(x, y);
+            let ctx = super::eval::Ctx::<true> {
+                meter: Some(&meter),
+                ..super::eval::Ctx::new(c, entry, &env)
+            };
+            return Some(super::eval::system_locals(&ctx, body, 0, &[x, y]).num());
+        }
+        c.function_value_xy(self.object_at(k)?, x, y)
     }
 
     /// The classified conic stored at this list position.

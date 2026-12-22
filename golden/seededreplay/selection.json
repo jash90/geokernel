@@ -1,0 +1,398 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "seededreplay-selection-001",
+      "group": "seededreplay",
+      "script": [
+        "sizes = {2, 4, 6}",
+        "pool = Sequence(j * 10, j, 1, 10)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetSeed(1)", "reported": false, "message": null },
+        { "action": "run", "line": "n = RandomElement(sizes)", "reported": false, "message": null },
+        { "action": "run", "line": "values = Sequence(j * 10, j, 1, n)", "reported": false, "message": null },
+        { "action": "run", "line": "pick = RandomElement(values)", "reported": false, "message": null },
+        { "action": "run", "line": "rows = Sequence(RandomElement(pool), j, 1, n)", "reported": false, "message": null },
+        { "action": "run", "line": "check = RandomBetween(1, 10000)", "reported": false, "message": null },
+        { "action": "run", "line": "UpdateConstruction()", "reported": false, "message": null },
+        { "action": "run", "line": "UpdateConstruction()", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 }
+            ]
+          }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 }
+            ]
+          },
+          "pick": { "type": "number", "defined": true, "value": 30.0 }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 }
+            ]
+          },
+          "pick": { "type": "number", "defined": true, "value": 30.0 },
+          "rows": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 }
+            ]
+          },
+          "pick": { "type": "number", "defined": true, "value": 30.0 },
+          "rows": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 100.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "check": { "type": "number", "defined": true, "value": 8597.0 }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 }
+            ]
+          },
+          "pick": { "type": "number", "defined": true, "value": 40.0 },
+          "rows": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 10.0 }
+            ]
+          },
+          "check": { "type": "number", "defined": true, "value": 3956.0 }
+        },
+        {
+          "sizes": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "pool": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 },
+              { "type": "number", "defined": true, "value": 50.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 70.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 90.0 },
+              { "type": "number", "defined": true, "value": 100.0 }
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "values": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 20.0 },
+              { "type": "number", "defined": true, "value": 30.0 },
+              { "type": "number", "defined": true, "value": 40.0 }
+            ]
+          },
+          "pick": { "type": "number", "defined": true, "value": 10.0 },
+          "rows": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": true, "value": 60.0 },
+              { "type": "number", "defined": true, "value": 80.0 },
+              { "type": "number", "defined": true, "value": 20.0 }
+            ]
+          },
+          "check": { "type": "number", "defined": true, "value": 3677.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,9 @@
 use crate::app::App;
 use crate::chooser::{choose, Chooser, Chosen};
 use eframe::egui;
-use geo_app_core::files::{Answer, Next, Opening, Request, Saving};
+use geo_app_core::files::{Answer, ConstructionAction, Next, Opening, Request, Saving};
+
+mod construction;
 use geo_app_core::shortcuts::{Action, Chord, Key};
 use geo_app_core::text::{self, Label};
 use std::io::Write;
@@ -34,6 +36,11 @@ pub fn menu(app: &mut App, ui: &mut egui::Ui) {
     }
     if row(ui, "Otwórz…", Some(Chord::ctrl('O'))) {
         app.run_action(Action::OpenFile);
+    }
+    for action in [ConstructionAction::Insert, ConstructionAction::Template] {
+        if row(ui, construction::caption(action), None) {
+            app.files.construction_path = Some((action, String::new()));
+        }
     }
     ui.add_enabled_ui(!app.files.recent.files().is_empty(), |ui| {
         ui.menu_button("Ostatnio używane", |ui| {
@@ -284,7 +291,7 @@ pub(crate) fn save_chosen(app: &mut App, chosen: &Path) {
 }
 
 fn replace(app: &mut App, path: &Path) {
-    let result = crate::app::saved_file_bytes(app)
+    let result = crate::app::saved_file_bytes(app, path)
         .and_then(|bytes| replace_file(path, &bytes).map_err(|error| error.to_string()));
     saved(app, path, result);
 }
@@ -335,6 +342,7 @@ pub fn dialogs(app: &mut App, ctx: &egui::Context) {
     save_question(app, ctx);
     overwrite_question(app, ctx);
     open_dialog(app, ctx);
+    construction::dialogs(app, ctx);
     image_dialog(app, ctx);
     data_dialog(app, ctx);
     if app.files.due.is_some() {

@@ -258,6 +258,40 @@ impl Workbench {
             self.cancel_tool_use();
         }
         let before = self.state(self.copy(&self.log));
+        self.apply_default_styles(ids, false);
+        self.version += 1;
+        self.record_undo(before);
+        Ok(())
+    }
+
+    /// Applies a document's defaults to the current selection or to every
+    /// labelled object, as `TemplateHelper.applyTemplate` does.
+    pub fn apply_template(&mut self, template: &Workbench, selection: &[String]) {
+        self.cancel_tool_use();
+        let before = self.state(self.copy(&self.log));
+        let c = &self.construction;
+        let ids = if selection.is_empty() {
+            c.ids()
+                .filter(|&id| !c.label(id).starts_with('\0') && !c.is_blank_cell(id))
+                .collect()
+        } else {
+            selection.iter().filter_map(|label| c.id(label)).collect()
+        };
+        self.defaults = template.defaults.clone();
+        let mut options = (*self.options).clone();
+        let key = "labelingStyle";
+        let labeling = template
+            .options
+            .get(Section::Gui, key, None, "val")
+            .map(str::to_owned);
+        options.set(Section::Gui, key, None, "val", labeling);
+        self.take_options(Arc::new(options));
+        self.apply_default_styles(ids, true);
+        self.version += 1;
+        self.record_undo(before);
+    }
+
+    fn apply_default_styles(&mut self, ids: Vec<Id>, template: bool) {
         let styles = self.defaults.clone();
         for id in ids {
             let kind = defaults::kind_of(&self.construction, id);
@@ -273,6 +307,8 @@ impl Workbench {
             for field in defaults::fields(kind) {
                 // Applying a visual style keeps the slider's interval.
                 if matches!(field, Field::SliderMin | Field::SliderMax)
+                    || template
+                        && matches!(field, Field::Visible | Field::ShowLabel | Field::Auxiliary)
                     || (turn || button) && field == Field::Color
                 {
                     continue;
@@ -285,8 +321,5 @@ impl Workbench {
                 self.apply_button_default_colors(id);
             }
         }
-        self.version += 1;
-        self.record_undo(before);
-        Ok(())
     }
 }

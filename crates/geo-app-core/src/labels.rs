@@ -93,17 +93,7 @@ pub(crate) fn next_numbered(prefix: &str, is_taken: impl Fn(&str) -> bool) -> St
 
 /// A polygon is named by its shape and the first free index: `t1` for a
 /// triangle, `q1` for a quadrilateral, `poly1` for any other count.
-pub fn polygon_label(vertices: usize, is_taken: impl Fn(&str) -> bool) -> String {
-    let prefix = match vertices {
-        3 => "t",
-        4 => "q",
-        _ => "poly",
-    };
-    (1..)
-        .map(|i| format!("{prefix}{i}"))
-        .find(|l| !is_taken(l))
-        .unwrap_or_default()
-}
+pub use geo_kernel::algo::polygon::default_polygon_label as polygon_label;
 
 /// Angles are named with Greek letters: `α`, `β`, `γ`, ...
 pub fn next_greek(is_taken: impl Fn(&str) -> bool) -> String {

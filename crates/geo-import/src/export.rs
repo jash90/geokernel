@@ -111,6 +111,8 @@ pub struct ObjectStyle {
     pub caption: String,
     /// A saved literal point or number had an `<expression>` tag.
     pub literal_expression: bool,
+    /// An independent undefined number created by its element tag.
+    pub bare_undefined_number: bool,
     /// `<show label=>`.
     pub show_label: Option<bool>,
     /// The file had no `<show>` tag, so its reader decides the visibility.
@@ -222,6 +224,8 @@ pub struct Fill {
     pub inverse: Option<bool>,
     /// `image`.
     pub image: Option<FillImage>,
+    /// Archive name retained with an imported raster.
+    pub image_name: Option<String>,
 }
 
 /// The picture of an image fill.
@@ -877,6 +881,16 @@ impl Writer<'_> {
         // The element already stores these values. A spreadsheet edit can
         // clear the cell source while its journal still names a fill command.
         let saved_style = self.presentation.object_styles.get(label);
+        if c.kind(id) == Kind::Number
+            && saved_style.is_some_and(|style| style.bare_undefined_number)
+            && script::split_comment(line)
+                .0
+                .split_once('=')
+                .is_some_and(|(_, source)| source.trim() == "?")
+            && !c.value(id).is_defined()
+        {
+            return Ok(());
+        }
         match def {
             Def::Angle(_) => return Ok(()),
             Def::AngleObject(_) if def.is_free() => return Ok(()),
@@ -1124,6 +1138,9 @@ impl Writer<'_> {
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
             normalized.as_ref()
+        } else if self.c.kind(id) == Kind::List && source.contains("$functionInterval") {
+            normalized = saved_interval_list(source);
+            normalized.as_ref()
         } else {
             source
         };
@@ -1369,6 +1386,23 @@ fn frozen_copy_source<'a>(c: &'a Construction, id: Id, line: &'a str) -> Option<
         Some(rhs.trim())
     })?;
     script::has_frozen_copy(source).then_some(source)
+}
+
+fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
+    let Some(items) = script::split_list_literal(source) else {
+        return source.into();
+    };
+    let items = items
+        .into_iter()
+        .map(|item| {
+            if let Some(args) = item.strip_prefix("$functionInterval(") {
+                format!("Function({args}")
+            } else {
+                item.to_owned()
+            }
+        })
+        .collect::<Vec<_>>();
+    format!("{{{}}}", items.join(", ")).into()
 }
 
 /// Lower journal-only inline arguments before writing the command parameters.

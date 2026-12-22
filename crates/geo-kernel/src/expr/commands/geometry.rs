@@ -479,6 +479,15 @@ pub(super) fn list_fn<const M: bool>(
         lists.set(out + 1, Slot::number(cols as f64));
         return Some((out, 2));
     }
+    matrix_list_result(ctx, op, (start, len))
+}
+
+pub(super) fn matrix_list_result<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    op: ListOp,
+    (start, len): (u32, u32),
+) -> Option<(u32, u32)> {
+    let lists = ctx.lists?;
     // The matrix may borrow the arena. Stage numbers outside it until the
     // borrow ends, then reserve and fill the result's runs.
     let (data, rows, cols) = lists.with_list(ctx.c, start, len, |m| {
@@ -1049,6 +1058,31 @@ impl Construction {
 
     pub(crate) fn intersection_argument_parents(&self, index: u32) -> Option<&[Id]> {
         Some(&self.exprs.entries.get(index as usize)?.parents)
+    }
+
+    /// The x coordinate of an anonymous free seed point.
+    pub(crate) fn free_intersection_seed(&self, index: u32) -> Option<f64> {
+        let entry = self.exprs.entries.get(index as usize)?;
+        // The XML reader lowers an inline point to a hidden construction
+        // object before dispatching Intersect.
+        if let Node::Obj(id) = entry.nodes[entry.root as usize] {
+            return (self.label(id).starts_with('\0')
+                && matches!(self.def(id), Def::FreePoint { .. }))
+            .then(|| self.point(id).map(|(x, _)| x))
+            .flatten();
+        }
+        if !entry.parents.is_empty()
+            || entry
+                .nodes
+                .iter()
+                .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
+        {
+            return None;
+        }
+        match self.intersection_argument_value(index)? {
+            Raw::Vec(x, y) if x.is_finite() && y.is_finite() => Some(x),
+            _ => None,
+        }
     }
 
     pub(crate) fn intersection_argument_value(&self, index: u32) -> Option<Raw> {

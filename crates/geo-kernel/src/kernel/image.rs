@@ -89,6 +89,23 @@ fn png_pixels([width, height]: [u32; 2], color: png::ColorType, pixels: &[u8]) -
 }
 
 impl RasterAsset {
+    fn missing() -> Arc<Self> {
+        static MISSING: OnceLock<Arc<RasterAsset>> = OnceLock::new();
+        MISSING
+            .get_or_init(|| {
+                Arc::new(Self {
+                    id: NEXT_ASSET.fetch_add(1, Ordering::Relaxed),
+                    digest: digest(&[]),
+                    bytes: Vec::new(),
+                    extension: "",
+                    size: [0; 2],
+                    rgba: Vec::new(),
+                    decode_bytes: 0,
+                })
+            })
+            .clone()
+    }
+
     pub fn decode(bytes: Vec<u8>) -> Result<Self, String> {
         let mut budget = MAX_DECODE_BYTES;
         Self::decode_with_budget(bytes, MAX_RASTER_MEMORY, &mut budget)
@@ -805,12 +822,16 @@ impl Construction {
         mut placement: ImagePlacement,
         style: ImageStyle,
     ) -> Result<Id, String> {
-        let (name, (_, asset)) = self
-            .images
-            .assets
-            .get_key_value(name)
-            .ok_or("missing image asset")?;
-        let (name, asset) = (name.clone(), asset.clone());
+        let (name, asset) = if name.is_empty() {
+            (Arc::from(""), RasterAsset::missing())
+        } else {
+            let (name, (_, asset)) = self
+                .images
+                .assets
+                .get_key_value(name)
+                .ok_or("missing image asset")?;
+            (name.clone(), asset.clone())
+        };
         let mut parents = [Id(0); 3];
         let mut count = 0;
         let coordinate = |coords: [f64; 2]| {
@@ -949,6 +970,9 @@ impl Construction {
 
     fn base_image_frame(&self, id: Id, [xscale, yscale]: [f64; 2]) -> Option<ImageFrame> {
         let image = self.image(id)?;
+        if image.name.is_empty() {
+            return None;
+        }
         let [width, height] = image.asset.size.map(f64::from);
         let resolve = |corner: ImageCorner| match corner {
             ImageCorner::Coordinates(coords) => Some(coords),

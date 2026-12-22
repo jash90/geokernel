@@ -470,13 +470,15 @@ fn line_value((x, y, z): (f64, f64, f64)) -> Option<Value> {
 }
 
 fn ray_value(start: (f64, f64), (x, y, z): (f64, f64, f64)) -> Option<Value> {
-    let (a, b, c) = stored_line(x, y, z)?;
+    if !(x.is_finite() && y.is_finite() && z.is_finite()) {
+        return None;
+    }
     Some(Value::Ray {
         x: start.0,
         y: start.1,
-        a,
-        b,
-        c,
+        a: x,
+        b: y,
+        c: z,
     })
 }
 

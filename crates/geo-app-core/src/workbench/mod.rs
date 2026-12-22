@@ -88,6 +88,7 @@ struct UndoState {
     view: crate::views::ViewId,
     other: (Option<Camera>, Option<crate::app::Decor>),
     options: Arc<geo_import::options::Options>,
+    defaults: Arc<geo_import::defaults::Defaults>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -378,6 +379,7 @@ impl Workbench {
             view: self.view_at(),
             other: (self.other_camera(), None),
             options: self.options.clone(),
+            defaults: self.defaults.clone(),
         }
     }
 
@@ -1394,7 +1396,10 @@ impl Workbench {
         let line = self
             .script_polygon_replacement(target, &line)?
             .unwrap_or(line);
-        let snapshot = self.copy(&self.log);
+        let mut snapshot = self.copy(&self.log);
+        // Construction.replace reloads the current values of random
+        // commands that implement SetRandomValue.
+        snapshot.record_random_values(&self.construction);
         let Some(mut next) = snapshot.replaced(&label, &line) else {
             return Err(error);
         };
@@ -1605,6 +1610,7 @@ impl Workbench {
         // (`clearConstruction`), which stops what has no label
         self.construction.clear_unlabelled_animations();
         self.cas = next.cas;
+        self.defaults = next.defaults;
         self.restore_options(next.options);
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
@@ -1816,6 +1822,20 @@ impl Workbench {
         // even when its show flag or condition is true.
         if self.construction.kind(id) == Kind::Segment
             && self.construction.drawing_style(id).line_thickness == 0
+        {
+            return false;
+        }
+        // GeoNumeric.resolveMinMax makes a slider with coincident bounds
+        // undrawable until the bounds separate again.
+        if self.construction.kind(id).is_number()
+            && matches!(self.construction.slider_bounds(id), [Some(min), Some(max)] if min == max)
+        {
+            return false;
+        }
+        if self
+            .construction
+            .image(id)
+            .is_some_and(|image| image.name.is_empty())
         {
             return false;
         }

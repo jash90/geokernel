@@ -1826,6 +1826,9 @@ fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
         Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
+        Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
+            true
+        }
         // `Sum` and `Product` of an expression in `x` over a range
         // (`AlgoFoldExpression` of a function): numbers only
         Node::Call(CallOp::Fold | CallOp::SumFold, ..) | Node::Local(_, Elem::Num) => {
@@ -3350,7 +3353,7 @@ pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     Some(entry(c, d).list_value_revision)
 }
 
-fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
+pub(crate) fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
     if let Some(slots) = c.tool_list_slots(id) {
         return Some(slots);
     }
@@ -4704,6 +4707,13 @@ pub fn expression_names(source: &str) -> Vec<&str> {
     )
 }
 
+/// Coordinate variables resolved by the equation parser in a saved function
+/// expression whose XML omitted the signature.
+pub fn saved_function_coordinates(c: &Construction, source: &str) -> Option<(bool, bool)> {
+    let parsed = parse::parse_equation(c, source).ok()?;
+    Some((parsed.uses_var, parsed.uses_y))
+}
+
 /// The source expressions in a brace-delimited list literal.
 pub fn list_literal_elements(source: &str) -> Option<Vec<&str>> {
     use lex::Tok;
@@ -5045,7 +5055,7 @@ pub(crate) fn derivative_label(name: &str) -> String {
 /// each becomes a hidden `Derivative` of the one with a prime less, which
 /// the parser reads for the name. Answers whether one was made.
 pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<bool, String> {
-    use crate::algo::calculus::CalculusDef;
+    use crate::algo::calculus::{CalculusDef, DerivativeMode};
     let Ok(tokens) = lex::tokens(text) else {
         return Ok(false);
     };
@@ -5084,7 +5094,8 @@ pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<boo
             let def = CalculusDef::Derivative {
                 function: function.0 as u32,
                 order: None,
-                numeric: false,
+                // Operation.DERIVATIVE asks for the fast derivative.
+                mode: DerivativeMode::Prime,
             };
             c.add(&label, Def::Calculus(def))
                 .map_err(|e| e.to_string())?;

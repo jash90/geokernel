@@ -450,9 +450,8 @@ pub(super) fn curve_tangent_contact(c: &Construction, point: Id, source: Id) -> 
 }
 
 fn function_tangent(c: &Construction, function: Id, x: f64) -> Option<Value> {
-    let function = crate::expr::derivative::FunctionDerivative::new(c, function)?;
-    let y = function.value(x);
-    let slope = function.slope(x);
+    let y = c.function_value(function, x)?;
+    let slope = crate::expr::derivative::function_slope(c, function, x)?;
     line_value(-slope, 1.0, x * slope - y)
 }
 

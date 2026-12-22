@@ -163,7 +163,7 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
     let lhs = parse::parse_equation_left(c, lhs_text)?;
     let rhs = parse::parse_equation(c, rhs_text)?;
     for (side, parsed) in [("left", &lhs), ("right", &rhs)] {
-        if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+        if !matches!(parsed.tys[parsed.root as usize], Ty::Num(_) | Ty::Bool) {
             return Err(format!("the {side} side of the equation must be a number"));
         }
     }

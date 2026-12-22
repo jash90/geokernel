@@ -130,8 +130,23 @@ impl<'a> Writer<'a> {
             self.xml.tag("file", &[("name", &name)])?;
         }
         let shown = !self.presentation.hidden.contains(label);
+        // AlgoDependentGeoCopy copies the drawable flag of a slider or
+        // geometric angle even when the copy has no independent interval.
+        let drawable_copy = saved.is_some_and(|style| style.untagged)
+            && matches!(object_kind, Kind::Number | Kind::Angle)
+            && c.construction_source(id)
+                .or_else(|| script::split_comment(line).0.split_once([':', '=']).map(|(_, rhs)| rhs))
+                .and_then(|source| c.id(source.trim().trim_start_matches('=').trim()))
+                .is_some_and(|source| {
+                    c.kind(source) == object_kind
+                        && ((!self.presentation.hidden.contains(c.label(source))
+                            && c.has_slider_bounds(source))
+                            || matches!(c.def(source), Def::AngleObject(_) if !c.def(source).is_free()))
+                });
         let label_shown = if style.label_edited {
             style.show_label
+        } else if drawable_copy {
+            true
         } else {
             saved.and_then(|s| s.show_label).unwrap_or(style.show_label)
         };
@@ -146,9 +161,10 @@ impl<'a> Writer<'a> {
             .and_then(|(_, rhs)| script::split_call(rhs.trim_start_matches('=').trim()))
             .filter(|(command, args)| *command == "Slider" && args.len() >= 2);
         let saved_bounds = self.presentation.slider_bounds.get(label).copied();
+        let format_slider_expressions = saved.is_some() && slider_command.is_none();
         let explicit = saved_bounds.is_some() || slider_command.is_some();
         let mut bounds: [Option<String>; 2] = match c.def(id) {
-            Def::Number(_) => match (saved_bounds, slider_command) {
+            Def::Number(_) => match (saved_bounds, slider_command.as_ref()) {
                 (Some(saved), _) => saved.map(|bound| bound.map(str::to_owned)),
                 (None, Some((_, args))) => [0, 1].map(|i| match numeric[i].as_deref() {
                     Some("NaN") => Some("NaN".to_owned()),
@@ -182,21 +198,37 @@ impl<'a> Writer<'a> {
         // before `<show>`, as in the files of the reference application.
         let is_number = matches!(object_kind, Kind::Number | Kind::Angle);
         // Only a number or an angle takes the tag in the reference reader.
+        let fallback_angle_layout = SliderLayout {
+            absolute: true,
+            width: Some(180.0),
+            flags: Some(super::SliderFlags {
+                fixed: true,
+                horizontal: true,
+                show_algebra: false,
+            }),
+            ..SliderLayout::default()
+        };
         let layout = saved
             .and_then(|style| style.slider.as_deref())
-            .filter(|_| is_number);
+            .filter(|_| is_number)
+            .or_else(|| {
+                (saved.is_some() && object_kind == Kind::Angle && c.def(id).is_free() && !bounded)
+                    .then_some(&fallback_angle_layout)
+            });
         if is_number {
             self.angle(id, saved)?;
             self.value(id)?;
             // `GeoNumeric.getStyleXML` starts with it
             self.symbolic_mode(id)?;
             if bounded || layout.is_some() {
-                self.slider(id, bounds, layout)?;
+                self.slider(id, bounds, layout, format_slider_expressions)?;
             }
         }
         // A free number without bounds is no slider: `XMLBuilder` writes no
         // `<show>` for an object that is not drawable, and the reader hides it.
-        let free_number = !bounded && matches!(c.def(id), Def::Number(_));
+        let free_number = !bounded
+            && (matches!(c.def(id), Def::Number(_))
+                || (bare && saved.is_some_and(|style| style.bare_undefined_number)));
         // A free angle is drawable, so its `<show>` is written; shown, it
         // would have an interval (`setEuclidianVisible`), so one without
         // bounds is saved hidden.
@@ -222,11 +254,12 @@ impl<'a> Writer<'a> {
             .get(label)
             .copied()
             .or_else(|| saved.and_then(|style| style.views))
-            .filter(|&views| views != 0)
-            .map(|views| views.to_string());
-        if !reader_decides || views.is_some() {
+            .unwrap_or_default();
+        let views = (views != 0).then(|| views.to_string());
+        if !reader_decides || views.is_some() || drawable_copy {
             // a free number without bounds stays no slider
-            let shown = shown && !free_angle && (!reader_decides || saved.is_some());
+            let shown =
+                shown && !free_angle && !drawable_copy && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
             if let Some(views) = &views {
                 attrs.push(("ev", views));
@@ -268,21 +301,28 @@ impl<'a> Writer<'a> {
         // a dependent number is drawable once it was shown or made a slider
         // (`GeoNumeric.setDrawable`)
         let shown_number = bounded || saved.is_some_and(|saved| !saved.untagged);
-        let drawable = combo_box || is_drawable(c, id, shown_number);
+        let drawable = combo_box || free_number || is_drawable(c, id, shown_number);
         // A number saved with an `<expression>` has a definition even
         // when it is independent.
         let numeric_definition = matches!(object_kind, Kind::Number | Kind::Angle)
             && self.defined_by_expression.contains(&id);
+        let saved_free_number = saved.is_some_and(|style| !style.untagged) && free_number;
         if drawable
             && !numeric_definition
-            && (saved.is_none_or(|saved| saved.layer.is_some()) || style.color.is_some())
+            && (saved.is_none_or(|saved| saved.layer.is_some())
+                || style.color.is_some()
+                || saved_free_number)
         {
             self.xml.val("layer", &style.layer.to_string())?;
         }
         // a slider shows its name and value (`CmdSlider`), an angle slider too
         let default_mode = default_label_mode(c, id).max(i32::from(is_number && bounded));
         if let Some(mode) = saved
-            .map_or(Some(default_mode), |style| style.label_mode)
+            .map_or(Some(default_mode), |style| {
+                style
+                    .label_mode
+                    .or(saved_free_number.then_some(default_mode))
+            })
             .filter(|&mode| drawable && (!numeric_definition || mode != 1))
         {
             self.xml.val("labelMode", &mode.to_string())?;
@@ -337,7 +377,13 @@ impl<'a> Writer<'a> {
                     line.thickness = Some(style.line_thickness);
                     Some(line)
                 } else {
-                    saved.line
+                    saved.line.or_else(|| {
+                        drawable_copy.then(|| super::LineStyle {
+                            thickness: Some(if object_kind == Kind::Angle { 5 } else { 4 }),
+                            opacity: Some(255),
+                            ..Default::default()
+                        })
+                    })
                 };
                 if let Some(line) = line.filter(|_| class != "turtle") {
                     // A tag the reader left early is written as far as it got.
@@ -574,14 +620,17 @@ impl<'a> Writer<'a> {
             let [step, speed] = c.slider_animation_options(id);
             let style_step = c.slider_style(id).step.map(number);
             match animation {
-                Some(animation) => self.animation(&SliderAnimation {
-                    step: step.map(str::to_owned).or_else(|| animation.step.clone()),
-                    speed: speed_object
-                        .or_else(|| speed.map(str::to_owned))
-                        .or_else(|| animation.speed.clone()),
-                    playing: c.animation(id).map_or(animation.playing, |a| a.playing),
-                    mode: animation.mode,
-                })?,
+                Some(animation) => self.animation(
+                    &SliderAnimation {
+                        step: step.map(str::to_owned).or_else(|| animation.step.clone()),
+                        speed: speed_object
+                            .or_else(|| speed.map(str::to_owned))
+                            .or_else(|| animation.speed.clone()),
+                        playing: c.animation(id).map_or(animation.playing, |a| a.playing),
+                        mode: animation.mode,
+                    },
+                    format_slider_expressions,
+                )?,
                 // The file of the slider had no such tag.
                 None if saved.is_some() && step.is_none() && speed.is_none() => {}
                 // An animation the construction runs (`SlowPlot`).
@@ -646,8 +695,8 @@ impl<'a> Writer<'a> {
             // An input box is never moved: it writes no animation tag
             // (`GeoElement.needsAnimationAttributes`), whatever its file had.
         } else if let Some(animation) = animation {
-            self.animation(animation)?;
-        } else if matches!(c.def(id), Def::Number(_)) {
+            self.animation(animation, true)?;
+        } else if matches!(c.def(id), Def::Number(_)) || free_number {
             self.xml
                 .tag("animation", &[("type", "0"), ("playing", "false")])?;
         } else {
@@ -698,7 +747,14 @@ impl<'a> Writer<'a> {
                 .any(|tag| tag.name == "simplifyCoefficients")
         });
         if object_kind == Kind::Function && !written {
-            self.xml.val("simplifyCoefficients", "true")?;
+            self.xml.val(
+                "simplifyCoefficients",
+                if c.simplifies_coefficients(id) {
+                    "true"
+                } else {
+                    "false"
+                },
+            )?;
         }
         let trace = self.presentation.traces.as_ref();
         if let Some(trace) = trace.and_then(|traces| traces.get(c.label(id))) {
@@ -832,7 +888,9 @@ impl<'a> Writer<'a> {
         let c = self.c;
         let label = c.label(id);
         let rgb = c.drawing_style(id).color.or_else(|| match saved {
-            Some(saved) => saved.color,
+            Some(saved) => saved
+                .color
+                .or_else(|| (c.kind(id) == Kind::Angle).then_some([0, 100, 0])),
             None => Some(
                 self.presentation
                     .colors
@@ -853,7 +911,13 @@ impl<'a> Writer<'a> {
         // for a saved 0.3.
         let alpha = match (c.image(id), saved) {
             (Some(image), _) => Some(image.style.alpha.to_string()),
-            (None, Some(saved)) => saved.alpha.map(|alpha| alpha.to_string()),
+            (None, Some(saved)) => saved
+                .alpha
+                .or_else(|| {
+                    (saved.color.is_none() && c.kind(id) == Kind::Angle)
+                        .then_some(f64::from(0.1_f32))
+                })
+                .map(|alpha| alpha.to_string()),
             (None, None) => Some(
                 self.presentation
                     .opacity
@@ -902,8 +966,11 @@ impl<'a> Writer<'a> {
             let image = fill.image.as_ref();
             if let Some(image) = image.filter(|_| fill.pattern == Fill::IMAGE_PATTERN) {
                 let name = match image {
-                    FillImage::Raster(asset) => self
-                        .raster_name(asset, RasterReadOrder::Style(label, self.xml.buffer.len())),
+                    FillImage::Raster(asset) => self.raster_name_with_source(
+                        asset,
+                        RasterReadOrder::Style(label, self.xml.buffer.len()),
+                        fill.image_name.as_deref(),
+                    ),
                     FillImage::Internal(name) => name.clone(),
                 };
                 attrs.push(("image", name));
@@ -932,6 +999,7 @@ impl<'a> Writer<'a> {
         id: Id,
         bounds: [Option<&str>; 2],
         layout: Option<&SliderLayout>,
+        imported: bool,
     ) -> Result<(), ExportError> {
         let mut attrs: Vec<(&str, String)> = Vec::new();
         match layout {
@@ -974,7 +1042,12 @@ impl<'a> Writer<'a> {
         // only the endpoints the number has (`GeoNumeric.getXMLsliderTag`)
         for (key, bound) in ["min", "max"].into_iter().zip(bounds) {
             if let Some(bound) = bound {
-                attrs.push((key, slider_label(bound)));
+                let bound = if imported {
+                    self.numeric_label(bound)
+                } else {
+                    slider_label(bound)
+                };
+                attrs.push((key, bound));
             }
         }
         let attrs: Vec<_> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
@@ -985,16 +1058,32 @@ impl<'a> Writer<'a> {
     /// expressions; one that is no arithmetic over the construction any more
     /// (an object it names is gone) is left out, one whose inputs are
     /// undefined right now is kept.
-    fn animation(&mut self, animation: &SliderAnimation) -> Result<(), ExportError> {
+    fn animation(
+        &mut self,
+        animation: &SliderAnimation,
+        format_expressions: bool,
+    ) -> Result<(), ExportError> {
         let c = self.c;
         let mut numeric = |source: &Option<String>| {
             source
                 .as_deref()
                 .and_then(|source| self.expressions.number(c, source).ok())
         };
-        let step = numeric(&animation.step).map(|value| slider_label(&value));
+        let step = numeric(&animation.step);
         // `GeoElement.getXMLAnimationTags` leaves out a speed of 1.
         let speed = numeric(&animation.speed).filter(|speed| speed != "1");
+        let step = step.as_deref().map(|value| {
+            if format_expressions {
+                self.numeric_label(value)
+            } else {
+                slider_label(value)
+            }
+        });
+        let speed = if format_expressions {
+            speed.as_deref().map(|value| self.numeric_label(value))
+        } else {
+            speed
+        };
         let mode = animation.mode.to_string();
         let mut attrs = vec![
             ("type", mode.as_str()),
@@ -1007,6 +1096,16 @@ impl<'a> Writer<'a> {
             attrs.push(("speed", speed));
         }
         self.xml.tag("animation", &attrs)
+    }
+
+    fn numeric_label(&mut self, source: &str) -> String {
+        // Literal values keep their spelling. Anonymous computed numbers
+        // use the XML template when GeoElement.getLabel writes the definition.
+        let label = slider_label(source);
+        if label != source || source.parse::<f64>().is_ok() {
+            return label;
+        }
+        self.expressions.format_xml(self.c, source).unwrap_or(label)
     }
 
     fn value(&mut self, id: Id) -> Result<(), ExportError> {
@@ -1130,8 +1229,30 @@ impl<'a> Writer<'a> {
     }
 
     fn raster_name(&mut self, asset: &'a RasterAsset, read_order: RasterReadOrder<'a>) -> String {
+        self.raster_name_with_source(asset, read_order, None)
+    }
+
+    fn raster_name_with_source(
+        &mut self,
+        asset: &'a RasterAsset,
+        read_order: RasterReadOrder<'a>,
+        source: Option<&str>,
+    ) -> String {
         let next = self.images.len() + 1;
         let extension = asset.extension();
+        let source = source.filter(|name| {
+            !name.starts_with("images/")
+                && !name.eq_ignore_ascii_case(crate::archive::THUMBNAIL_FILE)
+                && !name.chars().any(|ch| ch == ':' || ch.is_control())
+                && name
+                    .split(['/', '\\'])
+                    .all(|part| !part.is_empty() && part != "." && part != "..")
+                && name.rsplit_once('.').is_some_and(|(_, ext)| {
+                    ext.eq_ignore_ascii_case(extension)
+                        || extension == "jpg" && ext.eq_ignore_ascii_case("jpeg")
+                })
+                && !self.images.values().any(|entry| entry.name == *name)
+        });
         let entry = self
             .images
             .entry(asset.id())
@@ -1140,6 +1261,8 @@ impl<'a> Writer<'a> {
                     let mut hasher = DefaultHasher::new();
                     asset.bytes().hash(&mut hasher);
                     format!("images/geokernel-{:016x}.{extension}", hasher.finish())
+                } else if let Some(name) = source {
+                    name.to_owned()
                 } else {
                     format!("images/image{next}.{extension}")
                 },
@@ -1164,7 +1287,11 @@ impl<'a> Writer<'a> {
             }
             _ => RasterReadOrder::Image(position),
         };
-        let name = self.raster_name(&image.asset, read_order);
+        let name = if image.name.is_empty() {
+            String::new()
+        } else {
+            self.raster_name(&image.asset, read_order)
+        };
         self.xml.tag("file", &[("name", &name)])?;
         self.xml.val("inBackground", flag(image.style.background))?;
         if !image.style.interpolate {

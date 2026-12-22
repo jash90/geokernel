@@ -114,6 +114,10 @@ impl Draws {
         self.lock().as_ref().is_some_and(|r| r.generation == 1)
     }
 
+    pub(super) fn is_restoring(&self) -> bool {
+        self.lock().as_ref().is_some_and(|r| r.giving.is_some())
+    }
+
     /// The update is done: its numbers are kept.
     pub(super) fn commit(&self) {
         if let Some(r) = self.lock().as_mut() {

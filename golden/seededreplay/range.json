@@ -1,0 +1,152 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "seededreplay-range-001",
+      "group": "seededreplay",
+      "script": [
+        "n = 3"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetSeed(1)", "reported": false, "message": null },
+        { "action": "run", "line": "draws = Sequence(RandomBetween(1, 10000), j, 1, n)", "reported": false, "message": null },
+        { "action": "run", "line": "signs = Sequence(RandomDiscrete({-1, 1}, {0.5, 0.5}), j, 1, n)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 4)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(signs, {1, 1, 1, 1})", "reported": false, "message": null },
+        { "action": "run", "line": "check = RandomBetween(1, 10000)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4589.0 },
+              { "type": "number", "defined": true, "value": 1848.0 },
+              { "type": "number", "defined": true, "value": 314.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4589.0 },
+              { "type": "number", "defined": true, "value": 1848.0 },
+              { "type": "number", "defined": true, "value": 314.0 }
+            ]
+          },
+          "signs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": -1.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1264.0 }
+            ]
+          },
+          "signs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2190.0 },
+              { "type": "number", "defined": true, "value": 5377.0 },
+              { "type": "number", "defined": true, "value": 333.0 },
+              { "type": "number", "defined": true, "value": 9311.0 }
+            ]
+          },
+          "signs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2190.0 },
+              { "type": "number", "defined": true, "value": 5377.0 },
+              { "type": "number", "defined": true, "value": 333.0 },
+              { "type": "number", "defined": true, "value": 9311.0 }
+            ]
+          },
+          "signs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2190.0 },
+              { "type": "number", "defined": true, "value": 5377.0 },
+              { "type": "number", "defined": true, "value": 333.0 },
+              { "type": "number", "defined": true, "value": 9311.0 }
+            ]
+          },
+          "signs": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "check": { "type": "number", "defined": true, "value": 6661.0 }
+        }
+      ]
+    }
+  ]
+}

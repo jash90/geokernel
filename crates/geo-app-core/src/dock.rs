@@ -317,10 +317,7 @@ fn tree(layout: &Layout) -> Node {
     let mut homeless = Vec::new();
     for panel in &layout.panels {
         // a view of a plane and a panel in a window of its own have no place
-        if !panel.visible
-            || panel.in_frame && !PANELS.contains(&panel.id)
-            || root.contains(panel.id)
-        {
+        if !panel.visible || panel.in_frame || root.contains(panel.id) {
             continue;
         }
         let way: Vec<bool> = panel
@@ -329,7 +326,7 @@ fn tree(layout: &Layout) -> Node {
             .map(|step| !matches!(step, 0 | 3))
             .collect();
         match root.at(&way) {
-            Some(node) if *node == Node::Empty && !layout.panes.is_empty() && !panel.in_frame => {
+            Some(node) if *node == Node::Empty && !layout.panes.is_empty() => {
                 *node = Node::Panel(panel.id);
             }
             _ => homeless.push((panel.id, panel.location.last().copied().unwrap_or(3))),
@@ -373,7 +370,11 @@ fn store(root: &Node, layout: &mut Layout) {
             divider: 1.0,
             vertical: false,
         });
-        for panel in layout.panels.iter_mut().filter(|panel| panel.visible) {
+        for panel in layout
+            .panels
+            .iter_mut()
+            .filter(|panel| panel.visible && !panel.in_frame)
+        {
             panel.location = vec![1];
         }
     }
@@ -440,7 +441,9 @@ pub fn show(layout: &mut Layout, id: i32, area: Size) {
     let mut root = tree(layout);
     let panel = panel_mut(layout, id);
     panel.visible = true;
-    panel.in_frame = false;
+    if panel.in_frame {
+        return;
+    }
     let way = panel.location.clone();
     let size = panel.size.max(0) as f32;
     let last = way.last().copied().unwrap_or(3);
@@ -541,6 +544,33 @@ pub fn hide(layout: &mut Layout, id: i32, area: Size) -> bool {
     store(&root.without(id), layout);
     panel_mut(layout, id).location = location;
     sort(layout);
+    true
+}
+
+/// Moves a panel between the split tree and its own window.
+pub fn set_in_frame(layout: &mut Layout, id: i32, in_frame: bool, area: Size) -> bool {
+    if !layout
+        .panel(id)
+        .is_some_and(|panel| panel.visible && panel.in_frame != in_frame)
+    {
+        return false;
+    }
+    if in_frame && tree(layout).without(id) == Node::Empty {
+        return false;
+    }
+    if in_frame {
+        if !hide(layout, id, area) {
+            return false;
+        }
+        let panel = panel_mut(layout, id);
+        panel.visible = true;
+        panel.in_frame = true;
+    } else {
+        let panel = panel_mut(layout, id);
+        panel.visible = false;
+        panel.in_frame = false;
+        show(layout, id, area);
+    }
     true
 }
 
