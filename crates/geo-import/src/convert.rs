@@ -1807,9 +1807,16 @@ impl Converter {
             // With every output labelled the file holds one shared algorithm
             // whose labelled second point survives a tangency
             // (`AlgoIntersect.avoidDoubleTangentPoint`), so the outputs stay
-            // one group. A swapped pair keeps the indexed form below.
+            // one group. A line/conic pair can also restore its saved order.
             let call = format!("Intersect({}, {})", args[0], args[1]);
-            if !swapped
+            let swapped_line_conic = swapped
+                && outputs.len() == 2
+                && args.iter().any(|arg| {
+                    self.kernel
+                        .id(arg)
+                        .is_some_and(|id| self.kernel.kind(id) == Kind::Line)
+                });
+            if (!swapped || swapped_line_conic)
                 && outputs[..2].iter().all(|label| !label.is_empty())
                 && !args.iter().any(|arg| arg.starts_with("$arg("))
                 && matches!(
@@ -1817,6 +1824,11 @@ impl Converter {
                     Some(Ok(count)) if count == outputs.len()
                 )
             {
+                let call = if swapped_line_conic {
+                    format!("$swappedLineConic({}, {})", args[0], args[1])
+                } else {
+                    call
+                };
                 return Ok(vec![Step {
                     line: format!("{{{}}} = {call}", outputs.join(", ")),
                     labels: outputs.iter().filter(|l| !l.is_empty()).cloned().collect(),
