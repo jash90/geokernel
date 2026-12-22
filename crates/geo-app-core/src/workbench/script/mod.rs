@@ -674,6 +674,7 @@ impl Workbench {
         if moved.is_empty() {
             return false;
         }
+        self.settle_output_labels();
         self.version += 1;
         let label = |id: Id| self.construction.label(id).to_owned();
         let moved: Vec<String> = moved.into_iter().map(label).collect();

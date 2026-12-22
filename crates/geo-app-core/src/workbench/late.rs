@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 impl Workbench {
     /// Takes over the labels of updates that no edit of the journal follows:
-    /// an animation frame, or another construction step.
+    /// an animation frame, another construction step or another view.
     pub(super) fn settle_output_labels(&mut self) {
         let changes = self.log.settle_output_labels(&mut self.construction);
         self.follow_output_labels(&changes);

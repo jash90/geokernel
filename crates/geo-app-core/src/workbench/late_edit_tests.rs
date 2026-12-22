@@ -1,5 +1,5 @@
-//! Late labels in cells, beside objects that were defined twice and in groups
-//! that still wait.
+//! Late labels in cells, beside objects that were defined twice, in groups
+//! that still wait, and from updates that no edit of the journal follows.
 
 use super::late_tests::{assert_replays, labels, set, HYPERBOLA};
 use super::Workbench;
@@ -287,5 +287,149 @@ fn a_cell_of_a_group_that_waits_keeps_its_name() {
         set(&mut wb, "k", 1.0);
         assert_eq!(labels(&wb), ["A1", "B1", "C1", "D1", "c", "k"]);
         assert_editable(&mut wb, label);
+    }
+}
+
+/// `V_{3}` and `V_{4}` are in the journal: an undo step that reads them can
+/// be redone.
+fn assert_settled(wb: &mut Workbench, what: &str) {
+    for label in ["V_{3}", "V_{4}"] {
+        assert_eq!(wb.definition(label), Some("Vertex(c)"), "{what}: {label}");
+    }
+    wb.run_line("X = Midpoint(V_{3}, V_{4})").unwrap();
+    assert!(wb.undo() && wb.redo(), "{what}: {:?}", wb.notice);
+    assert!(wb.construction().id("X").is_some(), "{what}");
+}
+
+#[test]
+fn a_playing_slider_labels_outputs() {
+    for scripts in [false, true] {
+        let script = "n = 1\nk = Slider(-1, 1, 0.5)\nk = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+        let mut wb = Workbench::from_script(script).unwrap();
+        assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "c", "k", "n"]);
+        wb.set_scripts_allowed(true);
+        if scripts {
+            wb.attach_script("c", "update", "SetValue(n, 1)").unwrap();
+        }
+        wb.run_command("StartAnimation(k)").unwrap();
+        wb.set_scripts_allowed(scripts);
+        for _ in 0..1000 {
+            wb.animate(30.0);
+            if wb.construction().id("V_{4}").is_some() {
+                break;
+            }
+        }
+        wb.set_animation_running(false);
+        assert_settled(&mut wb, if scripts { "scripts" } else { "frames" });
+    }
+}
+
+#[test]
+fn the_window_size_labels_outputs() {
+    let script = "Q = Corner(6)\nc: x^2 + (x(Q) - 2000) y^2 = 4\nV = Vertex(c)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    assert_eq!(labels(&wb), ["Q", "V_{1}", "V_{2}", "c"]);
+    wb.set_window_size([3000, 500]);
+    assert_settled(&mut wb, "window");
+}
+
+#[test]
+fn the_second_view_labels_outputs() {
+    let script = "Q = Corner(2, 1)\nc: x^2 + x(Q) y^2 = 4";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let view = |xmin: f64| {
+        let view = geo_kernel::svg::View {
+            xmin,
+            xmax: xmin + 10.0,
+            ymin: -5.0,
+            ymax: 5.0,
+        };
+        Some(crate::interact::ViewTransform::new(view, 400.0, 400.0))
+    };
+    wb.publish_views(view(-2.0));
+    wb.run_line("V = Vertex(c)").unwrap();
+    assert_eq!(labels(&wb), ["Q", "V_{1}", "V_{2}", "c"]);
+    wb.publish_views(view(1.0));
+    assert_settled(&mut wb, "second view");
+}
+
+const STEP: &str = "s = ConstructionStep()\nc: x^2 + (1.5 - s) y^2 = 4\nV = Vertex(c)";
+
+#[test]
+fn a_construction_step_labels_outputs() {
+    let mut wb = Workbench::from_script(STEP).unwrap();
+    assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "c", "s"]);
+    assert!(wb.set_construction_step(0));
+    for label in ["V_{3}", "V_{4}"] {
+        assert_eq!(wb.definition(label), Some("Vertex(c)"), "{label}");
+    }
+    assert!(wb.go_to_last_step());
+    assert_settled(&mut wb, "step");
+    let mut wb = Workbench::from_script(STEP).unwrap();
+    wb.run_line("SetConstructionStep(1)").unwrap();
+    assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
+    assert!(wb.go_to_last_step());
+    assert_settled(&mut wb, "command");
+}
+
+#[test]
+fn a_moved_row_of_the_protocol_labels_outputs() {
+    let script = "W = (1, 1)\nZ = (2, 2)\ns = ConstructionStep(Z)\n\
+                  c: x^2 + (1.5 - s) y^2 = 4\nV = Vertex(c)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    assert_eq!(labels(&wb), ["V_{1}", "V_{2}", "W", "Z", "c", "s"]);
+    assert!(wb.move_protocol_element(0, 1));
+    assert_settled(&mut wb, "row");
+}
+
+/// The step that an undo shows is the last one, the journal may end in
+/// another.
+#[test]
+fn the_step_after_an_undo_labels_outputs() {
+    let script = "s = ConstructionStep()\nc: x^2 + (s - 3.5) y^2 = 4\nV = Vertex(c)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    for line in ["SetConstructionStep(1)", "Z = (1, 1)", "Y = (2, 2)"] {
+        wb.run_line(line).unwrap();
+        assert!(wb.construction().id("V_{3}").is_none(), "{line}");
+    }
+    assert!(wb.undo());
+    let c = wb.construction();
+    let late: Vec<_> = labels(&wb)
+        .into_iter()
+        .filter(|label| c.output_owner(c.id(label).unwrap()).is_some())
+        .collect();
+    assert_eq!(late.len(), 3, "{late:?}");
+    for label in late {
+        assert_eq!(wb.definition(&label), Some("Vertex(c)"), "{label}");
+    }
+}
+
+#[test]
+fn the_saved_step_of_a_file_labels_outputs() {
+    let points: String = ["V_{1}", "V_{2}"]
+        .iter()
+        .map(|label| {
+            format!("<element type=\"point\" label=\"{label}\"><coords x=\"2\" y=\"0\" z=\"1\"/></element>")
+        })
+        .collect();
+    let xml = format!(
+        "<geogebra><gui><consProtNavigationBar id=\"1\" show=\"true\" playButton=\"true\" \
+         playDelay=\"2\" protButton=\"true\" consStep=\"0\"/></gui><kernel/><construction>\
+         <command name=\"ConstructionStep\"><output a0=\"s\"/></command>\
+         <element type=\"numeric\" label=\"s\"><value val=\"3\"/></element>\
+         <expression label=\"c\" exp=\"x^2 + (1.5 - s) y^2 = 4\" type=\"conic\"/>\
+         <element type=\"conic\" label=\"c\"><matrix A0=\"1\" A1=\"-1.5\" A2=\"-4\" A3=\"0\" \
+         A4=\"0\" A5=\"0\"/></element>\
+         <command name=\"Vertex\"><input a0=\"c\"/>\
+         <output a0=\"V_{{1}}\" a1=\"V_{{2}}\" a2=\"\" a3=\"\"/></command>{points}\
+         </construction></geogebra>"
+    );
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "step.ggb").unwrap();
+    assert_eq!(wb.construction_step(), 0);
+    let all = labels(&wb);
+    assert_eq!(all, ["A", "B", "V_{1}", "V_{2}", "c", "s"]);
+    for label in ["A", "B"] {
+        assert_eq!(wb.definition(label), Some("Vertex(c)"), "{label}");
     }
 }

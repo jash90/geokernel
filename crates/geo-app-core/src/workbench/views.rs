@@ -321,6 +321,7 @@ impl Workbench {
             .construction
             .set_second_view_and_dot_plots(window, dot_plots)
         {
+            self.settle_output_labels();
             self.version += 1;
         }
         if self.construction.has_loci() {
