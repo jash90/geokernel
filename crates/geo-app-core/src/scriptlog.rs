@@ -4030,6 +4030,14 @@ impl Log {
                     free_label_for(&mut c, label);
                 }
             }
+            if file {
+                c.yield_default_labels(match &labels {
+                    Some(labels) => labels.clone(),
+                    None => defined_labels(&line).collect(),
+                });
+                // The object that takes the name has no line yet.
+                log.settle_output_labels(&mut c);
+            }
             let explicit = file
                 || labels.as_ref().is_some_and(|labels| {
                     geo_kernel::script::assignment_label(&line)
@@ -4057,6 +4065,11 @@ impl Log {
             }
         }
         log.settle_output_labels(&mut c);
+        // What the file says of an output without a name: a snapshot does not
+        // tell where the lines come from.
+        if file && c.unlabelled_outputs().next().is_some() {
+            log.record_saved_property(Property::RestoreEmptyOutputLabels);
+        }
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();
         Ok((c, log))

@@ -1,6 +1,7 @@
 use super::{Construction, Def, Error, Id, Kind};
 use crate::algo::polygon::{self, PolygonDef};
 use crate::script;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A slot can exist without a public label, independently of its value.
 pub(crate) enum LateLabel {
@@ -134,11 +135,93 @@ impl Construction {
             return false;
         }
         let slots: Vec<_> = self.output_labels.keys().copied().collect();
+        let mut visible = BTreeSet::new();
         for id in slots {
             self.set_output_label(id, LateLabel::Default);
-            self.publish_output_label(id);
+            if script::is_finite(&self.value(id)) {
+                visible.insert(id);
+            }
+        }
+        if !visible.is_empty() {
+            for (label, id) in self.reopened_labels(&visible) {
+                self.set_output_label(id, LateLabel::Wanted(label));
+                self.publish_output_label(id);
+            }
         }
         true
+    }
+
+    /// The names of the outputs `visible` that a file lists without one.
+    /// An output takes the first default name that is free among the objects
+    /// before it, and a later object with the same name moves it on to the
+    /// next index (`GeoElement.setLabel`).
+    fn reopened_labels(&self, visible: &BTreeSet<Id>) -> BTreeMap<String, Id> {
+        let mut listed: Vec<_> = self
+            .ids()
+            .filter(|&id| visible.contains(&id) || !self.label(id).starts_with('\0'))
+            .map(|id| {
+                let slot = script::retained_output_index(self.def(id)).map(usize::from);
+                (self.protocol_index(id), slot.unwrap_or(id.0), id)
+            })
+            .collect();
+        listed.sort_unstable();
+        let mut late = BTreeMap::new();
+        let mut loaded = std::collections::HashSet::new();
+        // A name that was taken stays taken: a late output only leaves its
+        // name to another object.
+        let mut defaults = [0; 2];
+        let mut indexes = std::collections::HashMap::<String, usize>::new();
+        for (_, _, id) in listed {
+            if visible.contains(&id) {
+                let point = self.kind(id) == Kind::Point;
+                let label =
+                    polygon::default_label_beside(point, &mut defaults[usize::from(point)], |l| {
+                        loaded.contains(l) || late.contains_key(l)
+                    });
+                late.insert(label, id);
+                continue;
+            }
+            let label = self.label(id);
+            if let Some(moved) = late.remove(label) {
+                let prefix = label.split('_').next().unwrap_or(label);
+                let index = indexes.entry(prefix.to_owned()).or_insert(1);
+                let next = loop {
+                    let long = format!("{prefix}_{{{index}}}");
+                    let short = format!("{prefix}_{index}");
+                    let taken = |l: &str| l == label || loaded.contains(l) || late.contains_key(l);
+                    if !taken(&long) && (*index >= 10 || !taken(&short)) {
+                        break long;
+                    }
+                    *index += 1;
+                };
+                late.insert(next, moved);
+            }
+            loaded.insert(label);
+        }
+        late
+    }
+
+    /// Moves outputs that took a default name while a file loads out of the
+    /// way of `labels`, the names that its next line gives. Returns whether
+    /// one had to move.
+    pub fn yield_default_labels<'a>(&mut self, labels: impl IntoIterator<Item = &'a str>) -> bool {
+        let mut moved = false;
+        if self.labelled_saved_slots.is_empty() {
+            return moved;
+        }
+        for label in labels {
+            let holder = self.id(label);
+            if let Some(id) = holder.filter(|&id| self.is_labelled_saved_slot(id)) {
+                let next = script::index_label(self, label.split('_').next().unwrap_or(label));
+                self.relabel_outputs(&[id], &[&next]);
+                self.output_label_changes.relabelled = true;
+                self.output_label_changes
+                    .renames
+                    .push((label.to_owned(), next));
+                moved = true;
+            }
+        }
+        moved
     }
 
     /// GeoElement.setLabel displaces an object that took a pending name.

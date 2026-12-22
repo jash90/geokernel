@@ -154,6 +154,17 @@ fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it
 }
 
 #[test]
+fn an_undo_step_names_outputs_in_the_order_of_the_file() {
+    // The step is read as a file: `f` is free when the tangent comes, and
+    // the side that comes later moves the tangent on.
+    let wb = tangent("q = Polygon((3, 0), (4, 0), (4, 1))\nf_{1} = 3");
+    let c = wb.construction();
+    assert_eq!(c.kind(c.id("f_{2}").unwrap()), geo_kernel::Kind::Line);
+    assert_eq!(c.kind(c.id("f").unwrap()), geo_kernel::Kind::Segment);
+    assert_replays(&wb, "side");
+}
+
+#[test]
 fn a_late_output_looks_like_a_new_object() {
     let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
     wb.set_default(defaults::POINT_DEPENDENT, Field::Color, "#123456")
@@ -237,6 +248,41 @@ fn a_late_label_keeps_the_written_order_of_the_protocol() {
     wb.rename_object("A", "A_9").unwrap();
     assert_eq!(elements(&wb)[1..], order[1..]);
     assert_replays(&wb, "protocol");
+}
+
+#[test]
+fn a_file_with_an_unnamed_output_opens_when_a_later_object_has_its_name() {
+    // The saved tangent has no name, `f` is free when it is read.
+    let script = format!("{TANGENT}\nq = Polygon((3, 0), (4, 0), (4, 1))\nf_{{1}} = 3");
+    let mut wb = Workbench::from_script(&script).unwrap();
+    place(&mut wb, "P", 2.0, 0.0);
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut opened = Workbench::default();
+    opened.load_for_export(&bytes, "unnamed.ggb").unwrap();
+    let c = opened.construction();
+    assert_eq!(c.kind(c.id("f_{2}").unwrap()), geo_kernel::Kind::Line);
+    for (label, value) in values(&wb) {
+        assert_eq!(c.value(c.id(&label).unwrap()), value, "{label}");
+    }
+    assert_replays(&opened, "opened");
+}
+
+#[test]
+fn a_snapshot_keeps_that_the_file_has_no_name_for_an_output() {
+    let bytes = Workbench::from_script(HYPERBOLA)
+        .unwrap()
+        .export_ggb(None)
+        .unwrap();
+    let mut opened = Workbench::default();
+    opened.load_for_export(&bytes, "unnamed.ggb").unwrap();
+    let mut restored = Workbench::default();
+    let rejected = restored.restore_text(&opened.snapshot_text()).unwrap();
+    assert!(rejected.is_empty(), "{rejected:?}");
+    for wb in [&mut opened, &mut restored] {
+        set(wb, "k", 1.0);
+        assert_eq!(labels(wb), ["A", "B", "V_{1}", "V_{2}", "c", "k"]);
+        assert_replays(wb, "unnamed");
+    }
 }
 
 #[test]

@@ -1497,6 +1497,39 @@ fn next_indexed_label(c: &Construction, taken: &Taken, chars: &[char]) -> String
         .expect("unmetered label search")
 }
 
+/// The label at `at` in `c0, c1, ..., c0_1, c1_1, ...` and its other spelling.
+fn default_label(chars: &[char], at: usize) -> (String, Option<String>) {
+    let (q, r) = (at / chars.len(), at % chars.len());
+    // LabelManager appends tatweel to Arabic heh before the index.
+    let b = match chars[r] {
+        '\u{647}' => "\u{647}\u{640}".into(),
+        ch => ch.to_string(),
+    };
+    if q == 0 {
+        (b, None)
+    } else {
+        (format!("{b}_{q}"), Some(format!("{b}_{{{q}}}")))
+    }
+}
+
+/// The first default label of a point or a line from `at` on that `taken`
+/// does not hold; `at` follows the search.
+pub(crate) fn default_label_beside(
+    point: bool,
+    at: &mut usize,
+    taken: impl Fn(&str) -> bool,
+) -> String {
+    let chars = if point { POINT_LABELS } else { LINE_LABELS };
+    let free = |label: &str| !RESERVED.contains(&label) && !taken(label);
+    loop {
+        let (short, long) = default_label(chars, *at);
+        if free(&short) && long.as_deref().is_none_or(free) {
+            return long.filter(|_| *at / chars.len() >= 10).unwrap_or(short);
+        }
+        *at += 1;
+    }
+}
+
 /// `LabelManager.getNextIndexedLabel`: the first free label of `c0, c1,
 /// ..., c0_1, c1_1, ...`. A plan keeps its own cursor so a gap followed by
 /// occupied labels is scanned only once per family. The shared hint can
@@ -1529,17 +1562,7 @@ impl<'a> DefaultLabels<'a> {
         while work.is_none_or(|work| work.charge(1)) {
             let at = self.next;
             self.next += 1;
-            let (q, r) = (at / self.chars.len(), at % self.chars.len());
-            // LabelManager appends tatweel to Arabic heh before the index.
-            let b = match self.chars[r] {
-                '\u{647}' => "\u{647}\u{640}".into(),
-                ch => ch.to_string(),
-            };
-            let (short, long) = if q == 0 {
-                (b, None)
-            } else {
-                (format!("{b}_{q}"), Some(format!("{b}_{{{q}}}")))
-            };
+            let (short, long) = default_label(self.chars, at);
             let free = |taken| {
                 is_free(c, taken, &short)
                     && long.as_ref().is_none_or(|label| is_free(c, taken, label))
@@ -1552,7 +1575,9 @@ impl<'a> DefaultLabels<'a> {
                 self.needs_hint = false;
             }
             if free(taken) {
-                return Ok(if q < 10 { short } else { long.unwrap() });
+                return Ok(long
+                    .filter(|_| at / self.chars.len() >= 10)
+                    .unwrap_or(short));
             }
         }
         Err("default labels exceed the evaluation budget".into())
