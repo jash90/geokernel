@@ -78,6 +78,9 @@ pub enum Property {
     FreedListPoint {
         label: String,
     },
+    UndefinedValue {
+        label: String,
+    },
     /// Whether intersections with the segment, ray, arc or sector may lie
     /// outside it (`<outlyingIntersections>`).
     OutlyingIntersections {
@@ -202,6 +205,7 @@ impl Property {
             | Self::SliderRandom { label, .. }
             | Self::RandomValues { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
+            Self::UndefinedValue { label } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
@@ -303,6 +307,12 @@ impl Property {
             Self::FreedListPoint { label } => c
                 .free_list_point(object(c, label)?)
                 .map_err(|e| e.to_string()),
+            Self::UndefinedValue { label } => {
+                let id = object(c, label)?;
+                c.set_undefined_until_computed(id)
+                    .ok_or("object is missing")?;
+                Ok(())
+            }
             Self::OutlyingIntersections { label, allowed } => c
                 .set_allow_outlying_intersections(object(c, label)?, *allowed)
                 .map(|_| ())
@@ -596,6 +606,7 @@ impl fmt::Display for Property {
             Self::FreedListPoint { label } => {
                 write!(f, "$freedListPoint({})", encode_text(label))
             }
+            Self::UndefinedValue { label } => write!(f, "$undefinedValue({})", encode_text(label)),
             Self::OutlyingIntersections { label, allowed } => {
                 write!(
                     f,
@@ -821,6 +832,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
         && !line.starts_with("$freedListPoint(")
+        && !line.starts_with("$undefinedValue(")
         && !line.starts_with("$regularVertex(")
         && !line.starts_with("$pathPoint(")
     {
@@ -938,6 +950,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
+                label: decode_text(label)?,
+            }),
+            ("$undefinedValue", [label]) => Ok(Property::UndefinedValue {
                 label: decode_text(label)?,
             }),
             ("$deletedArbitraryConstant", [value]) => Ok(Property::DeletedArbitraryConstant {

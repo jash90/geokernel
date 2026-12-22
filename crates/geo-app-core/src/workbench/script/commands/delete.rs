@@ -90,6 +90,21 @@ impl Workbench {
             return self.set_value(&label, "?");
         }
         if held {
+            if matches!(
+                self.construction.kind(id),
+                geo_kernel::Kind::Line
+                    | geo_kernel::Kind::Circle
+                    | geo_kernel::Kind::Conic
+                    | geo_kernel::Kind::List
+            ) {
+                if self.construction.value(id).is_defined() {
+                    self.save_property(geo_kernel::script::saved::Property::UndefinedValue {
+                        label,
+                    })?;
+                    self.fire_update(&[id]);
+                }
+                return Ok(());
+            }
             // Until it is computed or defined again: the journal keeps its
             // definition.
             if self.construction.set_undefined_until_computed(id).is_some() {

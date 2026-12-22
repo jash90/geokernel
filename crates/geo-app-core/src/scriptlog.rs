@@ -748,6 +748,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             angle: *angle,
         },
         Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
+        Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
             label: name(label),
             allowed: *allowed,
