@@ -59,3 +59,29 @@ fn an_inserted_tool_does_not_give_its_icon_to_another() {
         }
     }
 }
+
+/// `writeImageToZip` ignores an entry whose name an earlier one has, and the
+/// thumbnail comes after the pictures.
+#[test]
+fn a_thumbnail_does_not_replace_a_picture_of_its_name() {
+    const NAME: &str = "geogebra_thumbnail.png";
+    let (one, two) = (png(1), png(2));
+    for elements in [image("p", NAME), circle("p", NAME)] {
+        let mut w = Workbench::default();
+        let own = archive(
+            &(UNREADABLE.to_owned() + &elements),
+            &[(NAME, one.as_slice())],
+        );
+        w.load_bytes(&own, "partly.ggb").unwrap();
+        assert_eq!(w.file_import_losses(), (1, 0));
+        let (bytes, again) = saved(&w, Some(&two));
+        assert_eq!(shown(&again), expected(&[("p", &one)]));
+        assert_eq!(entry(&bytes, NAME), one);
+        assert_eq!(again.file_import_losses(), (1, 0));
+        // Without the picture the name is the one of the thumbnail.
+        let id = w.construction().id("p").unwrap();
+        assert!(w.delete(id));
+        let (bytes, _) = saved(&w, Some(&two));
+        assert_eq!(entry(&bytes, NAME), two);
+    }
+}
