@@ -47,6 +47,7 @@ python3 tools/ggb-harness/cases/make_scriptobjects.py   # rewrite cases/scriptob
 python3 tools/ggb-harness/cases/make_scriptevents.py   # rewrite cases/scriptevents.json (drag-end and animation events of scripts)
 python3 tools/ggb-harness/cases/make_scriptcommands.py   # rewrite cases/scriptcommands.json (Delete, SetValue, SetCoords and Slider effects)
 python3 tools/ggb-harness/cases/make_animationsteps.py  # rewrite cases/animationsteps.json
+python3 tools/ggb-harness/cases/make_tangentlocus.py   # rewrite cases/tangentlocus.json (loci through a tangent)
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
 tools/ggb-harness/harness.sh tpairs   # replay them in GeoGebra, rewrite golden/t-pairs/verified.jsonl
