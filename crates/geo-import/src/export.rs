@@ -591,7 +591,15 @@ pub fn ggb<'a>(
     writer.xml.buffer.push_str("</construction>\n</geogebra>\n");
     let spreadsheet = spreadsheet_metadata(construction, writer.xml.items)?;
     let defaults = options::defaults_xml(&presentation.defaults)?;
-    let tools = tools::entries(construction.tools())?;
+    let pictures = writer.images.values();
+    let pictures = pictures
+        .map(|entry| (entry.name.as_str(), entry.asset.bytes()))
+        .chain(
+            presentation
+                .thumbnail
+                .map(|png| (archive::THUMBNAIL_FILE, png)),
+        );
+    let tools = tools::entries(construction.tools(), pictures)?;
     if writer.xml.buffer.len() as u64 > archive::MAX_XML_BYTES
         || writer.images.len()
             + 3
@@ -628,9 +636,7 @@ pub fn ggb<'a>(
         write(archive::THUMBNAIL_FILE, png)?;
     }
     for (name, bytes) in &tools {
-        if !writer.images.values().any(|entry| entry.name == *name) {
-            write(name, bytes)?;
-        }
+        write(name, bytes)?;
     }
     if let Some(metadata) = spreadsheet {
         write(crate::spreadsheet::METADATA_FILE, metadata.as_bytes())?;

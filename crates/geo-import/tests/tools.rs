@@ -1,7 +1,9 @@
 //! Custom tools of hostile and of damaged files.
 
 use geo_import::tools::{is_command, read, renamed_in};
-use geo_kernel::kernel::tools::Tools;
+use geo_kernel::kernel::image::{encode_png, RasterAsset};
+use geo_kernel::kernel::tools::{Tool, Tools};
+use std::sync::Arc;
 
 fn midpoint(command: &str, inner: &str) -> String {
     let point = |label: &str, x: f64| {
@@ -120,4 +122,184 @@ fn a_rename_follows_the_calls_only() {
         "<command name=\"M2\"/><e exp=\"x(M2(A, B)) + M2[A, B] + Middle(A) + aMid(B)\" l=\"Mid\"/>"
     );
     assert!(is_command("Mid_1") && !is_command("1Mid") && !is_command("Mid B"));
+}
+
+/// Tools `T0`, `T1`, ... with these icons.
+fn tools_with_icons(icons: &[(&str, &[u8])]) -> Vec<Arc<Tool>> {
+    let text: Vec<_> = (0..icons.len())
+        .map(|i| midpoint(&format!("T{i}"), "Midpoint"))
+        .collect();
+    let library = read(&file(&text), &Tools::default()).unwrap();
+    let mut tools = library.tools;
+    assert_eq!(tools.len(), icons.len());
+    for (tool, (name, data)) in tools.iter_mut().zip(icons) {
+        let tool = Arc::make_mut(tool);
+        tool.icon = (*name).into();
+        tool.icon_data = (*data).into();
+    }
+    tools
+}
+
+/// The icon every tool names and the bytes it has.
+fn icons(tools: &[Arc<Tool>]) -> Vec<(&str, &[u8])> {
+    let icons = tools.iter();
+    icons
+        .map(|tool| (tool.icon.as_str(), &*tool.icon_data))
+        .collect()
+}
+
+fn entry(archive: &[u8], name: &str) -> Vec<u8> {
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut zip.by_name(name).unwrap(), &mut bytes).unwrap();
+    bytes
+}
+
+fn entry_count(archive: &[u8]) -> usize {
+    zip::ZipArchive::new(std::io::Cursor::new(archive))
+        .unwrap()
+        .len()
+}
+
+/// An archive with `tools`, one filled circle and maybe a thumbnail.
+fn document(
+    tools: Vec<Arc<Tool>>,
+    picture: Option<(&str, &[u8])>,
+    thumbnail: Option<&[u8]>,
+) -> Vec<u8> {
+    use geo_import::export::{ggb, Definition, Fill, FillImage, ObjectStyle, Presentation};
+    let line = "k = Circle((0, 0), 1)";
+    let mut c = geo_kernel::script::load(line).unwrap();
+    c.set_tools(Tools::new(tools));
+    let fill = picture.map(|(name, bytes)| Fill {
+        pattern: Fill::IMAGE_PATTERN,
+        image: Some(FillImage::Raster(
+            RasterAsset::decode(bytes.to_vec()).unwrap().into(),
+        )),
+        image_name: Some(name.into()),
+        ..Default::default()
+    });
+    let style = ObjectStyle {
+        color: Some([0, 0, 0]),
+        alpha: Some(1.0),
+        fill: fill.map(Box::new),
+        ..Default::default()
+    };
+    let mut presentation = Presentation {
+        thumbnail,
+        ..Default::default()
+    };
+    presentation.object_styles.insert("k", &style);
+    let outputs = ["k".to_string()];
+    let definition = Definition {
+        line,
+        outputs: &outputs,
+    };
+    ggb(&c, [definition], &presentation).unwrap()
+}
+
+fn png(shade: u8) -> Vec<u8> {
+    encode_png(2, 1, &[shade; 6]).unwrap()
+}
+
+#[test]
+fn different_icons_of_one_name_are_saved_apart() {
+    let (one, two, three) = (png(1), png(2), png(3));
+    let tools = tools_with_icons(&[
+        ("a/icon.png", &one),
+        ("a/icon.png", &two),
+        ("a/icon.png", &one),
+        ("a/icon.png", &two),
+        // This one has the name the second would take.
+        ("a/icon1.png", &three),
+        // An icon whose file is missing keeps its name to itself.
+        ("a/icon2.png", &[]),
+        ("", &[]),
+    ]);
+    let expected: Vec<(&str, &[u8])> = vec![
+        ("a/icon.png", &one),
+        ("a/icon3.png", &two),
+        ("a/icon.png", &one),
+        ("a/icon3.png", &two),
+        ("a/icon1.png", &three),
+        ("a/icon2.png", &[]),
+        ("", &[]),
+    ];
+    let alone = geo_import::export::tools::ggt(&tools).unwrap();
+    assert_eq!(entry_count(&alone), 4);
+    let again = read(&alone, &Tools::default()).unwrap();
+    assert_eq!(icons(&again.tools), expected);
+    let saved = document(tools, None, None);
+    assert_eq!(icons(&geo_import::import(&saved).unwrap().tools), expected);
+    // What was read is written as it is.
+    let twice = geo_import::export::tools::ggt(&again.tools).unwrap();
+    assert_eq!(read(&twice, &Tools::default()).unwrap(), again);
+}
+
+/// The older tool keeps its name wherever the manager moves it, so that a
+/// save over the source file does not take it for a changed one.
+#[test]
+fn the_older_of_two_tools_keeps_the_name_of_its_icon() {
+    let (one, two) = (png(1), png(2));
+    let mut tools = tools_with_icons(&[("icon.png", &one), ("icon.png", &two)]);
+    tools.swap(0, 1);
+    assert!(tools[0].uid > tools[1].uid);
+    let saved = geo_import::export::tools::ggt(&tools).unwrap();
+    let again = read(&saved, &Tools::default()).unwrap();
+    assert_eq!(
+        icons(&again.tools),
+        [("icon1.png", &*two), ("icon.png", &*one)]
+    );
+}
+
+#[test]
+fn an_icon_and_a_picture_of_one_name_are_saved_apart() {
+    let (one, two) = (png(1), png(2));
+    let picture = |saved: &[u8]| {
+        let imported = geo_import::import(saved).unwrap();
+        let fill = imported.object_styles["k"].fill.clone().unwrap();
+        let Some(geo_import::export::FillImage::Raster(asset)) = fill.image else {
+            panic!("no picture")
+        };
+        (fill.image_name.unwrap(), asset.bytes().to_vec())
+    };
+    let plain = entry_count(&document(
+        tools_with_icons(&[("", &[])]),
+        Some(("tile.png", &one)),
+        None,
+    ));
+    for (icon, name, entries) in [(&two, "tile1.png", plain + 1), (&one, "tile.png", plain)] {
+        let tools = tools_with_icons(&[("tile.png", icon)]);
+        let saved = document(tools, Some(("tile.png", &one)), None);
+        assert_eq!(picture(&saved), ("tile.png".to_string(), one.clone()));
+        let imported = geo_import::import(&saved).unwrap();
+        assert_eq!(icons(&imported.tools), [(name, &**icon)]);
+        assert_eq!(entry_count(&saved), entries);
+    }
+}
+
+#[test]
+fn an_icon_named_like_a_file_of_the_format_is_saved_beside_it() {
+    let (one, two) = (png(1), png(2));
+    let thumbnail = "geogebra_thumbnail.png";
+    let saved = document(
+        tools_with_icons(&[(thumbnail, &one), ("geogebra_macro.xml", &one)]),
+        None,
+        Some(&two),
+    );
+    assert_eq!(entry(&saved, thumbnail), two);
+    let imported = geo_import::import(&saved).unwrap();
+    assert_eq!(
+        icons(&imported.tools),
+        [
+            ("geogebra_thumbnail1.png", &*one),
+            ("geogebra_thumbnail1.png", &*one)
+        ]
+    );
+    // Without a thumbnail, or with the same one, the name is free.
+    for picture in [None, Some(one.as_slice())] {
+        let saved = document(tools_with_icons(&[(thumbnail, &one)]), None, picture);
+        let imported = geo_import::import(&saved).unwrap();
+        assert_eq!(icons(&imported.tools), [(thumbnail, &*one)]);
+    }
 }

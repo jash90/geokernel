@@ -12,14 +12,13 @@ fn png(shade: u8) -> Vec<u8> {
     encode_png(2, 1, &[shade; 6]).unwrap()
 }
 
-/// The document of a file with these elements and pictures.
-fn file(elements: &str, pictures: &[(&str, &[u8])]) -> Workbench {
+fn archive(elements: &str, entries: &[(&str, &[u8])]) -> Vec<u8> {
     let xml =
         format!(r#"<geogebra format="5.0"><construction>{elements}</construction></geogebra>"#);
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let options =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    for (name, bytes) in pictures
+    for (name, bytes) in entries
         .iter()
         .copied()
         .chain([("geogebra.xml", xml.as_bytes())])
@@ -27,8 +26,13 @@ fn file(elements: &str, pictures: &[(&str, &[u8])]) -> Workbench {
         zip.start_file(name, options).unwrap();
         zip.write_all(bytes).unwrap();
     }
+    zip.finish().unwrap().into_inner()
+}
+
+/// The document of a file with these elements and pictures.
+fn file(elements: &str, pictures: &[(&str, &[u8])]) -> Workbench {
     let mut w = Workbench::default();
-    w.load_bytes(&zip.finish().unwrap().into_inner(), "pictures.ggb")
+    w.load_bytes(&archive(elements, pictures), "pictures.ggb")
         .unwrap();
     assert_eq!(w.file_import_losses(), (0, 0), "{:?}", w.notice);
     w
@@ -377,4 +381,105 @@ fn a_copy_that_brings_too_many_pictures_is_refused() {
     insert(&more, true)(&mut target);
     assert_eq!(target.construction().image_asset_count(), MAX);
     assert_eq!(shown(&target)["p1"], shown(&more)["p1"]);
+}
+
+/// `geogebra_macro.xml` with one tool, which has an attribute we do not know.
+fn tool(command: &str, icon: &str) -> String {
+    format!(
+        r#"<geogebra format="5.0"><macro cmdName="{command}" toolName="{command}" toolHelp=""
+        iconFile="{icon}" showInToolBar="true" copyCaptions="true" native="{command}">
+        <macroInput a0="A" a1="B"/><macroOutput a0="C"/><construction>
+        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="B"><coords x="2" y="0" z="1"/></element>
+        <command name="Midpoint"><input a0="A" a1="B"/><output a0="C"/></command>
+        <element type="point" label="C"><coords x="1" y="0" z="1"/></element>
+        </construction></macro></geogebra>"#
+    )
+}
+
+const UNREADABLE: &str = r#"<element type="audio" label="sound"/>"#;
+const POINT: &str = r#"<element type="point" label="P"><coords x="3" y="4" z="1"/></element>"#;
+
+/// The icon every tool names and the bytes it has.
+fn tool_icons(w: &Workbench) -> BTreeMap<String, (String, Vec<u8>)> {
+    w.custom_tools()
+        .iter()
+        .map(|tool| {
+            let icon = (tool.icon.clone(), tool.icon_data.to_vec());
+            (tool.command.clone(), icon)
+        })
+        .collect()
+}
+
+fn entry(archive: &[u8], name: &str) -> Vec<u8> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(archive)).unwrap();
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut zip.by_name(name).unwrap(), &mut bytes).unwrap();
+    bytes
+}
+
+#[test]
+fn an_inserted_tool_leaves_the_icons_of_the_file_as_they_were() {
+    let (one, two) = (png(1), png(2));
+    let own = tool("Mid", "icon.png");
+    let mut w = Workbench::default();
+    w.load_bytes(
+        &archive(
+            &(UNREADABLE.to_owned() + POINT),
+            &[("geogebra_macro.xml", own.as_bytes()), ("icon.png", &one)],
+        ),
+        "partly.ggb",
+    )
+    .unwrap();
+    assert_eq!(w.file_import_losses(), (1, 0));
+    let other = tool("Half", "icon.png");
+    let source = file(
+        POINT,
+        &[("geogebra_macro.xml", other.as_bytes()), ("icon.png", &two)],
+    );
+    insert(&source, false)(&mut w);
+    // The document knows the tool by now.
+    insert(&source, false)(&mut w);
+    assert_eq!(w.custom_tools().len(), 2);
+    for moved in [false, true] {
+        if moved {
+            w.move_custom_tools(&["Half".into()], true).unwrap();
+            assert_eq!(w.custom_tools()[0].command, "Half");
+        }
+        let saved = w.preserve_native_save(w.export_ggb(None).unwrap()).unwrap();
+        let mut again = Workbench::default();
+        again.load_bytes(&saved, "saved.ggb").unwrap();
+        assert_eq!(again.file_import_losses(), (1, 0));
+        let icons = tool_icons(&again);
+        assert_eq!(icons.len(), 2);
+        assert_eq!(icons["Mid"], ("icon.png".into(), one.clone()));
+        assert_eq!(icons["Half"], ("icon1.png".into(), two.clone()));
+        let tools = String::from_utf8(entry(&saved, "geogebra_macro.xml")).unwrap();
+        assert!(tools.contains(r#"native="Mid""#), "{tools}");
+    }
+}
+
+#[test]
+fn a_thumbnail_does_not_replace_the_icon_of_its_name() {
+    const NAME: &str = "geogebra_thumbnail.png";
+    let (one, two) = (png(1), png(2));
+    let tools = tool("Mid", NAME);
+    let entries: [(&str, &[u8]); 2] = [("geogebra_macro.xml", tools.as_bytes()), (NAME, &one)];
+    for elements in [POINT.to_owned(), UNREADABLE.to_owned() + POINT] {
+        let mut w = Workbench::default();
+        w.load_bytes(&archive(&elements, &entries), "tool.ggb")
+            .unwrap();
+        let edited = w
+            .export_ggb_with_spreadsheet(None, false, false, None, [0, 0], Some(&two))
+            .unwrap();
+        let saved = w.preserve_native_save(edited).unwrap();
+        assert_eq!(entry(&saved, NAME), two);
+        let mut again = Workbench::default();
+        again.load_bytes(&saved, "saved.ggb").unwrap();
+        assert_eq!(tool_icons(&again)["Mid"].1, one);
+        // Nothing takes the name when no thumbnail is written.
+        let saved = w.preserve_native_save(w.export_ggb(None).unwrap()).unwrap();
+        again.load_bytes(&saved, "saved.ggb").unwrap();
+        assert_eq!(tool_icons(&again)["Mid"], (NAME.into(), one.clone()));
+    }
 }
