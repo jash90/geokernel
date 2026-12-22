@@ -153,6 +153,78 @@ fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it
     assert!(!wb.is_visible(moved));
 }
 
+/// Every command with several outputs between the command and the update
+/// that labels its output.
+#[test]
+fn lines_after_the_command_state_their_labels() {
+    let inputs = "B = (4, 0)\nC = (4, 3)\nD = (1, 5)\nd = Circle((6, 6), 2)\n\
+                  e: x^2 / 9 + y^2 / 4 = 1\nh: x^2 / 9 - y^2 / 4 = 1\ng = Line(B, D)\n\
+                  l = Line(A, C)\nq(x) = x^3 - x\nz1(x) = x\nT = Polygon(B, C, D)\n\
+                  M = (2, 0)\nN = (6, 0)\nO = (4, 4)\nU = Polygon(M, N, O)\nL = {(1, 7), (2, 7)}";
+    let lines = [
+        "X = Tangent(D, e)",
+        "X = Tangent(c, d)",
+        "X = Tangent(g, e)",
+        "X = AngularBisector(g, l)",
+        "X = Focus(e)",
+        "X = Vertex(e)",
+        "X = Vertex(h)",
+        "X = Directrix(e)",
+        "X = Asymptote(h)",
+        "X = Axes(e)",
+        "X = Intersect(l, e)",
+        "X = Intersect(e, h)",
+        "X = Intersect(q, z1, -2, 2)",
+        "X = Root(q)",
+        "X = Extremum(q)",
+        "X = Point(L)",
+        "X = Segment(B, 3)",
+        "X = Rotate(T, 1)",
+        "X = Mirror(U, B)",
+        "X = Polygon(B, C, 5)",
+        "X = Polygon(B, C, 2)",
+        "X = Polygon((7, 0), (8, 0), (8, 1))",
+        "X = RigidPolygon((7, 0), (8, 0), (8, 1))",
+        "X = Union(T, U)",
+        "X = IntersectPath(T, U)",
+        "X = IntersectPath(g, T)",
+        "X = PolyLine(B, C, D)",
+        "X = Vertex(T)",
+        "X = InteriorAngles(T)",
+        "X = Angle(T)",
+        "X = Vertex(x + y < 4 && x > 0 && y > 0)",
+    ];
+    for line in lines {
+        // The label `f` is free again when the tangent gets its own.
+        let mut wb = Workbench::from_script(&format!("{TANGENT}\n{inputs}")).unwrap();
+        place(&mut wb, "P", 2.0, 0.0);
+        place(&mut wb, "P", 1.0, 0.0);
+        assert!(wb.undo() && wb.undo(), "{line}");
+        wb.run_line("f = Line(A, B)").unwrap();
+        wb.run_line("X_{1} = 3").unwrap();
+        wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+        wb.run_line("S = (9, 9)").unwrap();
+        let before = labels(&wb);
+        for label in ["f", "X_{1}"] {
+            let id = wb.construction().id(label).unwrap();
+            assert!(wb.delete(id), "{line}: {label}: {:?}", wb.notice);
+        }
+        place(&mut wb, "P", 2.0, 0.0);
+        let after = labels(&wb);
+        assert!(after.contains(&"f".to_owned()), "{line}: {after:?}");
+        assert_eq!(after.len() + 1, before.len(), "{line}: {after:?}");
+        assert_rebuilds(&wb, line);
+        // The snapshot has the labels beside a line that can make more
+        // outputs later: a list of them would fix their number.
+        if !wb.snapshot_text().contains(&format!("\n{line} # labels")) {
+            assert_replays(&wb, line);
+        }
+        wb.rename_object("S", "S_9").unwrap();
+        assert!(wb.undo() && wb.undo() && wb.redo(), "{line}");
+        assert_eq!(labels(&wb), after, "{line}");
+    }
+}
+
 #[test]
 fn an_undo_step_names_outputs_in_the_order_of_the_file() {
     // The step is read as a file: `f` is free when the tangent comes, and

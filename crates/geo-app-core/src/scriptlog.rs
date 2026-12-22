@@ -2903,13 +2903,22 @@ impl Log {
                     // a free variable (`b = t + 1` as a function of `t`): it
                     // goes with the object, as its dependent does in the
                     // reference.
-                    if replayed.is_ok()
-                        && c.len() > before
-                        && reads_removed_object(e, &gone)
-                        && c.rollback(checkpoint).is_ok()
-                    {
-                        replayed = Err("reads a removed object".into());
+                    let mut stated = None;
+                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                        if c.rollback(checkpoint).is_ok() {
+                            replayed = Err("reads a removed object".into());
+                        }
+                    } else if let Ok(first) = &mut replayed {
+                        let again = late::replay_labels(&mut c, e, checkpoint, before, *first)?;
+                        if let Some((entry, id)) = again {
+                            *first = id;
+                            stated = Some(entry);
+                        }
                     }
+                    if stated.is_some() {
+                        diverge(&mut kept, &mut same);
+                    }
+                    let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
                             let made: Vec<&str> = definition_outputs(&c, before, first, &e.line)
@@ -3209,13 +3218,19 @@ impl Log {
                     // a free variable (`b = t + 1` as a function of `t`): it
                     // goes with the object, as its dependent does in the
                     // reference.
-                    if replayed.is_ok()
-                        && c.len() > before
-                        && reads_removed_object(e, &gone)
-                        && c.rollback(checkpoint).is_ok()
-                    {
-                        replayed = Err("reads a removed object".into());
+                    let mut stated = None;
+                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                        if c.rollback(checkpoint).is_ok() {
+                            replayed = Err("reads a removed object".into());
+                        }
+                    } else if let Ok(first) = &mut replayed {
+                        let again = late::replay_labels(&mut c, e, checkpoint, before, *first)?;
+                        if let Some((entry, id)) = again {
+                            *first = id;
+                            stated = Some(entry);
+                        }
                     }
+                    let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
                             let made: Vec<&str> = definition_outputs(&c, before, first, &e.line)

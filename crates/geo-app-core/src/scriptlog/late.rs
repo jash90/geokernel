@@ -12,6 +12,7 @@
 
 use super::clip::{grows_by_form, renamed_line};
 use super::*;
+use geo_kernel::kernel::Checkpoint;
 
 /// The line of `entry` with every output of its command in a slot of its
 /// own: an output without a label leaves its slot empty.
@@ -56,7 +57,7 @@ fn stated_entry(c: &Construction, entry: &Entry) -> Option<Entry> {
         return stated.labels.eq(&entry.labels).then_some(stated);
     }
     // A command can have outputs that it did not make. The list needs a
-    // place for them, which the entry does not tell.
+    // place for them, which only a replay finds (see `replay_labels`).
     if geo_kernel::script::multi_output_count(c, entry.rhs())
         .is_some_and(|count| count != Ok(entry.labels.len()))
     {
@@ -72,6 +73,61 @@ fn stated_entry(c: &Construction, entry: &Entry) -> Option<Entry> {
     (line != entry.line).then(|| Entry {
         line,
         labels: entry.labels.clone(),
+    })
+}
+
+/// Runs `entry` again with its labels stated, when its replay just gave the
+/// objects from `before` on others: the kernel does once the object that kept
+/// it from a label is gone. The reference chooses a label only once.
+pub(super) fn replay_labels(
+    c: &mut Construction,
+    entry: &Entry,
+    checkpoint: Checkpoint,
+    before: usize,
+    first: Option<Id>,
+) -> Result<Option<(Entry, Option<Id>)>, String> {
+    let states = |c: &Construction, first| {
+        definition_outputs(c, before, first, &entry.line)
+            .map(|id| c.label(id))
+            .eq(entry.labels.iter().map(String::as_str))
+    };
+    if states(c, first) {
+        return Ok(None);
+    }
+    let made: Vec<Id> = definition_outputs(c, before, first, &entry.line).collect();
+    if made.len() != entry.labels.len() || made.iter().any(|id| id.index() < before) {
+        return Ok(None);
+    }
+    let chosen: Vec<String> = made.iter().map(|&id| c.label(id).to_owned()).collect();
+    let slots = c.output_slots(made[0]);
+    let again = c.rollback(checkpoint).ok().and_then(|()| {
+        let filled = slots
+            .map(|slots| slots.iter().map(|id| made.contains(id)).collect())
+            .or_else(|| geo_kernel::script::initial_output_slots(c, entry.rhs()))
+            .filter(|slots: &Vec<bool>| slots.iter().filter(|&&made| made).count() == made.len());
+        let line = match filled {
+            Some(slots) => {
+                let mut labels = entry.labels.iter();
+                let slot = |made: &bool| made.then(|| labels.next()).flatten();
+                slot_line(
+                    entry,
+                    slots.iter().map(slot).map(|l| l.map_or("", String::as_str)),
+                )
+            }
+            None => stated_line(entry, &BTreeSet::new())?,
+        };
+        let stated = Entry {
+            line,
+            labels: entry.labels.clone(),
+        };
+        let first = stated.replay(c).ok()?;
+        states(c, first).then_some((stated, first))
+    });
+    again.map(Some).ok_or_else(|| {
+        format!(
+            "`{}` created {chosen:?} instead of {:?}",
+            entry.line, entry.labels
+        )
     })
 }
 
