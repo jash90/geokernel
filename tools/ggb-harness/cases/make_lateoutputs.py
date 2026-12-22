@@ -131,6 +131,11 @@ cases.case("lateregular", ["A = (0, 0)", "B = (2, 0)", "n = 3", "p = Polygon(A, 
     setn("n", 5), run('Rename(D, "Z")'), run("M = Midpoint(Z, E)"), setn("n", 3), setn("n", 5),
     undo, reload, run("Delete(i)"), undo,
 ])
+# The point that makes room was defined twice.
+cases.case("latetwice", HYPERBOLA, [
+    run("V_{3} = (5, 5)"), run("V_{3} = (6, 6)"), setn("k", 1), run("u = 1"), run("Delete(u)"),
+    undo, undo, redo, run('Rename(V_{4}, "W")'), run("Delete(V_{3})"), undo, reload,
+])
 LOOK = ["visible", "in_view", "line_type", "label_mode", "layer"]
 cases.case("latelook", TANGENT + ["k = -1", "d: x^2 + k y^2 = 4", "V = Vertex(d)"], [
     run("u = 1"), setn("k", 1), mv("P", 2, 0), mv("P", 3, 0), undo,
