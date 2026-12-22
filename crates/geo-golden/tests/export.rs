@@ -5263,13 +5263,23 @@ fn newly_entered_rays_vectors_and_conics_save_the_reference_defaults() {
     let path = repo_root().join("golden/ggb/saved/saved-class-defaults-003");
     let witness: Value =
         serde_json::from_slice(&fs::read(path.with_extension("snapshot")).unwrap()).unwrap();
-    let reference = geo_import::import(&fs::read(path.with_extension("xml")).unwrap()).unwrap();
+    let reference_bytes = fs::read(path.with_extension("xml")).unwrap();
+    let reference = geo_import::import(&reference_bytes).unwrap();
     let mut wb = Workbench::default();
     for line in witness["script"].as_array().unwrap() {
         wb.run_line(line.as_str().unwrap()).unwrap();
     }
 
-    let saved = geo_import::import(&wb.export_ggb(None).unwrap()).unwrap();
+    let bytes = wb.export_ggb(None).unwrap();
+    let saved = geo_import::import(&bytes).unwrap();
+    let mut reference_workbench = Workbench::default();
+    reference_workbench
+        .load_for_export(&reference_bytes, "classic-defaults.ggb")
+        .unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_for_export(&bytes, "exported-defaults.ggb")
+        .unwrap();
     let expected = reference.object_styles;
     let actual = saved.object_styles;
     for label in ["r", "u", "c", "e"] {
@@ -5280,6 +5290,15 @@ fn newly_entered_rays_vectors_and_conics_save_the_reference_defaults() {
             actual[label].show_label, expected[label].show_label,
             "{label}"
         );
+        let expected = reference_workbench.construction();
+        let expected = expected.equation_form(expected.id(label).unwrap());
+        for construction in [wb.construction(), reopened.construction()] {
+            assert_eq!(
+                construction.equation_form(construction.id(label).unwrap()),
+                expected,
+                "{label}"
+            );
+        }
     }
 }
 

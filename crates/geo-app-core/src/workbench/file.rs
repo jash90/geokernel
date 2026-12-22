@@ -2431,7 +2431,7 @@ mod tests {
         let texts: Vec<&str> = rejected
             .iter()
             .map(|r| r.text.as_str())
-            .filter(|text| !text.starts_with("$drawingStyle("))
+            .filter(|text| !text.starts_with('$'))
             .collect();
         assert_eq!(texts.len(), 5, "{texts:?}");
         assert_eq!(texts[0], "k = Nope(A)");
