@@ -2109,6 +2109,20 @@ pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {
     }
 }
 
+/// A Shuffle algorithm reading a single named list, which stays attached
+/// to that list when the same command is submitted again.
+pub(crate) fn is_named_list_shuffle(c: &Construction, def: Def) -> bool {
+    let Def::Expr(d) = def else {
+        return false;
+    };
+    let tree = entry(c, d);
+    matches!(
+        tree.nodes[tree.root as usize],
+        Node::RandomList(commands::random::RandomOp::Shuffle, [list, _, _])
+            if matches!(tree.nodes[list as usize], Node::Obj(_))
+    )
+}
+
 /// The tree of the expression object `id`, or the decimal of an exact free
 /// number, if it is one of these.
 pub(crate) fn expression(c: &Construction, id: Id) -> Option<Expression> {
