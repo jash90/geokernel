@@ -1051,6 +1051,23 @@ impl Construction {
         Some(&self.exprs.entries.get(index as usize)?.parents)
     }
 
+    /// The x coordinate of an anonymous free seed point.
+    pub(crate) fn free_intersection_seed(&self, index: u32) -> Option<f64> {
+        let entry = self.exprs.entries.get(index as usize)?;
+        if !entry.parents.is_empty()
+            || entry
+                .nodes
+                .iter()
+                .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
+        {
+            return None;
+        }
+        match self.intersection_argument_value(index)? {
+            Raw::Vec(x, y) if x.is_finite() && y.is_finite() => Some(x),
+            _ => None,
+        }
+    }
+
     pub(crate) fn intersection_argument_value(&self, index: u32) -> Option<Raw> {
         let entry = self.exprs.entries.get(index as usize)?;
         let lists = entry.lists.then(|| expr::eval::Lists::new(Vec::new()));

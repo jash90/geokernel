@@ -42,7 +42,10 @@ enum Method {
         line_first: bool,
     },
     /// The most recent successful x coordinate, stored as float bits.
-    Automatic(u64),
+    Automatic {
+        seed: u64,
+        line_first: bool,
+    },
     Conic(u32),
     Interval {
         left: u32,
@@ -244,7 +247,7 @@ impl FunctionIntersection {
     }
 
     fn outputs(self, c: &Construction) -> Vec<Self> {
-        if matches!(self.method, Method::Automatic(_)) {
+        if matches!(self.method, Method::Automatic { .. }) {
             return vec![self];
         }
         let count = self.with_points(c, |points| points.len()).max(1) as u32;
@@ -264,7 +267,10 @@ impl FunctionIntersection {
         {
             Method::Polynomial(0)
         } else {
-            Method::Automatic(0)
+            Method::Automatic {
+                seed: 0,
+                line_first: false,
+            }
         };
         Some(
             Self {
@@ -293,9 +299,18 @@ impl FunctionIntersection {
                     c.store_intersection_argument(selector)
                         .and_then(|(id, kind)| match kind {
                             Kind::Point if !CONIC_OBJECTS.contains(&c.kind(other)) => {
+                                let line_first = c.id(first) == Some(other);
+                                // The reference moves a free, unlabelled seed
+                                // to each successful intersection.
+                                if let Some(x) = c.free_intersection_seed(id) {
+                                    return Ok(Method::Automatic {
+                                        seed: x.to_bits(),
+                                        line_first,
+                                    });
+                                }
                                 Ok(Method::Seed {
                                     point: id,
-                                    line_first: c.id(first) == Some(other),
+                                    line_first,
                                 })
                             }
                             kind if kind.is_number() => Ok(Method::Indexed(id)),
@@ -357,19 +372,23 @@ impl FunctionIntersection {
     }
 
     pub(super) fn with_root(self, value: Value) -> Option<Self> {
-        let (Method::Automatic(previous), Value::Point { x, .. }) = (self.method, value) else {
+        let (Method::Automatic { seed, line_first }, Value::Point { x, .. }) = (self.method, value)
+        else {
             return None;
         };
         let bits = x.to_bits();
-        (bits != previous).then_some(Self {
-            method: Method::Automatic(bits),
+        (bits != seed).then_some(Self {
+            method: Method::Automatic {
+                seed: bits,
+                line_first,
+            },
             ..self
         })
     }
 
     fn with_points<R>(self, c: &Construction, read: impl FnOnce(&[(f64, f64)]) -> R) -> R {
         let key = match self.method {
-            Method::Seed { .. } | Method::Automatic(_) => self,
+            Method::Seed { .. } | Method::Automatic { .. } => self,
             _ if CONIC_OBJECTS.contains(&c.kind(self.other)) => Self {
                 method: Method::Conic(0),
                 ..self
@@ -411,7 +430,7 @@ impl FunctionIntersection {
                         || work.exhausted(),
                     )
                 }
-                Method::Seed { .. } | Method::Automatic(_) => self
+                Method::Seed { .. } | Method::Automatic { .. } => self
                     .seed(c)
                     .and_then(|seed| {
                         root_near(
@@ -465,7 +484,7 @@ impl FunctionIntersection {
                 Raw::Vec(x, y) if x.is_finite() && y.is_finite() => Some(x),
                 _ => None,
             },
-            Method::Automatic(bits) => Some(f64::from_bits(bits)),
+            Method::Automatic { seed, .. } => Some(f64::from_bits(seed)),
             _ => None,
         }
     }
@@ -481,7 +500,7 @@ impl FunctionIntersection {
         };
         let (a, b, d) = line.line;
         let vertical = b.abs() < STANDARD_PRECISION;
-        let numeric = matches!(self.method, Method::Seed { .. } | Method::Automatic(_));
+        let numeric = matches!(self.method, Method::Seed { .. } | Method::Automatic { .. });
         let line_value = |x: f64| -(a * x + d) / b;
         let difference = |x| f(x) - line_value(x);
         let roots = if numeric {
@@ -510,6 +529,9 @@ impl FunctionIntersection {
                     if matches!(
                         self.method,
                         Method::Seed {
+                            line_first: true,
+                            ..
+                        } | Method::Automatic {
                             line_first: true,
                             ..
                         }
@@ -644,7 +666,7 @@ impl Group for FunctionIntersection {
             | Method::Interval { slot, .. }
             | Method::Polynomial(slot)
             | Method::Conic(slot) => slot,
-            Method::Seed { .. } | Method::Automatic(_) => 0,
+            Method::Seed { .. } | Method::Automatic { .. } => 0,
         };
         let (x, y) = self.with_points(c, |points| points.get(slot as usize).copied())?;
         Some(Value::Point { x, y })

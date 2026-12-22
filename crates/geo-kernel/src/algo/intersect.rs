@@ -524,11 +524,17 @@ pub(crate) fn hidden_parents(c: &Construction, def: &Def) -> Vec<Id> {
 /// (`GeoVec3D.cross`), kept only when it lies on both lines
 /// (`GeoLine.isOnFullLine`).
 pub(crate) fn lines(c: &Construction, l: Id, m: Id) -> Option<Value> {
-    cross_lines(c.raw_line(l)?, c.raw_line(m)?)
+    cross_lines(
+        line_intersection_carrier(c, l)?,
+        line_intersection_carrier(c, m)?,
+    )
 }
 
 pub(crate) fn closest_lines(c: &Construction, l: Id, m: Id) -> Option<Value> {
-    let point = cross_lines(c.raw_carrier(l)?, c.raw_carrier(m)?)?;
+    let point = cross_lines(
+        line_intersection_carrier(c, l)?,
+        line_intersection_carrier(c, m)?,
+    )?;
     if c.kind(l) != Kind::Line || c.kind(m) != Kind::Line {
         let Value::Point { x, y } = point.cartesian() else {
             return None;
@@ -549,6 +555,15 @@ pub(crate) fn closest_lines(c: &Construction, l: Id, m: Id) -> Option<Value> {
     })
 }
 
+/// AlgoIntersectLines crosses the raw coefficients even when GeoLine
+/// marks a direction with a very small magnitude as undefined.
+fn line_intersection_carrier(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
+    match c.stored_value(id) {
+        Value::Ray { a, b, c, .. } | Value::UndefinedLine { a, b, c } => Some((a, b, c)),
+        _ => c.raw_carrier(id),
+    }
+}
+
 /// GeoSegment and GeoRay compare the projected path parameter to the bounds
 /// (`isOnPath`). With outlying intersections allowed the full carrier takes
 /// the point (`isIntersectionPointIncident`).
@@ -556,8 +571,8 @@ fn within_carrier(c: &Construction, id: Id, (x, y): (f64, f64)) -> bool {
     if c.allow_outlying_intersections(id) {
         return true;
     }
-    let (sx, sy, a, b, z, max) = match c.value(id) {
-        Value::Line { .. } => return true,
+    let (sx, sy, a, b, z, max) = match c.stored_value(id) {
+        Value::Line { .. } | Value::UndefinedLine { .. } => return true,
         Value::Ray { x, y, a, b, c } => (x, y, a, b, c, f64::INFINITY),
         Value::Segment { x1, y1, .. } => {
             let (a, b, z) = c.raw_carrier(id).expect("a segment has a raw carrier");
