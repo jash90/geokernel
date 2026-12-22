@@ -1233,7 +1233,7 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
     }
     Ok(kind.filter(|kind| {
         !lists.over()
-            && (matches!(kind, Kind::Point | Kind::Vector | Kind::Angle)
+            && (matches!(kind, Kind::Point | Kind::Vector | Kind::Angle | Kind::Text)
                 || nested && *kind == Kind::Number
                 || super::list::is_element_object(*kind))
     }))
