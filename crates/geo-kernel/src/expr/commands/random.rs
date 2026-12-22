@@ -342,7 +342,14 @@ pub(in crate::expr) fn value<const M: bool>(
     // A command inside an expression whose inputs changed computes twice:
     // in the update of what changed, then as an unlabelled input of the
     // expression (`updateUnlabeledRandomGeos`).
-    let nested = node != ctx.e.root && path.is_empty() && op != RandomOp::Unit;
+    // RandomElement stores its draw in the index of the output node. In
+    // GeoGebra the selection is one algorithm, even when its list is derived.
+    let is_random_output = |output| {
+        output == node
+            || op == RandomOp::Index
+                && matches!(ctx.node(output), Node::ListOp(_, _, index) if index == node)
+    };
+    let nested = !is_random_output(ctx.e.root) && path.is_empty() && op != RandomOp::Unit;
     let twice = sequence == Some(true);
     let (list, probabilities) = (a, b);
     let (a, b) = match op {
@@ -409,10 +416,20 @@ pub(in crate::expr) fn value<const M: bool>(
     // On a full update, Construction also updates the anonymous command once on its
     // own. AlgoSequence.update then recomputes its random input before the
     // first row, going through the input's arithmetic algorithm if present.
-    let before_sequence = if full && key.path.as_slice() == [0] && op != RandomOp::Unit {
+    let before_sequence = if key.path.as_slice() == [0] && op != RandomOp::Unit {
         match ctx.node(ctx.e.root) {
-            Node::Seq(body, ..) if body == node => 2,
-            Node::Seq(body, ..) if uses_directly(body) => 3,
+            Node::Seq(body, ..) if full && is_random_output(body) => 2,
+            Node::Seq(body, ..) if full && uses_directly(body) => 3,
+            // A sequence updated by its range first refreshes its unlabelled
+            // input, then evaluates that input once per row.
+            Node::Seq(body, ..)
+                if is_random_output(body)
+                    && sequence == Some(false)
+                    && !ctx.e.draws.first_update()
+                    && !ctx.e.draws.is_restoring() =>
+            {
+                1
+            }
             _ => 0,
         }
     } else {
@@ -420,24 +437,28 @@ pub(in crate::expr) fn value<const M: bool>(
     };
     // `setRandomValue`: what a saved file or `SetValue` gives is kept when
     // it fits the command
-    let restored = |v: f64| match op {
-        RandomOp::Unit => Some(v.clamp(0.0, 1.0)),
-        RandomOp::Between => {
-            let d = math::java_round(v) as f64;
-            (d >= a && d <= b || d >= b && d <= a).then_some(d)
-        }
-        // `Math.max(a, Math.min(v, b))` keeps NaN
-        RandomOp::Uniform if v.is_nan() => Some(v),
-        RandomOp::Uniform => Some(a.max(v.min(b))),
-        // `AlgoRandomElement.setRandomValue`: a position of the list
-        RandomOp::Index => (v.fract() == 0.0 && v >= 1.0 && v <= a).then_some(v),
-        RandomOp::Normal => Some(v),
-        // `Math.max(0, Math.min(Math.round(v), n))`
-        RandomOp::Binomial => Some(0f64.max((math::java_round(v) as f64).min(a))),
-        // `Math.max(0, Math.round(checkInteger(v)))`
-        RandomOp::Poisson => Some(0f64.max(math::java_round(math::check_integer(v)) as f64)),
-        RandomOp::BetweenFixed | RandomOp::Discrete | RandomOp::Shuffle | RandomOp::Sample => None,
-    };
+    let restored =
+        |v: f64| match op {
+            RandomOp::Unit => Some(v.clamp(0.0, 1.0)),
+            RandomOp::Between => {
+                let d = math::java_round(v) as f64;
+                (d >= a && d <= b || d >= b && d <= a).then_some(d)
+            }
+            // `Math.max(a, Math.min(v, b))` keeps NaN
+            RandomOp::Uniform if v.is_nan() => Some(v),
+            RandomOp::Uniform => Some(a.max(v.min(b))),
+            // `AlgoRandomElement.setRandomValue`: a position of the list
+            RandomOp::Index => (v.fract() == 0.0 && v >= 1.0 && v <= a).then_some(v),
+            RandomOp::Discrete => discrete.as_ref()?.0.iter().copied().find(|candidate| {
+                math::is_equal_eps(*candidate, v, crate::tol::STANDARD_PRECISION)
+            }),
+            RandomOp::Normal => Some(v),
+            // `Math.max(0, Math.min(Math.round(v), n))`
+            RandomOp::Binomial => Some(0f64.max((math::java_round(v) as f64).min(a))),
+            // `Math.max(0, Math.round(checkInteger(v)))`
+            RandomOp::Poisson => Some(0f64.max(math::java_round(math::check_integer(v)) as f64)),
+            RandomOp::BetweenFixed | RandomOp::Shuffle | RandomOp::Sample => None,
+        };
     let once = || match op {
         RandomOp::Unit => random.next_double(),
         RandomOp::Between if a.is_infinite() || b.is_infinite() => f64::NAN,
