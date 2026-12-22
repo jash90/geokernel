@@ -1914,13 +1914,14 @@ impl Workbench {
     /// Free Booleans and numbers without an interval begin hidden.
     fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
+        self.log.hide_new_booleans(c, from);
         let hidden: Vec<String> = c
             .ids()
             .skip(from)
             .filter(|&id| {
                 !c.label(id).starts_with('\0')
-                    && (c.def(id).free_scalar().is_some() && c.slider_interval(id).is_none()
-                        || matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none())
+                    && c.def(id).free_scalar().is_some()
+                    && c.slider_interval(id).is_none()
             })
             .map(|id| c.label(id).to_owned())
             .collect();

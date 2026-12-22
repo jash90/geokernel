@@ -2896,6 +2896,14 @@ impl Log {
         }
     }
 
+    pub(crate) fn hide_new_booleans(&mut self, c: &Construction, from: usize) {
+        for id in c.ids().skip(from).filter(|&id| {
+            matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none() && !is_internal(c, id)
+        }) {
+            self.hidden.insert(c.label(id).to_owned());
+        }
+    }
+
     /// A copy that shares no storage with `self`: what every clone was
     /// before the journal shared its storage. For the tests that compare
     /// the two.
@@ -3610,6 +3618,9 @@ impl Log {
                         let step_before = c.step();
                         let slider = geo_kernel::script::slider_assignment_target(&c, &line);
                         let first = log.define_checked(&mut c, &line, expected)?;
+                        if !checked && !line.contains("$saved(") {
+                            log.hide_new_booleans(&c, before);
+                        }
                         if let Some(id) = first {
                             groups.record(&c, &line, id, c.len() - before);
                         }
@@ -3801,6 +3812,9 @@ impl Log {
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
             log.apply_hidden_requests(&mut c);
+            if !file && !line.contains("$saved(") {
+                log.hide_new_booleans(&c, before);
+            }
             if let Some(id) = first.filter(|_| grow) {
                 groups.record(&c, &line, id, c.len() - before);
             }
