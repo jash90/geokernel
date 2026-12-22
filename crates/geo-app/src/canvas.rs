@@ -43,6 +43,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
 /// A frame that draws no graphics view.
 pub(crate) fn show_none(app: &mut App, ui: &mut Ui) {
+    app.script_zoom = None;
     app.wb.defer_scripts();
     let _ = app.take_script_view();
     animate_sliders(app, ui);
@@ -217,6 +218,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // Ids are only valid until the construction is rebuilt (undo, redo,
     // delete, open): a drag or a half-finished tool must not outlive that.
     if app.seen_rebuilds != app.wb.rebuilds() {
+        app.script_zoom = None;
         app.seen_rebuilds = app.wb.rebuilds();
         if app.drag.take().is_some() {
             // a deletion by a script leaves the step of the drag open
@@ -242,11 +244,47 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let zoomable = app.wb.view_bounds().is_none();
     // A camera that a script set or an undo or redo step restored becomes
     // the view this frame starts from.
+    let factor_zoom = app.wb.take_factor_zoom();
+    let time = ui.input(|input| input.time);
     if let Some(restored) = app.take_script_view() {
-        cam = restored;
-        app.camera = Some(cam);
+        if factor_zoom && restored != cam {
+            app.script_zoom = Some((app.view_at(), cam, restored, time));
+        } else {
+            app.script_zoom = None;
+            cam = restored;
+        }
         app.view_gesture = Default::default();
         app.pinching = false;
+    }
+    if let Some((view, from, to, start)) = app.script_zoom {
+        let interrupted = fed.owned.is_some()
+            || fed.secondary.is_some()
+            || request.is_some()
+            || ui.input(|input| {
+                input
+                    .events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::MouseWheel { .. }))
+            });
+        // CoordSystemAnimationD uses a 10 ms timer for four factor steps.
+        let part = ((time - start) / 0.01).floor() / 4.0;
+        if view != app.view_at() || !zoomable {
+            app.script_zoom = None;
+        } else if part >= 1.0 || interrupted {
+            cam = to;
+            app.script_zoom = None;
+        } else {
+            let xscale = egui::lerp(from.xscale..=to.xscale, part);
+            let yscale = egui::lerp(from.yscale..=to.yscale, part);
+            cam = Camera {
+                cx: egui::lerp(from.cx * from.xscale..=to.cx * to.xscale, part) / xscale,
+                cy: egui::lerp(from.cy * from.yscale..=to.cy * to.yscale, part) / yscale,
+                xscale,
+                yscale,
+            };
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(10));
+        }
     }
     let to_local = |pos: egui::Pos2| {
         let d = pos - rect.min;
@@ -1315,7 +1353,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             app.wb.record_view_step(before);
         }
     }
-    app.wb.set_camera(cam);
+    if app.script_zoom.is_none() {
+        app.wb.set_camera(cam);
+    }
     app.wb.set_decor(app.decor);
     app.wb
         .set_view_size(f64::from(rect.width()), f64::from(rect.height()));

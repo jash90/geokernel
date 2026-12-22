@@ -46,6 +46,7 @@ pub(crate) struct ViewSide {
     restored_decor: Option<Decor>,
     /// A script set the camera and the window has not taken it over.
     waits: bool,
+    factor_zoom: bool,
     /// The view before the scripts of the open step changed it.
     before: Option<(Camera, Decor)>,
     decor_changed: bool,
@@ -116,6 +117,11 @@ struct CoordSystem {
 }
 
 impl Workbench {
+    /// The pending camera came from the four-step factor zoom.
+    pub fn take_factor_zoom(&mut self) -> bool {
+        std::mem::take(&mut self.script_view.side.factor_zoom)
+    }
+
     /// The size of the drawing in pixels, as the window reports it.
     pub fn set_view_size(&mut self, width: f64, height: f64) {
         if width >= 1.0 && height >= 1.0 && self.script_view.side.size != Some((width, height)) {
@@ -273,6 +279,7 @@ impl Workbench {
 
     fn set_script_camera(&mut self, camera: Camera) {
         if camera != self.current_view() {
+            self.script_view.side.factor_zoom = false;
             self.begin_view_change();
             self.camera = Some(camera);
             self.restored_view = Some(camera);
@@ -379,6 +386,7 @@ impl Workbench {
                 yscale: old.xscale * by * (now.yscale / now.xscale),
             });
         }
+        self.script_view.side.factor_zoom = self.current_view() != before;
         self.keep_zoom_checkpoint(before);
     }
 

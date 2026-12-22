@@ -14,6 +14,7 @@ use crate::properties::EditError;
 use crate::snap::Snap;
 use crate::tools::{Outcome, Tool, ToolState};
 use crate::view::Camera;
+use crate::views::ViewId;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::Id;
 use std::cell::RefCell;
@@ -365,6 +366,8 @@ pub struct App {
     /// document it was of (`toggleModeChangedKernel`): stored as one undo
     /// step when the tool is left (`endOfMode`).
     pub zoom_clicks: Option<(Tool, Camera, u64)>,
+    /// Active view, start and target camera, and start time for a factor zoom.
+    pub script_zoom: Option<(ViewId, Camera, Camera, f64)>,
 }
 
 impl App {
@@ -598,6 +601,7 @@ impl App {
             input_box_rects: Vec::new(),
             open_drop_down: None,
             zoom_clicks: None,
+            script_zoom: None,
         };
         app.reset_views();
         app

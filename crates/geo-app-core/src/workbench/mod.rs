@@ -1743,6 +1743,7 @@ impl Workbench {
     /// The camera that an undo or redo step restored, once: the window
     /// takes it over as the view it draws.
     pub fn take_restored_view(&mut self) -> Option<Camera> {
+        self.take_factor_zoom();
         self.script_view.taken();
         self.restored_view.take()
     }

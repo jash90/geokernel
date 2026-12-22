@@ -34,6 +34,25 @@ fn scales(h: &Harness<'_, App>) -> (f64, f64) {
     (c.xscale, c.yscale)
 }
 
+#[test]
+fn a_script_factor_zoom_draws_intermediate_steps_and_keeps_one_undo_point() {
+    let mut h = harness("A = (1, 1)");
+    h.state_mut().wb.set_scripts_allowed(true);
+    let (before, _) = scales(&h);
+    let depth = h.state().wb.undo_depth().0;
+    h.state_mut().wb.run_command("ZoomIn(2)").unwrap();
+    frame_later(&mut h, 0.001, vec![]);
+    frame_later(&mut h, 0.021, vec![]);
+    let (middle, _) = scales(&h);
+    assert!(close(middle, before * 1.5), "{middle}");
+    frame_later(&mut h, 0.021, vec![]);
+    assert!(close(scales(&h).0, before * 2.0));
+    assert_eq!(h.state().wb.undo_depth().0, depth + 1);
+    assert!(h.state_mut().wb.undo());
+    frame_later(&mut h, 0.021, vec![]);
+    assert!(close(scales(&h).0, before));
+}
+
 /// The world rectangle the drawing area shows.
 fn bounds(h: &Harness<'_, App>) -> (f64, f64, f64, f64) {
     let (_, t) = h.state().view.unwrap();
