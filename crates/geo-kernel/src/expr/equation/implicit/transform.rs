@@ -169,7 +169,7 @@ fn poly_mult(dest: &mut [Vec<f64>], src: &[[f64; 3]; 3], dest_deg: (usize, usize
 /// `PolynomialUtils.coeffMinDeg` trims them, dropping those below the
 /// standard precision, each row to its own length. An image of a degree above
 /// [`MAX_DEGREE`] is undefined.
-fn invert(p: &[Vec<f64>], cx: f64, cy: f64, r: f64) -> Option<Coefficients> {
+pub(crate) fn invert(p: &[Vec<f64>], cx: f64, cy: f64, r: f64) -> Option<Coefficients> {
     let px = [
         [cx * cx * cx + cx * cy * cy - cx * r * r, -2.0 * cx * cy, cx],
         [-2.0 * cx * cx + r * r, 0.0, 0.0],

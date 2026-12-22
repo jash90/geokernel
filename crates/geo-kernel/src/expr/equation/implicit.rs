@@ -11,7 +11,7 @@ use crate::{Construction, Def, Error, Id, Kind, Value};
 mod residual;
 pub(super) use residual::supports_residual;
 mod transform;
-pub(crate) use transform::{exec as exec_transform, inversion_equation, is_image};
+pub(crate) use transform::{exec as exec_transform, inversion_equation, invert, is_image};
 
 /// Coefficients indexed by the power of x, then by the power of y.
 pub type Coefficients = Vec<Vec<f64>>;

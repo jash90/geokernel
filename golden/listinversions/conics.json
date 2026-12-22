@@ -1,0 +1,555 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listinversions-conics-001",
+      "group": "listinversions",
+      "script": [
+        "A = (-1, 0)",
+        "B = (1, 0)",
+        "O = (0, 0)",
+        "n = 2",
+        "e = Ellipse(A, B, 3)",
+        "h = Hyperbola(A, B, 0.5)",
+        "line = Line((0, -1), (2, -1))",
+        "p = Parabola(B, line)",
+        "k = Circle(O, n)",
+        "L = {e, h, p}",
+        "T = Mirror(L, k)",
+        "U = Mirror(L, e)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "move", "label": "O", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [0.5, 0.8660254037844386],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "line": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+            "vertex": [1.0, -0.5],
+            "p": 1.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+                "midpoint": [0.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "hyperbola",
+                "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+                "midpoint": [-0.0, 0.0],
+                "half_axes": [0.5, 0.8660254037844386],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "parabola",
+                "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+                "vertex": [1.0, -0.5],
+                "p": 1.0,
+                "eigenvectors": [
+                  [0.0, 1.0],
+                  [-1.0, 0.0]
+                ]
+              }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 2304.0, 0.0, -1152.0],
+                  [0.0],
+                  [2048.0, 0.0, -2304.0],
+                  [0.0],
+                  [-1152.0]
+                ],
+                "equation": "-1152x⁴ - 2304x² y² + 2048x² - 1152y⁴ + 2304y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 64.0, 0.0, 3.0],
+                  [0.0],
+                  [-192.0, 0.0, 6.0],
+                  [0.0],
+                  [3.0]
+                ],
+                "equation": "3x⁴ + 6x² y² - 192x² + 3y⁴ + 64y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 0.0, -32.0],
+                  [0.0, 0.0, -32.0],
+                  [64.0, -32.0],
+                  [-32.0]
+                ],
+                "equation": "-32x³ - 32x² y + 64x² - 32x y² - 32y³ = 0",
+                "input_form": false
+              }
+            ]
+          },
+          "U": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 11664.0, 0.0, -1152.0],
+                  [0.0],
+                  [10368.0, 0.0, -2304.0],
+                  [0.0],
+                  [-1152.0]
+                ],
+                "equation": "-1152x⁴ - 2304x² y² + 10368x² - 1152y⁴ + 11664y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 324.0, 0.0, 3.0],
+                  [0.0],
+                  [-972.0, 0.0, 6.0],
+                  [0.0],
+                  [3.0]
+                ],
+                "equation": "3x⁴ + 6x² y² - 972x² + 3y⁴ + 324y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 0.0, -72.0],
+                  [0.0, 0.0, -72.0],
+                  [324.0, -72.0],
+                  [-72.0]
+                ],
+                "equation": "-72x³ - 72x² y + 324x² - 72x y² - 72y³ = 0",
+                "input_form": false
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [0.5, 0.8660254037844386],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "line": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+            "vertex": [1.0, -0.5],
+            "p": 1.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+                "midpoint": [0.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "hyperbola",
+                "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+                "midpoint": [-0.0, 0.0],
+                "half_axes": [0.5, 0.8660254037844386],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "parabola",
+                "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+                "vertex": [1.0, -0.5],
+                "p": 1.0,
+                "eigenvectors": [
+                  [0.0, 1.0],
+                  [-1.0, 0.0]
+                ]
+              }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 144.0, 0.0, -1152.0],
+                  [0.0],
+                  [128.0, 0.0, -2304.0],
+                  [0.0],
+                  [-1152.0]
+                ],
+                "equation": "-1152x⁴ - 2304x² y² + 128x² - 1152y⁴ + 144y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 4.0, 0.0, 3.0],
+                  [0.0],
+                  [-12.0, 0.0, 6.0],
+                  [0.0],
+                  [3.0]
+                ],
+                "equation": "3x⁴ + 6x² y² - 12x² + 3y⁴ + 4y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 0.0, -8.0],
+                  [0.0, 0.0, -8.0],
+                  [4.0, -8.0],
+                  [-8.0]
+                ],
+                "equation": "-8x³ - 8x² y + 4x² - 8x y² - 8y³ = 0",
+                "input_form": false
+              }
+            ]
+          },
+          "U": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 11664.0, 0.0, -1152.0],
+                  [0.0],
+                  [10368.0, 0.0, -2304.0],
+                  [0.0],
+                  [-1152.0]
+                ],
+                "equation": "-1152x⁴ - 2304x² y² + 10368x² - 1152y⁴ + 11664y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 324.0, 0.0, 3.0],
+                  [0.0],
+                  [-972.0, 0.0, 6.0],
+                  [0.0],
+                  [3.0]
+                ],
+                "equation": "3x⁴ + 6x² y² - 972x² + 3y⁴ + 324y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 0.0, -72.0],
+                  [0.0, 0.0, -72.0],
+                  [324.0, -72.0],
+                  [-72.0]
+                ],
+                "equation": "-72x³ - 72x² y + 324x² - 72x y² - 72y³ = 0",
+                "input_form": false
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [0.5, 0.8660254037844386],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "line": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+            "vertex": [1.0, -0.5],
+            "p": 1.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1152.0, 0.0, -0.0, -0.0],
+                "midpoint": [0.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "hyperbola",
+                "matrix": [-12.0, 4.0, 3.0, 0.0, -0.0, -0.0],
+                "midpoint": [-0.0, 0.0],
+                "half_axes": [0.5, 0.8660254037844386],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "parabola",
+                "matrix": [4.0, 0.0, 0.0, -0.0, -4.0, -4.0],
+                "vertex": [1.0, -0.5],
+                "p": 1.0,
+                "eigenvectors": [
+                  [0.0, 1.0],
+                  [-1.0, 0.0]
+                ]
+              }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [-17536.0, 25856.0, -15216.0, 4160.0, -448.0],
+                  [12800.0, -9344.0, 2048.0],
+                  [-8064.0, 4160.0, -896.0],
+                  [2048.0],
+                  [-448.0]
+                ],
+                "equation": "-448x⁴ + 2048x³ - 896x² y² + 4160x² y - 8064x² + 2048x y² - 9344x y + 12800x - 448y⁴ + 4160y³ - 15216y² + 25856y = 17536",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [139.0, -184.0, 114.0, -40.0, 7.0],
+                  [-220.0, 176.0, -52.0],
+                  [126.0, -40.0, 14.0],
+                  [-52.0],
+                  [7.0]
+                ],
+                "equation": "7x⁴ - 52x³ + 14x² y² - 40x² y + 126x² - 52x y² + 176x y - 220x + 7y⁴ - 40y³ + 114y² - 184y = -139",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [-416.0, 696.0, -472.0, 152.0, -20.0],
+                  [360.0, -304.0, 80.0],
+                  [-260.0, 152.0, -40.0],
+                  [80.0],
+                  [-20.0]
+                ],
+                "equation": "-20x⁴ + 80x³ - 40x² y² + 152x² y - 260x² + 80x y² - 304x y + 360x - 20y⁴ + 152y³ - 472y² + 696y = 416",
+                "input_form": false
+              }
+            ]
+          },
+          "U": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 11664.0, 0.0, -1152.0],
+                  [0.0],
+                  [10368.0, 0.0, -2304.0],
+                  [0.0],
+                  [-1152.0]
+                ],
+                "equation": "-1152x⁴ - 2304x² y² + 10368x² - 1152y⁴ + 11664y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 324.0, 0.0, 3.0],
+                  [0.0],
+                  [-972.0, 0.0, 6.0],
+                  [0.0],
+                  [3.0]
+                ],
+                "equation": "3x⁴ + 6x² y² - 972x² + 3y⁴ + 324y² = 0",
+                "input_form": false
+              },
+              {
+                "type": "implicit",
+                "defined": true,
+                "coefficients": [
+                  [0.0, 0.0, 0.0, -72.0],
+                  [0.0, 0.0, -72.0],
+                  [324.0, -72.0],
+                  [-72.0]
+                ],
+                "equation": "-72x³ - 72x² y + 324x² - 72x y² - 72y³ = 0",
+                "input_form": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
