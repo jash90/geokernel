@@ -1239,6 +1239,82 @@ case("chart-parts", two_charts, [
     {"action": "run", "input": "pie = BarChart({1, 2, 3}, {2, 3, 4})"},
 ])
 
+
+def rerun(charts, lines):
+    """Styles the second part of every chart in full and runs `lines`."""
+    hatched = dict(bar_color=[200, 10, 20], bar_alpha="0.5", bar_hatch=[45, 10],
+                   bar_fill_type="HATCH")
+    styled = [part(line.split(" = ")[0], 2, **hatched) for line in charts]
+    return styled + [{"action": "run", "input": line} for line in lines]
+
+
+# The same line again: the chart stays as it is.
+inputs = ["k = 2", "A = (1, 1)", "L = {2, 3, 4}", "M = {2, 3, 4}"]
+again = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})",
+         "named = BarChart(L, {k, 3, 4})", "row = StickGraph(Sequence(i, i, 1, 3), {2, 3, 4})"]
+case("chart-parts", inputs + again, rerun(again, again))
+# Other constants in the place of constants: the chart stays and takes them.
+# With a random number the same line stays the same definition.
+drawn = "drawn = BarChart({2 + 0 random(), 3, 4}, {2, 3, 4})"
+constants = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})",
+             "named = BarChart(L, {2, 3, 4})", "step = StepGraph({2, 3, 4}, {2, 3, 4}, true)",
+             "wide = BarChart({1 + 1, sqrt(9), 4}, {2, 3, 4}, 1)", drawn]
+case("chart-parts", inputs + constants + ["reader = bars + 1"], rerun(constants, [
+    "bars = BarChart({2, 3, 4}, {2, 3, 9})", "pie = PieChart({1, 2, 5}, (1, 1))",
+    "named = BarChart(L, {2, 3, 9})",
+    "step = StepGraph({2, 3, 4, 5}, {2, 3, 4, 1}, false)",
+    "wide = BarChart({2, abs(-3), 4}, {2, 3, 4}, 0.5)", drawn,
+]))
+# Another number of inputs, or inputs of other classes: a new chart.
+numbers = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})",
+           "wide = BarChart({2, 3, 4}, {2, 3, 4}, 1)", "table = BarChart(0, 3, {2, 3, 4})"]
+case("chart-parts", inputs + numbers + ["reader = bars + 1"], rerun(numbers, [
+    "bars = BarChart({2, 3, 4}, {2, 3, 4}, 0.5)", "pie = PieChart({1, 2, 3}, (1, 1), 2)",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, 60\u00b0)",
+    "table = BarChart({2, 3, 4}, {2, 3, 4}, 1)",
+]))
+# An input that is a labelled object in one of the two lines or depends on
+# something, be it the algorithm of a command without a label: a new chart.
+labelled = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "named = BarChart(L, {2, 3, 4})",
+            "other = BarChart(L, {2, 3, 4})", "mixed = BarChart({2, 3, 4}, {k, 3, 4})",
+            "row = StickGraph(Sequence(i, i, 1, 3), {2, 3, 4})", "pie = PieChart({1, 2, 3})",
+            "least = BarChart({Min(2, 5), 3, 4}, {2, 3, 4})",
+            "chosen = BarChart({If(1 < 2, 2, 5), 3, 4}, {2, 3, 4})",
+            "count = BarChart({Length({1, 2}), 3, 4}, {2, 3, 4})", drawn]
+case("chart-parts", inputs + labelled, rerun(labelled, [
+    "bars = BarChart(L, {2, 3, 4})", "named = BarChart({2, 3, 4}, {2, 3, 4})",
+    "other = BarChart(M, {2, 3, 4})", "mixed = BarChart({2, 3, 5}, {k, 3, 4})",
+    "row = StickGraph(Sequence(i, i, 1, 3), {2, 3, 9})", "pie = PieChart({1, 2, 3}, A)",
+    "least = BarChart({Min(2, 5), 3, 4}, {2, 3, 9})",
+    "chosen = BarChart({If(1 < 2, 2, 5), 3, 4}, {2, 3, 9})",
+    "count = BarChart({Length({1, 2}), 3, 4}, {2, 3, 9})",
+    "drawn = BarChart({2 + 0 random(), 3, 4}, {2, 3, 9})",
+]))
+# A chart that was another object in between has no styles.
+two = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})",
+       "hist = BarChart({2, 3, 4}, {2, 3, 4})"]
+case("chart-parts", inputs + two, rerun(two, [
+    "bars = 2 + 3", "pie = 2 + 3", "hist = Histogram({0, 1, 2}, {3, 4})", *two,
+]))
+# Constants that leave the chart undefined: it keeps the count of its rows.
+case("chart-parts", ["bars = BarChart({2, 3, 4}, {2, 3, 4}, 1)"],
+     rerun(["bars = BarChart({2, 3, 4}, {2, 3, 4}, 1)"],
+           ["bars = BarChart({2, 3, 4}, {2, 3, 4}, -1)"]))
+# A new chart keeps the colours beyond the parts it has, but not when another
+# object reads it: the construction is built again from its file text then.
+charts = ["read = BarChart({2, 3, 4}, {2, 3, 4}, k)", "some = BarChart({2, 3, 4}, {2, 3, 4})",
+          "bars = BarChart({2, 3, 4}, {2, 3, 4}, k)", "thin = BarChart({2, 3, 4}, {2, 3, 4})"]
+steps = [part(line.split(" = ")[0], 3, bar_color=[200, 10, 20]) for line in charts]
+for undefined_chart, short_chart in [("read", "some"), ("bars", "thin")]:
+    steps += [
+        {"action": "set_number", "label": "k", "value": -1},
+        {"action": "run", "input": f"{undefined_chart} = BarChart(L, {{2, 3, 4}}, k)"},
+        {"action": "set_number", "label": "k", "value": 1},
+        {"action": "run", "input": f"{short_chart} = BarChart({{2, 3}}, {{2, 3}}, 1)"},
+        {"action": "run", "input": f"{short_chart} = BarChart({{2, 3, 4}}, {{2, 3, 4}}, 1)"},
+    ]
+case("chart-parts", inputs + charts + ["reader = read + some"], steps)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

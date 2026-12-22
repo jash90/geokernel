@@ -1,0 +1,68 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-016",
+  "script": [
+    "k = 2",
+    "A = (1, 1)",
+    "L = {2, 3, 4}",
+    "M = {2, 3, 4}",
+    "bars = BarChart({2, 3, 4}, {2, 3, 4})",
+    "named = BarChart(L, {2, 3, 4})",
+    "other = BarChart(L, {2, 3, 4})",
+    "mixed = BarChart({2, 3, 4}, {k, 3, 4})",
+    "row = StickGraph(Sequence(i, i, 1, 3), {2, 3, 4})",
+    "pie = PieChart({1, 2, 3})",
+    "least = BarChart({Min(2, 5), 3, 4}, {2, 3, 4})",
+    "chosen = BarChart({If(1 < 2, 2, 5), 3, 4}, {2, 3, 4})",
+    "count = BarChart({Length({1, 2}), 3, 4}, {2, 3, 4})",
+    "drawn = BarChart({2 + 0 random(), 3, 4}, {2, 3, 4})",
+    "bars = BarChart(L, {2, 3, 4})",
+    "named = BarChart({2, 3, 4}, {2, 3, 4})",
+    "other = BarChart(M, {2, 3, 4})",
+    "mixed = BarChart({2, 3, 5}, {k, 3, 4})",
+    "row = StickGraph(Sequence(i, i, 1, 3), {2, 3, 9})",
+    "pie = PieChart({1, 2, 3}, A)",
+    "least = BarChart({Min(2, 5), 3, 4}, {2, 3, 9})",
+    "chosen = BarChart({If(1 < 2, 2, 5), 3, 4}, {2, 3, 9})",
+    "count = BarChart({Length({1, 2}), 3, 4}, {2, 3, 9})",
+    "drawn = BarChart({2 + 0 random(), 3, 4}, {2, 3, 9})"
+  ],
+  "objects": {
+    "k": { "type": "number", "defined": true, "value": 2.0 },
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 4.0 }
+      ]
+    },
+    "M": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 4.0 }
+      ]
+    },
+    "bars": { "type": "number", "defined": true, "value": 9.0 },
+    "named": { "type": "number", "defined": true, "value": 9.0 },
+    "other": { "type": "number", "defined": true, "value": 9.0 },
+    "mixed": { "type": "number", "defined": true, "value": 9.0 },
+    "row": { "type": "number", "defined": true, "value": 14.0 },
+    "pie": {
+      "type": "piechart",
+      "defined": true,
+      "center": [1.0, 1.0],
+      "radius": 3.0,
+      "fractions": [0.16666666666666666, 0.3333333333333333, 0.5]
+    },
+    "least": { "type": "number", "defined": true, "value": 14.0 },
+    "chosen": { "type": "number", "defined": true, "value": 14.0 },
+    "count": { "type": "number", "defined": true, "value": 14.0 },
+    "drawn": { "type": "number", "defined": true, "value": 14.0 }
+  }
+}
