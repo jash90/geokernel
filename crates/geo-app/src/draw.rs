@@ -660,87 +660,89 @@ fn paint_layer<'c>(
         }
     }
 
-    let paint_chart =
-        |id, chart: &geo_kernel::algo::charts::ChartData, labels: &mut Vec<Label<'c>>| {
-            let Some(frame) = charts else {
-                return;
-            };
-            let col = color(id);
-            // `GeoPieChart` starts opaque; the file or the dialog may set another
-            // alpha for its slices.
-            let opacity = c
-                .dynamic_fill_opacity(id)
-                .or(c.appearance(id).fill_opacity)
-                .or_else(|| scene.palette.imported_style(id)?.alpha)
-                .unwrap_or(1.0);
-            let saved = scene.palette.imported_style(id);
-            let slices = chart.pie.as_ref().map_or_else(Vec::new, |pie| {
-                let object =
-                    geo_app_core::fill::fill(c, saved, id).filter(|fill| fill.pattern.is_hatch());
-                if object.is_none() && c.appearance(id).saved_tags.is_none() {
-                    return Vec::new();
-                }
-                let background = c
-                    .appearance(id)
-                    .text_background
-                    .or_else(|| saved.and_then(|style| style.background))
-                    .filter(|&rgba| rgba != [0; 4])
-                    .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
-                let object = object.as_ref().map(|fill| {
-                    let look = look(id, fill, opacity);
-                    (look.plain, look.pattern)
-                });
-                let stroke = line_width(c, id, CURVE_WIDTH);
-                let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-                charts::slice_fills(
-                    pie,
-                    opacity,
-                    c.appearance(id).saved_tags.as_ref(),
-                    object,
-                    background,
-                    |fill| tiles.get(painter.ctx(), fill, stroke),
-                )
+    let paint_chart = |id,
+                       chart: &geo_kernel::algo::charts::ChartData,
+                       labels: &mut Vec<Label<'c>>| {
+        let Some(frame) = charts else {
+            return;
+        };
+        let col = color(id);
+        // `GeoPieChart` starts opaque; the file or the dialog may set another
+        // alpha for its slices.
+        let opacity = c
+            .dynamic_fill_opacity(id)
+            .or(c.appearance(id).fill_opacity)
+            .or_else(|| scene.palette.imported_style(id)?.alpha)
+            .unwrap_or(1.0);
+        let saved = scene.palette.imported_style(id);
+        let slices = chart.pie.as_ref().map_or_else(Vec::new, |pie| {
+            let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
+                fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())
             });
-            let style = charts::Style {
+            if object.is_none() && c.appearance(id).saved_tags.is_none() {
+                return Vec::new();
+            }
+            let background = c
+                .appearance(id)
+                .text_background
+                .or_else(|| saved.and_then(|style| style.background))
+                .filter(|&rgba| rgba != [0; 4])
+                .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
+            let object = object.as_ref().map(|fill| {
+                let look = look(id, fill, opacity);
+                (fill.pattern, look)
+            });
+            let stroke = line_width(c, id, CURVE_WIDTH);
+            let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
+            charts::slice_fills(
+                pie,
                 opacity,
-                line_type: line_type(id),
-                slices,
-            };
-            if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
-                if let Some((fill, opacity)) = interior(id) {
-                    for mark in &chart.marks {
-                        if let geo_kernel::algo::charts::ChartMark::Box {
-                            x: [left, right],
-                            y: [bottom, top],
-                        } = *mark
-                        {
-                            let points = [
-                                screen(left, bottom),
-                                screen(left, top),
-                                screen(right, top),
-                                screen(right, bottom),
-                            ];
-                            if let Some(region) = fill::Region::closed(points.to_vec()) {
-                                paint_region(id, region, &fill, opacity);
-                            }
+                c.appearance(id).saved_tags.as_ref(),
+                object,
+                background,
+                |fill| tiles.get(painter.ctx(), fill, stroke),
+            )
+        });
+        let style = charts::Style {
+            opacity,
+            line_type: line_type(id),
+            slices,
+        };
+        if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
+            if let Some((fill, opacity)) = interior(id) {
+                for mark in &chart.marks {
+                    if let geo_kernel::algo::charts::ChartMark::Box {
+                        x: [left, right],
+                        y: [bottom, top],
+                    } = *mark
+                    {
+                        let points = [
+                            screen(left, bottom),
+                            screen(left, top),
+                            screen(right, top),
+                            screen(right, bottom),
+                        ];
+                        if let Some(region) = fill::Region::closed(points.to_vec()) {
+                            paint_region(id, region, &fill, opacity);
                         }
                     }
                 }
             }
-            if let Some(at) = frame.draw(c, id, chart, col, style) {
-                let local = at - origin;
-                labels.push(label(
-                    id,
-                    Cow::Borrowed(c.label(id)),
-                    (
-                        f64::from(local.x.trunc()),
-                        f64::from(local.y.trunc() + label_font()),
-                    ),
-                    col,
-                    Align2::LEFT_BOTTOM,
-                ));
-            }
-        };
+        }
+        if let Some(at) = frame.draw(c, id, chart, col, style) {
+            let local = at - origin;
+            labels.push(label(
+                id,
+                Cow::Borrowed(c.label(id)),
+                (
+                    f64::from(local.x.trunc()),
+                    f64::from(local.y.trunc() + label_font()),
+                ),
+                col,
+                Align2::LEFT_BOTTOM,
+            ));
+        }
+    };
     let paint_charts = |low, high, labels: &mut Vec<Label<'c>>| {
         for (id, chart) in c.charts() {
             let (chart_layer, priority, _) = c.drawing_order(id);

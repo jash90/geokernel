@@ -81,6 +81,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         let previous_draft = dialog.draft.take();
         let mut blurred = None;
         let mut changes = Vec::new();
+        let mut picture = None;
         let uses_dynamic_caption = dialog.tab == Tab::Basic
             && app.wb.property_value(id, Field::UseDynamicCaption) == "true";
         let conic_forms = (dialog.tab == Tab::Algebra
@@ -151,6 +152,19 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                             .inner
                         },
                     );
+                    if field == Field::FillType {
+                        let image = value.parse::<u8>().ok()
+                            == Some(geo_kernel::kernel::appearance::FillStyle::IMAGE);
+                        let choose = image && (result.inner || ui.button("Zmień obraz…").clicked());
+                        if let Some(file) =
+                            fill_image_picker(ui, choose, result.inner, &mut dialog.fill_image_path)
+                        {
+                            picture = Some(file);
+                        }
+                        if choose {
+                            continue;
+                        }
+                    }
                     if result.inner {
                         if previous_draft
                             .as_ref()
@@ -208,7 +222,19 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             dialog.error = dialog.error.or(error);
             ctx.request_repaint();
         }
+        if let Some(path) = picture {
+            let result = crate::app::read_image(&path)
+                .map_err(|_| EditError::InvalidValue)
+                .and_then(|bytes| app.wb.set_fill_image(dialog.targets(), bytes));
+            if result.is_ok() {
+                dialog.fill_image_path = None;
+                app.wb.refresh_properties(&mut dialog);
+            }
+            dialog.error = result.err();
+            ctx.request_repaint();
+        }
         if next_tab != dialog.tab {
+            dialog.fill_image_path = None;
             dialog.tab = next_tab;
             dialog.draft = None;
         }
@@ -227,6 +253,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             {
                 if app.undo() {
                     dialog.draft = None;
+                    dialog.fill_image_path = None;
                     app.wb.refresh_properties(&mut dialog);
                 }
                 ctx.request_repaint();
@@ -237,6 +264,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             {
                 if app.redo() {
                     dialog.draft = None;
+                    dialog.fill_image_path = None;
                     app.wb.refresh_properties(&mut dialog);
                 }
                 ctx.request_repaint();
@@ -251,6 +279,47 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
     } else {
         app.properties = Some(dialog);
     }
+}
+
+fn fill_image_picker(
+    ui: &mut Ui,
+    choose: bool,
+    changed: bool,
+    pending: &mut Option<String>,
+) -> Option<std::path::PathBuf> {
+    let mut picture = None;
+    if choose {
+        use crate::chooser::{choose, Chooser, Chosen};
+        match choose(Chooser::Image(None)) {
+            Chosen::Files(files) => picture = files.into_iter().next(),
+            Chosen::Cancelled => *pending = None,
+            Chosen::NotAsked => *pending = Some(String::new()),
+        }
+    } else if changed {
+        *pending = None;
+    }
+    if let Some(path) = pending {
+        let label = ui.label("Plik wypełnienia");
+        let input = ui.text_edit_singleline(path).labelled_by(label.id);
+        let submit = input.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        let cancel = ui
+            .horizontal(|ui| {
+                let ready = !path.trim().is_empty();
+                if ui
+                    .add_enabled(ready, egui::Button::new("Wczytaj obraz"))
+                    .clicked()
+                    || (ready && submit)
+                {
+                    picture = Some(std::path::PathBuf::from(path.trim()));
+                }
+                ui.button("Anuluj wybór").clicked()
+            })
+            .inner;
+        if cancel {
+            *pending = None;
+        }
+    }
+    picture
 }
 
 fn dynamic_caption(
@@ -396,9 +465,7 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
         if let Input::Choice(choices) = input {
             let current = value.parse::<usize>().ok();
             let selected = current.and_then(|i| Some((i, *choices.get(i)?)));
-            let choices = choices.iter().copied().enumerate().filter(|&(i, choice)| {
-                choice != geo_app_core::properties::IMAGE_FILL || Some(i) == current
-            });
+            let choices = choices.iter().copied().enumerate();
             return choice_input(ui, label.id, selected, choices, value);
         }
         // Without a draft the field edits the value in place: it is copied
