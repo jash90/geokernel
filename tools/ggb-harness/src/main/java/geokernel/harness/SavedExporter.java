@@ -2,6 +2,7 @@ package geokernel.harness;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import java.util.Set;
 
 import org.geogebra.common.awt.GColor;
 import org.geogebra.common.factories.AwtFactoryCommon;
+import org.geogebra.common.gui.dialog.options.model.FillingModel;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.headless.Utf8Control;
@@ -23,6 +25,7 @@ import org.geogebra.common.kernel.CircularDefinitionException;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.LinearEquationRepresentable;
 import org.geogebra.common.kernel.QuadraticEquationRepresentable;
+import org.geogebra.common.kernel.algos.ChartStyle;
 import org.geogebra.common.kernel.arithmetic.NumberValue;
 import org.geogebra.common.kernel.geos.AngleProperties;
 import org.geogebra.common.kernel.geos.ChartStyleGeo;
@@ -184,6 +187,20 @@ public final class SavedExporter {
                 reloaded = true;
                 continue;
             }
+            if ("reopen".equals(action)) {
+                try {
+                    app.getXMLio().processXMLString(app.getXML(), true, false);
+                } catch (org.geogebra.common.io.XMLParseException error) {
+                    throw new IllegalArgumentException(error);
+                }
+                reloaded = true;
+                continue;
+            }
+            if ("run".equals(action)) {
+                runCommands(kernel, List.of(step.get("input")), script, created);
+                reloaded = true;
+                continue;
+            }
             GeoElement geo = kernel.lookupLabel((String) step.get("label"));
             if (geo == null) {
                 throw new IllegalArgumentException(step.get("label") + " does not exist");
@@ -212,9 +229,11 @@ public final class SavedExporter {
                 geo.setFillImage(name);
             } else if ("bar_image".equals(action) && geo instanceof ChartStyleGeo chart) {
                 String name = (String) step.get("file");
-                chart.getStyle().setBarFillType(FillType.IMAGE, 2);
-                chart.getStyle().setBarImage(name, 2);
+                chart.getStyle().setBarFillType(FillType.IMAGE, bar(step));
+                chart.getStyle().setBarImage(name, bar(step));
                 SavedImages.addAsset(name, Boolean.TRUE.equals(step.get("large")), imageAssets);
+            } else if ("filling_edit".equals(action) && geo instanceof ChartStyleGeo) {
+                editFilling(app, geo, step, imageAssets);
             } else if ("move".equals(action) && geo instanceof GeoPoint p
                     && (p.isIndependent() || p.isPointOnPath())) {
                 p.setCoords(number(step.get("x")), number(step.get("y")), 1.0);
@@ -347,7 +366,7 @@ public final class SavedExporter {
             String key = (String) entry.getKey();
             Object value = entry.getValue();
             switch (key) {
-                case "action", "label" -> {
+                case "action", "label", "bar" -> {
                 }
                 case "color" -> geo.setObjColor(color((List<?>) value));
                 case "alpha" -> geo.setAlphaValue(number(value));
@@ -453,12 +472,19 @@ public final class SavedExporter {
                 case "keep_type" -> ((GeoSegment) geo).setKeepTypeOnGeometricTransform((Boolean) value);
                 case "mask" -> ((GeoPolygon) geo).setIsMask((Boolean) value);
                 case "slice_color", "bar_color" ->
-                        ((ChartStyleGeo) geo).getStyle().setBarColor(color((List<?>) value), 2);
+                        ((ChartStyleGeo) geo).getStyle().setBarColor(color((List<?>) value), bar(step));
                 case "bar_alpha" -> ((ChartStyleGeo) geo).getStyle().setBarAlpha(
-                        Float.parseFloat((String) value), 2);
+                        Float.parseFloat((String) value), bar(step));
                 case "bar_fill_type" ->
                         ((ChartStyleGeo) geo).getStyle().setBarFillType(
-                                FillType.valueOf((String) value), 2);
+                                FillType.valueOf((String) value), bar(step));
+                case "bar_hatch" -> {
+                    ChartStyle bars = ((ChartStyleGeo) geo).getStyle();
+                    bars.setBarHatchAngle(integer(((List<?>) value).get(0)), bar(step));
+                    bars.setBarHatchDistance(integer(((List<?>) value).get(1)), bar(step));
+                }
+                case "bar_symbol" ->
+                        ((ChartStyleGeo) geo).getStyle().setBarSymbol((String) value, bar(step));
                 case "angle_style" -> ((AngleProperties) geo).setAngleStyle(integer(value));
                 case "emphasize_right_angle" ->
                         ((AngleProperties) geo).setEmphasizeRightAngle((Boolean) value);
@@ -547,6 +573,56 @@ public final class SavedExporter {
             }
             // The headless view keeps drawables; refresh them before the next setter repaints.
             geo.updateRepaint();
+        }
+    }
+
+    /** The bar or slice a step styles, from 1. */
+    private static int bar(Map<?, ?> step) {
+        return step.get("bar") == null ? 2 : integer(step.get("bar"));
+    }
+
+    /**
+     * An edit of the filling panel of the Style tab, whose controls show the
+     * values of the step: bar 0 is the choice of all bars.
+     */
+    private static void editFilling(App app, GeoElement geo, Map<?, ?> step,
+            Map<String, byte[]> imageAssets) throws IOException {
+        FillType type = FillType.valueOf(
+                step.get("type") instanceof String name ? name : FillType.STANDARD.name());
+        Map<String, Object> controls = new LinkedHashMap<>();
+        controls.put("getSelectedBarIndex", bar(step));
+        controls.put("getSelectedFillType", type);
+        controls.put("getFillingValue",
+                step.get("opacity") == null ? 0.0 : number(step.get("opacity")));
+        controls.put("getAngleValue", step.get("angle") == null ? 0 : integer(step.get("angle")));
+        controls.put("getDistanceValue",
+                step.get("distance") == null ? 0 : integer(step.get("distance")));
+        controls.put("getSelectedSymbolText", step.get("symbol_text"));
+        var panel = FillingModel.IFillingListener.class;
+        var model = new FillingModel(app);
+        model.setListener((FillingModel.IFillingListener) Proxy.newProxyInstance(
+                panel.getClassLoader(), new Class<?>[] {panel},
+                (proxy, method, args) -> controls.get(method.getName())));
+        model.setGeos(new Object[] {geo});
+        String edit = (String) step.get("edit");
+        switch (edit) {
+            case "type" -> {
+                int index = 0;
+                while (model.getFillTypeAt(index) != type) {
+                    index++;
+                }
+                model.applyFillType(index);
+            }
+            case "angle_distance" -> model.applyAngleAndDistance(
+                    (Integer) controls.get("getAngleValue"),
+                    (Integer) controls.get("getDistanceValue"));
+            case "opacity" -> model.applyOpacity(integer(step.get("opacity")));
+            case "symbol" -> model.applyUnicode((String) step.get("symbol"));
+            case "image" -> {
+                SavedImages.addAsset((String) step.get("file"), false, imageAssets);
+                model.applyImage((String) step.get("file"));
+            }
+            default -> throw new IllegalArgumentException("unknown filling edit " + edit);
         }
     }
 

@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-012",
+  "script": [
+    "bars = BarChart({2, 3, 4}, {2, 3, 4})",
+    "pie = PieChart({1, 2, 3})",
+    "bars = StickGraph({1, 2, 3}, {2, 3, 4})",
+    "pie = BarChart({1, 2, 3}, {2, 3, 4})"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": true, "value": 9.0 },
+    "pie": { "type": "number", "defined": true, "value": 9.0 }
+  }
+}

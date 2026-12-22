@@ -1145,6 +1145,100 @@ case("inline-path-list", [
     "P = Point({s, t})", "N = Point({3, 5})", "k = PathParameter(P)",
 ], [mv("P", 2, 4)])
 
+# The styles of single bars and slices (ChartStyle). The first part and the last
+# one count too, and a stick or step graph has one part for each of its rows.
+def part(label, bar, **style):
+    return {"action": "style", "label": label, "bar": bar, **style}
+
+
+def filling(label, bar, edit, **controls):
+    """An edit of the filling panel of the Style tab; bar 0 is the choice of all."""
+    return {"action": "filling_edit", "label": label, "bar": bar, "edit": edit, **controls}
+
+
+chart_kinds = [
+    "bars = BarChart({2, 3, 4, 6}, {2, 0, 4, 1})", "pie = PieChart({1, 2, 3, 4})",
+    "stick = StickGraph({1, 2, 3}, {2, 3, 1})", "step = StepGraph({1, 2, 4}, {2, 3, 1}, true)",
+]
+case("chart-parts", chart_kinds, [
+    part("bars", 1, bar_color=[200, 10, 20], bar_alpha="0.3"),
+    part("bars", 2, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20]),
+    part("bars", 4, bar_symbol="$", bar_fill_type="SYMBOLS", bar_alpha="1"),
+    part("bars", 5, bar_color=[1, 2, 3]),
+    part("pie", 1, bar_alpha="0"),
+    part("pie", 4, bar_hatch=[45, 10], bar_fill_type="HATCH", bar_color=[10, 20, 30]),
+    part("stick", 3, bar_color=[0, 0, 255]),
+    part("step", 1, bar_color=[0, 255, 0]),
+    part("step", 3, bar_color=[255, 0, 0], bar_alpha="0.7"),
+])
+case("chart-parts", ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})"], [
+    {"action": "bar_image", "label": "bars", "bar": 1, "file": "first.png"},
+    {"action": "bar_image", "label": "bars", "bar": 3, "file": "last.jpg"},
+    part("bars", 3, bar_alpha="0.6"),
+    {"action": "bar_image", "label": "pie", "bar": 3, "file": "last.jpg"},
+    part("pie", 3, bar_alpha="1"),
+], archive=True)
+# The Style tab stores its opacity as a double and the reader as a float.
+opacity_edits = [
+    filling("bars", 1, "opacity", opacity=30), filling("pie", 3, "opacity", opacity=70),
+]
+two_charts = ["bars = BarChart({2, 3, 4}, {2, 3, 4})", "pie = PieChart({1, 2, 3})"]
+case("chart-parts", two_charts, opacity_edits)
+case("chart-parts", two_charts, opacity_edits + [{"action": "reopen"}])
+# Standard keeps the angle and the distance of the sliders, and symbols start with "$".
+case("chart-parts", two_charts, [
+    filling("bars", 1, "type", type="HATCH", angle=45, distance=10),
+    filling("bars", 1, "angle_distance", type="HATCH", angle=60, distance=25),
+    filling("bars", 2, "type", type="STANDARD", angle=45, distance=10),
+    filling("bars", 3, "type", type="SYMBOLS", angle=45, distance=10),
+    filling("pie", 1, "type", type="SYMBOLS", angle=45, distance=10),
+    filling("pie", 1, "symbol", symbol="@"),
+    filling("pie", 2, "type", type="BRICK", angle=90, distance=12),
+])
+# All bars: the parts lose their fill, their colour and opacity stay.
+case("chart-parts", two_charts, [
+    part("bars", 1, bar_color=[200, 10, 20], bar_alpha="0.5", bar_hatch=[45, 10],
+         bar_fill_type="HATCH"),
+    part("pie", 2, bar_alpha="0.5", bar_fill_type="SYMBOLS", bar_symbol="@"),
+    filling("bars", 0, "opacity", opacity=80),
+    filling("pie", 0, "type", type="WEAVING", angle=45, distance=10),
+])
+case("chart-parts", two_charts, [
+    filling("bars", 2, "type", type="HATCH", angle=45, distance=10),
+    filling("bars", 2, "image", file="bar.png"),
+    filling("bars", 3, "opacity", opacity=40),
+    filling("bars", 3, "image", file="bar.png"),
+    filling("pie", 1, "image", file="slice.jpg"),
+], archive=True)
+# An undefined pie has no slice; the other charts keep the count of the last
+# computation that went through their rows, also when a row is undefined.
+undefined_charts = [
+    "k = 1", "pie = PieChart({k, 2, 3})", "bars = BarChart({1, 2, 3}, {2, 3, 4}, k)",
+    "stick = StickGraph(Sequence(i, i, 1, 3 - k), Sequence(i, i, 1, 2))",
+    "nan = BarChart(Sequence(i, i, 1, 3 - k), Sequence(sqrt(k) i, i, 1, 3 - k), 1)",
+]
+undefined_parts = [
+    part(label, bar, bar_color=[200, 10, 20])
+    for label, bars in [("pie", [2]), ("bars", [1, 3]), ("stick", [1, 4]), ("nan", [1, 2, 4])]
+    for bar in bars
+]
+undefined = {"action": "set_number", "label": "k", "value": -1}
+case("chart-parts", undefined_charts, undefined_parts)
+case("chart-parts", undefined_charts, undefined_parts + [undefined])
+case("chart-parts", undefined_charts, undefined_parts + [undefined, {"action": "reopen"}])
+case("chart-parts", undefined_charts, undefined_parts + [
+    undefined, {"action": "reopen"}, {"action": "set_number", "label": "k", "value": 1},
+])
+
+# A chart that takes the label of another one takes its colours alone.
+case("chart-parts", two_charts, [
+    part("bars", 2, bar_color=[200, 10, 20], bar_alpha="0.5", bar_hatch=[45, 10],
+         bar_fill_type="HATCH"),
+    part("pie", 2, bar_color=[10, 20, 30], bar_alpha="0.5", bar_fill_type="BRICK"),
+    {"action": "run", "input": "bars = StickGraph({1, 2, 3}, {2, 3, 4})"},
+    {"action": "run", "input": "pie = BarChart({1, 2, 3}, {2, 3, 4})"},
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
