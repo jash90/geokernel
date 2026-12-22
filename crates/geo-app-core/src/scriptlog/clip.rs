@@ -15,7 +15,7 @@ mod pictures;
 
 use super::*;
 use geo_kernel::script::saved::Property;
-use pictures::Pictures;
+pub(crate) use pictures::Pictures;
 use std::collections::HashMap;
 
 /// The objects of a copy: what a journal says about them.
@@ -462,14 +462,15 @@ impl Log {
 
     /// The journal followed by `clip` under the labels of `names`, with the
     /// objects `hide` (old labels) hidden. `reads` gives what each copied
-    /// object reads, by the old labels.
+    /// object reads, by the old labels. A replay must pass
+    /// [`Pictures::check`].
     pub(crate) fn with_clip(
         &self,
         clip: &Clip,
         names: &Names,
         hide: &BTreeSet<String>,
         reads: &HashMap<String, BTreeSet<String>>,
-    ) -> Result<Log, String> {
+    ) -> Result<(Log, Pictures), String> {
         let mut log = self.clone();
         let commands = log.add_copied_tools(&clip.tools)?;
         let pictures = Pictures::new(self, &clip.ops)?;
@@ -517,7 +518,7 @@ impl Log {
                 );
             }
         }
-        Ok(log)
+        Ok((log, pictures))
     }
 }
 

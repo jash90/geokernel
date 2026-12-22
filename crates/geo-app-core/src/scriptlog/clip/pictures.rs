@@ -5,7 +5,8 @@
 //! gives it up for a free one. A name a file gave its picture stays: the
 //! reference has one table for those (`ImageManagerD.externalImageTable`).
 
-use super::{decode_text, encode_text, Log, Op};
+use super::{decode_text, encode_text, Construction, Log, Names, Op};
+use crate::fill::FillImage;
 use geo_import::export::MAX_INSERTED_IMAGE_ASSETS;
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::script::saved::Property;
@@ -46,11 +47,13 @@ fn name_in(line: &str) -> Option<Range<usize>> {
 
 /// What becomes of the pictures of a copy.
 #[derive(Default)]
-pub(super) struct Pictures {
+pub(crate) struct Pictures {
     /// The new names of those that change theirs.
     renamed: HashMap<Arc<str>, Arc<str>>,
     /// Those the journal has already, by their names in the copy.
     known: HashSet<Arc<str>>,
+    /// All of them, by their names in the journal.
+    brought: HashSet<Arc<str>>,
 }
 
 impl Pictures {
@@ -64,10 +67,11 @@ impl Pictures {
         if copied.is_empty() {
             return Ok(pictures);
         }
+        let journal: Vec<_> = assets(log.ops.items()).collect();
         let mut present = HashMap::new();
         // The first numbered name of every picture, by its digest.
         let mut contents: HashMap<u64, Vec<(&RasterAsset, Arc<str>)>> = HashMap::new();
-        for (name, asset) in assets(log.ops.items()) {
+        for &(name, asset) in &journal {
             present.insert(name.as_ref(), asset);
             if numbered(name).is_some() {
                 let same = contents.entry(asset.digest()).or_default();
@@ -77,27 +81,28 @@ impl Pictures {
             }
         }
         let mut next: HashMap<&str, usize> = HashMap::new();
-        let mut new = 0;
+        let mut new = Vec::new();
         for (name, asset) in copied {
             let taken = present.get(name.as_ref());
             if taken.is_some_and(|known| *known == asset) {
                 pictures.known.insert(name.clone());
+                pictures.brought.insert(name.clone());
                 continue;
             }
             let Some(prefix) = numbered(name) else {
                 if taken.is_some() {
                     return Err(format!("another image is named `{name}`"));
                 }
-                new += 1;
+                new.push((name.clone(), asset));
                 continue;
             };
             let same = contents.entry(asset.digest()).or_default();
             if let Some((_, first)) = same.iter().find(|(known, _)| *known == asset) {
                 pictures.known.insert(name.clone());
                 pictures.renamed.insert(name.clone(), first.clone());
+                pictures.brought.insert(first.clone());
                 continue;
             }
-            new += 1;
             let mut free = name.clone();
             if taken.is_some() {
                 // Every smaller number of the prefix is taken.
@@ -108,12 +113,40 @@ impl Pictures {
                 }
                 pictures.renamed.insert(name.clone(), free.clone());
             }
-            same.push((asset, free));
+            same.push((asset, free.clone()));
+            new.push((free, asset));
         }
-        if new > 0 && present.len() + new > MAX_INSERTED_IMAGE_ASSETS {
-            return Err("too many image assets to save this construction".into());
+        if !new.is_empty() {
+            if present.len() + new.len() > MAX_INSERTED_IMAGE_ASSETS {
+                return Err("too many image assets to save this construction".into());
+            }
+            let all = journal.iter().map(|&(name, asset)| (name, asset));
+            let all = all.chain(new.iter().map(|(name, asset)| (name, *asset)));
+            RasterAsset::check_archive_budget(all.map(|(name, asset)| (name.as_ref(), asset)))?;
         }
+        let new = new.into_iter().map(|(name, _)| name);
+        pictures.brought.extend(new);
         Ok(pictures)
+    }
+
+    /// An error when an object of the copy names a picture that the copy did
+    /// not bring, or one that `c`, a replay of the journal, does not have. It
+    /// would show no picture, or later another one of the name.
+    pub(crate) fn check(&self, c: &Construction, copied: &Names) -> Result<(), String> {
+        let missing = |name: &str| {
+            !name.starts_with(FillImage::INTERNAL_ROOT)
+                && !(self.brought.contains(name) && c.has_image_asset(name))
+        };
+        let complete = copied.values().filter_map(|label| c.id(label)).all(|id| {
+            let mut style = c.appearance(id).clone();
+            let mut fills = style.image_names_mut();
+            !fills.any(|name| missing(name)) && !c.image(id).is_some_and(|i| missing(&i.name))
+        });
+        if complete {
+            Ok(())
+        } else {
+            Err("an image asset of the copied objects is missing".into())
+        }
     }
 
     /// `op` with its pictures under their new names, or `None` for a picture

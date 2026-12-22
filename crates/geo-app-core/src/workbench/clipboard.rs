@@ -712,7 +712,7 @@ impl Workbench {
         let with_clip = |log: &Log, names: &Names| {
             log.with_clip(&clipboard.clip, names, &clipboard.hide, &clipboard.reads)
         };
-        let mut log = if overwritten.is_empty() {
+        let (mut log, mut pictures) = if overwritten.is_empty() {
             with_clip(&self.log, &names)?
         } else {
             let mut base = self.copy(&self.log);
@@ -730,15 +730,19 @@ impl Workbench {
             base.forget_missing(&left);
             with_clip(&base, &names)?
         };
+        // What a failure after the renaming has to put back.
+        let mut unnamed = None;
         if !moved.is_empty() {
+            let fresh = self.fresh_in_first_view.clone();
             if self.rename_all(&moved, None).is_ok() {
-                log = with_clip(&self.log, &names)?;
+                unnamed = Some(fresh);
+                (log, pictures) = with_clip(&self.log, &names)?;
             } else {
                 // a line the kernel cannot read with its outputs named:
                 // the originals keep their labels
                 self.notice = None;
                 (names, pasted, _) = self.paste_names(clipboard, fast, false, &overwritten, false);
-                log = with_clip(&self.log, &names)?;
+                (log, pictures) = with_clip(&self.log, &names)?;
             }
         }
         for (label, views) in &clipboard.views {
@@ -783,7 +787,24 @@ impl Workbench {
                 .collect()
         };
         let gesture = self.gesture.take();
-        let restored = self.restore_state(log, false, Some(styles));
+        let restored = self.restore_accepted(log, false, Some(styles), None, |c| {
+            pictures.check(c, &names)
+        });
+        if let (Err(_), Some(fresh)) = (&restored, unnamed) {
+            // The originals that moved take their labels back.
+            let UndoState {
+                log,
+                file_object_styles,
+                label_presentation,
+                ..
+            } = before.clone();
+            if self
+                .restore_presentation(log, false, file_object_styles, label_presentation)
+                .is_ok()
+            {
+                self.fresh_in_first_view = fresh;
+            }
+        }
         self.gesture = gesture;
         restored?;
         for label in &overwritten {

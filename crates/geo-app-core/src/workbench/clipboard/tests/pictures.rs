@@ -6,6 +6,8 @@ use geo_kernel::kernel::image::encode_png;
 use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
+mod missing;
+
 type Pictures = BTreeMap<String, Vec<u8>>;
 
 fn png(shade: u8) -> Vec<u8> {
