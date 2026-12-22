@@ -1901,10 +1901,10 @@ impl Workbench {
                     Element::Value(Kind::Boolean | Kind::Button | Kind::InputBox, _) => {
                         return false;
                     }
-                    Element::List(nested) => {
-                        if !object.is_some_and(|id| crate::widget::is_drop_down(c, id)) {
-                            pending.push(nested);
-                        }
+                    Element::List(nested)
+                        if !object.is_some_and(|id| crate::widget::is_drop_down(c, id)) =>
+                    {
+                        pending.push(nested);
                     }
                     _ => {}
                 }
