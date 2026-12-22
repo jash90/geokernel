@@ -2107,7 +2107,6 @@ fn paint_layer<'c>(
         if !c.drawing_style(id).show_label {
             continue;
         }
-        let anchor = (sx, sy);
         // `labelOffsetX/Y` of the object, added to where its label goes.
         let (sx, sy) = match (scene.label_offset)(id) {
             Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
@@ -2128,7 +2127,7 @@ fn paint_layer<'c>(
         let (wf, hf) = (w as f32, h as f32);
         let near =
             |x: f32, y: f32| (-20.0..=wf + 20.0).contains(&x) && (-20.0..=hf + 20.0).contains(&y);
-        if !(near(sx, sy) || keep_on_screen && near(anchor.0, anchor.1)) {
+        if !near(sx, sy) {
             continue;
         }
         // The slider formatter already applies its caption and file rounding,
@@ -2155,7 +2154,7 @@ fn paint_layer<'c>(
         };
         let galley = painter.layout_no_wrap(text.into_owned(), font.clone(), color);
         let r = align.anchor_size(origin + vec2(sx, sy), galley.size());
-        let r = if keep_on_screen {
+        let r = if keep_on_screen && r.intersects(rect) {
             fit_label(r, rect)
         } else {
             r
