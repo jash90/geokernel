@@ -139,6 +139,10 @@ cases.case("latelook", TANGENT + ["k = -1", "d: x^2 + k y^2 = 4", "V = Vertex(d)
 cases.case("waitingaxes", ["k = 0", "c: x^2 + k y^2 = 4"], [
     run("a = Axes(c)"), setn("k", 2), undo, reload,
 ])
+# `Focus` and `Vertex` label their first point at once, defined or not.
+cases.case("waitingpoints", ["k = 0", "c: x^2 + k y^2 = 4"], [
+    run("F = Focus(c)"), run("V = Vertex(c)"), setn("k", 2), undo, reload, setn("k", 2),
+])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

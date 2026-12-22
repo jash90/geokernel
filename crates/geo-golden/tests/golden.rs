@@ -428,7 +428,7 @@ fn late_output_slots_match_geogebra() {
         .filter(|case| case.group == "lateoutputs")
         .cloned()
         .collect();
-    assert_eq!(cases.len(), 32);
+    assert_eq!(cases.len(), 33);
     let result = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
 }
