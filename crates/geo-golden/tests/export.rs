@@ -4954,6 +4954,125 @@ fn an_undefined_object_keeps_its_saved_style_and_recovers_after_export() {
 }
 
 #[test]
+fn saved_style_expressions_use_the_xml_template() {
+    let mut wb = Workbench::default();
+    wb.load_for_export(
+        r#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="d"><value val="3"/></element>
+            <element type="numeric" label="s">
+                <value val="1"/>
+                <slider min="0 * pi" max="3 * d" width="100" fixed="false" horizontal="true"/>
+                <show object="true" label="true"/>
+                <animation speed="10.0 * d" step="d / 10" type="0" playing="false"/>
+            </element>
+            <expression label="t" exp="&quot;hi&quot;" type="text"/>
+            <element type="text" label="t"/>
+            <element type="button" label="ctrl">
+                <show object="true" label="true"/>
+                <condition showObject="(t ≠ &quot;&quot;) ∧ (s ≤ 2.0)"/>
+            </element>
+        </construction></geogebra>"#
+            .as_bytes(),
+        "style expressions",
+    )
+    .unwrap();
+    let xml = exported_xml(&wb);
+    for attribute in [
+        r#"min="(0 * pi)""#,
+        r#"max="(3 * d)""#,
+        r#"step="d / 10""#,
+        r#"speed="(10.0 * d)""#,
+        r#"showObject="t ≠ &quot;&quot; ∧ s ≤ 2.0""#,
+    ] {
+        assert!(xml.contains(attribute), "{attribute} in {xml}");
+    }
+    let mut reopened = Workbench::default();
+    reopened
+        .load_for_export(xml.as_bytes(), "style expressions")
+        .unwrap();
+    let c = reopened.construction();
+    assert_eq!(c.slider_interval(c.id("s").unwrap()), Some((0.0, 9.0)));
+}
+
+#[test]
+fn missing_numeric_tags_follow_the_saved_definition() {
+    let wb = review_workbench(
+        br#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="d">
+                <value val="3"/><show object="false" label="true"/><layer val="7"/>
+            </element>
+            <element type="numeric" label="empty">
+                <value val="NaN"/><show object="false" label="true"/><labelMode val="1"/>
+            </element>
+            <expression label="literal" exp="5" type="numeric"/>
+            <element type="numeric" label="literal">
+                <value val="NaN"/><show object="false" label="true"/><layer val="6"/>
+                <labelMode val="1"/>
+            </element>
+            <element type="numeric" label="s">
+                <value val="1"/>
+                <slider min="0" max="3" width="100" fixed="false" horizontal="true"/>
+                <show object="true" label="true"/>
+            </element>
+            <expression label="copy" exp="s" type="numeric"/>
+            <element type="numeric" label="copy"><value val="1"/></element>
+        </construction></geogebra>"#,
+    );
+    let xml = exported_xml(&wb);
+    let element = |label: &str| {
+        let (_, start) = xml
+            .split_once(&format!(r#"<element type="numeric" label="{label}">"#))
+            .unwrap_or_else(|| panic!("missing {label} in {xml}"));
+        start.split_once("</element>").unwrap().0
+    };
+    assert!(element("empty").contains(r#"<layer val="7"/>"#), "{xml}");
+    assert!(
+        element("empty").contains(r#"<labelMode val="1"/>"#),
+        "{xml}"
+    );
+    assert!(!element("literal").contains("<layer"), "{xml}");
+    assert!(!element("literal").contains("<labelMode"), "{xml}");
+    assert!(
+        element("copy").contains(r#"<show object="false" label="true"/>"#),
+        "{xml}"
+    );
+    assert!(
+        element("copy")
+            .contains(r#"<lineStyle type="0" thickness="4" typeHidden="1" opacity="255"/>"#),
+        "{xml}"
+    );
+}
+
+#[test]
+fn image_fills_keep_the_imported_archive_name() {
+    use std::io::{Cursor, Write};
+
+    let name = r"textures\sample.png";
+    let xml = format!(
+        r#"<geogebra format="5.0"><construction>
+            <command name="Polygon">
+                <input a0="(0,0)" a1="(3,0)" a2="(0,4)"/><output a0="region"/>
+            </command>
+            <element type="polygon" label="region">
+                <objColor r="0" g="0" b="0" alpha="1" image="{name}"/>
+            </element>
+        </construction></geogebra>"#
+    );
+    let png = geo_kernel::kernel::image::encode_png(1, 1, &[0, 100, 200]).unwrap();
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    zip.start_file("geogebra.xml", options).unwrap();
+    zip.write_all(xml.as_bytes()).unwrap();
+    zip.start_file(name, options).unwrap();
+    zip.write_all(&png).unwrap();
+    let wb = review_workbench(&zip.finish().unwrap().into_inner());
+    let saved = wb.export_ggb(None).unwrap();
+    assert_eq!(archive_entry(&saved, name), png);
+    let xml = geo_import::archive::extract_xml(&saved).unwrap();
+    assert!(xml.contains(&format!(r#"image="{name}""#)), "{xml}");
+}
+
+#[test]
 fn a_style_expression_over_undefined_inputs_is_imported_and_written() {
     let source = fs::read(repo_root().join("golden/ggb/saved/saved-styles-012.xml")).unwrap();
     let notes = geo_import::import(&source).unwrap().notes;

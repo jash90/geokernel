@@ -1022,6 +1022,7 @@ fn presentation_tags_are_kept_as_the_saved_style() {
                 symbol: Some("*".into()),
                 inverse: Some(true),
                 image: None,
+                image_name: None,
             })),
             // An empty channel is 0, as the reference reader fills it in.
             dynamic_color: Some(Box::new(DynamicColor {
@@ -1196,6 +1197,7 @@ fn a_fill_the_reference_reader_cannot_read_refuses_the_file() {
             symbol: None,
             inverse: None,
             image: None,
+            image_name: None,
         })
     );
     assert_eq!(style.alpha, Some(0.5));

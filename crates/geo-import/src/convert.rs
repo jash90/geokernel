@@ -366,7 +366,22 @@ pub(crate) fn convert_tool(
         // Labels and thickness can be edited on the canvas. The other
         // saved properties still retain their original export representation.
         let mut saved_style = el.object_style.clone();
+        if c.kernel.kind(id) == Kind::PolyLine && saved_style.views.unwrap_or_default() & 12 == 0 {
+            // ConsElementXMLHandler initializes polylines as hidden in 3D.
+            saved_style.views = Some(saved_style.views.unwrap_or_default() | 8);
+        }
+        if let Some(mode) = saved_style.label_mode.as_mut() {
+            let default = geo_kernel::kernel::appearance::default_label_mode(&c.kernel, id);
+            *mode = geo_kernel::kernel::control::resolve_label_mode(*mode, default);
+        }
         saved_style.literal_expression = c.literal_expressions.contains(&el.label);
+        saved_style.bare_undefined_number = el.kind == "numeric"
+            && el
+                .value
+                .as_deref()
+                .is_some_and(|value| value.trim() == "NaN")
+            && c.element_made.contains(&el.label)
+            && !c.produced.contains(&el.label);
         if untagged_layers.contains_key(el.label.as_str()) {
             saved_style.layer = Some(layer);
         }
@@ -382,6 +397,10 @@ pub(crate) fn convert_tool(
         // functions to zero width. Even a type-only lineStyle suppresses it.
         if !el.line_style_seen && c.kernel.is_numeric_two_variable_function(id) {
             style.line_thickness = 0;
+            saved_style.line = Some(crate::export::LineStyle {
+                thickness: Some(0),
+                ..Default::default()
+            });
         }
         saved_style.show_label = el.label_shown;
         saved_style.untagged = el.shown.is_none();
@@ -467,9 +486,12 @@ pub(crate) fn convert_tool(
                 Some(FillImage::Internal(name)) if name.starts_with(FillImage::INTERNAL_ROOT) => {
                     Ok(FillImage::Internal(name))
                 }
-                Some(FillImage::Internal(name)) => assets
-                    .load(&mut c.kernel, archive, &name)
-                    .map(FillImage::Raster),
+                Some(FillImage::Internal(name)) => {
+                    assets.load(&mut c.kernel, archive, &name).map(|asset| {
+                        fill.image_name = Some(name);
+                        FillImage::Raster(asset)
+                    })
+                }
                 other => other.ok_or_else(|| "no image is named".into()),
             };
             match image {
@@ -529,6 +551,27 @@ pub(crate) fn convert_tool(
                 c.out.slider_animation.insert(el.label.clone(), animation);
             } else {
                 saved_style.animation = Some(Box::new(animation));
+            }
+        } else if !c.produced.contains(&el.label) && !c.element_made.contains(&el.label) {
+            // GeoElement.needsAnimationAttributes includes independent equations
+            // and functions even when they are fixed.
+            let independent = match c.kernel.def(id) {
+                Def::Equation(_) if c.kernel.kind(id) == Kind::Line => {
+                    c.kernel.is_independent_equation(id)
+                }
+                Def::Expr(_) => c
+                    .kernel
+                    .function_formula_inputs(id)
+                    .is_some_and(<[_]>::is_empty),
+                _ => false,
+            };
+            if independent {
+                saved_style.animation = Some(Box::new(crate::export::SliderAnimation {
+                    step: Some("0.1".into()),
+                    speed: None,
+                    mode: 0,
+                    playing: false,
+                }));
             }
         }
         let canvas_property = match c.kernel.def(id) {
@@ -2095,9 +2138,10 @@ impl Converter {
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
         if matches!(el.kind.as_str(), "numeric" | "point")
-            && expression
-                .as_deref()
-                .is_some_and(|exp| has_saved_literal(el, exp))
+            && expression.as_deref().is_some_and(|exp| {
+                has_saved_literal(el, exp)
+                    || (el.kind == "numeric" && exp.trim().parse::<f64>().is_ok_and(f64::is_finite))
+            })
         {
             self.literal_expressions.insert(el.label.clone());
         }
