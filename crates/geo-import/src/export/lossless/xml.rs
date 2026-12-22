@@ -55,6 +55,10 @@ impl<'a> Node<'a> {
         &self.xml[self.start..self.end]
     }
 
+    fn open_tag(&self) -> &'a str {
+        &self.xml[self.start..self.body]
+    }
+
     /// Equal XML, whatever the order and the spelling of the attributes.
     fn same(&self, other: &Self) -> bool {
         self.raw() == other.raw()
@@ -206,18 +210,7 @@ fn merge_node(
     if source.attributes == changed.attributes && (source.body == source.end) == empty {
         push(out, &source.xml[source.start..source.body])?;
     } else {
-        let mut attrs = source.attributes.clone();
-        for (name, old) in &base.attributes {
-            if !changed.attributes.contains_key(name) && attrs.get(name) == Some(old) {
-                attrs.remove(name);
-            }
-        }
-        for (name, value) in &changed.attributes {
-            if base.attributes.get(name) != Some(value) {
-                attrs.insert(name.clone(), value.clone());
-            }
-        }
-        push_tag(out, &source.name, &attrs, empty)?;
+        push_merged_tag(out, source, base, changed, empty)?;
     }
     if empty {
         return Ok(());
@@ -356,18 +349,13 @@ fn rewrite(
         rewritten: &mut String,
         cursor: &mut usize,
     ) -> Result<(), ExportError> {
-        let mut attributes = node.attributes.clone();
-        let mut changed = false;
-        for (key, value) in &mut attributes {
-            if let Some(new) = replace(node, key, value)? {
-                *value = new;
-                changed = true;
+        for (key, raw) in raw_attributes(node.open_tag()) {
+            if let Some(new) = replace(node, key, &node.attributes[key])? {
+                let start = node.start + (raw.as_ptr() as usize - node.raw().as_ptr() as usize);
+                push(rewritten, &node.xml[*cursor..start])?;
+                push_value(rewritten, &new)?;
+                *cursor = start + raw.len();
             }
-        }
-        if changed {
-            push(rewritten, &node.xml[*cursor..node.start])?;
-            push_tag(rewritten, &node.name, &attributes, node.body == node.end)?;
-            *cursor = node.body;
         }
         for child in &node.children {
             visit(child, replace, rewritten, cursor)?;
@@ -385,40 +373,101 @@ fn rewrite(
     Ok(Some(rewritten))
 }
 
-/// Writes an opening tag. A control character stays a reference, as the
-/// original has it: raw it would be no XML.
-fn push_tag(
+/// The attributes of an opening tag in their order, with the values as they
+/// are written, quotes excluded.
+fn raw_attributes(tag: &str) -> impl Iterator<Item = (&str, &str)> {
+    let name = tag.find(|c: char| c.is_ascii_whitespace());
+    let mut rest = name.map_or("", |end| &tag[end..]);
+    std::iter::from_fn(move || {
+        let (key, value) = rest.split_once('=')?;
+        let value = value.trim_ascii_start();
+        let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+        let (raw, after) = value[1..].split_once(quote)?;
+        rest = after;
+        Some((key.trim_ascii(), raw))
+    })
+}
+
+/// The opening tag of `source` with the attributes the editor changed. The
+/// others keep their text and their place: the reference reads the arguments
+/// of a command in the order they are written.
+fn push_merged_tag(
     out: &mut String,
-    name: &str,
-    attributes: &Attributes,
+    source: &Node<'_>,
+    base: &Node<'_>,
+    changed: &Node<'_>,
     empty: bool,
 ) -> Result<(), ExportError> {
+    let edited = |key: &str| {
+        let new = changed.attributes.get(key)?;
+        (base.attributes.get(key) != Some(new)).then_some(new)
+    };
+    let mut attributes = Vec::new();
+    for (key, raw) in raw_attributes(source.open_tag()) {
+        let removed = !changed.attributes.contains_key(key)
+            && base.attributes.contains_key(key)
+            && base.attributes.get(key) == source.attributes.get(key);
+        if !removed {
+            attributes.push((key, edited(key).ok_or(raw)));
+        }
+    }
+    for (key, _) in raw_attributes(changed.open_tag()) {
+        if let Some(new) = edited(key).filter(|_| !source.attributes.contains_key(key)) {
+            attributes.push((key, Ok(new)));
+        }
+    }
+    let index = |key: &str| key.strip_prefix(['a', 'l'])?.parse::<u32>().ok();
+    if attributes.iter().all(|(key, _)| index(key).is_some()) {
+        attributes.sort_by_key(|(key, _)| index(key));
+    }
     push(out, "<")?;
-    push(out, name)?;
+    push(out, &source.name)?;
     for (key, value) in attributes {
         push(out, " ")?;
         push(out, key)?;
-        push(out, "=\"")?;
-        for part in value.split_inclusive(|c: char| c < ' ' || "&<>'\"".contains(c)) {
-            let last = part.char_indices().next_back().expect("a nonempty part");
-            let named = match last.1 {
-                '&' => "&amp;",
-                '<' => "&lt;",
-                '>' => "&gt;",
-                '\'' => "&apos;",
-                '"' => "&quot;",
-                c if c < ' ' => &format!("&#{};", c as u32),
-                _ => {
-                    push(out, part)?;
-                    continue;
-                }
-            };
-            push(out, &part[..last.0])?;
-            push(out, named)?;
+        // A raw value has no quote of the kind that held it.
+        let quote = match value {
+            Err(raw) if raw.contains('"') => "'",
+            _ => "\"",
+        };
+        push(out, "=")?;
+        push(out, quote)?;
+        match value {
+            Ok(new) => push_value(out, new)?,
+            Err(raw) => push(out, raw)?,
         }
-        push(out, "\"")?;
+        push(out, quote)?;
     }
     push(out, if empty { "/>" } else { ">" })
+}
+
+/// Writes an attribute value. A control character stays a reference, as the
+/// original has it: raw it would be no XML.
+fn push_value(out: &mut String, value: &str) -> Result<(), ExportError> {
+    let start = out.len();
+    let special = |c: char| c < ' ' || "&<>'\"".contains(c);
+    for part in value.split_inclusive(special) {
+        let (at, last) = part.char_indices().next_back().expect("a nonempty part");
+        if special(last) {
+            push(out, &part[..at])?;
+            match last {
+                '&' => push(out, "&amp;")?,
+                '<' => push(out, "&lt;")?,
+                '>' => push(out, "&gt;")?,
+                '\'' => push(out, "&apos;")?,
+                '"' => push(out, "&quot;")?,
+                _ => push(out, &format!("&#{};", last as u32))?,
+            }
+        } else {
+            push(out, part)?;
+        }
+        if out.len() - start > crate::xml::MAX_ATTRIBUTE_BYTES {
+            return Err(failure(
+                "construction XML attribute exceeds the import size limit",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn push(buffer: &mut String, text: &str) -> Result<(), ExportError> {

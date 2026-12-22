@@ -28,7 +28,10 @@ pub enum Origin {
     Kept(String),
     /// The object went, and its readers read the one with this label.
     Replaced(String),
-    /// The object was deleted and another one took its label.
+    /// The object is an output that has no label while it is undefined, and
+    /// another object took this one, which it gets back when it returns.
+    Freed(String),
+    /// The object was deleted.
     Gone,
 }
 
@@ -36,7 +39,7 @@ impl Origin {
     pub fn label(&self) -> Option<&str> {
         match self {
             Self::Kept(label) | Self::Replaced(label) => Some(label),
-            Self::Gone => None,
+            Self::Freed(_) | Self::Gone => None,
         }
     }
 }
@@ -307,7 +310,7 @@ mod tests {
         let xml = archive::extract_xml(&merged).unwrap();
         assert!(xml.contains(r#"<construction title="native">"#));
         assert!(xml.contains(r#"extension="native""#));
-        assert!(xml.contains(r#"<coords extra="kept" x="3" y="2" z="1"/>"#));
+        assert!(xml.contains(r#"<coords x="3" y="2" z="1" extra="kept"/>"#));
         assert!(xml.contains(r#"<extension val="kept"/>"#));
         assert!(xml.contains(r#"<element label="P" type="point3d">"#));
         let mut zip = ZipArchive::new(Cursor::new(&merged)).unwrap();
@@ -449,6 +452,139 @@ mod tests {
             let xml = merged(source, base, edit, &[("A1", Origin::Gone)]);
             assert_eq!(xml.matches("NativeCommand").count(), commands, "{xml}");
         }
+    }
+
+    #[test]
+    fn renaming_reads_the_text_of_a_native_argument_as_the_reference_writes_it() {
+        let source = |argument: &str| {
+            format!(
+                r#"<geogebra><construction>
+            <element label="E" type="point"/>
+            <command name="NativeCommand"><input a0="{argument}"/><output a0="P"/></command>
+            <element label="P" type="point3d"/>
+        </construction></geogebra>"#
+            )
+        };
+        let base = r#"<geogebra><construction>
+            <element label="E" type="point"/>
+        </construction></geogebra>"#;
+        let deleted = "<geogebra><construction/></geogebra>";
+        for (argument, renamed) in [
+            ("1.0E-7", None),
+            ("1E-7 Distance[E, A]", Some("1E-7 Distance[F, A]")),
+            ("2E Distance[A, B]", Some("2F Distance[A, B]")),
+            ("E'(2) + E''(x)", Some("F'(2) + F''(x)")),
+            ("Sequence[E^(2), E, 1, 5]", None),
+            ("Sequence[k, k, 1, E]", Some("Sequence[k, k, 1, F]")),
+            ("Element[E_{1}, 2]", None),
+            ("&quot;E [&quot; + E[1]", Some("&quot;E [&quot; + F[1]")),
+        ] {
+            let edit = base.replace(r#"label="E""#, r#"label="F""#);
+            let xml = merged(&source(argument), base, &edit, &[("E", kept("F"))]);
+            let written = renamed.map(|text| text.replace('\'', "&apos;"));
+            let expected = format!(
+                r#"<input a0="{}"/>"#,
+                written.as_deref().unwrap_or(argument)
+            );
+            assert!(xml.contains(&expected), "{expected} in {xml}");
+            let xml = merged(&source(argument), base, deleted, &[("E", Origin::Gone)]);
+            assert_eq!(
+                xml.contains("NativeCommand"),
+                renamed.is_none(),
+                "{argument}"
+            );
+        }
+        // The new name would be the variable of the sequence.
+        let result = preserve_native_file(
+            source("Sequence[E k, k, 1, 5]").as_bytes(),
+            &file(base, None),
+            &file(&base.replace(r#"label="E""#, r#"label="k""#), None),
+            &Origins::from([("E".to_owned(), kept("k"))]),
+        );
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("`k` is a variable"));
+    }
+
+    #[test]
+    fn the_arguments_of_a_command_keep_their_order() {
+        let inputs = |first: &str, last: &str| {
+            let middle: String = (1..11).map(|i| format!(r#" a{i}="B""#)).collect();
+            format!(r#"<input a0="{first}"{middle} a11="{last}"/>"#)
+        };
+        let document = |name: &str, label: &str, last: &str| {
+            format!(
+                r#"<geogebra><construction>
+            <element label="{label}" type="point"/><element label="B" type="point"/>
+            <command name="{name}">{}<output a0="p"/></command>
+        </construction></geogebra>"#,
+                inputs(label, last)
+            )
+        };
+        let base = r#"<geogebra><construction>
+            <element label="A" type="point"/><element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", kept("Start")), ("B", kept("B"))];
+        let xml = merged(
+            &document("NativeCommand", "A", "'"),
+            base,
+            &base.replace(r#""A""#, r#""Start""#),
+            &origins,
+        );
+        assert!(xml.contains(&inputs("Start", "'")), "{xml}");
+        // A known command whose last argument the editor changed.
+        let xml = merged(
+            &document("Polygon", "A", "A"),
+            &document("Polygon", "A", "A"),
+            &document("Polygon", "Start", "B"),
+            &origins,
+        );
+        assert!(xml.contains(&inputs("Start", "B")), "{xml}");
+    }
+
+    #[test]
+    fn a_new_name_for_an_output_the_original_leaves_unnamed_is_written() {
+        let document = |slot: &str, side: &str| {
+            format!(
+                r#"<geogebra><construction>
+            <element label="A" type="point"/>
+            <command name="Polygon"><input a0="A" a1="A" a2="4"/><output a0="p" a1="{slot}"/></command>
+            <element label="p" type="polygon"/>{side}
+        </construction></geogebra>"#
+            )
+        };
+        let element = |label: &str| format!(r#"<element label="{label}" type="segment"/>"#);
+        let origins = [("A", kept("A")), ("p", kept("p")), ("f", kept("side"))];
+        let xml = merged(
+            &document("", ""),
+            &document("f", &element("f")),
+            &document("side", &element("side")),
+            &origins,
+        );
+        assert!(xml.contains(r#"<output a0="p" a1="side"/>"#), "{xml}");
+        assert!(xml.contains(&element("side")), "{xml}");
+    }
+
+    #[test]
+    fn a_native_command_moves_after_a_later_object_its_input_was_dropped_on() {
+        let source = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+            <command name="NativeCommand"><input a0="A"/><output a0="P"/></command>
+            <element label="P" type="point3d"/>
+            <element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let base = r#"<geogebra><construction>
+            <element label="A" type="point"/><element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", Origin::Replaced("B".to_owned())), ("B", kept("B"))];
+        let xml = merged(source, base, edit, &origins);
+        let at = |text: &str| xml.find(text).unwrap_or_else(|| panic!("{text} in {xml}"));
+        assert!(at(r#"label="B""#) < at(r#"<input a0="B"/>"#), "{xml}");
+        assert!(at(r#"<input a0="B"/>"#) < at(r#"label="P""#), "{xml}");
     }
 
     #[test]

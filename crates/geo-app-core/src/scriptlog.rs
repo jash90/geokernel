@@ -1524,6 +1524,10 @@ impl Log {
         let mut labels: Vec<String> = definition_outputs(c, from, first, line)
             .map(|id| c.label(id).to_owned())
             .collect();
+        if !self.origins.is_empty() {
+            let new = c.ids().skip(from).map(|id| c.label(id).to_owned());
+            self.note_taken(&new.collect::<Vec<_>>());
+        }
         // The arbitrary constant a command made is a free number of its own
         // entry: deleting the command keeps it, and a replay of the line
         // takes it again (`getUnclaimedArbitraryConstants`).
@@ -1842,6 +1846,9 @@ impl Log {
         for (id, line) in &births {
             self.record_definition(c, c.len(), Some(*id), line);
         }
+        let relabelled = renames.iter().map(|(old, _)| old.as_str());
+        let born = births.iter().map(|&(id, _)| c.label(id));
+        self.note_returned(&relabelled.chain(born).collect());
         if released {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
@@ -2006,6 +2013,7 @@ impl Log {
     /// rebuild, which also drops the start points those lines froze.
     pub fn remove(&mut self, label: &str, c: &Construction) -> bool {
         if self.frees_list_point(label, c, &BTreeSet::new()) {
+            self.origins = self.origins_without(&BTreeSet::from([label.to_owned()]));
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::FreedListPoint {
                     label: label.to_owned(),
@@ -2369,10 +2377,10 @@ impl Log {
                 },
             );
         }
-        // `to` was free: an object of the file that had it is no more.
+        // `to` was free: an output of the file that had it has no label now.
         let origins = self.origins_with(|label| match label {
             _ if label == from => Origin::Kept(to.to_owned()),
-            _ if label == to => Origin::Gone,
+            _ if label == to => Origin::Freed(to.to_owned()),
             _ => Origin::Kept(label.to_owned()),
         });
         Ok(Log {
@@ -2394,13 +2402,45 @@ impl Log {
         })
     }
 
+    /// An object took one of `labels`, which an output of the file gave up
+    /// while it is undefined (`AlgoRoots` frees the labels of lost roots).
+    fn note_taken(&mut self, labels: &[String]) {
+        let freed = |origin: &Origin| match origin {
+            Origin::Kept(label) => labels.contains(label),
+            _ => false,
+        };
+        if self.origins.values().any(freed) {
+            self.origins = self.origins_with(|label| {
+                if labels.iter().any(|taken| taken == label) {
+                    Origin::Freed(label.to_owned())
+                } else {
+                    Origin::Kept(label.to_owned())
+                }
+            });
+        }
+    }
+
+    /// Outputs of the file got `labels` back.
+    fn note_returned(&mut self, labels: &BTreeSet<&str>) {
+        let back = |origin: &Origin| match origin {
+            Origin::Freed(label) if labels.contains(label.as_str()) => Origin::Kept(label.clone()),
+            _ => origin.clone(),
+        };
+        if self.origins.values().any(|origin| back(origin) != *origin) {
+            let origins = self.origins.iter();
+            self.origins = FileOrigins(Arc::new(
+                origins.map(|(l, o)| (l.clone(), back(o))).collect(),
+            ));
+        }
+    }
+
     fn note_removed(&mut self, labels: impl IntoIterator<Item = String>) {
         let labels: BTreeSet<String> = labels.into_iter().collect();
         self.origins = self.origins_without(&labels);
         self.removed.extend(labels);
     }
 
-    fn origins_without(&self, gone: &BTreeSet<String>) -> FileOrigins {
+    pub(crate) fn origins_without(&self, gone: &BTreeSet<String>) -> FileOrigins {
         self.origins_with(|label| {
             if gone.contains(label) {
                 Origin::Gone
@@ -2417,6 +2457,7 @@ impl Log {
             return self.origins.clone();
         }
         let next = |origin: &Origin| match (origin, origin.label().map(&change)) {
+            (Origin::Freed(_), _) => origin.clone(),
             // The readers of a replaced object follow the one they read now.
             (Origin::Replaced(_), Some(Origin::Kept(label))) => Origin::Replaced(label),
             (_, Some(next)) => next,
@@ -2777,7 +2818,6 @@ impl Log {
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
-            origins: self.origins.clone(),
             ..Log::default()
         };
         let mut gone = self.removed.clone();
@@ -3033,11 +3073,9 @@ impl Log {
         if let Some(n) = same {
             kept.ops = self.ops.prefix(n);
         }
-        if deleting {
-            // An object that went with a removed one.
-            gone.retain(|label| c.id(label).is_none());
-            kept.origins = self.origins_without(&gone);
-        }
+        // An object that went with a removed one.
+        gone.retain(|label| c.id(label).is_none());
+        kept.origins = self.origins_without(&gone);
         if deleting && groups.frees_labels(&c) && !matches!(kept.ops.last(), Some(Op::KeptLabels)) {
             kept.ops.push(Op::KeptLabels);
         }
@@ -3113,7 +3151,6 @@ impl Log {
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
-            origins: self.origins.clone(),
             ..Log::default()
         };
         let mut gone = self.removed.clone();

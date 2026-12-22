@@ -96,6 +96,8 @@ impl Workbench {
         }
         let polygon = polygon_label(labels.len(), |l| c.id(l).is_some());
         let id = define(format!("{polygon} = Polygon({})", labels.join(", ")))?;
+        // The vertices are redefined, not deleted: what reads them stays.
+        log.origins = self.log.origins.clone();
         if mid_step {
             log.protocol.keep_order(&draft);
         } else {

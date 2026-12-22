@@ -1,6 +1,7 @@
 use super::super::{Origin, Origins};
-use super::{merge_node, push, rewrite, ExportError, Node};
-use geo_kernel::expr::expression_names;
+use super::{failure, merge_node, push, rewrite, ExportError, Node};
+use geo_kernel::bound::Bound;
+use geo_kernel::expr::lexed_names;
 use geo_kernel::spreadsheet::Address;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,14 +37,19 @@ fn inputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = Cow<'a, str>> {
         .flatten();
     args.chain(expression)
         .flat_map(|arg| names_in(arg))
-        .map(plain_name)
+        .flat_map(|name| {
+            // `f'` is the derivative of `f` when no object has that label.
+            let function = name.trim_end_matches('\'');
+            let function = (function.len() < name.len()).then_some(Cow::Borrowed(function));
+            std::iter::once(plain_name(name)).chain(function)
+        })
 }
 
 /// The names an original document takes before the merge: `defs` where an
 /// object is defined, `refs` where it is read. They differ for an object that
 /// another one replaced: its readers follow, its own definition goes.
-#[derive(Default)]
-struct Renames {
+struct Renames<'a> {
+    original: BTreeSet<&'a str>,
     defs: BTreeMap<String, String>,
     refs: BTreeMap<String, String>,
 }
@@ -82,13 +88,18 @@ pub(super) fn relabel(
             return name;
         }
     };
-    let mut names = Renames::default();
+    let mut defs = BTreeMap::new();
+    let mut refs = BTreeMap::new();
     for &label in original.union(&known) {
+        let native = original.contains(label);
         let (def, reference) = match origins.get(label) {
             Some(Origin::Kept(name)) if name == label => continue,
+            // Only the baseline has the label, for an output the original
+            // leaves without one: the new name is an edit to write.
+            Some(Origin::Kept(_)) if !native => continue,
             Some(Origin::Kept(name)) => (name.clone(), name.clone()),
             Some(Origin::Replaced(name)) => (free(), name.clone()),
-            Some(Origin::Gone) => {
+            Some(Origin::Freed(_) | Origin::Gone) => {
                 let name = free();
                 (name.clone(), name)
             }
@@ -100,9 +111,16 @@ pub(super) fn relabel(
             }
             None => continue,
         };
-        names.defs.insert(label.to_owned(), def);
-        names.refs.insert(label.to_owned(), reference);
+        defs.insert(label.to_owned(), def);
+        if native {
+            refs.insert(label.to_owned(), reference);
+        }
     }
+    let names = Renames {
+        original,
+        defs,
+        refs,
+    };
     Ok((names.apply(source)?, names.apply(base)?))
 }
 
@@ -110,7 +128,7 @@ fn labels<'a>(construction: &'a Node<'a>) -> BTreeSet<&'a str> {
     construction.children.iter().flat_map(outputs).collect()
 }
 
-impl Renames {
+impl Renames<'_> {
     fn apply(&self, root: &Node<'_>) -> Result<Option<String>, ExportError> {
         if self.defs.is_empty() {
             return Ok(None);
@@ -123,61 +141,131 @@ impl Renames {
             | (_, "exp" | "showObject" | "dynamicr" | "dynamicg" | "dynamicb" | "dynamica")
             | ("animation", "step" | "speed")
             | ("slider", "min" | "max")
-            | ("incrementY" | "dynamicCaption" | "parentLabel", "val") => {
-                rename_names(value, &self.refs)
-            }
+            | ("incrementY" | "dynamicCaption" | "parentLabel", "val")
+            | ("startPoint", "label")
+            | ("axis", "tickExpression")
+            | ("tableview", "xValues")
+            | ("viewId", "plane") => self.rename(value),
             _ => Ok(None),
         })
     }
+
+    /// `source` with the names it reads replaced, unless it reads none of them.
+    fn rename(&self, source: &str) -> Result<Option<String>, ExportError> {
+        let mut result = String::new();
+        let mut cursor = 0;
+        let bound = Bound::new(source);
+        for name in names_in(source) {
+            let plain = plain_name(name);
+            let function = plain.trim_end_matches('\'');
+            let (new, primes) = match self.refs.get(plain.as_ref()) {
+                Some(new) => (new, ""),
+                None if function.len() < plain.len() && !self.original.contains(plain.as_ref()) => {
+                    match self.refs.get(function) {
+                        Some(new) => (new, &plain[function.len()..]),
+                        None => continue,
+                    }
+                }
+                None => continue,
+            };
+            let start = offset(source, name);
+            if bound.binds(new, start) {
+                return Err(failure(format!("`{new}` is a variable in `{source}`")));
+            }
+            push(&mut result, &source[cursor..start])?;
+            let row = new.find(|c: char| c.is_ascii_digit());
+            match row.filter(|_| name.contains('$') && Address::parse(new).is_some()) {
+                Some(row) => {
+                    let fixed = |fixed| if fixed { "$" } else { "" };
+                    push(&mut result, fixed(name.starts_with('$')))?;
+                    push(&mut result, &new[..row])?;
+                    push(&mut result, fixed(name[1..].contains('$')))?;
+                    push(&mut result, &new[row..])?;
+                }
+                None => push(&mut result, new)?,
+            }
+            push(&mut result, primes)?;
+            cursor = start + name.len();
+        }
+        if cursor == 0 {
+            return Ok(None);
+        }
+        push(&mut result, &source[cursor..])?;
+        Ok(Some(result))
+    }
 }
 
-/// The names `source` reads, but for the ends of a cell range: they are
-/// addresses, which stay when a cell moves or goes. A command may be native
-/// because its argument is beyond our parser: then every word outside the
-/// quoted strings counts.
+/// Where the part `name` of `source` starts.
+fn offset(source: &str, name: &str) -> usize {
+    name.as_ptr() as usize - source.as_ptr() as usize
+}
+
+/// The names of objects `source` reads. The variables of a `Sequence` and the
+/// like name none, and the ends of a cell range are addresses, which stay when
+/// a cell moves or goes. A command may be native because its argument is
+/// beyond our lexer: then every word outside the quoted strings counts.
 fn names_in(source: &str) -> Vec<&str> {
-    let mut names = expression_names(source);
-    if names.is_empty() {
-        names = words_in(source);
-    }
-    let offset = |name: &str| name.as_ptr() as usize - source.as_ptr() as usize;
+    let mut names = lexed_names(source).unwrap_or_else(|| words_in(source));
+    let bound = Bound::new(source);
     let cell = |name: &str| Address::parse(name).is_some();
     let ranges: BTreeSet<usize> = names
         .windows(2)
         .filter(|pair| {
-            cell(pair[0])
-                && cell(pair[1])
-                && source[offset(pair[0]) + pair[0].len()..offset(pair[1])].trim() == ":"
+            let between = offset(source, pair[0]) + pair[0].len()..offset(source, pair[1]);
+            cell(pair[0]) && cell(pair[1]) && source[between].trim() == ":"
         })
-        .flat_map(|pair| [offset(pair[0]), offset(pair[1])])
+        .flat_map(|pair| [offset(source, pair[0]), offset(source, pair[1])])
         .collect();
-    names.retain(|name| !ranges.contains(&offset(name)));
+    names.retain(|name| {
+        let at = offset(source, name);
+        !ranges.contains(&at) && !bound.binds(name, at)
+    });
     names
 }
 
 fn words_in(source: &str) -> Vec<&str> {
-    let mut names = Vec::new();
+    let next = |at: usize| source[at..].chars().next();
+    let number_end = |at: usize| {
+        let text = &source[at..];
+        at + text
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(text.len())
+    };
+    let mut words = Vec::new();
     let mut quoted = false;
-    let mut start = None;
-    let mut index = false;
-    for (at, ch) in source.char_indices().chain([(source.len(), ' ')]) {
-        if start.is_some() {
-            let opens = ch == '{' && source[..at].ends_with('_');
-            let inside = index && ch != '"';
-            if opens || inside || ch.is_alphanumeric() || matches!(ch, '_' | '\'' | '$') {
-                index = opens || (index && ch != '}');
-                continue;
-            }
-            names.push(&source[start.take().expect("a started name")..at]);
-            index = false;
-        }
+    let mut at = 0;
+    while let Some(ch) = next(at) {
+        let start = at;
+        at += ch.len_utf8();
         if ch == '"' {
             quoted = !quoted;
+        } else if !quoted && ch.is_ascii_digit() {
+            // The letter of `1.5E-7` is no object.
+            at = number_end(at);
+            if matches!(next(at), Some('E' | 'e')) {
+                let sign = next(at + 1).filter(|c| matches!(c, '+' | '-' | '\u{2212}'));
+                let exponent = at + 1 + sign.map_or(0, char::len_utf8);
+                if next(exponent).is_some_and(|c| c.is_ascii_digit()) {
+                    at = number_end(exponent);
+                }
+            }
         } else if !quoted && (ch.is_alphabetic() || ch == '$') {
-            start = Some(at);
+            while let Some(c) = next(at) {
+                if c == '{' && source[start..at].ends_with('_') {
+                    let Some(close) = source[at..].find('}') else {
+                        break;
+                    };
+                    at += close + 1;
+                } else if c.is_alphanumeric() || matches!(c, '_' | '\'' | '$') {
+                    at += c.len_utf8();
+                } else {
+                    break;
+                }
+            }
+            words.push(&source[start..at]);
         }
     }
-    names
+    words
 }
 
 /// The label an absolute cell reference such as `$A$1` names.
@@ -186,39 +274,6 @@ fn plain_name(name: &str) -> Cow<'_, str> {
         Some(address) if name.contains('$') => address.label().into(),
         _ => name.into(),
     }
-}
-
-fn rename_names(
-    source: &str,
-    names: &BTreeMap<String, String>,
-) -> Result<Option<String>, ExportError> {
-    let mut result = String::new();
-    let mut cursor = 0;
-    for name in names_in(source) {
-        let Some(new) = names.get(plain_name(name).as_ref()) else {
-            continue;
-        };
-        let start = name.as_ptr() as usize - source.as_ptr() as usize;
-        push(&mut result, &source[cursor..start])?;
-        let row = new.find(|c: char| c.is_ascii_digit());
-        match row.filter(|_| name.contains('$') && Address::parse(new).is_some()) {
-            Some(row) => {
-                let fixed = |fixed| if fixed { "$" } else { "" };
-                let (column_fixed, row_fixed) = (name.starts_with('$'), name[1..].contains('$'));
-                push(&mut result, fixed(column_fixed))?;
-                push(&mut result, &new[..row])?;
-                push(&mut result, fixed(row_fixed))?;
-                push(&mut result, &new[row..])?;
-            }
-            None => push(&mut result, new)?,
-        }
-        cursor = start + name.len();
-    }
-    if cursor == 0 {
-        return Ok(None);
-    }
-    push(&mut result, &source[cursor..])?;
-    Ok(Some(result))
 }
 
 #[derive(Clone, Copy)]
@@ -396,17 +451,15 @@ fn remove_descendants<'a>(retained: &[&'a Node<'a>], deleted: &mut BTreeSet<&'a 
     }
 }
 
-/// Whether a native record reads an object the editor added after it, as the
-/// readers of a point do that was dropped on a new one.
+/// Whether a native record reads an object defined after it, as the readers
+/// of a point do that was dropped on a later one.
 fn reads_ahead(records: &[Record<'_>]) -> bool {
-    let mut added = BTreeSet::new();
+    let mut later = BTreeSet::new();
     records.iter().rev().any(|record| {
-        if record.source.is_none() {
-            added.extend(outputs(record.edited));
-        }
-        record.source.is_some()
-            && record.base.is_none()
-            && inputs(record.edited).any(|label| added.contains(label.as_ref()))
+        let native = record.source.is_some() && record.base.is_none();
+        let ahead = native && inputs(record.edited).any(|label| later.contains(label.as_ref()));
+        later.extend(outputs(record.edited));
+        ahead
     })
 }
 

@@ -680,6 +680,102 @@ fn native_save_keeps_exactly_the_native_commands_whose_inputs_live() {
     }
 }
 
+/// The document of `script`, opened from a file that also has a command we
+/// cannot read, with the object `input` as its argument.
+fn with_native_reader(script: &str, input: &str) -> Workbench {
+    let bytes = Workbench::from_script(script)
+        .unwrap()
+        .export_ggb(None)
+        .unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    let native = format!(
+        r#"<command name="NoSuchCommand"><input a0="{input}"/><output a0="Native"/></command>
+<element type="point" label="Native"><coords x="1" y="1" z="1"/></element>
+</construction>"#
+    );
+    let xml = xml.replace("</construction>", &native);
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "native.ggb").unwrap();
+    assert_eq!(wb.file_import_losses(), (1, 0));
+    assert!(wb.construction().id(input).is_some());
+    wb
+}
+
+fn native_input(wb: &Workbench) -> Option<String> {
+    let (xml, _) = saved_over(wb);
+    let (_, after) = xml.split_once(r#"<command name="NoSuchCommand"><input a0=""#)?;
+    Some(after.split_once('"').unwrap().0.to_owned())
+}
+
+#[test]
+fn native_save_keeps_the_readers_of_a_vertex_the_vector_polygon_tool_redefines() {
+    let mut wb = with_native_reader("A = (0, 0)\nB = (4, 0)\nC = (4, 3)", "B");
+    let mut tool = crate::tools::ToolState::new(crate::tools::Tool::VectorPolygon);
+    for label in ["A", "B", "C"] {
+        tool.click(
+            Some((label, geo_kernel::kernel::Kind::Point)),
+            (0.0, 0.0),
+            &|_| false,
+        );
+    }
+    wb.make_vector_polygon(tool.picks(), 0.0).unwrap();
+    assert!(!wb
+        .construction()
+        .def(wb.construction().id("B").unwrap())
+        .is_free());
+    assert_eq!(native_input(&wb).as_deref(), Some("B"));
+}
+
+#[test]
+fn native_save_follows_a_root_that_takes_its_label_back() {
+    let script = "f(x) = sin(x)\nh(x) = 0\nb = 10\n{A, B, C} = Intersect(f, h, 1, b)\nd = x(C)";
+    for rename in [false, true] {
+        let mut wb = with_native_reader(script, "A");
+        let b = wb.construction().id("b").unwrap();
+        assert!(wb.set_number(b, 2.0));
+        assert!(wb.construction().id("A").is_none());
+        if rename {
+            wb.run_line("Q = (6, 8)").unwrap();
+            wb.rename_object("Q", "A").unwrap();
+        } else {
+            wb.run_line("A = (6, 8)").unwrap();
+        }
+        // The root is undefined and has no label: nothing to read for now.
+        assert_eq!(native_input(&wb), None);
+        assert!(wb.set_number(b, 10.0));
+        let point = wb.construction().id("A_{1}").unwrap();
+        assert_eq!(
+            wb.construction().value(point),
+            Value::Point { x: 6.0, y: 8.0 }
+        );
+        assert_eq!(native_input(&wb).as_deref(), Some("A"), "rename {rename}");
+    }
+}
+
+#[test]
+fn native_save_drops_the_reader_of_a_label_another_object_took() {
+    // The kernel removes the second intersection with the new polygon.
+    let mut wb = with_native_reader(
+        "A = (0, 0)\nB = (0, 3)\ng = Line(A, (1, 0))\nc = Circle(A, 2)\nI = Intersect(g, c)",
+        "I_{2}",
+    );
+    wb.run_line("p = RigidPolygon(A, I_{1}, B)").unwrap();
+    assert!(wb.construction().id("I_{2}").is_none());
+    wb.run_line("I_{2} = (5, 5)").unwrap();
+    assert_eq!(native_input(&wb), None);
+    assert!(wb.undo() && wb.undo());
+    assert_eq!(native_input(&wb).as_deref(), Some("I_{2}"));
+    // A vertex the polygon redefines is the same object.
+    let mut wb = with_native_reader("A = (0, 0)\nB = (0, 3)\nC = (4, 0)", "B");
+    wb.run_line("p = RigidPolygon(A, B, C)").unwrap();
+    assert_eq!(native_input(&wb).as_deref(), Some("B"));
+    // Deleting the first point of a list only frees its label.
+    let mut wb = with_native_reader("l = {{1, 2}, {3, 4}}\nP = Point(l)", "P_{1}");
+    assert!(wb.delete(wb.construction().id("P_{1}").unwrap()));
+    wb.run_line("P_{1} = (5, 5)").unwrap();
+    assert_eq!(native_input(&wb), None);
+}
+
 #[test]
 fn a_fixed_point_from_a_file_stays_locked_after_saving() {
     let source = br#"<geogebra format="5.0"><construction>

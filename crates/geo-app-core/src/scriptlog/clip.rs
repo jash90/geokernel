@@ -650,6 +650,7 @@ impl Log {
             }
         }
         next.keep_deleted_constants(&labels, c);
+        next.origins = next.origins_without(&freed.iter().cloned().collect());
         for label in freed {
             next.ops
                 .push(Op::SavedProperty(Box::new(Property::FreedListPoint {

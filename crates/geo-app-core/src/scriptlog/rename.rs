@@ -75,7 +75,7 @@ impl Log {
         log.origins = self.origins_with(|label| {
             let new = moved(label, to);
             if new == label && arrivals.contains(label) {
-                Origin::Gone
+                Origin::Freed(new)
             } else {
                 Origin::Kept(new)
             }
