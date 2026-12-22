@@ -252,8 +252,10 @@ impl Workbench {
                     key
                 };
                 if kind == Kind::Button {
+                    // `setFillImage` of a file tag leaves the fill type
+                    // alone, so such an icon is saved without an objColor image.
                     return Some(FillStyle {
-                        pattern: FillStyle::IMAGE,
+                        pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
                         image: Some(name),
                         ..Default::default()
                     });

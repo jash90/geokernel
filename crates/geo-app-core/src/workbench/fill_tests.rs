@@ -878,6 +878,14 @@ fn a_file_only_button_icon_sizes_the_hit_box_after_a_snapshot() {
                     0.
                 }
             );
+            // The file tag stays the only place that names the icon.
+            let mut saved = Workbench::default();
+            saved
+                .load_bytes(&doc.export_ggb(None).unwrap(), "button.ggb")
+                .unwrap();
+            let style = saved.saved_style("btn").unwrap();
+            assert!(style.widget_icon.is_some());
+            assert!(style.fill.as_ref().is_none_or(|fill| fill.image.is_none()));
         }
     }
 }
