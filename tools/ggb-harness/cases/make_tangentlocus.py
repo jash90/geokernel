@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Writes cases/tangentlocus.json: loci whose moving part runs through a tangent.
 
-A locus copies its construction, so the copy owns a tangent algorithm of its
-own. Two parts of that algorithm decide the samples. A point on the conic as
-a path is incident by construction, also far out where the quadratic test
-overflows, and then the tangent is the polar, whose coefficients may be
-infinite. A point off the conic keeps the order in which its two tangent
-points were found.
+A locus samples a copy of its construction, so the copy owns a tangent
+algorithm of its own. Two parts of that algorithm decide the samples. A point
+on the conic as a path is incident by construction, also far out where the
+quadratic test overflows, and then the tangent is the polar, whose
+coefficients may be infinite. A point off the conic keeps the order in which
+its two tangent points were found.
 
-The hyperbolas leave their open ends through such samples. The copy lives as
-long as its locus. Each update puts the live lines into it, but not the
-private tangent points, which are those of the last sample, and matches these
-with the points of the live position. A locus over a slider ends at the start
-of the interval, so its two tangents can change places with every update. The
-window of the view decides the samples, as in the `locus` group.
+The hyperbolas leave their open ends through such samples. The window of the
+view decides the samples, as in the `locus` group.
+
+The copy lives as long as its locus and keeps its private tangent points
+between two updates, so the two tangents of a locus over a slider can change
+places with every update. The port starts from the live pair each time (see
+DIFFERENCES.md). The updates in this group leave the order as it is.
 
 New cases go at the end of their topic and new topics at the end of the file,
 so that existing ids keep their meaning.
@@ -53,44 +54,58 @@ pair = ["R = Reflect(Q, g_1)", "S = Reflect(Q, g_2)"]
 loci = ["L = Locus(R, P)", "M = Locus(S, P)"]
 case("outside", [pt("O", 0, 0), "c = Circle(O, 3)", "P = Point(c)", pt("F", -1, 0), pt("G", 1, 0.5),
                  "e = Ellipse(F, G, 1.5)", "g = Tangent(P, e)", pt("Q", 2, 1)] + pair + loci, [mv("Q", -1, 2)])
-# P crosses the circle on a segment, which is undefined for a while; a locus
-# over a path ends at the live position, so the tangents keep their places
+# P crosses the circle on a segment, which is undefined for a while
 case("segment", [pt("O", 0, 0), "c = Circle(O, 1)", pt("A", -3, 0.5), num("n", 1), "B = (7, sqrt(n) / 2)",
                  "s = Segment(A, B)", "P = Point(s, 0.5)", "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + loci,
      [setn("n", -1), setn("n", 1), mv("Q", 1, 2)])
-
-
-# a slider moves P along a chord line: both tangents become undefined inside
-# the circle and come back
-def slider(position):
-    return ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), "c = Circle(O, 1)", f"P = ({position}, 0.5)", "g = Tangent(P, c)",
-            pt("Q", 2, 1)] + pair
-
-
-slider_loci = ["L = Locus(R, a)", "M = Locus(S, a)"]
-late_loci = [run(line) for line in slider_loci]
-case("slider", slider("a + 2") + slider_loci, [mv("Q", 1, 2), setn("a", -4), mv("Q", 2, 1)])
-# the pair was defined before the slider put P into the circle
-case("slider", slider("a + 2"), [setn("a", -2)] + late_loci + [mv("Q", 1, 2), setn("a", 0), mv("Q", 2, 1)])
-# the same after the pair crossed the circle once
-case("slider", slider("a + 2"),
-     [setn("a", -4), setn("a", -2)] + late_loci + [mv("Q", 1, 2), setn("a", 0), mv("Q", 2, 1)])
-# the pair is read from a file with P inside the circle, so it starts undefined
-case("slider", slider("a + 2"),
-     [setn("a", -2), {"action": "reload_ggb"}] + late_loci + [mv("Q", 1, 2), setn("a", 0), mv("Q", 2, 1)])
-# a sampling that leaves the points as they were still moves the copy on
-case("slider", slider("a + 2") + [num("k", 0), "T = (a, k * x(R) * x(R))", "L = Locus(T, a)"],
-     [mv("Q", 1, 2), setn("k", 1), mv("Q", 2, 1)])
-# without a defined sample the copy keeps the points it had
-case("slider", [num("n", 1)] + slider("a + 2 sqrt(n)") + slider_loci,
-     [setn("n", -1), setn("n", 1), mv("Q", 1, 2)])
-# opening a file makes the locus and then updates the construction
-case("slider", slider("a + 2") + slider_loci,
-     [{"action": "reload_ggb"}, mv("Q", 1, 2), {"action": "reload_ggb"}, mv("Q", 2, 1)])
 
 # ------------------------------------------------------ parallel tangents
 # the line turns with P
 case("direction", [pt("O", 0, 0), "c = Circle(O, 3)", "P = Point(c)", "l = Line(O, P)", pt("F", -1, 0),
                    pt("G", 1, 0.5), "e = Ellipse(F, G, 1.5)", "g = Tangent(l, e)", pt("Q", 2, 1)] + pair + loci,
      [mv("Q", -1, 2)])
+
+
+# ------------------------------------------------------------ a slider
+# it moves P along a chord line: both tangents become undefined inside the
+# circle and come back
+def slider(position="a + 2", conic="Circle(O, 1)"):
+    return ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), f"c = {conic}", f"P = ({position}, 0.5)", "g = Tangent(P, c)",
+            pt("Q", 2, 1)] + pair
+
+
+slider_loci = ["L = Locus(R, a)", "M = Locus(S, a)"]
+late_loci = [run(line) for line in slider_loci]
+# the loci are made while P is in the circle: at first, after the pair
+# crossed the circle once, and after opening a file saved that way
+case("creation", slider(), [setn("a", -2)] + late_loci)
+case("creation", slider(), [setn("a", -4), setn("a", -2)] + late_loci)
+case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}] + late_loci)
+case("moved", slider() + slider_loci, [mv("O", -3, -1)])
+
+# the tangents become undefined together with the circle and P, or with the
+# circle and the line they are parallel to
+case("undefined", [num("n", 1)] + slider("a + 2 sqrt(n)", "Circle(O, sqrt(n))") + slider_loci,
+     [setn("n", -1), setn("n", 1)])
+case("undefined", [num("n", 1), "a = Slider(-5, 5, 0.1)", pt("O", 0, 0), "c = Circle(O, sqrt(n))",
+                   "l = Line(O, (a, 3 sqrt(n)))", "g = Tangent(l, c)", pt("Q", 2, 1)] + pair + slider_loci,
+     [setn("n", -1), setn("n", 1)])
+# only the tracing point becomes undefined
+case("undefined", [num("n", 1)] + slider() + ["T = (x(R), sqrt(n) y(R))", "L = Locus(T, a)"],
+     [setn("n", -1), setn("n", 1)])
+
+
+# ---------------------------------------------------- an arc or a sector
+# only a part of the circle takes tangent points
+def part(kind):
+    return f"{kind}(O, (0.1736, -0.985), (-0.5, 0.866))"
+
+
+case("part", slider(conic=part("CircularArc")) + slider_loci, [mv("Q", 1, 2)])
+# the loci are made with the second tangent alone, and with none
+case("part", slider(conic=part("CircularArc")), [setn("a", -5)] + late_loci)
+case("part", slider(conic=part("CircularArc")), [setn("a", -2)] + late_loci)
+case("part", [pt("O", 0, 0), f"c = {part('CircularArc')}", "k = Circle(O, 3)", "P = Point(k)", "g = Tangent(P, c)",
+              pt("Q", 2, 1)] + pair + loci, [mv("Q", 1, 2)])
+case("part", slider(conic=part("CircularSector")) + slider_loci, [mv("Q", 1, 2)])
 cases.write()
