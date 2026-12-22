@@ -4025,3 +4025,23 @@ fn zip_function_arguments_survive_reload_and_stay_live() {
         }
     }
 }
+
+#[test]
+fn undo_freezes_the_lists_used_by_data_functions() {
+    let mut wb =
+        Workbench::from_script("a=2\nX={0,1}\nY={a,8}\nf=DataFunction(X,Y)\nv=f(0)").unwrap();
+    let value = |w: &Workbench| {
+        let c = w.construction();
+        c.value(c.id("v").unwrap())
+    };
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 4.0));
+    assert_eq!(value(&wb), Value::Number(4.0));
+    assert!(wb.undo());
+    assert_eq!(value(&wb), Value::Number(2.0));
+    assert!(wb.redo());
+    assert_eq!(value(&wb), Value::Number(4.0));
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 6.0));
+    assert_eq!(value(&wb), Value::Number(4.0));
+}

@@ -1182,6 +1182,12 @@ impl Workbench {
             }
         };
         if snapshot {
+            if let Some(frozen) = kept.with_frozen_data_functions(&c) {
+                if let Ok((replayed, journal)) = self.replay(&frozen) {
+                    c = replayed;
+                    kept = journal;
+                }
+            }
             for trace in Arc::make_mut(&mut kept.traces).values_mut() {
                 trace.needs_reset = false;
             }

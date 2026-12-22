@@ -2406,6 +2406,63 @@ impl Log {
         }
     }
 
+    /// The reference writes the current data cells as list literals for undo.
+    pub(crate) fn with_frozen_data_functions(&self, c: &Construction) -> Option<Log> {
+        use geo_kernel::algo::calculus::CalculusDef;
+        let mut remaining = 8_192;
+        let mut lines = std::collections::BTreeMap::new();
+        for entry in self.entries() {
+            let [label] = entry.labels.as_slice() else {
+                continue;
+            };
+            let Some(id) = c.id(label) else { continue };
+            if !matches!(c.def(id), Def::Calculus(CalculusDef::Data { .. })) {
+                continue;
+            }
+            if !c.inputs(id).any(|input| !is_internal(c, input)) {
+                continue;
+            }
+            let mut cells = 0;
+            for input in c.inputs(id) {
+                cells += c.elements(input).map_or(0, |list| list.len());
+                if cells > remaining || cells > 2_048 {
+                    break;
+                }
+            }
+            if cells > remaining || cells > 2_048 {
+                continue;
+            }
+            let Some(points) = c.data_function_points(id) else {
+                continue;
+            };
+            remaining -= cells;
+            let [keys, values] = points.map(|cells| {
+                cells
+                    .into_iter()
+                    .map(|value| {
+                        if value.is_nan() {
+                            "?".to_owned()
+                        } else if value == f64::INFINITY {
+                            "∞".to_owned()
+                        } else if value == f64::NEG_INFINITY {
+                            "-∞".to_owned()
+                        } else {
+                            value.to_string()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",")
+            });
+            lines.insert(
+                label.clone(),
+                format!("{label} = DataFunction({{{keys}}}, {{{values}}})"),
+            );
+        }
+        (!lines.is_empty())
+            .then(|| self.repositioned(lines))
+            .flatten()
+    }
+
     /// Pinning changes only single-output definitions in place. The caller
     /// replays once and verifies the outputs, instead of rebuilding a prefix
     /// for each stroke (which would also charge every hidden matrix again).
