@@ -618,3 +618,68 @@ fn rollback_forgets_only_removed_literal_circle_branches() {
         }
     }
 }
+
+#[test]
+fn numeric_circle_indices_inherit_restored_literal_order_after_redefinition() {
+    let mut c = Construction::new();
+    c.set_conic_intersections_continuous(true);
+    for line in [
+        "t=0",
+        "O=(0,0)",
+        "C=(1,0)",
+        "m=Circle(O,2)",
+        "n=Circle(C,2)",
+        "A=Intersect(m,n,1)",
+    ] {
+        script::exec(&mut c, line).unwrap();
+    }
+    c.move_point(id(&c, "C"), -1., 0.).unwrap();
+    for line in [
+        "C=(-1,t)",
+        "a=1",
+        "B=Intersect(m,n,a)",
+        "D=Intersect(m,n,2)",
+    ] {
+        script::exec(&mut c, line).unwrap();
+    }
+    for (t, y) in [
+        (0., 1.9364916731037083),
+        (1., 1.8228756555322954),
+        (-1., -1.8228756555322954),
+    ] {
+        c.set_number(id(&c, "t"), t).unwrap();
+        for (label, expected) in [("A", y), ("B", y), ("D", t - y)] {
+            let actual = c.point(id(&c, label)).unwrap().1;
+            assert!(
+                (actual - expected).abs() < 1e-9,
+                "{label}: {actual} expected {expected} for t={t}"
+            );
+        }
+    }
+}
+
+#[test]
+fn numeric_circle_indices_follow_swapped_literals_without_continuity() {
+    let mut c = Construction::new();
+    for line in [
+        "t=0",
+        "O=(0,0)",
+        "C=(1,0)",
+        "m=Circle(O,2)",
+        "n=Circle(C,2)",
+        "A=Intersect(m,n,1)",
+        "C=(-1,t)",
+        "a=1",
+        "B=Intersect(m,n,a)",
+    ] {
+        script::exec(&mut c, line).unwrap();
+    }
+    for t in [0., 1., -1.] {
+        c.set_number(id(&c, "t"), t).unwrap();
+        let (a, b) = (c.point(id(&c, "A")).unwrap(), c.point(id(&c, "B")).unwrap());
+        assert!(
+            (a.0 - b.0).hypot(a.1 - b.1) < 1e-9,
+            "t={t}: {a:?} and {b:?}"
+        );
+    }
+}

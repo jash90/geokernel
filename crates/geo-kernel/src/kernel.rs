@@ -6566,13 +6566,29 @@ impl Construction {
         let previous = d
             .previous(self)
             .and_then(|id| self.conic_intersection_slot(id.0))
-            .map(|slot| &self.conic_intersections[slot].1)
-            .or_else(|| {
-                self.indexed_circles
-                    .get(&(d.first, d.second))
-                    .map(|(_, state)| state.as_ref())
-            });
-        d.create(self, previous, self.continuous_conic_intersections)
+            .map(|slot| &self.conic_intersections[slot].1);
+        let key = (d.first, d.second);
+        let literal = self
+            .indexed_circles
+            .get(&key)
+            .map(|(_, state)| state.as_ref());
+        let mut state = d.create(
+            self,
+            previous.or(literal),
+            self.continuous_conic_intersections,
+        );
+        // Literal indexes apply the restored swap at lookup. The first
+        // numeric selector of the pair takes the swapped slots over once.
+        if previous.is_none()
+            && !d.has_saved_slots()
+            && self.intersection_swaps.contains(&key)
+            && self.construction_children(d.first).any(|id| {
+                matches!(self.def(id), Def::IntersectCircles { c1, c2, .. } if (c1, c2) == key)
+            })
+        {
+            state.swap_circle_slots();
+        }
+        state
     }
 
     pub(crate) fn preview_conic_intersection(&self, d: PairDef) -> Option<Value> {

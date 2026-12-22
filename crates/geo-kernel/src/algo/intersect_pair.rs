@@ -42,6 +42,10 @@ pub(super) fn index(n: f64) -> usize {
 }
 
 impl PairDef {
+    pub(crate) fn has_saved_slots(self) -> bool {
+        self.saved.is_some()
+    }
+
     /// Use the selected conic pair solver for a literal two-circle index.
     pub(crate) fn indexed(first: Id, second: Id, which: u8) -> Self {
         Self {
@@ -312,6 +316,10 @@ pub(crate) struct PairState {
 }
 
 impl PairState {
+    pub(crate) fn swap_circle_slots(&mut self) {
+        self.intersection.swap_circle_slots();
+    }
+
     /// The output `def` gets its label (`AlgoIntersect.avoidDoubleTangentPoint`
     /// spares a labelled second point).
     pub(crate) fn label_output(&mut self, def: PairDef) {
