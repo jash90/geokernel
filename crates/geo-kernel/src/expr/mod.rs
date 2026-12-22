@@ -5045,7 +5045,7 @@ pub(crate) fn derivative_label(name: &str) -> String {
 /// each becomes a hidden `Derivative` of the one with a prime less, which
 /// the parser reads for the name. Answers whether one was made.
 pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<bool, String> {
-    use crate::algo::calculus::CalculusDef;
+    use crate::algo::calculus::{CalculusDef, DerivativeMode};
     let Ok(tokens) = lex::tokens(text) else {
         return Ok(false);
     };
@@ -5084,7 +5084,8 @@ pub(crate) fn derivative_helpers(c: &mut Construction, text: &str) -> Result<boo
             let def = CalculusDef::Derivative {
                 function: function.0 as u32,
                 order: None,
-                numeric: false,
+                // Operation.DERIVATIVE asks for the fast derivative.
+                mode: DerivativeMode::Prime,
             };
             c.add(&label, Def::Calculus(def))
                 .map_err(|e| e.to_string())?;

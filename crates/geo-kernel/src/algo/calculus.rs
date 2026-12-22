@@ -63,7 +63,6 @@ const CHECKPOINTS: f64 = 100.0;
 /// (`kernel.getViewsXMin` of a construction without views), at 50 pixels
 /// per unit (`App.countPixels`), which the locus sampling uses too.
 const HEADLESS_VIEW: [f64; 6] = crate::kernel::locus::HEADLESS_VIEW;
-const PIXELS_PER_UNIT: f64 = 50.0;
 
 /// `Function.MAX_EXPAND_DEGREE`: a power whose exponent is above this and
 /// whose base is no plain variable makes the derivative keep the tree
@@ -84,6 +83,15 @@ pub enum Sum {
     Left,
     Rectangle,
     Trapezoid,
+}
+
+/// GeoGebra can differentiate through the CAS, through a numeric
+/// command that hides its tree, or through prime notation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DerivativeMode {
+    Symbolic,
+    Numeric,
+    Prime,
 }
 
 /// The arbitrary constant a general solution reads: the free number the
@@ -142,13 +150,12 @@ pub enum CalculusDef {
         /// polynomial path.
         numeric: bool,
     },
-    /// `Derivative(f)`, `Derivative(f, order)` and its variable forms;
-    /// `NDerivative` with `numeric` (`AlgoDerivative`).
+    /// `Derivative(f)`, `NDerivative(f)` and prime notation.
     Derivative {
         function: u32,
         /// The order, `None` for the first derivative.
         order: Option<u32>,
-        numeric: bool,
+        mode: DerivativeMode,
     },
     /// The no-CAS integral with respect to one declared parameter.
     PartialIntegral { function: u32, parameter: u32 },
@@ -251,8 +258,10 @@ impl CalculusDef {
     pub(crate) fn keeps_tree_secret(&self) -> bool {
         matches!(
             self,
-            CalculusDef::Derivative { numeric: true, .. }
-                | CalculusDef::PartialIntegral { .. }
+            CalculusDef::Derivative {
+                mode: DerivativeMode::Numeric,
+                ..
+            } | CalculusDef::PartialIntegral { .. }
                 | CalculusDef::PartialDerivative { numeric: true, .. }
                 | CalculusDef::IndefiniteIntegral { numeric: true, .. }
                 | CalculusDef::NumericInterval { .. }
@@ -990,9 +999,10 @@ fn lower_upper_area(
     let view = c.locus_view().unwrap_or(HEADLESS_VIEW);
     let visible_min = java_max(java_min(ad, bd), view[0]);
     let visible_max = java_min(java_max(ad, bd), view[1]);
-    let x_zero = (0.0 - view[0]) * PIXELS_PER_UNIT;
-    let count_pixels =
-        |min: f64, max: f64| (x_zero + max * PIXELS_PER_UNIT) - (x_zero + min * PIXELS_PER_UNIT);
+    let first = c.first_locus_view().unwrap_or_else(|| c.view());
+    let scale = first[4];
+    let x_zero = (0.0 - first[0]) * scale;
+    let count_pixels = |min: f64, max: f64| (x_zero + max * scale) - (x_zero + min * scale);
     let samples = count_pixels(visible_min, visible_max) / 5.0;
     let sub_step = (visible_max - visible_min).abs() / samples;
     let do_sub_samples = !is_zero(sub_step) && step.abs() > sub_step;
@@ -4032,7 +4042,7 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
         CalculusDef::Derivative {
             function,
             order,
-            numeric,
+            mode,
         } => {
             let id = gid(function);
             let Some(entry) = source_entry(c, id).or_else(|| {
@@ -4050,12 +4060,8 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
             if order == 0 {
                 return (Some(expr::function_entry(c, expr::parsed_of(entry))), None);
             }
-            // `Function.getDerivative`: the factor check runs only inside
-            // the polynomial branch, so a non-polynomial never routes
-            // around it; without the CAS such a derivative is undefined
-            // and only `NDerivative` (and the factor path, which returns
-            // `getDerivativeNoCAS`) walks the rules
-            derivative_tree(c, entry, order, !numeric).map(|p| expr::function_entry(c, p))
+            derivative_tree(c, entry, order, mode == DerivativeMode::Symbolic)
+                .map(|p| expr::function_entry(c, p))
         }
         CalculusDef::CurveDerivative { curve, order } => {
             let Some(order) = derivative_order(c, order) else {
@@ -4183,6 +4189,14 @@ pub(crate) fn symbolic_ode_constant(_: &Construction, _: Id) -> Option<f64> {
 #[cfg(not(feature = "giac"))]
 fn symbolic_ode(_: &Construction, _: Id, _: Option<Id>, _: Option<OdeConstant>) -> Option<Parsed> {
     None
+}
+
+fn derivative_mode(name: &str) -> DerivativeMode {
+    if name == "NDerivative" {
+        DerivativeMode::Numeric
+    } else {
+        DerivativeMode::Symbolic
+    }
 }
 
 /// Round to a signed long, then keep the low 32 bits as a signed order.
@@ -4654,7 +4668,7 @@ pub(crate) fn exec(
                 CalculusDef::Derivative {
                     function,
                     order: None,
-                    numeric: func == "NDerivative",
+                    mode: derivative_mode(func),
                 },
             )
         }
@@ -4694,7 +4708,7 @@ pub(crate) fn exec(
                     CalculusDef::Derivative {
                         function,
                         order: Some(order),
-                        numeric: func == "NDerivative",
+                        mode: derivative_mode(func),
                     },
                 )
             } else {
@@ -4706,7 +4720,7 @@ pub(crate) fn exec(
                     CalculusDef::Derivative {
                         function,
                         order: None,
-                        numeric: func == "NDerivative",
+                        mode: derivative_mode(func),
                     },
                 )
             }
@@ -4739,7 +4753,7 @@ pub(crate) fn exec(
                 CalculusDef::Derivative {
                     function,
                     order: Some(order),
-                    numeric: func == "NDerivative",
+                    mode: derivative_mode(func),
                 },
             )
         }

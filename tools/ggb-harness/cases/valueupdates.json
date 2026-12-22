@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"id": "valueupdates-prime-001", "group": "valueupdates", "script": ["a = 3", "f(x) = If(x >= 0, a sin(x))", "f'(x) = f'(x)", "f''(x) = f''(x)", "A = (0, f'(0))", "B = (0, f''(0))"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 5.0}]},
+    {"id": "valueupdates-tangent-001", "group": "valueupdates", "script": ["a = 3", "f(x) = x tan(30\u00b0) - x^2 / (a cos(30\u00b0))^2", "v = (0, 2)", "g = Translate(f, v)", "s = Function(g, 0, 4)", "A = (2, s(2))", "t = Tangent(A, s)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 5.0}]},
+    {"id": "valueupdates-shortray-001", "group": "valueupdates", "script": ["a = 1", "A = (0, 0)", "B = (a, a)", "r = Ray(A, B)", "g: x = 2", "C = Intersect(r, g)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 1e-09}, {"action": "set_number", "label": "a", "value": -1e-09}, {"action": "set_number", "label": "a", "value": 1.0}]},
+    {"id": "valueupdates-seed-001", "group": "valueupdates", "script": ["a = 8", "f(x) = x (a - x)", "s = Segment((0, 0), (12, 0))", "A = Intersect(f, s, (7, 0))"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 3.0}, {"action": "set_number", "label": "a", "value": -2.0}, {"action": "set_number", "label": "a", "value": 8.0}]},
+    {"id": "valueupdates-sumscale-001", "group": "valueupdates", "script": ["a = 1", "f(x) = a sin(137 x) + cos(97 x)", "s = LowerSum(f, -1, 3, 5)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 2.0}], "view": [-5, 5, -4, 4, 80, 75]}
+  ]
+}

@@ -397,7 +397,11 @@ impl Value {
             Self::HomogeneousPoint { .. }
             | Self::NormalizedPointAtInfinity { .. }
             | Self::UndefinedLine { .. } => Self::Undefined,
-            Self::Ray { x, y, .. } if !x.is_finite() || !y.is_finite() => Self::Undefined,
+            Self::Ray { x, y, a, b, c }
+                if !x.is_finite() || !y.is_finite() || !algo::line_is_defined([a, b, c]) =>
+            {
+                Self::Undefined
+            }
             _ => self,
         }
     }
@@ -8139,7 +8143,8 @@ impl Construction {
     /// all zero when the end points coincide.
     pub(crate) fn raw_carrier(&self, id: Id) -> Option<(f64, f64, f64)> {
         match self.value_slot(id) {
-            Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => Some((a, b, c)),
+            Value::Line { a, b, c } => Some((a, b, c)),
+            Value::Ray { a, b, c, .. } if algo::line_is_defined([a, b, c]) => Some((a, b, c)),
             Value::Segment { .. } if self.segment_carriers.contains_key(&id) => {
                 Some(self.segment_carriers[&id])
             }

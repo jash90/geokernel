@@ -1822,6 +1822,13 @@ impl Workbench {
         {
             return false;
         }
+        // GeoNumeric.resolveMinMax makes a slider with coincident bounds
+        // undrawable until the bounds separate again.
+        if self.construction.kind(id).is_number()
+            && matches!(self.construction.slider_bounds(id), [Some(min), Some(max)] if min == max)
+        {
+            return false;
+        }
         self.construction.available_at_step(id)
             && (self.log.is_visible(&self.construction, id)
                 || self.shown_by_show_hide(self.construction.label(id)))

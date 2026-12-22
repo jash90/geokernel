@@ -199,9 +199,12 @@ fn command_of(definition: &str, class: &str) -> String {
 
 /// Whether `id` can be drawn: `GeoElement.isEuclidianVisible`, which the
 /// recordings hold, also asks `showInEuclidianView`, false for an undefined
-/// object, a point at infinity (`z = 0`) and a vector with an infinite
-/// coordinate.
+/// object in most classes, a point at infinity (`z = 0`) and a vector
+/// with an infinite coordinate. GeoImplicitCurve always passes this check.
 fn drawn(c: &Construction, id: Id) -> bool {
+    if c.kind(id) == Kind::ImplicitCurve {
+        return true;
+    }
     match c.value(id) {
         KernelValue::Vector { x, y } => x.is_finite() && y.is_finite(),
         KernelValue::HomogeneousPoint { z, .. } => z != 0.0,
