@@ -581,6 +581,22 @@ fn distribution_variable(argument: &str) -> bool {
 
 /// Whether a call with these arguments shows `form` exactly.
 fn call_fits(command: &str, form: &str, args: &[String], kinds: &[Option<Kind>]) -> bool {
+    let identifier = |value: &str| {
+        value.chars().next().is_some_and(char::is_alphabetic) && value.chars().all(is_ident_char)
+    };
+    if command == "Derivative" && matches!(form, "function,any" | "curve,any") {
+        if let ([_, variable], [Some(source), None | Some(Kind::Function)]) = (args, kinds) {
+            return identifier(variable) && token_matches(form.split(',').next().unwrap(), *source);
+        }
+        return false;
+    }
+    if matches!(command, "Iteration" | "IterationList") && form == "function,any,..." {
+        // The long form starts with a local expression, followed by one or
+        // more bound variables, a seed list and an iteration count.
+        return matches!(args, [_, bindings @ .., _, _]
+            if !bindings.is_empty() && bindings.iter().all(|arg| identifier(arg)))
+            && matches!(kinds, [.., Some(Kind::List), Some(Kind::Number)]);
+    }
     if form.contains(",function")
         && distribution_sample_slot(command).is_some_and(|slot| {
             args.get(slot)
