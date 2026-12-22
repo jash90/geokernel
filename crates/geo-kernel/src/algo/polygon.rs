@@ -1861,7 +1861,17 @@ pub(crate) fn exec_labelled(
     if command == "Segment" {
         return None;
     }
-    let default_slots = matches!(command, "Polygon" | "$regularPolygon") && !name.is_empty();
+    let default_slots = matches!(command, "Polygon" | "$regularPolygon");
+    let provisional;
+    let name = if default_slots && name.is_empty() {
+        provisional = (0..=c.len())
+            .map(|index| format!("polygonOutput{index}"))
+            .find(|label| c.id(label).is_none())
+            .expect("one more candidate than existing objects");
+        &provisional
+    } else {
+        *name
+    };
     let start = c.checkpoint();
     let before = c.len();
     let result = if command == "Polygon" && slots.len() > 1 {
@@ -1935,18 +1945,32 @@ fn complete_polygon_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> 
             if !label.is_empty() {
                 return Ok(label.to_owned());
             }
-            let names = if c.kind(id) == Kind::Point {
-                &mut point_names
-            } else {
-                &mut side_names
+            let label = match c.kind(id) {
+                Kind::Polygon => default_polygon_label(c.vertices(id).len(), |label| {
+                    c.id(label).is_some() || taken.contains(label)
+                }),
+                Kind::Point => point_names.next(c, &taken, Some(&work))?,
+                _ => side_names.next(c, &taken, Some(&work))?,
             };
-            let label = names.next(c, &taken, Some(&work))?;
             taken.insert(label.clone());
             Ok(label)
         })
         .collect::<Result<_, String>>()?;
     let labels: Vec<_> = labels.iter().map(String::as_str).collect();
     c.relabel_new(made, &labels).map_err(|e| e.to_string())
+}
+
+/// The first available default label for a polygon (`GeoPolygon.getDefaultLabel`).
+pub fn default_polygon_label(vertices: usize, is_taken: impl Fn(&str) -> bool) -> String {
+    let prefix = match vertices {
+        3 => "t",
+        4 => "q",
+        _ => "poly",
+    };
+    (1..)
+        .map(|index| format!("{prefix}{index}"))
+        .find(|label| !is_taken(label))
+        .unwrap_or_default()
 }
 
 /// Transform.transformPoly creates named images of the vertices and builds
