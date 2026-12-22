@@ -4,7 +4,8 @@ use crate::script;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A slot can exist without a public label, independently of its value.
-pub(crate) enum LateLabel {
+#[derive(Debug, PartialEq, Eq)]
+pub enum LateLabel {
     Dormant,
     Default,
     Wanted(String),
@@ -16,6 +17,8 @@ pub struct OutputLabelChanges {
     pub relabelled: bool,
     /// The objects that gave up their label for an output: old and new label.
     pub renames: Vec<(String, String)>,
+    /// These objects, in the order of `renames`.
+    pub displaced: Vec<Id>,
     /// The outputs that got their first label.
     pub published: Vec<Id>,
 }
@@ -23,6 +26,15 @@ pub struct OutputLabelChanges {
 impl OutputLabelChanges {
     pub(crate) fn discard_since(&mut self, len: usize) {
         self.published.retain(|id| id.0 < len);
+        let mut kept = self.displaced.iter().map(|id| id.0 < len);
+        self.renames.retain(|_| kept.next().unwrap_or(false));
+        self.displaced.retain(|id| id.0 < len);
+    }
+
+    fn note_rename(&mut self, id: Id, from: String, to: String) {
+        self.relabelled = true;
+        self.renames.push((from, to));
+        self.displaced.push(id);
     }
 }
 
@@ -63,6 +75,11 @@ impl Construction {
 
     pub(crate) fn waits_for_label(&self, id: Id) -> bool {
         self.output_labels.contains_key(&id)
+    }
+
+    /// The label that the output `id` gets once it is defined.
+    pub fn awaited_label(&self, id: Id) -> Option<&LateLabel> {
+        self.output_labels.get(&id)
     }
 
     pub(crate) fn clear_output_label(&mut self, id: Id) {
@@ -214,10 +231,8 @@ impl Construction {
             if let Some(id) = holder.filter(|&id| self.is_labelled_saved_slot(id)) {
                 let next = script::index_label(self, label.split('_').next().unwrap_or(label));
                 self.relabel_outputs(&[id], &[&next]);
-                self.output_label_changes.relabelled = true;
                 self.output_label_changes
-                    .renames
-                    .push((label.to_owned(), next));
+                    .note_rename(id, label.to_owned(), next);
                 moved = true;
             }
         }
@@ -239,8 +254,7 @@ impl Construction {
             }
             self.relabel_outputs(&[previous], &[&renamed]);
             self.output_label_changes
-                .renames
-                .push((old, renamed.clone()));
+                .note_rename(previous, old, renamed.clone());
             if let Some(scripts) = scripts {
                 self.object_scripts.insert(renamed, scripts);
             }

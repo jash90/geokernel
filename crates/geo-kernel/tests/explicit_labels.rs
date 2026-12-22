@@ -101,6 +101,24 @@ fn an_empty_slot_waits_for_the_name_of_the_command() {
     assert_eq!(names(&c, c.id("p").unwrap()), ["p", "f_{1}", "d", "e"]);
 }
 
+/// A polygon in a cell keeps its cell in a list of labels; the list makes no
+/// other cell.
+#[test]
+fn a_list_of_labels_can_start_with_the_cell_of_a_polygon() {
+    let points = "D = (0, 0)\nE = (2, 0)\nF = (0, 2)\n";
+    let c = load(&format!("{points}{{A1, r, s, t}} = Polygon(D, E, F)\n")).unwrap();
+    assert_eq!(labels(&c), ["D", "E", "F", "A1", "r", "s", "t"]);
+    let cell = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
+    assert_eq!(c.spreadsheet_cell(cell), c.id("A1"));
+    for line in [
+        "{p, A1, s, t} = Polygon(D, E, F)",
+        "{A1, B1, s, t} = Polygon(D, E, F)",
+        "{D, r, s, t} = Polygon(D, E, F)",
+    ] {
+        assert!(load(&format!("{points}{line}\n")).is_err(), "{line}");
+    }
+}
+
 #[test]
 fn deprecated_clip_commands_accept_explicit_conic_output_labels() {
     let input = "O = (0, 0)\nk = Circle(O, 2)\nA = (-4, 0)\nB = (4, 0)\ns = Segment(A, B)";

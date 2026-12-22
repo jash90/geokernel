@@ -1995,8 +1995,8 @@ fn rename_irregular_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> 
         .map_err(|error| error.to_string())?;
     for (&id, &slot) in made.iter().zip(slots) {
         if slot.is_empty() {
-            // The archive has no name for the side. A line keeps the one
-            // that the polygon chose for it.
+            // The archive has no name for the side. In a line it waits for
+            // the one that the polygon just chose from its vertices.
             if c.file_labels() || !c.waits_for_label(id) {
                 c.set_output_label(id, LateLabel::Default);
             }

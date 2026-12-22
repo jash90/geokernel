@@ -4902,7 +4902,9 @@ fn add_named_retained_outputs(
 
 /// The label the empty slots of a list wait for: with two outputs labelled at
 /// creation `LabelManager.setLabels` asks for the next index for every other
-/// one (see [`add_retained_outputs`]).
+/// one (see [`add_retained_outputs`]). The list does not have that label, it
+/// follows from the ones that are there: the journal refuses a rename after
+/// which it would be another one.
 fn label_after_slots(c: &Construction, slots: &[&str]) -> Option<String> {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {

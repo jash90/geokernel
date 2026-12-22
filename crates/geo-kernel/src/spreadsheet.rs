@@ -359,6 +359,22 @@ impl Construction {
         script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
     }
 
+    /// What defines the object `id` as the cell edit `input` did, under a
+    /// name that is no cell address.
+    pub fn typed_definition(&self, id: Id, input: &str) -> String {
+        let typed = input.trim();
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        if let Some(text) = self.text(id).filter(|_| self.is_independent_text(id)) {
+            return quoted(text);
+        }
+        // A point stays a point (`retyped_cell`).
+        let number = (self.kind(id) == Kind::Point).then(|| self.numeric_value(body));
+        match number.flatten() {
+            Some(x) => format!("({}, 0)", literal(x)),
+            None => body.to_owned(),
+        }
+    }
+
     /// Input shown when the user selects a cell to edit.
     pub fn spreadsheet_input(&self, address: Address) -> Option<Cow<'_, str>> {
         let id = self.spreadsheet_cell(address)?;

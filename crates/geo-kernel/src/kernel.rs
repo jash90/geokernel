@@ -4372,10 +4372,11 @@ impl Construction {
     /// construction names them yet.
     pub(crate) fn relabel_new(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), Error> {
         for label in labels {
-            let taken = self
-                .definition_owner(label)
-                .is_some_and(|id| !ids.contains(&id));
-            if taken || crate::spreadsheet::Address::parse(label).is_some() {
+            let owner = self.definition_owner(label);
+            let taken = owner.is_some_and(|id| !ids.contains(&id));
+            // The line can have made one of them in that cell.
+            let cell = owner.is_none() && crate::spreadsheet::Address::parse(label).is_some();
+            if taken || cell {
                 return Err(Error::DuplicateLabel((*label).to_string()));
             }
         }
