@@ -89,3 +89,21 @@ fn a_refused_copy_leaves_the_labels_as_they_were() {
     let pasted = w.paste_objects(&mut copy(&w, &["S_{2}"])).unwrap();
     assert!(pasted.contains(&"S_{1}".to_owned()), "{pasted:?}");
 }
+
+/// An image object without a picture is empty, not incomplete.
+#[test]
+fn an_image_object_without_a_picture_is_copied() {
+    let elements = image("p", "").replace(r#"<file name=""/>"#, "") + &image("q", "");
+    let source = file(&elements, &[]);
+    let empty =
+        |labels: &[&str]| expected(&labels.iter().map(|l| (*l, &[][..])).collect::<Vec<_>>());
+    assert_eq!(shown(&source), empty(&["p", "q"]));
+    let mut target = Workbench::default();
+    insert(&source, false)(&mut target);
+    assert_eq!(shown(&target), empty(&["p", "q"]));
+    target
+        .paste_objects(&mut copy(&source, &["p", "q"]))
+        .unwrap();
+    let labels = ["p", "p_{1}", "q", "q_{1}"];
+    assert_eq!(shown(&target), empty(&labels));
+}

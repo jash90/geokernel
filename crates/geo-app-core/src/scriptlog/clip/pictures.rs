@@ -136,8 +136,10 @@ impl Pictures {
     /// not bring, or one that `c`, a replay of the journal, does not have. It
     /// would show no picture, or later another one of the name.
     pub(crate) fn check(&self, c: &Construction, copied: &Names) -> Result<(), String> {
+        // An image object without a picture has no name either.
         let missing = |name: &str| {
-            !name.starts_with(FillImage::INTERNAL_ROOT)
+            !name.is_empty()
+                && !name.starts_with(FillImage::INTERNAL_ROOT)
                 && !(self.brought.contains(name) && c.has_image_asset(name))
         };
         let complete = copied.values().filter_map(|label| c.id(label)).all(|id| {
