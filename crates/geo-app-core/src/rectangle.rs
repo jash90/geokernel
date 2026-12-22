@@ -415,6 +415,55 @@ fn list_encloses(
                 Value::Curve { .. } => {
                     curve_encloses(|p| !outside(p), |visit| member.curve_samples(c, visit))
                 }
+                Value::Function => {
+                    let Some(left) = work_left.checked_sub(256) else {
+                        result = None;
+                        return ControlFlow::Break(());
+                    };
+                    *work_left = left;
+                    let view = t.view();
+                    let frame = geo_kernel::plot::Frame::fit(
+                        view,
+                        (view.xmax - view.xmin) * t.xscale(),
+                        (view.ymax - view.ymin) * t.yscale(),
+                    );
+                    let paths = member.curve_paths(c, &frame);
+                    !paths.is_empty() && paths.into_iter().flatten().all(|p| holds(bounds, p))
+                }
+                Value::Text => {
+                    let Some(text) = member.text().filter(|text| !text.is_empty()) else {
+                        result = Some(false);
+                        return ControlFlow::Break(());
+                    };
+                    let Some(left) = work_left.checked_sub(text.len().div_ceil(16)) else {
+                        result = None;
+                        return ControlFlow::Break(());
+                    };
+                    *work_left = left;
+                    let look = crate::widget::Look::of(c, palette.imported_style(id), id);
+                    let style = geo_kernel::kernel::text::TextPresentation {
+                        size: look.multiplier,
+                        serif: look.serif,
+                        bold: look.bold,
+                        italic: look.italic,
+                        ..Default::default()
+                    };
+                    let size = style.drawing_size(crate::describe::font_size());
+                    let metrics =
+                        geo_latex::plain_metrics(text, size, style.serif, style.bold, style.italic);
+                    let (x, y) = t.world_to_screen(0.0, 0.0);
+                    let [x, y] = style.aligned_top_left(
+                        [x.trunc() as f32, y.trunc() as f32],
+                        [metrics.width, metrics.height],
+                        metrics.line_height,
+                        metrics.baseline,
+                    );
+                    holds(bounds, (f64::from(x), f64::from(y)))
+                        && holds(
+                            bounds,
+                            (f64::from(x + metrics.width), f64::from(y + metrics.height)),
+                        )
+                }
                 Value::Number(_) => member
                     .angle(c)
                     .is_some_and(|angle| angle_encloses(c, id, t, bounds, angle)),
@@ -572,6 +621,32 @@ mod tests {
             ),
             Some(crate::hit::HitType::Boundary),
         );
+    }
+
+    #[test]
+    fn list_rectangles_enclose_anonymous_text_and_restricted_graphs() {
+        let w = crate::workbench::Workbench::from_script(
+            "L={\"Hello\", (0,0)}\nf(x)=x^2\nM={Function(f,-1,1)}",
+        )
+        .unwrap();
+        let c = w.construction();
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -4.0,
+                xmax: 4.0,
+                ymin: -4.0,
+                ymax: 4.0,
+            },
+            400.0,
+            400.0,
+        );
+        let palette = w.palette();
+        let contains =
+            |label, bounds| encloses(c, &palette, c.id(label).unwrap(), &t, bounds, &mut 1_024);
+        assert_eq!(contains("L", (180.0, 170.0, 280.0, 230.0)), Some(true));
+        assert_eq!(contains("L", (180.0, 170.0, 208.0, 230.0)), Some(false));
+        assert_eq!(contains("M", (140.0, 140.0, 260.0, 210.0)), Some(true));
+        assert_eq!(contains("M", (180.0, 140.0, 260.0, 210.0)), Some(false));
     }
 
     #[test]
