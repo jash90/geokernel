@@ -24,6 +24,37 @@ fn press(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
     }
 }
 
+#[test]
+fn pen_restarts_its_grouping_timer_after_each_release() {
+    let mut h = harness("");
+    h.state_mut().select_tool(Tool::PenStroke);
+    for (y, start, end) in [(0.0, 10.0, 10.1), (-1.0, 11.0, 11.1), (-2.0, 12.0, 14.0)] {
+        let from = world(0.0, y);
+        let to = world(2.0, y);
+        frame_at(
+            &mut h,
+            start,
+            vec![
+                Event::PointerMoved(from),
+                press(from, PointerButton::Primary, true),
+            ],
+        );
+        frame_at(
+            &mut h,
+            end,
+            vec![
+                Event::PointerMoved(to),
+                press(to, PointerButton::Primary, false),
+            ],
+        );
+    }
+    assert_eq!(labels(&h), ["stroke1"]);
+    let c = h.state().wb.construction();
+    let stroke = c.stroke(c.id("stroke1").unwrap()).unwrap();
+    assert_eq!(stroke.runs(8).len(), 3);
+    assert_eq!(h.state().wb.undo_depth(), (3, 0));
+}
+
 /// Was `a_long_press_is_not_a_tool_click` (egui's 0.8 s click time). The
 /// reference app has no long press for the mouse (no timer in
 /// `EuclidianController`; `wrapMouseReleasedND` runs the click path for any

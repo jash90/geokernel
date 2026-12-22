@@ -206,6 +206,27 @@ impl Definition {
         coefficients
     }
 
+    /// The reference translates the hypotheses before calling the
+    /// dependent Boolean adapter, which replaces its distance operands.
+    pub(crate) fn reaches_condition_adapter(c: &Construction, boolean: Id, mover: Id) -> bool {
+        let Some((_, operands)) = crate::expr::comparison(c, boolean) else {
+            return false;
+        };
+        let mut geometry = Geometry::new(c, mover, coordinates(PLANE_X, PLANE_Y));
+        geometry.implicit = true;
+        if let Some(path) = mover_path(c, mover) {
+            if geometry.path(path, &geometry.position.clone(), 0).is_none() {
+                return false;
+            }
+        }
+        operands.into_iter().all(|operand| match operand {
+            crate::expr::Operand::Segment(points) => points
+                .into_iter()
+                .all(|point| geometry.point(point, 0).is_some()),
+            _ => true,
+        })
+    }
+
     fn system<'a>(self, c: &'a Construction, parents: &[Id]) -> Option<System<'a>> {
         let output = coordinates(PLANE_X, PLANE_Y);
         let mut system;

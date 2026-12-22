@@ -1907,7 +1907,7 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
 /// assignment. A nested `If` expression is a single alternative.
 fn conditional_type(nodes: &[Node], types: &[Ty], first: usize, mut next: usize) -> Ty {
     let mut result = types[first];
-    for _ in 0..super::commands::logical::MAX_IF_ALTERNATIVES {
+    loop {
         let (branch, tail) = match nodes[next] {
             Node::If(IfMode::AlgoNext, _, branch, rest) => (branch as usize, rest),
             _ => (next, NONE),

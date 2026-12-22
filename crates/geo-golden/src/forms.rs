@@ -628,8 +628,12 @@ fn call_fits(command: &str, form: &str, args: &[String], kinds: &[Option<Kind>])
     if matches!(form, "inequality" | "interval") {
         return matches!(args, [arg] if inline_inequality(arg));
     }
-    if command == "Defined" && form == "any" {
-        return args.len() == 1;
+    if command == "If" && form == "boolean,number,..." {
+        return kinds.len() >= 2
+            && kinds.iter().enumerate().all(|(i, &kind)| {
+                let is_test = i % 2 == 0 && i + 1 < kinds.len();
+                kind == Some(if is_test { Kind::Boolean } else { Kind::Number })
+            });
     }
     // Length's conic overload measures the arc of a conic part.
     if command == "Length" && form == "conic" && matches!(kinds, [Some(Kind::Arc | Kind::Sector)]) {

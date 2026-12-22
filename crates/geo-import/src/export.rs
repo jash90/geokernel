@@ -1108,6 +1108,7 @@ impl Writer<'_> {
                 // command that made it (`CmdFunction`)
                 "$functionInterval" => "Function",
                 "$invertVector" => "Mirror",
+                "$swappedLineConic" => "Intersect",
                 name => name,
             };
             if let Some(tool) = geo_kernel::kernel::tools::find(c.tools(), name) {

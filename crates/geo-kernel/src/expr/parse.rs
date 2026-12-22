@@ -1971,33 +1971,32 @@ impl Parser<'_> {
 
     fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
         let free = |s: &str| self.c.id(s).is_none();
-        if text.len() <= MAX_NESTING as usize {
-            let alphanumeric = text.chars().all(char::is_alphanumeric);
-            let unary_prefix = alphanumeric
-                && text
-                    .char_indices()
-                    .skip(1)
-                    .any(|(end, _)| unary_builtin(&text[..end]).is_some());
-            if let Some(factors) = (!unary_prefix)
-                .then(|| self.juxtaposed_labels(text))
-                .flatten()
-            {
-                let mut factors = factors.into_iter();
-                let mut product = self.name(factors.next().expect("nonempty product"), false)?;
-                for factor in factors {
-                    let right = if let Some(number) = super::plain_number(factor) {
-                        self.push_special(number, Dec::parse(factor), None)
-                    } else {
-                        self.name(factor, false)?
-                    };
-                    product = self.implicit_product(product, right);
-                }
-                return Ok(product);
+        let alphanumeric = text.chars().all(char::is_alphanumeric);
+        let unary_prefix = alphanumeric
+            && text
+                .char_indices()
+                .skip(1)
+                .take_while(|(end, _)| *end <= MAX_NESTING as usize)
+                .any(|(end, _)| unary_builtin(&text[..end]).is_some());
+        if let Some(factors) = (!unary_prefix)
+            .then(|| self.juxtaposed_labels(text))
+            .flatten()
+        {
+            let mut factors = factors.into_iter();
+            let mut product = self.name(factors.next().expect("nonempty product"), false)?;
+            for factor in factors {
+                let right = if let Some(number) = super::plain_number(factor) {
+                    self.push_special(number, Dec::parse(factor), None)
+                } else {
+                    self.name(factor, false)?
+                };
+                product = self.implicit_product(product, right);
             }
-            if alphanumeric {
-                if let Some(node) = self.compact_name(text)? {
-                    return Ok(node);
-                }
+            return Ok(product);
+        }
+        if alphanumeric && text.len() <= MAX_NESTING as usize {
+            if let Some(node) = self.compact_name(text)? {
+                return Ok(node);
             }
         }
         // `t2` in a function of `t` is `t * 2` (`VariableReplacerAlgorithm`)
@@ -2070,7 +2069,13 @@ impl Parser<'_> {
     fn juxtaposed_labels<'t>(&self, mut rest: &'t str) -> Option<Vec<&'t str>> {
         let mut factors = Vec::new();
         let mut multi_letter = false;
+        // Name lookup hashes each prefix. Bound the total bytes looked up,
+        // independently of the depth of the product that was found.
+        let mut work = MAX_COST;
         while !rest.is_empty() {
+            if factors.len() >= MAX_DEPTH as usize {
+                return None;
+            }
             let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
             if digits > 0 {
                 factors.push(&rest[..digits]);
@@ -2078,29 +2083,30 @@ impl Parser<'_> {
                 continue;
             }
             let mut in_index = false;
-            let label = rest
-                .char_indices()
-                .map(|(i, ch)| {
-                    in_index = match ch {
-                        '{' => true,
-                        '}' => false,
-                        _ => in_index,
-                    };
-                    (i + ch.len_utf8(), in_index)
-                })
-                .find_map(|(end, in_index)| {
-                    let (head, tail) = rest.split_at(end);
-                    if in_index || tail.starts_with(['_', '\'']) {
-                        return None;
-                    }
-                    let object = self.lookup(head).is_some_and(|_| {
-                        !(tail.starts_with(|ch: char| ch.is_ascii_digit())
-                            && crate::spreadsheet::Address::parse(head).is_some())
-                    });
-                    let local = self.parameter == Some(head)
-                        || self.locals.iter().any(|(name, _)| name == head);
-                    (object || local).then_some((head, tail))
+            let mut label = None;
+            for (i, ch) in rest.char_indices() {
+                in_index = match ch {
+                    '{' => true,
+                    '}' => false,
+                    _ => in_index,
+                };
+                let end = i + ch.len_utf8();
+                let (head, tail) = rest.split_at(end);
+                if in_index || tail.starts_with(['_', '\'']) {
+                    continue;
+                }
+                work = work.checked_sub(end as u64)?;
+                let object = self.lookup(head).is_some_and(|_| {
+                    !(tail.starts_with(|ch: char| ch.is_ascii_digit())
+                        && crate::spreadsheet::Address::parse(head).is_some())
                 });
+                let local = self.parameter == Some(head)
+                    || self.locals.iter().any(|(name, _)| name == head);
+                if object || local {
+                    label = Some((head, tail));
+                    break;
+                }
+            }
             let (head, tail) = if let Some((head, tail)) = label {
                 multi_letter |= head.chars().count() > 1;
                 (head, tail)

@@ -475,9 +475,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let (strokes, time) = ui.input(|i| {
             (
                 feed_pen(
-                    &mut app.pen_samples,
+                    (&mut app.pen_samples, &mut app.pen_started),
                     &t,
-                    &i.events,
+                    (&i.events, i.time),
                     secondary,
                     owns,
                     to_local,
@@ -485,9 +485,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 i.time,
             )
         });
-        for samples in strokes {
+        for (samples, started) in strokes {
             if tool == Tool::PenStroke {
-                finish_pen_stroke(app, samples, time);
+                finish_pen_stroke(app, samples, started, time);
             } else {
                 match app
                     .wb
@@ -2347,26 +2347,28 @@ fn closing_pen_frame_limits_repeated_presses_at_one_position() {
     let mut samples = Vec::new();
     let t = Camera::STANDARD.transform(400.0, 300.0);
     let strokes = feed_pen(
-        &mut samples,
+        (&mut samples, &mut 0.0),
         &t,
-        &events,
+        (&events, 0.0),
         false,
         |_| true,
         |pos| (f64::from(pos.x), f64::from(pos.y)),
     );
     assert_eq!(strokes.len(), STARTS + 1);
-    assert!(strokes.iter().all(|stroke| stroke.len() == 2));
+    assert!(strokes.iter().all(|(stroke, _)| stroke.len() == 2));
     assert!(samples.is_empty());
 }
 
+type PenSamples = Vec<(f64, f64)>;
+
 fn feed_pen(
-    samples: &mut Vec<(f64, f64)>,
+    (samples, started): (&mut PenSamples, &mut f64),
     t: &ViewTransform,
-    events: &[egui::Event],
+    (events, time): (&[egui::Event], f64),
     secondary: bool,
     owns: impl Fn(egui::Pos2) -> bool,
     local: impl Fn(egui::Pos2) -> (f64, f64),
-) -> Vec<Vec<(f64, f64)>> {
+) -> Vec<(PenSamples, f64)> {
     // One stroke may already be in flight, in addition to the frame's starts.
     let mut completed = Vec::new();
     for event in events {
@@ -2378,6 +2380,7 @@ fn feed_pen(
                 ..
             } if owns(pos) && pen_button(button, secondary) => {
                 samples.clear();
+                *started = time;
                 add_pen_sample(samples, t, local(pos));
             }
             egui::Event::PointerMoved(pos) if !samples.is_empty() => {
@@ -2390,7 +2393,7 @@ fn feed_pen(
                 ..
             } if !samples.is_empty() && pen_button(button, secondary) => {
                 add_pen_sample(samples, t, local(pos));
-                completed.push(std::mem::take(samples));
+                completed.push((std::mem::take(samples), *started));
                 if completed.len() == STARTS + 1 {
                     break;
                 }
@@ -2407,18 +2410,18 @@ fn pen_button(button: egui::PointerButton, secondary: bool) -> bool {
         || (secondary && button == egui::PointerButton::Secondary)
 }
 
-pub(crate) fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>, time: f64) {
+pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64, released: f64) {
     use std::fmt::Write as _;
     let view = app.view_at();
     let revision = app.wb.rebuilds();
-    // EuclidianPen starts a new object when its 1500 ms timer fires.
+    // EuclidianPen stops the timer on press and restarts it on release.
     if let Some((id, previous_view, previous_revision, previous_time)) = app.pen_group.take() {
-        if (0.0..1.5).contains(&(time - previous_time))
+        if (0.0..1.5).contains(&(started - previous_time))
             && view == previous_view
             && revision == previous_revision
             && app.wb.extend_pen_stroke(id, &samples)
         {
-            app.pen_group = Some((id, view, revision, previous_time));
+            app.pen_group = Some((id, view, revision, released));
             app.select_only(Some(id));
             return;
         }
@@ -2435,7 +2438,7 @@ pub(crate) fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>, time: f
     line.push(')');
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
     if let Some(id) = app.wb.construction().id(&label) {
-        app.pen_group = Some((id, view, app.wb.rebuilds(), time));
+        app.pen_group = Some((id, view, app.wb.rebuilds(), released));
     }
 }
 

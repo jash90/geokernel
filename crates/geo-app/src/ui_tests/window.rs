@@ -56,10 +56,12 @@ fn the_dialog_moves_the_toolbar_and_hides_it() {
     h.run();
     assert!(!h.state().wb.bars().toolbar);
     let regions = h.state().regions;
-    assert_eq!(regions.algebra.left(), regions.toolbar.left());
+    assert_eq!(regions.toolbar, geo_app_core::geom::Rect::ZERO);
+    let menu = regions.menu_bar.unwrap();
+    assert!(regions.algebra.top() >= menu.bottom());
     assert!(h.query_by_label(Tool::Point.caption()).is_none());
-    // the main menu is still there, and no undo step was made
-    h.get_by_label("Menu").click();
+    // The menu still opens the layout options, and neither edit uses undo.
+    h.get_by_label("Widok").click();
     h.run();
     assert!(h.query_by_label("Opcje…").is_some());
     assert!(!h.state().wb.can_undo());
@@ -140,12 +142,12 @@ fn a_hidden_toolbar_takes_undo_and_redo_with_it() {
     use geo_app_core::text::{label, Label};
     let mut h = harness("A = (1, 1)");
     let undo = label(Label::Undo);
-    let menu = label(Label::Menu);
     assert!(h.query_by_label(undo).is_some());
     set(&mut h, Bar::Toolbar, "false");
     assert!(h.query_by_label(undo).is_none());
     assert!(h.query_by_label(label(Label::Redo)).is_none());
-    assert!(h.query_by_label(menu).is_some());
+    assert!(h.query_by_label(label(Label::Menu)).is_none());
+    assert!(h.query_by_label(label(Label::File)).is_some());
 }
 
 #[test]

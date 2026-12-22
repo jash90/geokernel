@@ -18,13 +18,6 @@ use std::collections::BTreeSet;
 /// Cases whose value text the kernel does not write yet, with why.
 const OPEN_TEXTS: &[(&str, &str)] = &[];
 
-/// Cases whose value text is not compared, with why.
-const UNCOMPARED_TEXTS: &[(&str, &str)] = &[(
-    "kindhits-curve-012",
-    "a rotation by 90° prints the factor cos(π / 2), of the order 1e-17, as 0; \
-     its last bit is the platform's",
-)];
-
 fn recorded() -> Value {
     serde_json::from_str(include_str!("fixtures/kind_hits.json")).unwrap()
 }
@@ -191,9 +184,6 @@ fn value_texts_of_curves_and_booleans_are_those_of_the_reference() {
     let mut errors = Vec::new();
     for case in recorded["cases"].as_array().unwrap() {
         if !matches!(case["class"].as_str(), Some("CURVE_CARTESIAN" | "BOOLEAN")) {
-            continue;
-        }
-        if UNCOMPARED_TEXTS.iter().any(|(id, _)| case["id"] == *id) {
             continue;
         }
         let wb = build(case);

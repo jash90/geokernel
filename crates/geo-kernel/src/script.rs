@@ -4486,6 +4486,19 @@ fn exec_geometry_slots(
     slots: &[&str],
     rhs: &str,
 ) -> Result<Option<Id>, String> {
+    if let Some(("$swappedLineConic", args)) = split_call(rhs) {
+        let Some([Def::IntersectLineConic(first), second]) =
+            intersect::parse_multi(c, "Intersect", &args)
+                .and_then(|defs| <[Def; 2]>::try_from(defs).ok())
+        else {
+            return Err("expected two line/conic intersection slots".into());
+        };
+        return add_named_outputs(
+            c,
+            slots,
+            vec![Def::IntersectLineConic(first.with_swapped_slots()), second],
+        );
+    }
     if let Some((command, args)) = split_call(rhs) {
         if let Some((poly, what)) = crate::algo::polygon::polygon_output_source(c, command, &args) {
             if slots.len() > crate::expr::MAX_ELEMENTS as usize {

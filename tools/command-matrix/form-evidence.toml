@@ -1433,19 +1433,48 @@ cases = ["algebralogic-extrema-006", "algebralogic-extrema-013", "algebraedge-ma
 
 [[form]]
 command = "Defined"
-form = "any"
-cases = [
-  "logic-defined-001",
-  "logic-defined-002",
-  "logic-defined-009",
-  "logic-definedproducts-001",
-  "logic-definedproducts-002",
-  "logic-definedproducts-003",
-  "logic-definedreview-004",
-  "keptvalues-defined-001",
-  "keptvalues-defined-003",
-  "keptvalues-cartesian-007",
-]
+form = "polygon"
+cases = ["logic-defined-001"]
+
+[[form]]
+command = "Defined"
+form = "line"
+cases = ["logic-defined-001"]
+
+[[form]]
+command = "Defined"
+form = "number"
+cases = ["logic-defined-002"]
+
+[[form]]
+command = "Defined"
+form = "point"
+cases = ["logic-defined-002", "logic-defined-009", "keptvalues-cartesian-007"]
+
+[[form]]
+command = "Defined"
+form = "vector"
+cases = ["logic-defined-002", "keptvalues-defined-001"]
+
+[[form]]
+command = "Defined"
+form = "function"
+cases = ["logic-defined-002", "logic-definedproducts-001", "logic-definedproducts-002", "logic-definedproducts-003", "keptvalues-defined-003"]
+
+[[form]]
+command = "Defined"
+form = "list"
+cases = ["logic-defined-002"]
+
+[[form]]
+command = "Defined"
+form = "text"
+cases = ["logic-defined-009"]
+
+[[form]]
+command = "Defined"
+form = "circle"
+cases = ["keptvalues-cartesian-007"]
 
 [[form]]
 command = "CountIf"
@@ -1499,13 +1528,128 @@ cases = ["algebralogic-sides-001", "algebralogic-sides-006"]
 
 [[form]]
 command = "Dot"
-form = "any,any"
-cases = ["algebralogic-products-001", "algebralogic-products-002", "algebralogic-products-003", "algebralogic-products-004", "algebralogic-products-007"]
+form = "point,point"
+cases = ["algebralogic-products-001", "algebralogic-products-007"]
+
+[[form]]
+command = "Dot"
+form = "point,vector"
+cases = ["algebralogic-products-007"]
+
+[[form]]
+command = "Dot"
+form = "vector,point"
+cases = ["algebralogic-products-007"]
+
+[[form]]
+command = "Dot"
+form = "vector,vector"
+cases = ["algebralogic-products-007"]
+
+[[form]]
+command = "Dot"
+form = "number,number"
+cases = ["algebralogic-products-007"]
+
+[[form]]
+command = "Dot"
+form = "list,list"
+cases = ["algebralogic-products-002", "algebralogic-products-003", "algebralogic-products-004", "algebralogic-products-007"]
 
 [[form]]
 command = "Relation"
-form = "any,any"
-cases = ["algebralogic-relation-001", "algebralogic-relation-002", "algebralogic-relation-004", "algebralogic-relation-005", "algebralogic-relation-006", "relationreview-paths-001", "relationreview-paths-002", "relationreview-segments-001", "relationreview-vectors-001", "relationreview-polygons-001", "relationreview-arcs-001", "relationreview-conics-001", "relationreview-conics-002", "relationreview-asymptotes-001"]
+form = "number,number"
+cases = ["algebralogic-relation-001", "algebralogic-relation-004"]
+
+[[form]]
+command = "Relation"
+form = "line,line"
+cases = ["algebralogic-relation-002"]
+
+[[form]]
+command = "Relation"
+form = "point,line"
+cases = ["algebralogic-relation-002", "relationreview-paths-001"]
+
+[[form]]
+command = "Relation"
+form = "circle,circle"
+cases = ["algebralogic-relation-005", "relationreview-conics-001", "relationreview-conics-002"]
+
+[[form]]
+command = "Relation"
+form = "line,circle"
+cases = ["algebralogic-relation-005"]
+
+[[form]]
+command = "Relation"
+form = "point,circle"
+cases = ["algebralogic-relation-005"]
+
+[[form]]
+command = "Relation"
+form = "function,function"
+cases = ["algebralogic-relation-006"]
+
+[[form]]
+command = "Relation"
+form = "point,segment"
+cases = ["relationreview-paths-001", "relationreview-paths-002"]
+
+[[form]]
+command = "Relation"
+form = "ray,point"
+cases = ["relationreview-paths-001"]
+
+[[form]]
+command = "Relation"
+form = "vector,point"
+cases = ["relationreview-paths-001"]
+
+[[form]]
+command = "Relation"
+form = "segment,segment"
+cases = ["relationreview-segments-001"]
+
+[[form]]
+command = "Relation"
+form = "vector,vector"
+cases = ["relationreview-vectors-001"]
+
+[[form]]
+command = "Relation"
+form = "point,vector"
+cases = ["relationreview-vectors-001"]
+
+[[form]]
+command = "Relation"
+form = "polygon,point"
+cases = ["relationreview-polygons-001"]
+
+[[form]]
+command = "Relation"
+form = "polygon,polygon"
+cases = ["relationreview-polygons-001"]
+
+[[form]]
+command = "Relation"
+form = "arc,arc"
+cases = ["relationreview-arcs-001"]
+
+[[form]]
+command = "Relation"
+form = "point,arc"
+cases = ["relationreview-arcs-001"]
+
+[[form]]
+command = "Relation"
+form = "line,conic"
+cases = ["relationreview-asymptotes-001"]
+
+[[form]]
+command = "Relation"
+form = "conic,line"
+cases = ["relationreview-asymptotes-001"]
 
 [[form]]
 command = "Relation"
@@ -2407,7 +2551,7 @@ cases = ["misc-protocol-001"]
 
 [[form]]
 command = "ConstructionStep"
-form = "any"
+form = "point"
 cases = ["misc-protocol-001"]
 
 [[form]]
@@ -2417,7 +2561,12 @@ cases = ["misc-name-001"]
 
 [[form]]
 command = "Name"
-form = "any"
+form = "text"
+cases = ["misc-name-001"]
+
+[[form]]
+command = "Name"
+form = "number"
 cases = ["misc-name-001"]
 
 [[form]]
@@ -6554,14 +6703,33 @@ difference = "geometry-command-arguments: `AreEqual(any, any)`"
 
 [[form]]
 command = "If"
-form = "boolean,any,..."
-cases = ["logic-if-001", "logic-if-003", "funcrest-conditionalmixed-001"]
-difference = "remaining-transformations-equation-sides-and-conditionals: `If(boolean, any, ...)`"
+form = "boolean,number,..."
+cases = ["logic-if-001", "logic-if-003", "auditfixes-conditional-001"]
+
+[[form]]
+command = "If"
+form = "boolean,segment,line"
+cases = ["funcrest-conditionalmixed-001", "funcrest-conditionalmixed-002", "funcrest-conditionalmixed-005"]
+
+[[form]]
+command = "If"
+form = "boolean,line,segment"
+cases = ["funcrest-conditionalmixed-003"]
+
+[[form]]
+command = "If"
+form = "boolean,segment,boolean,segment,boolean,line"
+cases = ["funcrest-conditionalmixed-004"]
 
 [[form]]
 command = "IsInRegion"
-form = "point,region"
-cases = ["regionprojection-circle-001", "regionprojection-polygon-001"]
+form = "point,circle"
+cases = ["regionprojection-circle-001"]
+
+[[form]]
+command = "IsInRegion"
+form = "point,polygon"
+cases = ["regionprojection-polygon-001"]
 
 [[form]]
 command = "ProveDetails"

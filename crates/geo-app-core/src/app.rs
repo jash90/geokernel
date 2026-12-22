@@ -283,6 +283,7 @@ pub struct App {
     pub rotation_center: Option<String>,
     pub press_rotation: Option<Drag>,
     pub pen_samples: Vec<(f64, f64)>,
+    pub pen_started: f64,
     /// The last pen object, its view, document revision and completion time.
     pub pen_group: Option<(Id, crate::views::ViewId, u64, f64)>,
     /// The label and current contents of the active canvas editor.
@@ -569,6 +570,7 @@ impl App {
             rotation_center: None,
             press_rotation: None,
             pen_samples: Vec::new(),
+            pen_started: 0.0,
             pen_group: None,
             input_box_edit: None,
             regions: Regions::new(Rect::ZERO, false, &Metrics::desktop()),

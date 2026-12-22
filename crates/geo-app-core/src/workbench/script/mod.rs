@@ -1033,12 +1033,13 @@ impl Workbench {
             });
             if let Err(error) = result {
                 ok = false;
-                self.report(format!(
-                    "Błąd w skrypcie w wierszu {} obiektu `{}`: {}",
-                    index + 1,
-                    target,
-                    crate::errors::polish(&error)
-                ));
+                let message = crate::errors::polish(&error);
+                let line = index + 1;
+                self.report(if error == crate::errors::INVALID_INPUT {
+                    format!("Błąd w skrypcie w wierszu {line} (o nazwie od {target})\n{message}")
+                } else {
+                    format!("Błąd w skrypcie w wierszu {line} obiektu `{target}`: {message}")
+                });
                 if self.scripting.run.as_ref().is_some_and(|run| run.stop) {
                     break;
                 }
