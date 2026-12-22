@@ -90,13 +90,13 @@ Ordinal,text,1,number
 ContinuedFraction,text,4,"number | number,boolean | number,number | number,number,boolean"
 ReplaceAll,text,1,"text,text,text"
 Split,text,1,"text,list"
-If,logical,2,"boolean,any,... | function,any,..."
+If,logical,5,"boolean,number,... | boolean,segment,line | boolean,line,segment | boolean,segment,boolean,segment,boolean,line | function,any,..."
 CountIf,logical,2,"function,list | any,any,list"
 IsInteger,logical,1,number
 KeepIf,logical,2,"function,list | boolean,any,list"
-Relation,logical,2,"any,any | list"
-Defined,logical,1,any
-IsInRegion,logical,1,"point,region"
+Relation,logical,20,"number,number | line,line | point,line | circle,circle | line,circle | point,circle | function,function | point,segment | ray,point | vector,point | segment,segment | vector,vector | point,vector | polygon,point | polygon,polygon | arc,arc | point,arc | line,conic | conic,line | list"
+Defined,logical,9,polygon | line | number | point | vector | function | list | text | circle
+IsInRegion,logical,2,"point,circle | point,polygon"
 Root,function,4,"function | function,number | function,function | function,number,number"
 Roots,function,2,"function | function,number,number"
 TurningPoint,function,1,function
@@ -254,9 +254,9 @@ ShortestDistance,discrete,1,"list,point,point,boolean"
 Corner,geogebra,11,"conic | polygon | polyline | inequality | number | polygon,number | polyline,number | image,number | text,number | segment,number | number,number"
 AxisStepX,geogebra,1,()
 AxisStepY,geogebra,1,()
-ConstructionStep,geogebra,2,() | any
+ConstructionStep,geogebra,2,() | point
 Object,geogebra,1,text
-Name,geogebra,1,any
+Name,geogebra,2,text | number
 SlowPlot,geogebra,4,"function | function,number | line | line,number"
 DynamicCoordinates,geogebra,1,"point,number,number"
 SetConstructionStep,geogebra,1,number
@@ -265,7 +265,7 @@ Minimize,optimization,2,"number,number | number,point"
 IntersectionPaths,english,9,"line,polygon | polygon,line | segment,conic | conic,segment | polyline,conic | conic,polyline | polygon,conic | conic,polygon | polygon,polygon"
 CommonDenominator,algebra,2,"number,number | function,function"
 Cross,algebra,5,"point,point | point,vector | vector,point | vector,vector | list,list"
-Dot,algebra,1,"any,any"
+Dot,algebra,6,"point,point | point,vector | vector,point | vector,vector | number,number | list,list"
 NIntegral,function,6,"function | function,number | function,number,number | function,number,number,boolean | function,number,number,number | function,function,number,number,boolean"
 NInvert,function,1,function
 PlotSolve,function,5,list | function | line | conic | implicit
