@@ -1,5 +1,5 @@
 use super::commands::{dimension, number};
-use super::{Align, Grid, Length, Node, Parser, Result, Stop};
+use super::{Align, Grid, Length, Node, Parser, Result, Stop, MAX_DEPTH, MAX_SOURCE};
 use crate::Style;
 
 impl<'a> Parser<'a> {
@@ -57,35 +57,9 @@ impl<'a> Parser<'a> {
             text: env == "tabular",
         };
         if matches!(env, "array" | "tabular" | "subarray") {
-            let spec = self.raw_group()?;
-            let mut columns = Parser {
-                rest: spec,
-                depth: 0,
-                text: false,
-                colors: Default::default(),
-            };
-            while {
-                columns.space();
-                !columns.rest.is_empty()
-            } {
-                match columns.next()? {
-                    '|' => grid.vertical.push(grid.columns.len()),
-                    ch @ ('l' | 'c' | 'r' | 'L' | 'C' | 'R') => {
-                        let align = match ch.to_ascii_lowercase() {
-                            'l' => Align::Left,
-                            'r' => Align::Right,
-                            _ => Align::Center,
-                        };
-                        let width = if ch.is_ascii_uppercase() {
-                            table_length(columns.raw_group()?).ok_or(())?
-                        } else {
-                            Length::Em(0.0)
-                        };
-                        grid.columns.push((align, width));
-                    }
-                    _ => return Err(()),
-                }
-            }
+            let spec = ArraySpec::parse(self.raw_group()?, 0)?;
+            grid.columns = spec.columns;
+            grid.vertical = spec.vertical;
         } else if env.ends_with("cases") {
             grid.columns.extend([(Align::Left, Length::Em(0.0)); 2]);
         } else if env.contains("alignat") {
@@ -164,6 +138,72 @@ impl<'a> Parser<'a> {
                 .ok_or(());
         }
         Ok(self.row(Stop::Grid))
+    }
+}
+
+#[derive(Default)]
+struct ArraySpec {
+    columns: Vec<(Align, Length)>,
+    vertical: Vec<usize>,
+}
+
+impl ArraySpec {
+    fn parse(source: &str, depth: usize) -> Result<Self> {
+        if depth == MAX_DEPTH {
+            return Err(());
+        }
+        let mut input = Parser {
+            rest: source,
+            depth: 0,
+            text: false,
+            colors: Default::default(),
+        };
+        let mut spec = Self::default();
+        input.space();
+        while !input.rest.is_empty() {
+            match input.next()? {
+                '|' => spec.vertical.push(spec.columns.len()),
+                ch @ ('l' | 'c' | 'r' | 'L' | 'C' | 'R') => {
+                    let align = match ch.to_ascii_lowercase() {
+                        'l' => Align::Left,
+                        'r' => Align::Right,
+                        _ => Align::Center,
+                    };
+                    let width = if ch.is_ascii_uppercase() {
+                        table_length(input.raw_group()?).ok_or(())?
+                    } else {
+                        Length::Em(0.0)
+                    };
+                    spec.columns.push((align, width));
+                }
+                '*' => {
+                    let count = input.raw_group()?.trim().parse::<usize>().map_err(|_| ())?;
+                    let repeated = Self::parse(input.raw_group()?, depth + 1)?;
+                    let entries = repeated.len().checked_mul(count).ok_or(())?;
+                    if entries > MAX_SOURCE - spec.len() {
+                        return Err(());
+                    }
+                    if entries != 0 {
+                        for _ in 0..count {
+                            let offset = spec.columns.len();
+                            spec.columns.extend_from_slice(&repeated.columns);
+                            spec.vertical
+                                .extend(repeated.vertical.iter().map(|i| offset + i));
+                        }
+                    }
+                }
+                _ => return Err(()),
+            }
+            if spec.len() > MAX_SOURCE {
+                return Err(());
+            }
+            input.space();
+        }
+        Ok(spec)
+    }
+
+    fn len(&self) -> usize {
+        self.columns.len() + self.vertical.len()
     }
 }
 

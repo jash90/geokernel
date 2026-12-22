@@ -272,6 +272,32 @@ fn matrix_aliases_and_aligned_columns_share_the_grid_layout() {
 }
 
 #[test]
+fn repeated_array_columns_preserve_widths_and_rule_positions() {
+    let repeated = math(
+        r"\begin{array}{|*{2}{r*{2}{C{12}|}}}1&2&3&4&5&6\end{array}",
+        20.0,
+        Style::Display,
+    );
+    let explicit = math(
+        r"\begin{array}{|rC{12}|C{12}|rC{12}|C{12}|}1&2&3&4&5&6\end{array}",
+        20.0,
+        Style::Display,
+    );
+    assert!(!repeated.has_fallback);
+    assert_eq!(repeated.size(), explicit.size());
+    assert_eq!(format!("{:?}", repeated.ink), format!("{:?}", explicit.ink));
+    assert!(
+        layout(
+            r"\begin{array}{*{100000000}{c}}1\end{array}",
+            20.0,
+            Style::Display,
+            Face::default(),
+        )
+        .has_fallback
+    );
+}
+
+#[test]
 fn nested_middle_delimiters_are_laid_out_once_per_group() {
     let nested = (0..24).fold(String::from(r"\frac{1}{2}"), |child, _| {
         format!(r"\left\{{ {child} \middle| x \right\}}")
