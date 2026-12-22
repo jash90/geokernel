@@ -2,7 +2,7 @@
 
 use super::boundary::{self, BoundaryDef};
 use crate::algo::analysis::{AnalysisDef, RootInput};
-use crate::algo::polygon::{self, Count, PolygonDef};
+use crate::algo::polygon::{self, Count, Outputs as PolygonOutputs, PolygonDef};
 use crate::algo::{implicit::tangent::Tangent, lines::LineDef, point::PointDef};
 use crate::expr::inequality;
 use crate::kernel::{Construction, Def, Id};
@@ -44,7 +44,7 @@ enum GrowthAnchor {
     Inequality { source: Id, owner: Id },
     PointRows(Id),
     Analysis(RootInput),
-    PolygonVertices(Id),
+    PolygonOutputs(Id, PolygonOutputs),
     RegularPolygon { poly: Id, a: Id, b: Id, n: Count },
 }
 
@@ -66,7 +66,14 @@ impl GrowthAnchor {
             Def::Analysis(AnalysisDef::Root { input, slot: 0 }) if input.grows() => {
                 Some(Self::Analysis(input))
             }
-            Def::Polygon(PolygonDef::VertexAt { poly, k: 0 }) => Some(Self::PolygonVertices(poly)),
+            Def::Polygon(PolygonDef::VertexAt { poly, k: 0 }) => {
+                Some(Self::PolygonOutputs(poly, PolygonOutputs::Vertices))
+            }
+            Def::Polygon(PolygonDef::Angle {
+                poly,
+                k: 0,
+                internal,
+            }) => Some(Self::PolygonOutputs(poly, PolygonOutputs::Angles(internal))),
             Def::Polygon(PolygonDef::Regular { a, b, n }) => {
                 Some(Self::RegularPolygon { poly: id, a, b, n })
             }
@@ -83,7 +90,7 @@ impl GrowthAnchor {
             }
             Self::PointRows(list) => Some(crate::expr::coordinate_rows(c, list)?.len()),
             Self::Analysis(input) => Some(input.result_count(c)),
-            Self::PolygonVertices(poly) => Some(polygon::vertex_output_count(c, poly)),
+            Self::PolygonOutputs(poly, what) => Some(what.count(c, poly)),
             Self::RegularPolygon { n, .. } => polygon::regular_growth_size(c, n),
         }
     }
@@ -116,11 +123,8 @@ impl GrowthAnchor {
                 }))
             }
             Self::Analysis(input) => input.slot(slot),
-            Self::PolygonVertices(poly) if slot < crate::expr::MAX_ELEMENTS as usize => {
-                Some(Def::Polygon(PolygonDef::VertexAt {
-                    poly,
-                    k: slot as u32,
-                }))
+            Self::PolygonOutputs(poly, what) if slot < crate::expr::MAX_ELEMENTS as usize => {
+                Some(what.slot(poly, slot as u32))
             }
             Self::RegularPolygon { poly, a, b, n }
                 if (1..2 * polygon::MAX_REGULAR_VERTICES - 1).contains(&slot) =>
@@ -171,10 +175,12 @@ impl BoundaryOutputs {
             let name = name.trim();
             matches!(
                 name,
-                "Intersect" | "Tangent" | "Vertex" | "Corner" | "Point"
-            ) || (matches!(name, "Polygon" | "$regularPolygon")
-                && script::split_call(rhs)
-                    .is_some_and(|(_, args)| args.len() == 3 || name == "$regularPolygon"))
+                "Intersect" | "Tangent" | "Vertex" | "Corner" | "Point" | "InteriorAngles"
+            ) || (name == "Angle"
+                && script::split_call(rhs).is_some_and(|(_, args)| args.len() == 1))
+                || (matches!(name, "Polygon" | "$regularPolygon")
+                    && script::split_call(rhs)
+                        .is_some_and(|(_, args)| args.len() == 3 || name == "$regularPolygon"))
                 || script::is_function_analysis_command(name)
         })
     }
@@ -228,11 +234,9 @@ impl BoundaryOutputs {
                     Some((c.label(first), rhs))
                 }
                 Some(GrowthAnchor::RegularPolygon { .. }) => Some((c.label(first), rhs)),
-                Some(GrowthAnchor::PolygonVertices(_)) => matches!(
-                    script::split_call(rhs.trim()),
-                    Some(("Vertex" | "Corner", _))
-                )
-                .then(|| (indexed_prefix(c.label(first)), rhs)),
+                Some(GrowthAnchor::PolygonOutputs(..)) => {
+                    Some((indexed_prefix(c.label(first)), rhs))
+                }
                 _ => None,
             }
         });
@@ -253,7 +257,9 @@ impl BoundaryOutputs {
                 for index in first.index()..first.index() + slots {
                     let id = Id(index);
                     let slot = match c.def(id) {
-                        Def::Polygon(PolygonDef::VertexAt { k, .. }) => k as usize,
+                        Def::Polygon(
+                            PolygonDef::VertexAt { k, .. } | PolygonDef::Angle { k, .. },
+                        ) => k as usize,
                         Def::Polygon(PolygonDef::RegularVertex { k, .. }) => 2 * k as usize - 1,
                         Def::Polygon(PolygonDef::RegularSide { k, .. }) if k < 2 => k as usize + 1,
                         Def::Polygon(PolygonDef::RegularSide { k, .. }) => 2 * k as usize,
@@ -728,10 +734,10 @@ pub fn restore_boundary_labels(
                 .is_some_and(|&def| GrowthAnchor::from_def(Id(c.len()), def).is_some()))
         .then(|| script::add_named_outputs(c, labels, defs));
     }
-    if let Some(poly) = polygon::vertex_output_source(c, command, &args) {
-        return (polygon::vertex_output_count(c, poly) == labels.len()).then(|| {
+    if let Some((poly, what)) = polygon::polygon_output_source(c, command, &args) {
+        return (what.count(c, poly) == labels.len()).then(|| {
             let defs = (0..labels.len() as u32)
-                .map(|k| Def::Polygon(PolygonDef::VertexAt { poly, k }))
+                .map(|k| what.slot(poly, k))
                 .collect();
             script::add_named_outputs(c, labels, defs)
         });

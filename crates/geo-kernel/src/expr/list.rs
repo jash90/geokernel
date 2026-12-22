@@ -221,6 +221,7 @@ enum SlotExtra {
     Angle(AngleGeometry),
     Function(SlotFunction),
     Conic(Box<SlotConic>),
+    Implicit(Vec<Vec<f64>>),
     Image(Image),
     Text(String),
     /// An arc or a sector that a transformation of its list made.
@@ -590,6 +591,13 @@ impl Slot {
             value: Value::ImplicitCurve,
             extra: Some(Arc::new(SlotExtra::GiacImplicit(coefficients, equation))),
             ..Self::undefined(Kind::ImplicitCurve)
+        }
+    }
+
+    pub(crate) fn with_implicit(coefficients: Vec<Vec<f64>>) -> Self {
+        Self {
+            extra: Some(Arc::new(SlotExtra::Implicit(coefficients))),
+            ..Self::with_value(Kind::ImplicitCurve, Value::ImplicitCurve)
         }
     }
 
@@ -1482,8 +1490,13 @@ impl<'a> List<'a> {
         k: usize,
     ) -> Option<(&'a [Vec<f64>], bool, String)> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
-        #[cfg(feature = "giac")]
-        if let Some(SlotExtra::GiacImplicit(coefficients, _)) = slot.extra.as_deref() {
+        let coefficients = match slot.extra.as_deref() {
+            Some(SlotExtra::Implicit(coefficients)) => Some(coefficients),
+            #[cfg(feature = "giac")]
+            Some(SlotExtra::GiacImplicit(coefficients, _)) => Some(coefficients),
+            _ => None,
+        };
+        if let Some(coefficients) = coefficients {
             let equation = super::equation::implicit::raw_equation(coefficients, |n| n.to_string());
             return Some((coefficients, false, equation));
         }
@@ -1505,6 +1518,11 @@ impl<'a> List<'a> {
         match slot.extra.as_deref()? {
             SlotExtra::Polynomial(value) => Some(super::cas::print_poly(value)),
             SlotExtra::Symbolic(text) => Some(text.clone()),
+            SlotExtra::Implicit(coefficients) => {
+                Some(super::equation::implicit::raw_equation(coefficients, |n| {
+                    n.to_string()
+                }))
+            }
             #[cfg(feature = "giac")]
             SlotExtra::Giac(f) => Some(f.text().to_string()),
             #[cfg(feature = "giac")]

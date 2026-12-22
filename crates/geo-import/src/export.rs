@@ -487,7 +487,7 @@ pub fn ggb<'a>(
             let source = construction
                 .file_definition(first)
                 .unwrap_or(definition.line);
-            if construction.has_rigid_output_removals()
+            if construction.rigid_vertices_need_definitions()
                 && ids
                     .iter()
                     .all(|&id| live::is_rigid_vertex(construction.def(id)))
@@ -888,6 +888,19 @@ impl Writer<'_> {
         // labels. The live command path is for definitions with named inputs.
         // A fixed segment whose endpoint has its own new definition is
         // written as a segment between the two live points.
+        if let Def::Polygon(PolygonDef::Polygon(points)) = def {
+            let rigid = script::split_comment(line)
+                .0
+                .split_once([':', '='])
+                .and_then(|(_, rhs)| script::split_call(rhs.trim()))
+                .is_some_and(|(name, _)| name == "RigidPolygon");
+            if rigid
+                && c.rigid_vertices_need_definitions()
+                && self.live_replacement_polygon(c.list(points), outputs)?
+            {
+                return Ok(());
+            }
+        }
         if (c.construction_source(id).is_none() || matches!(def, Def::Segment(..)))
             && self.live_definition(def, outputs)?
         {

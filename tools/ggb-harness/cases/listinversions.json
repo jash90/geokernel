@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "listinversions-conics-001", "group": "listinversions", "script": ["A = (-1, 0)", "B = (1, 0)", "O = (0, 0)", "n = 2", "e = Ellipse(A, B, 3)", "h = Hyperbola(A, B, 0.5)", "line = Line((0, -1), (2, -1))", "p = Parabola(B, line)", "k = Circle(O, n)", "L = {e, h, p}", "T = Mirror(L, k)", "U = Mirror(L, e)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "move", "label": "O", "x": 1.0, "y": 2.0}]}
+  ]
+}

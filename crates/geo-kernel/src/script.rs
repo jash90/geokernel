@@ -4294,9 +4294,9 @@ fn is_output_label(s: &str) -> bool {
 /// for a command that creates one object, and for anything that is not a call.
 /// A saved file uses it to choose between `name = ...` and `{a, b} = ...`.
 pub fn multi_output_count(c: &Construction, rhs: &str) -> Option<Result<usize, String>> {
-    if let Some((command @ ("Vertex" | "Corner"), args)) = split_call(rhs.trim()) {
-        if let Some(poly) = crate::algo::polygon::vertex_output_source(c, command, &args) {
-            return Some(Ok(crate::algo::polygon::vertex_output_count(c, poly)));
+    if let Some((command, args)) = split_call(rhs.trim()) {
+        if let Some((poly, what)) = crate::algo::polygon::polygon_output_source(c, command, &args) {
+            return Some(Ok(what.count(c, poly)));
         }
     }
     if let Some(def) = segment_clip(c, rhs.trim()).filter(|def| def.is_conic()) {
@@ -4483,17 +4483,13 @@ fn exec_geometry_slots(
     slots: &[&str],
     rhs: &str,
 ) -> Result<Option<Id>, String> {
-    if let Some((command @ ("Vertex" | "Corner"), args)) = split_call(rhs) {
-        if let Some(poly) = crate::algo::polygon::vertex_output_source(c, command, &args) {
+    if let Some((command, args)) = split_call(rhs) {
+        if let Some((poly, what)) = crate::algo::polygon::polygon_output_source(c, command, &args) {
             if slots.len() > crate::expr::MAX_ELEMENTS as usize {
-                return Err("too many output labels for the polygon vertices".into());
+                return Err("too many output labels for the polygon".into());
             }
-            let count = slots
-                .len()
-                .max(crate::algo::polygon::vertex_output_count(c, poly));
-            let defs = (0..count as u32)
-                .map(|k| Def::Polygon(crate::algo::polygon::PolygonDef::VertexAt { poly, k }))
-                .collect();
+            let count = slots.len().max(what.count(c, poly));
+            let defs = (0..count as u32).map(|k| what.slot(poly, k)).collect();
             return add_named_outputs(c, slots, defs);
         }
     }

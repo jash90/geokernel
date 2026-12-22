@@ -685,7 +685,7 @@ impl Workbench {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
         let c = self.construction();
-        let rigid_replacements = c.has_rigid_output_removals();
+        let rigid_replacements = c.rigid_vertices_need_definitions();
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
         let mut grown: BTreeMap<_, _> = self
@@ -703,6 +703,7 @@ impl Workbench {
                     geo_kernel::Def::Point(geo_kernel::algo::point::PointDef::Coordinates { .. })
                         | geo_kernel::Def::Polygon(
                             geo_kernel::algo::polygon::PolygonDef::VertexAt { .. }
+                                | geo_kernel::algo::polygon::PolygonDef::Angle { .. }
                                 | geo_kernel::algo::polygon::PolygonDef::Regular { .. }
                         )
                 );

@@ -1,0 +1,199 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "polygonangles-growth-001",
+      "group": "polygonangles",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "n = 3",
+        "p = Polygon(A, B, n)",
+        "w = InteriorAngles(p)",
+        "u = Angle(p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "add", "line": "readAngleFour = w_{4} + 0 n" },
+        { "action": "add", "line": "readAngleFive = u_{5} + 0 n" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "set_number", "label": "n", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [1.5000000000000009, 2.598076211353316]
+            ],
+            "area": 3.897114317029975,
+            "signed_area": 3.897114317029975
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.5000000000000009, "y2": 2.598076211353316 },
+          "h": { "type": "segment", "defined": true, "x1": 1.5000000000000009, "y1": 2.598076211353316, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.5000000000000009, "y": 2.598076211353316 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.0471975511965974 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.047197551196598 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.0471975511965974 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.047197551196598 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [3.9270509831248424, 2.85316954888546],
+              [1.5000000000000007, 4.61652530576288],
+              [-0.9270509831248419, 2.853169548885461]
+            ],
+            "area": 15.4842966053007,
+            "signed_area": 15.4842966053007
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 3.9270509831248424, "y2": 2.85316954888546 },
+          "h": { "type": "segment", "defined": true, "x1": 3.9270509831248424, "y1": 2.85316954888546, "x2": 1.5000000000000007, "y2": 4.61652530576288 },
+          "C": { "type": "point", "defined": true, "x": 3.9270509831248424, "y": 2.85316954888546 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [3.9270509831248424, 2.85316954888546],
+              [1.5000000000000007, 4.61652530576288],
+              [-0.9270509831248419, 2.853169548885461]
+            ],
+            "area": 15.4842966053007,
+            "signed_area": 15.4842966053007
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 3.9270509831248424, "y2": 2.85316954888546 },
+          "h": { "type": "segment", "defined": true, "x1": 3.9270509831248424, "y1": 2.85316954888546, "x2": 1.5000000000000007, "y2": 4.61652530576288 },
+          "C": { "type": "point", "defined": true, "x": 3.9270509831248424, "y": 2.85316954888546 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 },
+          "readAngleFour": { "type": "number", "defined": true, "value": 1.8849555921538756 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [3.9270509831248424, 2.85316954888546],
+              [1.5000000000000007, 4.61652530576288],
+              [-0.9270509831248419, 2.853169548885461]
+            ],
+            "area": 15.4842966053007,
+            "signed_area": 15.4842966053007
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 3.9270509831248424, "y2": 2.85316954888546 },
+          "h": { "type": "segment", "defined": true, "x1": 3.9270509831248424, "y1": 2.85316954888546, "x2": 1.5000000000000007, "y2": 4.61652530576288 },
+          "C": { "type": "point", "defined": true, "x": 3.9270509831248424, "y": 2.85316954888546 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.8849555921538759 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.884955592153876 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.8849555921538763 },
+          "readAngleFour": { "type": "number", "defined": true, "value": 1.8849555921538756 },
+          "readAngleFive": { "type": "number", "defined": true, "value": 1.884955592153876 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [1.5000000000000009, 2.598076211353316]
+            ],
+            "area": 3.897114317029975,
+            "signed_area": 3.897114317029975
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.5000000000000009, "y2": 2.598076211353316 },
+          "h": { "type": "segment", "defined": true, "x1": 1.5000000000000009, "y1": 2.598076211353316, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.5000000000000009, "y": 2.598076211353316 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.0471975511965974 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.047197551196598 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.0471975511965974 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.047197551196598 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "readAngleFour": { "type": "number", "defined": false },
+          "readAngleFive": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [3.0, 2.999999999999999],
+              [4.440892098500626E-16, 3.0]
+            ],
+            "area": 8.999999999999998,
+            "signed_area": 8.999999999999998
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 3.0, "y2": 2.999999999999999 },
+          "h": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.999999999999999, "x2": 4.440892098500626E-16, "y2": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.999999999999999 },
+          "w_{1}": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "w_{2}": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "w_{3}": { "type": "angle", "defined": true, "value": 1.570796326794897 },
+          "u_{1}": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "u_{2}": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "u_{3}": { "type": "angle", "defined": true, "value": 1.570796326794897 },
+          "readAngleFour": { "type": "number", "defined": true, "value": 1.5707963267948966 },
+          "readAngleFive": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

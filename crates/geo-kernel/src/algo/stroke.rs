@@ -471,7 +471,8 @@ impl StrokeView {
         }
     }
 
-    pub(crate) fn of(c: &Construction) -> Self {
+    /// The current view of the construction.
+    pub fn of(c: &Construction) -> Self {
         let [xmin, _, _, ymax, x_scale, y_scale] = c.view();
         Self {
             x_zero: -xmin * x_scale,

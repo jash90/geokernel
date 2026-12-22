@@ -138,6 +138,11 @@ pub enum PolygonDef {
         along: f64,
         across: f64,
     },
+    /// There is no local frame when the first edge started at length zero.
+    RigidDegenerateVertex {
+        anchor: Id,
+        pivot: Id,
+    },
     /// A vertex in a rigid copy whose shape follows its source polygon,
     /// turned by the bearing of `pivot`, the copy's second vertex, from
     /// `anchor` (`p0 + Rotate(P_k - P_0, arg(p1 - p0) - arg(P_1 - P_0))`).
@@ -928,7 +933,8 @@ impl Group for PolygonDef {
             PolygonDef::Angle { .. } => Kind::Number,
             PolygonDef::RigidVertex { .. }
             | PolygonDef::RigidCopyVertex { .. }
-            | PolygonDef::RigidFrameVertex { .. } => Kind::Point,
+            | PolygonDef::RigidFrameVertex { .. }
+            | PolygonDef::RigidDegenerateVertex { .. } => Kind::Point,
             PolygonDef::Polygon(_)
             | PolygonDef::PolygonFromList(_)
             | PolygonDef::Regular { .. } => Kind::Polygon,
@@ -946,7 +952,8 @@ impl Group for PolygonDef {
         match *self {
             PolygonDef::Clip(d) => d.parents(),
             PolygonDef::RigidVertex { anchor, .. } => Parents::of(&[anchor]),
-            PolygonDef::RigidFrameVertex { anchor, pivot, .. } => Parents::of(&[anchor, pivot]),
+            PolygonDef::RigidFrameVertex { anchor, pivot, .. }
+            | PolygonDef::RigidDegenerateVertex { anchor, pivot } => Parents::of(&[anchor, pivot]),
             PolygonDef::ImageVertex { poly, source } => Parents::of(&[poly, source]),
             PolygonDef::RigidCopyVertex {
                 poly,
@@ -1015,6 +1022,10 @@ impl Group for PolygonDef {
                 } else {
                     Err(Error::NotFinite)
                 }
+            }
+            PolygonDef::RigidDegenerateVertex { anchor, pivot } => {
+                c.expect(anchor, POINT)?;
+                c.expect(pivot, POINT)
             }
             PolygonDef::RigidVertex { anchor, x, y } => {
                 c.expect(anchor, POINT)?;
@@ -1101,6 +1112,7 @@ impl Group for PolygonDef {
                     y + along * sin + across * cos,
                 ))
             }
+            PolygonDef::RigidDegenerateVertex { .. } => None,
             PolygonDef::RigidVertex { anchor, x, y } => {
                 let (ax, ay) = c.point(anchor)?;
                 point((ax + x, ay + y))
@@ -2421,10 +2433,9 @@ fn rigid_point_definitions(
     let (px, py) = c.point(pivot)?;
     let (dx, dy) = (px - x, py - y);
     let radius = dx.hypot(dy);
-    if !radius.is_finite() || radius == 0.0 {
+    if !radius.is_finite() {
         return None;
     }
-    let (cos, sin) = (dx / radius, dy / radius);
     let mut defs = Vec::with_capacity(points.len() - 1);
     defs.push((
         pivot,
@@ -2436,20 +2447,23 @@ fn rigid_point_definitions(
     ));
     for &id in rest {
         let (u, v) = c.point(id)?;
-        let (u, v) = (u - x, v - y);
-        let (along, across) = (u * cos + v * sin, v * cos - u * sin);
-        if !(along.is_finite() && across.is_finite()) {
-            return None;
-        }
-        defs.push((
-            id,
-            Def::Polygon(PolygonDef::RigidFrameVertex {
+        let definition = if radius == 0.0 {
+            PolygonDef::RigidDegenerateVertex { anchor, pivot }
+        } else {
+            let (cos, sin) = (dx / radius, dy / radius);
+            let (u, v) = (u - x, v - y);
+            let (along, across) = (u * cos + v * sin, v * cos - u * sin);
+            if !(along.is_finite() && across.is_finite()) {
+                return None;
+            }
+            PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
                 along,
                 across,
-            }),
-        ));
+            }
+        };
+        defs.push((id, Def::Polygon(definition)));
     }
     defs.sort_by_key(|&(id, _)| id);
     defs.dedup_by_key(|item| item.0);
@@ -2619,25 +2633,53 @@ fn vertex_line(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, St
 
 /// Commands that create one object per vertex.
 #[derive(Clone, Copy)]
-enum Outputs {
+pub(crate) enum Outputs {
     Vertices,
     /// `true` for `InteriorAngles`, `false` for `Angle`.
     Angles(bool),
 }
 
-pub(crate) fn vertex_output_source(c: &Construction, command: &str, args: &[&str]) -> Option<Id> {
-    let ("Vertex" | "Corner", [source]) = (command, args) else {
-        return None;
-    };
-    c.id(source).filter(|&id| POLY.contains(&c.kind(id)))
+impl Outputs {
+    fn kinds(self) -> &'static [Kind] {
+        match self {
+            Self::Vertices => POLY,
+            Self::Angles(_) => POLYGON,
+        }
+    }
+
+    pub(crate) fn count(self, c: &Construction, poly: Id) -> usize {
+        // AlgoVertexPolygon waits for a defined polygon before growing.
+        if matches!(self, Self::Vertices) && !poly_defined(c, poly) {
+            1
+        } else {
+            Shape::of(c, poly).len().max(1)
+        }
+    }
+
+    pub(crate) fn slot(self, poly: Id, k: u32) -> Def {
+        Def::Polygon(match self {
+            Self::Vertices => PolygonDef::VertexAt { poly, k },
+            Self::Angles(internal) => PolygonDef::Angle { poly, k, internal },
+        })
+    }
 }
 
-pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
-    if poly_defined(c, poly) {
-        Shape::of(c, poly).len().max(1)
-    } else {
-        1
-    }
+pub(crate) fn polygon_output_source(
+    c: &Construction,
+    command: &str,
+    args: &[&str],
+) -> Option<(Id, Outputs)> {
+    let [source] = args else { return None };
+    let what = match command {
+        "Vertex" | "Corner" => Outputs::Vertices,
+        "Angle" => Outputs::Angles(false),
+        "InteriorAngles" => Outputs::Angles(true),
+        _ => return None,
+    };
+    let poly = c
+        .id(source)
+        .filter(|&id| what.kinds().contains(&c.kind(id)))?;
+    Some((poly, what))
 }
 
 /// `Vertex(p)`, `InteriorAngles(p)` and `Angle(p)`: one output per vertex
@@ -2646,23 +2688,14 @@ pub(crate) fn vertex_output_count(c: &Construction, poly: Id) -> usize {
 /// several results, `name` itself must be free.
 fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> Result<Id, String> {
     let poly = object(c, arg)?;
-    let expected = match what {
-        Outputs::Vertices => POLY,
-        Outputs::Angles(_) => POLYGON,
-    };
-    c.expect(poly, expected).map_err(|e| e.to_string())?;
+    c.expect(poly, what.kinds()).map_err(|e| e.to_string())?;
     // `name` is not used itself, only its indexed forms are; but as for
     // other commands with several results it must be free.
     if c.id(name).is_some() {
         return Err(Error::DuplicateLabel(name.to_string()).to_string());
     }
     let mut plan = Plan::default();
-    let count = match what {
-        // `AlgoVertexPolygon.compute`: grows from one output only when the
-        // polygon is defined.
-        Outputs::Vertices => vertex_output_count(c, poly),
-        Outputs::Angles(_) => Shape::of(c, poly).len().max(1),
-    };
+    let count = what.count(c, poly);
     // Construction.getIndexLabel: the prefix is the name up to the first `_`.
     let prefix = match name.split('_').next() {
         Some(p) if !p.is_empty() => p.to_string(),
@@ -2671,12 +2704,8 @@ fn outputs_line(c: &mut Construction, name: &str, arg: &str, what: Outputs) -> R
     let mut labels = IndexedLabels::new(c, &prefix);
     let label_work = IntersectionWork::new();
     for k in 0..count as u32 {
-        let def = match what {
-            Outputs::Vertices => PolygonDef::VertexAt { poly, k },
-            Outputs::Angles(internal) => PolygonDef::Angle { poly, k, internal },
-        };
         let label = labels.next(c, &plan.taken, &label_work)?;
-        plan.push(label, Planned::Def(Def::Polygon(def)));
+        plan.push(label, Planned::Def(what.slot(poly, k)));
     }
     plan.commit(c)
 }

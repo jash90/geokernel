@@ -26,5 +26,10 @@
 	<strokeBezierCoords val="0,0,1,2,2,0"/>
 	<show object="true" label="false"/>
 </element>
+<expression label="v" exp="PenStroke[]"/>
+<element type="penstroke" label="v">
+	<strokeCoords val="0,0,0.1,0.1,0.2,0.3,1,1"/>
+	<show object="true" label="false"/>
+</element>
 </construction>
 </geogebra>
