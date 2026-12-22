@@ -170,7 +170,7 @@ fn randomslider_matches_geogebra() {
 /// give the same documents as the script lines do.
 #[test]
 fn typed_scripting_commands_match_geogebra() {
-    const GROUPS: [&str; 16] = [
+    const GROUPS: [&str; 17] = [
         "ggbscripts-",
         "scriptstyles-",
         "scriptviews-",
@@ -187,6 +187,7 @@ fn typed_scripting_commands_match_geogebra() {
         "scriptangles-",
         "scriptobjectchanges-",
         "scriptcopies-",
+        "lateoutputs-late",
     ];
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| {

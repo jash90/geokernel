@@ -2083,6 +2083,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         | Step::Undo
                         | Step::Redo
                         | Step::Reload
+                        | Step::ReloadGgb
                         | Step::Move { .. }
                         | Step::SetNumber { .. }
                 ) && runs_scripts(&case.steps) =>

@@ -43,6 +43,102 @@ cases.case("replacement", ["A = (0, 0)", "B = (3, 0)", "C = (0, 2)",
 cases.case("regular", ["A = (0, 0)", "B = (2, 0)", "n = 3", "p = Polygon(A, B, n)"], [
     run("u = 1"), reload, setn("n", 5), setn("n", 3), undo, reload, setn("n", 6),
 ])
+
+# Labels that appear after the command ran, and edits of them.
+TANGENT = ["A = (0, 0)", "P = (1, 0)", "c = Circle(A, 1)", "t = Tangent(P, c)"]
+HYPERBOLA = ["k = -1", "c: x^2 + k y^2 = 4", "V = Vertex(c)"]
+TRIANGLE = ["A = (0, 0)", "B = (2, 0)", "n = -1", "C = (0, sqrt(n))", "p = Polygon(A, B, C)"]
+SQUARE = ["A = (0, 0)", "B = (2, 0)", "n = -1", "m = -1", "C = (2, sqrt(n))",
+          "D = (sqrt(m) - 1, 1)", "p = Polygon(A, B, C, D)"]
+redo = {"action": "redo"}
+
+cases.case("latetangent", TANGENT, [
+    mv("P", 2, 0), mv("P", 3, 0), undo, run('Rename(f, "q1")'), mv("P", 1.5, 0), mv("P", 2, 0),
+    undo, reload, run("Delete(q1)"), undo, reload,
+])
+cases.case("latetangent", TANGENT, [
+    mv("P", 2, 0), mv("P", 3, 0), undo, run("g = PerpendicularLine(A, f)"), run("Delete(t)"), undo,
+    run("Delete(f)"), undo, reload,
+])
+cases.case("latetangent", TANGENT + ["n = 1", "d = Circle((5, 5), n)"], [
+    mv("P", 2, 0), mv("P", 3, 0), undo, setn("n", 2), run("Delete(n)"), mv("P", 3, 0),
+    run("Delete(f)"), undo, undo, undo, undo, redo, redo, redo, redo,
+])
+cases.case("latevertex", HYPERBOLA, [
+    setn("k", 1), run('Rename(V_{3}, "W")'), setn("k", -1), setn("k", 1), undo,
+    run("X = Midpoint(V_{4}, W)"), reload, run("Delete(W)"), undo, reload,
+])
+cases.case("latevertex", HYPERBOLA, [
+    run("V_{3} = 5"), setn("k", 1), run('Rename(V_{1}, "W")'), undo, run("Delete(V_{4})"), undo,
+])
+cases.case("latesides", TRIANGLE, [
+    run("b = 7"), setn("n", 4), run('Rename(a, "w")'), run("m = Length(b)"), setn("n", -1),
+    undo, reload, run("Delete(w)"), undo, reload,
+])
+cases.case("latesides", TRIANGLE + ["E = (3, 3)", "F = (4, 3)", "G = (3, 5)"], [
+    run("q = Polygon(E, F, G)"), run("D = (1, 1)"), setn("n", 4), run("Delete(b)"), undo, reload,
+    run("Delete(q)"), undo,
+])
+cases.case("latebetween", TANGENT, [
+    run("q = Polygon((3, 0), (4, 0), (4, 1))"), mv("P", 2, 0), mv("P", 3, 0), undo,
+    run('Rename(t, "y1")'), run("Line(A, P)"), undo, undo, redo, reload,
+])
+cases.case("latebetween", TANGENT, [
+    run("u = 1"), reload, run("Line(A, (5, 5))"), run("q = Polygon((3, 0), (4, 0), (4, 1))"),
+    run("Delete(f)"), mv("P", 2, 0), run("Line(A, (5, 6))"), undo, undo, redo, run("Delete(q)"),
+    undo, run('Rename(f, "q1")'), undo, reload,
+])
+cases.case("latebetween", TANGENT + ["q = Polygon((3, 0), (4, 0), (4, 1))", "f_{1} = 3"], [
+    mv("P", 2, 0), reload, run("Line(A, P)"), run("Delete(q)"), undo, reload,
+])
+cases.case("latebetween", TANGENT + ["s = Tangent(P, c)", "g = 3", "f_{1} = 3", "f = 3"], [
+    mv("P", 2, 0), mv("P", 3, 0), undo, reload, run('Rename(g, "z1")'),
+])
+cases.case("latebetween", HYPERBOLA, [
+    run("V_{3} = 5"), run("w = V_{3} + 1"), run("d: x^2 + 4 y^2 = 16"), run("V = Vertex(d)"),
+    setn("k", 1), undo, setn("k", 1), run("Delete(V_{4})"), undo, reload,
+])
+cases.case("lateredefine", TANGENT, [
+    mv("P", 2, 0), mv("P", 3, 0), undo, run("f = Line(A, (1, 5))"), undo, reload,
+])
+cases.case("lateredefine", TANGENT, [
+    mv("P", 2, 0), mv("P", 3, 0), undo, run("g = PerpendicularLine(A, f)"),
+    run("f = Line(A, (1, 5))"), undo, reload,
+])
+cases.case("lateredefine", HYPERBOLA, [
+    run("u = 1"), setn("k", 1), run("V_{4} = (7, 7)"), undo, run("k = -2"), undo,
+])
+cases.case("latepartial", SQUARE, [
+    run("u = 1"), setn("n", 4), run('Rename(b, "w")'), setn("m", 1), run('Rename(d, "z1")'),
+    setn("m", -1), undo, undo, undo, undo, setn("m", 1), reload,
+])
+cases.case("latepartial", HYPERBOLA, [
+    run('Rename(V_{1}, "W")'), setn("k", 1), run("Delete(W)"), undo, undo, setn("k", 1), reload,
+])
+cases.case("latepartial", TRIANGLE, [
+    run('Rename(c, "w")'), setn("n", 4), run('Rename(a, "v")'), undo, undo, reload,
+])
+cases.case("latepartial", SQUARE, [
+    run("u = 1"), setn("n", 4), run("c = 3"), setn("m", 1), run("Delete(d)"), undo, reload,
+])
+cases.case("latereload", HYPERBOLA, [
+    run("u = 1"), reload, setn("k", 1), run('Rename(A, "W")'), run("Delete(B)"), undo, reload,
+])
+cases.case("latereload", TRIANGLE, [
+    run("u = 1"), reload, setn("n", 4), run('Rename(f, "w")'), run("Delete(g)"), undo, reload,
+])
+cases.case("lateregular", ["A = (0, 0)", "B = (2, 0)", "n = 3", "p = Polygon(A, B, n)"], [
+    setn("n", 5), run('Rename(D, "Z")'), run("M = Midpoint(Z, E)"), setn("n", 3), setn("n", 5),
+    undo, reload, run("Delete(i)"), undo,
+])
+LOOK = ["visible", "in_view", "line_type", "label_mode", "layer"]
+cases.case("latelook", TANGENT + ["k = -1", "d: x^2 + k y^2 = 4", "V = Vertex(d)"], [
+    run("u = 1"), setn("k", 1), mv("P", 2, 0), mv("P", 3, 0), undo,
+] + [{"action": "look", "label": label, "fields": LOOK}
+     for label in ["t", "f", "V_{1}", "V_{3}"]])
+cases.case("waitingaxes", ["k = 0", "c: x^2 + k y^2 = 4"], [
+    run("a = Axes(c)"), setn("k", 2), undo, reload,
+])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

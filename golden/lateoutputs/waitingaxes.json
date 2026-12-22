@@ -1,0 +1,99 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "lateoutputs-waitingaxes-001",
+      "group": "lateoutputs",
+      "script": [
+        "k = 0",
+        "c: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "a = Axes(c)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -4.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -2.0],
+              [-1.0, 0.0, 2.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -4.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -2.0],
+              [-1.0, 0.0, 2.0]
+            ]
+          },
+          "a_{1}": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": -0.0 },
+          "a_{2}": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "a_{1}": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -0.0 },
+          "a_{2}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -4.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -2.0],
+              [-1.0, 0.0, 2.0]
+            ]
+          },
+          "a_{1}": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": -0.0 },
+          "a_{2}": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -4.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -2.0],
+              [-1.0, 0.0, 2.0]
+            ]
+          },
+          "a_{1}": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": -0.0 },
+          "a_{2}": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.0 }
+        }
+      ]
+    }
+  ]
+}
