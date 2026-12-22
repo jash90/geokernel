@@ -854,6 +854,19 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             label: name(label),
             values: values.clone(),
         },
+        Property::FunctionValue {
+            label,
+            variable,
+            body,
+        } => Property::FunctionValue {
+            label: name(label),
+            variable: variable.clone(),
+            body: if from == variable {
+                body.clone()
+            } else {
+                rename_words(body, from, to)
+            },
+        },
         other => other.clone(),
     })
 }
@@ -2481,7 +2494,9 @@ impl Log {
                 op if cell && defines(op) => {}
                 Op::Set { label: moved, .. } if moved == label => {}
                 Op::SavedProperty(property)
-                    if matches!(property.as_ref(), Property::RandomValues { label: owner, .. }
+                    if matches!(property.as_ref(),
+                        Property::RandomValues { label: owner, .. }
+                        | Property::FunctionValue { label: owner, .. }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();

@@ -2436,6 +2436,9 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return false;
         }
+        if fire && self.has_immediate_root_update(id) {
+            return self.put_number_with_root_update(id, v, false);
+        }
         // Compared by bits, as the kernel does. A number that still has the
         // exact decimal it was typed with loses it on any set, which can
         // change what reads it in the last bits even when the value stays:
@@ -2474,6 +2477,34 @@ impl Workbench {
         }
         self.end_group(group);
         true
+    }
+
+    fn put_number_with_root_update(&mut self, id: Id, value: f64, notify_unchanged: bool) -> bool {
+        let Ok(changed) = self.construction.begin_number_update(id, value) else {
+            return false;
+        };
+        if !changed && !notify_unchanged {
+            return false;
+        }
+        let group = self.begin_event_group();
+        let label = self.construction.label(id).to_owned();
+        if changed {
+            self.note_change();
+            self.log.record_set(&label, Setting::Number(value));
+            self.version += 1;
+            self.trace_moved = Some(label.clone());
+        }
+        self.run_root_update(&label);
+        // The script may rebuild the construction. Find the root again.
+        if let Some(id) = self.construction.id(&label) {
+            if self.construction.finish_number_update(id) > 0 {
+                self.grow_boundary_outputs(std::iter::once(id));
+            }
+            self.trace_updates(&[id]);
+            self.fire_dependent_updates(id);
+        }
+        self.end_group(group);
+        changed
     }
 
     /// Whether a slider of the construction is playing.

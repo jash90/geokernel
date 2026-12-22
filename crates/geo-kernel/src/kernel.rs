@@ -1238,6 +1238,7 @@ fn armed_visit() {
 pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
+    function_values: BTreeMap<Id, expr::Entry>,
     labels: Vec<String>,
     regular_vertices: BTreeMap<(Id, u32), Id>,
     /// For each object, the objects that read it directly.
@@ -3223,6 +3224,7 @@ impl Construction {
             .truncate(self.view_readers.partition_point(|&i| i < at.len));
         self.lists.truncate(at.lists.min(self.lists.len()));
         self.exprs.truncate(at.exprs, at.len);
+        self.function_values.split_off(&Id(at.len));
         self.inequality_helpers.truncate(at.len);
         self.function_roots.clear();
         self.clips.clear();
@@ -3471,13 +3473,20 @@ impl Construction {
         self.replacement_target = Some(id);
         let result = define(self);
 
-        if let (Ok(Some(new)), Def::Polygon(PolygonDef::Polygon(vertices))) = (&result, old) {
-            if matches!(self.def(*new), Def::Polygon(PolygonDef::Polygon(other))
-                if self.list(vertices) == self.list(other))
-                && new.0 == checkpoint.len
-            {
+        if let Ok(Some(new)) = &result {
+            let new_def = self.def(*new);
+            let same_polygon = match (old, new_def) {
+                (
+                    Def::Polygon(PolygonDef::Polygon(vertices)),
+                    Def::Polygon(PolygonDef::Polygon(other)),
+                ) => self.list(vertices) == self.list(other),
+                _ => false,
+            };
+            let same_random =
+                self.has_own_random_draws(id) && expr::same_definition(self, old, new_def);
+            if new.0 == checkpoint.len && (same_polygon || same_random) {
                 // Construction.replace updates the existing algorithm when
-                // the definition matches, including its labelled sides.
+                // the definition matches, including its labelled outputs.
                 self.replacement_target = None;
                 self.discard_since(checkpoint);
                 if let Some(scripts) = scripts {
@@ -3531,7 +3540,29 @@ impl Construction {
             // an image placed anew (`ImageCornerModel`, `CenterImageModel`,
             // `AbsoluteScreenLocationModel`) stays the same image
             let image = matches!((old, def), (Def::Image(_), Def::Image(_)));
-            if !redefinable(old) && !same_algorithm && !typed_conic && !free_equation && !image {
+            let childless_vector = self.children[id.0].is_empty()
+                && matches!(
+                    (old, def),
+                    (
+                        Def::Vector(VectorDef::Between(..) | VectorDef::Free { .. }),
+                        Def::Vector(VectorDef::Between(..) | VectorDef::Free { .. })
+                    )
+                );
+            let childless_numeric_locus = self.children[id.0].is_empty()
+                && matches!(
+                    (old, def),
+                    (
+                        Def::Locus(LocusDef::Numeric(_)),
+                        Def::Locus(LocusDef::Numeric(_))
+                    )
+                );
+            let compatible = same_algorithm
+                || typed_conic
+                || free_equation
+                || image
+                || childless_vector
+                || childless_numeric_locus;
+            if !redefinable(old) && !compatible {
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len
@@ -3543,7 +3574,7 @@ impl Construction {
             {
                 return Err(refuse("a replacement must have one visible output"));
             }
-            if !redefinable(def) && !same_algorithm && !typed_conic && !free_equation && !image {
+            if !redefinable(def) && !compatible {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
             if def.kind() != old.kind()
@@ -3677,6 +3708,9 @@ impl Construction {
         let hidden_normal = self.hidden_bisector_normals.remove(&new.0);
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
+        let locus = matches!(def, Def::Locus(LocusDef::Numeric(_)))
+            .then(|| self.locus(new).cloned())
+            .flatten();
         let mut source = self.remove_construction_source(new);
         self.replace_tool_look(new, id);
         self.replace_tool_instance(new, id);
@@ -3777,12 +3811,16 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        self.function_values.remove(&id);
         self.record_cell_lookup(id, def);
         self.parsed_inputs.remove(&id);
         if let Some(inputs) = parsed {
             self.parsed_inputs.insert(id, inputs);
         }
         self.values[id.0] = self.store_point_coordinates(id.0, value);
+        if let Some(locus) = locus {
+            self.update_locus(id.0, |_| locus);
+        }
         self.hints[id.0] = hint;
         // The flag belongs to a limited path: a replacement of another kind
         // drops it, one of a limited path keeps it, as the reference keeps
@@ -3847,6 +3885,7 @@ impl Construction {
         // Assignments and childless replacements keep the existing
         // construction, including retained geometry outside the edit.
         let rebuild_records = rebuilds_construction;
+        let rebuild_list = rebuild_records && old.kind() == Kind::List && def.kind() == Kind::List;
         if rebuild_records {
             self.reload_turtles();
             for i in 0..self.len() {
@@ -3854,7 +3893,8 @@ impl Construction {
                     let lists = expr::reset_list_records(self, d);
                     let transforms = expr::reset_transform_outputs(self, d);
                     let distributions = expr::reset_distributions(self, d);
-                    if lists || transforms || distributions {
+                    let random = rebuild_list && expr::restart_random_draws(self, d);
+                    if lists || transforms || distributions || random {
                         dirty.insert(self.evaluation_rank(Id(i)));
                     }
                 }
@@ -3921,6 +3961,11 @@ impl Construction {
         // is decided anew, in order, also the ones the edit does not reach
         if rebuild_records {
             self.decide_proofs_again();
+        }
+        if rebuild_list {
+            // A list replaced in the construction XML makes fresh random
+            // algorithms on load, then the document updates them again.
+            self.redraw_random_numbers();
         }
         if bounds.is_some() {
             self.remember_slider_slot(id);
@@ -5118,6 +5163,60 @@ impl Construction {
         Some(self.propagate(id))
     }
 
+    pub(crate) fn assigned_function(&self, id: Id) -> Option<&expr::Entry> {
+        self.function_values.get(&id)
+    }
+
+    pub(crate) fn has_assigned_functions(&self) -> bool {
+        !self.function_values.is_empty()
+    }
+
+    /// Assigns the value of a dependent function while retaining its algorithm.
+    pub fn assign_function_value(
+        &mut self,
+        id: Id,
+        variable: &str,
+        body: &str,
+    ) -> Result<usize, String> {
+        if !self.exists(id)
+            || self.kind(id) != Kind::Function
+            || body.len() > 4096
+            || variable.len() > 4096
+        {
+            return Err("invalid function value".into());
+        }
+        let function = expr::parse_function_value(self, body, variable);
+        if let Some(function) = &function {
+            // The assignment does not register new algorithm inputs. Guard
+            // against cycles through either definitions or assigned values.
+            let mut pending = expr::entry_parents(function).to_vec();
+            let mut seen = BTreeSet::new();
+            let mut remaining = 20_000usize;
+            while let Some(input) = pending.pop() {
+                remaining = remaining
+                    .checked_sub(1)
+                    .ok_or("function value is too complex")?;
+                if input == id {
+                    return Err("circular function value".into());
+                }
+                if seen.insert(input) {
+                    pending.extend(self.reads(input));
+                    if let Some(value) = self.function_values.get(&input) {
+                        pending.extend(expr::entry_parents(value).iter().copied());
+                    }
+                }
+            }
+        }
+        self.reset_replay_flags();
+        if let Some(function) = function {
+            self.function_values.insert(id, function);
+            self.values[id.0] = Value::Function;
+        } else {
+            self.values[id.0] = Value::Undefined;
+        }
+        Ok(self.propagate(id))
+    }
+
     /// Overrides the displayed value of an existing text until its defining
     /// expression runs again.
     pub fn set_text_until_computed(&mut self, id: Id, text: String, latex: bool) -> Option<usize> {
@@ -5146,6 +5245,18 @@ impl Construction {
     /// value or its definition changed.
     pub fn set_number_if_changed(&mut self, id: Id, v: f64) -> Result<Option<usize>, Error> {
         self.update_number(id, v, true)
+    }
+
+    /// Sets the root value so its update event can run before the cascade.
+    /// The caller must follow this with `finish_number_update`.
+    pub fn begin_number_update(&mut self, id: Id, value: f64) -> Result<bool, Error> {
+        self.reset_replay_flags();
+        self.update_number_value(id, value, true)
+    }
+
+    /// Recomputes the dependents after the number's update event.
+    pub fn finish_number_update(&mut self, id: Id) -> usize {
+        self.propagate(id)
     }
 
     /// A numeric assignment to a slider widens a literal interval that does
@@ -5799,6 +5910,10 @@ impl Construction {
                 continue;
             }
             let mut def = self.defs[i];
+            if self.function_values.contains_key(&Id(i)) && expr::replaces_function_value(self, def)
+            {
+                self.function_values.remove(&Id(i));
+            }
             let saved = match &mut mode {
                 Propagation::RecordProtocol(before) => {
                     if let Def::Point(PointDef::InequalityVertex { owner, .. }) = def {

@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcascade-rootupdate-001",
+      "group": "scriptcascade",
+      "script": [
+        "n = 3",
+        "d = sqrt(n - 2)",
+        "observed = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "n", "event": "update", "text": "SetValue(observed, d)" },
+        { "action": "run", "line": "SetValue(n, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 6)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 11)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "observed": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "observed": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": false },
+          "observed": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "observed": { "type": "number", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 11.0 },
+          "d": { "type": "number", "defined": true, "value": 3.0 },
+          "observed": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    }
+  ]
+}

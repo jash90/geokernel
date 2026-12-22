@@ -222,6 +222,10 @@ fn move_property(
             move_label(label, to);
             bounds.iter_mut().try_for_each(source)?;
         }
+        Property::FunctionValue { label, body, .. } => {
+            move_label(label, to);
+            *body = move_references(body, to)?;
+        }
         Property::SliderOptions { label, options } => {
             move_label(label, to);
             for value in options {

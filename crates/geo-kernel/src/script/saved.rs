@@ -20,6 +20,11 @@ pub enum Property {
     ResetTransformOutputs,
     ResetDistributionCaches,
     ResetTextBoxes,
+    FunctionValue {
+        label: String,
+        variable: String,
+        body: String,
+    },
     ImageAsset {
         name: Arc<str>,
         asset: Arc<RasterAsset>,
@@ -195,7 +200,8 @@ impl Property {
             | Self::ObjectScripts { label, .. }
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. }
-            | Self::RandomValues { label, .. } => Some(label),
+            | Self::RandomValues { label, .. }
+            | Self::FunctionValue { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
@@ -212,6 +218,14 @@ impl Property {
 
     pub fn apply(&self, c: &mut Construction) -> Result<(), String> {
         match self {
+            Self::FunctionValue {
+                label,
+                variable,
+                body,
+            } => {
+                let id = object(c, label)?;
+                c.assign_function_value(id, variable, body).map(drop)
+            }
             Self::ResetCircleRecords => {
                 c.reset_circle_records();
                 Ok(())
@@ -476,6 +490,17 @@ impl Property {
 impl fmt::Display for Property {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::FunctionValue {
+                label,
+                variable,
+                body,
+            } => write!(
+                f,
+                "$functionValue({}, {}, {})",
+                encode_text(label),
+                encode_text(variable),
+                encode_text(body)
+            ),
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
@@ -770,6 +795,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
+        && !line.starts_with("$functionValue(")
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$randomValues(")
@@ -803,6 +829,16 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
+            ("$functionValue", [label, variable, body]) => {
+                if variable.len() > 8193 || body.len() > 8193 {
+                    return Err("invalid function value".into());
+                }
+                Ok(Property::FunctionValue {
+                    label: decode_text(label)?,
+                    variable: decode_text(variable)?,
+                    body: decode_text(body)?,
+                })
+            }
             ("$objectAppearance", [label, json]) => {
                 if json.len() > 32_768 {
                     return Err("object appearance is too large".into());

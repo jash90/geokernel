@@ -1,0 +1,132 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcascade-vectorcopy-001",
+      "group": "scriptcascade",
+      "script": [
+        "P = (0, 0)",
+        "Q = (1, 2)",
+        "u = Vector(P, Q)",
+        "button = Button()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetSeed(1)", "reported": false, "message": null },
+        { "action": "run", "line": "draws = Sequence(RandomBetween(1, 100), j, 1, 3)", "reported": false, "message": null },
+        { "action": "set_script", "label": "button", "event": "click", "text": "u = CopyFreeObject(Vector(P, P + (u + u)))" },
+        { "action": "click", "label": "button", "reported": false, "message": null },
+        { "action": "click", "label": "button", "reported": false, "message": null },
+        { "action": "run", "line": "P = CopyFreeObject((RandomBetween(1, 100), RandomBetween(1, 100)))", "reported": false, "message": null },
+        { "action": "run", "line": "check = RandomBetween(1, 10000)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 4.0, "y": 8.0 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 55.0, "y": 5.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 4.0, "y": 8.0 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 55.0, "y": 5.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "button": { "type": "button", "defined": true },
+          "draws": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 89.0 },
+              { "type": "number", "defined": true, "value": 48.0 },
+              { "type": "number", "defined": true, "value": 14.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 4.0, "y": 8.0 },
+          "check": { "type": "number", "defined": true, "value": 4435.0 }
+        }
+      ]
+    }
+  ]
+}
