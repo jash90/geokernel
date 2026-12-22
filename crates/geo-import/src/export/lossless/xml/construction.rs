@@ -1,5 +1,8 @@
+use super::super::{Origin, Origins};
 use super::{merge_node, push, rewrite, ExportError, Node};
 use geo_kernel::expr::expression_names;
+use geo_kernel::spreadsheet::Address;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn construction<'a>(root: &'a Node<'a>) -> Option<&'a Node<'a>> {
@@ -21,7 +24,7 @@ fn outputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = &'a str> {
     labels.chain(identity).filter(|label| !label.is_empty())
 }
 
-fn inputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = &'a str> {
+fn inputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = Cow<'a, str>> {
     let args = node
         .children
         .iter()
@@ -31,80 +34,191 @@ fn inputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = &'a str> {
     let expression = (node.name == "expression")
         .then(|| node.attributes.get("exp"))
         .flatten();
-    args.chain(expression).flat_map(|arg| expression_names(arg))
+    args.chain(expression)
+        .flat_map(|arg| names_in(arg))
+        .map(plain_name)
 }
 
-pub(super) fn rename_collisions(
+/// The names an original document takes before the merge: `defs` where an
+/// object is defined, `refs` where it is read. They differ for an object that
+/// another one replaced: its readers follow, its own definition goes.
+#[derive(Default)]
+struct Renames {
+    defs: BTreeMap<String, String>,
+    refs: BTreeMap<String, String>,
+}
+
+/// Gives the objects of the original and the baseline their current labels,
+/// so that a renamed object is no deletion and the native commands that read
+/// it follow. A native object whose label the editor uses now gets a free one,
+/// and so does an object whose label went to another one.
+pub(super) fn relabel(
     source: &Node<'_>,
     base: &Node<'_>,
     changed: &Node<'_>,
-) -> Result<Option<String>, ExportError> {
-    let (Some(source), Some(base), Some(changed)) = (
-        construction(source),
-        construction(base),
-        construction(changed),
+    origins: &Origins,
+) -> Result<(Option<String>, Option<String>), ExportError> {
+    let (Some(original), Some(known), Some(edited)) = (
+        construction(source).map(labels),
+        construction(base).map(labels),
+        construction(changed).map(labels),
     ) else {
-        return Ok(None);
+        return Ok((None, None));
     };
-    let labels = |node: &Node<'_>| {
-        node.children
-            .iter()
-            .flat_map(outputs)
-            .map(str::to_owned)
-            .collect::<BTreeSet<_>>()
-    };
-    let original = labels(source);
-    let known = labels(base);
-    let edited = labels(changed);
-    let mut used = &original | &edited;
-    let mut names = BTreeMap::new();
+    let current = origins
+        .values()
+        .filter_map(Origin::label)
+        .collect::<BTreeSet<_>>();
+    let mut used = [&original, &known, &edited, &current]
+        .into_iter()
+        .flatten()
+        .map(|label| (*label).to_owned())
+        .collect::<BTreeSet<_>>();
     let mut suffix = 1;
-    for label in original.intersection(&edited) {
-        if known.contains(label) {
-            continue;
+    let mut free = || loop {
+        let name = format!("Native_{{{suffix}}}");
+        suffix += 1;
+        if used.insert(name.clone()) {
+            return name;
         }
-        let fresh = loop {
-            let name = format!("Native_{{{suffix}}}");
-            suffix += 1;
-            if used.insert(name.clone()) {
-                break name;
+    };
+    let mut names = Renames::default();
+    for &label in original.union(&known) {
+        let (def, reference) = match origins.get(label) {
+            Some(Origin::Kept(name)) if name == label => continue,
+            Some(Origin::Kept(name)) => (name.clone(), name.clone()),
+            Some(Origin::Replaced(name)) => (free(), name.clone()),
+            Some(Origin::Gone) => {
+                let name = free();
+                (name.clone(), name)
             }
+            None if !known.contains(label)
+                && (edited.contains(label) || current.contains(label)) =>
+            {
+                let name = free();
+                (name.clone(), name)
+            }
+            None => continue,
         };
-        names.insert(label.as_str(), fresh);
+        names.defs.insert(label.to_owned(), def);
+        names.refs.insert(label.to_owned(), reference);
     }
-    if names.is_empty() {
-        return Ok(None);
-    }
-    rewrite(
-        source,
-        &|node, key, value| match (node.name.as_str(), key) {
-            ("element" | "expression", "label") | ("output", _) => names.get(value).cloned(),
-            ("input", _)
-            | (_, "exp" | "showObject" | "dynamicr" | "dynamicg" | "dynamicb" | "dynamica")
-            | ("animation", "step" | "speed")
-            | ("verticalIncrement", "val") => rename_names(value, &names),
-            _ => None,
-        },
-    )
+    Ok((names.apply(source)?, names.apply(base)?))
 }
 
-fn rename_names(source: &str, names: &BTreeMap<&str, String>) -> Option<String> {
-    let replaced = expression_names(source)
-        .into_iter()
-        .filter_map(|name| names.get(name).map(|replacement| (name, replacement)));
+fn labels<'a>(construction: &'a Node<'a>) -> BTreeSet<&'a str> {
+    construction.children.iter().flat_map(outputs).collect()
+}
+
+impl Renames {
+    fn apply(&self, root: &Node<'_>) -> Result<Option<String>, ExportError> {
+        if self.defs.is_empty() {
+            return Ok(None);
+        }
+        rewrite(root, &|node, key, value| match (node.name.as_str(), key) {
+            ("element" | "expression", "label") | ("output", _) => {
+                Ok(self.defs.get(value).cloned())
+            }
+            ("input" | "group", _)
+            | (_, "exp" | "showObject" | "dynamicr" | "dynamicg" | "dynamicb" | "dynamica")
+            | ("animation", "step" | "speed")
+            | ("slider", "min" | "max")
+            | ("incrementY" | "dynamicCaption" | "parentLabel", "val") => {
+                rename_names(value, &self.refs)
+            }
+            _ => Ok(None),
+        })
+    }
+}
+
+/// The names `source` reads, but for the ends of a cell range: they are
+/// addresses, which stay when a cell moves or goes. A command may be native
+/// because its argument is beyond our parser: then every word outside the
+/// quoted strings counts.
+fn names_in(source: &str) -> Vec<&str> {
+    let mut names = expression_names(source);
+    if names.is_empty() {
+        names = words_in(source);
+    }
+    let offset = |name: &str| name.as_ptr() as usize - source.as_ptr() as usize;
+    let cell = |name: &str| Address::parse(name).is_some();
+    let ranges: BTreeSet<usize> = names
+        .windows(2)
+        .filter(|pair| {
+            cell(pair[0])
+                && cell(pair[1])
+                && source[offset(pair[0]) + pair[0].len()..offset(pair[1])].trim() == ":"
+        })
+        .flat_map(|pair| [offset(pair[0]), offset(pair[1])])
+        .collect();
+    names.retain(|name| !ranges.contains(&offset(name)));
+    names
+}
+
+fn words_in(source: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    let mut quoted = false;
+    let mut start = None;
+    let mut index = false;
+    for (at, ch) in source.char_indices().chain([(source.len(), ' ')]) {
+        if start.is_some() {
+            let opens = ch == '{' && source[..at].ends_with('_');
+            let inside = index && ch != '"';
+            if opens || inside || ch.is_alphanumeric() || matches!(ch, '_' | '\'' | '$') {
+                index = opens || (index && ch != '}');
+                continue;
+            }
+            names.push(&source[start.take().expect("a started name")..at]);
+            index = false;
+        }
+        if ch == '"' {
+            quoted = !quoted;
+        } else if !quoted && (ch.is_alphabetic() || ch == '$') {
+            start = Some(at);
+        }
+    }
+    names
+}
+
+/// The label an absolute cell reference such as `$A$1` names.
+fn plain_name(name: &str) -> Cow<'_, str> {
+    match Address::parse(name) {
+        Some(address) if name.contains('$') => address.label().into(),
+        _ => name.into(),
+    }
+}
+
+fn rename_names(
+    source: &str,
+    names: &BTreeMap<String, String>,
+) -> Result<Option<String>, ExportError> {
     let mut result = String::new();
     let mut cursor = 0;
-    for (name, replacement) in replaced {
+    for name in names_in(source) {
+        let Some(new) = names.get(plain_name(name).as_ref()) else {
+            continue;
+        };
         let start = name.as_ptr() as usize - source.as_ptr() as usize;
-        result.push_str(&source[cursor..start]);
-        result.push_str(replacement);
+        push(&mut result, &source[cursor..start])?;
+        let row = new.find(|c: char| c.is_ascii_digit());
+        match row.filter(|_| name.contains('$') && Address::parse(new).is_some()) {
+            Some(row) => {
+                let fixed = |fixed| if fixed { "$" } else { "" };
+                let (column_fixed, row_fixed) = (name.starts_with('$'), name[1..].contains('$'));
+                push(&mut result, fixed(column_fixed))?;
+                push(&mut result, &new[..row])?;
+                push(&mut result, fixed(row_fixed))?;
+                push(&mut result, &new[row..])?;
+            }
+            None => push(&mut result, new)?,
+        }
         cursor = start + name.len();
     }
     if cursor == 0 {
-        return None;
+        return Ok(None);
     }
-    result.push_str(&source[cursor..]);
-    Some(result)
+    push(&mut result, &source[cursor..])?;
+    Ok(Some(result))
 }
 
 #[derive(Clone, Copy)]
@@ -117,7 +231,7 @@ struct Record<'a> {
 impl<'a> Record<'a> {
     fn effective(self, source: &'a [Node<'a>]) -> &'a Node<'a> {
         match (self.source, self.base) {
-            (Some(i), Some(base)) if base.raw() == self.edited.raw() => &source[i],
+            (Some(i), Some(base)) if base.same(self.edited) => &source[i],
             _ => self.edited,
         }
     }
@@ -221,9 +335,9 @@ pub(super) fn merge_children<'a>(
         .filter(|&i| {
             let edit = record(i);
             if reordered {
-                edit.source.is_some() || edit.base.is_none_or(|old| old.raw() != edit.edited.raw())
+                edit.source.is_some() || edit.base.is_none_or(|old| !old.same(edit.edited))
             } else {
-                edit.source.is_none() && edit.base.is_none_or(|old| old.raw() != edit.edited.raw())
+                edit.source.is_none() && edit.base.is_none_or(|old| !old.same(edit.edited))
             }
         })
         .peekable();
@@ -251,7 +365,7 @@ pub(super) fn merge_children<'a>(
         }
     }
     records.extend(edits.map(record));
-    let order = if reordered {
+    let order = if reordered || reads_ahead(&records) {
         definition_order(&records, &source.children)
     } else {
         (0..records.len()).collect()
@@ -264,7 +378,7 @@ fn remove_descendants<'a>(retained: &[&'a Node<'a>], deleted: &mut BTreeSet<&'a 
     if deleted.is_empty() {
         return;
     }
-    let mut dependents: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    let mut dependents: BTreeMap<Cow<'_, str>, Vec<_>> = BTreeMap::new();
     for &node in retained {
         for input in inputs(node) {
             dependents.entry(input).or_default().push(node);
@@ -280,6 +394,20 @@ fn remove_descendants<'a>(retained: &[&'a Node<'a>], deleted: &mut BTreeSet<&'a 
             }
         }
     }
+}
+
+/// Whether a native record reads an object the editor added after it, as the
+/// readers of a point do that was dropped on a new one.
+fn reads_ahead(records: &[Record<'_>]) -> bool {
+    let mut added = BTreeSet::new();
+    records.iter().rev().any(|record| {
+        if record.source.is_none() {
+            added.extend(outputs(record.edited));
+        }
+        record.source.is_some()
+            && record.base.is_none()
+            && inputs(record.edited).any(|label| added.contains(label.as_ref()))
+    })
 }
 
 /// Keep the edited order wherever it honours the surviving native dependencies.
@@ -300,8 +428,8 @@ fn definition_order(records: &[Record<'_>], source: &[Node<'_>]) -> Vec<usize> {
     for (i, record) in records.iter().enumerate() {
         let node = record.effective(source);
         let owner = (node.name == "element").then(|| node.identity()).flatten();
-        for dependency in inputs(node).chain(owner) {
-            if let Some(&at) = labels.get(dependency).filter(|&&at| at != i) {
+        for dependency in inputs(node).chain(owner.map(Cow::Borrowed)) {
+            if let Some(&at) = labels.get(dependency.as_ref()).filter(|&&at| at != i) {
                 uses[at].push(i);
                 indegree[i] += 1;
             }

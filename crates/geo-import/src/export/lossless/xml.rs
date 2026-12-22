@@ -1,6 +1,6 @@
 mod construction;
 
-use super::{error, failure, ExportError, MAX_XML_BYTES};
+use super::{error, failure, ExportError, Origin, Origins, MAX_XML_BYTES};
 use quick_xml::{
     events::{BytesStart, Event},
     Reader,
@@ -55,6 +55,22 @@ impl<'a> Node<'a> {
         &self.xml[self.start..self.end]
     }
 
+    /// Equal XML, whatever the order and the spelling of the attributes.
+    fn same(&self, other: &Self) -> bool {
+        self.raw() == other.raw()
+            || self.name == other.name
+                && self.attributes == other.attributes
+                && self.children.len() == other.children.len()
+                && if self.children.is_empty() {
+                    self.xml[self.body..self.close] == other.xml[other.body..other.close]
+                } else {
+                    self.children
+                        .iter()
+                        .zip(&other.children)
+                        .all(|(a, b)| a.same(b))
+                }
+    }
+
     fn identity(&self) -> Option<&str> {
         match self.name.as_str() {
             "element" | "expression" | "cell" => self.attributes.get("label").map(String::as_str),
@@ -104,16 +120,25 @@ struct Key<'a> {
     ordinal: usize,
 }
 
-pub(super) fn merge(original: &str, baseline: &str, edited: &str) -> Result<String, ExportError> {
-    if baseline == edited {
+pub(super) fn merge(
+    original: &str,
+    baseline: &str,
+    edited: &str,
+    origins: &Origins,
+) -> Result<String, ExportError> {
+    let unmoved = |(label, origin): (&String, &Origin)| origin.label() == Some(label.as_str());
+    if baseline == edited && origins.iter().all(unmoved) {
         return Ok(original.to_owned());
     }
     let mut source = parse(original)?;
-    let base = parse(baseline)?;
+    let mut base = parse(baseline)?;
     let changed = parse(edited)?;
-    let relabelled = construction::rename_collisions(&source, &base, &changed)?;
-    if let Some(xml) = &relabelled {
+    let (named_source, named_base) = construction::relabel(&source, &base, &changed, origins)?;
+    if let Some(xml) = &named_source {
         source = parse(xml)?;
+    }
+    if let Some(xml) = &named_base {
+        base = parse(xml)?;
     }
     let original = source.xml;
     if source.name != base.name || base.name != changed.name {
@@ -174,7 +199,7 @@ fn merge_node(
     base: &Node<'_>,
     changed: &Node<'_>,
 ) -> Result<(), ExportError> {
-    if base.raw() == changed.raw() {
+    if base.same(changed) {
         return push(out, source.raw());
     }
     let empty = source.body == source.end && changed.body == changed.end;
@@ -192,13 +217,7 @@ fn merge_node(
                 attrs.insert(name.clone(), value.clone());
             }
         }
-        let mut tag = BytesStart::new(source.name.as_str());
-        for (name, value) in &attrs {
-            tag.push_attribute((name.as_str(), value.as_str()));
-        }
-        push(out, "<")?;
-        push(out, tag.as_ref())?;
-        push(out, if empty { "/>" } else { ">" })?;
+        push_tag(out, &source.name, &attrs, empty)?;
     }
     if empty {
         return Ok(());
@@ -264,7 +283,7 @@ fn merge_children(
             let node = &changed.children[i];
             base_map
                 .get(key)
-                .is_none_or(|old| old.raw() != node.raw())
+                .is_none_or(|old| !old.same(node))
                 .then_some((i, node))
         })
         .peekable();
@@ -323,57 +342,83 @@ pub(super) fn rename_assets(
                 .is_some_and(|key| key == "barImage"),
             _ => false,
         };
-        asset.then(|| names.get(value).cloned()).flatten()
+        Ok(asset.then(|| names.get(value).cloned()).flatten())
     })
 }
 
 fn rewrite(
     root: &Node<'_>,
-    replace: &impl Fn(&Node<'_>, &str, &str) -> Option<String>,
+    replace: &impl Fn(&Node<'_>, &str, &str) -> Result<Option<String>, ExportError>,
 ) -> Result<Option<String>, ExportError> {
     fn visit(
         node: &Node<'_>,
-        replace: &impl Fn(&Node<'_>, &str, &str) -> Option<String>,
-        changes: &mut Vec<(usize, usize, String)>,
-    ) {
+        replace: &impl Fn(&Node<'_>, &str, &str) -> Result<Option<String>, ExportError>,
+        rewritten: &mut String,
+        cursor: &mut usize,
+    ) -> Result<(), ExportError> {
         let mut attributes = node.attributes.clone();
         let mut changed = false;
         for (key, value) in &mut attributes {
-            if let Some(new) = replace(node, key, value) {
+            if let Some(new) = replace(node, key, value)? {
                 *value = new;
                 changed = true;
             }
         }
         if changed {
-            let mut tag = BytesStart::new(node.name.as_str());
-            for (key, value) in &attributes {
-                tag.push_attribute((key.as_str(), value.as_str()));
-            }
-            let mut open = String::new();
-            open.push('<');
-            open.push_str(tag.as_ref());
-            open.push_str(if node.body == node.end { "/>" } else { ">" });
-            changes.push((node.start, node.body, open));
+            push(rewritten, &node.xml[*cursor..node.start])?;
+            push_tag(rewritten, &node.name, &attributes, node.body == node.end)?;
+            *cursor = node.body;
         }
         for child in &node.children {
-            visit(child, replace, changes);
+            visit(child, replace, rewritten, cursor)?;
         }
+        Ok(())
     }
 
-    let mut changes = Vec::new();
-    visit(root, replace, &mut changes);
-    if changes.is_empty() {
+    let mut rewritten = String::new();
+    let mut cursor = 0;
+    visit(root, replace, &mut rewritten, &mut cursor)?;
+    if cursor == 0 {
         return Ok(None);
     }
-    let mut rewritten = String::new();
-    let mut start = 0;
-    for (from, to, replacement) in changes {
-        push(&mut rewritten, &root.xml[start..from])?;
-        push(&mut rewritten, &replacement)?;
-        start = to;
-    }
-    push(&mut rewritten, &root.xml[start..])?;
+    push(&mut rewritten, &root.xml[cursor..])?;
     Ok(Some(rewritten))
+}
+
+/// Writes an opening tag. A control character stays a reference, as the
+/// original has it: raw it would be no XML.
+fn push_tag(
+    out: &mut String,
+    name: &str,
+    attributes: &Attributes,
+    empty: bool,
+) -> Result<(), ExportError> {
+    push(out, "<")?;
+    push(out, name)?;
+    for (key, value) in attributes {
+        push(out, " ")?;
+        push(out, key)?;
+        push(out, "=\"")?;
+        for part in value.split_inclusive(|c: char| c < ' ' || "&<>'\"".contains(c)) {
+            let last = part.char_indices().next_back().expect("a nonempty part");
+            let named = match last.1 {
+                '&' => "&amp;",
+                '<' => "&lt;",
+                '>' => "&gt;",
+                '\'' => "&apos;",
+                '"' => "&quot;",
+                c if c < ' ' => &format!("&#{};", c as u32),
+                _ => {
+                    push(out, part)?;
+                    continue;
+                }
+            };
+            push(out, &part[..last.0])?;
+            push(out, named)?;
+        }
+        push(out, "\"")?;
+    }
+    push(out, if empty { "/>" } else { ">" })
 }
 
 fn push(buffer: &mut String, text: &str) -> Result<(), ExportError> {

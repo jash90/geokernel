@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use geo_import::export::Origin;
 use geo_kernel::script::saved::Property;
 use geo_kernel::spreadsheet::{
     edit_line, is_fill_line, move_references, stored_input, Address, MAX_INPUT_BYTES,
@@ -65,6 +66,20 @@ impl Log {
                 .map(|(label, trace)| (moved(label, to), trace.clone()))
                 .collect(),
         );
+        // A cell that arrives where one of the file was took its label.
+        let arrivals: BTreeSet<String> = self
+            .entries()
+            .flat_map(|entry| &entry.labels)
+            .filter_map(|label| Some(moved(label, to)).filter(|new| new != label))
+            .collect();
+        log.origins = self.origins_with(|label| {
+            let new = moved(label, to);
+            if new == label && arrivals.contains(label) {
+                Origin::Gone
+            } else {
+                Origin::Kept(new)
+            }
+        });
         Ok(log)
     }
 
@@ -118,7 +133,7 @@ impl Log {
             self.ops = compacted;
         }
         self.drop_labels(&labels);
-        self.removed.extend(labels);
+        self.note_removed(labels);
         Ok(())
     }
 }

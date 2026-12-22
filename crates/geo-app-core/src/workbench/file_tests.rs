@@ -447,6 +447,239 @@ fn native_save_keeps_an_unreadable_command_and_its_dependents() {
     assert_eq!(reopened.file_import_losses(), (2, 0));
 }
 
+/// Saves over the source file and opens the result again.
+fn saved_over(wb: &Workbench) -> (String, Workbench) {
+    let bytes = wb
+        .preserve_native_save(wb.export_ggb(None).unwrap())
+        .unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes)
+        .unwrap()
+        .into_owned();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "saved.ggb").unwrap();
+    (xml, reopened)
+}
+
+#[test]
+fn native_save_renames_an_input_of_an_unreadable_command() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    wb.rename_object("A", "Start").unwrap();
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(xml.contains(r#"<input a0="Start"/>"#), "{xml}");
+    assert!(xml.contains(r#"<input a0="Start" a1="B"/>"#), "{xml}");
+    let c = reopened.construction();
+    assert_eq!(c.point(c.id("Start").unwrap()), Some((1.0, 2.0)));
+    assert!(c.id("A").is_none());
+
+    assert!(wb.undo());
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(xml.contains(r#"<input a0="A"/>"#), "{xml}");
+    assert!(wb.redo());
+    // `B` is free here: the file has an object of that name we cannot show.
+    wb.rename_object("Start", "B").unwrap();
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(xml.contains(r#"<input a0="B" a1="Native_{1}"/>"#), "{xml}");
+    let c = reopened.construction();
+    assert_eq!(c.point(c.id("B").unwrap()), Some((1.0, 2.0)));
+}
+
+#[test]
+fn native_save_tells_a_reused_label_from_the_deleted_input() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    assert!(wb.delete(wb.construction().id("A").unwrap()));
+    wb.rename_object("D", "A").unwrap();
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (0, 0), "{xml}");
+    assert!(!xml.contains("NoSuchCommand"), "{xml}");
+    let c = reopened.construction();
+    assert_eq!(c.point(c.id("A").unwrap()), Some((-1.0, 5.0)));
+    assert!(wb.undo() && wb.undo());
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+}
+
+#[test]
+fn native_save_follows_a_point_dropped_on_another() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    wb.run_line("New = (7, 8)").unwrap();
+    let c = wb.construction();
+    let (from, into) = (c.id("A").unwrap(), c.id("New").unwrap());
+    assert!(wb.merge_point(from, into));
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(reopened.construction().id("A").is_none(), "{xml}");
+    let added = xml.find(r#"label="New""#).unwrap();
+    assert!(added < xml.find(r#"<input a0="New"/>"#).unwrap(), "{xml}");
+}
+
+#[test]
+fn native_save_moves_the_cells_an_unreadable_command_reads() {
+    use crate::spreadsheet::{Insert, Selection};
+    let xml = PARTLY_READABLE.replace("\"A\"", "\"A1\"");
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "cells.ggb").unwrap();
+    let cell = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
+    wb.insert_cells(Selection::cells(cell, cell), Insert::Above)
+        .unwrap();
+    assert!(wb.construction().id("A2").is_some());
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (2, 0), "{xml}");
+    assert!(xml.contains(r#"<input a0="A2"/>"#), "{xml}");
+    assert!(reopened.construction().id("A1").is_none());
+}
+
+#[test]
+fn native_save_keeps_the_readers_of_a_redefined_object() {
+    let load = |label: &str| {
+        let xml = PARTLY_READABLE
+            .replace("\"A\"", &format!("\"{label}\""))
+            .replacen(
+                "<element",
+                r#"<element type="point" label="Z"><coords x="9" y="9" z="1"/></element>
+<element"#,
+                1,
+            );
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "redefined.ggb").unwrap();
+        wb
+    };
+    let check = |wb: &Workbench, label: &str, edit: &str| {
+        let (xml, reopened) = saved_over(wb);
+        assert_eq!(reopened.file_import_losses(), (2, 0), "{edit}: {xml}");
+        assert!(reopened.construction().id(label).is_some(), "{edit}: {xml}");
+    };
+    for label in ["A", "A1"] {
+        let mut wb = load(label);
+        for rhs in ["(5, 6)", "Z + (1, 1)", "(3, 4)"] {
+            let line = format!("{label} = {rhs}");
+            wb.run_line(&line)
+                .unwrap_or_else(|error| panic!("{line}: {error}"));
+            check(&wb, label, &line);
+        }
+    }
+    let mut wb = load("A1");
+    let cell = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
+    for input in ["(3, 3)", "=Z + (2, 2)", "8"] {
+        wb.edit_spreadsheet_cell(cell, input)
+            .unwrap_or_else(|error| panic!("{input}: {error}"));
+        check(&wb, "A1", input);
+    }
+}
+
+#[test]
+fn native_save_drops_the_readers_of_a_deleted_object_whose_label_returns() {
+    let mut wb = Workbench::default();
+    wb.load_bytes(PARTLY_READABLE.as_bytes(), "partly.ggb")
+        .unwrap();
+    assert!(wb.delete(wb.construction().id("A").unwrap()));
+    wb.run_line("A = 4").unwrap();
+    let (xml, reopened) = saved_over(&wb);
+    assert_eq!(reopened.file_import_losses(), (0, 0), "{xml}");
+    assert!(!xml.contains("NoSuchCommand"), "{xml}");
+    let c = reopened.construction();
+    assert_eq!(c.value(c.id("A").unwrap()), Value::Number(4.0));
+}
+
+/// Renames, deletions, undo and redo in any order: every native command is in
+/// the saved file while both its inputs live, and reads their current labels.
+#[test]
+fn native_save_keeps_exactly_the_native_commands_whose_inputs_live() {
+    const POINTS: usize = 5;
+    let mut xml = String::from(r#"<geogebra format="5.0"><construction>"#);
+    for i in 0..POINTS {
+        xml += &format!(
+            r#"<element type="point" label="P{i}"><coords x="{i}" y="1" z="1"/></element>"#
+        );
+    }
+    for i in 0..POINTS {
+        let next = (i + 1) % POINTS;
+        xml += &format!(
+            r#"<command name="Native{i}"><input a0="P{i}" a1="2 ⌘ P{next}"/><output a0="N{i}"/></command>
+            <element type="point" label="N{i}"><coords x="0" y="0" z="1"/></element>"#
+        );
+    }
+    xml += "</construction></geogebra>";
+    let names: Vec<String> = (0..POINTS)
+        .flat_map(|i| [format!("P{i}"), format!("N{i}"), format!("Q{i}")])
+        .collect();
+
+    for seed in 1..=12_u64 {
+        let mut state = seed;
+        let mut random = |n: usize| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) as usize % n
+        };
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "native.ggb").unwrap();
+        assert_eq!(wb.file_import_losses().0, POINTS);
+        let mut labels: Vec<Option<String>> = (0..POINTS).map(|i| Some(format!("P{i}"))).collect();
+        let (mut past, mut future) = (Vec::new(), Vec::new());
+        let mut story = Vec::new();
+        for _ in 0..14 {
+            let (at, name) = (random(POINTS), &names[random(names.len())]);
+            let before = labels.clone();
+            match (random(8), labels[at].clone()) {
+                (0, Some(label)) => {
+                    story.push(format!("delete {label}"));
+                    assert!(wb.delete(wb.construction().id(&label).unwrap()));
+                    labels[at] = None;
+                }
+                (1 | 2, _) => {
+                    let Some(earlier) = past.pop() else { continue };
+                    story.push("undo".to_owned());
+                    assert!(wb.undo());
+                    future.push(std::mem::replace(&mut labels, earlier));
+                    continue;
+                }
+                (3, _) => {
+                    let Some(later) = future.pop() else { continue };
+                    story.push("redo".to_owned());
+                    assert!(wb.redo());
+                    past.push(std::mem::replace(&mut labels, later));
+                    continue;
+                }
+                (_, Some(label)) if !labels.contains(&Some(name.clone())) => {
+                    story.push(format!("rename {label} to {name}"));
+                    wb.rename_object(&label, name).unwrap();
+                    labels[at] = Some(name.clone());
+                }
+                _ => continue,
+            }
+            past.push(before);
+            future.clear();
+            let (xml, reopened) = saved_over(&wb);
+            let context = || format!("seed {seed}: {story:?}\n{xml}");
+            let mut live = 0;
+            for i in 0..POINTS {
+                let inputs = (&labels[i], &labels[(i + 1) % POINTS]);
+                let command = format!(r#"<command name="Native{i}">"#);
+                let (Some(a), Some(b)) = inputs else {
+                    assert!(!xml.contains(&command), "{}", context());
+                    continue;
+                };
+                live += 1;
+                let read = format!(r#"{command}<input a0="{a}" a1="2 ⌘ {b}"/>"#);
+                assert!(xml.contains(&read), "{read} in {}", context());
+            }
+            assert_eq!(reopened.file_import_losses().0, live, "{}", context());
+            for label in labels.iter().flatten() {
+                assert!(reopened.construction().id(label).is_some(), "{}", context());
+            }
+        }
+    }
+}
+
 #[test]
 fn a_fixed_point_from_a_file_stays_locked_after_saving() {
     let source = br#"<geogebra format="5.0"><construction>

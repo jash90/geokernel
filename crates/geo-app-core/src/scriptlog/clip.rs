@@ -668,7 +668,7 @@ impl Log {
             | Op::KeptLabels
             | Op::ResetInequalityHelpers(_) => true,
         });
-        next.removed.extend(labels);
+        next.note_removed(labels);
         *self = next;
         true
     }

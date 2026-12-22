@@ -38,6 +38,7 @@
 //! affected by the edits since the previous checkpoint.
 
 use crate::bound::Bound;
+use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
@@ -1086,12 +1087,40 @@ pub struct Log {
     /// The lines come from a file, whose objects may have the label `z`
     /// (`Construction::set_file_labels`).
     file_labels: FileLabels,
+    pub(crate) origins: FileOrigins,
 }
 
 /// How the lines were read, not part of the document: two logs that differ
 /// only in it are equal.
 #[derive(Clone, Copy, Debug, Default)]
 struct FileLabels(bool);
+
+/// What became of the objects of the file a partial import read; empty for
+/// every other document. Like `FileLabels` no part of the document.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct FileOrigins(Arc<Origins>);
+
+impl PartialEq for FileOrigins {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl std::ops::Deref for FileOrigins {
+    type Target = Origins;
+
+    fn deref(&self) -> &Origins {
+        &self.0
+    }
+}
+
+impl<'a> FromIterator<&'a str> for FileOrigins {
+    /// The objects just read, each with its label.
+    fn from_iter<T: IntoIterator<Item = &'a str>>(labels: T) -> Self {
+        let kept = |label: &str| (label.to_owned(), Origin::Kept(label.to_owned()));
+        Self(Arc::new(labels.into_iter().map(kept).collect()))
+    }
+}
 
 impl PartialEq for FileLabels {
     fn eq(&self, _: &Self) -> bool {
@@ -2044,7 +2073,7 @@ impl Log {
         }
         self.keep_deleted_constants(&labels, c);
         self.drop_labels(&labels);
-        self.removed.extend(labels);
+        self.note_removed(labels);
         true
     }
 
@@ -2262,7 +2291,10 @@ impl Log {
         // object of its own.
         match brace_twin(from) {
             Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
+                let origins = log.origins.clone();
+                // `to` is the object itself by now.
                 log.renamed_exactly(&twin, to, 0)
+                    .map(|log| Log { origins, ..log })
             }
             _ => Ok(log),
         }
@@ -2337,9 +2369,16 @@ impl Log {
                 },
             );
         }
+        // `to` was free: an object of the file that had it is no more.
+        let origins = self.origins_with(|label| match label {
+            _ if label == from => Origin::Kept(to.to_owned()),
+            _ if label == to => Origin::Gone,
+            _ => Origin::Kept(label.to_owned()),
+        });
         Ok(Log {
             ops,
             hidden,
+            origins,
             views: self.views.renamed(name),
             conditions: Arc::new(conditions),
             protocol: self.protocol.renamed(from, to),
@@ -2353,6 +2392,40 @@ impl Log {
                     .collect(),
             ),
         })
+    }
+
+    fn note_removed(&mut self, labels: impl IntoIterator<Item = String>) {
+        let labels: BTreeSet<String> = labels.into_iter().collect();
+        self.origins = self.origins_without(&labels);
+        self.removed.extend(labels);
+    }
+
+    fn origins_without(&self, gone: &BTreeSet<String>) -> FileOrigins {
+        self.origins_with(|label| {
+            if gone.contains(label) {
+                Origin::Gone
+            } else {
+                Origin::Kept(label.to_owned())
+            }
+        })
+    }
+
+    /// The objects of the file after an edit that gives the object with the
+    /// label the argument names the returned one.
+    fn origins_with(&self, change: impl Fn(&str) -> Origin) -> FileOrigins {
+        if self.origins.is_empty() {
+            return self.origins.clone();
+        }
+        let next = |origin: &Origin| match (origin, origin.label().map(&change)) {
+            // The readers of a replaced object follow the one they read now.
+            (Origin::Replaced(_), Some(Origin::Kept(label))) => Origin::Replaced(label),
+            (_, Some(next)) => next,
+            (_, None) => Origin::Gone,
+        };
+        let origins = self.origins.iter();
+        FileOrigins(Arc::new(
+            origins.map(|(l, o)| (l.clone(), next(o))).collect(),
+        ))
     }
 
     /// The journal with `from` merged into `into` (`Construction.replace`
@@ -2412,6 +2485,13 @@ impl Log {
         let mut log = self.clone();
         log.ops = chain;
         log.hidden.remove(from);
+        log.origins = self.origins_with(|label| {
+            if label == from {
+                Origin::Replaced(into.to_owned())
+            } else {
+                Origin::Kept(label.to_owned())
+            }
+        });
         Some(log)
     }
 
@@ -2610,7 +2690,7 @@ impl Log {
                 op => next.ops.push(op.clone()),
             }
         }
-        next.removed.extend(gone);
+        next.note_removed(gone);
         Some(next)
     }
 
@@ -2697,6 +2777,7 @@ impl Log {
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            origins: self.origins.clone(),
             ..Log::default()
         };
         let mut gone = self.removed.clone();
@@ -2952,6 +3033,11 @@ impl Log {
         if let Some(n) = same {
             kept.ops = self.ops.prefix(n);
         }
+        if deleting {
+            // An object that went with a removed one.
+            gone.retain(|label| c.id(label).is_none());
+            kept.origins = self.origins_without(&gone);
+        }
         if deleting && groups.frees_labels(&c) && !matches!(kept.ops.last(), Some(Op::KeptLabels)) {
             kept.ops.push(Op::KeptLabels);
         }
@@ -3010,6 +3096,7 @@ impl Log {
             traces: self.traces.clone(),
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            origins: self.origins.clone(),
         }
     }
 
@@ -3026,6 +3113,7 @@ impl Log {
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            origins: self.origins.clone(),
             ..Log::default()
         };
         let mut gone = self.removed.clone();
@@ -3235,6 +3323,7 @@ impl Log {
             traces: self.traces.clone(),
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            origins: self.origins.clone(),
         }
     }
 

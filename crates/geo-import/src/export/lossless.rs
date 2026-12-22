@@ -21,12 +21,37 @@ impl Entry {
     }
 }
 
+/// What became of an object the import read from the original document.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// The object has this label now, or had it when it was deleted.
+    Kept(String),
+    /// The object went, and its readers read the one with this label.
+    Replaced(String),
+    /// The object was deleted and another one took its label.
+    Gone,
+}
+
+impl Origin {
+    pub fn label(&self) -> Option<&str> {
+        match self {
+            Self::Kept(label) | Self::Replaced(label) => Some(label),
+            Self::Gone => None,
+        }
+    }
+}
+
+/// The objects the import read, by their labels in the original document.
+pub type Origins = BTreeMap<String, Origin>;
+
 /// Applies the changes between two exports to the original native document.
 /// Untouched XML and archive entries retain the data that the import dropped.
+/// `origins` tells a renamed object from a deleted one.
 pub fn preserve_native_file(
     original: &[u8],
     baseline: &[u8],
     edited: &[u8],
+    origins: &Origins,
 ) -> Result<Vec<u8>, ExportError> {
     let source_xml = archive::extract_xml(original).map_err(error)?;
     let base_xml = archive::extract_xml(baseline).map_err(error)?;
@@ -59,6 +84,7 @@ pub fn preserve_native_file(
         &source_xml,
         &base_xml,
         relocated_xml.as_deref().unwrap_or(&edited_xml),
+        origins,
     )?;
     write_entry(&mut output, archive::XML_FILE, &main)?;
     for name in names {
@@ -99,8 +125,12 @@ pub fn preserve_native_file(
                     crate::spreadsheet::METADATA_FILE => "<spreadsheetView/>",
                     _ => "<geogebra/>",
                 });
-                let merged =
-                    xml::merge(&original, baseline, relocated.as_deref().unwrap_or(&edited))?;
+                let merged = xml::merge(
+                    &original,
+                    baseline,
+                    relocated.as_deref().unwrap_or(&edited),
+                    &Origins::new(),
+                )?;
                 write_entry(&mut output, name, &merged)?;
             }
             (_, Some(new), _) if tools && !remapped.is_empty() => {
@@ -235,6 +265,25 @@ mod tests {
         output.finish().unwrap().into_inner()
     }
 
+    fn merged(source: &str, base: &str, edit: &str, origins: &[(&str, Origin)]) -> String {
+        let origins = origins
+            .iter()
+            .map(|(label, origin)| ((*label).to_owned(), origin.clone()))
+            .collect();
+        let saved = preserve_native_file(
+            source.as_bytes(),
+            &file(base, None),
+            &file(edit, None),
+            &origins,
+        )
+        .unwrap();
+        archive::extract_xml(&saved).unwrap().into_owned()
+    }
+
+    fn kept(label: &str) -> Origin {
+        Origin::Kept(label.to_owned())
+    }
+
     #[test]
     fn keeps_opaque_archive_entries_and_attributes_when_editing() {
         let source = r#"<geogebra format="5.0"><construction title="native">
@@ -248,7 +297,13 @@ mod tests {
             </construction></geogebra>"#;
         let edit = base.replace(r#"x="1""#, r#"x="3""#);
         let source = file(source, Some(("asset.bin", "opaque contents")));
-        let merged = preserve_native_file(&source, &file(base, None), &file(&edit, None)).unwrap();
+        let merged = preserve_native_file(
+            &source,
+            &file(base, None),
+            &file(&edit, None),
+            &Origins::new(),
+        )
+        .unwrap();
         let xml = archive::extract_xml(&merged).unwrap();
         assert!(xml.contains(r#"<construction title="native">"#));
         assert!(xml.contains(r#"extension="native""#));
@@ -276,9 +331,7 @@ mod tests {
         let edit = r#"<geogebra><construction>
             <element label="P" type="point"><coords x="4" y="5" z="1"/></element>
         </construction></geogebra>"#;
-        let merged =
-            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
-        let xml = archive::extract_xml(&merged).unwrap();
+        let xml = merged(source, base, edit, &[]);
         assert!(xml.contains(r#"<element label="P" type="point">"#));
         assert!(xml.contains(r#"<element label="Native_{1}" type="point3d">"#));
         assert!(xml.contains(r#"<input a0="Native_{1}" a1="Distance(Native_{1}, (0,0))"/>"#));
@@ -300,9 +353,7 @@ mod tests {
         let edit = r#"<geogebra><construction>
             <element label="B" type="point"/><element label="A" type="point"/>
         </construction></geogebra>"#;
-        let merged =
-            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
-        let xml = archive::extract_xml(&merged).unwrap();
+        let xml = merged(source, base, edit, &[]);
         let b = xml.find(r#"label="B""#).unwrap();
         let a = xml.find(r#"label="A""#).unwrap();
         let command = xml.find(r#"name="NativeCommand""#).unwrap();
@@ -328,10 +379,154 @@ mod tests {
             <element label="A" type="point"/>
         </construction></geogebra>"#;
         let edit = "<geogebra><construction/></geogebra>";
-        let merged =
-            preserve_native_file(source.as_bytes(), &file(base, None), &file(edit, None)).unwrap();
-        let xml = archive::extract_xml(&merged).unwrap();
+        let xml = merged(source, base, edit, &[]);
         assert!(xml.contains(r#"<element label="Z" type="point3d"/>"#));
+        assert!(!xml.contains("NativeCommand"), "{xml}");
+        assert_eq!(xml.matches("<element").count(), 1, "{xml}");
+    }
+
+    /// Two points, and a native command that reads both in an argument our
+    /// lexer refuses.
+    const TWO_INPUTS: &str = r#"<geogebra><construction>
+            <element label="A" native="first" type="point"/>
+            <element label="B" native="second" type="point"/>
+            <command name="NativeCommand"><input a0="A" a1="B ⌘ A" a2="&quot;A&quot;"/><output a0="P"/></command>
+            <element label="P" type="point3d"><condition showObject="B"/></element>
+        </construction></geogebra>"#;
+    const TWO_POINTS: &str = r#"<geogebra><construction>
+            <element label="A" type="point"/><element label="B" type="point"/>
+        </construction></geogebra>"#;
+
+    #[test]
+    fn a_renamed_input_keeps_the_native_objects_that_read_it() {
+        let edit = TWO_POINTS.replace(r#"label="A""#, r#"label="Start""#);
+        let origins = [("A", kept("Start")), ("B", kept("B"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, &edit, &origins);
+        assert!(
+            xml.contains(r#"<input a0="Start" a1="B ⌘ Start" a2="&quot;A&quot;"/>"#),
+            "{xml}"
+        );
+        assert!(xml.contains(r#"label="Start" native="first""#), "{xml}");
+        assert!(xml.contains(r#"<element label="P" type="point3d">"#));
+        assert_eq!(xml.matches("<element").count(), 3, "{xml}");
+    }
+
+    #[test]
+    fn renaming_keeps_cell_markers_ranges_and_control_characters() {
+        let source = r#"<geogebra><construction>
+            <element label="A1" type="point"/>
+            <command name="NativeCommand"><input a0="$A$1 + A$1 + $A1" a1="A1:B3" a2="&quot;&#xb;&apos;&quot; + A1"/><output a0="P"/></command>
+            <element label="P" type="point3d"><incrementY val="x(A1)"/><slider max="x(A1)" min="0"/></element>
+            <group l0="A1" l1="P"/>
+        </construction></geogebra>"#;
+        let base = r#"<geogebra><construction>
+            <element label="A1" type="point"/>
+        </construction></geogebra>"#;
+        let save = |label: &str| {
+            let edit = base.replace("A1", label);
+            merged(source, base, &edit, &[("A1", kept(label))])
+        };
+        let xml = save("C12");
+        assert!(
+            xml.contains(
+                r#"<input a0="$C$12 + C$12 + $C12" a1="A1:B3" a2="&quot;&#11;&apos;&quot; + C12"/>"#
+            ),
+            "{xml}"
+        );
+        assert!(xml.contains(r#"<incrementY val="x(C12)"/><slider max="x(C12)" min="0"/>"#));
+        assert!(xml.contains(r#"<group l0="C12" l1="P"/>"#));
+        let xml = save("Start");
+        assert!(
+            xml.contains(r#"a0="Start + Start + Start" a1="A1:B3""#),
+            "{xml}"
+        );
+        // A deleted cell takes its readers along, but not those of a range.
+        let ranged = source
+            .replace("$A$1 + A$1 + $A1", "1")
+            .replace(" + A1\"/>", "\"/>");
+        for (source, commands) in [(source, 0), (ranged.as_str(), 1)] {
+            let edit = "<geogebra><construction/></geogebra>";
+            let xml = merged(source, base, edit, &[("A1", Origin::Gone)]);
+            assert_eq!(xml.matches("NativeCommand").count(), commands, "{xml}");
+        }
+    }
+
+    #[test]
+    fn inputs_that_swapped_their_labels_keep_their_own_readers() {
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/><element label="A" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", kept("B")), ("B", kept("A"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, edit, &origins);
+        assert!(xml.contains(r#"<input a0="B" a1="A ⌘ B" a2="&quot;A&quot;"/>"#));
+        assert!(xml.contains(r#"<condition showObject="A"/>"#));
+        assert!(xml.contains(r#"label="B" native="first""#), "{xml}");
+        assert!(xml.contains(r#"label="A" native="second""#), "{xml}");
+    }
+
+    #[test]
+    fn a_label_taken_from_a_deleted_input_does_not_bring_its_readers_back() {
+        let edit = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", Origin::Gone), ("B", kept("A"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, edit, &origins);
+        assert!(!xml.contains("NativeCommand"), "{xml}");
+        assert!(xml.contains(r#"label="A" native="second""#), "{xml}");
+        assert_eq!(xml.matches("<element").count(), 1, "{xml}");
+    }
+
+    #[test]
+    fn a_renamed_input_makes_way_for_nothing_but_a_native_object() {
+        // `P` is free for the editor, which cannot show the native object.
+        let edit = TWO_POINTS.replace(r#"label="A""#, r#"label="P""#);
+        let origins = [("A", kept("P")), ("B", kept("B"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, &edit, &origins);
+        assert!(xml.contains(r#"<input a0="P" a1="B ⌘ P" a2="&quot;A&quot;"/>"#));
+        assert!(xml.contains(r#"<output a0="Native_{1}"/>"#), "{xml}");
+        assert!(xml.contains(r#"<element label="Native_{1}" type="point3d">"#));
+        // The renamed input goes, the native object that had its label too.
+        let origins = [("A", kept("P")), ("B", kept("B"))];
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let xml = merged(TWO_INPUTS, TWO_POINTS, edit, &origins);
+        assert_eq!(xml.matches("<element").count(), 1, "{xml}");
+        assert!(!xml.contains("NativeCommand"), "{xml}");
+    }
+
+    #[test]
+    fn readers_of_a_replaced_input_follow_the_new_one() {
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/><element label="New" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", Origin::Replaced("New".to_owned())), ("B", kept("B"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, edit, &origins);
+        let added = xml.find(r#"label="New""#).unwrap();
+        let reader = xml
+            .find(r#"<input a0="New" a1="B ⌘ New" a2="&quot;A&quot;"/>"#)
+            .unwrap();
+        assert!(added < reader, "{xml}");
+        assert!(!xml.contains(r#"native="first""#), "{xml}");
+        // The new input is another object of the file.
+        let edit = r#"<geogebra><construction>
+            <element label="B" type="point"/>
+        </construction></geogebra>"#;
+        let origins = [("A", Origin::Replaced("B".to_owned())), ("B", kept("B"))];
+        let xml = merged(TWO_INPUTS, TWO_POINTS, edit, &origins);
+        assert!(xml.contains(r#"<input a0="B" a1="B ⌘ B" a2="&quot;A&quot;"/>"#));
+        assert!(xml.contains(r#"label="B" native="second""#), "{xml}");
+        assert!(!xml.contains(r#"native="first""#), "{xml}");
+    }
+
+    #[test]
+    fn a_deleted_input_takes_a_native_command_beyond_the_lexer_along() {
+        let edit = r#"<geogebra><construction>
+            <element label="A" type="point"/>
+        </construction></geogebra>"#;
+        let source = TWO_INPUTS.replace(r#"a0="A" a1="B ⌘ A""#, r#"a0="1" a1="B ⌘ 2""#);
+        let origins = [("A", kept("A")), ("B", kept("B"))];
+        let xml = merged(&source, TWO_POINTS, edit, &origins);
         assert!(!xml.contains("NativeCommand"), "{xml}");
         assert_eq!(xml.matches("<element").count(), 1, "{xml}");
     }
@@ -351,7 +546,8 @@ mod tests {
         let name = "images/collision.png";
         let original = file(source, Some((name, "original")));
         let edited = file(edit, Some((name, "edited")));
-        let merged = preserve_native_file(&original, &file(base, None), &edited).unwrap();
+        let merged =
+            preserve_native_file(&original, &file(base, None), &edited, &Origins::new()).unwrap();
 
         let mut zip = ZipArchive::new(Cursor::new(&merged)).unwrap();
         let mut bytes = String::new();
