@@ -8,7 +8,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-use super::Format;
+use super::{Format, MAX_TEXT_BYTES};
 use crate::algo::analysis::AnalysisDef;
 use crate::algo::calculus::{self, CalculusDef};
 use crate::algo::conic_nd::ConicData;
@@ -91,6 +91,49 @@ fn xml_angle(value: f64) -> String {
 }
 
 impl Construction {
+    /// Print a dependent arithmetic definition with the Algebra template.
+    /// Keep labels and operation order, and leave command definitions to
+    /// their own formatter.
+    pub fn algebra_scalar_definition(&self, source: &str) -> Option<String> {
+        if source.len() > MAX_TEXT_BYTES {
+            return None;
+        }
+        let parsed = expr::parse::parse_argument(self, source).ok()?;
+        if !parsed.nodes.iter().all(|node| {
+            if let Node::Obj(id) = node {
+                return !self.label(*id).starts_with('\0');
+            }
+            matches!(
+                node,
+                Node::Num(_)
+                    | Node::MinusOne
+                    | Node::Degree
+                    | Node::AngleLiteral(_)
+                    | Node::Un(..)
+                    | Node::Bin(
+                        expr::Bin::Add
+                            | expr::Bin::Sub
+                            | expr::Bin::Mul
+                            | expr::Bin::Div
+                            | expr::Bin::Pow,
+                        ..
+                    )
+            )
+        }) {
+            return None;
+        }
+        let entry = Entry::new(self, parsed, false);
+        let meter = Lists::new(Vec::new());
+        let ctx = Ctx {
+            meter: Some(&meter),
+            ..Ctx::<true>::new(self, &entry, &Env::None)
+        };
+        let text = Format::new(false)
+            .rounded(self.document_text_rounding())
+            .expression(&ctx, entry.root, false, 0)?;
+        (!meter.over() && text.len() <= MAX_TEXT_BYTES).then_some(text)
+    }
+
     /// Formats a style expression like the XML label of an anonymous object.
     pub fn presentation_expression_xml(&self, source: &str) -> Option<String> {
         if self.id(source).is_some() {

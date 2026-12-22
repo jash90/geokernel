@@ -91,15 +91,10 @@ impl App {
     pub fn select_spreadsheet_cell(&mut self, selected: Address) {
         self.wb.grow_spreadsheet_to(selected);
         self.clear_spreadsheet_analysis_error();
-        let c = self.wb.construction();
-        // A cell beyond the construction step is empty, in its editor too.
-        let input = c
-            .spreadsheet_input(selected)
-            .filter(|_| {
-                c.spreadsheet_cell(selected)
-                    .is_none_or(|id| self.wb.at_step(id))
-            })
-            .map_or_else(String::new, std::borrow::Cow::into_owned);
+        let input = self
+            .wb
+            .spreadsheet_editor_text(selected)
+            .unwrap_or_default();
         let clip = self.spreadsheet_editor.take().and_then(|old| old.clip);
         self.spreadsheet_editor = Some(Editor {
             selected,
@@ -355,9 +350,8 @@ impl App {
                 if fill.is_some() {
                     editor.draft = self
                         .wb
-                        .construction()
-                        .spreadsheet_input(editor.selected)
-                        .map_or_else(String::new, std::borrow::Cow::into_owned);
+                        .spreadsheet_editor_text(editor.selected)
+                        .unwrap_or_default();
                 }
                 editor.original.clone_from(&editor.draft);
                 editor.error = None;

@@ -863,7 +863,7 @@ fn relation_dialog(app: &mut App, ctx: &egui::Context) {
 /// button on the left and OK, Cancel and Apply on the right.
 fn redefine_dialog(app: &mut App, ctx: &egui::Context) {
     app.dismiss_stale_redefine();
-    let Some(dialog) = app.redefine.as_mut() else {
+    let Some(dialog) = app.redefine.as_mut().filter(|dialog| !dialog.inline) else {
         return;
     };
     #[derive(PartialEq)]

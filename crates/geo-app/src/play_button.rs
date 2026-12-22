@@ -13,6 +13,7 @@ pub(crate) const HIT: f32 = 27.0;
 /// The image starts this far from the left edge and `HIT` above the lower one.
 const IMAGE_X: f32 = 3.0;
 const IMAGE: f32 = 24.0;
+pub(crate) const ROW_WIDTH: f32 = IMAGE;
 
 /// The hit square of the button in the lower left corner of `view`.
 pub(crate) fn corner(view: Rect) -> Rect {

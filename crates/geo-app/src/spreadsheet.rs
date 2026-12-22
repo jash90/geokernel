@@ -875,14 +875,14 @@ fn grid(
                         // `getLongDescriptionHTML` (`SpreadsheetMouseListenerD`)
                         Some(id) if view.tooltips => response.on_hover_ui(|ui| {
                             let definition = if c.def(id).is_free() {
-                                ""
+                                String::new()
                             } else {
-                                app.wb.definition(c.label(id)).unwrap_or_default()
+                                app.wb.shown_definition(c.label(id)).unwrap_or_default()
                             };
                             ui.label(geo_app_core::tooltip::description(
                                 c,
                                 id,
-                                definition,
+                                &definition,
                                 app.decor.axes,
                             ));
                         }),

@@ -335,11 +335,14 @@ pub(crate) fn convert_tool(
                 });
                 match result {
                     Ok(source) => c.out.conditions.push((label.to_owned(), source)),
-                    Err(reason) => c.out.notes.push(format!(
-                        "visibility condition for `{}`: {}",
-                        quote(label),
-                        quote(&reason)
-                    )),
+                    Err(reason) => c.out.warn(
+                        format!(
+                            "visibility condition for `{}`: {}",
+                            quote(label),
+                            quote(&reason)
+                        ),
+                        format!("Nie udało się wczytać warunku widoczności obiektu „{label}”."),
+                    ),
                 }
             }
         }
@@ -439,21 +442,27 @@ pub(crate) fn convert_tool(
                     return false;
                 }
                 if !tag.validate_import(&c.kernel, id, &mut expressions) {
-                    c.out.notes.push(format!(
-                        "{} of `{label}`: unsupported saved attributes",
-                        tag.name
-                    ));
+                    c.out.warn(
+                        format!("{} of `{label}`: unsupported saved attributes", tag.name),
+                        format!(
+                            "Pominięto nieobsługiwane atrybuty znacznika <{}> obiektu „{label}”.",
+                            tag.name
+                        ),
+                    );
                     return false;
                 }
                 if let Some(name) = tag.chart_image_name() {
                     match assets.load(&mut c.kernel, archive, name) {
                         Ok(asset) => tag.set_chart_image(asset),
                         Err(reason) => {
-                            c.out.notes.push(format!(
-                                "chart image of `{label}` (`{}`): {}",
-                                quote(name),
-                                quote(&reason)
-                            ));
+                            c.out.warn(
+                                format!(
+                                    "chart image of `{label}` (`{}`): {}",
+                                    quote(name),
+                                    quote(&reason)
+                                ),
+                                format!("Nie udało się wczytać obrazu „{name}” wykresu „{label}”."),
+                            );
                             return false;
                         }
                     }
@@ -465,19 +474,19 @@ pub(crate) fn convert_tool(
         if let Some(name) = el.widget_icon.as_deref().filter(|name| !name.is_empty()) {
             match assets.load(&mut c.kernel, archive, name) {
                 Ok(asset) => saved_style.widget_icon = Some((c.kernel.kind(id), asset)),
-                Err(reason) => c
-                    .out
-                    .notes
-                    .push(format!("icon of `{label}`: {}", quote(&reason))),
+                Err(reason) => c.out.warn(
+                    format!("icon of `{label}`: {}", quote(&reason)),
+                    format!("Nie udało się wczytać ikony obiektu „{label}”."),
+                ),
             }
         }
         if let Some(dynamic) = saved_style.dynamic_color.take() {
             match expressions.dynamic_color(&c.kernel, &dynamic) {
                 Ok(dynamic) => saved_style.dynamic_color = Some(Box::new(dynamic)),
-                Err(reason) => c
-                    .out
-                    .notes
-                    .push(format!("dynamic colour of `{label}`: {}", quote(&reason))),
+                Err(reason) => c.out.warn(
+                    format!("dynamic colour of `{label}`: {}", quote(&reason)),
+                    format!("Nie udało się wczytać koloru dynamicznego obiektu „{label}”."),
+                ),
             }
         }
         if let Some(fill) = saved_style.fill.as_deref_mut() {
@@ -497,10 +506,13 @@ pub(crate) fn convert_tool(
             match image {
                 Ok(image) => fill.image = Some(image),
                 Err(reason) if fill.pattern == Fill::IMAGE_PATTERN => {
-                    c.out.notes.push(format!(
-                        "the image fill of `{label}` is not kept: {}",
-                        quote(&reason)
-                    ));
+                    c.out.warn(
+                        format!(
+                            "the image fill of `{label}` is not kept: {}",
+                            quote(&reason)
+                        ),
+                        format!("Nie udało się wczytać wypełnienia obrazem obiektu „{label}”."),
+                    );
                     fill.pattern = 0;
                 }
                 Err(_) => {}
@@ -521,17 +533,18 @@ pub(crate) fn convert_tool(
             {
                 saved_style.dynamic_caption = Some(caption);
             } else {
-                c.out.notes.push(format!(
-                    "dynamic caption of `{label}`: `{}` is not a text",
-                    quote(&caption)
-                ));
+                c.out.warn(
+                    format!("dynamic caption of `{label}`: `{}` is not a text", quote(&caption)),
+                    format!("Nie udało się wczytać podpisu obiektu „{label}”. „{caption}” nie jest tekstem."),
+                );
             }
         }
         // The reference reader gives up the whole file at such a tag.
         if let Some(tag) = el.reader_stops.first() {
-            return Err(ImportError::Xml(format!(
-                "`<{tag}>` of `{label}` has a number GeoGebra cannot read"
-            )));
+            return Err(ImportError::UnreadableTag {
+                label: label.to_owned(),
+                tag: (*tag).into(),
+            });
         }
         if let Some(mut animation) = el.slider_animation.clone() {
             for (text, what) in [
@@ -541,10 +554,17 @@ pub(crate) fn convert_tool(
                 let Some(source) = text.take() else { continue };
                 match expressions.number(&c.kernel, &source) {
                     Ok(source) => *text = Some(source),
-                    Err(reason) => c
-                        .out
-                        .notes
-                        .push(format!("animation {what} of `{label}`: {}", quote(&reason))),
+                    Err(reason) => c.out.warn(
+                        format!("animation {what} of `{label}`: {}", quote(&reason)),
+                        format!(
+                            "Nie udało się wczytać {} animacji obiektu „{label}”.",
+                            if what == "step" {
+                                "kroku"
+                            } else {
+                                "prędkości"
+                            }
+                        ),
+                    ),
                 }
             }
             if el.slider.is_some() {
@@ -783,10 +803,11 @@ pub(crate) fn convert_tool(
     out.options.complete();
     out.view = doc.view;
     if out.settings.continuous {
-        out.notes.push(
+        out.warn(
             "the construction was saved with continuity on; the kernel does not use it, so \
              the choice between two intersection points can differ from what the file shows"
                 .into(),
+            "Konstrukcję zapisano z włączoną ciągłością. Wybór punktów przecięcia może różnić się od zapisanego.".into(),
         );
     }
     if doc.constructions > 1 {
@@ -2540,10 +2561,13 @@ impl Converter {
                 .to_string();
                 match exec(&mut self.kernel, &line) {
                     Ok(_) => self.out.script.push(line),
-                    Err(e) => self
-                        .out
-                        .notes
-                        .push(format!("equation style for `{}`: {e}", quote(&el.label))),
+                    Err(e) => self.out.warn(
+                        format!("equation style for `{}`: {e}", quote(&el.label)),
+                        format!(
+                            "Nie udało się wczytać postaci równania obiektu „{}”.",
+                            el.label
+                        ),
+                    ),
                 }
             }
             if let Some(current) = self.kernel.angle_style(id) {
@@ -2562,10 +2586,10 @@ impl Converter {
                     let line = format!("$angleStyle({}, {})", el.label, style.xml_code());
                     match exec(&mut self.kernel, &line) {
                         Ok(_) => self.out.script.push(line),
-                        Err(e) => self
-                            .out
-                            .notes
-                            .push(format!("angle style for `{}`: {e}", quote(&el.label))),
+                        Err(e) => self.out.warn(
+                            format!("angle style for `{}`: {e}", quote(&el.label)),
+                            format!("Nie udało się wczytać stylu kąta obiektu „{}”.", el.label),
+                        ),
                     }
                 }
             }
@@ -2581,10 +2605,13 @@ impl Converter {
                     let line = format!("$coordStyle({}, {})", el.label, style.xml_name());
                     match exec(&mut self.kernel, &line) {
                         Ok(_) => self.out.script.push(line),
-                        Err(e) => self
-                            .out
-                            .notes
-                            .push(format!("coordinate style for `{}`: {e}", quote(&el.label))),
+                        Err(e) => self.out.warn(
+                            format!("coordinate style for `{}`: {e}", quote(&el.label)),
+                            format!(
+                                "Nie udało się wczytać zapisu współrzędnych obiektu „{}”.",
+                                el.label
+                            ),
+                        ),
                     }
                 }
             }
@@ -2606,10 +2633,13 @@ impl Converter {
                 let line = format!("$symbolic({}, {})", el.label, symbolic == Some(true));
                 match exec(&mut self.kernel, &line) {
                     Ok(_) => self.out.script.push(line),
-                    Err(e) => self
-                        .out
-                        .notes
-                        .push(format!("symbolic mode of `{}`: {e}", quote(&el.label))),
+                    Err(e) => self.out.warn(
+                        format!("symbolic mode of `{}`: {e}", quote(&el.label)),
+                        format!(
+                            "Nie udało się wczytać trybu symbolicznego obiektu „{}”.",
+                            el.label
+                        ),
+                    ),
                 }
             }
             // The reader hides an object that its element tag creates until
@@ -2760,11 +2790,13 @@ impl Converter {
             random: true,
         };
         if let Err(reason) = property.apply(&mut self.kernel) {
-            self.out.notes.push(format!(
-                "random slider `{}`: {}",
-                quote(&el.label),
-                quote(&reason)
-            ));
+            self.out.warn(
+                format!("random slider `{}`: {}", quote(&el.label), quote(&reason)),
+                format!(
+                    "Nie udało się wczytać ustawienia losowości suwaka „{}”.",
+                    el.label
+                ),
+            );
         } else {
             self.out.script.push(property.to_string());
         }
@@ -2821,16 +2853,17 @@ impl Converter {
                     .animation(id)
                     .is_some_and(|a| a.speed_object.is_none() && !a.speed.is_nan());
                 if refused {
-                    self.out.notes.push(format!(
-                        "animation of `{label}`: its saved speed is not a number"
-                    ));
+                    self.out.warn(
+                        format!("animation of `{label}`: its saved speed is not a number"),
+                        format!("Zapisana prędkość animacji obiektu „{label}” nie jest liczbą."),
+                    );
                 }
                 self.out.script.push(property.to_string());
             }
-            Err(reason) => self
-                .out
-                .notes
-                .push(format!("animation of `{label}`: {}", quote(&reason))),
+            Err(reason) => self.out.warn(
+                format!("animation of `{label}`: {}", quote(&reason)),
+                format!("Nie udało się wczytać animacji obiektu „{label}”."),
+            ),
         }
     }
 
@@ -2857,10 +2890,13 @@ impl Converter {
             if let Some(source) = saved {
                 match expression_line(source) {
                     Ok(source) => *bound = Some(source),
-                    Err(reason) => self
-                        .out
-                        .notes
-                        .push(format!("slider `{label}` {endpoint}: {}", quote(&reason))),
+                    Err(reason) => self.out.warn(
+                        format!("slider `{label}` {endpoint}: {}", quote(&reason)),
+                        format!(
+                            "Nie udało się wczytać {} suwaka „{label}”.",
+                            if k == 0 { "minimum" } else { "maksimum" }
+                        ),
+                    ),
                 }
             }
             // what the file leaves out, or what the reference's parser
@@ -2905,9 +2941,17 @@ impl Converter {
             self.out.script.push(property.to_string());
         }
         for reason in errors {
-            self.out
-                .notes
-                .push(format!("slider `{label}` bounds: {}", quote(&reason)));
+            let bound = if reason.starts_with("minimum") {
+                "minimum"
+            } else if reason.starts_with("maximum") {
+                "maksimum"
+            } else {
+                "zakresu"
+            };
+            self.out.warn(
+                format!("slider `{label}` bounds: {}", quote(&reason)),
+                format!("Nie udało się wczytać {bound} suwaka „{label}”."),
+            );
         }
     }
 
@@ -3016,10 +3060,13 @@ impl Converter {
         };
         match property.apply(&mut self.kernel) {
             Ok(()) => self.out.script.push(property.to_string()),
-            Err(e) => self
-                .out
-                .notes
-                .push(format!("text rounding for `{}`: {e}", quote(&el.label))),
+            Err(e) => self.out.warn(
+                format!("text rounding for `{}`: {e}", quote(&el.label)),
+                format!(
+                    "Nie udało się wczytać zaokrąglenia tekstu obiektu „{}”.",
+                    el.label
+                ),
+            ),
         }
     }
 
@@ -3042,11 +3089,10 @@ impl Converter {
                     .id(label)
                     .is_some_and(|p| self.kernel.kind(p) == Kind::Point)
                 {
-                    self.out.notes.push(format!(
-                        "text `{}` has an unavailable start point `{}`",
-                        quote(&el.label),
-                        quote(label)
-                    ));
+                    self.out.warn(
+                        format!("text `{}` has an unavailable start point `{}`", quote(&el.label), quote(label)),
+                        format!("Tekst „{}” odwołuje się do niedostępnego punktu początkowego „{label}”.", el.label),
+                    );
                     None
                 } else if matches!(saved, TextPosition::ScreenPoint(_)) {
                     Some(TextPosition::ScreenPoint(label.as_str()))
@@ -3077,10 +3123,10 @@ impl Converter {
         let properties = TextProperties { label, overrides };
         match properties.apply(&mut self.kernel) {
             Ok(()) => self.out.script.push(properties.to_string()),
-            Err(e) => self
-                .out
-                .notes
-                .push(format!("text properties for `{}`: {e}", quote(label))),
+            Err(e) => self.out.warn(
+                format!("text properties for `{}`: {e}", quote(label)),
+                format!("Nie udało się wczytać właściwości tekstu „{label}”."),
+            ),
         }
     }
 

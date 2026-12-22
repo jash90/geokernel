@@ -522,6 +522,59 @@ The r195 replay compares 3,786 recorded objects. Agreement rose from 3,755 to 3,
 | Envelope in a real file | `AlgoEnvelope.envelopeEqu` asks the raw CAS for polynomial elimination. | The port computes the envelope for the supported geometric construction. | Forced: phase-2 scope (CAS compatibility). The pinned harness leaves its dummy CAS factory active by default. Paired recordings return an undefined envelope with the dummy backend and a defined polynomial when `GGB_HARNESS_CAS=1` loads native Giac. |
 | Deferred real-file elements | `FrequencyTable` produces the formatted frequency table. | The command is skipped during import. | Forced: phase-2 scope (further statistics). `CmdFrequencyTable` constructs `AlgoFrequencyTable`, listed as out of scope in the command matrix. |
 
+### Algebra descriptions of saved objects
+
+The desktop sources use three paths. `GeoElement.getDefinitionForInputBar`
+uses the algorithm definition with the edit template. `GeoElement.getDefinitionDescription`
+uses the algorithm's description, and `AlgebraItem.buildPlainTextItemSimple`
+and `AlgebraViewCellRenderer` use the definition, description or value for
+the selected style. `GeoMutableTreeNode` and `IndexHTMLBuilder` typeset label
+indices. The pinned real-files recorder gives `Point(f)` for a saved point
+on a function and `a_{0} cos((n π) / 180)` for a saved product with nested
+parentheses. The Algebra UI tests exercise their rendering, redefinition,
+both control widths and the notices for file loss and script consent.
+
+#### Journal forms
+
+- `$pointOnPath` and `$pointInRegion` describe `Point(path)` and
+  `PointIn(region)` (`AlgoPointOnPath` and `AlgoPointInRegion`). Their saved
+  coordinates and path or region parameters are replay state.
+- `$saved` and `$arg` use the enclosed definition, `$clip` uses its clipping
+  command, and `$boundarySlot` takes the defining command of its output
+  group. `$point` and `$vector` use coordinate expressions or tuples,
+  `$homogeneousPoint` uses the Cartesian value, and `$slider` uses the number.
+- `$regularPolygon` and the tool prototype `$polygon` use `Polygon`,
+  `$functionInterval` uses `Function`, `$invertVector` uses `Mirror`, and
+  `$cell` uses the cell input. `$checkBox` uses the Boolean value and
+  `$inputBox` uses `Textfield` with its link (`AlgoInputBox`). The button,
+  image and frozen pen-stroke forms (`$button`, `$image`, `$penStroke`) display
+  their labels, as in `GeoButton.toString`, `GeoImage.toString` and
+  `GeoLocusStroke.toString`.
+- The remaining directives have no Algebra definition. They record
+  appearance and view settings (`$angleStyle`, `$checkboxStyle`, `$coordStyle`,
+  `$drawingStyle`, `$equationCoefficients`, `$equationForm`, `$equationStyle`,
+  `$imageCorners`, `$implicitCoefficients`, `$inputBoxStyle`,
+  `$numberRounding`, `$objectAppearance`, `$objectViews`, `$showObject`,
+  `$sliderLabel`, `$sliderStyle`, `$symbolic`, `$textProperties`,
+  `$textRounding`), interaction and stored values (`$arbitraryConstant`,
+  `$cellInput`, `$closestCircleAngle`, `$deletedArbitraryConstant`,
+  `$freedListPoint`, `$functionValue`, `$inputBoxDraft`, `$linkInputBox`,
+  `$movePoints`, `$objectScripts`, `$outlyingIntersections`, `$pathPoint`,
+  `$randomValues`, `$regularVertex`, `$sliderAnimation`, `$sliderBounds`,
+  `$sliderIncrement`, `$sliderOptions`, `$sliderRandom`, `$sliderStepText`,
+  `$spreadsheetDrag`, `$turtleCoords`), or journal, asset and protocol state
+  (`$breakpoint`, `$imageAsset`, `$keptLabels`, `$protocolOrder`,
+  `$refreshInequalityHelpers`, `$resetArcRecords`, `$resetCircleRecords`,
+  `$resetDistributionCaches`, `$resetInequalityHelpers`, `$resetTextBoxes`,
+  `$resetTransformOutputs`, `$resetTransposeFlags`, `$tool`, `$unlisted`).
+
+Open. A geometry snapshot with no surviving source algorithm
+(`$frozenLocus` or nested `$frozenArc`) shows `?` in its definition field.
+A standalone frozen conic part displays its numeric value, as in
+`GeoConicPart.toValueString`. Reconstructing the value text of each anonymous
+frozen member and the reference's exact definition for detached output
+slots still need coverage.
+
 ## Golden corpus gap families
 
 Each row lists the corpus IDs sharing a reason. The default ledger also covers the CAS cases that differ in builds without the Giac backend. The ledger pins the individual snapshot positions.
