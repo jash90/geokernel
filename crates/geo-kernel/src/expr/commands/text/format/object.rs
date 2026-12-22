@@ -40,6 +40,23 @@ pub(in crate::expr) fn conic_index_equation(c: &Construction, slot: &Slot) -> Op
     slot.conic(c).map(|conic| format.conic_equation(&conic))
 }
 
+impl expr::List<'_> {
+    /// The value text of a function tree copied into a list, within the row's work limit.
+    pub fn copied_function_text(
+        &self,
+        c: &Construction,
+        index: usize,
+        remaining: &mut usize,
+    ) -> Option<String> {
+        let entry = self.function_tree_at(index)?;
+        *remaining = remaining.checked_sub(entry.nodes.len())?;
+        let meter = Lists::new(Vec::new());
+        Format::new(false)
+            .rounded(c.document_text_rounding())
+            .entry_value::<true>(c, entry, Some(&meter), true)
+    }
+}
+
 fn xml_angle(value: f64) -> String {
     let degrees = value.to_degrees();
     let rounded = (degrees * 1e8).round() / 1e8;
@@ -422,8 +439,10 @@ impl Construction {
         // GeoFunction.getFormulaString always prints the value of an
         // independent function. A dependent definition keeps its symbols.
         let substitute = self.kind(id) == Kind::Function && (substitute || entry.inputs.is_empty());
+        let simplify = self.simplifies_coefficients(id);
         let format = Format {
-            simplify_coefficients: substitute && self.simplifies_coefficients(id),
+            simplify_coefficients: substitute && simplify,
+            keep_zero_terms: !simplify,
             ..Format::new(true).rounded(self.document_text_rounding())
         };
         format.entry_value::<true>(self, entry, Some(&meter), substitute)
@@ -535,14 +554,8 @@ impl Format {
         let Value::Curve { start, end } = ctx.c.value(id) else {
             return Some("?".into());
         };
-        // AlgoLaTeX derives a template that simplifies unit multipliers
-        // without omitting zero coefficients.
-        let format = Self {
-            simplify_unit_factors: true,
-            ..self
-        };
         let [x, y] =
-            format.cartesian_curve_coordinates::<M>(ctx.c, coordinates, ctx.meter, substitute)?;
+            self.cartesian_curve_coordinates::<M>(ctx.c, coordinates, ctx.meter, substitute)?;
         let parameter = ctx.c.curve_parameter(id).unwrap_or("t");
         Some(format!(
             r"\left.\begin{{array}}{{lll}}x = {x}\\ y = {y} \end{{array}}\right\}} \; {} \le {parameter} \le {}",
@@ -664,8 +677,10 @@ impl Format {
                 let expanded = super::expand::calls_functions(ctx.c, entry)
                     .then(|| super::expand::expanded(ctx.c, entry))
                     .flatten();
+                let simplify = ctx.c.simplifies_coefficients(id);
                 let format = Self {
-                    simplify_coefficients: !self.xml && ctx.c.simplifies_coefficients(id),
+                    simplify_coefficients: !self.xml && simplify,
+                    keep_zero_terms: !self.xml && !simplify,
                     expanded: expanded.is_some(),
                     ..self
                 };
@@ -680,8 +695,10 @@ impl Format {
                 Some(Self::data_operation("x", self.latex))
             }
             Def::Calculus(d) if d.has_record() => {
+                let simplify = ctx.c.simplifies_coefficients(id);
                 let format = Self {
-                    simplify_coefficients: !self.xml && ctx.c.simplifies_coefficients(id),
+                    simplify_coefficients: !self.xml && simplify,
+                    keep_zero_terms: !self.xml && !simplify,
                     ..self
                 };
                 format.entry_value::<M>(

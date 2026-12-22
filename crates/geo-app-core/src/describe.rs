@@ -365,6 +365,8 @@ fn list_value(
                     append_list_value(text, &object_text(c, object));
                 } else if let Some(fraction) = fractions.get(path.as_slice()) {
                     append_list_value(text, fraction);
+                } else if let Some(function) = list.copied_function_text(c, i, remaining) {
+                    append_list_value(text, &function);
                 } else if let Value::Ray { a, b, c: d, .. } = value {
                     append_list_value(text, &c.displayed_ray_equation(a, b, d));
                 } else {

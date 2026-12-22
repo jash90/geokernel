@@ -19,6 +19,39 @@ fn ok(body: &str) -> Imported {
     import(file(body).as_bytes()).unwrap()
 }
 
+#[test]
+fn legacy_function_formula_retains_zero_terms_through_save() {
+    let imported = ok(
+        r#"<element type="numeric" label="a"><value val="0"/></element>
+        <expression label="g" exp="g(x) = (x - a) * (2 + x)" type="function"/>
+        <element type="function" label="g"/>
+        <command name="LaTeX"><input a0="g"/><output a0="formula"/></command>
+        <element type="text" label="formula"/>"#,
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let expected = r"\left(x - 0 \right) \; \left(2 + x \right)";
+    assert_eq!(c.text(c.id("formula").unwrap()), Some(expected));
+
+    let definitions = [
+        ("a", "a = 0"),
+        ("g", "g(x) = (x - a) * (2 + x)"),
+        ("formula", "formula = FormulaText(g)"),
+    ]
+    .map(|(label, line)| ([label.to_owned()], line));
+    let exported = geo_import::export::ggb(
+        &c,
+        definitions
+            .iter()
+            .map(|(outputs, line)| geo_import::export::Definition { line, outputs }),
+        &Default::default(),
+    )
+    .unwrap();
+    let reopened = import(&exported).unwrap();
+    let c = geo_kernel::script::load(&reopened.script.join("\n")).unwrap();
+    assert_eq!(c.text(c.id("formula").unwrap()), Some(expected));
+}
+
 /// A line y = 0 and the unit circle around (2, 0); GeoGebra saves the
 /// intersection without an index and lists both points.
 fn line_circle(outputs: &str, saved: &str) -> String {
@@ -292,7 +325,7 @@ fn older_expression_spellings_and_invalid_expressions() {
     let r = ok(
         "<element type=\"numeric\" label=\"n\"><value val=\"2\"/></element>\
                 <expression label=\"f\" exp=\"f(x) = If[x ≥ 0, n · x² + π]\"/>\
-                <element type=\"function\" label=\"f\"/>\
+                <element type=\"function\" label=\"f\"><simplifyCoefficients val=\"true\"/></element>\
                 <expression label=\"bad\" exp=\"If[n ≥ 0, n)\"/>\
                 <element type=\"numeric\" label=\"bad\"/>\
                 <expression label=\"g\" exp=\"g(x) = If[x ≠ 0, n, bad]\"/>\
@@ -1662,7 +1695,7 @@ fn dependent_function_bodies_keep_comparisons_with_an_equals_sign() {
         let r = ok(&format!(
             "<element type=\"numeric\" label=\"a\"><value val=\"1\"/></element>\
              <expression label=\"f\" exp=\"{exp}\"/>\
-             <element type=\"function\" label=\"f\"/>"
+             <element type=\"function\" label=\"f\"><simplifyCoefficients val=\"true\"/></element>"
         ));
         assert!(r.skipped.is_empty(), "{exp}: {:?}", r.skipped);
         assert!(r.notes.is_empty(), "{exp}: {:?}", r.notes);

@@ -698,7 +698,14 @@ impl<'a> Writer<'a> {
                 .any(|tag| tag.name == "simplifyCoefficients")
         });
         if object_kind == Kind::Function && !written {
-            self.xml.val("simplifyCoefficients", "true")?;
+            self.xml.val(
+                "simplifyCoefficients",
+                if c.simplifies_coefficients(id) {
+                    "true"
+                } else {
+                    "false"
+                },
+            )?;
         }
         let trace = self.presentation.traces.as_ref();
         if let Some(trace) = trace.and_then(|traces| traces.get(c.label(id))) {

@@ -268,6 +268,7 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
     // AlgoText switches the flag after formatting its content.
     let format = Format {
         simplify_coefficients: formula && id.is_some_and(|id| ctx.c.kind(id) == Kind::FunctionNVar),
+        simplify_unit_factors: formula,
         ..Format::new(formula || ctx.text_latex()).rounded(ctx.text_rounding)
     };
     let text_input = ctx.e.tys[input as usize] == Ty::Text;
@@ -383,6 +384,7 @@ struct Format {
     simplify_coefficients: bool,
     /// Omit unit multipliers while retaining zero terms.
     simplify_unit_factors: bool,
+    keep_zero_terms: bool,
     /// The tree is an expanded one (`expand::expanded`): a call that stayed
     /// is of a function that keeps its tree secret.
     expanded: bool,
@@ -479,6 +481,7 @@ impl Format {
             latex,
             simplify_coefficients: false,
             simplify_unit_factors: false,
+            keep_zero_terms: false,
             expanded: false,
             rounding: None,
             xml: false,
@@ -1020,6 +1023,8 @@ impl Format {
             self.quoted(text)
         } else if let Some(id) = slot.object_id().filter(|_| slot.value.is_defined()) {
             self.object_value(ctx, id)?
+        } else if let Some(entry) = slot.function_tree() {
+            self.entry_value::<M>(ctx.c, entry, ctx.meter, true)?
         } else if matches!(slot.value, Value::Conic { .. }) {
             self.conic_equation(&slot.conic(ctx.c)?)
         } else if slot.kind == Kind::Text {

@@ -1388,6 +1388,23 @@ impl<'a> List<'a> {
         }
     }
 
+    /// Samples a two-variable function or inequality in the list.
+    pub fn function_sample_xy_at(&self, c: &Construction, k: usize, x: f64, y: f64) -> Option<f64> {
+        if let Some(entry) = self.function_tree_at(k) {
+            let super::Node::SystemFunction(2, body) = entry.nodes[entry.root as usize] else {
+                return None;
+            };
+            let meter = super::eval::Lists::new(Vec::new());
+            let env = super::eval::Env::Pair(x, y);
+            let ctx = super::eval::Ctx::<true> {
+                meter: Some(&meter),
+                ..super::eval::Ctx::new(c, entry, &env)
+            };
+            return Some(super::eval::system_locals(&ctx, body, 0, &[x, y]).num());
+        }
+        c.function_value_xy(self.object_at(k)?, x, y)
+    }
+
     /// The classified conic stored at this list position.
     pub fn conic_at(&self, c: &Construction, k: usize) -> Option<ConicData> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;

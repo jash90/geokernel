@@ -2009,8 +2009,8 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     /// AlgoSequence replaces the local and its children by their current
-    /// values. Evaluate each maximal numeric branch only once, including
-    /// coordinates of selected points. Keep the free variables symbolic.
+    /// values. Resolve numeric branches that read a list element or a
+    /// command result, but retain arithmetic on the copied numbers.
     fn capture_sequence(&self, lo: u32, nodes: &mut [Node], lits: &mut [super::Lit]) -> Option<()> {
         let lists = self.lists?;
         if !lists.charge(3 * nodes.len() as u64) {
@@ -2034,7 +2034,11 @@ impl<const M: bool> Ctx<'_, M> {
                 lits[i] = super::Lit::Plain;
             } else if capture[i]
                 && !variable[i]
-                && !matches!(nodes[i], Node::Item(_))
+                && !matches!(
+                    nodes[i],
+                    Node::Item(_)
+                        | Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div | Bin::Pow, ..)
+                )
                 && matches!(self.e.tys[original as usize], Ty::Num(_))
             {
                 let mark = lists.len();

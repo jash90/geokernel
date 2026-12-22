@@ -1303,7 +1303,7 @@ impl Format {
                     _ => false,
                 };
                 // the XML template drops a zero of a sum only
-                if substitute && !(self.xml && op == Bin::Sub) {
+                if substitute && !(self.keep_zero_terms || self.xml && op == Bin::Sub) {
                     if zero(b) {
                         return term(a, outer);
                     }

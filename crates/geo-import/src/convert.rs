@@ -2112,6 +2112,7 @@ impl Converter {
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
+        self.apply_coefficient_simplification(el)?;
         self.record_element(el, expression.as_deref());
         if let Some(checks) = deferred_checks {
             checks.push(SavedCheck {
@@ -2164,6 +2165,35 @@ impl Converter {
             .apply(&mut self.kernel)
             .map_err(ImportError::Internal)?;
         self.out.script.push(property.to_string());
+        Ok(())
+    }
+
+    fn apply_coefficient_simplification(&mut self, el: &Element) -> Result<(), ImportError> {
+        let Some(id) = self
+            .kernel
+            .id(&el.label)
+            .filter(|&id| el.kind == "function" && self.kernel.kind(id) == Kind::Function)
+        else {
+            return Ok(());
+        };
+        // ConsElementXMLHandler disables simplification before reading the tag.
+        let tag = "simplifyCoefficients";
+        let simplify = el.object_style.preserved_attribute("function", tag, "val") == Some("true");
+        if self.kernel.simplifies_coefficients(id) != simplify {
+            let mut style = self.kernel.appearance(id).clone();
+            style.file_tags.insert(
+                tag.to_owned(),
+                vec![("val".to_owned(), simplify.to_string())],
+            );
+            let property = Property::Appearance {
+                label: el.label.clone(),
+                style: Box::new(style),
+            };
+            property
+                .apply(&mut self.kernel)
+                .map_err(ImportError::Internal)?;
+            self.out.script.push(property.to_string());
+        }
         Ok(())
     }
 
