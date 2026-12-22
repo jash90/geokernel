@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "stroketext-value-001", "group": "stroketext", "script": ["p = PenStroke(1, 1, 2, 2)", "t = Text(p)", "d = Text(p, false)", "u = LaTeX(p)", "v = LaTeX(p, false)", "w = LaTeX(p, true, true)"], "steps": [{"action": "initial"}]}
+  ]
+}

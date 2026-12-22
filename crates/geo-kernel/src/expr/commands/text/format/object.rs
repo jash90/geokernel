@@ -752,6 +752,18 @@ impl Format {
                 .c
                 .curve_text_in::<M>(self, id, ctx.meter)
                 .or_else(|| Some(self.shown_complex(Kind::Curve, value, style))),
+            Def::PenStroke => {
+                let stroke = ctx.c.stroke(id)?;
+                let coords = crate::algo::stroke::saved_coords(stroke);
+                let (left, right) = if self.latex {
+                    (r"\left[", r" \right]")
+                } else {
+                    ("[", "]")
+                };
+                let command = "PenStrokeBezier";
+                ctx.bounded_text(command.len() + left.len() + coords.len() + right.len())?;
+                Some(format!("{command}{left}{coords}{right}"))
+            }
             Def::Locus(locus) => {
                 let (command, objects) = match locus {
                     LocusDef::Path { point, mover } => ("Locus", [Some(point), Some(mover)]),
