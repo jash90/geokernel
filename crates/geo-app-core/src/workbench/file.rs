@@ -66,8 +66,14 @@ impl Workbench {
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
             let protocol_colors = self.protocol_uses_colors();
-            let imported =
-                geo_import::import_for_replay(bytes).map_err(|e| format!("{name}: {e}"))?;
+            let imported = geo_import::import_for_replay(bytes).map_err(|error| {
+                let message = if complete {
+                    error.to_string()
+                } else {
+                    import_error_text(error)
+                };
+                format!("{name}: {message}")
+            })?;
             if complete && (!imported.skipped.is_empty() || !imported.mismatched.is_empty()) {
                 let detail = imported
                     .skipped
@@ -1320,10 +1326,37 @@ pub fn rejected_notice(rejected: &[Rejected]) -> Option<String> {
     Some(text)
 }
 
-/// The text to show after a file was imported: what was left out (objects the
-/// kernel cannot make, objects that depend on them), objects whose value
-/// differs from the one saved in the file, and the notes of the importer.
-/// `None` when there is nothing to tell.
+fn import_error_text(error: geo_import::ImportError) -> String {
+    use geo_import::ImportError::*;
+    match error {
+        Zip(_) => "Nie można odczytać archiwum.".into(),
+        MissingXml => "W archiwum brakuje pliku geogebra.xml.".into(),
+        Xml(_) => "Nie można odczytać znaczników XML w pliku.".into(),
+        UnreadableTag { label, tag } => {
+            format!("Nie można odczytać liczby w znaczniku <{tag}> obiektu „{label}”.")
+        }
+        NoConstruction => "W pliku brakuje konstrukcji.".into(),
+        TooLarge => "Konstrukcja jest za duża.".into(),
+        TooManyEntries(_) => "Archiwum zawiera za dużo wpisów.".into(),
+        TooManyItems => "Konstrukcja zawiera za dużo elementów.".into(),
+        TooDeep => "Znaczniki XML są zagnieżdżone zbyt głęboko.".into(),
+        TooManyArguments(command) => {
+            format!("Polecenie „{command}” ma za dużo argumentów lub wyników.")
+        }
+        AttributeTooLong => "Wartość atrybutu XML jest za długa.".into(),
+        Internal(_) => "Nie udało się odtworzyć konstrukcji.".into(),
+        BadNumber { label, text } => {
+            format!("Obiekt „{label}” zawiera nieprawidłową liczbę „{text}”.")
+        }
+        DuplicateLabel(label) => format!("W pliku powtarza się nazwa „{label}”."),
+        BadOutputs { command, .. } => {
+            format!("Zapis wyników polecenia „{command}” jest nieprawidłowy.")
+        }
+    }
+}
+
+/// The data the file reader could not restore. The reference recalculates
+/// values on open and does not report differences from the saved values.
 pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
     let dependents = imported
         .skipped
@@ -1331,9 +1364,6 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
         .filter(|s| s.reason.starts_with("depends on"))
         .count();
     let direct = imported.skipped.len() - dependents;
-    // The reference recomputes the objects of a file and says nothing when
-    // a value differs from the saved one: `Imported::mismatched` is kept for
-    // the command line and the tests only.
     let mut parts = Vec::new();
     if direct > 0 {
         parts.push(format!(
@@ -1343,15 +1373,23 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
     if dependents > 0 {
         parts.push(format!("zależne od nich: {dependents}"));
     }
-    if parts.is_empty() && imported.notes.is_empty() {
-        return None;
+    let mut notice = parts.join(", ");
+    if !notice.is_empty() {
+        notice.push('.');
     }
-    parts.push(format!("wczytane linie: {}", imported.script.len()));
-    let mut text = parts.join(", ");
-    if !imported.notes.is_empty() {
-        text.push_str(&format!(". Uwagi: {}", imported.notes.join("; ")));
+    for warning in imported.load_warnings.iter().take(QUOTED) {
+        if !notice.is_empty() {
+            notice.push(' ');
+        }
+        notice.push_str(warning);
     }
-    Some(text)
+    if imported.load_warnings.len() > QUOTED {
+        notice.push_str(&format!(
+            " Pozostałe uwagi: {}.",
+            imported.load_warnings.len() - QUOTED
+        ));
+    }
+    (!notice.is_empty()).then_some(notice)
 }
 
 #[cfg(test)]
@@ -2772,13 +2810,14 @@ mod tests {
                 saved: String::new(),
                 computed: String::new(),
             }],
-            notes: vec!["continuity".into()],
+            notes: vec!["the file has 3 fixed objects".into()],
+            load_warnings: vec!["Nie udało się wczytać stylu obiektu „a”.".into()],
             ..Imported::default()
         };
         assert_eq!(
             import_notice(&imported).unwrap(),
-            "Pominięte obiekty: 1 (jądro ich nie obsługuje), zależne od nich: 2, wczytane linie: 7. \
-             Uwagi: continuity"
+            "Pominięte obiekty: 1 (jądro ich nie obsługuje), zależne od nich: 2. \
+             Nie udało się wczytać stylu obiektu „a”."
         );
     }
 }
