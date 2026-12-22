@@ -650,6 +650,7 @@ impl Log {
             }
         }
         next.keep_deleted_constants(&labels, c);
+        next.origins = next.origins_without(&freed.iter().cloned().collect());
         for label in freed {
             next.ops
                 .push(Op::SavedProperty(Box::new(Property::FreedListPoint {
@@ -668,7 +669,7 @@ impl Log {
             | Op::KeptLabels
             | Op::ResetInequalityHelpers(_) => true,
         });
-        next.removed.extend(labels);
+        next.note_removed(labels);
         *self = next;
         true
     }

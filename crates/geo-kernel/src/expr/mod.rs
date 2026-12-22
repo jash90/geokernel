@@ -4855,16 +4855,18 @@ pub(crate) fn define_coordinates(
 
 /// The names in an expression, using the same token boundaries as the parser.
 pub fn expression_names(source: &str) -> Vec<&str> {
-    lex::tokens(source).map_or_else(
-        |_| Vec::new(),
-        |tokens| {
-            tokens
-                .into_iter()
-                .filter(|token| matches!(token.tok, lex::Tok::Name { .. }))
-                .map(|token| &source[token.start..token.end])
-                .collect()
-        },
-    )
+    lexed_names(source).unwrap_or_default()
+}
+
+/// The names in an expression, or `None` when the lexer refuses the text.
+pub fn lexed_names(source: &str) -> Option<Vec<&str>> {
+    let names = lex::tokens(source)
+        .ok()?
+        .into_iter()
+        .filter(|token| matches!(token.tok, lex::Tok::Name { .. }))
+        .map(|token| &source[token.start..token.end])
+        .collect();
+    Some(names)
 }
 
 /// Coordinate variables resolved by the equation parser in a saved function

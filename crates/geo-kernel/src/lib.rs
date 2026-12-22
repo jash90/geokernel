@@ -13,6 +13,7 @@
 
 pub mod algo;
 pub mod base64;
+pub mod bound;
 mod cas;
 pub mod equation;
 pub mod expr;

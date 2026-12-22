@@ -156,6 +156,12 @@ impl Workbench {
             self.randomize_on_open();
             self.refresh_script_bounds();
             if self.file_import_losses != (0, 0) {
+                let c = &self.construction;
+                let labels = c
+                    .ids()
+                    .map(|id| c.label(id))
+                    .filter(|l| !l.starts_with('\0'));
+                self.log.origins = labels.collect();
                 self.partial_source = Some(PartialSource {
                     original: bytes.to_vec(),
                     baseline: None,
@@ -453,7 +459,8 @@ impl Workbench {
             .baseline
             .as_deref()
             .ok_or("the imported construction has no lossless save baseline")?;
-        export::preserve_native_file(&source.original, baseline, &edited).map_err(|e| e.to_string())
+        export::preserve_native_file(&source.original, baseline, &edited, &self.log.origins)
+            .map_err(|e| e.to_string())
     }
 
     pub fn spreadsheet_view(&self) -> Option<&geo_import::SpreadsheetView> {
