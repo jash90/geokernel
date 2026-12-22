@@ -18,6 +18,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "export/chart_parts.rs"]
+mod chart_parts;
 #[path = "export/frozen.rs"]
 mod frozen;
 #[path = "export/options.rs"]
