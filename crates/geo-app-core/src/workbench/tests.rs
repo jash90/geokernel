@@ -2174,14 +2174,16 @@ fn a_grown_polynomial_root_keeps_its_label_after_reopen() {
 }
 
 #[test]
-fn export_refuses_interval_roots_with_a_freed_label() {
+fn export_reopens_interval_roots_with_a_freed_label() {
     let src = "f(x) = x^2 - 1\nh(x) = 0\na = 3\nb = -3\nR = Intersect(f, h, a, b)";
     let mut w = Workbench::from_script(src).unwrap();
     assert!(w.export_ggb(None).is_ok());
     let a = w.construction().id("a").unwrap();
     assert!(w.set_number(a, -3.0));
-    let error = w.export_ggb(None).unwrap_err().to_string();
-    assert!(error.contains("freed"), "{error}");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_for_export(&bytes, "interval.ggb").unwrap();
+    assert_eq!(labels(&reopened), labels(&w));
 }
 
 #[test]

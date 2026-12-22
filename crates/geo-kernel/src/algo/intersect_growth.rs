@@ -767,6 +767,18 @@ pub fn restore_boundary_labels(
             &format!("{{{}}} = {rhs}", labels.join(", ")),
         ));
     }
+    if command == "Intersect"
+        && args.len() == 4
+        && args[..2].iter().any(|arg| {
+            c.id(arg)
+                .is_some_and(|id| c.kind(id) == crate::Kind::Function)
+        })
+    {
+        return Some(script::exec(
+            c,
+            &format!("{{{}}} = {rhs}", labels.join(", ")),
+        ));
+    }
     if matches!(command, "Intersect" | "Tangent") {
         let defs = if command == "Intersect" {
             boundary::parse_multi(c, command, &args)?
