@@ -1901,14 +1901,14 @@ impl Converter {
         };
         let call = format!("{command}({})", args.join(", "));
         let labelled: Vec<String> = outputs.iter().filter(|l| !l.is_empty()).cloned().collect();
-        if matches!(name, "Vertex" | "Corner")
+        if matches!(name, "Vertex" | "Corner" | "Angle" | "InteriorAngles")
             && matches!(args.as_slice(), [source] if self.kernel.id(source).is_some_and(|id| {
                 matches!(self.kernel.kind(id), Kind::Polygon | Kind::PolyLine)
             }))
             && matches!(multi_output_count(&self.kernel, &call), Some(Ok(count)) if outputs.len() >= count)
         {
-            // A saved polygon can have labelled vertices that are currently
-            // undefined. Preserve their original slots and labels.
+            // A saved polygon can have labelled vertices or angles that
+            // are currently undefined. Preserve their slots and labels.
             return Ok(vec![Step {
                 line: format!("{{{}}} = {call}", outputs.join(", ")),
                 labels: labelled,
