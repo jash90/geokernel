@@ -2428,7 +2428,11 @@ mod tests {
         let text = snapshot_with_a_refused_line(&lines, "k = ");
         let mut wb = Workbench::default();
         let rejected = wb.restore_text(&text).unwrap();
-        let texts: Vec<&str> = rejected.iter().map(|r| r.text.as_str()).collect();
+        let texts: Vec<&str> = rejected
+            .iter()
+            .map(|r| r.text.as_str())
+            .filter(|text| !text.starts_with("$drawingStyle("))
+            .collect();
         assert_eq!(texts.len(), 5, "{texts:?}");
         assert_eq!(texts[0], "k = Nope(A)");
         assert!(texts[1].starts_with("{t_{1}, t_{2}} = Tangent"));

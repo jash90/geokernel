@@ -3950,6 +3950,9 @@ pub(crate) fn is_identifier(s: &str) -> bool {
 }
 
 pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
+    if let Ok(value) = ungroup(rhs).parse::<bool>() {
+        return Ok(Def::Boolean(value));
+    }
     // (x, y)
     if let Some(inner) = rhs.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
         let parts: Vec<&str> = inner.split(',').map(str::trim).collect();

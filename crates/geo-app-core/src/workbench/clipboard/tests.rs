@@ -510,6 +510,7 @@ fn deletion_keeps_the_undefined_value_of_a_line_conic_or_list_in_the_journal() {
             c.value(c.id("g").unwrap())
         };
         assert!(value(&w).is_defined());
+        w.set_scripts_allowed(true);
         w.run_command("Delete(g)").unwrap();
         assert!(!value(&w).is_defined(), "{source}");
         let mut saved = Workbench::default();

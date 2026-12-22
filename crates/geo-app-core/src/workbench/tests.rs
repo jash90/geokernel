@@ -4028,22 +4028,21 @@ fn zip_function_arguments_survive_reload_and_stay_live() {
 
 #[test]
 fn undo_freezes_the_lists_used_by_data_functions() {
-    let mut wb =
-        Workbench::from_script("a=2\nX={0,1}\nY={a,8}\nf=DataFunction(X,Y)\nv=f(0)").unwrap();
+    let mut wb = Workbench::from_script("a=2\nX={0,1}\nY={a,8}\nf=DataFunction(X,Y)").unwrap();
     let value = |w: &Workbench| {
         let c = w.construction();
-        c.value(c.id("v").unwrap())
+        c.function_value(c.id("f").unwrap(), 0.0).unwrap()
     };
     let a = wb.construction().id("a").unwrap();
     assert!(wb.set_number(a, 4.0));
-    assert_eq!(value(&wb), Value::Number(4.0));
+    assert_eq!(value(&wb), 4.0);
     assert!(wb.undo());
-    assert_eq!(value(&wb), Value::Number(2.0));
+    assert_eq!(value(&wb), 2.0);
     assert!(wb.redo());
-    assert_eq!(value(&wb), Value::Number(4.0));
+    assert_eq!(value(&wb), 4.0);
     let a = wb.construction().id("a").unwrap();
     assert!(wb.set_number(a, 6.0));
-    assert_eq!(value(&wb), Value::Number(4.0));
+    assert_eq!(value(&wb), 4.0);
 }
 
 #[test]
@@ -4075,7 +4074,10 @@ fn conic_intersection_slots_follow_undo_and_redo() {
 
 #[test]
 fn free_booleans_get_the_first_visible_checkbox_position_when_shown() {
-    let mut w = Workbench::from_script("a=true\nb=false\nc=true").unwrap();
+    let mut w = Workbench::default();
+    for line in ["a=true", "b=false", "c=true"] {
+        w.run_line(line).unwrap();
+    }
     let [a, b, c] = ["a", "b", "c"].map(|label| w.construction().id(label).unwrap());
     assert!(!w.is_visible(a) && !w.is_visible(b) && !w.is_visible(c));
     w.toggle_visible(c);

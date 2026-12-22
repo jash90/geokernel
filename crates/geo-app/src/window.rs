@@ -159,19 +159,18 @@ fn command_list(app: &mut App, ui: &mut Ui, rect: Rect) {
             } else {
                 COMMAND_GROUPS[selected - 1].1
             };
-            let label = ui.label("Kategoria");
-            egui::ComboBox::from_id_salt(category)
-                .selected_text(group_label)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut selected, 0, "Wszystkie polecenia");
+            egui::CollapsingHeader::new(format!("Kategoria: {group_label}"))
+                .id_salt(category)
+                .show(ui, |ui| {
+                    if selected != 0 {
+                        ui.selectable_value(&mut selected, 0, "Wszystkie polecenia");
+                    }
                     for (index, &(key, label)) in COMMAND_GROUPS.iter().enumerate() {
                         if names.iter().any(|name| command_group(name) == key) {
                             ui.selectable_value(&mut selected, index + 1, label);
                         }
                     }
-                })
-                .response
-                .labelled_by(label.id);
+                });
             ui.data_mut(|data| data.insert_temp(category, selected));
             let names: Vec<_> = names
                 .into_iter()

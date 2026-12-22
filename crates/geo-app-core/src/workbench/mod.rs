@@ -1138,8 +1138,10 @@ impl Workbench {
             None => {
                 if changed {
                     self.note_protocol_order(mid_step);
+                    let in_gesture = self.gesture_open();
                     match &mut self.tool_use {
                         Some(t) if in_tool => t.changed = true,
+                        _ if in_gesture => self.note_change(),
                         _ => {
                             let mut state = self.state(snapshot);
                             state.file_object_styles = file_object_styles;
@@ -1909,8 +1911,7 @@ impl Workbench {
             && (!self.log.hidden.contains(label) || self.shown_by_show_hide(label))
     }
 
-    /// The constructor of `GeoNumeric` hides a number: a free one without
-    /// an interval is no slider until it is shown.
+    /// Free Booleans and numbers without an interval begin hidden.
     fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
         let hidden: Vec<String> = c

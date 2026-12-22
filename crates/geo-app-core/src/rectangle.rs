@@ -253,6 +253,9 @@ pub fn encloses(
                 geo_kernel::plot::cartesian_samples_complete(c, id, visit)
             })
         }
+        Value::Function => plotted_curve_encloses(t, bounds, work_left, |frame| {
+            geo_kernel::plot::function::object(c, id, frame, 0.0).paths
+        })?,
         Value::ImplicitCurve => {
             *work_left = work_left.checked_sub(256)?;
             let view = t.view();
@@ -416,19 +419,13 @@ fn list_encloses(
                     curve_encloses(|p| !outside(p), |visit| member.curve_samples(c, visit))
                 }
                 Value::Function => {
-                    let Some(left) = work_left.checked_sub(256) else {
+                    let Some(inside) = plotted_curve_encloses(t, bounds, work_left, |frame| {
+                        member.curve_paths(c, frame)
+                    }) else {
                         result = None;
                         return ControlFlow::Break(());
                     };
-                    *work_left = left;
-                    let view = t.view();
-                    let frame = geo_kernel::plot::Frame::fit(
-                        view,
-                        (view.xmax - view.xmin) * t.xscale(),
-                        (view.ymax - view.ymin) * t.yscale(),
-                    );
-                    let paths = member.curve_paths(c, &frame);
-                    !paths.is_empty() && paths.into_iter().flatten().all(|p| holds(bounds, p))
+                    inside
                 }
                 Value::Text => {
                     let Some(text) = member.text().filter(|text| !text.is_empty()) else {
@@ -510,6 +507,29 @@ fn curve_encloses(
         ControlFlow::Continue(())
     });
     complete && seen
+}
+
+fn plotted_curve_encloses(
+    t: &ViewTransform,
+    bounds: (f64, f64, f64, f64),
+    work_left: &mut usize,
+    plot: impl FnOnce(&geo_kernel::plot::Frame) -> Vec<geo_kernel::plot::Path>,
+) -> Option<bool> {
+    *work_left = work_left.checked_sub(256)?;
+    let view = t.view();
+    let frame = geo_kernel::plot::Frame::fit(
+        view,
+        (view.xmax - view.xmin) * t.xscale(),
+        (view.ymax - view.ymin) * t.yscale(),
+    );
+    let paths = plot(&frame);
+    Some(
+        !paths.is_empty()
+            && paths.into_iter().flatten().all(|(x, y)| {
+                let (x, y) = frame.screen_to_world(x, y);
+                holds(bounds, t.world_to_screen(x, y))
+            }),
+    )
 }
 
 fn encloses_part(part: &ArcData, inside: impl Fn((f64, f64)) -> bool) -> bool {
@@ -626,7 +646,7 @@ mod tests {
     #[test]
     fn list_rectangles_enclose_anonymous_text_and_restricted_graphs() {
         let w = crate::workbench::Workbench::from_script(
-            "L={\"Hello\", (0,0)}\nf(x)=x^2\nM={Function(f,-1,1)}",
+            "L={\"Hello\", (0,0)}\nf(x)=x^2\ng=Function(f,-1,1)\nM={g}",
         )
         .unwrap();
         let c = w.construction();

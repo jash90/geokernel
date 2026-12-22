@@ -3566,11 +3566,17 @@ impl Log {
                 }
                 None => defined_labels(&line).collect(),
             };
+            let property_label = match &parsed {
+                Some(Ok(Directive::SavedProperty(property))) => property.label(),
+                _ => None,
+            };
             let taken = tokens(&line)
                 .chain(named.iter().copied())
+                .chain(property_label)
                 .find(|t| gone.contains(*t))
+                .map(str::to_owned)
                 .filter(|_| !matches!(parsed, Some(Ok(Directive::ProtocolOrder(_)))));
-            let result = if let Some(label) = taken {
+            let result = if let Some(label) = &taken {
                 Err(format!("`{label}` was left out before"))
             } else {
                 match parsed {
