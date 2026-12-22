@@ -1191,11 +1191,12 @@ fn a_slider_with_coincident_bounds_is_hidden_until_the_interval_reopens() {
     let mut w = Workbench::default();
     w.load_bytes(xml.as_bytes(), "slider.ggb").unwrap();
     let n = w.construction().id("n").unwrap();
+    let limit = w.construction().id("limit").unwrap();
     assert!(w.is_visible(n));
-    w.run_command("SetValue(limit, 0)").unwrap();
+    assert!(w.set_number(limit, 0.0));
     assert_eq!(w.construction().value(n), Value::Number(0.0));
     assert!(!w.is_visible(n));
-    w.run_command("SetValue(limit, 2)").unwrap();
+    assert!(w.set_number(limit, 2.0));
     assert!(w.is_visible(n));
 }
 
