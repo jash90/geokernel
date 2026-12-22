@@ -205,8 +205,6 @@ pub(crate) struct Slots {
     alive: [bool; 2],
     order: [usize; 2],
     first: bool,
-    /// While `first`, the candidate that the first slot shows.
-    shown: usize,
     needs_permutation: bool,
 }
 
@@ -220,7 +218,6 @@ impl Default for Slots {
             alive: [false; 2],
             order: [0, 1],
             first: true,
-            shown: 0,
             needs_permutation: true,
         }
     }
@@ -254,20 +251,6 @@ impl Slots {
         self.needs_permutation = true;
     }
 
-    /// Fixes the order that samples start with. A point that is alone stays
-    /// in the first slot. If the live position has no point (`found`), the
-    /// order is the natural one (`AlgoIntersectConics.setNearTo` finds only
-    /// ties).
-    pub(crate) fn settle_order(&mut self, found: bool) {
-        if !found {
-            self.order = [0, 1];
-        } else if self.first {
-            self.order = [self.shown, 1 - self.shown];
-        }
-        self.first = false;
-        self.needs_permutation = false;
-    }
-
     pub(crate) fn update(
         &mut self,
         candidates: [Pt; 2],
@@ -281,8 +264,6 @@ impl Slots {
         }
         if self.first {
             self.current = [None; 2];
-            let found = |i: usize| candidates[i].is_some() && on_path[i];
-            self.shown = usize::from(!found(0) && found(1));
             let mut slot = 0;
             for point in (0..2).filter_map(|i| candidates[i].filter(|_| on_path[i])) {
                 self.current[slot] = Some(point);

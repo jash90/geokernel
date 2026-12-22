@@ -60,6 +60,14 @@ impl TangentDef {
         })
     }
 
+    /// Whether the tangent is taken at a path point of its own conic, which
+    /// is incident by construction.
+    pub(crate) fn at_path_point(self, c: &Construction) -> bool {
+        self.point
+            && c.arc(self.conic).is_none()
+            && matches!(c.def(self.input), Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == self.conic)
+    }
+
     pub(crate) fn same_algorithm(self, other: Self) -> bool {
         self.input == other.input && self.conic == other.conic && self.point == other.point
     }
@@ -96,14 +104,6 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
-    /// Before a locus samples: a pair that has no fixed order yet would take
-    /// one from the first two samples, which can lie on both sides of the
-    /// conic.
-    pub(crate) fn settle_order(&mut self) {
-        // The slots keep their points when the conic becomes undefined.
-        self.slots.settle_order(self.contacts != [None; 2]);
-    }
-
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
         let part = c.arc(d.conic);
         let outlying = c.allow_outlying_intersections(d.conic);
@@ -111,9 +111,7 @@ impl TangentState {
             .map(|part| part.conic)
             .or_else(|| c.conic(d.conic))
             .filter(|data| data.defined);
-        let incident_path = d.point
-            && part.is_none()
-            && matches!(c.def(d.input), Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == d.conic);
+        let incident_path = d.at_path_point(c);
         let source = if incident_path {
             c.path_state(d.input)
                 .filter(|p| p.is_defined())

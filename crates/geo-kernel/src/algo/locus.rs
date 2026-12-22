@@ -2018,16 +2018,9 @@ struct Branches {
 impl Branches {
     // Copy the live ordering before the mover changes the center line.
     // The local solver may advance without affecting the document.
-    fn start(c: &mut Construction, chain: &[usize]) -> Option<Self> {
+    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
         let mut branches = Self::default();
-        if !c.continuous() {
-            for &i in chain {
-                if let Some(slot) = c.tangent_slot(i) {
-                    let helper = c.tangent_outputs[slot].helper;
-                    c.tangent_outputs[helper].state.settle_order();
-                }
-            }
-        } else {
+        if c.continuous() {
             for &i in chain {
                 if let Def::IntersectCircles {
                     c1,
@@ -2053,12 +2046,13 @@ impl Branches {
 
     fn step(&mut self, c: &mut Construction, i: usize) {
         let def = c.defs[i];
-        // The copy that the reference samples owns its tangent algorithm in
-        // both modes. The samples start from the state of the live pair
-        // (DIFFERENCES.md). Intersect(tangent, conic) reads the contact from
-        // this helper directly. Saved puts the live state back even on work
-        // exhaustion.
-        if let Some(d) = super::TangentDef::of(def) {
+        // The tangent at a path point of its own conic is the raw polar, also
+        // where the coordinates overflow. Other tangents follow the live pair
+        // only in the continuous mode (DIFFERENCES.md). Intersect(tangent,
+        // conic) reads the contact from this helper directly. Saved puts the
+        // live state back even on work exhaustion.
+        let tangent = super::TangentDef::of(def);
+        if let Some(d) = tangent.filter(|d| c.continuous() || d.at_path_point(c)) {
             c.update_tangent(i, d);
             return;
         }
@@ -2772,19 +2766,20 @@ mod tests {
     }
 
     #[test]
-    fn refused_fixed_locus_restores_the_other_tangents_helper() {
+    fn refused_fixed_locus_restores_the_tangent_at_a_path_point() {
         let mut c = crate::script::load(
-            "a=Slider(-3,3,0.1)\nO=(0,0)\nP=(a,2)\nm=Circle(O,1)\ng=Tangent(P,m)\nQ=Intersect(g_2,m,1)",
-        ).unwrap();
-        let slider = c.id("a").unwrap();
+            "O=(0,0)\nm=Circle(O,1)\nP=Point(m)\ng=Tangent(P,m)\nQ=Intersect(g,m,1)",
+        )
+        .unwrap();
+        let mover = c.id("P").unwrap();
         let q = c.id("Q").unwrap();
-        let helper = c.resolve_label("g_1").unwrap();
+        let helper = c.resolve_label("g").unwrap();
         let snapshot =
             |c: &crate::Construction| format!("{:?}", c.intersection_state(helper).unwrap());
         let before = snapshot(&c);
         let point = c.value(q);
         let start = crate::expr::work_done();
-        assert!(super::record_slider(&mut c, q, slider, q).defined);
+        assert!(super::record_path(&mut c, q, mover, q).defined);
         let work = crate::expr::work_done() - start;
         assert_eq!(snapshot(&c), before);
         assert!(c.value(q).identical(&point));
@@ -2792,7 +2787,7 @@ mod tests {
         for allowance in work / 2..work / 2 + 9 {
             let end = crate::expr::work_done() + allowance;
             let data =
-                crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, slider, q));
+                crate::expr::with_work_deadline(end, || super::record_path(&mut c, q, mover, q));
             assert!(!data.defined);
             assert_eq!(snapshot(&c), before);
             assert!(c.value(q).identical(&point));

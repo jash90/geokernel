@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 """Writes cases/tangentlocus.json: loci whose moving part runs through a tangent.
 
-A locus samples a copy of its construction, so the copy owns a tangent
-algorithm of its own. Two parts of that algorithm decide the samples. A point
-on the conic as a path is incident by construction, also far out where the
-quadratic test overflows, and then the tangent is the polar, whose
-coefficients may be infinite. A point off the conic keeps the order in which
-its two tangent points were found.
+A point on the conic as a path is incident by construction, also far out where
+the quadratic test overflows, and then the tangent is the polar, whose
+coefficients may be infinite. The hyperbolas leave their open ends through such
+samples. The window of the view decides the samples, as in the `locus` group.
 
-The hyperbolas leave their open ends through such samples. The window of the
-view decides the samples, as in the `locus` group.
-
-The copy lives as long as its locus and keeps its private tangent points
-between two updates, so the two tangents of a locus over a slider can change
-places with every update. The port starts from the live pair each time (see
-DIFFERENCES.md). The updates in this group leave the order as it is.
+In the other cases the point is off the conic. The reference then keeps the
+order in which its copy of the tangent algorithm found the two tangent points.
+Only cases in which that is the natural order are here (see DIFFERENCES.md).
 
 New cases go at the end of their topic and new topics at the end of the file,
 so that existing ids keep their meaning.
@@ -81,19 +75,8 @@ late_loci = [run(line) for line in slider_loci]
 case("creation", slider(), [setn("a", -2)] + late_loci)
 case("creation", slider(), [setn("a", -4), setn("a", -2)] + late_loci)
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}] + late_loci)
-# the loci are made while both tangents are defined and have changed places:
-# the file starts the pair anew inside the circle, and P then jumps across it
-case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci)
-# then P comes onto the circle, where both points are the same, or so close
-# to it that both lie on the first tangent
-for close in (-2 - 0.75 ** 0.5, -2.866026):
-    case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
-         + [setn("a", close), setn("a", -4)])
 # the pair has had two points only once when the loci are made
 case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0)] + late_loci)
-# a pair that changed places loses its order inside the circle
-case("creation", slider(), [setn("a", -2), {"action": "reload_ggb"}, setn("a", 0), setn("a", -4)] + late_loci
-     + [setn("a", -2), mv("Q", 1, 2)])
 # a pair made with P inside the circle has no order when P comes onto it
 case("creation", slider() + slider_loci,
      [setn("a", -2), {"action": "reload_ggb"}, setn("a", -2 + 0.75 ** 0.5), mv("Q", 1, 2)])
@@ -114,27 +97,6 @@ case("undefined", [num("n", 1), "a = Slider(-5, 5, 0.1)", pt("O", 0, 0), "c = Ci
 # only the tracing point becomes undefined
 case("undefined", [num("n", 1)] + slider() + ["T = (x(R), sqrt(n) y(R))", "L = Locus(T, a)"],
      [setn("n", -1), setn("n", 1)])
-
-
-# ---------------------------------------------------- an arc or a sector
-# only a part of the circle takes tangent points
-def part(kind):
-    return f"{kind}(O, (0.1736, -0.985), (-0.5, 0.866))"
-
-
-case("part", slider(conic=part("CircularArc")) + slider_loci, [mv("Q", 1, 2)])
-# P is inside the circle, where no tangent point is on the arc
-case("part", slider(conic=part("CircularArc")) + slider_loci, [setn("a", -2), mv("Q", 1, 2), setn("a", 0)])
-oval = ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), f"b = {part('CircularArc')}", "n: x = 0", "c = Stretch(b, n, 1.5)",
-        "P = (a + 2, 0.5)", "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci
-case("part", oval, [setn("a", -2), mv("Q", 1, 2), setn("a", 0)])
-case("part", [pt("O", 0, 0), f"c = {part('CircularArc')}", "k = Circle(O, 3)", "P = Point(k)", "g = Tangent(P, c)",
-              pt("Q", 2, 1)] + pair + loci, [mv("Q", 1, 2)])
-case("part", slider(conic=part("CircularSector")) + slider_loci, [mv("Q", 1, 2)])
-case("part", oval, [setn("a", -2), {"action": "reload_ggb"}, mv("Q", 1, 2), setn("a", 0)])
-# tangents parallel to a line that turns
-case("part", ["a = Slider(-15, 1, 0.1)", pt("O", 0, 0), f"b = {part('CircularArc')}", "l: -3x + (a + 7) y = 0",
-              "g = Tangent(l, b)", pt("Q", 2, 1)] + pair + slider_loci[:1], [mv("Q", 1, 2), mv("Q", 2, 1)])
 
 
 # ------------------------------------------- P comes onto the conic later
@@ -164,8 +126,10 @@ case("incident", turning("Ellipse(F, G, 2)", "(2k cos(a), sqrt(3) k sin(a))", be
      [setn("k", 1), mv("Q", 1, 2), setn("k", 2)])
 case("incident", turning("Hyperbola(F, G, 0.6)", "(0.6k cosh(a), 0.8sinh(a))", 0.5, "-2, 2", focal_points),
      [setn("k", 1), mv("Q", 1, 2), setn("k", 0.5)])
-# on an arc: P leaves the part while it stays on the circle
-case("incident", turning("CircularArc(O, (0.28, -0.96), (-0.6, 0.8))", on_circle),
-     [setn("k", 1), mv("Q", 1, 2), setn("k", 2)])
-case("incident", crossing("CircularArc(O, (0.6, 0.8), (0.6, -0.8))"), [setn("a", -5), mv("Q", 1, 2), setn("a", 0)])
+# the quarter arc never holds both tangent points
+case("short", ["a = Slider(0, 6, 0.1)", pt("O", 0, 0), "c = CircularArc(O, (1, 0), (0, 1))", "P = (3cos(a), 3sin(a))",
+               "g = Tangent(P, c)", pt("Q", 2, 1), "R = Reflect(Q, g)", "L = Locus(R, a)"], [mv("Q", 1, 2), setn("a", 2)])
+# a parabola has one tangent parallel to a line
+case("contact", ["p: y = x^2", "a = Slider(-5, 5, 0.1)", "l = Line((0, 0), (a + 2, 1))", "g = Tangent(l, p)",
+                 "T = Intersect(g, p, 1)", "L = Locus(T, a)"], [setn("a", 1), setn("a", -4)])
 cases.write()

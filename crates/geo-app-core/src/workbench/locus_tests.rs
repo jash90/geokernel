@@ -65,14 +65,12 @@ fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
     assert!(w.redo());
     assert_eq!(loci(&w), touching);
 
-    // The file makes the tangents with P on the circle: the second is hidden
-    // until P leaves it.
+    // The file makes the tangents with P on the circle and hides the second.
+    // The reference then has no locus over it either (DIFFERENCES.md).
     let bytes = w.export_ggb(None).unwrap();
     let mut w = Workbench::default();
     w.load_bytes(&bytes, "touching.ggb").unwrap();
-    let c = w.construction();
-    assert!(!c.locus(c.id("M").unwrap()).unwrap().defined);
-    assert_eq!(loci(&w), [touching[0].clone(), Vec::new()]);
+    assert_eq!(loci(&w), touching);
     assert!(set(&mut w, 2.0));
     assert_eq!(loci(&w), outside);
     assert!(set(&mut w, 1.0));

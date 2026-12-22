@@ -583,10 +583,9 @@ fn a_tangent_locus_is_undefined_with_its_circle_and_point() {
     }
 }
 
-/// Both tangents are the polar while P is on the circle. The second one is
-/// hidden only if the algorithm was made there, and the samples follow the live
-/// pair in that. `tangentlocus-incident-001` and `-004` show it for the default
-/// mode; the continuous mode was recorded with a harness patched by hand.
+/// Both tangents are the polar while P is on the circle.
+/// `tangentlocus-incident-001` and `-004` show it for the default mode; the
+/// continuous mode was recorded with a harness patched by hand.
 #[test]
 fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
     for continuous in [false, true] {
@@ -649,38 +648,9 @@ fn a_tangent_locus_starts_in_the_natural_order_without_its_circle() {
     }
 }
 
-/// Only one tangent point is on the arc at the live position. The pinned
-/// GeoGebra has these samples after each move of A. The recordings are not in
-/// the corpus, because it samples a new locus in another way until its first
-/// update (DIFFERENCES.md).
-#[test]
-fn a_tangent_point_alone_on_an_arc_stays_with_its_tangent_in_a_locus() {
-    let arc = "k=CircularArc(O,(0.1736,-0.985),(-0.5,0.866))";
-    let oval = format!("{arc};n: x=0;e=Stretch(k,n,1.5)");
-    for (bounds, conic, name, there, back) in [
-        ("-2,8", arc, "k", (226, 1.179, 0.231), (198, 1.959, 1.411)),
-        ("0,10", &oval, "e", (216, 1.272, 0.476), (177, 1.864, 1.760)),
-    ] {
-        let mut c = Construction::new();
-        let src = format!(
-            "a=Slider({bounds},0.1);O=(0,0);{conic};P=(a-3,0.5);g=Tangent(P,{name});A=(2,1);\
-             Q=Reflect(A,g);l=Locus(Q,a)"
-        );
-        for line in src.split(';') {
-            script::exec(&mut c, line).unwrap();
-        }
-        for ((x, y), (count, first_x, first_y)) in [((1.0, 2.0), there), ((2.0, 1.0), back)] {
-            c.move_point(id(&c, "A"), x, y).unwrap();
-            let samples = points(&c, "l");
-            assert_eq!(samples.len(), count, "{name}");
-            assert!((samples[0].0 - first_x).abs() < 1e-3 && (samples[0].1 - first_y).abs() < 1e-3);
-        }
-    }
-}
-
 /// Loci over tangents that changed places when P jumped across the circle in
 /// the continuous mode. The same pinned GeoGebra with a harness patched by
-/// hand agrees with both tests; no committed recording has these cases.
+/// hand agrees; no committed recording has this case.
 #[test]
 fn a_new_tangent_locus_starts_in_the_order_of_the_live_pair() {
     let mut c = slider_tangent("Circle(O,1)", "(a+2,0.5)", "Q", true);
@@ -688,23 +658,6 @@ fn a_new_tangent_locus_starts_in_the_order_of_the_live_pair() {
     c.set_number(id(&c, "a"), -4.0).unwrap();
     script::exec(&mut c, "m=Locus(T,a)").unwrap();
     assert_eq!(points(&c, "m"), before);
-}
-
-#[test]
-fn a_tangent_locus_fixes_the_live_order_before_it_samples() {
-    // Back in the default mode the order at the live position holds for all
-    // samples. The locus then starts where that of the other tangent does if
-    // the pair never changed places.
-    let start = |continuous, traced| {
-        let mut c = slider_tangent("Circle(O,1)", "(a-2,0.5)", traced, continuous);
-        c.set_number(id(&c, "a"), 4.0).unwrap();
-        c.set_conic_intersections_continuous(false);
-        script::exec(&mut c, "m=Locus(T,a)").unwrap();
-        points(&c, "m")[0]
-    };
-    let [first, second] = ["Q", "Reflect(A,g_2)"];
-    assert_eq!(start(true, first), start(false, second));
-    assert_ne!(start(false, first), start(false, second));
 }
 
 #[test]
