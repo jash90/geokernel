@@ -15,7 +15,7 @@ use crate::view::Camera;
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
-use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
+use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::Properties as TextProperties;
 use geo_kernel::script::{find_top_level, BoundaryOutputs};
@@ -49,10 +49,12 @@ pub struct Row {
 // Keep imported presentation shared across journal snapshots. Only an edit
 // that removes an owner or an anchor needs a new copy of the map.
 type FileObjectStyles = Arc<ImportedStyles>;
+type ConicOrders = Option<Arc<[(String, ConicIntersectionOrder)]>>;
 
 /// A drag in progress: all moves of it are one undo step.
 struct Gesture {
     snapshot: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     committed: bool,
 }
@@ -65,6 +67,7 @@ struct Gesture {
 /// (`restoreStateForModeStarting`).
 struct ToolUse {
     snapshot: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     changed: bool,
 }
@@ -77,6 +80,7 @@ struct ToolUse {
 #[derive(Clone, Debug)]
 struct UndoState {
     log: Log,
+    conic_order: ConicOrders,
     file_object_styles: FileObjectStyles,
     cas: crate::cas::Table,
     cas_only: bool,
@@ -370,6 +374,7 @@ impl Workbench {
     fn state(&self, log: Log) -> UndoState {
         UndoState {
             log,
+            conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
             cas: self.cas.clone(),
             cas_only: false,
@@ -381,6 +386,32 @@ impl Workbench {
             options: self.options.clone(),
             defaults: self.defaults.clone(),
         }
+    }
+
+    fn current_conic_order(&self) -> ConicOrders {
+        let order = self.construction.conic_intersection_order();
+        (!order.is_empty()).then(|| Arc::from(order))
+    }
+
+    fn before_geometry_change(&self) -> ConicOrders {
+        if self.gesture.is_some() || self.in_script_group {
+            None
+        } else {
+            self.current_conic_order()
+        }
+    }
+
+    fn note_geometry_change(&mut self, order: ConicOrders) -> Option<script::Group> {
+        let mut group = self.begin_event_group();
+        if let Some(group) = &mut group {
+            group.before.conic_order = order.clone();
+        }
+        self.note_change_with(|w| {
+            let mut state = w.state(w.copy(&w.log));
+            state.conic_order = order;
+            state
+        });
+        group
     }
 
     /// `log` replayed (see `Log::rebuild`).
@@ -852,6 +883,7 @@ impl Workbench {
         if self.tool_use.is_none() {
             self.tool_use = Some(ToolUse {
                 snapshot: self.copy(&self.log),
+                conic_order: self.current_conic_order(),
                 file_object_styles: self.file_object_styles.clone(),
                 changed: false,
             });
@@ -870,6 +902,7 @@ impl Workbench {
         if let Some(t) = self.tool_use.take() {
             if t.changed {
                 let mut state = self.state(t.snapshot);
+                state.conic_order = t.conic_order;
                 state.file_object_styles = t.file_object_styles;
                 self.record_undo(state);
             }
@@ -1618,6 +1651,11 @@ impl Workbench {
         self.cas = next.cas;
         self.defaults = next.defaults;
         self.restore_options(next.options);
+        if !next.view_only && !next.cas_only {
+            if let Some(order) = next.conic_order {
+                self.construction.restore_conic_intersection_order(&order);
+            }
+        }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -1664,6 +1702,7 @@ impl Workbench {
         self.forget_view_before_drag();
         self.gesture = Some(Gesture {
             snapshot: self.copy(&self.log),
+            conic_order: self.current_conic_order(),
             file_object_styles: self.file_object_styles.clone(),
             committed: false,
         });
@@ -1782,6 +1821,7 @@ impl Workbench {
             Some(g) if !g.committed => {
                 let snapshot = self.copy(&g.snapshot);
                 let mut state = self.state(snapshot);
+                state.conic_order = g.conic_order.clone();
                 state.file_object_styles = g.file_object_styles.clone();
                 self.record_undo(state);
                 if let Some(g) = &mut self.gesture {
@@ -2097,6 +2137,7 @@ impl Workbench {
         };
         let old = bits(self.construction.stored_value(id));
         let same = old == Some([x, y, 1.0].map(f64::to_bits));
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_point(id, x, y) else {
             return false;
         };
@@ -2115,11 +2156,13 @@ impl Workbench {
         }
         // The journal does not have the move yet: the undo step is taken
         // from it as it is.
-        let group = (!in_tool).then(|| self.begin_event_group()).flatten();
-        match &mut self.tool_use {
-            Some(t) if in_tool => t.changed = true,
-            _ => self.note_change(),
-        }
+        let group = match &mut self.tool_use {
+            Some(t) if in_tool => {
+                t.changed = true;
+                None
+            }
+            _ => self.note_geometry_change(order),
+        };
         let label = self.construction.label(id).to_owned();
         self.log
             .record_update(&self.construction, &label, Setting::Point(x, y));
@@ -2279,11 +2322,11 @@ impl Workbench {
         if positions.is_empty() {
             return false;
         }
+        let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_points(positions) else {
             return false;
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         self.log.record_move_points(&self.construction, positions);
         if recomputed > 0 {
             self.grow_boundary_outputs(positions.iter().map(|&(id, _, _)| id));
@@ -2491,11 +2534,11 @@ impl Workbench {
         }
         // A slider that stays at the end of its interval does not change,
         // and a replay of the journal records nothing for it either.
+        let order = self.before_geometry_change();
         let Ok(Some(recomputed)) = self.construction.set_number_if_changed(id, v) else {
             return false;
         };
-        let group = self.begin_event_group();
-        self.note_change();
+        let group = self.note_geometry_change(order);
         let label = self.construction.label(id).to_owned();
         self.log
             .record_update(&self.construction, &label, Setting::Number(v));

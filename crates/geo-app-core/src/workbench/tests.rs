@@ -4045,3 +4045,30 @@ fn undo_freezes_the_lists_used_by_data_functions() {
     assert!(wb.set_number(a, 6.0));
     assert_eq!(value(&wb), Value::Number(4.0));
 }
+
+#[test]
+fn conic_intersection_slots_follow_undo_and_redo() {
+    let mut wb = Workbench::from_script(
+        "A=(-3,0)\nB=(3,0)\ne=Ellipse(A,B,5)\nC=(0,-3)\nD=(0,3)\nk=Ellipse(C,D,5)\nS=Intersect(e,k)",
+    ).unwrap();
+    let points = |w: &Workbench| {
+        let c = w.construction();
+        c.ids()
+            .filter(|&id| c.label(id).starts_with("S_"))
+            .map(|id| c.value(id))
+            .collect::<Vec<_>>()
+    };
+    let before = points(&wb);
+    assert_eq!(before.iter().filter(|value| value.is_defined()).count(), 4);
+    let a = wb.construction().id("A").unwrap();
+    wb.begin_gesture();
+    assert!(wb.drag_point(a, -2.0, -1.0));
+    assert!(wb.drag_point(a, -4.0, -1.5));
+    wb.end_gesture();
+    let after = points(&wb);
+    assert_ne!(before, after);
+    assert!(wb.undo());
+    assert_eq!(points(&wb), before);
+    assert!(wb.redo());
+    assert_eq!(points(&wb), after);
+}
