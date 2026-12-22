@@ -67,8 +67,10 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
 /// midpoint: the others count as different.
 pub(crate) fn same_input(c: &Construction, a: Id, b: Id) -> bool {
     let mut pending = vec![(term(c, a), term(c, b))];
-    let mut left = MAX_COMPARED;
-    while let Some(pair) = pending.pop() {
+    for _ in 0..MAX_COMPARED {
+        let Some(pair) = pending.pop() else {
+            return true;
+        };
         let same = match pair {
             (Term::Object(a), Term::Object(b)) => a == b,
             (Term::Rule(a, x), Term::Rule(b, y)) => {
@@ -77,13 +79,11 @@ pub(crate) fn same_input(c: &Construction, a: Id, b: Id) -> bool {
             (Term::Node(a, i), Term::Node(b, j)) => same_node(c, (a, i), (b, j), &mut pending),
             _ => false,
         };
-        let work = 1 + pending.len() as u64;
-        if !same || left < work {
+        if !same {
             return false;
         }
-        left -= 1;
     }
-    true
+    false
 }
 
 /// Whether two arguments are one expression, however their operations are
