@@ -211,11 +211,14 @@ fn sources<'a>(
     from: usize,
 ) -> Vec<Source<'a>> {
     let mut out = vec![Source::default(); c.len().saturating_sub(from)];
+    let current = log.line_labels.current();
     for e in log.entries_rev() {
         let multi = e.labels.len() > 1;
         for l in &e.labels {
-            let Some(s) = c
-                .id(l)
+            let name = current.get(l.as_str()).copied();
+            let Some(s) = name
+                .unwrap_or(Some(l))
+                .and_then(|l| c.id(l))
                 .and_then(|id| id.index().checked_sub(from))
                 .and_then(|i| out.get_mut(i))
             else {
@@ -345,9 +348,10 @@ pub(crate) fn shown_definition(log: &Log, c: &Construction, id: Id) -> Option<St
     if !matches!(c.def(id), Def::Segment(..)) {
         return Some(rhs.into_owned());
     }
+    let written = log.line_labels.written(label)?;
     let group = log
         .entries_rev()
-        .filter(|entry| entry.labels.len() > 1 && entry.labels.iter().any(|name| name == label))
+        .filter(|entry| entry.labels.len() > 1 && entry.labels.iter().any(|name| name == written))
         .last()
         .map(|entry| entry.labels.as_slice());
     let (parts, n) = head_parts(

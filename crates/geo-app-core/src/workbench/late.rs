@@ -26,6 +26,10 @@ impl Workbench {
         pairs: &[(String, String)],
     ) -> Result<(), String> {
         let c = &self.construction;
+        let line_labels = &self.log.line_labels;
+        if let Some((label, _)) = pairs.iter().find(|(from, _)| line_labels.contains(from)) {
+            return Err(format!("the line of `{label}` does not have that label"));
+        }
         let waiting = |label: &str| waiting_slots(c, c.id(label)?);
         let groups: BTreeSet<Id> = pairs
             .iter()
@@ -39,10 +43,7 @@ impl Workbench {
             pair.map_or(label, |(_, to)| to).to_owned()
         };
         let (made, _) = self.replay(log)?;
-        if groups
-            .iter()
-            .all(|&id| same_outputs(c, &made, id, &name, true))
-        {
+        if groups.iter().all(|&id| same_outputs(c, &made, id, &name)) {
             return Ok(());
         }
         let label = c.label(*groups.first().expect("a group")).to_owned();

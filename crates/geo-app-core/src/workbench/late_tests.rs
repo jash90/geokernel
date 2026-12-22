@@ -301,7 +301,14 @@ fn outputs_of_a_later_line_make_room_for_a_late_label(document: Document) {
         let after = labels(&wb);
         assert_eq!(after.len(), before.len() + 2, "{command}: {after:?}");
         for label in &after {
-            assert!(wb.definition(label).is_some(), "{command}: {label}");
+            // The other vertices of the displaced hyperbola wait for a name
+            // that its line would not give them again: the lines stay.
+            let written = command != "Vertex(h)" || !["V_{3}", "V_{6}"].contains(&label.as_str());
+            assert_eq!(
+                wb.definition(label).is_some(),
+                written,
+                "{command}: {label}"
+            );
         }
         assert_rebuilds(&wb, &command);
         wb.rename_object("O", "O_9").unwrap();

@@ -10,15 +10,23 @@
 //! A replay therefore has the label before the lines between the command and
 //! the update that gave it. Those that chose a label of their own state it.
 //!
-//! The lines are written only if a replay of them gives the outputs of the
-//! command the same labels.
+//! The lines are written only if a replay of them makes the same document
+//! (see `compare.rs`): a line that comes before the update can read the label
+//! as something else. Otherwise they stay, and [`LineLabels`] tells which
+//! labels they do not have.
 
 use super::clip::{grows_by_form, renamed_line};
 use super::*;
 use cells::{command, definition};
+use compare::same_document;
 use geo_kernel::kernel::Checkpoint;
+pub(crate) use lines::LineLabels;
+pub(super) use loaded::{LoadedLabels, Written};
 
 mod cells;
+mod compare;
+mod lines;
+mod loaded;
 
 /// The line of `entry` with every output of its command in a slot of its
 /// own: an output without a label leaves its slot empty.
@@ -193,14 +201,13 @@ fn defines(
 }
 
 /// Whether the command that made `id` has the same outputs in `made`, with
-/// the labels that `name` gives them. With `awaited` the outputs without a
-/// label have to wait for the same ones too.
+/// the labels that `name` gives them, and the ones without a label wait for
+/// the same one.
 pub(crate) fn same_outputs(
     c: &Construction,
     made: &Construction,
     id: Id,
     name: &dyn Fn(&str) -> String,
-    awaited: bool,
 ) -> bool {
     let slots = |c: &Construction, id| c.output_slots(id).unwrap_or_else(|| vec![id]);
     let outputs = slots(c, id);
@@ -213,122 +220,70 @@ pub(crate) fn same_outputs(
         && outputs.iter().zip(again).all(|(id, again)| {
             label(id).as_deref() == public_label(made, again)
                 && c.kind(*id) == made.kind(again)
-                && (!awaited || c.awaited_label(*id) == made.awaited_label(again))
+                && c.awaited_label(*id) == made.awaited_label(again)
         })
-}
-
-/// The labels that outputs got while a text was read. The lines take them
-/// together at the end, or when an object has to make room for one, and one
-/// replay checks all of them ([`Self::checked`]).
-pub(super) struct LoadedLabels {
-    write: bool,
-    /// The outputs with labels that the lines do not have yet.
-    unwritten: Vec<Id>,
-    outputs: Vec<Id>,
-    displaced: Vec<Id>,
-}
-
-impl LoadedLabels {
-    /// `write`: the lines take the labels.
-    pub(super) fn new(write: bool) -> Self {
-        LoadedLabels {
-            write,
-            unwritten: Vec::new(),
-            outputs: Vec::new(),
-            displaced: Vec::new(),
-        }
-    }
-
-    pub(super) fn settle(&mut self, log: &mut Log, c: &mut Construction) -> OutputLabelChanges {
-        let changes = c.take_output_label_changes();
-        log.note_published(c, &changes);
-        self.unwritten.extend(&changes.published);
-        if changes.renames.is_empty() {
-            return changes;
-        }
-        // No line has the label that an unwritten output gives up.
-        let unwritten: BTreeSet<Id> = self.unwritten.iter().copied().collect();
-        let renames = changes.renames.iter().zip(&changes.displaced);
-        let (renames, displaced): (Vec<_>, Vec<_>) = renames
-            .filter(|(_, id)| !unwritten.contains(id))
-            .map(|(rename, &id)| (rename.clone(), id))
-            .unzip();
-        if !displaced.is_empty() {
-            self.displaced.extend(&displaced);
-            let written = OutputLabelChanges {
-                published: std::mem::take(&mut self.unwritten),
-                renames,
-                displaced,
-                ..Default::default()
-            };
-            self.write(log, c, &written);
-        }
-        changes
-    }
-
-    /// A line was recorded with the labels of the objects from `before` on.
-    pub(super) fn recorded(&mut self, log: &mut Log, c: &mut Construction, before: usize) {
-        if !self.settle(log, c).published.is_empty() {
-            let (old, new) = self.unwritten.iter().partition(|id| id.index() < before);
-            self.unwritten = old;
-            self.outputs.extend::<Vec<Id>>(new);
-        }
-    }
-
-    pub(super) fn finish(&mut self, log: &mut Log, c: &mut Construction) {
-        self.settle(log, c);
-        let changes = OutputLabelChanges {
-            published: std::mem::take(&mut self.unwritten),
-            ..Default::default()
-        };
-        self.write(log, c, &changes);
-    }
-
-    fn write(&mut self, log: &mut Log, c: &Construction, changes: &OutputLabelChanges) {
-        self.outputs.extend(&changes.published);
-        let displacing = log.displacing(c, changes);
-        let next = match &displacing {
-            Some(log) if self.write => Some(log.publishing(c, changes)),
-            _ => displacing,
-        };
-        if let Some(next) = next {
-            *log = next;
-        }
-    }
-
-    /// The journal, if a replay of it gives the same labels. Otherwise the
-    /// text has to be read again without writing them.
-    pub(super) fn checked(&self, log: &Log, c: &Construction) -> Option<Log> {
-        if !self.write || (self.outputs.is_empty() && self.displaced.is_empty()) {
-            return Some(log.clone());
-        }
-        log.replaying(c, self.outputs.iter().chain(&self.displaced))
-    }
 }
 
 impl Log {
     /// Writes down the labels that the last updates of `c` gave to outputs,
     /// and the new ones of the objects that had them before. Returns what
-    /// changed. The lines stay as they are when a replay would not give the
-    /// labels: it then gives them where the updates are.
+    /// changed. The lines stay as they are when a replay of them would make
+    /// another document: it then gives the labels where the updates are.
     pub(crate) fn settle_output_labels(&mut self, c: &mut Construction) -> OutputLabelChanges {
+        self.settle_with(c, &|_, _| ())
+    }
+
+    /// `born` writes the lines of the outputs that the same updates made.
+    pub(super) fn settle_with(
+        &mut self,
+        c: &mut Construction,
+        born: &dyn Fn(&mut Log, &Construction),
+    ) -> OutputLabelChanges {
         let changes = c.take_output_label_changes();
         if changes.published.is_empty() && changes.renames.is_empty() {
+            born(self, c);
             return changes;
         }
-        if let Some(displaced) = self.displacing(c, &changes) {
-            let stated = displaced.publishing(c, &changes);
-            let objects = changes.published.iter().chain(&changes.displaced);
-            let written = stated.replaying(c, objects).or_else(|| {
-                let displaces = !changes.renames.is_empty();
-                displaces.then(|| displaced.replaying(c, changes.displaced.iter()))?
-            });
-            if let Some(written) = written {
-                *self = written;
-            }
-        }
+        let checked = |mut log: Log| {
+            born(&mut log, c);
+            log.replaying(c)
+        };
+        let taken = |(label, _): &(String, String)| self.line_labels.contains(label);
+        let displaced = if changes.renames.iter().any(taken) {
+            None
+        } else {
+            self.displacing(c, &changes)
+        };
+        let written = displaced.and_then(|displaced| {
+            let stated = checked(displaced.publishing(c, &changes));
+            stated.or_else(|| (!changes.renames.is_empty()).then(|| checked(displaced))?)
+        });
+        *self = written.unwrap_or_else(|| {
+            let mut log = self.renamed_beside_lines(c, &changes.renames);
+            log.line_labels.note(c, &changes);
+            born(&mut log, c);
+            log
+        });
         self.note_published(c, &changes);
         changes
+    }
+
+    /// The same for a replay `c` of this journal, which has the labels that
+    /// the updates in it gave before. What the document says of an object is
+    /// about its last name already, and so are the lines after the update:
+    /// an object that made room keeps its lines.
+    pub(super) fn settle_replayed_labels(&mut self, c: &mut Construction) {
+        let changes = c.take_output_label_changes();
+        if changes.published.is_empty() && changes.renames.is_empty() {
+            return;
+        }
+        if changes.renames.is_empty() {
+            if let Some(written) = self.publishing(c, &changes).replaying(c) {
+                *self = written;
+                return;
+            }
+        }
+        self.line_labels.note(c, &changes);
     }
 
     fn note_published(&mut self, c: &Construction, changes: &OutputLabelChanges) {
@@ -338,19 +293,21 @@ impl Log {
         }
     }
 
-    /// The journal as a replay leaves it, if the replay makes `objects` with
-    /// the labels they have in `c`.
-    fn replaying<'a>(
-        &self,
-        c: &Construction,
-        objects: impl Iterator<Item = &'a Id>,
-    ) -> Option<Log> {
-        let owners: BTreeSet<Id> = objects
-            .map(|&id| c.output_owner(id).unwrap_or(id))
-            .collect();
-        let (made, kept) = self.replayed(Some(c)).ok()?;
-        let same = |&id: &Id| same_outputs(c, &made, id, &str::to_owned, false);
-        owners.iter().all(same).then_some(kept)
+    /// The journal as a replay leaves it, if the replay makes `c` again.
+    fn replaying(&self, c: &Construction) -> Option<Log> {
+        let (mut made, mut kept) = self.replayed(Some(c)).ok()?;
+        let changes = made.take_output_label_changes();
+        kept.line_labels.note(&made, &changes);
+        same_document((c, self), (&made, &kept)).then_some(kept)
+    }
+
+    /// The journal with the new names of the objects that made room for a
+    /// label in what it says beside its lines: that is about the end of them.
+    fn renamed_beside_lines(&self, c: &Construction, renames: &[(String, String)]) -> Log {
+        let lines = self.ops.items().len();
+        renames.iter().fold(self.clone(), |log, (from, to)| {
+            log.renamed_exactly(c, from, to, lines).unwrap_or(log)
+        })
     }
 
     /// The journal with the objects that made room for a label under their

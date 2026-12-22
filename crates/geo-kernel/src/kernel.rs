@@ -7740,6 +7740,39 @@ impl Construction {
         }
     }
 
+    /// The definitions and colour channels that the readers of `id` keep as
+    /// texts call it `to` from now on.
+    pub(crate) fn rename_in_sources(&mut self, id: Id, from: &str, to: &str) {
+        use crate::{bound, spreadsheet};
+
+        for style in self.appearances.values_mut() {
+            for channel in style.dynamic.channels.iter_mut().flatten() {
+                *channel = bound::rename_words(channel, from, to);
+            }
+        }
+        let mut pending = vec![id];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(parent) = pending.pop() {
+            let readers: Vec<Id> = self.children(parent).collect();
+            for id in readers.into_iter().filter(|&id| seen.insert(id)) {
+                if self.label(id).starts_with('\0') {
+                    pending.push(id);
+                }
+                if let Some(source) = self.file_definition(id) {
+                    let source = bound::rename_line(source, from, to, false);
+                    self.retain_file_definition(id, &source);
+                }
+                if let Some(source) = self.construction_sources.get(&id) {
+                    let source = bound::rename_words(source, from, to);
+                    self.remember_construction_source(id, &source);
+                }
+                if let Some(input) = self.cell_inputs.get_mut(&id) {
+                    *input = spreadsheet::renamed_input(input, from, to, false);
+                }
+            }
+        }
+    }
+
     fn available_definition_source_bytes(&self) -> usize {
         const MAX_RETAINED_BYTES: usize = 16 * 1024 * 1024;
         MAX_RETAINED_BYTES - self.definition_source_bytes - self.reserved_definition_source_bytes

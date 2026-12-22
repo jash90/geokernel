@@ -1304,9 +1304,13 @@ impl Workbench {
             self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));
             return Err(e);
         }
-        let replayed = self
-            .replay(&log)
-            .and_then(|(mut c, mut kept)| accept(self, &mut c, &mut kept).map(|()| (c, kept)));
+        let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
+            let labels = &self.log.line_labels;
+            if !snapshot && labels.come_back(&self.construction, &c) {
+                return Err("an object would get the label it gave up".into());
+            }
+            accept(self, &mut c, &mut kept).map(|()| (c, kept))
+        });
         let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {

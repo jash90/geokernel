@@ -255,6 +255,7 @@ impl Construction {
                 self.spreadsheet_slots.remove(&address);
             }
             self.relabel_outputs(&[previous], &[&renamed]);
+            self.rename_in_sources(previous, &old, &renamed);
             self.output_label_changes
                 .note_rename(previous, old, renamed.clone());
             if let Some(scripts) = scripts {

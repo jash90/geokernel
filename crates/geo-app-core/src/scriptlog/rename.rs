@@ -21,6 +21,10 @@ impl Log {
         to: &dyn Fn(Address) -> Option<Address>,
         c: &Construction,
     ) -> Result<Log, String> {
+        let moves = |label: &str| moved(label, to) != label;
+        if self.line_labels.iter().any(moves) {
+            return Err("a cell with a label that came late keeps its place".into());
+        }
         let mut log = self.clone();
         log.ops = Default::default();
         for op in self.ops.items() {
@@ -121,6 +125,9 @@ impl Log {
                     pending.push(child);
                 }
             }
+        }
+        if labels.iter().any(|label| self.line_labels.contains(label)) {
+            return Err("a cell with a label that came late cannot be deleted".into());
         }
         let mut defined = BTreeSet::new();
         let repeated: BTreeSet<&str> = self

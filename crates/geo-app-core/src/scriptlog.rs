@@ -57,7 +57,7 @@ use geo_kernel::script::{
     boundary_slot_owner, find_top_level, first_slot_owner, free_label_for, growth_owner,
     restore_boundary_labels, split_comment, BoundaryOutputs, EQUATION_VALUE,
 };
-use late::LoadedLabels;
+use late::{LineLabels, LoadedLabels, Written};
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
@@ -1044,6 +1044,8 @@ pub struct Log {
     /// (`Construction::set_file_labels`).
     file_labels: FileLabels,
     pub(crate) origins: FileOrigins,
+    /// The labels that came too late for the lines (see `late.rs`).
+    pub(crate) line_labels: LineLabels,
 }
 
 /// How the lines were read, not part of the document: two logs that differ
@@ -1811,7 +1813,7 @@ impl Log {
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
     ) -> (bool, OutputLabelChanges) {
-        self.grow_with(c, groups, changed, Log::settle_output_labels)
+        self.grow_with(c, groups, changed, Log::settle_with)
     }
 
     fn grow_with(
@@ -1819,16 +1821,21 @@ impl Log {
         c: &mut Construction,
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
-        settle: impl FnOnce(&mut Log, &mut Construction) -> OutputLabelChanges,
+        settle: impl FnOnce(
+            &mut Log,
+            &mut Construction,
+            &dyn Fn(&mut Log, &Construction),
+        ) -> OutputLabelChanges,
     ) -> (bool, OutputLabelChanges) {
         let mut births = Vec::new();
         let released = groups.grow_after(c, changed, |_, id, line| {
             births.push((id, line.to_owned()));
         });
-        let changes = settle(self, c);
-        for (id, line) in &births {
-            self.record_definition(c, c.len(), Some(*id), line);
-        }
+        let changes = settle(self, c, &|log, c| {
+            for (id, line) in &births {
+                log.record_definition(c, c.len(), Some(*id), line);
+            }
+        });
         self.note_returned(&births.iter().map(|&(id, _)| c.label(id)).collect());
         if released {
             // A later set must not replace the one that freed the labels.
@@ -1925,6 +1932,7 @@ impl Log {
 
     /// The definition text of the entry that created `label`.
     pub fn rhs_of(&self, label: &str) -> Option<&str> {
+        let label = self.line_labels.written(label)?;
         let definition = |name| {
             self.entries_rev()
                 .find(|entry| entry.labels.iter().any(|label| label == name))
@@ -1940,6 +1948,7 @@ impl Log {
     /// The head of the function that `label` names, as its line defines
     /// it (`f(t)`, `g(a, b)`), so a new body keeps the variables.
     pub fn function_head(&self, label: &str) -> Option<&str> {
+        let label = self.line_labels.written(label)?;
         let entry = self
             .entries_rev()
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
@@ -1953,6 +1962,9 @@ impl Log {
     /// first `:` or `=`. A line that makes other objects too is no head for
     /// a new definition of this one.
     pub fn head_of(&self, label: &str) -> Option<String> {
+        if self.line_labels.contains(label) {
+            return Some(format!("{label} ="));
+        }
         let entry = self
             .entries_rev()
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
@@ -1985,6 +1997,9 @@ impl Log {
     /// was such a line. Lines that use a removed object go on the next
     /// rebuild, which also drops the start points those lines froze.
     pub fn remove(&mut self, label: &str, c: &Construction) -> bool {
+        if self.line_labels.contains(label) {
+            return false;
+        }
         if self.frees_list_point(label, c, &BTreeSet::new()) {
             self.origins = self.origins_without(&BTreeSet::from([label.to_owned()]));
             self.ops
@@ -2381,6 +2396,7 @@ impl Log {
             removed: self.removed.iter().map(|l| name(l)).collect(),
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            line_labels: self.line_labels.clone(),
             traces: Arc::new(
                 self.traces
                     .iter()
@@ -2470,6 +2486,9 @@ impl Log {
         into: &str,
         ancestors: &BTreeSet<String>,
     ) -> Option<Log> {
+        if self.line_labels.contains(from) || self.line_labels.contains(into) {
+            return None;
+        }
         let ops = self.ops.items();
         let defines = |op: &Op, label: &str| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
         let mut made = (0..ops.len()).filter(|&i| defines(ops[i], from));
@@ -2530,6 +2549,9 @@ impl Log {
     /// label that entry made: the position a rebuild has to place at what
     /// that entry froze, before the operations that follow it.
     pub(crate) fn define_entry(&self, label: &str) -> Option<(usize, &[String])> {
+        if self.line_labels.contains(label) {
+            return None;
+        }
         let ops = self.ops.items();
         let at = ops
             .iter()
@@ -2645,6 +2667,9 @@ impl Log {
     /// entry defines `label`, or `line` cannot run in its place (it reads an
     /// object made after it) or does not make `label` there.
     pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
+        if self.line_labels.contains(label) {
+            return None;
+        }
         let ops = self.ops.items();
         let defines = |op: &Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
         // A cell keeps the place where it was made: its first entry, or the
@@ -2733,6 +2758,9 @@ impl Log {
         line: &str,
         inputs: &[&str],
     ) -> Option<Log> {
+        if self.line_labels.contains(label) {
+            return None;
+        }
         let ops = self.ops.items();
         let at = ops.iter().position(
             |op| matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| name == label)),
@@ -2801,7 +2829,7 @@ impl Log {
         previous: Option<&Construction>,
     ) -> Result<(Construction, Log), String> {
         let (mut c, mut kept) = self.replayed(previous)?;
-        kept.settle_output_labels(&mut c);
+        kept.settle_replayed_labels(&mut c);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
@@ -3146,6 +3174,7 @@ impl Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
             origins: self.origins.clone(),
+            line_labels: self.line_labels.clone(),
         }
     }
 
@@ -3339,7 +3368,7 @@ impl Log {
         kept.protocol.arrange(&mut c);
         kept.traces = self.traces.clone();
         self.replay_conditions(&mut c, &mut kept);
-        kept.settle_output_labels(&mut c);
+        kept.settle_replayed_labels(&mut c);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
@@ -3383,6 +3412,7 @@ impl Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
             origins: self.origins.clone(),
+            line_labels: self.line_labels.clone(),
         }
     }
 
@@ -3749,12 +3779,15 @@ impl Log {
         src: &str,
         checked: bool,
     ) -> Result<(Construction, Log, Vec<Rejected>), String> {
-        let mut late = LoadedLabels::new(true);
-        let (c, log, rejected) = Self::load_tolerant_with(src, checked, &mut late)?;
-        if let Some(log) = late.checked(&log, &c) {
-            return Ok((c, log, rejected));
+        let mut written = Written::All;
+        loop {
+            let mut late = LoadedLabels::new(written);
+            let (c, log, rejected) = Self::load_tolerant_with(src, checked, &mut late)?;
+            match late.checked(log, &c) {
+                Ok(log) => return Ok((c, log, rejected)),
+                Err(fewer) => written = fewer,
+            }
         }
-        Self::load_tolerant_with(src, checked, &mut LoadedLabels::new(false))
     }
 
     fn load_tolerant_with(
@@ -3846,7 +3879,9 @@ impl Log {
                         let changed = log.apply(&mut c, d, &mut reset_budget)?;
                         if grow && !changed.is_empty() {
                             let changed = changed.into_iter();
-                            log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
+                            log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                                late.settle_with(log, c, born)
+                            });
                         } else if !changed.is_empty() {
                             groups.release_after(&mut c, changed.into_iter());
                         }
@@ -3876,8 +3911,8 @@ impl Log {
                         match slider {
                             Some(id) if grow => {
                                 let changed = std::iter::once(id);
-                                log.grow_with(&mut c, &mut groups, changed, |l, c| {
-                                    late.settle(l, c)
+                                log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                                    late.settle_with(log, c, born)
                                 });
                             }
                             Some(id) => {
@@ -3991,13 +4026,16 @@ impl Log {
         assets: &[Property],
         file: bool,
     ) -> Result<(Construction, Log), String> {
-        let again = c.empty_with_same_random();
-        let mut late = LoadedLabels::new(true);
-        let (c, log) = Self::load_with(c, src, assets, file, &mut late)?;
-        if let Some(log) = late.checked(&log, &c) {
-            return Ok((c, log));
+        let mut written = Written::All;
+        loop {
+            let mut late = LoadedLabels::new(written);
+            let empty = c.empty_with_same_random();
+            let (c, log) = Self::load_with(empty, src, assets, file, &mut late)?;
+            match late.checked(log, &c) {
+                Ok(log) => return Ok((c, log)),
+                Err(fewer) => written = fewer,
+            }
         }
-        Self::load_with(again, src, assets, file, &mut LoadedLabels::new(false))
     }
 
     fn load_with(
@@ -4046,7 +4084,9 @@ impl Log {
                     .map_err(at)?;
                 if grow && !changed.is_empty() {
                     let changed = changed.into_iter();
-                    log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
+                    log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                        late.settle_with(log, c, born)
+                    });
                 }
                 continue;
             }
@@ -4100,13 +4140,15 @@ impl Log {
             }
             if let Some(id) = slider.filter(|_| grow) {
                 let changed = std::iter::once(id);
-                log.grow_with(&mut c, &mut groups, changed, |l, c| late.settle(l, c));
+                log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                    late.settle_with(log, c, born)
+                });
             }
         }
         late.finish(&mut log, &mut c);
         // What the file says of an output without a name: a snapshot does not
         // tell where the lines come from.
-        if file && c.unlabelled_outputs().next().is_some() {
+        if file && (c.unlabelled_outputs().next().is_some() || late.leaves_slots()) {
             log.record_saved_property(Property::RestoreEmptyOutputLabels);
             log.file_labels.slots = true;
         }

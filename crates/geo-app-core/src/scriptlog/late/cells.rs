@@ -30,14 +30,14 @@ pub(super) fn command(entry: &Entry) -> Cow<'_, str> {
     }
 }
 
-/// What the cell of `entry` shows in its editor, once the line is no edit of
-/// the cell any more.
+/// What the cell of `entry` shows in its editor, once its line lists all
+/// outputs of the command: what was typed, or the definition of the line.
 fn cell_input(entry: &Entry) -> Option<Property> {
     let (label, rhs) = entry.line.split_once('=')?;
     let address = Address::parse(label.trim())?;
     Some(Property::CellInput {
         label: address.label(),
-        input: stored_input(rhs)?,
+        input: stored_input(rhs).unwrap_or_else(|| format!("={}", entry.rhs())),
     })
 }
 

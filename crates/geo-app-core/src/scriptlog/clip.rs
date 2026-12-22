@@ -593,7 +593,8 @@ impl Log {
         let mut starts = Vec::new();
         let mut freed = Vec::new();
         for label in wanted {
-            let Some(&(_, entry)) = active.get(label.as_str()) else {
+            let entry = active.get(label.as_str());
+            let Some(&(_, entry)) = entry.filter(|_| !self.line_labels.contains(label)) else {
                 continue;
             };
             if self.frees_list_point(label, c, wanted) {
