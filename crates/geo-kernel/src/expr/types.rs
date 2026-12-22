@@ -486,8 +486,18 @@ fn type_node(
             // A segment is a number, its length (`GeoSegment` is a
             // `NumberValue`); `==` and `!=` also compare geometric objects
             // (`ExpressionNode.isEqual`).
+            let equality = matches!(op, Bin::Equal | Bin::NotEqual);
             let operand = |i: usize| match (nodes[i], state.tys[i]) {
                 (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
+                (Node::Obj(id), Ty::Object)
+                    if equality
+                        && matches!(
+                            c.kind(id),
+                            Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
+                        ) =>
+                {
+                    Ty::Num(0)
+                }
                 (_, t) => t,
             };
             let (ta, tb) = (operand(a), operand(b));
@@ -499,16 +509,6 @@ fn type_node(
                 return Err("the command takes two numbers".into());
             }
             let simple = |t: Ty| matches!(t, Ty::Num(_) | Ty::Vec | Ty::Bool | Ty::Object);
-            // Polygons, polylines, arcs and sectors are number values in the
-            // reference (area or length), which `==` compares before their
-            // geometry; the kernel has no such number in an expression, so
-            // those comparisons stay refused.
-            let numbered = |i: usize| {
-                matches!(nodes[i], Node::Obj(id) if matches!(
-                    c.kind(id),
-                    Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
-                ))
-            };
             // a point object on the left of `∈` and a region or a path on
             // its right (`Operation.IS_ELEMENT_OF`)
             let point_set = op == Bin::Element
@@ -524,7 +524,7 @@ fn type_node(
                 line_test_type(c, nodes, op, a as u32, b as u32, state.tys[a], state.tys[b])?
             } else if op == Bin::VectorProduct {
                 vector_product_type(ta, tb)?
-            } else if matches!(op, Bin::Equal | Bin::NotEqual)
+            } else if equality
                 && matches!(
                     (ta, tb),
                     (Ty::Function | Ty::Object, Ty::Function | Ty::Object)
@@ -534,12 +534,7 @@ fn type_node(
                 // two functions, or a function and a line
                 // (`GeoFunction.isEqualExtended`)
                 Ty::Bool
-            } else if matches!(op, Bin::Equal | Bin::NotEqual)
-                && (ta == Ty::Object || tb == Ty::Object)
-                && simple(ta)
-                && simple(tb)
-                && !numbered(a)
-                && !numbered(b)
+            } else if equality && (ta == Ty::Object || tb == Ty::Object) && simple(ta) && simple(tb)
             {
                 Ty::Bool
             } else {
@@ -1959,22 +1954,27 @@ fn numeric(t: Ty) -> Ty {
 #[cfg(test)]
 mod number_valued_object_tests {
     #[test]
-    fn comparisons_of_number_valued_objects_stay_refused() {
-        let base = "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\nD = (4, 3)\n\
-            p = Polygon(A, B, C)\nq = Polygon(A, B, D)\nr = PolyLine(A, B, C)\n";
-        crate::script::load(base).unwrap();
-        for line in [
-            "e = p == q",
-            "e = p != q",
-            "e = p == 6",
-            "e = r == 6",
-            "e = p == r",
+    fn comparisons_of_number_valued_objects_use_their_magnitudes() {
+        let c = crate::script::load(
+            "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\nD = (4, 3)\n\
+            p = Polygon(A, C, B)\nq = Polygon(A, B, D)\nr = PolyLine(A, B, C)\n\
+            u = p == q\nv = p != q\nw = p == 6\nrb = r == 6\npb = p == r\n\
+            f = Line(A, B)\ne = f != 6",
+        )
+        .unwrap();
+        for (label, expected) in [
+            ("u", true),
+            ("v", false),
+            ("w", true),
+            ("rb", false),
+            ("pb", false),
+            ("e", true),
         ] {
-            assert!(
-                crate::script::load(&format!("{base}{line}")).is_err(),
-                "`{line}` should be refused"
+            assert_eq!(
+                c.value(c.id(label).unwrap()),
+                crate::Value::Bool(expected),
+                "{label}"
             );
         }
-        assert!(crate::script::load(&format!("{base}f = Line(A, B)\ne = f != 6")).is_ok());
     }
 }

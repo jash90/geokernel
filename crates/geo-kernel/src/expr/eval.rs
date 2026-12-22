@@ -1796,7 +1796,15 @@ impl<const M: bool> Ctx<'_, M> {
             };
             return Val::B(equal == Some(op == Bin::Equal), equal.is_some());
         }
-        let (l, r) = (self.full(a).val, self.full(b).val);
+        let operand = |i| {
+            if let (Bin::Equal | Bin::NotEqual, Node::Obj(id)) = (op, self.node(i)) {
+                if let Some(value) = geometry_value(self.c.kind(id), self.c.value(id)) {
+                    return Val::N(value);
+                }
+            }
+            self.full(i).val
+        };
+        let (l, r) = (operand(a), operand(b));
         // `ExpressionNode.isEqual`: two objects that are not numbers,
         // points, vectors or Booleans compare by `isEqualExtended`.
         let object = |node: Node| match node {
@@ -3930,13 +3938,16 @@ pub(super) fn count(lists: &Lists, values: impl Fn(&mut dyn FnMut(f64) -> bool))
 /// The `NumberValue` of a list element: the area of a polygon, the length
 /// of a polyline, an arc or a sector, or the length of a segment
 /// (`GeoNumberValue`); `None` for anything else.
-fn geometry_number(slot: &Slot) -> Option<f64> {
-    Some(match (slot.kind, slot.value) {
+pub(super) fn geometry_number(slot: &Slot) -> Option<f64> {
+    geometry_value(slot.kind, slot.value)
+}
+
+fn geometry_value(kind: Kind, value: Value) -> Option<f64> {
+    Some(match (kind, value) {
         (Kind::Segment, Value::Segment { x1, y1, x2, y2 }) => segment_length(x1, y1, x2, y2),
-        (Kind::Polygon, Value::Polygon { area }) => area,
-        (Kind::PolyLine, Value::PolyLine { length }) => length,
-        (Kind::Arc, Value::Arc { length }) => length,
+        (Kind::Polygon, Value::Polygon { area }) => area.abs(),
         (Kind::Sector, Value::Sector { area }) => area,
+        (Kind::PolyLine, Value::PolyLine { length }) | (Kind::Arc, Value::Arc { length }) => length,
         _ => return None,
     })
 }
