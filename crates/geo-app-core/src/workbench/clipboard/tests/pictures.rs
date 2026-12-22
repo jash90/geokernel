@@ -1,0 +1,380 @@
+//! Copies that bring pictures: every object must show the bytes it showed.
+
+use super::*;
+use crate::fill::FillImage;
+use geo_kernel::kernel::image::encode_png;
+use std::collections::BTreeMap;
+use std::io::{Cursor, Write};
+
+type Pictures = BTreeMap<String, Vec<u8>>;
+
+fn png(shade: u8) -> Vec<u8> {
+    encode_png(2, 1, &[shade; 6]).unwrap()
+}
+
+/// The document of a file with these elements and pictures.
+fn file(elements: &str, pictures: &[(&str, &[u8])]) -> Workbench {
+    let xml =
+        format!(r#"<geogebra format="5.0"><construction>{elements}</construction></geogebra>"#);
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, bytes) in pictures
+        .iter()
+        .copied()
+        .chain([("geogebra.xml", xml.as_bytes())])
+    {
+        zip.start_file(name, options).unwrap();
+        zip.write_all(bytes).unwrap();
+    }
+    let mut w = Workbench::default();
+    w.load_bytes(&zip.finish().unwrap().into_inner(), "pictures.ggb")
+        .unwrap();
+    assert_eq!(w.file_import_losses(), (0, 0), "{:?}", w.notice);
+    w
+}
+
+fn circle(label: &str, picture: &str) -> String {
+    format!(
+        r#"<command name="Circle"><input a0="(0, 0)" a1="2"/><output a0="{label}"/></command>
+        <element type="conic" label="{label}"><show object="true" label="false"/>
+        <objColor r="0" g="0" b="0" alpha="1" fillType="9" image="{picture}"/>
+        <matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/></element>"#
+    )
+}
+
+fn button(label: &str, picture: &str) -> String {
+    format!(
+        r#"<element type="button" label="{label}"><show object="true" label="true"/>
+        <file name="{picture}"/></element>"#
+    )
+}
+
+fn image(label: &str, picture: &str) -> String {
+    format!(
+        r#"<element type="image" label="{label}"><file name="{picture}"/>
+        <show object="true" label="false"/><absoluteScreenLocation x="20" y="40"/></element>"#
+    )
+}
+
+/// The picture every object shows, by its label.
+fn shown(w: &Workbench) -> Pictures {
+    let c = w.construction();
+    let bytes = |id| match c.image(id) {
+        Some(image) => Some(image.asset.bytes().to_vec()),
+        None => crate::fill::image(c, w.saved_style(c.label(id)), id).map(|image| match image {
+            FillImage::Raster(asset) => asset.bytes().to_vec(),
+            FillImage::Internal(path) => path.into_bytes(),
+        }),
+    };
+    c.ids()
+        .filter_map(|id| Some((c.label(id).to_owned(), bytes(id)?)))
+        .collect()
+}
+
+fn expected(pictures: &[(&str, &[u8])]) -> Pictures {
+    let owned = pictures.iter();
+    owned
+        .map(|(label, bytes)| ((*label).to_owned(), bytes.to_vec()))
+        .collect()
+}
+
+fn restored(w: &Workbench) -> Workbench {
+    let mut again = Workbench::default();
+    assert!(again.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    again
+}
+
+/// Runs an edit that is one undo step; the pictures must be the expected
+/// ones after it, after undo and redo, in a snapshot and in a saved file.
+fn check(w: &mut Workbench, edit: impl FnOnce(&mut Workbench), pictures: &[(&str, &[u8])]) {
+    let before = shown(w);
+    let pictures = expected(pictures);
+    edit(w);
+    assert_eq!(shown(w), pictures);
+    assert!(w.undo());
+    assert_eq!(shown(w), before);
+    assert!(w.redo());
+    assert_eq!(shown(w), pictures);
+    let snapshot = restored(w);
+    assert_eq!(shown(&snapshot), pictures);
+    for doc in [&*w, &snapshot] {
+        let archive = reopened(doc);
+        assert_eq!(shown(&archive), pictures);
+        assert_eq!(shown(&restored(&archive)), pictures);
+    }
+}
+
+fn insert(source: &Workbench, overwrite: bool) -> impl FnOnce(&mut Workbench) + '_ {
+    move |w| {
+        let mut file = source.copy_for_insert().unwrap().unwrap();
+        w.insert_objects(&mut file, overwrite).unwrap();
+    }
+}
+
+/// The names of the pictures in the journal, in the order of the objects.
+fn fill_names(w: &Workbench) -> Vec<String> {
+    let c = w.construction();
+    c.ids()
+        .filter_map(|id| c.appearance(id).fill.as_ref()?.image.clone())
+        .collect()
+}
+
+/// Circles with a picture each, chosen in the dialog in this order.
+fn circles(pictures: &[(&str, &[u8])]) -> Workbench {
+    let lines: Vec<_> = pictures
+        .iter()
+        .map(|(label, _)| format!("{label} = Circle((0, 0), 1)"))
+        .collect();
+    let mut w = wb(&lines.join("\n"));
+    for (label, bytes) in pictures {
+        w.set_fill_image(&[(*label).to_owned()], bytes.to_vec())
+            .unwrap();
+    }
+    w
+}
+
+#[test]
+fn inserting_a_file_keeps_the_pictures_of_both() {
+    let (one, two, three) = (png(1), png(2), png(3));
+    let source = file(
+        &(circle("d", "bb/two.png") + &button("run", "bb/three.png")),
+        &[("bb/two.png", &two), ("bb/three.png", &three)],
+    );
+    let mut target = file(&circle("c", "aa/one.png"), &[("aa/one.png", &one)]);
+    assert!(fill_names(&source).contains(&"fill1".to_owned()));
+    assert_eq!(fill_names(&target), ["fill1"]);
+    check(
+        &mut target,
+        insert(&source, false),
+        &[("c", &one), ("d", &two), ("run", &three)],
+    );
+    // The same file again brings no new picture.
+    assert_eq!(target.construction().image_asset_count(), 3);
+    check(
+        &mut target,
+        insert(&source, false),
+        &[
+            ("c", &one),
+            ("d", &two),
+            ("d_{1}", &two),
+            ("run", &three),
+            ("run_{1}", &three),
+        ],
+    );
+    assert_eq!(target.construction().image_asset_count(), 3);
+}
+
+/// A file GeoGebra saved, with two pictures in a polygon, a conic, a list, a
+/// button, a turtle and a sector.
+#[test]
+fn inserting_a_recorded_file_keeps_every_picture() {
+    const FILE: &[u8] =
+        include_bytes!("../../../../../../golden/ggb/saved/saved-fill-image-001.ggb");
+    let mut source = Workbench::default();
+    source.load_bytes(FILE, "recorded.ggb").unwrap();
+    let recorded = shown(&source);
+    assert_eq!(recorded.len(), 6);
+    let (one, two) = (png(1), png(2));
+    let mut target = circles(&[("m", &one), ("n", &two)]);
+    let pictures: Vec<_> = [("m", one.as_slice()), ("n", &two)]
+        .into_iter()
+        .chain(recorded.iter().map(|(l, b)| (l.as_str(), b.as_slice())))
+        .collect();
+    check(&mut target, insert(&source, false), &pictures);
+    assert_eq!(target.construction().image_asset_count(), 4);
+}
+
+/// Pictures the application named itself, whatever put them there.
+#[test]
+fn numbered_pictures_of_two_documents_stay_apart() {
+    let (one, two) = (png(1), png(2));
+    let document = |shown: &[&str], bytes: &[u8]| {
+        let mut w = wb("k = Circle((0, 0), 1)\nT = Turtle()\nb = Button(\"\")");
+        if shown.contains(&"pic1") {
+            let (id, error) = w.insert_images(vec![bytes.to_vec()], [(0., 0.), (2., 0.)]);
+            assert!(id.is_some(), "{error:?}");
+        }
+        w.set_scripts_allowed(true);
+        match shown[0] {
+            "T" => w.run_command("SetImage(T, pic1)").unwrap(),
+            "k" | "b" => w
+                .set_fill_image(&[shown[0].to_owned()], bytes.to_vec())
+                .unwrap(),
+            _ => {}
+        }
+        w
+    };
+    for labels in [&["pic1"][..], &["T", "pic1"], &["k"], &["b"]] {
+        let copies: Vec<_> = labels
+            .iter()
+            .map(|label| format!("{label}_{{1}}"))
+            .collect();
+        let mut pictures: Vec<(&str, &[u8])> = Vec::new();
+        for (label, copy) in labels.iter().zip(&copies) {
+            pictures.push((label, &one));
+            pictures.push((copy, &two));
+        }
+        let mut target = document(labels, &one);
+        check(
+            &mut target,
+            insert(&document(labels, &two), false),
+            &pictures,
+        );
+    }
+}
+
+#[test]
+fn a_paste_into_another_document_keeps_the_pictures_of_both() {
+    let (one, two) = (png(1), png(2));
+    let source = file(&circle("d", "bb/two.png"), &[("bb/two.png", &two)]);
+    let target = || file(&circle("c", "aa/one.png"), &[("aa/one.png", &one)]);
+    let pictures: [(&str, &[u8]); 2] = [("c", &one), ("d", &two)];
+    let mut copied = copy(&source, &["d"]);
+    let mut w = target();
+    check(
+        &mut w,
+        |w| drop(w.paste_objects(&mut copied).unwrap()),
+        &pictures,
+    );
+    let mut w = target();
+    w.paste_without_checkpoint(&mut copied).unwrap();
+    assert_eq!(shown(&w), expected(&pictures));
+    assert_eq!(shown(&reopened(&w)), expected(&pictures));
+    // The copy of the copy shows the same picture.
+    let mut copied = copy(&w, &["d"]);
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(shown(&w)["d_{1}"], two);
+    assert_eq!(w.construction().image_asset_count(), 2);
+}
+
+#[test]
+fn overwriting_an_object_replaces_its_picture() {
+    let (one, two) = (png(1), png(2));
+    let source = file(&circle("c", "bb/two.png"), &[("bb/two.png", &two)]);
+    let mut target = file(&circle("c", "aa/one.png"), &[("aa/one.png", &one)]);
+    check(&mut target, insert(&source, true), &[("c", &two)]);
+    assert_eq!(target.construction().image_asset_count(), 1);
+}
+
+#[test]
+fn a_copied_picture_takes_a_name_neither_document_has() {
+    let shades: Vec<_> = (1..=5).map(png).collect();
+    let mut target = circles(&[("b", &shades[0]), ("c", &shades[1])]);
+    let source = circles(&[("d", &shades[2]), ("e", &shades[3]), ("f", &shades[4])]);
+    assert_eq!(fill_names(&source), ["fill1", "fill2", "fill3"]);
+    check(
+        &mut target,
+        insert(&source, false),
+        &[
+            ("b", &shades[0]),
+            ("c", &shades[1]),
+            ("d", &shades[2]),
+            ("e", &shades[3]),
+            ("f", &shades[4]),
+        ],
+    );
+    assert_eq!(
+        fill_names(&target),
+        ["fill1", "fill2", "fill4", "fill5", "fill3"]
+    );
+}
+
+#[test]
+fn a_copied_picture_the_document_has_is_shared() {
+    let (one, two) = (png(1), png(2));
+    let mut target = Workbench::default();
+    // The second and the third are one picture under two names.
+    let images = vec![one.clone(), two.clone(), two.clone()];
+    target.insert_images(images, [(0., 0.), (2., 0.)]);
+    assert_eq!(target.construction().image_asset_count(), 3);
+    let source = file(&circle("d", "bb/two.png"), &[("bb/two.png", &two)]);
+    check(
+        &mut target,
+        insert(&source, false),
+        &[("pic1", &one), ("pic2", &two), ("pic3", &two), ("d", &two)],
+    );
+    assert_eq!(target.construction().image_asset_count(), 3);
+    assert_eq!(fill_names(&target), ["pic2"]);
+}
+
+#[test]
+fn a_built_in_picture_keeps_its_path() {
+    const ICON: &str = "/org/geogebra/common/icons/svg/common/play.svg";
+    let (one, two) = (png(1), png(2));
+    let source = file(
+        &(button("play", ICON) + &circle("d", "bb/two.png")),
+        &[("bb/two.png", &two)],
+    );
+    let mut target = file(&circle("c", "aa/one.png"), &[("aa/one.png", &one)]);
+    check(
+        &mut target,
+        insert(&source, false),
+        &[("c", &one), ("d", &two), ("play", ICON.as_bytes())],
+    );
+}
+
+/// Pictures a file named: the reference has one table for them.
+#[test]
+fn two_pictures_of_one_archive_name_are_a_conflict() {
+    let (one, two) = (png(1), png(2));
+    let mut target = file(&image("p", "x/a.png"), &[("x/a.png", &one)]);
+    let before = target.snapshot_text();
+    let source = file(&image("q", "x/a.png"), &[("x/a.png", &two)]);
+    let mut other = source.copy_for_insert().unwrap().unwrap();
+    let error = target.insert_objects(&mut other, false).unwrap_err();
+    assert_eq!(error, "another image is named `x/a.png`");
+    assert_eq!(target.snapshot_text(), before);
+    // One picture under one name is no conflict.
+    let same = file(&image("q", "x/a.png"), &[("x/a.png", &one)]);
+    check(
+        &mut target,
+        insert(&same, false),
+        &[("p", &one), ("q", &one)],
+    );
+    assert_eq!(target.construction().image_asset_count(), 1);
+}
+
+/// `count` buttons that show pictures of their own; `shade` keeps the
+/// pictures of two documents apart.
+fn gallery(label: &str, count: usize, shade: u8) -> Workbench {
+    let mut w = Workbench::default();
+    let mut script = String::new();
+    for i in 1..=count {
+        let [low, high] = (i as u16).to_le_bytes();
+        let bytes = encode_png(1, 1, &[shade, high, low]).unwrap();
+        let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+        let name: String = format!("pic{i}")
+            .bytes()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        script += &format!("$imageAsset(_{name}, _{hex})\n");
+        script += &format!("{label}{i} = $image(_{name}, 1, false, true, _, screen(0, 0))\n");
+    }
+    w.load_script(&script).unwrap();
+    assert_eq!(w.construction().image_asset_count(), count);
+    w
+}
+
+#[test]
+fn a_copy_that_brings_too_many_pictures_is_refused() {
+    use geo_import::export::MAX_INSERTED_IMAGE_ASSETS as MAX;
+    let mut target = gallery("p", MAX / 2, 1);
+    insert(&gallery("q", MAX - MAX / 2, 2), false)(&mut target);
+    assert_eq!(target.construction().image_asset_count(), MAX);
+    let more = gallery("p", 1, 3);
+    let depth = target.undo_depth();
+    let error = target
+        .insert_objects(&mut more.copy_for_insert().unwrap().unwrap(), false)
+        .unwrap_err();
+    assert_eq!(error, "too many image assets to save this construction");
+    assert_eq!(target.construction().image_asset_count(), MAX);
+    assert_eq!(target.undo_depth(), depth);
+    // A copy without a new picture, and one in place of an old one, fit.
+    let mut copied = copy(&target, &["p1"]);
+    target.paste_objects(&mut copied).unwrap();
+    assert!(target.undo());
+    insert(&more, true)(&mut target);
+    assert_eq!(target.construction().image_asset_count(), MAX);
+    assert_eq!(shown(&target)["p1"], shown(&more)["p1"]);
+}

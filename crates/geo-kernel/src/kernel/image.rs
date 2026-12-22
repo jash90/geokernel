@@ -106,6 +106,13 @@ impl RasterAsset {
             .clone()
     }
 
+    /// A hash of the bytes, to find equal pictures by. It differs from one
+    /// run of the program to the next, so nothing may be named or ordered
+    /// after it.
+    pub fn digest(&self) -> u64 {
+        self.digest
+    }
+
     pub fn decode(bytes: Vec<u8>) -> Result<Self, String> {
         let mut budget = MAX_DECODE_BYTES;
         Self::decode_with_budget(bytes, MAX_RASTER_MEMORY, &mut budget)

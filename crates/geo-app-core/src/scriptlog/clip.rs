@@ -11,8 +11,11 @@
 //! out of a journal, [`Log::with_clip`] appends them under other labels.
 //! Both walk the journal once.
 
+mod pictures;
+
 use super::*;
 use geo_kernel::script::saved::Property;
+use pictures::Pictures;
 use std::collections::HashMap;
 
 /// The objects of a copy: what a journal says about them.
@@ -469,29 +472,12 @@ impl Log {
     ) -> Result<Log, String> {
         let mut log = self.clone();
         let commands = log.add_copied_tools(&clip.tools)?;
-        let assets: HashMap<&str, &Property> = self
-            .ops
-            .items()
-            .into_iter()
-            .filter_map(|op| match op {
-                Op::SavedProperty(property) => match property.as_ref() {
-                    Property::ImageAsset { name, .. } => Some((name.as_ref(), property.as_ref())),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
+        let pictures = Pictures::new(self, &clip.ops)?;
         for op in &clip.ops {
-            if let Op::SavedProperty(property) = op {
-                if let Property::ImageAsset { name, .. } = property.as_ref() {
-                    match assets.get(name.as_ref()) {
-                        Some(&known) if known == property.as_ref() => continue,
-                        Some(_) => return Err(format!("another image is named `{name}`")),
-                        None => {}
-                    }
-                }
-            }
-            if let Some(mut op) = op.pasted(names, reads, &clip.growing)? {
+            let Some(op) = op.pasted(names, reads, &clip.growing)? else {
+                continue;
+            };
+            if let Some(mut op) = pictures.renamed(op)? {
                 if let Op::Define(entry) = &mut op {
                     if let Some(line) =
                         geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
