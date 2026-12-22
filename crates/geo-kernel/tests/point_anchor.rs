@@ -118,3 +118,14 @@ fn shared_points_determine_the_intersection_order_for_nested_lines_and_circles()
         }
     }
 }
+
+#[test]
+fn an_anchor_uses_the_same_command_dispatch_as_a_construction() {
+    let c = script::load("A=(0,0)\nB=(5,0)\ns=Segment(A,B)\nP=Vertex(s,2)").unwrap();
+    let expr = "Vertex(s,2)";
+    assert_eq!(
+        arithmetic_point_inputs(&c, expr),
+        Some(vec![c.id("s").unwrap()])
+    );
+    expect_same(&c, expr, "P");
+}

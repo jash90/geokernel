@@ -4242,16 +4242,17 @@ pub fn validate_point_increment(
             return Ok(None);
         };
         increment
-    } else if parsed.nodes.iter().all(arithmetic_node) {
-        PointIncrement::Scalar
     } else {
-        return Ok(None);
+        PointIncrement::Scalar
     };
     match increment {
         // A standalone length needs only the type of its named operand.
         PointIncrement::ListLength(_) => return Ok(Some(increment)),
         _ if remaining == 0 => return Ok(None),
-        PointIncrement::Scalar => return Ok(value_of_tree(c, &parsed).map(|_| increment)),
+        PointIncrement::Scalar => {
+            let entry = Entry::new(c, parsed, false);
+            return Ok(evaluate_presentation(c, &entry, remaining).map(|_| increment));
+        }
         PointIncrement::ListExpression(_) => {}
     }
     with_evaluation_budget(remaining.min(MAX_PRESENTATION_WORK), || {
@@ -4273,14 +4274,9 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
         return None;
     }
-    if !reads_list(&parsed.nodes, &parsed.tys) {
-        return if parsed.nodes.iter().all(arithmetic_node) {
-            value_of_tree(c, &parsed)
-        } else {
-            None
-        };
+    if reads_list(&parsed.nodes, &parsed.tys) {
+        point_list_increment(c, &parsed)?;
     }
-    point_list_increment(c, &parsed)?;
     presentation_value(c, &Entry::new(c, parsed, false))
 }
 
