@@ -147,6 +147,32 @@ fn an_absent_or_unusable_asset_leaves_other_objects_available() {
 }
 
 #[test]
+fn an_image_with_an_empty_filename_keeps_its_anchor_without_a_raster() {
+    let source = r#"<geogebra><construction>
+        <element type="image" label="picture">
+            <file name=""/><startPoint number="0" x="1" y="2" z="1"/>
+        </element>
+    </construction></geogebra>"#;
+    let imported = import(source.as_bytes()).unwrap();
+    assert!(imported.skipped.is_empty());
+    assert!(imported.image_assets.is_empty());
+    let c = script::load(&imported.script.join("\n")).unwrap();
+    let picture = c.id("picture").unwrap();
+    assert_eq!(c.value(picture), Value::Image);
+    assert!(c.image_quad(picture, 50.0).is_none());
+    let outputs = vec!["picture".to_owned()];
+    let definitions = [geo_import::export::Definition {
+        line: &imported.script[0],
+        outputs: &outputs,
+    }];
+    let bytes = geo_import::export::ggb(&c, definitions, &Default::default()).unwrap();
+    let copy = load(&bytes);
+    let image = copy.image(copy.id("picture").unwrap()).unwrap();
+    assert!(image.name.is_empty());
+    assert_eq!(image.placement, c.image(picture).unwrap().placement);
+}
+
+#[test]
 fn saved_image_corner_order_and_screen_coordinates() {
     use std::io::{Cursor, Read, Write};
 

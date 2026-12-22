@@ -1693,7 +1693,13 @@ impl<const M: bool> Ctx<'_, M> {
         Some((start, left.1))
     }
 
-    fn fold_list_element(&self, op: Bin, left: &Slot, right: &Slot, depth: u32) -> Option<Slot> {
+    pub(in crate::expr) fn fold_list_element(
+        &self,
+        op: Bin,
+        left: &Slot,
+        right: &Slot,
+        depth: u32,
+    ) -> Option<Slot> {
         let lists = self.lists?;
         match (left.run(), right.run()) {
             (Some(a), Some(b)) => {
@@ -1774,6 +1780,80 @@ impl<const M: bool> Ctx<'_, M> {
             lists.set(start + i as u32, Slot::list(row, width));
         }
         Some((start, height))
+    }
+
+    pub(in crate::expr) fn arithmetic_list_pair(
+        &self,
+        op: Bin,
+        left: (u32, u32),
+        right: (u32, u32),
+    ) -> Option<(u32, u32)> {
+        if op == Bin::Mul {
+            if let (Some(a), Some(b)) = (self.fold_matrix(left), self.fold_matrix(right)) {
+                if a[0].1 as usize != b.len() {
+                    return None;
+                }
+                return self.fold_matrix_product(&a, &b, false);
+            }
+        }
+        self.fold_list_pair(op, left, right, super::super::MAX_DEPTH)
+    }
+
+    /// MyList applies integer powers by successive multiplication in
+    /// order, using the inverse as the base for a negative exponent.
+    pub(in crate::expr) fn matrix_power(
+        &self,
+        operand: (u32, u32),
+        exponent: f64,
+    ) -> Option<Option<(u32, u32)>> {
+        let lists = self.lists?;
+        let mut base = self.fold_matrix(operand)?;
+        Some((|| {
+            if !math::is_integer(exponent) {
+                return Some((lists.len(), 0));
+            }
+            let power = math::java_round(exponent) as i32;
+            let size = base.len() as u32;
+            if power == 1 {
+                return Some(operand);
+            }
+            if base[0].1 != size {
+                return if power == 0 {
+                    Some((lists.len(), 0))
+                } else {
+                    None
+                };
+            }
+            let operand = if power < 0 {
+                let inverse = super::geometry::matrix_list_result(self, ListOp::Invert, operand)?;
+                base = self.fold_matrix(inverse)?;
+                inverse
+            } else {
+                operand
+            };
+            if power == 0 {
+                lists
+                    .charge(u64::from(size) * u64::from(size))
+                    .then_some(())?;
+                let start = lists.reserve(size)?;
+                for i in 0..size {
+                    let row = lists.reserve(size)?;
+                    for j in 0..size {
+                        lists.set(row + j, Slot::number(f64::from(i == j)));
+                    }
+                    lists.set(start + i, Slot::list(row, size));
+                }
+                return Some((start, size));
+            }
+            let mut result = operand;
+            let mut left = base.clone();
+            for _ in 1..power.unsigned_abs() {
+                lists.charge(1).then_some(())?;
+                result = self.fold_matrix_product(&left, &base, false)?;
+                left = self.fold_matrix(result)?;
+            }
+            Some(result)
+        })())
     }
 
     /// CmdProduct uses AlgoProductMatrices for the one-argument matrix

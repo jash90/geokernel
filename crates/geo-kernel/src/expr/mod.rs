@@ -1826,6 +1826,9 @@ fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {
         Node::Apply2(..) if calls => children(node).all(|child| !is_list(child)),
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
+        Node::ListOp(ListOp::Sum, list, _) if tys[*list as usize] == Ty::List(Elem::Function) => {
+            true
+        }
         // `Sum` and `Product` of an expression in `x` over a range
         // (`AlgoFoldExpression` of a function): numbers only
         Node::Call(CallOp::Fold | CallOp::SumFold, ..) | Node::Local(_, Elem::Num) => {
@@ -3350,7 +3353,7 @@ pub(crate) fn list_value_revision(c: &Construction, id: Id) -> Option<u64> {
     Some(entry(c, d).list_value_revision)
 }
 
-fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
+pub(crate) fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
     if let Some(slots) = c.tool_list_slots(id) {
         return Some(slots);
     }
@@ -4702,6 +4705,13 @@ pub fn expression_names(source: &str) -> Vec<&str> {
                 .collect()
         },
     )
+}
+
+/// Coordinate variables resolved by the equation parser in a saved function
+/// expression whose XML omitted the signature.
+pub fn saved_function_coordinates(c: &Construction, source: &str) -> Option<(bool, bool)> {
+    let parsed = parse::parse_equation(c, source).ok()?;
+    Some((parsed.uses_var, parsed.uses_y))
 }
 
 /// The source expressions in a brace-delimited list literal.

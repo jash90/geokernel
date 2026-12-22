@@ -135,6 +135,24 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             .iter()
             .map(|&(_, ty, _)| matches!(ty, Some(Ty::List(_))))
             .collect();
+        if op == ListOp::Sum
+            && matches!(
+                arguments,
+                [(_, Some(Ty::List(Elem::Function)), _)]
+                    | [
+                        (_, Some(Ty::List(Elem::Function)), _),
+                        (_, Some(Ty::Num(0)), _)
+                    ]
+            )
+            && matches!(p.node(args[0]), Node::Obj(_))
+        {
+            p.push_var();
+            return Ok(Some(Node::ListOp(
+                ListOp::Sum,
+                args[0],
+                args.get(1).copied().unwrap_or(NONE),
+            )));
+        }
         if let (&[l, f], &[true, true]) = (&args[..], &lists[..]) {
             return if op == ListOp::Sum || weighted {
                 angle_result(p, start, arguments[0].1, Node::ListOp(op, l, f)).map(Some)
@@ -396,9 +414,9 @@ pub(super) fn list_type(
     op: ListOp,
     elem: Elem,
     numbers: bool,
-    _nodes: &[Node],
+    nodes: &[Node],
     _tys: &[Ty],
-    _l: u32,
+    l: u32,
     n: u32,
 ) -> Result<Option<Ty>, String> {
     Ok(Some(match op {
@@ -406,6 +424,9 @@ pub(super) fn list_type(
         // `Sum` of points is a point (`AlgoSum`); the sum of complex
         // numbers is a plain point
         ListOp::Sum if matches!(elem, Elem::Vec | Elem::Complex) => Ty::Vec,
+        ListOp::Sum if elem == Elem::Function && matches!(nodes[l as usize], Node::Obj(_)) => {
+            Ty::Num(0)
+        }
         ListOp::Sum => of_numbers(numbers)?,
         // `AlgoStats1D` of a list of points is undefined
         ListOp::Mean if n == NONE && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Num(0),

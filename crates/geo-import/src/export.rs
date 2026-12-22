@@ -1124,6 +1124,9 @@ impl Writer<'_> {
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
             normalized.as_ref()
+        } else if self.c.kind(id) == Kind::List && source.contains("$functionInterval") {
+            normalized = saved_interval_list(source);
+            normalized.as_ref()
         } else {
             source
         };
@@ -1369,6 +1372,23 @@ fn frozen_copy_source<'a>(c: &'a Construction, id: Id, line: &'a str) -> Option<
         Some(rhs.trim())
     })?;
     script::has_frozen_copy(source).then_some(source)
+}
+
+fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
+    let Some(items) = script::split_list_literal(source) else {
+        return source.into();
+    };
+    let items = items
+        .into_iter()
+        .map(|item| {
+            if let Some(args) = item.strip_prefix("$functionInterval(") {
+                format!("Function({args}")
+            } else {
+                item.to_owned()
+            }
+        })
+        .collect::<Vec<_>>();
+    format!("{{{}}}", items.join(", ")).into()
 }
 
 /// Lower journal-only inline arguments before writing the command parameters.

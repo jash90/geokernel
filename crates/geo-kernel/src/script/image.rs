@@ -101,7 +101,7 @@ fn define_inner(c: &mut Construction, label: &str, rhs: &str) -> Result<Id, Stri
     };
     let (form, args) = split_call(placement).ok_or("invalid image placement")?;
     let name = decode_text(name)?;
-    if !c.has_image_asset(&name) {
+    if !name.is_empty() && !c.has_image_asset(&name) {
         return Err("missing image asset".into());
     }
     let placement = match (form, args.as_slice()) {

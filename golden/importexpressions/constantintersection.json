@@ -1,0 +1,84 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "importexpressions-constantintersection-001",
+      "group": "importexpressions",
+      "script": [
+        "f(x) = x^2",
+        "h = 9",
+        "A = Intersect(f, h, 1)",
+        "B = Intersect(f, h, 2)",
+        "L = {Intersect(f, 4)}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "h", "value": 16.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 9.0 },
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 9.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 9.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+            ]
+          }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "h": { "type": "number", "defined": true, "value": 16.0 },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 16.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 16.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
