@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"id": "valueforms-sequence-001", "group": "valueforms", "script": ["a = 3", "d = 5", "w = \u03c0 / d", "L = Sequence(sin(k * \u03c0 * a) / k^2 * sin(k * \u03c0 * x / a), k, 1, 2)", "M = Sequence(cos(k * w / 3 * x), k, 1, 2)", "T = Text(L)", "U = Text(M)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "d", "value": -5.0}]},
+    {"id": "valueforms-nestedsequence-001", "group": "valueforms", "script": ["a = 3", "L = Sequence({k * x, cos(k * a) * x}, k, 1, 2)", "T = Text(L)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 4.0}]},
+    {"id": "valueforms-restrictedlist-001", "group": "valueforms", "script": ["a = 4", "upper = 2a", "L = {Function(a^2 - x^2, 0, a), Function(a^2 + x^2, a, upper)}", "T = Text(L)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 3.0}]},
+    {"id": "valueforms-conic-001", "group": "valueforms", "script": ["a = 2", "p: (x - a)^2 - 3 * a * (y - 1) = 0", "r: (y - a)^2 - 3 * a * (x - 1) = 0", "q = If(a > 0, p, r)", "T = \"\" + q"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": -4.0}]},
+    {"id": "valueforms-emptysum-001", "group": "valueforms", "script": ["n = 2", "L = Sequence(k * x, k, 1, n)", "f(x) = 2 Sum(L, n)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 0.0}, {"action": "set_number", "label": "n", "value": 1.0}]},
+    {"id": "valueforms-locusoverflow-001", "group": "valueforms", "script": ["s = Slider(0, 1)", "A = (3, 4)", "B = (0, 0)", "Q = Dilate(A, If(s < 0.5, 1, 10^308), B)", "L = Locus(Q, s)"], "steps": [{"action": "initial"}]}
+  ]
+}
