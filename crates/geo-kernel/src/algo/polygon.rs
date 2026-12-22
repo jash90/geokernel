@@ -135,8 +135,8 @@ pub enum PolygonDef {
     RigidFrameVertex {
         anchor: Id,
         pivot: Id,
-        along: f64,
-        across: f64,
+        /// No local coordinates exist if the first edge started at length zero.
+        offset: Option<(f64, f64)>,
     },
     /// A vertex in a rigid copy whose shape follows its source polygon,
     /// turned by the bearing of `pivot`, the copy's second vertex, from
@@ -1005,12 +1005,11 @@ impl Group for PolygonDef {
             PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                along,
-                across,
+                offset,
             } => {
                 c.expect(anchor, POINT)?;
                 c.expect(pivot, POINT)?;
-                if along.is_finite() && across.is_finite() {
+                if offset.is_none_or(|(along, across)| along.is_finite() && across.is_finite()) {
                     Ok(())
                 } else {
                     Err(Error::NotFinite)
@@ -1088,9 +1087,9 @@ impl Group for PolygonDef {
             PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                along,
-                across,
+                offset,
             } => {
+                let (along, across) = offset?;
                 let (x, y) = c.point(anchor)?;
                 let (px, py) = c.point(pivot)?;
                 let (dx, dy) = (px - x, py - y);
@@ -2421,10 +2420,9 @@ fn rigid_point_definitions(
     let (px, py) = c.point(pivot)?;
     let (dx, dy) = (px - x, py - y);
     let radius = dx.hypot(dy);
-    if !radius.is_finite() || radius == 0.0 {
+    if !radius.is_finite() {
         return None;
     }
-    let (cos, sin) = (dx / radius, dy / radius);
     let mut defs = Vec::with_capacity(points.len() - 1);
     defs.push((
         pivot,
@@ -2436,18 +2434,23 @@ fn rigid_point_definitions(
     ));
     for &id in rest {
         let (u, v) = c.point(id)?;
-        let (u, v) = (u - x, v - y);
-        let (along, across) = (u * cos + v * sin, v * cos - u * sin);
-        if !(along.is_finite() && across.is_finite()) {
-            return None;
-        }
+        let offset = if radius == 0.0 {
+            None
+        } else {
+            let (cos, sin) = (dx / radius, dy / radius);
+            let (u, v) = (u - x, v - y);
+            let (along, across) = (u * cos + v * sin, v * cos - u * sin);
+            if !(along.is_finite() && across.is_finite()) {
+                return None;
+            }
+            Some((along, across))
+        };
         defs.push((
             id,
             Def::Polygon(PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                along,
-                across,
+                offset,
             }),
         ));
     }

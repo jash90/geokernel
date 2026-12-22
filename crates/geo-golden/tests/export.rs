@@ -83,6 +83,7 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("implicit-equations-003", 2),
     ("lists-objects-001", 0),
     ("locus-slider-001", 0),
+    ("rigidzero-points-001", 2),
     ("optimizerreview-reload-001", 1),
     ("optimizerreview-roundtrip-001", 4),
     ("optimizerreview-redefine-001", 2),

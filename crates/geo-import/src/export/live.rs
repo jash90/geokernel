@@ -34,17 +34,23 @@ impl Writer<'_> {
             Def::Polygon(PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                along,
-                across,
+                offset,
             }) => {
                 let (anchor, pivot) = (c.label(anchor), c.label(pivot));
                 let dx = format!("(x({pivot}) - x({anchor}))");
                 let dy = format!("(y({pivot}) - y({anchor}))");
-                let length = format!("sqrt({dx}^2 + {dy}^2)");
-                let (along, across) = (number(along), number(across));
-                let x = format!("x({anchor}) + (({along}) * {dx} - ({across}) * {dy}) / {length}");
-                let y = format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
-                self.expression(id, &format!("({x}, {y})"))?;
+                let exp = if let Some((along, across)) = offset {
+                    let length = format!("sqrt({dx}^2 + {dy}^2)");
+                    let (along, across) = (number(along), number(across));
+                    let x =
+                        format!("x({anchor}) + (({along}) * {dx} - ({across}) * {dy}) / {length}");
+                    let y =
+                        format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
+                    format!("({x}, {y})")
+                } else {
+                    format!("({dx} * (0 / 0), {dy} * (0 / 0))")
+                };
+                self.expression(id, &exp)?;
             }
             _ => unreachable!("a replacement rigid vertex"),
         }
