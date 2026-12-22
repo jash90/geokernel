@@ -1,0 +1,35 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-023",
+  "script": [
+    "common = BarChart({CommonDenominator(1 / 2, 1 / 3), 17, 18}, {2, 3, 4})",
+    "based = BarChart({FromBase(\"11\", 2), 17, 18}, {2, 3, 4})",
+    "long = BarChart({Length((3, 4)), 17, 18}, {2, 3, 4})",
+    "chosen = BarChart({nCr(4, 2), 17, 18}, {2, 3, 4})",
+    "summed = BarChart({Sum(2, x, 1, 3), 17, 18}, {2, 3, 4})",
+    "dotted = BarChart({Dot((1, 2), (3, 1)), 17, 18}, {2, 3, 4})",
+    "crossed = BarChart({Cross((1, 2), (3, 1)), 17, 18}, {2, 3, 4})",
+    "binomial = BarChart({BinomialCoefficient(4, 2), 17, 18}, {2, 3, 4})",
+    "kept = BarChart(KeepIf(a > 1, a, {1, 2, 3, 4}), {2, 3, 4})",
+    "common = BarChart({CommonDenominator(1 / 2, 1 / 3), 17, 18}, {2, 3, 9})",
+    "based = BarChart({FromBase(\"11\", 2), 17, 18}, {2, 3, 9})",
+    "long = BarChart({Length((3, 4)), 17, 18}, {2, 3, 9})",
+    "chosen = BarChart({nCr(4, 2), 17, 18}, {2, 3, 9})",
+    "summed = BarChart({Sum(2, x, 1, 3), 17, 18}, {2, 3, 9})",
+    "dotted = BarChart({Dot((1, 2), (3, 1)), 17, 18}, {2, 3, 9})",
+    "crossed = BarChart({Cross((1, 2), (3, 1)), 17, 18}, {2, 3, 9})",
+    "binomial = BarChart({BinomialCoefficient(4, 2), 17, 18}, {2, 3, 9})",
+    "kept = BarChart(KeepIf(a > 1, a, {1, 2, 3, 4}), {2, 3, 9})"
+  ],
+  "objects": {
+    "chosen": { "type": "number", "defined": true, "value": 154.0 },
+    "dotted": { "type": "number", "defined": true, "value": 168.0 },
+    "crossed": { "type": "number", "defined": true, "value": 308.0 },
+    "binomial": { "type": "number", "defined": true, "value": 154.0 },
+    "common": { "type": "number", "defined": true, "value": 154.0 },
+    "based": { "type": "number", "defined": true, "value": 196.0 },
+    "long": { "type": "number", "defined": true, "value": 168.0 },
+    "summed": { "type": "number", "defined": true, "value": 154.0 },
+    "kept": { "type": "number", "defined": true, "value": 14.0 }
+  }
+}

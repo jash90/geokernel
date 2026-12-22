@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-024",
+  "script": [
+    "bars = BarChart({2, 3, 4}, {2, 3, 4})",
+    "A1 = BarChart({2, 3, 4}, {2, 3, 4})",
+    "A2 = BarChart({2, 3, 4}, {2, 3, 4})",
+    "A3 = BarChart({2, 3, 4}, {2, 3, 4})",
+    "C2 = A2 + 1",
+    "FillCells(A1:A2, {5, 6})",
+    "A1 = BarChart({2, 3, 4}, {2, 3, 4})",
+    "FillCells(A3:A3, BarChart({2, 3, 4}, {1, 2, 3}))"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": true, "value": 9.0 },
+    "A2": { "type": "number", "defined": true, "value": 6.0 },
+    "A1": { "type": "number", "defined": true, "value": 9.0 },
+    "A3": { "type": "number", "defined": true, "value": 6.0 }
+  }
+}

@@ -1314,6 +1314,43 @@ for undefined_chart, short_chart in [("read", "some"), ("bars", "thin")]:
         {"action": "run", "input": f"{short_chart} = BarChart({{2, 3, 4}}, {{2, 3, 4}}, 1)"},
     ]
 case("chart-parts", inputs + charts + ["reader = read + some"], steps)
+# Arguments that are commands or expressions of commands: the same line prints
+# the same definition, also once the file was read again.
+objects = ["f(x) = x^2", "A = (0, 0)", "B = (3, 0)", "k = 2"]
+nested = ["area = BarChart({1, 2}, {Integral(f, 0, 1), Integral(f, 1, k)})",
+          "wide = BarChart({2, 3, 4}, {2, 3, 4}, Distance(A, B))",
+          "centred = PieChart({1, 2, 3}, Midpoint(A, B))",
+          "mixed = PieChart({f(k), Distance(A, B), 2 Integral(f, 0, 1) + 1})",
+          "flat = PieChart(Flatten({{Integral(f, 0, 1), 2}, {Distance(A, B)}}))"]
+case("chart-parts", objects + nested, rerun(nested, nested))
+reread = rerun(nested, nested)
+reread.insert(len(nested), {"action": "reopen"})
+case("chart-parts", objects + nested, reread)
+# Another bound, operand or factor is another definition.
+case("chart-parts", objects + nested, rerun(nested, [
+    "area = BarChart({1, 2}, {Integral(f, 0, 1), Integral(f, 0, k)})",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, Distance(B, A))",
+    "centred = PieChart({1, 2, 3}, Midpoint(B, A))",
+    "mixed = PieChart({f(k), Distance(A, B), 3 Integral(f, 0, 1) + 1})",
+    "flat = PieChart(Flatten({{Integral(f, 0, 1), 3}, {Distance(A, B)}}))",
+]))
+# The output of a command is no constant, whatever it reads.
+commands = {"common": "CommonDenominator(1 / 2, 1 / 3)", "based": 'FromBase("11", 2)',
+            "long": "Length((3, 4))", "chosen": "nCr(4, 2)", "summed": "Sum(2, x, 1, 3)",
+            "dotted": "Dot((1, 2), (3, 1))", "crossed": "Cross((1, 2), (3, 1))",
+            "binomial": "BinomialCoefficient(4, 2)"}
+of_commands = [f"{name} = BarChart({{{call}, 17, 18}}, {{2, 3, 4}})"
+               for name, call in commands.items()]
+of_commands.append("kept = BarChart(KeepIf(a > 1, a, {1, 2, 3, 4}), {2, 3, 4})")
+case("chart-parts", of_commands, rerun(of_commands, [
+    line.replace("{2, 3, 4})", "{2, 3, 9})") for line in of_commands
+]))
+# FillCells removes what its cells held, with the objects that read it.
+filled = [f"{cell} = BarChart({{2, 3, 4}}, {{2, 3, 4}})" for cell in ("bars", "A1", "A2", "A3")]
+case("chart-parts", filled + ["C2 = A2 + 1"], rerun(filled, [
+    "FillCells(A1:A2, {5, 6})", "A1 = BarChart({2, 3, 4}, {2, 3, 4})",
+    "FillCells(A3:A3, BarChart({2, 3, 4}, {1, 2, 3}))",
+]))
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
