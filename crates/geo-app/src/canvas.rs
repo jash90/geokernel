@@ -248,7 +248,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let time = ui.input(|input| input.time);
     if let Some(restored) = app.take_script_view() {
         if factor_zoom && restored != cam {
-            app.script_zoom = Some((app.view_at(), cam, restored, time));
+            app.script_zoom = Some((cam, restored, time));
         } else {
             app.script_zoom = None;
             cam = restored;
@@ -256,7 +256,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         app.view_gesture = Default::default();
         app.pinching = false;
     }
-    if let Some((view, from, to, start)) = app.script_zoom {
+    if let Some((from, to, start)) = app.script_zoom {
         let interrupted = fed.owned.is_some()
             || fed.secondary.is_some()
             || request.is_some()
@@ -268,7 +268,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             });
         // CoordSystemAnimationD uses a 10 ms timer for four factor steps.
         let part = ((time - start) / 0.01).floor() / 4.0;
-        if view != app.view_at() || !zoomable {
+        if !zoomable {
             app.script_zoom = None;
         } else if part >= 1.0 || interrupted {
             cam = to;

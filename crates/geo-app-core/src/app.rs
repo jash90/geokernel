@@ -14,7 +14,6 @@ use crate::properties::EditError;
 use crate::snap::Snap;
 use crate::tools::{Outcome, Tool, ToolState};
 use crate::view::Camera;
-use crate::views::ViewId;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::Id;
 use std::cell::RefCell;
@@ -367,7 +366,7 @@ pub struct App {
     /// step when the tool is left (`endOfMode`).
     pub zoom_clicks: Option<(Tool, Camera, u64)>,
     /// Active view, start and target camera, and start time for a factor zoom.
-    pub script_zoom: Option<(ViewId, Camera, Camera, f64)>,
+    pub script_zoom: Option<(Camera, Camera, f64)>,
 }
 
 impl App {

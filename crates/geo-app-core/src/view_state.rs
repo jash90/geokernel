@@ -11,6 +11,7 @@ use crate::views::ViewId;
 /// The parts of `App` that belong to one graphics view.
 struct ViewState {
     camera: Option<crate::view::Camera>,
+    script_zoom: Option<(crate::view::Camera, crate::view::Camera, f64)>,
     locus_sample_time: Option<f64>,
     view_request: Option<ViewRequest>,
     drag: Option<crate::interact::Drag>,
@@ -66,6 +67,7 @@ impl ViewState {
         gesture.set_pan_lock(app.rules.pan_axis_lock);
         ViewState {
             camera: None,
+            script_zoom: None,
             locus_sample_time: None,
             view_request: Some(ViewRequest::Initial),
             drag: None,
@@ -103,6 +105,7 @@ impl ViewState {
         let decor = self.decor.replace(app.decor);
         app.decor = decor.unwrap_or_else(|| Decor::for_document(&app.wb));
         swap(&mut self.camera, &mut app.camera);
+        swap(&mut self.script_zoom, &mut app.script_zoom);
         swap(&mut self.locus_sample_time, &mut app.locus_sample_time);
         swap(&mut self.view_request, &mut app.view_request);
         swap(&mut self.drag, &mut app.drag);
@@ -187,6 +190,7 @@ impl App {
     /// a view opens as the file's panel says.
     pub fn reset_views(&mut self) {
         self.views = ViewStates::at(self.wb.view_at());
+        self.script_zoom = None;
         self.style_bar = file_style_bar(self, self.wb.view_at());
     }
 }
