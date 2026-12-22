@@ -26,6 +26,9 @@
 //! when the locus was deleted (`Op::Freeze`). It keeps the start over
 //! every later rebuild, and a script does not save it.
 //!
+//! The label that a later update gives to an output of a command goes into
+//! the line of the command (see `late.rs`).
+//!
 //! A crossing revealed by a move is saved as a slot definition after that
 //! move. Its exact label and its origin survive further moves and replay.
 //! A simultaneous move is saved as one `$movePoints` directive.
@@ -42,6 +45,7 @@ use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
+use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::kernel::text::TextPosition;
 use geo_kernel::kernel::tools::{Tool, Tools};
 use geo_kernel::kernel::{Construction, Def, EquationForm, Id, Kind, Value};
@@ -59,6 +63,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
+mod late;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
@@ -1644,12 +1649,15 @@ impl Log {
         );
     }
 
-    pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) {
+    /// Returns the outputs that got a label: a file has no name for an
+    /// output without one, which then takes a default name once it shows.
+    pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) -> Vec<Id> {
         if c.restore_empty_output_labels()
             && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
         {
             self.record_saved_property(Property::RestoreEmptyOutputLabels);
         }
+        let published = self.settle_output_labels(c).published;
         if c.reset_circle_records() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetCircleRecords)));
@@ -1674,6 +1682,7 @@ impl Log {
         }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
+        published
     }
 
     /// The reference draws every text anew when it reloads a construction.
@@ -1836,27 +1845,29 @@ impl Log {
         c: &mut Construction,
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
-    ) -> (bool, Vec<(String, String)>) {
+    ) -> (bool, OutputLabelChanges) {
         let mut births = Vec::new();
         let released = groups.grow_after(c, changed, |_, id, line| {
             births.push((id, line.to_owned()));
         });
-        let (renamed, renames) = c.take_output_label_changes();
-        self.record_output_renames(&renames);
+        let changes = self.settle_output_labels(c);
         for (id, line) in &births {
             self.record_definition(c, c.len(), Some(*id), line);
         }
-        let relabelled = renames.iter().map(|(old, _)| old.as_str());
-        let born = births.iter().map(|&(id, _)| c.label(id));
-        self.note_returned(&relabelled.chain(born).collect());
+        self.note_returned(&births.iter().map(|&(id, _)| c.label(id)).collect());
         if released {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
         }
-        (released || renamed || !births.is_empty(), renames)
+        (
+            released || changes.relabelled || !births.is_empty(),
+            changes,
+        )
     }
 
-    fn record_output_renames(&mut self, renames: &[(String, String)]) {
+    /// Whether every line that names one of the objects could be rewritten.
+    fn record_output_renames(&mut self, renames: &[(String, String)]) -> bool {
+        let mut complete = true;
         for (old, new) in renames {
             let start = self
                 .ops
@@ -1864,11 +1875,13 @@ impl Log {
                 .iter()
                 .rposition(|op| matches!(op, Op::Define(entry) if entry.labels.contains(old)));
             if let Some(start) = start {
-                if let Ok(log) = self.renamed_exactly(old, new, start) {
-                    *self = log;
+                match self.renamed_exactly(old, new, start) {
+                    Ok(log) => *self = log,
+                    Err(_) => complete = false,
                 }
             }
         }
+        complete
     }
 
     pub(crate) fn grow_after_step(
@@ -1981,13 +1994,17 @@ impl Log {
     }
 
     /// The left side of the line that created `label`, up to and with its
-    /// first `:` or `=`.
+    /// first `:` or `=`. A line that makes other objects too is no head for
+    /// a new definition of this one.
     pub fn head_of(&self, label: &str) -> Option<String> {
         let entry = self
             .entries_rev()
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
         let body = split_comment(&entry.line).0;
         let end = body.find([':', '='])?;
+        if !defined_labels(body).eq([label]) {
+            return Some(format!("{label} ="));
+        }
         body.get(..=end).map(|head| head.trim().to_owned())
     }
 
@@ -3090,6 +3107,7 @@ impl Log {
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
+        kept.settle_output_labels(&mut c);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
@@ -3320,6 +3338,7 @@ impl Log {
         kept.protocol.arrange(&mut c);
         kept.traces = self.traces.clone();
         self.replay_conditions(&mut c, &mut kept);
+        kept.settle_output_labels(&mut c);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
@@ -3862,6 +3881,7 @@ impl Log {
                 });
             }
         }
+        log.settle_output_labels(&mut c);
         if checked {
             log.reset_inequality_helpers(&mut c);
         }
@@ -4036,6 +4056,7 @@ impl Log {
                 log.grow_boundary_outputs(&mut c, &mut groups, std::iter::once(id));
             }
         }
+        log.settle_output_labels(&mut c);
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();
         Ok((c, log))

@@ -65,6 +65,43 @@ fn explicit_labels_do_not_depend_on_what_is_defined() {
 }
 
 #[test]
+fn an_empty_slot_waits_for_the_name_of_the_command() {
+    let names = |c: &Construction, id| -> Vec<String> {
+        let label = |id| c.label(id).trim_start_matches('\0').to_owned();
+        c.output_slots(id).unwrap().into_iter().map(label).collect()
+    };
+    let conic = "k = -1\nc: x^2 + k y^2 = 4\n";
+    for (line, third) in [
+        ("V = Vertex(c)", "V_{4}"),
+        ("{V_{1}, V_{2}, , } = Vertex(c)", "V_{4}"),
+        ("{W, V_{2}, , } = Vertex(c)", "V_{1}"),
+        ("{V_{1}, W, , } = Vertex(c)", "V_{2}"),
+    ] {
+        let mut c = load(&format!("{conic}{line}\n")).unwrap();
+        let k = c.id("k").unwrap();
+        c.set_number(k, 1.0).unwrap();
+        // The fourth vertex waits for the name of the third one as well.
+        let fourth = c.id("V_{3}").unwrap_or_else(|| panic!("{line}"));
+        assert_eq!(names(&c, fourth)[2..], [third, "V_{3}"], "{line}");
+        let changes = c.take_output_label_changes();
+        assert_eq!(changes.published.len(), 2);
+        assert!(c.take_output_label_changes().published.is_empty());
+    }
+    // One labelled output tells nothing about the others.
+    let mut c = load(&format!("{BASE}Q = (2, 0)\n{{t, }} = Tangent(Q, k)\n")).unwrap();
+    let q = c.id("Q").unwrap();
+    c.move_point(q, 3.0, 0.0).unwrap();
+    assert!(c.take_output_label_changes().published.is_empty());
+
+    let polygon =
+        "D = (0, 0)\nE = (2, 0)\nn = -1\nF = (0, sqrt(n))\n{p, f_{1}, , } = Polygon(D, E, F)\n";
+    let mut c = load(polygon).unwrap();
+    let n = c.id("n").unwrap();
+    c.set_number(n, 4.0).unwrap();
+    assert_eq!(names(&c, c.id("p").unwrap()), ["p", "f_{1}", "d", "e"]);
+}
+
+#[test]
 fn deprecated_clip_commands_accept_explicit_conic_output_labels() {
     let input = "O = (0, 0)\nk = Circle(O, 2)\nA = (-4, 0)\nB = (4, 0)\ns = Segment(A, B)";
     let expected = load(&format!("{input}\n{{cut}} = IntersectPath(s, k)")).unwrap();

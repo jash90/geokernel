@@ -65,6 +65,12 @@ impl Workbench {
     /// from the program's own style is written to the journal, so that a
     /// document made with the factory styles has none of it.
     pub(super) fn style_new_objects(&mut self, from: usize) {
+        let ids = self.construction.ids().skip(from).collect();
+        self.style_as_new(ids);
+    }
+
+    pub(super) fn style_as_new(&mut self, mut ids: Vec<Id>) {
+        ids.retain(|&id| !self.construction.label(id).starts_with('\0'));
         let labeling = self.labeling();
         let factory = self.defaults.is_factory();
         let used = i32::from(self.construction.drawing_layers().last().unwrap_or(0));
@@ -72,15 +78,10 @@ impl Workbench {
         self.objects_changed();
         let plain = factory && layer == 0 && labeling.shows_everything();
         let styles = self.defaults.clone();
-        let ids: Vec<Id> = self
-            .construction
-            .ids()
-            .skip(from)
-            .filter(|&id| !self.construction.label(id).starts_with('\0'))
-            .collect();
         let polygon = ids
             .iter()
-            .any(|&id| self.construction.kind(id) == Kind::Polygon)
+            .map(|&id| self.construction.output_owner(id).unwrap_or(id))
+            .any(|id| self.construction.kind(id) == Kind::Polygon)
             .then(|| styles.style(defaults::POLYGON))
             .flatten();
         // `blackWhiteMode`: black and not filled, whatever the style says

@@ -1391,7 +1391,9 @@ impl Workbench {
         pairs: &[(String, String)],
         turtle: Option<(&str, &str)>,
     ) -> Result<(), String> {
+        self.settle_output_labels();
         let mut log = self.copy(&self.log);
+        log.state_waiting_outputs(&self.construction);
         for (label, new) in pairs {
             log = log.renamed(label, new)?;
         }

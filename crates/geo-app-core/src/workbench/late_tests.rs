@@ -1,0 +1,262 @@
+//! Outputs that get their label after their command ran: what the edits of
+//! the document do with them.
+
+use super::Workbench;
+use crate::properties::Field;
+use crate::views::ViewId;
+use crate::{defaults, scriptlog::Log};
+use geo_kernel::Value;
+
+const TANGENT: &str = "A = (0, 0)\nP = (1, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+const HYPERBOLA: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+
+fn labels(wb: &Workbench) -> Vec<String> {
+    let c = wb.construction();
+    let mut labels: Vec<_> = wb.object_ids().map(|id| c.label(id).to_owned()).collect();
+    labels.sort();
+    labels
+}
+
+fn values(wb: &Workbench) -> Vec<(String, Value)> {
+    let c = wb.construction();
+    let value = |label: String| (c.value(c.id(&label).unwrap()), label);
+    labels(wb)
+        .into_iter()
+        .map(value)
+        .map(|(value, label)| (label, value))
+        .collect()
+}
+
+fn set(wb: &mut Workbench, label: &str, value: f64) {
+    let id = wb.construction().id(label).unwrap();
+    assert!(wb.set_number(id, value), "{label}");
+}
+
+fn place(wb: &mut Workbench, label: &str, x: f64, y: f64) {
+    let id = wb.construction().id(label).unwrap();
+    assert!(wb.move_point(id, x, y), "{label}");
+}
+
+/// The second tangent has no label while the point is on the circle. An undo
+/// step names it `f` when the step has both.
+fn tangent(more: &str) -> Workbench {
+    let mut wb = Workbench::from_script(&format!("{TANGENT}\n{more}")).unwrap();
+    place(&mut wb, "P", 2.0, 0.0);
+    place(&mut wb, "P", 3.0, 0.0);
+    assert!(wb.undo());
+    wb
+}
+
+/// The journal makes the document again, by each of its readers.
+fn assert_replays(wb: &Workbench, what: &str) {
+    assert_rebuilds(wb, what);
+    let (c, _) = Log::load(&wb.log.to_script()).unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert_same(wb, &c, &format!("{what}: the script"));
+}
+
+fn assert_same(wb: &Workbench, c: &geo_kernel::Construction, what: &str) {
+    let live = values(wb);
+    for (label, value) in &live {
+        let id = c.id(label);
+        let id = id.unwrap_or_else(|| panic!("{what} has no {label}"));
+        let made = c.value(id);
+        assert_eq!(format!("{made:?}"), format!("{value:?}"), "{what}: {label}");
+    }
+    let made = crate::scriptlog::object_ids(c).count();
+    assert_eq!(made, live.len(), "{what}");
+}
+
+fn assert_rebuilds(wb: &Workbench, what: &str) {
+    let (c, kept) = wb.log.rebuild().unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert_same(wb, &c, &format!("{what}: the rebuild"));
+    assert_eq!(kept, wb.log, "{what}");
+    let text = wb.log.to_labelled_script();
+    let (c, _, rejected) = Log::load_tolerant(&text, true).unwrap();
+    assert!(rejected.is_empty(), "{what}: {rejected:?}\n{text}");
+    assert_same(wb, &c, &format!("{what}: the snapshot"));
+}
+
+#[test]
+fn a_late_label_is_written_into_the_line_of_its_command() {
+    let mut wb = tangent("");
+    assert_eq!(labels(&wb), ["A", "P", "c", "f", "t"]);
+    assert_eq!(wb.definition("f"), Some("Tangent(P, c)"));
+    assert!(wb.snapshot_text().contains("{t, f} = Tangent(P, c)\n"));
+    assert_replays(&wb, "tangent");
+    wb.rename_object("f", "g").unwrap();
+    assert!(wb.snapshot_text().contains("{t, g} = Tangent(P, c)\n"));
+    assert!(wb.undo());
+    let f = wb.construction().id("f").unwrap();
+    assert!(wb.delete(f));
+    assert_eq!(labels(&wb), ["A", "P", "c"]);
+    assert!(wb.undo());
+    assert_eq!(labels(&wb), ["A", "P", "c", "f", "t"]);
+}
+
+/// The first of the outputs gets its label last here.
+#[test]
+fn late_labels_stand_in_the_order_of_the_algorithm() {
+    let script = "A = (0, 0)\nB = (2, 0)\nn = -1\nm = -1\nC = (2, sqrt(n))\n\
+                  D = (sqrt(m) - 1, 1)\np = Polygon(A, B, C, D)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    set(&mut wb, "n", 4.0);
+    let line = "{p, a, b, , } = Polygon(A, B, C, D)";
+    assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
+    assert_replays(&wb, "one side");
+    // A replay keeps the names that the other sides wait for.
+    wb.rename_object("b", "side").unwrap();
+    set(&mut wb, "m", 1.0);
+    let line = "{p, a, side, c, d} = Polygon(A, B, C, D)";
+    assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
+    assert_replays(&wb, "every side");
+    let script = "A = (0, 0)\nB = (2, 0)\nn = -1\np = Polygon(A, B, (0, sqrt(n)))";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let before = labels(&wb).len();
+    set(&mut wb, "n", 4.0);
+    assert_eq!(labels(&wb).len(), before + 2);
+    assert_replays(&wb, "a vertex without a name");
+    wb.rename_object("A", "A_9").unwrap();
+    assert_replays(&wb, "a renamed vertex");
+}
+
+#[test]
+fn an_object_that_makes_room_for_a_late_label_keeps_what_the_document_says_of_it() {
+    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+    for line in ["V_{3} = (5, 5)", "M = Midpoint(V_{3}, (0, 0))"] {
+        wb.run_line(line).unwrap();
+    }
+    let number = wb.construction().id("V_{3}").unwrap();
+    wb.toggle_visible(number);
+    assert!(!wb.is_visible(number));
+    set(&mut wb, "k", 1.0);
+    let c = wb.construction();
+    let moved = c.id("V_{4}").unwrap();
+    assert_eq!(c.value(moved), Value::Point { x: 5.0, y: 5.0 });
+    assert!(!wb.is_visible(moved));
+    for label in ["V_{1}", "V_{2}", "V_{3}", "V_{5}"] {
+        let vertex = wb.construction().id(label).unwrap();
+        assert!(wb.is_visible(vertex), "{label}");
+    }
+    assert_eq!(wb.definition("M"), Some("Midpoint(V_{4}, (0, 0))"));
+    assert_replays(&wb, "displaced point");
+    // The replay is no update that moves the labels again.
+    let vertex = wb.construction().id("V_{3}").unwrap();
+    wb.set_label_offset(vertex, (30.0, 40.0));
+    wb.run_line("P = (1, 2)").unwrap();
+    assert!(wb.undo() && wb.redo());
+    set(&mut wb, "k", 1.5);
+    let vertex = wb.construction().id("V_{3}").unwrap();
+    assert_eq!(wb.label_offset(vertex), Some((30.0, 40.0)));
+    let c = wb.construction();
+    let moved = c.id("V_{4}").unwrap();
+    assert_eq!(c.value(moved), Value::Point { x: 5.0, y: 5.0 });
+    assert!(!wb.is_visible(moved));
+}
+
+#[test]
+fn a_late_output_looks_like_a_new_object() {
+    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+    wb.set_default(defaults::POINT_DEPENDENT, Field::Color, "#123456")
+        .unwrap();
+    set(&mut wb, "k", 1.0);
+    let color = |wb: &Workbench, label: &str| {
+        wb.property_value(wb.construction().id(label).unwrap(), Field::Color)
+    };
+    assert_eq!(color(&wb, "V_{3}"), "#123456");
+    assert_ne!(color(&wb, "V_{1}"), "#123456");
+    assert_replays(&wb, "styled");
+    let mut wb = Workbench::from_script(TANGENT).unwrap();
+    place(&mut wb, "P", 2.0, 0.0);
+    place(&mut wb, "P", 3.0, 0.0);
+    wb.set_default(defaults::LINE, Field::Color, "#123456")
+        .unwrap();
+    assert!(wb.undo());
+    assert_eq!(color(&wb, "f"), "#123456");
+    assert_ne!(color(&wb, "t"), "#123456");
+}
+
+#[test]
+fn a_late_output_is_in_the_view_of_its_command() {
+    let mut wb = Workbench::from_script("k = -1\nc: x^2 + k y^2 = 4").unwrap();
+    wb.set_perspective("GD").unwrap();
+    assert!(wb.set_active_view(ViewId::Second));
+    wb.run_line("V = Vertex(c)").unwrap();
+    assert!(wb.set_active_view(ViewId::First));
+    set(&mut wb, "k", 1.0);
+    for label in ["V_{1}", "V_{3}", "V_{4}"] {
+        let id = wb.construction().id(label).unwrap();
+        assert!(wb.in_view(id, ViewId::Second), "{label}");
+        assert!(!wb.in_view(id, ViewId::First), "{label}");
+    }
+}
+
+#[test]
+fn a_late_output_can_be_redefined_through_the_dialog() {
+    let mut wb = tangent("");
+    assert_eq!(wb.redefinition_head("f").as_deref(), Some("f ="));
+    assert_eq!(wb.redefinition_head("c").as_deref(), Some("c ="));
+    wb.run_line("f = Line(A, (1, 5))").unwrap();
+    assert_eq!(labels(&wb), ["A", "P", "c", "f"]);
+    assert!(wb.undo());
+    assert_eq!(labels(&wb), ["A", "P", "c", "f", "t"]);
+}
+
+#[test]
+fn a_label_from_an_animation_frame_can_be_deleted() {
+    let mut wb = Workbench::from_script(HYPERBOLA).unwrap();
+    let k = wb.construction().id("k").unwrap();
+    assert!(wb.trace_test_frame(k, 1.0));
+    let vertex = wb.construction().id("V_{3}").unwrap();
+    assert!(wb.delete(vertex));
+    assert_eq!(labels(&wb), ["c", "k"]);
+}
+
+/// The second bisector is made first when the lines have opposite directions,
+/// a replay makes them in the order of the algorithm.
+#[test]
+fn a_late_label_keeps_the_written_order_of_the_protocol() {
+    let script = "A = (0, 0)\nB = (1, 0)\nC = (0, 2)\nD = (1, 2)\ng = Line(A, B)\n\
+                  h = Line(D, C)\nE = (7, 7)\nt = AngularBisector(g, h)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let last = wb.construction().protocol_elements().len() - 1;
+    assert!(wb.move_protocol_element(last - 1, last));
+    place(&mut wb, "D", 1.0, 3.0);
+    place(&mut wb, "D", 1.0, 4.0);
+    assert!(wb.undo());
+    let line = "{f, t} = AngularBisector(g, h)";
+    assert!(wb.snapshot_text().contains(line), "{}", wb.snapshot_text());
+    let elements = |wb: &Workbench| -> Vec<String> {
+        let c = wb.construction();
+        let first = |id| c.output_slots(id).map_or(id, |slots| slots[0]);
+        c.protocol_elements()
+            .map(|id| c.label(first(id)).to_owned())
+            .collect()
+    };
+    let order = ["A", "B", "C", "D", "g", "h", "f", "E"];
+    assert_eq!(elements(&wb), order);
+    wb.rename_object("A", "A_9").unwrap();
+    assert_eq!(elements(&wb)[1..], order[1..]);
+    assert_replays(&wb, "protocol");
+}
+
+#[test]
+fn a_label_from_a_change_of_the_view_can_be_deleted() {
+    let script = "Q = Corner(1)\nc: x^2 + x(Q) y^2 = 4\nV = Vertex(c)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    let view = |xmin: f64| {
+        let view = geo_kernel::svg::View {
+            xmin,
+            xmax: xmin + 10.0,
+            ymin: -5.0,
+            ymax: 5.0,
+        };
+        crate::interact::ViewTransform::new(view, 400.0, 400.0)
+    };
+    wb.set_view(view(-2.0));
+    assert_eq!(labels(&wb), ["Q", "V_{1}", "V_{2}", "c"]);
+    wb.set_view(view(1.0));
+    let vertex = wb.construction().id("V_{3}").unwrap();
+    assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
+    assert!(wb.delete(vertex));
+    assert_eq!(labels(&wb), ["Q", "c"]);
+}

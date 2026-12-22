@@ -1970,7 +1970,11 @@ fn rename_irregular_slots(c: &mut Construction, made: &[Id], slots: &[&str]) -> 
         .map_err(|error| error.to_string())?;
     for (&id, &slot) in made.iter().zip(slots) {
         if slot.is_empty() {
-            c.set_output_label(id, LateLabel::Default);
+            // The archive has no name for the side. A line keeps the one
+            // that the polygon chose for it.
+            if c.file_labels() || !c.waits_for_label(id) {
+                c.set_output_label(id, LateLabel::Default);
+            }
             c.publish_output_label(id);
         } else {
             c.clear_output_label(id);

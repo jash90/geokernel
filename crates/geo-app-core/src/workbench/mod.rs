@@ -335,6 +335,7 @@ impl Workbench {
             .construction
             .set_view(v.xmin, v.xmax, v.ymin, v.ymax, view.xscale(), view.yscale())
         {
+            self.settle_output_labels();
             self.version += 1;
         }
     }
@@ -347,6 +348,7 @@ impl Workbench {
 
     pub fn set_window_size(&mut self, size: [u32; 2]) {
         if self.construction.set_window_size(size) {
+            self.settle_output_labels();
             self.version += 1;
         }
     }
@@ -1154,6 +1156,7 @@ impl Workbench {
                     if self.construction.step() != step_before {
                         self.log
                             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
+                        self.settle_output_labels();
                     }
                     if let Some(id) = slider.filter(|_| mutated) {
                         self.grow_boundary_outputs(std::iter::once(id));
@@ -1311,6 +1314,7 @@ impl Workbench {
                 return Err(e);
             }
         };
+        let mut published = Vec::new();
         if snapshot {
             if let Some(frozen) = kept.with_frozen_data_functions(&c) {
                 if let Ok((replayed, journal)) = self.replay(&frozen) {
@@ -1321,7 +1325,7 @@ impl Workbench {
             for trace in Arc::make_mut(&mut kept.traces).values_mut() {
                 trace.needs_reset = false;
             }
-            kept.reset_snapshot_records(&mut c);
+            published = kept.reset_snapshot_records(&mut c);
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();
@@ -1335,6 +1339,7 @@ impl Workbench {
             c.carry_chart_parts_from(&self.construction, renamed);
         }
         self.install_replay(c, kept);
+        self.present_restored_outputs(published);
         if snapshot {
             self.reset_undrawn_turtles();
             self.step_after_undo();
@@ -1664,6 +1669,7 @@ impl Workbench {
     }
 
     fn delete_label(&mut self, label: &str) -> bool {
+        self.settle_output_labels();
         let snapshot = self.copy(&self.log);
         let mut next = self.copy(&snapshot);
         // Where the entry about to go was, so the start points it froze on
@@ -2435,16 +2441,12 @@ impl Workbench {
 
     fn grow_boundary_outputs(&mut self, changed: impl Iterator<Item = Id> + Clone) {
         let before = self.construction.len();
-        let (relabelled, renames) = self.log.grow_boundary_outputs(
+        let (relabelled, changes) = self.log.grow_boundary_outputs(
             &mut self.construction,
             &mut self.boundary_outputs,
             changed,
         );
-        if !renames.is_empty() {
-            let mut styles = self.file_object_styles.clone();
-            self.rename_presentation(&renames, &mut styles);
-            self.file_object_styles = styles;
-        }
+        self.follow_output_labels(&changes);
         if relabelled || self.construction.len() != before {
             self.objects_changed();
             // Existing outputs acquire new siblings for the same command.
@@ -2884,6 +2886,7 @@ impl Workbench {
         }
         let changed = self.construction.animate(frame_rate);
         if changed {
+            self.settle_output_labels();
             self.version += 1;
             self.trace_frame();
         }
@@ -2948,6 +2951,9 @@ mod image_placement;
 mod images;
 mod input_box;
 pub mod keys;
+mod late;
+#[cfg(test)]
+mod late_tests;
 #[cfg(test)]
 mod locus_tests;
 mod options;

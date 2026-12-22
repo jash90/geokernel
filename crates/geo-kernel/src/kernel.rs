@@ -43,7 +43,7 @@ pub mod control;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
-pub(crate) mod output_labels;
+pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
 mod random;
@@ -1249,8 +1249,7 @@ pub struct Construction {
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     labelled_saved_slots: BTreeSet<Id>,
-    output_label_renames: Vec<(String, String)>,
-    output_labels_changed: bool,
+    output_label_changes: output_labels::OutputLabelChanges,
     regular_vertices: BTreeMap<(Id, u32), Id>,
     /// For each object, the objects that read it directly.
     children: Vec<Children>,
@@ -3059,6 +3058,7 @@ impl Construction {
         self.segment_carriers.split_off(&Id(at.len));
         self.output_labels.split_off(&Id(at.len));
         self.labelled_saved_slots.split_off(&Id(at.len));
+        self.output_label_changes.discard_since(at.len);
         for (id, stroke) in self.strokes.split_off(&Id(at.len)) {
             if matches!(
                 self.defs[id.0],

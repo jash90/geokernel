@@ -4877,13 +4877,14 @@ fn add_named_retained_outputs(
 
     let start = c.checkpoint();
     let owner = add_named_outputs(c, slots, defs.clone())?;
+    let next = label_after_slots(c, slots);
     if let Some(owner) = owner {
         for (&slot, def) in slots.iter().zip(defs) {
             if slot.is_empty() {
                 let pending = if c.file_labels() {
                     LateLabel::Default
                 } else {
-                    LateLabel::Dormant
+                    next.clone().map_or(LateLabel::Dormant, LateLabel::Wanted)
                 };
                 let id = match c.retain_output(owner, def, pending) {
                     Ok(id) => id,
@@ -4897,6 +4898,32 @@ fn add_named_retained_outputs(
         }
     }
     Ok(owner)
+}
+
+/// The label the empty slots of a list wait for: with two outputs labelled at
+/// creation `LabelManager.setLabels` asks for the next index for every other
+/// one (see [`add_retained_outputs`]).
+fn label_after_slots(c: &Construction, slots: &[&str]) -> Option<String> {
+    let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
+    let index = |slot: &&str| {
+        let (prefix, index) = slot.split_once('_')?;
+        let index = index
+            .strip_prefix('{')
+            .and_then(|index| index.strip_suffix('}'))
+            .unwrap_or(index);
+        Some((prefix.to_owned(), index.parse::<usize>().ok()?))
+    };
+    if stated < 2 || stated == slots.len() {
+        return None;
+    }
+    // A renamed output has no index, the others still tell the first one.
+    let (prefix, last) = slots.iter().filter_map(index).max_by_key(|(_, n)| *n)?;
+    (last.max(stated).checked_add(1)?..)
+        .find(|n| {
+            c.id(&format!("{prefix}_{{{n}}}")).is_none()
+                && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
+        })
+        .map(|n| format!("{prefix}_{{{n}}}"))
 }
 
 /// Whether an output may be given the label in a list of output labels.

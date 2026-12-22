@@ -271,8 +271,13 @@ impl Workbench {
     /// A new object belongs to the view it was made in (the constructor of
     /// `GeoElement`).
     pub(super) fn put_new_objects_in_view(&mut self, from: usize) {
+        let ids: Vec<Id> = self.construction.ids().skip(from).collect();
+        self.put_in_active_view(&ids);
+    }
+
+    pub(super) fn put_in_active_view(&mut self, ids: &[Id]) {
         let first = self.views.active == ViewId::First;
-        for id in self.construction.ids().skip(from) {
+        for &id in ids {
             let label = self.construction.label(id);
             if label.starts_with('\0') {
                 continue;

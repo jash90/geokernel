@@ -161,7 +161,7 @@ fn rename_property(property: &Property, names: &Names) -> Result<Property, Strin
 /// The line of `entry` under the labels `labels`. A command with several
 /// outputs names every one of them, as its automatic labels would not be
 /// the new ones.
-fn renamed_line(
+pub(super) fn renamed_line(
     entry: &Entry,
     labels: &[String],
     names: &Names,
@@ -200,6 +200,17 @@ fn renamed_line(
     }
     let order: Vec<&str> = order.into_iter().map(String::as_str).collect();
     Ok(format!("{{{}}} {definition}", order.join(", ")))
+}
+
+/// Whether the first output of a command that can grow keeps the form of
+/// its line. `restore_boundary_labels` reads the labels of the entry then;
+/// it does not restore a regular polygon.
+pub(super) fn grows_by_form(c: &Construction, id: Id) -> bool {
+    geo_kernel::script::can_grow(c, id)
+        && !matches!(
+            c.def(id),
+            Def::Polygon(geo_kernel::algo::polygon::PolygonDef::Regular { .. })
+        )
 }
 
 /// The call of a custom tool with its outputs named in the order of the
@@ -340,24 +351,13 @@ impl Log {
         // Automatic labels would follow from what else is there, so every
         // line states its labels.
         let same: Names = labels.iter().map(|l| (l.clone(), l.clone())).collect();
-        // Only owners whose slots `restore_boundary_labels` reads keep
-        // their line form. A regular polygon grows through its own output
-        // slots, which that replay does not restore.
         let growing = self
             .entries()
             .filter_map(|entry| entry.labels.first())
             .filter(|label| labels.contains(*label))
             .filter(|label| {
-                c.id(label).is_some_and(|id| {
-                    id.index() < c.len()
-                        && geo_kernel::script::can_grow(c, id)
-                        && !matches!(
-                            c.def(id),
-                            geo_kernel::Def::Polygon(
-                                geo_kernel::algo::polygon::PolygonDef::Regular { .. }
-                            )
-                        )
-                })
+                c.id(label)
+                    .is_some_and(|id| id.index() < c.len() && grows_by_form(c, id))
             })
             .cloned()
             .collect();
@@ -367,7 +367,9 @@ impl Log {
                 continue;
             }
             let op = match op {
-                Op::Define(entry) => named_outputs(c, entry).map(Op::Define),
+                Op::Define(entry) => named_outputs(c, entry)
+                    .or_else(|| late::waiting_entry(c, entry))
+                    .map(Op::Define),
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
