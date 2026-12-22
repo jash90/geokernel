@@ -12,8 +12,8 @@ cases.case("growth", [
     "u = Angle(p)",
 ], [
     setn("n", 5),
-    {"action": "add", "line": "readAngleFour = w_4 + 0 n"},
-    {"action": "add", "line": "readAngleFive = u_5 + 0 n"},
+    {"action": "add", "line": "readAngleFour = w_{4} + 0 n"},
+    {"action": "add", "line": "readAngleFive = u_{5} + 0 n"},
     setn("n", 3),
     setn("n", 4),
 ])

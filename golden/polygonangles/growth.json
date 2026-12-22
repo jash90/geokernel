@@ -17,8 +17,8 @@
       "steps": [
         { "action": "initial" },
         { "action": "set_number", "label": "n", "value": 5.0 },
-        { "action": "add", "line": "readAngleFour = w_4 + 0 n" },
-        { "action": "add", "line": "readAngleFive = u_5 + 0 n" },
+        { "action": "add", "line": "readAngleFour = w_{4} + 0 n" },
+        { "action": "add", "line": "readAngleFive = u_{5} + 0 n" },
         { "action": "set_number", "label": "n", "value": 3.0 },
         { "action": "set_number", "label": "n", "value": 4.0 }
       ],
