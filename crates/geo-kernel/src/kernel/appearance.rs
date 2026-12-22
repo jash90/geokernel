@@ -166,17 +166,6 @@ impl Appearance {
         self.label_mode.map(|mode| if mode == 4 { 9 } else { mode })
     }
 
-    /// Every picture the record names: a raster asset of the construction or
-    /// the path of a built-in one.
-    pub fn image_names_mut(&mut self) -> impl Iterator<Item = &mut String> {
-        let saved = self
-            .saved_fill
-            .as_mut()
-            .and_then(|fill| fill.style.as_mut());
-        let fills = self.fill.iter_mut().chain(saved);
-        fills.filter_map(|fill| fill.image.as_mut())
-    }
-
     /// GeoList.setAngleStyle leaves the original member styles alone until
     /// the first change from the list's initial anticlockwise interval.
     pub(crate) fn list_angle_override(&self) -> Option<AngleStyle> {
