@@ -6229,7 +6229,10 @@ impl Construction {
                     };
                     if new.identical(&old)
                         && !record_changed
-                        && !matches!(def, Def::Point(PointDef::InequalityVertex { .. }))
+                        // An anonymous vertex can anchor a list whose later
+                        // entries changed while its first point stayed put.
+                        && !(matches!(def, Def::Point(PointDef::InequalityVertex { .. }))
+                            && self.labels[i].starts_with('\0'))
                         && !matches!(
                             def.kind(),
                             Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine
