@@ -7632,6 +7632,14 @@ impl Construction {
             && expr::is_independent_text(self, id)
     }
 
+    /// A list literal with no construction dependencies.
+    pub fn is_independent_list(&self, id: Id) -> bool {
+        self.exists(id)
+            && self.kind(id) == Kind::List
+            && self.inputs(id).next().is_none()
+            && expr::literal_list_source(self, id).is_some()
+    }
+
     /// Original source retained for definitions that need it for display.
     pub fn construction_source(&self, id: Id) -> Option<&str> {
         self.construction_sources

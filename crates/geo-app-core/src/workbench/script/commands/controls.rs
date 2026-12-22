@@ -110,6 +110,9 @@ fn checkbox(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(),
         None => {
             let caption = encode_text(caption.as_deref().unwrap_or_default());
             w.define(&format!("{label} = $checkBox(true, {caption})"))?;
+            if let Some(id) = w.construction.id(&label) {
+                w.give_checkbox_position(id);
+            }
             w.show_label_of(&label)?;
         }
         Some(id) if w.construction.kind(id) == Kind::Boolean => {

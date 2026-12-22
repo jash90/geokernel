@@ -1076,7 +1076,7 @@ impl Workbench {
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
                         if added && !line.contains("$saved(") {
-                            self.hide_typed_free_numbers(before);
+                            self.hide_typed_scalars(before);
                         }
                         if added {
                             self.put_new_objects_in_view(before);
@@ -1911,15 +1911,15 @@ impl Workbench {
 
     /// The constructor of `GeoNumeric` hides a number: a free one without
     /// an interval is no slider until it is shown.
-    fn hide_typed_free_numbers(&mut self, from: usize) {
+    fn hide_typed_scalars(&mut self, from: usize) {
         let c = &self.construction;
         let hidden: Vec<String> = c
             .ids()
             .skip(from)
             .filter(|&id| {
-                c.def(id).free_scalar().is_some()
-                    && c.slider_interval(id).is_none()
-                    && !c.label(id).starts_with('\0')
+                !c.label(id).starts_with('\0')
+                    && (c.def(id).free_scalar().is_some() && c.slider_interval(id).is_none()
+                        || matches!(c.def(id), Def::Boolean(_)) && c.control(id).is_none())
             })
             .map(|id| c.label(id).to_owned())
             .collect();
@@ -1942,6 +1942,9 @@ impl Workbench {
             if w.construction.id(&label).is_some() {
                 w.record_undo(w.state(w.copy(&w.log)));
                 if w.log.hidden.remove(&label) {
+                    if let Some(id) = w.construction.id(&label) {
+                        w.give_checkbox_position(id);
+                    }
                     w.give_slider_interval(&label);
                 } else {
                     w.log.hidden.insert(label);
@@ -1949,6 +1952,32 @@ impl Workbench {
             }
             Ok(())
         });
+    }
+
+    fn give_checkbox_position(&mut self, id: Id) {
+        let c = &self.construction;
+        if c.kind(id) != Kind::Boolean || c.checkbox_position(id).is_none() {
+            return;
+        }
+        let mut style = c.checkbox_style(id);
+        if style.position.is_some_and(|position| position != [0, 0]) {
+            return;
+        }
+        let visible = c
+            .ids()
+            .filter(|&other| {
+                other != id && c.checkbox_position(other).is_some() && self.is_visible(other)
+            })
+            .count();
+        let y = 5 + 30 * visible;
+        style.position = Some([5, (y / 400 * 10 + y % 400) as i32]);
+        let property = Property::CheckboxStyle {
+            label: c.label(id).to_owned(),
+            style,
+        };
+        if property.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(property);
+        }
     }
 
     /// `GeoNumeric.setEuclidianVisible`: a free number or angle that is

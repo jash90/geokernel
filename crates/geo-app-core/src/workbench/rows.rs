@@ -174,7 +174,7 @@ fn same_row_value(c: &Construction, id: Id, row: &Row, old: RowKey, new: RowKey)
 }
 
 fn is_free(c: &Construction, id: Id) -> bool {
-    c.def(id).is_free() || (c.kind(id) == Kind::Text && c.is_independent_text(id))
+    c.def(id).is_free() || c.is_independent_text(id) || c.is_independent_list(id)
 }
 
 /// The number of a free number or angle, edited in place.

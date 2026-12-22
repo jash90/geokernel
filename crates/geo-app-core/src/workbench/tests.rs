@@ -4072,3 +4072,27 @@ fn conic_intersection_slots_follow_undo_and_redo() {
     assert!(wb.redo());
     assert_eq!(points(&wb), after);
 }
+
+#[test]
+fn free_booleans_get_the_first_visible_checkbox_position_when_shown() {
+    let mut w = Workbench::from_script("a=true\nb=false\nc=true").unwrap();
+    let [a, b, c] = ["a", "b", "c"].map(|label| w.construction().id(label).unwrap());
+    assert!(!w.is_visible(a) && !w.is_visible(b) && !w.is_visible(c));
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+    w.toggle_visible(a);
+    assert_eq!(w.construction().checkbox_position(a), Some((5.0, 35.0)));
+    w.toggle_visible(c);
+    w.toggle_visible(c);
+    assert_eq!(w.construction().checkbox_position(c), Some((5.0, 5.0)));
+}
+
+#[test]
+fn a_literal_list_is_in_the_free_algebra_group() {
+    let mut w = Workbench::from_script("L={1,2}\nM=Reverse(L)").unwrap();
+    w.refresh_rows();
+    let c = w.construction();
+    let [l, m] = ["L", "M"].map(|label| c.id(label).unwrap());
+    assert!(c.is_independent_list(l));
+    assert!(!c.is_independent_list(m));
+}
