@@ -233,8 +233,9 @@ impl Workbench {
             let input_rounding = matches!(self.construction.kind(id), Kind::InputBox | Kind::List)
                 .then(|| super::properties::saved_number_rounding(style.rounding?))
                 .flatten();
-            let picture_fill = style.fill.as_deref().and_then(|fill| {
-                let export::FillImage::Raster(asset) = fill.image.as_ref()? else {
+            let kind = self.construction.kind(id);
+            let picture_fill = crate::fill::saved_image(style, kind).and_then(|image| {
+                let export::FillImage::Raster(asset) = image else {
                     return None;
                 };
                 let name = if let Some(key) = pictures.get(&asset.id()) {
@@ -250,6 +251,16 @@ impl Workbench {
                     pictures.insert(asset.id(), key.clone());
                     key
                 };
+                if kind == Kind::Button {
+                    // `setFillImage` of a file tag leaves the fill type
+                    // alone, so such an icon is saved without an objColor image.
+                    return Some(FillStyle {
+                        pattern: style.fill.as_deref().map_or(0, |fill| fill.pattern),
+                        image: Some(name),
+                        ..Default::default()
+                    });
+                }
+                let fill = style.fill.as_deref()?;
                 Some(FillStyle {
                     pattern: fill.pattern,
                     hatch: fill.hatch,

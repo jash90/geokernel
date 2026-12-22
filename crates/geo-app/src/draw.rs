@@ -99,6 +99,7 @@ mod dash;
 pub(crate) mod dropdown;
 mod fill;
 mod fill_image;
+pub(crate) use fill_image::paint_button_picture;
 mod hatch;
 pub(crate) mod image;
 mod locus_label;
