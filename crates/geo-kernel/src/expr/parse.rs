@@ -1971,11 +1971,12 @@ impl Parser<'_> {
 
     fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
         let free = |s: &str| self.c.id(s).is_none();
-        let compact = text.len() <= MAX_NESTING as usize && text.chars().all(char::is_alphanumeric);
-        let unary_prefix = compact
+        let alphanumeric = text.chars().all(char::is_alphanumeric);
+        let unary_prefix = alphanumeric
             && text
                 .char_indices()
                 .skip(1)
+                .take_while(|(end, _)| *end <= MAX_NESTING as usize)
                 .any(|(end, _)| unary_builtin(&text[..end]).is_some());
         if let Some(factors) = (!unary_prefix)
             .then(|| self.juxtaposed_labels(text))
@@ -1993,7 +1994,7 @@ impl Parser<'_> {
             }
             return Ok(product);
         }
-        if compact {
+        if alphanumeric && text.len() <= MAX_NESTING as usize {
             if let Some(node) = self.compact_name(text)? {
                 return Ok(node);
             }

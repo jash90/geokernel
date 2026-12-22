@@ -392,10 +392,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// For a list output it walks the alternatives while they are lists.
     pub(crate) fn if_list_template(&self, mut i: u32) -> Option<u32> {
         let mut last = None;
-        loop {
-            let Node::If(_, _, branch, rest) = self.node(i) else {
-                break;
-            };
+        while let Node::If(_, _, branch, rest) = self.node(i) {
             if !self.is_list(branch) {
                 break;
             }
@@ -463,10 +460,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// A scalar distribution command in an untaken branch keeps its
     /// distribution that way; nothing else of the branch is evaluated.
     fn update_unchosen_distributions(&self, mut i: u32, chosen: Option<u32>) {
-        loop {
-            let Node::If(_, _, branch, rest) = self.node(i) else {
-                break;
-            };
+        while let Node::If(_, _, branch, rest) = self.node(i) {
             self.unchosen_distribution(branch, chosen);
             if rest == NONE {
                 break;
