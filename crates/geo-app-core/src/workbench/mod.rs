@@ -2433,6 +2433,26 @@ impl Workbench {
         self.version += 1;
     }
 
+    /// Updates both axes of a button placement in the current drag's undo step.
+    pub fn move_button(&mut self, id: Id, x: f64, y: f64, screen: bool) {
+        let anchored = crate::start_point::tag(&self.construction, id).is_some();
+        let (x, y) = if screen {
+            (x.round(), y.round())
+        } else {
+            (x, y)
+        };
+        let _ = self.edit_appearance(id, |style| {
+            if anchored {
+                style.file_tags.insert(
+                    "startPoint".into(),
+                    crate::widget::anchor_attributes(screen, (x, y)),
+                );
+            } else {
+                style.label_offset = [Some(x as i32), Some(y as i32)];
+            }
+        });
+    }
+
     pub fn set_number(&mut self, id: Id, v: f64) -> bool {
         self.put_number(id, v, true)
     }

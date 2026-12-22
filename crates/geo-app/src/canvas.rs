@@ -128,7 +128,6 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 && rect.contains(p)
                 && ui.ctx().layer_id_at(p) == Some(response.layer_id)
                 && !app.overlays.contains(p.core())
-                && !app.button_overlays.contains(p.core())
         })
     });
     // A place beyond the array (more than `STARTS` in one frame, never seen
@@ -983,6 +982,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             Step::Slider { x, y } => slider_pointer(app, drag.id(), &now, (x, y), false),
             Step::SliderPosition { x, y } => app.wb.move_slider(drag.id(), (x, y)),
             Step::CheckboxPosition { x, y } => app.wb.move_checkbox(drag.id(), [x, y]),
+            Step::ButtonPosition { x, y, screen } => app.wb.move_button(drag.id(), x, y, screen),
         }
         app.drag = Some(drag);
     }
@@ -1117,9 +1117,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // The automaton alone decides a click (egui's click rules take no part
     // in the drawing); the release must still be over the drawing, not over
     // a button on it.
-    let tap = intents
-        .tap
-        .filter(|p| rect.contains(p.egui()) && !app.overlays.contains(*p));
+    let tap = intents.tap.filter(|p| {
+        rect.contains(p.egui()) && !app.overlays.contains(*p) && !app.button_overlays.contains(*p)
+    });
     if let Some(pos) = tap.map(ToEgui::egui) {
         let local = to_local(pos);
         match tool {
@@ -2084,6 +2084,7 @@ fn grab_object(
     match c.kind(id) {
         Kind::Text => Drag::text(c, id, at, press),
         Kind::Boolean => Drag::checkbox(c, id, at),
+        Kind::Button => Drag::button(c, id, pt, at),
         _ if c.kind(id) == Kind::Number || hit::is_slider(c, id) => {
             Drag::slider(c, id, pt, at, reach)
         }

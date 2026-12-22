@@ -40,6 +40,20 @@ fn a_saved_button_is_drawn_and_hit_at_its_place() {
     assert_eq!(place(&h) - saved, egui::vec2(100.0, 100.0));
 }
 
+#[test]
+fn dragging_a_button_keeps_its_pointer_offset_and_has_one_undo_step() {
+    let mut h = harness_of(witness("saved-element-properties-001"));
+    let top_left = h.state().view.unwrap().0.min;
+    let from = Pos2::new(top_left.x + 30.0, top_left.y + 52.0);
+    drag(&mut h, from, from + egui::vec2(60.0, 35.0));
+    let wb = &mut h.state_mut().wb;
+    let button = wb.construction().id("b").unwrap();
+    assert_eq!(wb.label_offset(button), Some((84.0, 80.0)));
+    assert!(wb.undo());
+    let button = wb.construction().id("b").unwrap();
+    assert_eq!(wb.label_offset(button), Some((24.0, 45.0)));
+}
+
 /// `DrawDropDownList.onMouseDown` opens the options under the box, and
 /// `DrawOptions.chooseItem` selects one (`setSelectedIndexUpdate`) as one
 /// undo step, the list the window turned into a drop-down list included.

@@ -264,6 +264,11 @@ pub enum Hold {
         old: (f64, f64),
         start: (f64, f64),
     },
+    Button {
+        old: (f64, f64),
+        start: (f64, f64),
+        screen: bool,
+    },
     Slider,
     SliderTrack {
         old: (f64, f64),
@@ -315,6 +320,11 @@ pub enum Step {
     CheckboxPosition {
         x: i32,
         y: i32,
+    },
+    ButtonPosition {
+        x: f64,
+        y: f64,
+        screen: bool,
     },
     SliderPosition {
         x: f64,
@@ -548,6 +558,26 @@ impl Drag {
         })
     }
 
+    pub fn button(c: &Construction, id: Id, t: &ViewTransform, at: (f64, f64)) -> Option<Drag> {
+        let tags = crate::properties::file_tags(c, None, id);
+        if locked(c, id)
+            || tags.attr("startPoint", "exp").is_some()
+            || tags.attr("startPoint", "label").is_some()
+        {
+            return None;
+        }
+        let (screen, old) = crate::widget::placement(c, id);
+        let start = if screen {
+            at
+        } else {
+            t.screen_to_world(at.0, at.1)
+        };
+        Some(Drag {
+            id,
+            hold: Hold::Button { old, start, screen },
+        })
+    }
+
     /// Starts dragging a text using its placement's coordinate system.
     pub fn text(
         c: &Construction,
@@ -586,6 +616,18 @@ impl Drag {
                 x: (old.0 + sx - start.0).round() as i32,
                 y: (old.1 + sy - start.1).round() as i32,
             },
+            Hold::Button { old, start, screen } => {
+                let (x, y) = if *screen {
+                    (sx, sy)
+                } else {
+                    t.screen_to_world(sx, sy)
+                };
+                Step::ButtonPosition {
+                    x: old.0 + x - start.0,
+                    y: old.1 + y - start.1,
+                    screen: *screen,
+                }
+            }
             Hold::Slider => Step::Slider { x: sx, y: sy },
             Hold::SliderTrack {
                 old,
