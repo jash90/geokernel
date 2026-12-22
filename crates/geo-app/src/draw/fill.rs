@@ -57,7 +57,7 @@ impl Anchor {
     /// the area (the texture paint is anchored at the origin of the view).
     pub fn new(origin: Pos2, pixels_per_point: f32) -> Self {
         let density = f64::from(pixels_per_point.max(1e-6));
-        let shift = |v: f32| (f64::from(v) * density).fract() / density;
+        let shift = |v: f32| (f64::from(v) * density).rem_euclid(1.0) / density;
         Self {
             origin,
             shift: (shift(origin.x), shift(origin.y)),

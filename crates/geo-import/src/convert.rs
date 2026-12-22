@@ -1072,26 +1072,24 @@ fn stated_line(
 ) -> Option<String> {
     let call = step.line.split_once('=')?.1.trim();
     let polygon = call.starts_with("Polygon(") || call.starts_with("$regularPolygon(");
-    if polygon && slots.len() == made.len() && slots.iter().skip(1).any(String::is_empty) {
+    if polygon && slots.len() == made.len() && slots.iter().any(String::is_empty) {
         let (first, rest) = slots.split_first()?;
-        if !first.is_empty() {
-            let vertices = made
-                .iter()
-                .skip(1)
-                .take_while(|label| {
-                    kernel
-                        .id(label)
-                        .is_some_and(|id| kernel.kind(id) == Kind::Point)
-                })
-                .count();
-            let (sides, vertices) = rest.split_at(rest.len() - vertices);
-            let labels: Vec<_> = std::iter::once(first)
-                .chain(vertices)
-                .chain(sides)
-                .map(String::as_str)
-                .collect();
-            return Some(format!("{{{}}} = {call}", labels.join(", ")));
-        }
+        let vertices = made
+            .iter()
+            .skip(1)
+            .take_while(|label| {
+                kernel
+                    .id(label)
+                    .is_some_and(|id| kernel.kind(id) == Kind::Point)
+            })
+            .count();
+        let (sides, vertices) = rest.split_at(rest.len() - vertices);
+        let labels: Vec<_> = std::iter::once(first)
+            .chain(vertices)
+            .chain(sides)
+            .map(String::as_str)
+            .collect();
+        return Some(format!("{{{}}} = {call}", labels.join(", ")));
     }
     // AlgoVertexPolygon keeps outputs when the polygon loses vertices.
     let retained_vertices = call.starts_with("Vertex(") && made.len() < step.labels.len();
@@ -1804,10 +1802,14 @@ impl Converter {
                 return Ok(vec![Step {
                     line: format!(
                         "{} = $regularPolygon({}, {allocated})",
-                        outputs[0],
+                        outputs.iter().find(|label| !label.is_empty()).unwrap(),
                         args.join(", ")
                     ),
-                    labels: outputs.to_vec(),
+                    labels: outputs
+                        .iter()
+                        .filter(|label| !label.is_empty())
+                        .cloned()
+                        .collect(),
                     auto: true,
                 }]);
             }

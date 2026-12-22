@@ -12,6 +12,8 @@ use geo_app_core::layout::Regions;
 use geo_app_core::text::{self, Label};
 use geo_app_core::views::ViewId;
 
+mod frames;
+
 /// The height of the title bar of a panel.
 pub(crate) const TITLE: f32 = 26.0;
 
@@ -167,7 +169,7 @@ fn activate(app: &mut App, ui: &Ui, regions: &Regions, places: Option<&Places>) 
 pub(crate) fn arrange(app: &mut App, ui: &Ui, regions: &mut Regions) -> Option<Places> {
     app.sync_panels();
     app.follow_active_view();
-    if regions.portrait {
+    if regions.portrait && !frames::has_frames(app) {
         activate(app, ui, regions, None);
         return None;
     }
@@ -220,7 +222,7 @@ fn child(ui: &mut Ui, rect: Rect, salt: impl std::hash::Hash + std::fmt::Debug) 
 pub(crate) fn show(app: &mut App, ui: &mut Ui, places: &Places) {
     let titles = titles(app, places);
     let second_shown = places.panel(dock::GRAPHICS_2).is_some();
-    if !second_shown {
+    if !second_shown && !frames::has_frame(app, dock::GRAPHICS_2) {
         app.wb.publish_views(None);
     }
     for &(panel, rect) in &places.panels {
@@ -230,16 +232,21 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, places: &Places) {
         }
         let body = content_of(rect, titles);
         let mut ui = child(ui, body, ("panel", panel));
-        match panel {
-            dock::ALGEBRA => algebra::show(app, &mut ui),
-            dock::SPREADSHEET => spreadsheet(app, &mut ui),
-            dock::CAS => crate::cas::show(app, &mut ui),
-            dock::PROTOCOL => crate::protocol::show(app, &mut ui),
-            _ => {}
-        }
+        non_graphics(app, &mut ui, panel);
     }
     graphics(app, ui, places, titles);
     dividers(app, ui, places);
+    frames::show(app, ui.ctx());
+}
+
+fn non_graphics(app: &mut App, ui: &mut Ui, panel: i32) {
+    match panel {
+        dock::ALGEBRA => algebra::show(app, ui),
+        dock::SPREADSHEET => spreadsheet(app, ui),
+        dock::CAS => crate::cas::show(app, ui),
+        dock::PROTOCOL => crate::protocol::show(app, ui),
+        _ => {}
+    }
 }
 
 fn graphics(app: &mut App, ui: &mut Ui, places: &Places, titles: bool) {
@@ -254,9 +261,12 @@ fn graphics(app: &mut App, ui: &mut Ui, places: &Places, titles: bool) {
     drawn.sort_by_key(|&(view, _)| view != active);
     let mut drawn = drawn.into_iter();
     let Some((view, body)) = drawn.next() else {
-        canvas::show_none(app, ui);
+        if !frames::has_frame(app, dock::GRAPHICS) && !frames::has_frame(app, dock::GRAPHICS_2) {
+            canvas::show_none(app, ui);
+        }
         return;
     };
+    let before = app.turn_to(view);
     let body = navigation_under(app, ui, view.panel(), body);
     drawing_of(ui.ctx(), view);
     let mut first = child(ui, body, ("graphics", view.index()));
@@ -270,6 +280,7 @@ fn graphics(app: &mut App, ui: &mut Ui, places: &Places, titles: bool) {
             app.turn_to(before);
         }
     });
+    app.turn_to(before);
     drawing_of(ui.ctx(), ViewId::First);
 }
 
@@ -351,9 +362,45 @@ fn title(app: &mut App, ui: &mut Ui, places: &Places, panel: i32, rect: Rect) {
             format!("{}: {}", text::label(Label::Close), caption(panel)),
         )
     });
+    let detach = Rect::from_center_size(
+        bar.right_center() - vec2(TITLE * 1.5, 0.0),
+        vec2(TITLE - 6.0, TITLE - 6.0),
+    );
+    let response = ui.interact(
+        detach,
+        ui.scope_id().with(("panel_detach", panel)),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, enabled, "Otwórz widok w osobnym oknie")
+    });
+    painter.rect_stroke(
+        detach.shrink(5.0),
+        0.0,
+        Stroke::new(
+            1.5,
+            if response.hovered() {
+                theme::TEXT
+            } else {
+                theme::MUTED
+            },
+        ),
+        egui::StrokeKind::Inside,
+    );
+    if response
+        .on_hover_text("Otwórz widok w osobnym oknie")
+        .clicked()
+    {
+        app.set_panel_in_frame(panel, true);
+        return;
+    }
     if panel == dock::SPREADSHEET && app.wb.allows_style_bars() {
         let rect = Rect::from_center_size(
-            bar.right_center() - vec2(TITLE * 1.5, 0.0),
+            bar.right_center() - vec2(TITLE * 2.5, 0.0),
             vec2(TITLE - 6.0, TITLE - 6.0),
         );
         let shown = app.wb.panel_style_bar(panel);

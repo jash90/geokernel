@@ -578,6 +578,29 @@ fn regular_polygon_output_keeps_empty_side_and_vertex_slots() {
     }
 }
 
+#[test]
+fn polygon_with_an_empty_first_output_gets_its_default_label() {
+    let r = ok(&(free("A", "0", "0")
+        + &free("B", "4", "0")
+        + &free("C", "1", "3")
+        + &free("t1", "3", "3")
+        + r#"<command name="Polygon"><input a0="A" a1="B" a2="C"/>
+            <output a0="" a1="base" a2="" a3="edge"/>
+        </command>"#));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let polygon = c.id("t2").unwrap();
+    assert_eq!(c.kind(polygon), geo_kernel::Kind::Polygon);
+    for (side, ends) in [
+        ("base", ["A", "B"]),
+        ("f", ["B", "C"]),
+        ("edge", ["C", "A"]),
+    ] {
+        let [a, b] = ends.map(|label| c.id(label).unwrap());
+        assert_eq!(c.side_endpoints(c.id(side).unwrap()), Some((a, b)));
+    }
+}
+
 /// The rectangle `p`, the square `q` with the corners (`q[0]`, `q[1]`) and
 /// (`q[2]`, `q[3]`), and the command that unites them. `outputs` are its
 /// slots with the kinds of their elements (an empty label is an output

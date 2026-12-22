@@ -510,3 +510,36 @@ fn a_pasted_regular_polygon_takes_new_labels() {
         assert!(c.id(label).is_some(), "{label}");
     }
 }
+
+#[test]
+fn inserting_preserves_unused_source_labels_and_rewrites_dependents() {
+    let source = wb("A = (1, 2)\nA_1 = (3, 4)\ns = Segment(A, A_1)");
+    let mut target = wb("A = (5, 6)");
+    let mut file = source.copy_for_insert().unwrap().unwrap();
+    target.insert_objects(&mut file, false).unwrap();
+    let c = target.construction();
+    let points = ["A_{2}", "A_1"].map(|label| c.id(label).unwrap());
+    assert_eq!(c.point(points[0]), Some((1.0, 2.0)));
+    assert_eq!(c.point(points[1]), Some((3.0, 4.0)));
+    assert_eq!(
+        c.segment_endpoints(c.id("s").unwrap()),
+        Some((points[0], points[1]))
+    );
+}
+
+#[test]
+fn overwriting_removes_old_dependents_and_is_one_undo_step() {
+    let source = wb("A = (1, 2)\nB = (1, 3)\ns = Segment(A, B)");
+    let mut target = wb("A = (5, 6)\nb = x(A)");
+    let original = state(&target);
+    let mut file = source.copy_for_insert().unwrap().unwrap();
+    target.insert_objects(&mut file, true).unwrap();
+    let c = target.construction();
+    assert_eq!(c.point(c.id("A").unwrap()), Some((1.0, 2.0)));
+    assert!(c.id("b").is_none());
+    assert!(c.id("s").is_some());
+    assert!(target.undo());
+    assert_eq!(state(&target), original);
+    assert!(target.redo());
+    assert!(target.construction().id("s").is_some());
+}

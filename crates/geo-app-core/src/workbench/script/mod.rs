@@ -209,6 +209,10 @@ impl Workbench {
         };
     }
 
+    pub(super) fn require_script_consent(&mut self) {
+        self.scripting.consent = Consent::default();
+    }
+
     /// Whether an object of the document carries a GGB script.
     pub fn has_scripts(&self) -> bool {
         self.construction.has_ggbscripts()

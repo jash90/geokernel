@@ -386,6 +386,15 @@ fn hit_with_work(
                             member.curve_samples(c, visit);
                         },
                     )
+                } else if matches!(member.value, Value::Function) {
+                    let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
+                        shape_work.refused = true;
+                        return ControlFlow::Break(());
+                    };
+                    shape_work.left = left;
+                    boundary(function_meets_square(tr, p, t + CURVE_STROKE / 2.0, |x| {
+                        member.function_sample(c, x)
+                    }))
                 } else {
                     boundary(match member.value {
                         Value::Number(_) => member.angle(c).is_some_and(|angle| {
@@ -498,7 +507,9 @@ fn hit_with_work(
             }
             region_hit(c, id, tr, p)
         }
-        Value::Function => boundary(function_meets_square(c, id, tr, p, t + CURVE_STROKE / 2.0)),
+        Value::Function => boundary(function_meets_square(tr, p, t + CURVE_STROKE / 2.0, |x| {
+            c.function_value(id, x)
+        })),
         // `DrawParametricCurve.hit`: the stroked path, or the inside when filled.
         Value::Curve { .. } => {
             let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
@@ -1056,15 +1067,14 @@ fn region_hit(c: &Construction, id: Id, tr: &ViewTransform, p: (f64, f64)) -> Op
 }
 
 fn function_meets_square(
-    c: &Construction,
-    id: Id,
     tr: &ViewTransform,
     p: (f64, f64),
     t: f64,
+    evaluate: impl Fn(f64) -> Option<f64>,
 ) -> bool {
     let (x, y) = tr.screen_to_world(p.0, p.1);
     let h = t / (tr.xscale() * tr.yscale()).sqrt();
-    let eval = |x: f64| c.function_value(id, x).map_or(f64::NAN, |v| v - y);
+    let eval = |x: f64| evaluate(x).map_or(f64::NAN, |v| v - y);
     let center = eval(x);
     if center.abs() <= h {
         return true;

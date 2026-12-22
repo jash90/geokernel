@@ -34,7 +34,7 @@ mod key;
 pub(crate) mod parts;
 
 use eframe::egui::emath::TSTransform;
-use eframe::egui::epaint::{PathShape, Tessellator};
+use eframe::egui::epaint::{CircleShape, PathShape, Tessellator};
 use eframe::egui::{vec2, Color32, Context, Mesh, Painter, Pos2, Rect, Stroke, Vec2};
 use geo_kernel::kernel::{Construction, Id, Value};
 use geo_kernel::plot::{self, Frame};
@@ -193,6 +193,18 @@ fn stroke_mesh(
     let mut fours = true;
     for points in paths {
         let (n, before) = (points.len(), mesh.vertices.len());
+        if let [a, b] = points.as_slice() {
+            if a == b {
+                if !stroke.is_empty() {
+                    tess.tessellate_circle(
+                        CircleShape::filled(*a, stroke.width / 2.0, stroke.color),
+                        &mut mesh,
+                    );
+                }
+                fours = false;
+                continue;
+            }
+        }
         tess.tessellate_path(&PathShape::line(points, stroke), &mut mesh);
         let added = &mesh.vertices[before..];
         // A thick stroke: per point a clear outer vertex, two of the stroke's

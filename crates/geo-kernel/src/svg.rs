@@ -1114,6 +1114,16 @@ fn arc_path(a: &crate::algo::arc::ArcData) -> Vec<(f64, f64)> {
 /// Writes each path, already in pixels, as an open polyline.
 fn write_paths(out: &mut String, paths: &[crate::plot::Path]) {
     for path in paths {
+        if let Some(&(x, y)) = path
+            .first()
+            .filter(|point| path.iter().all(|p| p == *point))
+        {
+            let _ = writeln!(
+                out,
+                r#"<path d="M{x:.2} {y:.2}L{x:.2} {y:.2}" fill="none" stroke-linecap="round"/>"#
+            );
+            continue;
+        }
         let mut pts = String::new();
         for &(x, y) in path {
             let _ = write!(pts, "{x:.2},{y:.2} ");

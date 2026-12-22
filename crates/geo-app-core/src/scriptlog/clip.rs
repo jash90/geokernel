@@ -292,6 +292,12 @@ impl Op {
     }
 }
 
+impl Clip {
+    pub(crate) fn include_tools(&mut self, tools: &[Arc<Tool>]) {
+        self.tools = tools.to_vec();
+    }
+}
+
 impl Log {
     /// What the journal says about the objects `labels`, whose inputs are
     /// among them. Scripts stay behind, as the reference saves none in a
