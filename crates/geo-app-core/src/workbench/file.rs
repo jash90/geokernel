@@ -686,6 +686,19 @@ impl Workbench {
         // (`MyXMLHandler.endDocument`) and saves what it did load.
         let c = self.construction();
         let rigid_replacements = c.rigid_vertices_need_definitions();
+        let interval_owner = |id| {
+            matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
+                .then(|| c.output_owner(id).unwrap_or(id))
+        };
+        let mut intervals = BTreeMap::<_, Vec<String>>::new();
+        for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
+            if let Some(owner) = interval_owner(id) {
+                intervals
+                    .entry(owner)
+                    .or_default()
+                    .push(c.label(id).to_owned());
+            }
+        }
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
         let mut grown: BTreeMap<_, _> = self
@@ -839,6 +852,28 @@ impl Workbench {
             .into_iter()
             .enumerate()
             .filter_map(|(index, entry)| {
+                if script::split_call(entry.rhs())
+                    .is_some_and(|(name, args)| name == "Intersect" && args.len() == 4)
+                {
+                    if let Some(owner) = entry
+                        .labels
+                        .iter()
+                        .find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                    {
+                        return intervals.get(&owner).map(|outputs| Definition {
+                            line: &entry.line,
+                            outputs,
+                        });
+                    }
+                }
+                if boundary_slot_owner(entry.rhs()).is_some()
+                    && entry
+                        .labels
+                        .iter()
+                        .all(|label| c.id(label).is_none_or(|id| interval_owner(id).is_some()))
+                {
+                    return None;
+                }
                 if boundary_slot_owner(entry.rhs()).is_some_and(|owner| grown.contains_key(owner)) {
                     return None;
                 }

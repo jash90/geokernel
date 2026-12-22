@@ -422,6 +422,18 @@ fn transformed_and_implicit_paths_match_geogebra() {
 }
 
 #[test]
+fn late_output_slots_match_geogebra() {
+    let cases: Vec<_> = CASES
+        .iter()
+        .filter(|case| case.group == "lateoutputs")
+        .cloned()
+        .collect();
+    assert_eq!(cases.len(), 8);
+    let result = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
+}
+
+#[test]
 fn kernel_agrees_with_golden_data() {
     if std::env::var_os("GEO_GOLDEN_REQUIRE_GIAC").is_some() {
         require_giac();

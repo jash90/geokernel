@@ -288,6 +288,7 @@ fn move_property(
         | Property::ResetArcRecords
         | Property::ResetTransposeFlags
         | Property::ResetTransformOutputs
+        | Property::RestoreEmptyOutputLabels
         | Property::ResetDistributionCaches
         | Property::ResetTextBoxes => {}
     }

@@ -18,6 +18,7 @@ pub enum Property {
     ResetArcRecords,
     ResetTransposeFlags,
     ResetTransformOutputs,
+    RestoreEmptyOutputLabels,
     ResetDistributionCaches,
     ResetTextBoxes,
     FunctionValue {
@@ -211,6 +212,7 @@ impl Property {
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
+            | Self::RestoreEmptyOutputLabels
             | Self::ResetDistributionCaches
             | Self::ResetTextBoxes => None,
         }
@@ -239,6 +241,10 @@ impl Property {
                 Ok(())
             }
             Self::ResetTransformOutputs => c.apply_saved_transform_reset().map(|_| ()),
+            Self::RestoreEmptyOutputLabels => {
+                c.restore_empty_output_labels();
+                Ok(())
+            }
             Self::ResetDistributionCaches => {
                 c.reset_distribution_caches();
                 Ok(())
@@ -505,6 +511,7 @@ impl fmt::Display for Property {
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
+            Self::RestoreEmptyOutputLabels => f.write_str("$restoreEmptyOutputLabels()"),
             Self::ResetDistributionCaches => f.write_str("$resetDistributionCaches()"),
             Self::ResetTextBoxes => f.write_str("$resetTextBoxes()"),
             Self::Tool(tool) => tool.fmt(f),
@@ -787,6 +794,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     }
     if line == "$resetTransformOutputs()" {
         return Some(Ok(Property::ResetTransformOutputs));
+    }
+    if line == "$restoreEmptyOutputLabels()" {
+        return Some(Ok(Property::RestoreEmptyOutputLabels));
     }
     if line == "$resetDistributionCaches()" {
         return Some(Ok(Property::ResetDistributionCaches));

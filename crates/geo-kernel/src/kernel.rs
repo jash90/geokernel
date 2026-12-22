@@ -41,6 +41,7 @@ pub mod control;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+pub(crate) mod output_labels;
 mod parsed_inputs;
 mod protocol;
 mod random;
@@ -1240,6 +1241,10 @@ pub struct Construction {
     values: Vec<Value>,
     function_values: BTreeMap<Id, expr::Entry>,
     labels: Vec<String>,
+    output_labels: BTreeMap<Id, output_labels::LateLabel>,
+    labelled_saved_slots: BTreeSet<Id>,
+    output_label_renames: Vec<(String, String)>,
+    output_labels_changed: bool,
     regular_vertices: BTreeMap<(Id, u32), Id>,
     /// For each object, the objects that read it directly.
     children: Vec<Children>,
@@ -3044,6 +3049,8 @@ impl Construction {
         self.proofs.split_off(&Id(at.len));
         self.proof_intersections.truncate(at.proof_intersections);
         self.segment_carriers.split_off(&Id(at.len));
+        self.output_labels.split_off(&Id(at.len));
+        self.labelled_saved_slots.split_off(&Id(at.len));
         for (id, stroke) in self.strokes.split_off(&Id(at.len)) {
             if matches!(
                 self.defs[id.0],
@@ -6222,6 +6229,7 @@ impl Construction {
                     };
                     if new.identical(&old)
                         && !record_changed
+                        && !matches!(def, Def::Point(PointDef::InequalityVertex { .. }))
                         && !matches!(
                             def.kind(),
                             Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine
@@ -6275,6 +6283,13 @@ impl Construction {
             }
             if let (Propagation::RecordProtocol(before), Some(saved)) = (&mut mode, saved) {
                 before.insert(i, saved);
+            }
+            if matches!(
+                mode,
+                Propagation::Live | Propagation::Reload | Propagation::Redefinition { .. }
+            ) && !self.output_labels.is_empty()
+            {
+                self.publish_output_label(Id(i));
             }
             if def.kind() == Kind::Number
                 && !self.saved_slider_bounds.is_empty()

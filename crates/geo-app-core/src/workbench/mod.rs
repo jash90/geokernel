@@ -1402,7 +1402,16 @@ impl Workbench {
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.
         snapshot.record_random_values(&self.construction);
-        let Some(mut next) = snapshot.replaced(&label, &line) else {
+        let Some(mut next) = snapshot.replaced(&label, &line).or_else(|| {
+            let (_, rhs) = line.split_once('=')?;
+            let (_, arguments) = geo_kernel::script::split_call(rhs.trim())?;
+            let named: Vec<_> = arguments
+                .into_iter()
+                .filter_map(|arg| self.construction.resolve_label(arg))
+                .map(|id| self.construction.label(id))
+                .collect();
+            snapshot.replaced_after_inputs(&label, &line, &named)
+        }) else {
             return Err(error);
         };
         // A new definition is a new algorithm with a registry of its own: it

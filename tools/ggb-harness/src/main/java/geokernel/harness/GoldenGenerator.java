@@ -114,6 +114,7 @@ public final class GoldenGenerator {
         boolean rootGrowth = Boolean.TRUE.equals(input.get("track_root_growth"));
         boolean sampleCurves = Boolean.TRUE.equals(input.get("sample_curves"));
         boolean fileLoading = Boolean.TRUE.equals(input.get("file_loading"));
+        boolean trackLiveLabels = Boolean.TRUE.equals(input.get("track_live_labels"));
         Session session = new Session(boundaryGrowth, pointListGrowth, rootGrowth);
         List<?> view = (List<?>) input.get("view");
         if (view != null) {
@@ -366,7 +367,11 @@ public final class GoldenGenerator {
             if (undo && i > 0 && !Set.of("undo", "redo", "reload", "look").contains(action)) {
                 session.kernel().storeUndoInfo();
             }
-            session.trackScriptedObjects();
+            if (trackLiveLabels) {
+                session.trackLiveObjects();
+            } else {
+                session.trackScriptedObjects();
+            }
             Map<String, Object> snap = session.snapshot(sampleCurves, observe);
             if (observe != null && !snap.keySet().equals(new HashSet<>(observe))) {
                 throw new IllegalStateException("observed labels " + observe + ", found " + snap.keySet());
@@ -424,7 +429,8 @@ public final class GoldenGenerator {
         if (input.size() != (4 + (boundaryGrowth ? 1 : 0) + (pointListGrowth ? 1 : 0)
                 + (rootGrowth ? 1 : 0) + (sampleCurves ? 1 : 0) + (view != null ? 1 : 0)
                 + (fileLoading ? 1 : 0) + (observe != null ? 1 : 0) + (row != null ? 1 : 0)
-                + (casView != null ? 1 : 0) + (spreadsheet != null ? 1 : 0))) {
+                + (casView != null ? 1 : 0) + (spreadsheet != null ? 1 : 0)
+                + (trackLiveLabels ? 1 : 0))) {
             throw new IllegalArgumentException(
                     "unexpected fields in the case input");
         }

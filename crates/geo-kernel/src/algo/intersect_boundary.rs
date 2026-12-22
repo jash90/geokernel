@@ -179,6 +179,14 @@ impl BoundaryDef {
         matches!(self.0, Intersection::Function(d) if d.is_interval_anchor())
     }
 
+    /// Archive slot of an interval intersection.
+    pub fn interval_index(self) -> Option<usize> {
+        match self.0 {
+            Intersection::Function(def) => def.interval_index(),
+            _ => None,
+        }
+    }
+
     /// An output of interval roots after the first, whose label
     /// `AlgoRoots.initPoints` frees while it is undefined.
     pub(super) fn is_later_interval_slot(self) -> bool {
@@ -192,7 +200,7 @@ impl BoundaryDef {
             || matches!(self.0, Intersection::Implicit(d) if d.can_grow())
     }
 
-    pub(super) fn grown_size(self, c: &Construction) -> Option<usize> {
+    pub(crate) fn grown_size(self, c: &Construction) -> Option<usize> {
         if let Intersection::Cartesian(d) = self.0 {
             return d.can_grow().then(|| d.root_count(c));
         }
@@ -205,7 +213,7 @@ impl BoundaryDef {
         Some(self.growth_anchor()?.output_count(c))
     }
 
-    pub(super) fn grown_slot(self, which: usize) -> Option<Self> {
+    pub(crate) fn grown_slot(self, which: usize) -> Option<Self> {
         if let Intersection::Cartesian(d) = self.0 {
             return d.grown_slot(which).map(Self::cartesian);
         }

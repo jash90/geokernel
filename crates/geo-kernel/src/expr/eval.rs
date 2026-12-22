@@ -1710,7 +1710,9 @@ impl<const M: bool> Ctx<'_, M> {
                     }),
             ),
             Node::SystemFunction(_, a) => self.full(a),
-            Node::RootList(_) | Node::FunctionAsymptotes(_) => Ex::plain(N(f64::NAN)),
+            Node::RootList(_) | Node::InequalityVertices(_) | Node::FunctionAsymptotes(_) => {
+                Ex::plain(N(f64::NAN))
+            }
             Node::Extremum(minimum, f, a, b) => Ex::plain(self.extremum(minimum, f, a, b)),
             Node::Financial(op, args) => Ex::plain(commands::financial::value(self, op, &args)),
             Node::Probability(op, args) => {
@@ -2762,6 +2764,33 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
             Node::RootList(a) => self.root_list(a),
+            Node::InequalityVertices(a) => {
+                let Node::Obj(anchor) = self.node(a) else {
+                    return None;
+                };
+                let crate::Def::Point(crate::algo::point::PointDef::InequalityVertex {
+                    source,
+                    owner,
+                    ..
+                }) = self.c.def(anchor)
+                else {
+                    return None;
+                };
+                let points = super::inequality::vertices(self.c, source, owner);
+                let count = points.len().max(1) as u32;
+                let start = lists.reserve(count)?;
+                if points.is_empty() {
+                    lists.set(start, super::list::Slot::point(crate::Value::Undefined));
+                } else {
+                    for (i, &(x, y)) in points.iter().enumerate() {
+                        lists.set(
+                            start + i as u32,
+                            super::list::Slot::point(crate::Value::Point { x, y }),
+                        );
+                    }
+                }
+                Some((start, count))
+            }
             Node::FunctionAsymptotes(a) => self.function_asymptotes(a),
             Node::Iteration {
                 collect: true,

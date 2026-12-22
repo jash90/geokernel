@@ -377,6 +377,13 @@ fn failure(message: impl Into<String>) -> ExportError {
     ExportError(message.into())
 }
 
+fn saved_interval_index(def: Def) -> Option<usize> {
+    match def {
+        Def::IntersectBoundary(def) => def.interval_index(),
+        _ => None,
+    }
+}
+
 /// The definitions in the order of the reference's construction list: an
 /// arbitrary constant after the command whose answer made it
 /// (`ArbitraryConstantRegistry` labels it while the command computes), so
@@ -421,10 +428,11 @@ pub fn ggb<'a>(
     presentation: &Presentation<'_>,
 ) -> Result<Vec<u8>, ExportError> {
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
-    if construction
-        .ids()
-        .any(|id| construction.is_freed_output(id) && !construction.is_deleted_point_row_owner(id))
-    {
+    if construction.ids().any(|id| {
+        construction.is_freed_output(id)
+            && !construction.is_deleted_point_row_owner(id)
+            && saved_interval_index(construction.def(id)).is_none()
+    }) {
         return Err(failure(
             "an interval intersection has an output whose label it freed, \
              which the export cannot save as an empty output slot",
@@ -459,6 +467,25 @@ pub fn ggb<'a>(
         .xml
         .buffer
         .push_str("<construction title=\"\" author=\"\" date=\"\">\n");
+    let mut retained_groups = BTreeMap::<Id, Vec<Id>>::new();
+    for id in construction.ids() {
+        let owner = construction.output_owner(id);
+        if script::retained_output_index(construction.def(id)).is_some()
+            || saved_interval_index(construction.def(id)).is_some()
+        {
+            retained_groups
+                .entry(owner.unwrap_or(id))
+                .or_default()
+                .push(id);
+        } else if let Some(owner) = owner.filter(|&owner| {
+            matches!(
+                construction.def(owner),
+                Def::Polygon(PolygonDef::Polygon(_))
+            ) && matches!(construction.def(id), Def::Segment(..))
+        }) {
+            retained_groups.entry(owner).or_default().push(id);
+        }
+    }
     for definition in reference_order(construction, definitions) {
         let mut ids = definition
             .outputs
@@ -473,6 +500,27 @@ pub fn ggb<'a>(
                 Ok(id)
             })
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(slots) = ids.first().and_then(|&id| {
+            let owner = if saved_interval_index(construction.def(id)).is_some() {
+                construction.output_owner(id).unwrap_or(id)
+            } else {
+                id
+            };
+            retained_groups.remove(&owner)
+        }) {
+            let owner = ids[0];
+            for id in slots {
+                if writer.seen.insert(id) {
+                    ids.push(id);
+                }
+            }
+            if matches!(
+                construction.def(owner),
+                Def::Polygon(PolygonDef::Polygon(_))
+            ) {
+                ids[1..].sort_unstable();
+            }
+        }
         // An empty cell an expression names is an undefined object of the
         // reference (`createSpreadsheetGeoElement`), saved before its reader.
         for &id in &ids {
@@ -502,7 +550,9 @@ pub fn ggb<'a>(
                 // Without a definition the element tag creates the object.
                 let bare = writer.xml.buffer.len() == start;
                 for id in ids {
-                    writer.element(id, source, bare)?;
+                    if !construction.label(id).starts_with('\0') {
+                        writer.element(id, source, bare)?;
+                    }
                 }
             }
         }
@@ -851,7 +901,21 @@ impl Writer<'_> {
         let c = self.c;
         let def = c.def(id);
         let regular_outputs;
-        let outputs = if matches!(def, Def::Polygon(PolygonDef::Regular { .. })) {
+        let outputs = if saved_interval_index(def).is_some() {
+            regular_outputs = {
+                let mut ordered = outputs.to_vec();
+                ordered.sort_by_key(|&id| saved_interval_index(c.def(id)));
+                ordered
+            };
+            regular_outputs.as_slice()
+        } else if script::retained_output_index(def).is_some() {
+            regular_outputs = {
+                let mut ordered = outputs.to_vec();
+                ordered.sort_by_key(|&id| script::retained_output_index(c.def(id)));
+                ordered
+            };
+            regular_outputs.as_slice()
+        } else if matches!(def, Def::Polygon(PolygonDef::Regular { .. })) {
             // The archive lists the sides before the vertices, even when
             // the construction allocated both groups in several updates.
             regular_outputs = {
@@ -1240,7 +1304,11 @@ impl Writer<'_> {
                 &[("val", &format!("{polygons},{points},{edges}"))],
             )?;
         }
-        let mut slots: Vec<&str> = outputs.iter().map(|&id| self.c.label(id)).collect();
+        let mut slots: Vec<&str> = outputs
+            .iter()
+            .map(|&id| self.c.label(id))
+            .map(|label| if label.starts_with('\0') { "" } else { label })
+            .collect();
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
         if let Some(sizes) = sizes {

@@ -172,6 +172,20 @@ pub(super) fn list_points(c: &mut Construction, source: &str) -> Option<String> 
     hidden_points(c, defs)
 }
 
+pub(super) fn live_inequality_vertices(c: &mut Construction, source: &str) -> Option<String> {
+    let (command @ ("Vertex" | "Corner"), args) = split_call(source)? else {
+        return None;
+    };
+    let region = super::PointDef::inequality_source(c, command, &args)
+        .or_else(|| super::PointDef::inline_inequality_source(c, command, &args))?;
+    let first = super::inequality_vertex_outputs(c, region)
+        .ok()?
+        .into_iter()
+        .next()?;
+    let anchor = c.add(&format!("\0arg{}", c.len()), first).ok()?;
+    crate::expr::inequality_vertex_list(c, anchor)
+}
+
 pub(super) fn hidden_points(c: &mut Construction, defs: Vec<Def>) -> Option<String> {
     let mut labels = Vec::with_capacity(defs.len());
     let mut first = None;

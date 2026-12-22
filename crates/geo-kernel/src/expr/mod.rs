@@ -387,6 +387,7 @@ pub(crate) enum Node {
     /// A numerical extremum on a bounded interval. The function's x is local.
     Extremum(bool, u32, u32, u32),
     RootList(u32),
+    InequalityVertices(u32),
     FunctionAsymptotes(u32),
     VertexForm(u32),
     Iteration {
@@ -1665,6 +1666,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         } => fixed[..2].copy_from_slice(&[list, condition]),
         Node::Defined(a, _)
         | Node::RootList(a)
+        | Node::InequalityVertices(a)
         | Node::FunctionAsymptotes(a)
         | Node::VertexForm(a)
         | Node::SystemFunction(_, a) => fixed[0] = a,
@@ -1747,6 +1749,7 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         }
         Node::Defined(a, _)
         | Node::RootList(a)
+        | Node::InequalityVertices(a)
         | Node::FunctionAsymptotes(a)
         | Node::VertexForm(a)
         | Node::SystemFunction(_, a) => shift(a),
@@ -1801,6 +1804,7 @@ fn is_list_node(node: &Node) -> bool {
             | Node::Algebra(..)
             | Node::Extremum(..)
             | Node::RootList(..)
+            | Node::InequalityVertices(..)
             | Node::FunctionAsymptotes(..)
             | Node::VertexForm(..)
             | Node::Iteration { .. }
@@ -4087,6 +4091,14 @@ pub(crate) fn list_of_objects(
         vars: vars[root as usize],
     };
     add(c, label, parsed, Kind::List)
+}
+
+pub(crate) fn inequality_vertex_list(c: &mut Construction, anchor: Id) -> Option<String> {
+    let nodes = [Node::Obj(anchor), Node::InequalityVertices(0)];
+    let parsed = reparse(c, Kind::List, &nodes, &[Lit::default(), Lit::default()], 1)?;
+    let label = format!("\0arg{}", c.len());
+    add(c, &label, parsed, Kind::List).ok()?;
+    Some(label)
 }
 
 /// Evaluates a self-contained scalar argument without adding a construction

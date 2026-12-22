@@ -333,6 +333,9 @@ fn execute_assignment(
     rhs: &str,
     colon: bool,
 ) -> Result<Option<Id>, String> {
+    if intersect::growth::interval_reclaim(c, rhs) {
+        return define_assignment(c, name, rhs, colon, None);
+    }
     if let Some(label) = definition_label(name) {
         if let Some(id) = c.definition_owner(label) {
             // CmdSegment returns no outputs for a polygon side. Validate
@@ -1290,6 +1293,20 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                     Some(Tok::Comma | Tok::RBrace)
                 ) {
                     let start = c.checkpoint();
+                    if matches!(tokens[index - 1].tok, Tok::LBrace)
+                        && matches!(tokens[close + 1].tok, Tok::RBrace)
+                    {
+                        if let Some(points) =
+                            analysis::live_inequality_vertices(c, &rhs[token.start..stop])
+                        {
+                            result.push_str(&rhs[end..tokens[index - 1].start]);
+                            result.push_str(&points);
+                            end = tokens[close + 1].end;
+                            index = close + 1;
+                            continue;
+                        }
+                        c.discard_since(start.clone());
+                    }
                     if let Some(points) = analysis::list_points(c, &rhs[token.start..stop]) {
                         result.push_str(&rhs[end..token.start]);
                         result.push_str(&points);
@@ -2112,6 +2129,13 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let start = c.checkpoint();
     crate::spreadsheet::prepare(c, source, None)?;
     let label = format!("\0arg{}", c.len());
+    if let Some(items) = split_list_literal(source) {
+        if let [member] = items.as_slice() {
+            if let Some(list) = analysis::live_inequality_vertices(c, member) {
+                return Ok(list);
+            }
+        }
+    }
     // Split X=(...) as an inline equation before split_call can take
     // everything preceding the opening parenthesis as a command name.
     if source.starts_with('X')
@@ -2273,6 +2297,10 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     if let Some(def) = intersect::growth::parse_slot(c, rhs) {
         let (def, owner) = def?;
         if let Some(id) = intersect::growth::existing_slot(c, owner, def) {
+            if intersect::growth::interval_reclaim(c, rhs) {
+                c.reclaim_output_label(id, name);
+                return Ok(Some(id));
+            }
             return c
                 .relabel_output(id, name)
                 .map(|()| Some(id))
@@ -3657,6 +3685,13 @@ pub(crate) fn add_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> R
     if c.id(name).is_some() {
         return Err(format!("object `{name}` already exists"));
     }
+    if !name.starts_with('\0')
+        && defs
+            .first()
+            .is_some_and(|&def| retained_output_index(def).is_some())
+    {
+        return add_retained_outputs(c, name, with_second_tangent(defs));
+    }
     if let [first @ Def::AngleObject(AngleDef {
         source: AngleSource::Fixed {
             from, point: false, ..
@@ -3865,7 +3900,7 @@ fn probe(c: &Construction, def: &Def) -> Result<bool, String> {
     }
 }
 
-fn is_finite(v: &Value) -> bool {
+pub(crate) fn is_finite(v: &Value) -> bool {
     match *v {
         Value::Point { x, y } => x.is_finite() && y.is_finite(),
         Value::Line { a, b, c } => a.is_finite() && b.is_finite() && c.is_finite(),
@@ -4598,6 +4633,13 @@ fn exec_geometry_slots(
             return add_named_outputs(c, slots, defs);
         }
         let checkpoint = c.checkpoint();
+        if let Some(def) = intersect::saved_interval(c, &args) {
+            let result = def.and_then(|def| add_saved_interval_outputs(c, def, slots));
+            if result.is_err() {
+                c.discard_since(checkpoint);
+            }
+            return result;
+        }
         if let Some(def) = CurveIntersection::selected(c, &args) {
             let result = def.and_then(|def| add_named_outputs(c, slots, vec![def]));
             if result.is_err() {
@@ -4619,15 +4661,83 @@ fn exec_geometry_slots(
             Ok(_) => "the command does not create several objects, write `name = ...`".into(),
         });
     };
-    add_named_outputs(c, slots, with_second_tangent(defs?, slots))
+    let defs = defs?;
+    if defs
+        .first()
+        .is_some_and(|&def| retained_output_index(def).is_some())
+    {
+        let defs = with_second_tangent(defs);
+        let mut slots = slots.to_vec();
+        slots.resize(slots.len().max(defs.len()), "");
+        return add_named_retained_outputs(c, &slots, defs);
+    }
+    add_named_outputs(c, slots, defs)
 }
 
-/// A tangent from a point on the conic has one defined output, but a label
-/// for the second still creates it: `AlgoTangentPointND` keeps that output
-/// undefined (`equalLines`) until the point leaves the conic.
-fn with_second_tangent(mut defs: Vec<Def>, slots: &[&str]) -> Vec<Def> {
+fn add_saved_interval_outputs(
+    c: &mut Construction,
+    anchor: intersect::BoundaryDef,
+    slots: &[&str],
+) -> Result<Option<Id>, String> {
+    if slots.len() > crate::expr::MAX_ELEMENTS as usize {
+        return Err("too many output labels for the interval".into());
+    }
+    let mut names = std::collections::HashSet::new();
+    for &slot in slots.iter().filter(|slot| !slot.is_empty()) {
+        if !is_free_output_label(slot)
+            || c.definition_owner(slot).is_some()
+            || !names.insert(slot.to_owned())
+        {
+            return Err(format!("invalid or duplicate output label `{slot}`"));
+        }
+    }
+    if names.is_empty() {
+        return Err("no output is given a label".into());
+    }
+    let checkpoint = c.checkpoint();
+    let current = anchor.grown_size(c).expect("interval output count");
+    let mut owner = None;
+    let mut visible = None;
+    for index in 0..slots.len().max(current) {
+        let def = Def::IntersectBoundary(anchor.grown_slot(index).expect("interval output"));
+        let wanted = slots.get(index).copied().unwrap_or_default();
+        let added = if wanted.is_empty() && index >= current {
+            c.add_empty_interval_slot(def, owner)
+        } else {
+            let generated;
+            let label = if wanted.is_empty() {
+                generated = crate::algo::polygon::default_point_label_avoiding(c, &names);
+                &generated
+            } else {
+                wanted
+            };
+            visible.get_or_insert(Id(c.len()));
+            match owner {
+                Some(owner) => c.add_output(label, def, owner),
+                None => c.add(label, def),
+            }
+        };
+        match added {
+            Ok(id) => {
+                if wanted.is_empty() && index < current {
+                    c.mark_labelled_saved_slot(id);
+                }
+                owner.get_or_insert(id);
+            }
+            Err(error) => {
+                c.discard_since(checkpoint);
+                return Err(error.to_string());
+            }
+        }
+    }
+    Ok(visible)
+}
+
+/// `AlgoTangentPointND` retains the second tangent at a point on the conic,
+/// where both lines coincide. The second slot may acquire a label later.
+fn with_second_tangent(mut defs: Vec<Def>) -> Vec<Def> {
     use crate::algo::lines::LineDef;
-    if defs.len() != 1 || slots.get(1).is_none_or(|s| s.is_empty()) {
+    if defs.len() != 1 {
         return defs;
     }
     let second = match defs[0] {
@@ -4653,6 +4763,113 @@ fn with_second_tangent(mut defs: Vec<Def>, slots: &[&str]) -> Vec<Def> {
     };
     defs.push(second);
     defs
+}
+
+/// The algorithm's position of a fixed line or conic result, for saved slots.
+pub fn retained_output_index(def: Def) -> Option<u8> {
+    match def {
+        Def::Lines(
+            LineDef::AngleBisectorLines { which, .. }
+            | LineDef::TangentPoint { which, .. }
+            | LineDef::TangentLine { which, .. },
+        )
+        | Def::ConicPart(
+            ConicPartDef::Focus { which, .. }
+            | ConicPartDef::Vertex { which, .. }
+            | ConicPartDef::Axis { which, .. }
+            | ConicPartDef::Directrix { which, .. }
+            | ConicPartDef::Asymptote { which, .. }
+            | ConicPartDef::TangentPoint { which, .. }
+            | ConicPartDef::TangentLine { which, .. },
+        ) => Some(which),
+        _ => None,
+    }
+}
+
+fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Result<Id, String> {
+    use crate::kernel::output_labels::LateLabel;
+
+    let defined = defs
+        .iter()
+        .map(|def| probe(c, def))
+        .collect::<Result<Vec<_>, _>>()?;
+    let count = defined.iter().filter(|&&visible| visible).count();
+    let directrix = matches!(defs[0], Def::ConicPart(ConicPartDef::Directrix { .. }));
+    let first = defined.iter().position(|&visible| visible).unwrap_or(0);
+    let prefix = name
+        .split('_')
+        .next()
+        .filter(|p| !p.is_empty())
+        .unwrap_or("a");
+    let cells = (count > 1)
+        .then(|| spreadsheet_output_labels(c, name, defs.len()))
+        .flatten();
+    let start = c.checkpoint();
+    let result = (|| {
+        let mut owner = None;
+        // A hidden slot may precede the first labelled object. Capture its
+        // desired name in slot order before allocating the public labels.
+        let mut deferred = Vec::new();
+        for (index, (def, visible)) in defs.into_iter().zip(defined).enumerate() {
+            let label = if count > 1 && (!directrix || index != first) {
+                cells
+                    .as_ref()
+                    .map_or_else(|| index_label(c, prefix), |cells| cells[index].clone())
+            } else {
+                name.to_owned()
+            };
+            if visible || index == first {
+                match owner {
+                    Some(owner) => {
+                        c.add_output(&label, def, owner)?;
+                    }
+                    None => owner = Some(c.add(&label, def)?),
+                }
+            } else {
+                let pending = if count > 1 || directrix {
+                    LateLabel::Wanted(label)
+                } else {
+                    LateLabel::Dormant
+                };
+                deferred.push((def, pending));
+            }
+        }
+        let owner = owner.expect("a primary output");
+        for (def, label) in deferred {
+            c.retain_output(owner, def, label)?;
+        }
+        Ok(owner)
+    })();
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    result.map_err(|error: crate::kernel::Error| error.to_string())
+}
+
+fn add_named_retained_outputs(
+    c: &mut Construction,
+    slots: &[&str],
+    defs: Vec<Def>,
+) -> Result<Option<Id>, String> {
+    use crate::kernel::output_labels::LateLabel;
+
+    let start = c.checkpoint();
+    let owner = add_named_outputs(c, slots, defs.clone())?;
+    if let Some(owner) = owner {
+        for (&slot, def) in slots.iter().zip(defs) {
+            if slot.is_empty() {
+                let id = match c.retain_output(owner, def, LateLabel::Default) {
+                    Ok(id) => id,
+                    Err(error) => {
+                        c.discard_since(start);
+                        return Err(error.to_string());
+                    }
+                };
+                c.publish_output_label(id);
+            }
+        }
+    }
+    Ok(owner)
 }
 
 /// Whether an output may be given the label in a list of output labels.
