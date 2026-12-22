@@ -148,18 +148,22 @@ pub(crate) fn replacement(
     Some((1..=chart.parts()).filter_map(color).collect())
 }
 
-/// Whether the file of `id` holds the styles of the record `parts`, so that
-/// a journal without room for them loses none in this session.
+/// The parts of the record `parts` with their pictures, as a file holds them.
+pub(crate) fn saved_parts(c: &Construction, parts: &ChartParts) -> SavedParts {
+    let source = Source::Record(parts);
+    Parts { c, source }.with_pictures().into_owned()
+}
+
+/// Whether the file holds the styles of the record `parts` for a chart of the
+/// class `class`, so that a journal without room for them loses none in this
+/// session. `saved` is what the file says about the object.
 pub(crate) fn in_file(
     c: &Construction,
     saved: Option<&ObjectStyle>,
-    id: Id,
+    class: &str,
     parts: &ChartParts,
 ) -> bool {
-    let source = Source::Record(parts);
-    let parts = Parts { c, source }.with_pictures();
-    let tags =
-        saved.map(|saved| geo_import::FileTags::saved(element_class(c.kind(id)), Some(saved)));
+    let tags = saved.map(|saved| geo_import::FileTags::saved(class, Some(saved)));
     tags.and_then(|tags| tags.chart_parts())
-        .is_some_and(|file| file == parts)
+        .is_some_and(|file| *file == saved_parts(c, parts))
 }

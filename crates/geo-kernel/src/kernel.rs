@@ -1295,6 +1295,8 @@ pub struct Construction {
     optimizer_final_update: Option<(Id, u64)>,
     images: image::Images,
     charts: std::collections::BTreeMap<Id, algo::charts::ChartData>,
+    /// What the last refused redefinition makes of the parts of a chart.
+    redefined_chart: Option<(Id, chart_parts::Redefined)>,
     walks: std::collections::BTreeMap<Id, algo::walk::WalkData>,
     /// The conic records the variables of an iteration hold during its
     /// walk, which readers take in place of the element they copy.
@@ -3457,6 +3459,7 @@ impl Construction {
     ) -> Result<Option<Id>, String> {
         let label = self.label(id).to_owned();
         let refuse = |reason| format!("object `{label}` already exists: {reason}");
+        self.redefined_chart = None;
         if self.outside_tool(id) {
             return Err(refuse("a tool cannot change it"));
         }
@@ -3584,6 +3587,7 @@ impl Construction {
                 || childless_vector
                 || childless_numeric_locus;
             if !redefinable(old) && !compatible {
+                self.redefined_chart = self.redefined_parts_of(id, new);
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len

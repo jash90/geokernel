@@ -22,7 +22,7 @@ const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 
 /// `$objectAppearance` accepts 32 KiB of encoded style; the whole line is
 /// longer than that.
-const APPEARANCE_LIMIT: usize = 32_768;
+pub(super) const APPEARANCE_LIMIT: usize = 32_768;
 
 pub(super) struct PartialSource {
     original: Vec<u8>,
@@ -30,65 +30,6 @@ pub(super) struct PartialSource {
 }
 
 impl Workbench {
-    /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
-    /// file saved rather than the whole line, or the styles of bars and slices
-    /// the file still holds. False when it still does not fit.
-    pub(super) fn fit_appearance(
-        &self,
-        label: &str,
-        style: &mut geo_kernel::kernel::appearance::Appearance,
-    ) -> bool {
-        use geo_kernel::script::saved::Property;
-        let fits = |style: &geo_kernel::kernel::appearance::Appearance| {
-            let line = Property::Appearance {
-                label: label.to_owned(),
-                style: Box::new(style.clone()),
-            };
-            line.to_string().len() <= APPEARANCE_LIMIT
-        };
-        if fits(style) {
-            return true;
-        }
-        let tags = style.saved_tags.take();
-        if fits(style) {
-            return true;
-        }
-        let c = &self.construction;
-        let saved = self.saved_style(label);
-        let Some(id) = c.id(label) else { return false };
-        let in_file = |parts: &_| crate::chart_parts::in_file(c, saved, id, parts);
-        if style.parts.take_if(|parts| in_file(parts)).is_none() {
-            return false;
-        }
-        style.saved_tags = tags;
-        fits(style) || style.saved_tags.take().is_some() && fits(style)
-    }
-
-    /// The journal `next` gives the label of the chart `id` to the object of
-    /// `line`. If that has bars or slices too, they take the colours alone.
-    pub(super) fn record_replaced_parts(&self, next: &mut Log, id: geo_kernel::Id, line: &str) {
-        let command = line
-            .split_once('=')
-            .and_then(|(_, rhs)| script::split_call(rhs.trim()));
-        if !command.is_some_and(|(name, _)| geo_kernel::algo::charts::makes_parts(name)) {
-            return;
-        }
-        let c = &self.construction;
-        let label = c.label(id);
-        let Some(parts) = crate::chart_parts::replacement(c, self.saved_style(label), id) else {
-            return;
-        };
-        let mut style = c.appearance(id).clone();
-        style.parts = Some(parts);
-        if !self.fit_appearance(label, &mut style) {
-            style.parts = Some(BTreeMap::new());
-        }
-        next.record_saved_property(geo_kernel::script::saved::Property::Appearance {
-            label: label.to_owned(),
-            style: Box::new(style),
-        });
-    }
-
     /// Replaces the whole document with a file's contents: a saved
     /// construction (zip or XML, found by its contents, not its name) or a
     /// script. `name` prefixes every error. On error the document is

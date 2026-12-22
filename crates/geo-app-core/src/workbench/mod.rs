@@ -1398,12 +1398,19 @@ impl Workbench {
     }
 
     fn prune_file_object_styles(styles: &mut FileObjectStyles, c: &Construction) {
+        // Only another chart takes styles of bars and slices over.
+        let lost_parts = |label: &str, style: &geo_import::export::ObjectStyle| {
+            let tags = style.preserved.as_deref();
+            tags.is_some_and(|tags| tags.has_chart_parts())
+                && c.id(label).is_some_and(|id| !c.has_chart_parts(id))
+        };
         let needs_pruning = styles.iter().any(|(label, style)| {
             c.id(label).is_none()
                 || style
                     .preserved
                     .as_deref()
                     .is_some_and(|properties| properties.has_missing_start_point(c))
+                || lost_parts(label, style)
         });
         if needs_pruning {
             Arc::make_mut(styles).retain(|label, style| {
@@ -1420,6 +1427,11 @@ impl Workbench {
                         .as_deref_mut()
                         .expect("missing point in retained properties")
                         .detach_missing_start_points(c);
+                }
+                if lost_parts(label, style) {
+                    if let Some(tags) = &mut Arc::make_mut(style).preserved {
+                        tags.drop_chart_parts();
+                    }
                 }
                 true
             });
@@ -1520,7 +1532,7 @@ impl Workbench {
         let Some(next) = snapshot.replaced(&label, line) else {
             return Err(error);
         };
-        if self.restore(next).is_err() {
+        if self.restore_redefined(next, target).is_err() {
             let _ = self.restore(snapshot);
             return Err(error);
         }
@@ -1539,6 +1551,15 @@ impl Workbench {
             return Err(error);
         };
         let label = self.construction.label(target).to_owned();
+        if self.keeps_chart(target) {
+            // One undo step all the same, as for any other line.
+            let group = self.begin_event_group();
+            self.note_change();
+            self.version += 1;
+            self.fire_update_labels(&[label]);
+            self.end_group(group);
+            return Ok(());
+        }
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
         let line = self
@@ -1575,12 +1596,11 @@ impl Workbench {
         if let Some(constant) = self.construction.arbitrary_constant_of(target) {
             next.release_arbitrary_constant(self.construction.label(constant));
         }
-        self.record_replaced_parts(&mut next, target, &line);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if self.restore(next).is_err() {
+        if let Err(refused) = self.restore_redefined(next, target) {
             self.abandon_group(group);
-            return Err(error);
+            return Err(refused.unwrap_or(error));
         }
         // `Construction.replace` builds from the saved form: no cell stays empty.
         self.construction.forget_blank_cells();
@@ -2899,8 +2919,11 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+mod chart_parts;
 #[cfg(test)]
 mod chart_parts_tests;
+#[cfg(test)]
+mod chart_redefinition_tests;
 pub mod clipboard;
 mod customtools;
 mod defaults;

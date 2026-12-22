@@ -123,6 +123,25 @@ impl ChartDef {
         self.command.has_parts()
     }
 
+    /// The inputs of this chart beside the ones of `other`, when both have the
+    /// same command and number of inputs (`AlgoElement.isCompatible`). A pie
+    /// has a centre also when its command names none.
+    pub(crate) fn inputs_beside(
+        self,
+        other: Self,
+        c: &Construction,
+    ) -> Option<Vec<[Option<Id>; 2]>> {
+        let inputs = |chart: Self| {
+            let args = c.list(chart.args);
+            let center = chart.command == Command::Pie && args.len() == 1;
+            let args = args.iter().copied().map(Some);
+            args.chain(center.then_some(None)).collect::<Vec<_>>()
+        };
+        let (old, new) = (inputs(self), inputs(other));
+        (self.command == other.command && old.len() == new.len())
+            .then(|| old.into_iter().zip(new).map(|(a, b)| [a, b]).collect())
+    }
+
     /// The reference allows fixing a box plot even when it is visible.
     pub fn is_box_plot(self) -> bool {
         self.command == Command::Box

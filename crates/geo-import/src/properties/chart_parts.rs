@@ -195,6 +195,19 @@ impl crate::export::ObjectStyle {
     }
 }
 
+impl Properties {
+    /// Whether these are the tags of a chart with parts.
+    pub fn has_chart_parts(&self) -> bool {
+        self.chart.is_some()
+    }
+
+    /// Drops the tags of the parts of a chart that is another object now.
+    pub fn drop_chart_parts(&mut self) {
+        self.tags.retain(|tag| tag.name != "tags");
+        self.chart = None;
+    }
+}
+
 impl<'a> FileTags<'a> {
     /// The styles of the bars or slices of a chart; `None` without tags.
     pub fn chart_parts(self) -> Option<Cow<'a, SavedParts>> {

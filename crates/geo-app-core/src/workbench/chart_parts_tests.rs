@@ -9,7 +9,7 @@ use geo_kernel::script::saved::Property;
 use std::collections::BTreeMap;
 
 /// The file the reference saved for a case of the topic `chart-parts`.
-fn recorded(case: u32) -> Vec<u8> {
+pub(super) fn recorded(case: u32) -> Vec<u8> {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
     let file = |extension| format!("{dir}/saved-chart-parts-{case:03}.{extension}");
     std::fs::read(file("xml"))
@@ -17,13 +17,13 @@ fn recorded(case: u32) -> Vec<u8> {
         .unwrap()
 }
 
-fn opened(file: &[u8]) -> Workbench {
+pub(super) fn opened(file: &[u8]) -> Workbench {
     let mut wb = Workbench::default();
     wb.load_bytes(file, "charts.ggb").unwrap();
     wb
 }
 
-fn restored(wb: &Workbench) -> Workbench {
+pub(super) fn restored(wb: &Workbench) -> Workbench {
     let mut back = Workbench::default();
     let text = wb.snapshot_text();
     assert!(back.restore_text(&text).unwrap().is_empty());
@@ -33,7 +33,7 @@ fn restored(wb: &Workbench) -> Workbench {
 
 /// The tags of the parts of every chart in a file, by its label. The archive
 /// names its pictures anew, so their tags end before the name.
-fn tags_of(file: &[u8]) -> BTreeMap<String, Vec<String>> {
+pub(super) fn tags_of(file: &[u8]) -> BTreeMap<String, Vec<String>> {
     let xml = geo_import::archive::extract_xml(file).unwrap();
     let elements = xml.split("<element ").skip(1).filter_map(|element| {
         let label = element.split_once("label=\"")?.1.split_once('"')?.0;
@@ -51,12 +51,12 @@ fn tags_of(file: &[u8]) -> BTreeMap<String, Vec<String>> {
     elements.collect()
 }
 
-fn saved(wb: &Workbench) -> BTreeMap<String, Vec<String>> {
+pub(super) fn saved(wb: &Workbench) -> BTreeMap<String, Vec<String>> {
     tags_of(&wb.export_ggb(None).unwrap())
 }
 
 /// The bytes of the picture of every part of `label`.
-fn pictures(wb: &Workbench, label: &str) -> Vec<(usize, Vec<u8>)> {
+pub(super) fn pictures(wb: &Workbench, label: &str) -> Vec<(usize, Vec<u8>)> {
     let c = wb.construction();
     let id = c.id(label).unwrap();
     let parts = Parts::of(c, wb.saved_style(label), id);
@@ -67,7 +67,7 @@ fn pictures(wb: &Workbench, label: &str) -> Vec<(usize, Vec<u8>)> {
 }
 
 /// Changes the record of `label` as an edit does, in one undo step.
-fn edit(wb: &mut Workbench, label: &str, change: impl FnOnce(&mut Appearance)) {
+pub(super) fn edit(wb: &mut Workbench, label: &str, change: impl FnOnce(&mut Appearance)) {
     let id = wb.construction.id(label).unwrap();
     let mut style = wb.construction.appearance(id).clone();
     change(&mut style);
@@ -81,7 +81,7 @@ fn edit(wb: &mut Workbench, label: &str, change: impl FnOnce(&mut Appearance)) {
     wb.version += 1;
 }
 
-fn colored(rgb: [u8; 3]) -> PartStyle {
+pub(super) fn colored(rgb: [u8; 3]) -> PartStyle {
     PartStyle {
         color: Some(rgb),
         ..Default::default()
@@ -94,7 +94,7 @@ fn set_number(wb: &mut Workbench, label: &str, value: f64) {
 }
 
 /// The tags with every opacity as the reader keeps it, a float.
-fn read_again(mut tags: BTreeMap<String, Vec<String>>) -> BTreeMap<String, Vec<String>> {
+pub(super) fn read_again(mut tags: BTreeMap<String, Vec<String>>) -> BTreeMap<String, Vec<String>> {
     for tag in tags.values_mut().flatten() {
         if let Some((start, value)) = tag.split_once("\" value=\"") {
             if start.contains("barAlpha") {
@@ -246,7 +246,7 @@ fn a_chart_saves_the_styles_of_the_parts_it_has() {
 }
 
 /// A bar chart in a file, whose bars have the `<tag>`s `tags`.
-fn bar_chart(bars: usize, tags: &str) -> String {
+pub(super) fn bar_chart(bars: usize, tags: &str) -> String {
     let list = vec!["2"; bars].join(", ");
     format!(
         r#"<geogebra format="5.0"><construction>
@@ -262,7 +262,7 @@ fn bar_chart(bars: usize, tags: &str) -> String {
     )
 }
 
-fn color_tags(parts: impl Iterator<Item = usize>) -> String {
+pub(super) fn color_tags(parts: impl Iterator<Item = usize>) -> String {
     parts
         .map(|part| {
             format!(
@@ -472,6 +472,6 @@ fn a_chart_that_replaces_another_takes_the_colors_of_its_parts_alone() {
 }
 
 /// A piece of a style as a snapshot writes it.
-fn hex(text: &str) -> String {
+pub(super) fn hex(text: &str) -> String {
     geo_kernel::kernel::control::encode_text(text)[1..].to_owned()
 }

@@ -2092,6 +2092,35 @@ pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
     }
 }
 
+/// Whether the tree of `d` reads no object and holds no command: the
+/// reference makes an independent object of it, while the output of a command
+/// depends on its algorithm (`Inspecting.isDynamicGeoElement`).
+pub(crate) fn is_constant(c: &Construction, d: ExprDef) -> bool {
+    let entry = entry(c, d);
+    let command = |node: &Node| match *node {
+        Node::ListOp(op, ..) => op != ListOp::Index,
+        Node::Bin(op, ..) => matches!(
+            op,
+            Bin::Mod | Bin::IntDiv | Bin::Gcd | Bin::Lcm | Bin::Max | Bin::Min
+        ),
+        Node::If(mode, ..) => mode == IfMode::Algo,
+        Node::Cmd(..)
+        | Node::TextCmd(..)
+        | Node::Algebra(..)
+        | Node::Financial(..)
+        | Node::Probability(..)
+        | Node::Extremum(..)
+        | Node::Iteration { .. }
+        | Node::Call(..)
+        | Node::Seq(..)
+        | Node::Range(..)
+        | Node::Random(..)
+        | Node::RandomList(..) => true,
+        _ => false,
+    };
+    entry.parents.is_empty() && !entry.nodes.iter().any(command)
+}
+
 /// Equality of parsed definitions in different expression slots. Ignore
 /// source formatting, but retain the literal spelling used by XML definitions.
 pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {
