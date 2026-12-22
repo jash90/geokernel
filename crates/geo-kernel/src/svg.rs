@@ -264,7 +264,7 @@ pub fn render_visible_with_label_offsets(
     if c.images().len() != 0 {
         out.push_str("<defs>\n");
         for &id in &ids {
-            if let Some(image) = c.image(id) {
+            if let Some(image) = c.image(id).filter(|image| !image.name.is_empty()) {
                 let index = assets.len();
                 assets.entry(image.asset.id()).or_insert_with(|| {
                     extras::image_source(&mut out, index, &image.asset);
@@ -276,7 +276,10 @@ pub fn render_visible_with_label_offsets(
     }
     ids.sort_by_key(|&id| c.drawing_order(id));
     for &id in &ids {
-        if let Some(image) = c.image(id).filter(|image| image.style.background) {
+        if let Some(image) = c
+            .image(id)
+            .filter(|image| image.style.background && !image.name.is_empty())
+        {
             extras::image(&mut out, c, id, assets[&image.asset.id()], scale, screen);
         }
     }
@@ -284,7 +287,10 @@ pub fn render_visible_with_label_offsets(
     for layer in c.drawing_layers() {
         let same_layer = |id| c.drawing_style(id).layer == layer;
         for &id in ids.iter().filter(|&&id| same_layer(id)) {
-            if let Some(image) = c.image(id).filter(|image| !image.style.background) {
+            if let Some(image) = c
+                .image(id)
+                .filter(|image| !image.style.background && !image.name.is_empty())
+            {
                 extras::image(&mut out, c, id, assets[&image.asset.id()], scale, screen);
             } else if c.kind(id) != Kind::Function && c.chart(id).is_some() {
                 extras::chart(&mut out, c, id, scale, screen);

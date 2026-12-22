@@ -1164,7 +1164,11 @@ impl<'a> Writer<'a> {
             }
             _ => RasterReadOrder::Image(position),
         };
-        let name = self.raster_name(&image.asset, read_order);
+        let name = if image.name.is_empty() {
+            String::new()
+        } else {
+            self.raster_name(&image.asset, read_order)
+        };
         self.xml.tag("file", &[("name", &name)])?;
         self.xml.val("inBackground", flag(image.style.background))?;
         if !image.style.interpolate {

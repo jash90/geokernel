@@ -2266,11 +2266,7 @@ impl Converter {
                 .image
                 .as_deref()
                 .ok_or("the image has no saved properties")?;
-            let name = image
-                .file
-                .as_deref()
-                .filter(|name| !name.is_empty())
-                .ok_or("the image has no asset name")?;
+            let name = image.file.as_deref().unwrap_or_default();
             if image.invalid_position {
                 return Err("invalid image position".into());
             }
@@ -2321,7 +2317,9 @@ impl Converter {
                     screen_coords: image.anchors_in_screen_coords,
                 },
             };
-            assets.load(&mut self.kernel, archive, name)?;
+            if !name.is_empty() {
+                assets.load(&mut self.kernel, archive, name)?;
+            }
             let rhs = geo_kernel::script::image::definition(name, placement, image.style);
             Ok(format!("{} = {rhs}", el.label))
         })();
@@ -2340,7 +2338,7 @@ impl Converter {
                 Ok(()) => {
                     let id = self.kernel.id(&el.label).expect("accepted image");
                     let image = self.kernel.image(id).expect("accepted raster");
-                    if assets.emitted.insert(image.name.clone()) {
+                    if !image.name.is_empty() && assets.emitted.insert(image.name.clone()) {
                         self.out.image_assets.push(Property::ImageAsset {
                             name: image.name.clone(),
                             asset: image.asset.clone(),

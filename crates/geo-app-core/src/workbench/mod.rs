@@ -1819,6 +1819,13 @@ impl Workbench {
         {
             return false;
         }
+        if self
+            .construction
+            .image(id)
+            .is_some_and(|image| image.name.is_empty())
+        {
+            return false;
+        }
         self.construction.available_at_step(id)
             && (self.log.is_visible(&self.construction, id)
                 || self.shown_by_show_hide(self.construction.label(id)))
