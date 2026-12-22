@@ -36,6 +36,7 @@ pub mod appearance;
 mod arbitrary;
 #[path = "algo/axis.rs"]
 mod axis;
+pub mod chart_parts;
 #[path = "control.rs"]
 pub mod control;
 pub mod image;

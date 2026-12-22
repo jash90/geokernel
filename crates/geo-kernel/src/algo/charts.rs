@@ -9,6 +9,7 @@
 use crate::expr::{self, Element, IntersectionWork, List};
 use crate::kernel::{Construction, Def, Error, Id, IdList, Kind, Value};
 use crate::script::split_call;
+use std::cell::Cell;
 
 mod histogram;
 mod plots;
@@ -156,11 +157,14 @@ impl ChartDef {
 
     pub(crate) fn compute_unpositioned(self, c: &Construction, owner: Option<Id>) -> ChartData {
         let work = IntersectionWork::new();
-        let inputs = Inputs { c, work: &work };
+        let inputs = Inputs {
+            c,
+            work: &work,
+            counted: Cell::new(None),
+        };
         let args = c.list(self.args);
-        let dot_views = owner
-            .and_then(|id| c.chart(id))
-            .and_then(|data| data.dot_views);
+        let previous = owner.and_then(|id| c.chart(id));
+        let dot_views = previous.and_then(|data| data.dot_views);
         let data = match self.command {
             Command::Bar => inputs.bar_chart(args),
             Command::Box => inputs.box_plot(args),
@@ -178,10 +182,20 @@ impl ChartDef {
             Command::NormalQuantile => inputs.normal_quantile(args),
             Command::Pie => inputs.pie_chart(args),
         };
-        ChartData {
+        let mut data = ChartData {
             dot_views,
             ..data.unwrap_or_default()
-        }
+        };
+        // `GeoPieChart.setUndefined` drops the slices, while a bar chart
+        // keeps the last count it was given.
+        data.parts = match &data.pie {
+            Some(pie) => pie.fractions.len(),
+            None if self.command == Command::Pie => 0,
+            None => (inputs.counted.get())
+                .or_else(|| previous.map(|data| data.parts))
+                .unwrap_or(0),
+        };
+        data
     }
 }
 
@@ -338,6 +352,9 @@ pub struct ChartData {
     pub dot_stack: Option<DotStack>,
     pub(crate) dot_views: Option<[bool; 2]>,
     pub pie: Option<Pie>,
+    parts: usize,
+    /// The marks each part of a bar, stick or step graph makes.
+    part_marks: usize,
 }
 
 impl ChartData {
@@ -361,6 +378,8 @@ impl Default for ChartData {
             dot_stack: None,
             dot_views: None,
             pie: None,
+            parts: 0,
+            part_marks: 0,
         }
     }
 }
@@ -385,6 +404,27 @@ impl ChartData {
                 }));
         }
         changed
+    }
+
+    /// The bars or slices with a style of their own
+    /// (`ChartStyleGeo.getIntervals`). An undefined pie has none; an
+    /// undefined bar, stick or step graph has as many as when it last went
+    /// through its rows.
+    pub fn parts(&self) -> usize {
+        self.parts
+    }
+
+    /// The part, from 1, the mark at `index` belongs to. The points of a
+    /// stick or step graph take the style of the object.
+    pub fn part_of(&self, index: usize) -> Option<usize> {
+        match self.marks.get(index)? {
+            ChartMark::Point { .. } => None,
+            _ => Some(index.checked_div(self.part_marks)? + 1),
+        }
+    }
+
+    pub(crate) fn keep_parts(&mut self, parts: usize) {
+        self.parts = parts;
     }
 
     pub fn revision(&self) -> u64 {
@@ -418,6 +458,7 @@ impl ChartData {
             && self.marks == other.marks
             && self.vertices == other.vertices
             && self.dot_stack == other.dot_stack
+            && self.parts == other.parts
             && match (&self.pie, &other.pie) {
                 (Some(a), Some(b)) => a.same(b),
                 (None, None) => true,
@@ -466,11 +507,18 @@ impl ChartData {
             ..Self::default()
         })
     }
+
+    fn with_part_marks(self, part_marks: usize) -> Self {
+        Self { part_marks, ..self }
+    }
 }
 
 struct Inputs<'a> {
     c: &'a Construction,
     work: &'a IntersectionWork,
+    /// What the reference gave `setIntervals`, which it calls before it
+    /// finds an undefined row.
+    counted: Cell<Option<usize>>,
 }
 
 impl Inputs<'_> {
@@ -497,12 +545,15 @@ impl Inputs<'_> {
     fn bar_chart(&self, args: &[Id]) -> Option<ChartData> {
         match args {
             &[a, b, values] if self.c.kind(a).is_number() => {
-                let (a, b) = (self.number(a)?, self.number(b)?);
                 let list = self.list(values)?;
                 let count = list.len().min(10_000);
                 if count == 0 || !self.work.charge(count as u64) {
                     return None;
                 }
+                if self.c.value(a).is_defined() && self.c.value(b).is_defined() {
+                    self.counted.set(Some(count));
+                }
+                let (a, b) = (self.number(a)?, self.number(b)?);
                 let width = (b - a) / count as f64;
                 let mut sum = 0.0;
                 let mut bars = Vec::with_capacity(count);
@@ -514,18 +565,20 @@ impl Inputs<'_> {
                     sum += h;
                     bars.push(bar(a + i as f64 * width, width, h));
                 }
-                ChartData::number(sum * width, bars)
+                ChartData::number(sum * width, bars).map(|data| data.with_part_marks(1))
             }
             &[data, width] | &[data, width, _] if self.c.kind(width).is_number() => {
                 let width = self.number(width).filter(|w| *w >= 0.0)?;
                 let scale = args.get(2).map_or(Some(1.0), |&id| self.number(id))?;
                 let rows = frequencies(self.list(data)?, self.work)?;
+                self.counted.set(Some(rows.len()));
                 self.bars(
                     rows.into_iter().map(|(x, count)| (x, count as f64 * scale)),
                     width,
                 )
             }
             &[x, y] | &[x, y, _] => {
+                self.count_frequency_table(x, y, args.get(2).copied());
                 let rows = self.xy(x, y, true)?;
                 let width = if let Some(&id) = args.get(2) {
                     self.number(id).filter(|v| *v >= 0.0)?
@@ -547,6 +600,26 @@ impl Inputs<'_> {
                 self.bars(rows.into_iter(), width)
             }
             _ => None,
+        }
+    }
+
+    /// The checks of `computeWithFrequency` up to `setIntervals`.
+    fn count_frequency_table(&self, x: Id, y: Id, width: Option<Id>) {
+        let (Some(x), Some(y)) = (self.c.elements(x), self.c.elements(y)) else {
+            return;
+        };
+        let has_width = match width {
+            Some(id) => matches!(self.c.value(id), Value::Number(width) if width >= 0.0),
+            None => match x.get(1) {
+                Some(Element::Value(Kind::Number | Kind::Angle, second)) => {
+                    let first = matches!(x.get(0), Some(Element::Value(_, Value::Number(_))));
+                    first && second.is_defined()
+                }
+                _ => true,
+            },
+        };
+        if !x.is_empty() && x.len() == y.len() && has_width {
+            self.counted.set(Some(x.len()));
         }
     }
 
@@ -583,7 +656,7 @@ impl Inputs<'_> {
                 bar(x - width * 0.5, width, height)
             })
             .collect();
-        ChartData::number(sum.abs() * width, marks)
+        ChartData::number(sum.abs() * width, marks).map(|data| data.with_part_marks(1))
     }
 
     fn box_plot(&self, args: &[Id]) -> Option<ChartData> {
@@ -676,6 +749,9 @@ impl Inputs<'_> {
         let &[first, ..] = args else { return None };
         let list = self.list(first)?;
         let points = matches!(list.get(0), Some(Element::Value(Kind::Point, _)));
+        if points || args.get(1).is_some_and(|&id| self.c.kind(id) == Kind::List) {
+            self.counted.set(Some(list.len()));
+        }
         let (rows, style) = if points {
             let rows = list.iter().map(point).collect::<Option<Vec<_>>>()?;
             (rows, &args[1..])
@@ -689,7 +765,9 @@ impl Inputs<'_> {
         let value = rows.iter().map(|&(_, y)| y).sum::<f64>();
         let flag = style.first().is_some_and(|&id| self.flag(id));
         let mut marks = Vec::new();
+        let part_marks;
         if command == Command::Stick {
+            part_marks = 2;
             for &(x, y) in &rows {
                 marks.push(ChartMark::Segment([
                     if flag { (0.0, y) } else { (x, 0.0) },
@@ -702,13 +780,15 @@ impl Inputs<'_> {
             }
         } else {
             let style = style.get(1).and_then(|&id| self.number(id)).unwrap_or(0.0) as i32;
+            let right_points = matches!(style, -2 | 1 | 2);
+            part_marks = 1 + usize::from(flag) + usize::from(right_points);
             for window in rows.windows(2) {
                 let [(x, y), (next_x, next_y)] = [window[0], window[1]];
                 marks.push(ChartMark::Segment([(x, y), (next_x, y)]));
                 if flag {
                     marks.push(ChartMark::Segment([(next_x, y), (next_x, next_y)]));
                 }
-                if matches!(style, -2 | 1 | 2) {
+                if right_points {
                     marks.push(ChartMark::Point {
                         at: (next_x, y),
                         open: style == -2,
@@ -725,6 +805,7 @@ impl Inputs<'_> {
             }
         }
         ChartData::number(if points { value } else { value.abs() }, marks)
+            .map(|data| data.with_part_marks(part_marks))
     }
 }
 

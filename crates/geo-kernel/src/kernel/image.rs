@@ -800,7 +800,7 @@ impl Construction {
         let fills = self
             .appearances
             .values()
-            .filter_map(|appearance| appearance.fill.as_ref()?.image.as_deref());
+            .flat_map(|appearance| appearance.image_names());
         let live: HashSet<&str> = images
             .instances
             .values()
