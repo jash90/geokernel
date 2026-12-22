@@ -12,6 +12,15 @@
 use geo_golden::{gaps, model, repo_root, report};
 
 #[test]
+fn seeded_script_replay_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.group == "seededreplay");
+    assert_eq!(cases.len(), 4);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
 fn dynamic_table_colors_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("tablecolor-"));

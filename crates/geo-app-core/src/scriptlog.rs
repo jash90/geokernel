@@ -1262,7 +1262,7 @@ impl Log {
     pub(crate) fn record_random_values(&mut self, c: &Construction) {
         for (id, values) in c.random_roots() {
             let label = c.label(id);
-            if label.is_empty() || values.is_empty() {
+            if label.is_empty() || is_internal_label(label) || values.is_empty() {
                 continue;
             }
             let logged = self.ops.items_rev().find_map(|op| match op {
@@ -1367,6 +1367,17 @@ impl Log {
         first: Option<Id>,
         line: &str,
     ) {
+        // A Polygon through the same vertices updates in place. Keep the
+        // original definition entry, which records ownership of its sides.
+        if first.is_some_and(|id| {
+            id.index() < from
+                && matches!(
+                    c.def(id),
+                    geo_kernel::Def::Polygon(geo_kernel::algo::polygon::PolygonDef::Polygon(_))
+                )
+        }) {
+            return;
+        }
         if self.record_legacy_fill(c, first, line) {
             return;
         }
@@ -2469,6 +2480,9 @@ impl Log {
             match op {
                 op if cell && defines(op) => {}
                 Op::Set { label: moved, .. } if moved == label => {}
+                Op::SavedProperty(property)
+                    if matches!(property.as_ref(), Property::RandomValues { label: owner, .. }
+                        if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();
                     if !points.is_empty() {
@@ -2497,7 +2511,9 @@ impl Log {
         &self,
         previous: Option<&Construction>,
     ) -> Result<(Construction, Log), String> {
-        let mut c = Construction::new();
+        // A live rebuild starts with the application's random stream, just
+        // as a reload from the construction XML does.
+        let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
         c.set_tools(self.tools.clone());
         c.set_file_labels(self.file_labels.0);
         let mut kept = Log {
@@ -2818,7 +2834,7 @@ impl Log {
         &self,
         previous: &Construction,
     ) -> Result<(Construction, Log), String> {
-        let mut c = Construction::new();
+        let mut c = previous.empty_with_same_random();
         c.set_tools(self.tools.clone());
         c.set_file_labels(self.file_labels.0);
         let mut kept = Log {

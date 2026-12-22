@@ -1394,7 +1394,10 @@ impl Workbench {
         let line = self
             .script_polygon_replacement(target, &line)?
             .unwrap_or(line);
-        let snapshot = self.copy(&self.log);
+        let mut snapshot = self.copy(&self.log);
+        // Construction.replace reloads the current values of random
+        // commands that implement SetRandomValue.
+        snapshot.record_random_values(&self.construction);
         let Some(mut next) = snapshot.replaced(&label, &line) else {
             return Err(error);
         };

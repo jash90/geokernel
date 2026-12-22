@@ -679,6 +679,7 @@ pub(super) fn list_type(
         | ListOp::ObjectIndex(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
         ListOp::Element(Some(Kind::Number)) | ListOp::ObjectIndex(Some(Kind::Number)) => Ty::Num(0),
         ListOp::Element(Some(Kind::Angle)) | ListOp::ObjectIndex(Some(Kind::Angle)) => Ty::Num(1),
+        ListOp::Element(Some(Kind::Text)) | ListOp::ObjectIndex(Some(Kind::Text)) => Ty::Text,
         // a curve, a function, a polygon, a polyline, an arc or a sector copied from a list
         // (`AlgoListElement` keeps the class of the element)
         ListOp::Element(Some(kind)) | ListOp::ObjectIndex(Some(kind))
