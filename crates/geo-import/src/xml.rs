@@ -1585,7 +1585,8 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
         sheet.prepare_grid();
     }
     if doc.layout.is_none() {
-        doc.layout = crate::layout::legacy(&doc.options, &outside_bars);
+        doc.layout =
+            crate::layout::legacy(&doc.options, &outside_bars, doc.spreadsheet_view.as_ref());
     }
     doc.toolbars = crate::toolbar::Toolbars::of(doc.layout.as_ref().unwrap_or(&outside_bars));
     Ok(doc)

@@ -308,7 +308,8 @@ fn hit_with_work(
             use std::ops::ControlFlow;
             let mut result = None;
             let angle_style = crate::properties::file_tags(c, None, id).list_angle_style();
-            c.elements(id)?.canvas_members(list_items_left, |member| {
+            let list = c.elements(id)?;
+            list.canvas_members(c, list_items_left, |member| {
                 let found = if let Some(object) = member.object {
                     let cost = match member.value {
                         Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 32,
@@ -2134,7 +2135,7 @@ fn list_angle_updates_its_sector_when_the_arms_move() {
     ));
     let mut geometry = None;
     let mut budget = geo_kernel::expr::MAX_CANVAS_LIST_ITEMS;
-    list.canvas_members(&mut budget, |member| {
+    list.canvas_members(&c, &mut budget, |member| {
         geometry = member.angle(&c);
         std::ops::ControlFlow::Continue(())
     });

@@ -232,28 +232,28 @@ impl Layout {
 
 /// Backward compatibility for files before split panes were saved as a
 /// perspective (CompatibilityLayout.update).
-pub(crate) fn legacy(options: &crate::options::Options, bars: &Layout) -> Option<Layout> {
+pub(crate) fn legacy(
+    options: &crate::options::Options,
+    bars: &Layout,
+    spreadsheet: Option<&crate::SpreadsheetView>,
+) -> Option<Layout> {
     use crate::options::Section;
     let divider = options.section(Section::Gui).tag("splitDivider", None)?;
     let vertical = divider.get("horizontal") == Some("false");
-    let old = divider.get("loc2").is_none();
-    let first = divider.get("loc").and_then(java_int)?;
-    let second = divider.get("loc2").and_then(java_int).unwrap_or(first);
-    let primary = if old { 0 } else { first };
+    let (primary, secondary) = match divider.get("loc2") {
+        Some(second) => (divider.get("loc"), Some(second)),
+        None => (Some("0"), divider.get("loc")),
+    };
     let (first, second) = if vertical {
         (
-            divider
-                .get("locVertical")
-                .and_then(java_int)
-                .unwrap_or(primary),
-            divider
-                .get("locVertical2")
-                .and_then(java_int)
-                .unwrap_or(second),
+            divider.get("locVertical").or(primary),
+            divider.get("locVertical2").or(secondary),
         )
     } else {
-        (primary, second)
+        (primary, secondary)
     };
+    let first = first.and_then(java_int)?;
+    let second = second.and_then(java_int)?;
     let shown = |view| options.get(Section::Gui, "show", None, view) == Some("true");
     let algebra = shown("algebraView");
     let sheet = shown("spreadsheetView");
@@ -274,8 +274,19 @@ pub(crate) fn legacy(options: &crate::options::Options, bars: &Layout) -> Option
         (Some(w), Some(h)) if w > 100 && h > 100 => (w, h),
         _ => (600, 440),
     };
+    let sheet_size = if sheet {
+        spreadsheet
+            .and_then(|sheet| sheet.preferred_size())
+            .map_or(0, |[width, height]| if vertical { height } else { width })
+    } else {
+        200
+    };
     let span = f64::from(if vertical { height } else { width })
-        + if sheet { 205.0 } else { 0.0 }
+        + if sheet {
+            5.0 + f64::from(sheet_size)
+        } else {
+            0.0
+        }
         + if algebra {
             5.0 + f64::from(second)
         } else {
@@ -304,7 +315,7 @@ pub(crate) fn legacy(options: &crate::options::Options, bars: &Layout) -> Option
                 algebra_at,
                 if algebra && second > 0 { second } else { 200 },
             ),
-            Panel::new(4, sheet, sheet_at, 200),
+            Panel::new(4, sheet, sheet_at, sheet_size),
         ],
         bars: bars.bars.clone(),
     })
@@ -313,6 +324,35 @@ pub(crate) fn legacy(options: &crate::options::Options, bars: &Layout) -> Option
 #[cfg(test)]
 mod legacy_tests {
     use crate::options::Section;
+
+    #[test]
+    fn legacy_dividers_use_the_spreadsheet_size_on_the_split_axis() {
+        for (split, vertical, size) in [
+            (r#"loc="300" loc2="0""#, false, 400),
+            (
+                r#"horizontal="false" locVertical="300" locVertical2="0""#,
+                true,
+                565,
+            ),
+        ] {
+            let doc = crate::xml::parse(&format!(
+                r#"<geogebra format="3.2">
+                <gui><show algebraView="false" spreadsheetView="true"/>
+                <splitDivider {split}/></gui>
+                <euclidianView><size width="600" height="435"/></euclidianView>
+                <spreadsheetView><size width="400" height="565"/></spreadsheetView>
+                <construction/>
+                </geogebra>"#,
+            ))
+            .unwrap();
+            let layout = doc.layout.unwrap();
+            assert_eq!(layout.panes[0].divider, 300.0 / 1005.0);
+            assert_eq!(layout.panes[0].vertical, vertical);
+            let sheet = layout.panel(4).unwrap();
+            assert!(sheet.visible);
+            assert_eq!(sheet.size, size);
+        }
+    }
 
     #[test]
     fn old_split_divider_and_document_layout_tags_are_read() {

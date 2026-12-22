@@ -542,11 +542,16 @@ impl Workbench {
                 .collect(),
             offsets: labels
                 .iter()
-                .filter_map(|l| Some((l.clone(), *self.label_offsets.get(l)?)))
+                .filter_map(|l| Some((l.clone(), *self.label_presentation.offsets.get(l)?)))
                 .collect(),
             animations: labels
                 .iter()
-                .filter_map(|l| Some((l.clone(), self.file_slider_animation.get(l)?.clone())))
+                .filter_map(|l| {
+                    Some((
+                        l.clone(),
+                        self.label_presentation.slider_animation.get(l)?.clone(),
+                    ))
+                })
                 .collect(),
             views: self
                 .log
@@ -774,8 +779,12 @@ impl Workbench {
         self.gesture = gesture;
         restored?;
         for label in &overwritten {
-            self.label_offsets.remove(label);
-            self.file_slider_animation.remove(label);
+            std::sync::Arc::make_mut(&mut self.label_presentation)
+                .offsets
+                .remove(label);
+            std::sync::Arc::make_mut(&mut self.label_presentation)
+                .slider_animation
+                .remove(label);
         }
         if clipboard.has_scripts && self.script_consent() == super::script::Consent::Allowed {
             self.require_script_consent();
@@ -795,7 +804,9 @@ impl Workbench {
         }
         for (label, offset) in &clipboard.offsets {
             if let Some(new) = names.get(label) {
-                self.label_offsets.insert(new.clone(), *offset);
+                std::sync::Arc::make_mut(&mut self.label_presentation)
+                    .offsets
+                    .insert(new.clone(), *offset);
             }
         }
         for (label, animation) in &clipboard.animations {
@@ -807,7 +818,9 @@ impl Workbench {
                 {
                     *text = rename_text(text, &names);
                 }
-                self.file_slider_animation.insert(new.clone(), animation);
+                std::sync::Arc::make_mut(&mut self.label_presentation)
+                    .slider_animation
+                    .insert(new.clone(), animation);
             }
         }
         self.record_undo(before);

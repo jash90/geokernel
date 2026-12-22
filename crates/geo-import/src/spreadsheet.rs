@@ -271,6 +271,12 @@ impl SpreadsheetView {
         })
     }
 
+    /// Dimensions as read by the legacy split layout.
+    pub(crate) fn preferred_size(&self) -> Option<[i32; 2]> {
+        let dimension = |key| crate::xml::java_int(self.attribute("size", key)?);
+        Some([dimension("width")?, dimension("height")?])
+    }
+
     /// The saved scroll offsets (`selection@hScroll @vScroll`).
     pub fn scroll(&self) -> [u32; 2] {
         ["hScroll", "vScroll"].map(|key| {

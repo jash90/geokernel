@@ -149,7 +149,8 @@ impl Workbench {
         let saved = self.file_object_styles.get(label);
         let saved_style = saved.map(AsRef::as_ref);
         let file_animation = self
-            .file_slider_animation
+            .label_presentation
+            .slider_animation
             .get(label)
             .or(saved_style.and_then(|style| style.animation.as_deref()));
         let drawing = c.drawing_style(id);
@@ -1502,7 +1503,7 @@ impl Workbench {
             Input::Text | Input::Multiline | Input::Color => {}
         }
         let saved = |p| Ok(Change::Saved(p));
-        let file_animation = self.file_slider_animation.get(label).or(self
+        let file_animation = self.label_presentation.slider_animation.get(label).or(self
             .file_object_styles
             .get(label)
             .and_then(|style| style.animation.as_deref()));

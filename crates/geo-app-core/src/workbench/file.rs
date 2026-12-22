@@ -10,6 +10,7 @@ use geo_import::export::{self, Definition, Presentation, View};
 use geo_kernel::script::{boundary_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// The format of `snapshot_text`. Its first line is a script comment, so a
 /// snapshot is also a plain script; `restore_text` reads exactly this
@@ -115,7 +116,8 @@ impl Workbench {
                     .map(|(label, style)| (label.into(), style.into()))
                     .collect(),
             );
-            self.file_slider_animation = imported.slider_animation;
+            Arc::make_mut(&mut self.label_presentation).slider_animation =
+                imported.slider_animation;
             self.file_view = imported.view;
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
@@ -133,7 +135,7 @@ impl Workbench {
             }
             self.restore_imported_auto_colors();
             self.apply_options();
-            self.label_offsets = imported.label_offsets;
+            Arc::make_mut(&mut self.label_presentation).offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol, protocol_colors);
             let traces: std::collections::BTreeMap<_, _> = self
@@ -223,7 +225,8 @@ impl Workbench {
                 .and_then(|slider| slider.flags)
                 .map(|flags| flags.show_algebra);
             let animation = self
-                .file_slider_animation
+                .label_presentation
+                .slider_animation
                 .get(label.as_ref())
                 .or(style.animation.as_deref());
             let widget = matches!(
@@ -234,7 +237,7 @@ impl Workbench {
             // the place of a button is its label offset (`getAbsoluteScreenLocX`),
             // which the kernel reads to draw and hit it
             let button_place = (self.construction.kind(id) == Kind::Button)
-                .then(|| self.label_offsets.get(label.as_ref()).copied())
+                .then(|| self.label_presentation.offsets.get(label.as_ref()).copied())
                 .flatten();
             let input_rounding = matches!(self.construction.kind(id), Kind::InputBox | Kind::List)
                 .then(|| super::properties::saved_number_rounding(style.rounding?))
@@ -402,7 +405,9 @@ impl Workbench {
             if property.apply(&mut self.construction).is_ok() {
                 self.log.record_saved_property(property);
                 if button_place.is_some() {
-                    self.label_offsets.remove(label.as_ref());
+                    std::sync::Arc::make_mut(&mut self.label_presentation)
+                        .offsets
+                        .remove(label.as_ref());
                 }
             }
         }
@@ -588,7 +593,8 @@ impl Workbench {
                 .map(|(label, style)| (label.as_ref(), style.as_ref()))
                 .collect(),
             slider_animation: self
-                .file_slider_animation
+                .label_presentation
+                .slider_animation
                 .iter()
                 .map(|(label, animation)| (label.as_str(), animation))
                 .collect(),

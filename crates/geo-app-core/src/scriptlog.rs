@@ -1803,12 +1803,13 @@ impl Log {
         c: &mut Construction,
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
-    ) -> bool {
+    ) -> (bool, Vec<(String, String)>) {
         let mut births = Vec::new();
         let released = groups.grow_after(c, changed, |_, id, line| {
             births.push((id, line.to_owned()));
         });
-        let renamed = self.record_output_renames(c);
+        let (renamed, renames) = c.take_output_label_changes();
+        self.record_output_renames(&renames);
         for (id, line) in &births {
             self.record_definition(c, c.len(), Some(*id), line);
         }
@@ -1816,12 +1817,11 @@ impl Log {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
         }
-        released || renamed || !births.is_empty()
+        (released || renamed || !births.is_empty(), renames)
     }
 
-    fn record_output_renames(&mut self, c: &mut Construction) -> bool {
-        let (changed, renames) = c.take_output_label_changes();
-        for (old, new) in &renames {
+    fn record_output_renames(&mut self, renames: &[(String, String)]) {
+        for (old, new) in renames {
             let start = self
                 .ops
                 .items()
@@ -1833,7 +1833,6 @@ impl Log {
                 }
             }
         }
-        changed
     }
 
     pub(crate) fn grow_after_step(
