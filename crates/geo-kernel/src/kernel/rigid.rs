@@ -45,10 +45,7 @@ impl Construction {
             || self.rigid_replacements.iter().any(|replacement| {
                 matches!(
                     self.def(replacement.point),
-                    Def::Polygon(crate::algo::polygon::PolygonDef::RigidFrameVertex {
-                        offset: None,
-                        ..
-                    })
+                    Def::Polygon(crate::algo::polygon::PolygonDef::RigidDegenerateVertex { .. })
                 )
             })
     }

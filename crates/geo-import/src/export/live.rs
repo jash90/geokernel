@@ -18,7 +18,9 @@ pub(super) fn is_rigid_vertex(def: Def) -> bool {
     matches!(
         def,
         Def::Path(PathDef::RigidEndpoint { .. })
-            | Def::Polygon(PolygonDef::RigidFrameVertex { .. })
+            | Def::Polygon(
+                PolygonDef::RigidFrameVertex { .. } | PolygonDef::RigidDegenerateVertex { .. }
+            )
     )
 }
 
@@ -34,22 +36,23 @@ impl Writer<'_> {
             Def::Polygon(PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                offset,
+                along,
+                across,
             }) => {
                 let (anchor, pivot) = (c.label(anchor), c.label(pivot));
                 let dx = format!("(x({pivot}) - x({anchor}))");
                 let dy = format!("(y({pivot}) - y({anchor}))");
-                let exp = if let Some((along, across)) = offset {
-                    let length = format!("sqrt({dx}^2 + {dy}^2)");
-                    let (along, across) = (number(along), number(across));
-                    let x =
-                        format!("x({anchor}) + (({along}) * {dx} - ({across}) * {dy}) / {length}");
-                    let y =
-                        format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
-                    format!("({x}, {y})")
-                } else {
-                    format!("({dx} * (0 / 0), {dy} * (0 / 0))")
-                };
+                let length = format!("sqrt({dx}^2 + {dy}^2)");
+                let (along, across) = (number(along), number(across));
+                let x = format!("x({anchor}) + (({along}) * {dx} - ({across}) * {dy}) / {length}");
+                let y = format!("y({anchor}) + (({along}) * {dy} + ({across}) * {dx}) / {length}");
+                self.expression(id, &format!("({x}, {y})"))?;
+            }
+            Def::Polygon(PolygonDef::RigidDegenerateVertex { anchor, pivot }) => {
+                let (anchor, pivot) = (c.label(anchor), c.label(pivot));
+                let exp = format!(
+                    "((x({pivot}) - x({anchor})) * (0 / 0), (y({pivot}) - y({anchor})) * (0 / 0))"
+                );
                 self.expression(id, &exp)?;
             }
             _ => unreachable!("a replacement rigid vertex"),

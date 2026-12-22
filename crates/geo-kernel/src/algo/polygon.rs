@@ -135,8 +135,13 @@ pub enum PolygonDef {
     RigidFrameVertex {
         anchor: Id,
         pivot: Id,
-        /// No local coordinates exist if the first edge started at length zero.
-        offset: Option<(f64, f64)>,
+        along: f64,
+        across: f64,
+    },
+    /// There is no local frame when the first edge started at length zero.
+    RigidDegenerateVertex {
+        anchor: Id,
+        pivot: Id,
     },
     /// A vertex in a rigid copy whose shape follows its source polygon,
     /// turned by the bearing of `pivot`, the copy's second vertex, from
@@ -928,7 +933,8 @@ impl Group for PolygonDef {
             PolygonDef::Angle { .. } => Kind::Number,
             PolygonDef::RigidVertex { .. }
             | PolygonDef::RigidCopyVertex { .. }
-            | PolygonDef::RigidFrameVertex { .. } => Kind::Point,
+            | PolygonDef::RigidFrameVertex { .. }
+            | PolygonDef::RigidDegenerateVertex { .. } => Kind::Point,
             PolygonDef::Polygon(_)
             | PolygonDef::PolygonFromList(_)
             | PolygonDef::Regular { .. } => Kind::Polygon,
@@ -946,7 +952,8 @@ impl Group for PolygonDef {
         match *self {
             PolygonDef::Clip(d) => d.parents(),
             PolygonDef::RigidVertex { anchor, .. } => Parents::of(&[anchor]),
-            PolygonDef::RigidFrameVertex { anchor, pivot, .. } => Parents::of(&[anchor, pivot]),
+            PolygonDef::RigidFrameVertex { anchor, pivot, .. }
+            | PolygonDef::RigidDegenerateVertex { anchor, pivot } => Parents::of(&[anchor, pivot]),
             PolygonDef::ImageVertex { poly, source } => Parents::of(&[poly, source]),
             PolygonDef::RigidCopyVertex {
                 poly,
@@ -1005,15 +1012,20 @@ impl Group for PolygonDef {
             PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                offset,
+                along,
+                across,
             } => {
                 c.expect(anchor, POINT)?;
                 c.expect(pivot, POINT)?;
-                if offset.is_none_or(|(along, across)| along.is_finite() && across.is_finite()) {
+                if along.is_finite() && across.is_finite() {
                     Ok(())
                 } else {
                     Err(Error::NotFinite)
                 }
+            }
+            PolygonDef::RigidDegenerateVertex { anchor, pivot } => {
+                c.expect(anchor, POINT)?;
+                c.expect(pivot, POINT)
             }
             PolygonDef::RigidVertex { anchor, x, y } => {
                 c.expect(anchor, POINT)?;
@@ -1087,9 +1099,9 @@ impl Group for PolygonDef {
             PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                offset,
+                along,
+                across,
             } => {
-                let (along, across) = offset?;
                 let (x, y) = c.point(anchor)?;
                 let (px, py) = c.point(pivot)?;
                 let (dx, dy) = (px - x, py - y);
@@ -1100,6 +1112,7 @@ impl Group for PolygonDef {
                     y + along * sin + across * cos,
                 ))
             }
+            PolygonDef::RigidDegenerateVertex { .. } => None,
             PolygonDef::RigidVertex { anchor, x, y } => {
                 let (ax, ay) = c.point(anchor)?;
                 point((ax + x, ay + y))
@@ -2434,8 +2447,8 @@ fn rigid_point_definitions(
     ));
     for &id in rest {
         let (u, v) = c.point(id)?;
-        let offset = if radius == 0.0 {
-            None
+        let definition = if radius == 0.0 {
+            PolygonDef::RigidDegenerateVertex { anchor, pivot }
         } else {
             let (cos, sin) = (dx / radius, dy / radius);
             let (u, v) = (u - x, v - y);
@@ -2443,16 +2456,14 @@ fn rigid_point_definitions(
             if !(along.is_finite() && across.is_finite()) {
                 return None;
             }
-            Some((along, across))
-        };
-        defs.push((
-            id,
-            Def::Polygon(PolygonDef::RigidFrameVertex {
+            PolygonDef::RigidFrameVertex {
                 anchor,
                 pivot,
-                offset,
-            }),
-        ));
+                along,
+                across,
+            }
+        };
+        defs.push((id, Def::Polygon(definition)));
     }
     defs.sort_by_key(|&(id, _)| id);
     defs.dedup_by_key(|item| item.0);
