@@ -777,6 +777,18 @@ impl Writer<'_> {
         let settings = &self.presentation.settings;
         self.xml.buffer.push_str("</euclidianView>\n");
         self.second_view()?;
+        self.kept_options(Section::Legacy, &["spreadsheetLayoutSuite"])?;
+        if self
+            .presentation
+            .options
+            .section(Section::Legacy)
+            .tag("spreadsheetLayoutSuite", None)
+            .is_some()
+        {
+            self.xml.open("spreadsheetLayoutSuite", &[])?;
+            self.kept_options(Section::SuiteSpreadsheet, &[])?;
+            self.xml.close("spreadsheetLayoutSuite");
+        }
         if self.has_options(Section::Algebra) {
             self.xml.open("algebraView", &[])?;
             self.kept_options(Section::Algebra, &[])?;
