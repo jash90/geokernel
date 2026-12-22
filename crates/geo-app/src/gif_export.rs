@@ -164,8 +164,9 @@ impl ViewRenderer {
     }
 
     /// The pixels of a texture the last frame drew.
-    pub(crate) fn texture(&self, id: egui::TextureId) -> Option<&egui::ColorImage> {
-        self.textures.get(id)
+    pub(crate) fn texture(&self, id: egui::TextureId) -> Option<(&egui::ColorImage, bool)> {
+        let (image, wrap) = self.textures.get(id)?;
+        Some((image, wrap == egui::TextureWrapMode::Repeat))
     }
 
     /// The picture over `fill` where nothing is painted.

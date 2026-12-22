@@ -180,6 +180,31 @@ fn a_picture_export_keeps_another_writers_part_file() {
 }
 
 #[test]
+fn an_svg_file_repeats_a_hatch_inside_the_drawn_region() {
+    let path = temporary("hatched.svg");
+    let line = format!(
+        "ExportImage(\"type\", \"svg\", \"filename\", \"{}\")",
+        path.display()
+    );
+    let mut h = window(&["p = Polygon((-3, -2), (3, -2), (1, 3))"]);
+    h.app
+        .wb
+        .edit_property(
+            &["p".into()],
+            geo_app_core::properties::Field::FillType,
+            "1",
+            None,
+        )
+        .unwrap();
+    h.app.wb.run_command(&line).unwrap();
+    h.frame(DT, vec![]);
+    let svg = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert!(svg.contains(r#"patternUnits="userSpaceOnUse""#));
+    assert!(svg.contains(r##"fill="url(#tile"##));
+}
+
+#[test]
 fn an_svg_file_draws_the_objects_of_the_view() {
     let path = temporary("view.svg");
     let line = format!(

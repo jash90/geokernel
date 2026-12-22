@@ -209,7 +209,9 @@ fn page(app: &mut App) -> Result<Vec<u8>, String> {
         let _paths = crate::draw::vector_paths();
         canvas::paint_picture(app, ui, rect, true);
     });
-    let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| renderer.texture(id));
+    let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| {
+        renderer.texture(id).map(|(image, _)| (image, false))
+    });
     let page = egui::Rect::from_min_size(
         egui::Pos2::ZERO,
         egui::vec2(area.width as f32, area.height as f32),
