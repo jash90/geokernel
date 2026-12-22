@@ -43,6 +43,18 @@ mod tests {
             ["c", "Curve", "Sum", "1", "0", "i"]
         );
         assert_eq!(
+            free("c = Curve(t, a t, t^2, t, 0, t)"),
+            ["c", "Curve", "a", "2", "0", "t"]
+        );
+        assert_eq!(
+            free("s = Surface(u, v, a u v, u, 0, v, v, u, 1)"),
+            ["s", "Surface", "a", "0", "v", "u", "1"]
+        );
+        assert_eq!(
+            free("s = Surface((u, v, a), u, 0, 1, v, 0, b)"),
+            ["s", "Surface", "a", "0", "1", "0", "b"]
+        );
+        assert_eq!(
             free("s = Sequence(\"k)\" + k, k, 1, 2) + k"),
             ["s", "Sequence", "1", "2", "k"]
         );

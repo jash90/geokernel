@@ -647,6 +647,46 @@ mod tests {
     }
 
     #[test]
+    fn the_parameters_of_a_curve_in_space_are_no_objects() {
+        let base = r#"<geogebra><construction>
+            <element label="a" type="numeric"/><element label="t" type="numeric"/>
+        </construction></geogebra>"#;
+        for (name, arguments) in [
+            (
+                "Curve",
+                r#"<input a0="t" a1="a t" a2="1" a3="t" a4="0" a5="1"/>"#,
+            ),
+            (
+                "Surface",
+                r#"<input a0="(t, u, a)" a1="t" a2="0" a3="1" a4="u" a5="0" a6="1"/>"#,
+            ),
+            (
+                "Surface",
+                r#"<input a0="t" a1="u" a2="a t" a3="t" a4="0" a5="1" a6="u" a7="0" a8="1"/>"#,
+            ),
+        ] {
+            let command = format!(
+                r#"<command name="{name}">{arguments}<output a0="c"/></command></construction>"#
+            );
+            let source = base.replace("</construction>", &command);
+            let edit = base.replace(r#"<element label="t" type="numeric"/>"#, "");
+            let origins = [("a", kept("a")), ("t", Origin::Gone)];
+            let xml = merged(&source, base, &edit, &origins);
+            assert!(xml.contains(arguments), "{xml}");
+            let result = preserve_native_file(
+                source.as_bytes(),
+                &file(base, None),
+                &file(&edit.replace(r#""a""#, r#""t""#), None),
+                &Origins::from([("a".to_owned(), kept("t")), ("t".to_owned(), Origin::Gone)]),
+            );
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("`t` is a variable"));
+        }
+    }
+
+    #[test]
     fn a_deleted_definition_does_not_refuse_a_name_it_binds() {
         let base = r#"<geogebra><construction>
             <element label="a" type="numeric"/>
