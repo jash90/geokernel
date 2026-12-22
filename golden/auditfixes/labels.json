@@ -1,0 +1,26 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "auditfixes-labels-001",
+      "group": "auditfixes",
+      "script": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 2",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 3",
+        "product = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb + 0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": { "type": "number", "defined": true, "value": 2.0 },
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": { "type": "number", "defined": true, "value": 3.0 },
+          "product": { "type": "number", "defined": true, "value": 6.0 }
+        }
+      ]
+    }
+  ]
+}

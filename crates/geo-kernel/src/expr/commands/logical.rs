@@ -53,12 +53,6 @@ pub(in crate::expr) fn defined_object<const M: bool>(ctx: &Ctx<'_, M>, id: Id) -
 
 /// The commands of this group (see `commands::is_command`).
 pub(super) const NAMES: &[&str] = &["If", "CountIf", "KeepIf", "Defined", "IsDefined"];
-pub(crate) const MAX_IF_ALTERNATIVES: usize = 64;
-
-fn alternative_count(args: usize) -> usize {
-    args.div_ceil(2)
-}
-
 pub(crate) fn conditional_kind(kind: Kind) -> Option<&'static [Kind]> {
     Some(match kind {
         // `GeoLine.set` takes the coefficients of a segment, and
@@ -88,9 +82,6 @@ pub(crate) fn define_geometry_if(
     let ("If", args) = split_call(input)? else {
         return None;
     };
-    if alternative_count(args.len()) > MAX_IF_ALTERNATIVES {
-        return Some(Err("too many If alternatives".into()));
-    }
     let first = args.get(1)?;
     let kind = c.id(first).map(|id| c.kind(id)).or_else(|| {
         crate::script::parse_def(c, first)
@@ -153,9 +144,6 @@ pub(crate) fn define_geometry_if(
 }
 
 pub(crate) fn conditional_branch(c: &Construction, ids: &[Id], end: u64) -> Option<Id> {
-    if alternative_count(ids.len()) > MAX_IF_ALTERNATIVES {
-        return None;
-    }
     let (pairs, fallback) = ids.as_chunks::<2>();
     for &[condition, branch] in pairs {
         if !crate::expr::charge_carrier(end) {
@@ -212,9 +200,6 @@ impl Parser<'_> {
         if args.len() < 2 {
             return Err("`If` needs a condition and a value".into());
         }
-        if alternative_count(args.len()) > MAX_IF_ALTERNATIVES {
-            return Err("too many If alternatives".into());
-        }
         let pairs = args.len() / 2;
         let conditions_read_x = (0..pairs).any(|k| self.reads(args[2 * k], true));
         let mode = match (conditions_read_x, args.len()) {
@@ -260,10 +245,10 @@ impl Parser<'_> {
 
     /// Whether the subtree at `i` reads `x` (`variable`) or an object.
     fn reads(&self, i: u32, variable: bool) -> bool {
-        let mut seen = vec![false; i as usize + 1];
+        let mut seen = std::collections::BTreeSet::new();
         let mut stack = vec![i];
         while let Some(j) = stack.pop() {
-            if std::mem::replace(&mut seen[j as usize], true) {
+            if !seen.insert(j) {
                 continue;
             }
             let node = self.node(j);
@@ -285,7 +270,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// Select the original alternative so it is copied into the output
     /// type of the whole command just once.
     pub(crate) fn if_alternative(&self, mut i: u32) -> Option<u32> {
-        for _ in 0..MAX_IF_ALTERNATIVES {
+        loop {
             let Node::If(mode, cond, then, rest) = self.node(i) else {
                 return None;
             };
@@ -314,7 +299,6 @@ impl<const M: bool> Ctx<'_, M> {
             }
             i = rest;
         }
-        None
     }
 
     /// `AlgoIf.compute` and `Operation.IF`, `IF_ELSE`, `IF_LIST` (see
@@ -408,7 +392,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// For a list output it walks the alternatives while they are lists.
     pub(crate) fn if_list_template(&self, mut i: u32) -> Option<u32> {
         let mut last = None;
-        for _ in 0..MAX_IF_ALTERNATIVES {
+        loop {
             let Node::If(_, _, branch, rest) = self.node(i) else {
                 break;
             };
@@ -479,7 +463,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// A scalar distribution command in an untaken branch keeps its
     /// distribution that way; nothing else of the branch is evaluated.
     fn update_unchosen_distributions(&self, mut i: u32, chosen: Option<u32>) {
-        for _ in 0..MAX_IF_ALTERNATIVES {
+        loop {
             let Node::If(_, _, branch, rest) = self.node(i) else {
                 break;
             };

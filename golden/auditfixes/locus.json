@@ -1,0 +1,47 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "auditfixes-locus-001",
+      "group": "auditfixes",
+      "script": [
+        "P = (0, 0)",
+        "A = (1, 1)",
+        "B = (3, 4)",
+        "C = (sin(x(A)), 2)",
+        "d = Distance(P, C)",
+        "r = Distance(P, B)",
+        "b = d == r",
+        "c = LocusEquation(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 0.8414709848078965, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.1698095350222726 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 0.8414709848078965, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.00627302445549 },
+          "r": { "type": "number", "defined": true, "value": 4.47213595499958 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "implicit", "defined": false }
+        }
+      ]
+    }
+  ]
+}
