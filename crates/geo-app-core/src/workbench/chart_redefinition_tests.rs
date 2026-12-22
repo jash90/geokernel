@@ -267,6 +267,45 @@ fn bars_take_the_palette_of_many_slices() {
     takes_colors_without_room(Workbench::from_script(&pie).unwrap(), &palette, &bars);
 }
 
+/// A chart whose colours are with the styles of the file looks like one that
+/// has them in the journal.
+#[test]
+fn bars_with_their_colors_in_the_file_look_like_any_others() {
+    let look = |count: usize| {
+        let list = vec!["2"; count].join(", ");
+        let mut wb = Workbench::from_script(&format!("bars = PieChart({{{list}}})")).unwrap();
+        wb.run_line(&format!("bars = BarChart(0, {count}, {{{list}}})"))
+            .unwrap();
+        assert_eq!(wb.saved_style("bars").is_some(), count == BARS);
+        let c = wb.construction();
+        let id = c.id("bars").unwrap();
+        let saved = wb.saved_style("bars");
+        let canvas = (
+            wb.palette().color(id),
+            crate::fill::opacity(c, saved, id),
+            wb.is_visible(id),
+            crate::properties::Dialog::open(&wb, [id]).unwrap().fields,
+        );
+        let xml = |wb: &Workbench| {
+            let file = wb.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&file).unwrap();
+            let element = xml.split("<element ").nth(1).unwrap();
+            let element = element.split_once("</element>").unwrap().0;
+            let lines = element.lines().map(str::trim);
+            let lines = lines.filter(|l| !l.starts_with("<tag ") && !l.starts_with("<value "));
+            lines.map(str::to_owned).collect::<Vec<_>>()
+        };
+        (
+            canvas,
+            xml(&wb),
+            xml(&opened(&wb.export_ggb(None).unwrap())),
+        )
+    };
+    let (few, many) = (look(3), look(BARS));
+    assert_eq!(many, few);
+    assert!(few.1.iter().any(|l| l.starts_with("<objColor ")), "{few:?}");
+}
+
 #[test]
 fn sticks_take_the_colors_of_many_faded_bars() {
     let color = color_tags(1..=BARS);

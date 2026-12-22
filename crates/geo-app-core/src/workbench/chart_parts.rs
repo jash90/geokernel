@@ -2,12 +2,13 @@
 //! and the room an object's style has in the journal.
 
 use super::file::APPEARANCE_LIMIT;
-use super::{FileObjectStyles, Workbench};
+use super::Workbench;
 use crate::chart_parts::{in_file, replacement, saved_parts};
 use crate::scriptlog::Log;
 use geo_import::export::element_class;
+use geo_import::SavedParts;
 use geo_kernel::kernel::appearance::Appearance;
-use geo_kernel::kernel::chart_parts::Redefined;
+use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
 use geo_kernel::Id;
 use std::sync::Arc;
@@ -74,18 +75,50 @@ impl Workbench {
         mut next: Log,
         target: Id,
     ) -> Result<(), Option<String>> {
-        let mut styles = None;
-        match self.construction.redefined_parts(target) {
+        let c = &self.construction;
+        let label = c.label(target).to_owned();
+        let change = c.redefined_parts(target);
+        let count = c.chart(target).map(|chart| chart.parts());
+        let mut held = None;
+        match change {
             Some(Redefined::Chart(kind, count)) => {
                 let refused = |()| Some("object appearance is too large".to_owned());
-                styles = self
+                held = self
                     .record_new_chart(&mut next, target, element_class(kind), count)
                     .map_err(refused)?;
             }
             Some(Redefined::Other) => self.record_lost_parts(&mut next, target),
             Some(Redefined::Same | Redefined::Values) | None => {}
         }
-        self.restore_state(next, false, styles).map_err(|_| None)
+        // A new chart has not seen the rows of the old one.
+        let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
+        self.restore_renamed(next, false, None, renamed)
+            .map_err(|_| None)?;
+        if let Some(id) = self.construction.id(&label) {
+            if let (Some(Redefined::Values), Some(count)) = (change, count) {
+                self.construction.keep_chart_parts(id, count);
+            }
+            if let Some(parts) = held {
+                self.hold_parts(id, &parts);
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds `parts` to what the document's file says about the chart `id`. If
+    /// that is nothing, it says now what a save would.
+    fn hold_parts(&mut self, id: Id, parts: &SavedParts) {
+        let c = &self.construction;
+        let (label, class) = (c.label(id), element_class(c.kind(id)));
+        let count = c.chart(id).map_or(0, |chart| chart.parts());
+        let mut style = self.saved_style(label).cloned().unwrap_or_else(|| {
+            let color = self.palette().static_color(id);
+            let opacity = crate::style::fill_opacity(c, id);
+            self.made_style(id, Some([color.r, color.g, color.b]), opacity)
+        });
+        style.set_chart_parts(class, count, parts);
+        let label = label.into();
+        Arc::make_mut(&mut self.file_object_styles).insert(label, style.into());
     }
 
     /// The tags of an older snapshot do not come back with a later chart that
@@ -111,15 +144,15 @@ impl Workbench {
     }
 
     /// Records what the chart of the class `class` with `count` parts that
-    /// takes the label of the chart `id` copies of its parts, and gives the
-    /// styles of the file when they have to hold it.
+    /// takes the label of the chart `id` copies of its parts. Returns it
+    /// instead when the journal has no room.
     fn record_new_chart(
         &self,
         next: &mut Log,
         id: Id,
         class: &str,
         count: usize,
-    ) -> Result<Option<FileObjectStyles>, ()> {
+    ) -> Result<Option<SavedParts>, ()> {
         let c = &self.construction;
         let label = c.label(id);
         let Some(mut parts) = replacement(c, self.saved_style(label), id) else {
@@ -132,13 +165,9 @@ impl Workbench {
         }
         let mut style = c.appearance(id).clone();
         style.parts = Some(parts);
-        let mut styles = None;
+        let mut held = None;
         if !self.fit_appearance_as(class, label, &mut style) {
-            let parts = style.parts.take().expect("the colours of the parts");
-            let mut all = FileObjectStyles::clone(&self.file_object_styles);
-            let file = Arc::make_mut(&mut all).entry(label.into()).or_default();
-            Arc::make_mut(file).set_chart_parts(class, count, &saved_parts(c, &parts));
-            styles = Some(all);
+            held = style.parts.take().map(|parts| saved_parts(c, &parts));
             if !self.fit_appearance_as(class, label, &mut style) {
                 return Err(());
             }
@@ -147,6 +176,6 @@ impl Workbench {
             label: label.to_owned(),
             style: Box::new(style),
         });
-        Ok(styles)
+        Ok(held)
     }
 }

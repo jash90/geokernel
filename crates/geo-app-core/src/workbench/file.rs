@@ -996,6 +996,52 @@ impl Workbench {
             .or_else(|| presentation.object_styles.get(label).map(|s| (*s).clone()))
     }
 
+    /// The style a file saves for an object that is as it was made, but for
+    /// its colour and the opacity of its fill.
+    pub(super) fn made_style(
+        &self,
+        id: geo_kernel::Id,
+        color: Option<[u8; 3]>,
+        opacity: f64,
+    ) -> export::ObjectStyle {
+        use geo_kernel::kernel::appearance::{
+            default_control_background, default_fixed, default_hidden_line_type, default_label_mode,
+        };
+        let c = &self.construction;
+        let drawing = c.drawing_style(id);
+        export::ObjectStyle {
+            color,
+            alpha: Some(opacity),
+            layer: Some(drawing.layer),
+            label_mode: Some(default_label_mode(c, id)),
+            background: default_control_background(c.kind(id)),
+            fixed: default_fixed(c, id).then_some(true),
+            auxiliary: matches!(c.kind(id), Kind::Button | Kind::InputBox).then_some(true),
+            point_size: matches!(c.kind(id), Kind::Point | Kind::List)
+                .then(|| geo_kernel::kernel::appearance::default_point_size(c, id)),
+            point_style: matches!(c.kind(id), Kind::Point | Kind::List).then_some(0),
+            arc_size: c
+                .angle_geometry(id)
+                .map(|_| geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32),
+            line: (!matches!(
+                c.kind(id),
+                Kind::Point
+                    | Kind::Boolean
+                    | Kind::Text
+                    | Kind::Image
+                    | Kind::InputBox
+                    | Kind::Button
+            ))
+            .then_some(export::LineStyle {
+                thickness: Some(drawing.line_thickness),
+                hidden_kind: Some(default_hidden_line_type(c.kind(id))),
+                opacity: crate::style::line_opacity(c, id),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
     fn edited_file_styles(
         &self,
         presentation: &Presentation<'_>,
@@ -1003,10 +1049,6 @@ impl Workbench {
         BTreeMap<&str, export::ObjectStyle>,
         BTreeMap<&str, export::SliderAnimation>,
     ) {
-        use geo_kernel::kernel::appearance::{
-            default_control_background, default_fixed, default_hidden_line_type, default_label_mode,
-        };
-
         let c = self.construction();
         let mut styles = BTreeMap::new();
         let mut animations = BTreeMap::new();
@@ -1016,36 +1058,10 @@ impl Workbench {
             let slider = c.slider_style(id);
             let original = presentation.object_styles.get(label);
             let mut style = original.map_or_else(
-                || export::ObjectStyle {
-                    color: presentation.colors.get(label).copied(),
-                    alpha: Some(presentation.opacity.get(label).copied().unwrap_or_default()),
-                    layer: Some(drawing.layer),
-                    label_mode: Some(default_label_mode(c, id)),
-                    background: default_control_background(c.kind(id)),
-                    fixed: default_fixed(c, id).then_some(true),
-                    auxiliary: matches!(c.kind(id), Kind::Button | Kind::InputBox).then_some(true),
-                    point_size: matches!(c.kind(id), Kind::Point | Kind::List)
-                        .then(|| geo_kernel::kernel::appearance::default_point_size(c, id)),
-                    point_style: matches!(c.kind(id), Kind::Point | Kind::List).then_some(0),
-                    arc_size: c
-                        .angle_geometry(id)
-                        .map(|_| geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32),
-                    line: (!matches!(
-                        c.kind(id),
-                        Kind::Point
-                            | Kind::Boolean
-                            | Kind::Text
-                            | Kind::Image
-                            | Kind::InputBox
-                            | Kind::Button
-                    ))
-                    .then_some(export::LineStyle {
-                        thickness: Some(drawing.line_thickness),
-                        hidden_kind: Some(default_hidden_line_type(c.kind(id))),
-                        opacity: crate::style::line_opacity(c, id),
-                        ..Default::default()
-                    }),
-                    ..Default::default()
+                || {
+                    let color = presentation.colors.get(label).copied();
+                    let opacity = presentation.opacity.get(label).copied();
+                    self.made_style(id, color, opacity.unwrap_or_default())
                 },
                 |s| (*s).clone(),
             );

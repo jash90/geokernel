@@ -2092,9 +2092,10 @@ pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
     }
 }
 
-/// Whether the tree of `d` reads no object and holds no command: the
-/// reference makes an independent object of it, while the output of a command
-/// depends on its algorithm (`Inspecting.isDynamicGeoElement`).
+/// Whether the tree of `d` reads no object and holds none of the commands
+/// below: the reference makes an independent object of it, while the output
+/// of a command depends on its algorithm (`Inspecting.isDynamicGeoElement`).
+/// The rarer commands that have nodes of their own are not told apart.
 pub(crate) fn is_constant(c: &Construction, d: ExprDef) -> bool {
     let entry = entry(c, d);
     let command = |node: &Node| match *node {
