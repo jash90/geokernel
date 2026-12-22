@@ -313,7 +313,6 @@ fn hit_with_work(
                     let cost = match member.value {
                         Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 32,
                         Value::PenStroke { len } => len as usize / 8,
-                        Value::ImplicitCurve => 256,
                         Value::Function | Value::FunctionNVar => CURVE_HIT_COST,
                         _ => 0,
                     };
@@ -479,9 +478,25 @@ fn hit_with_work(
         }
         // `DrawLocus.hit`: the drawn pieces of the traced curve
         Value::ImplicitCurve => {
+            let Some(left) = shape_work.left.checked_sub(256) else {
+                shape_work.refused = true;
+                return None;
+            };
+            shape_work.left = left;
             let v = tr.view();
-            let window = [v.xmin, v.xmax, v.ymin, v.ymax, tr.xscale(), tr.yscale()];
-            let points = c.implicit_locus(id, window)?;
+            // Use the same adaptive trace and cache entry as the drawable.
+            let frame = geo_kernel::plot::Frame::fit(
+                v,
+                (v.xmax - v.xmin) * tr.xscale(),
+                (v.ymax - v.ymin) * tr.yscale(),
+            );
+            if !frame.resolves() {
+                return None;
+            }
+            let (xmin, ymax) = frame.screen_to_world(0.0, 0.0);
+            let (xmax, ymin) = frame.screen_to_world(frame.width(), frame.height());
+            let scale = frame.scale();
+            let points = c.implicit_locus(id, [xmin, xmax, ymin, ymax, scale, scale])?;
             let t = t + CURVE_STROKE / 2.0;
             let met = points.windows(2).any(|pair| {
                 pair[1].line_to
