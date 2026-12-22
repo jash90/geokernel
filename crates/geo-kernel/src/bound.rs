@@ -9,8 +9,14 @@ use std::ops::Range;
 /// Names and the part of the line they are bound in.
 struct Scope<'a> {
     names: Vec<&'a str>,
-    range: Range<usize>,
+    ranges: Vec<Range<usize>>,
 }
+
+/// How many commands with variables, and variables of one command, a text
+/// from a file can have: it may be hostile, and every name is looked up in
+/// all of them.
+const MAX_SAVED_SCOPES: usize = 512;
+const MAX_SAVED_VARIABLES: usize = 64;
 
 /// The bound names of one line.
 pub struct Bound<'a> {
@@ -20,22 +26,28 @@ pub struct Bound<'a> {
 
 impl<'a> Bound<'a> {
     pub fn new(line: &'a str) -> Self {
-        let mut scopes = Vec::new();
-        if let Some((names, start)) = parameters(line) {
-            scopes.push(Scope {
-                names,
-                range: start..line.len(),
-            });
-        }
-        command_scopes(line, &mut scopes);
+        let mut scopes: Vec<_> = function_scope(line).into_iter().collect();
+        command_scopes(line, &mut scopes, usize::MAX, usize::MAX);
+        Bound { line, scopes }
+    }
+
+    /// The bound names of a text from a file. Only the expression of a
+    /// function can define its variables: the argument `f(a) = x` of a
+    /// command is an equation.
+    pub fn of_saved_text(line: &'a str, function: bool) -> Self {
+        let mut scopes: Vec<_> = function_scope(line)
+            .filter(|scope| function && scope.names.len() <= MAX_SAVED_VARIABLES)
+            .into_iter()
+            .collect();
+        command_scopes(line, &mut scopes, MAX_SAVED_SCOPES, MAX_SAVED_VARIABLES);
         Bound { line, scopes }
     }
 
     /// Whether the name at the byte `at` is a bound one.
     pub fn binds(&self, name: &str, at: usize) -> bool {
-        self.scopes
-            .iter()
-            .any(|scope| scope.range.contains(&at) && scope.names.contains(&name))
+        self.scopes.iter().any(|scope| {
+            scope.ranges.iter().any(|range| range.contains(&at)) && scope.names.contains(&name)
+        })
     }
 
     /// Whether a variable of the line would hide the object `from` from it
@@ -81,6 +93,12 @@ fn is_word(text: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '{' | '}' | '\''))
 }
 
+fn function_scope(line: &str) -> Option<Scope<'_>> {
+    let (names, start) = parameters(line)?;
+    let ranges = std::iter::once(start..line.len()).collect();
+    Some(Scope { names, ranges })
+}
+
 /// The variables of a function definition (`f(s, t) = ...`), and where
 /// their list starts.
 fn parameters(line: &str) -> Option<(Vec<&str>, usize)> {
@@ -103,7 +121,12 @@ struct Call<'a> {
     starts: Vec<usize>,
 }
 
-fn command_scopes<'a>(line: &'a str, scopes: &mut Vec<Scope<'a>>) {
+fn command_scopes<'a>(
+    line: &'a str,
+    scopes: &mut Vec<Scope<'a>>,
+    max_scopes: usize,
+    max_variables: usize,
+) {
     let mut calls: Vec<Call> = Vec::new();
     let (mut quoted, mut escaped) = (false, false);
     let mut word = 0..0;
@@ -134,8 +157,8 @@ fn command_scopes<'a>(line: &'a str, scopes: &mut Vec<Scope<'a>>) {
                 }
             }
             ')' | ']' | '}' => {
-                if let Some(call) = calls.pop() {
-                    call_scopes(line, &call, at, scopes);
+                if let Some(call) = calls.pop().filter(|_| scopes.len() < max_scopes) {
+                    scopes.extend(call_scope(line, &call, at, max_variables));
                 }
             }
             c if c.is_alphanumeric() || c == '_' => {
@@ -151,9 +174,14 @@ fn command_scopes<'a>(line: &'a str, scopes: &mut Vec<Scope<'a>>) {
     }
 }
 
-/// The scopes of a closed call: the expressions and the variables. The
+/// The scope of a closed call: the expressions and the variables. The
 /// bounds and the lists of the command are read outside them.
-fn call_scopes<'a>(line: &'a str, call: &Call, end: usize, scopes: &mut Vec<Scope<'a>>) {
+fn call_scope<'a>(
+    line: &'a str,
+    call: &Call,
+    end: usize,
+    max_variables: usize,
+) -> Option<Scope<'a>> {
     let count = call.starts.len();
     let (expressions, variables): (Range<usize>, Vec<usize>) = match (call.name, count) {
         ("Sequence", 4 | 5) | ("Sum" | "Product", 4) | ("KeepIf" | "CountIf", 3) => (0..1, vec![1]),
@@ -162,23 +190,22 @@ fn call_scopes<'a>(line: &'a str, call: &Call, end: usize, scopes: &mut Vec<Scop
         ("Zip", 3..) if count % 2 == 1 => (0..1, (1..count).step_by(2).collect()),
         ("Iteration" | "IterationList", 4..) => (0..1, (1..count - 2).collect()),
         ("BarChart", 6 | 7) => (2..3, vec![3]),
-        _ => return,
+        _ => return None,
     };
     let range = |argument: usize| {
         let next = call.starts.get(argument + 1);
         call.starts[argument]..next.map_or(end, |next| next - 1)
     };
+    if variables.len() > max_variables {
+        return None;
+    }
     let names: Vec<&str> = variables
         .iter()
         .map(|&variable| line[range(variable)].trim())
         .collect();
-    if !names.iter().all(|name| is_word(name)) {
-        return;
-    }
-    for argument in expressions.chain(variables) {
-        scopes.push(Scope {
-            names: names.clone(),
-            range: range(argument),
-        });
-    }
+    let all_words = names.iter().all(|name| is_word(name));
+    all_words.then(|| Scope {
+        names,
+        ranges: expressions.chain(variables).map(range).collect(),
+    })
 }

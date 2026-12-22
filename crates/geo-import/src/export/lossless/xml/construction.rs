@@ -1,9 +1,8 @@
 use super::super::{Origin, Origins};
-use super::{failure, merge_node, push, rewrite, ExportError, Node};
-use geo_kernel::bound::Bound;
-use geo_kernel::expr::lexed_names;
+use super::reads::{label_of, texts};
+use super::{merge_node, push, rewrite, ExportError, Node, Replaced};
 use geo_kernel::spreadsheet::Address;
-use std::borrow::Cow;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn construction<'a>(root: &'a Node<'a>) -> Option<&'a Node<'a>> {
@@ -25,24 +24,28 @@ fn outputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = &'a str> {
     labels.chain(identity).filter(|label| !label.is_empty())
 }
 
-fn inputs<'a>(node: &'a Node<'a>) -> impl Iterator<Item = Cow<'a, str>> {
-    let args = node
-        .children
-        .iter()
-        .find(|child| node.name == "command" && child.name == "input")
-        .into_iter()
-        .flat_map(|input| input.attributes.values());
-    let expression = (node.name == "expression")
-        .then(|| node.attributes.get("exp"))
-        .flatten();
-    args.chain(expression)
-        .flat_map(|arg| names_in(arg))
-        .flat_map(|name| {
-            // `f'` is the derivative of `f` when no object has that label.
-            let function = name.trim_end_matches('\'');
-            let function = (function.len() < name.len()).then_some(Cow::Borrowed(function));
-            std::iter::once(plain_name(name)).chain(function)
-        })
+/// The names a definition reads; `labels` are those of the document.
+fn inputs(node: &Node<'_>, labels: &BTreeSet<&str>) -> BTreeSet<String> {
+    let mut read = BTreeSet::new();
+    let mut add = |parent: Option<&Node<'_>>, node: &Node<'_>, only: Option<&str>| {
+        let Ok(()) = texts::<std::convert::Infallible>(parent, node, |text, _| {
+            if only.is_none_or(|key| key == text.key) {
+                let names = text.names.iter();
+                read.extend(names.map(|&(_, name)| label_of(name, labels).0.into_owned()));
+            }
+            Ok(())
+        });
+    };
+    match node.name.as_str() {
+        "command" => {
+            if let Some(input) = node.children.iter().find(|child| child.name == "input") {
+                add(Some(node), input, None);
+            }
+        }
+        "expression" => add(None, node, Some("exp")),
+        _ => {}
+    }
+    read
 }
 
 /// The names an original document takes before the merge: `defs` where an
@@ -52,6 +55,30 @@ struct Renames<'a> {
     original: BTreeSet<&'a str>,
     defs: BTreeMap<String, String>,
     refs: BTreeMap<String, String>,
+    /// Why each text cannot take its new name, by the number in `captured`.
+    captures: RefCell<Vec<String>>,
+}
+
+/// The original and the baseline with the current labels; `None` for one that
+/// stays as it is.
+#[derive(Default)]
+pub(super) struct Relabelled {
+    pub source: Option<String>,
+    pub base: Option<String>,
+    captures: Vec<String>,
+}
+
+const CAPTURED: &str = "geokernelCaptured_{";
+
+impl Relabelled {
+    /// Why `saved` cannot be written: a text that is still in it has a local
+    /// variable of the name an object it reads got.
+    pub fn captured_in(&self, saved: &str) -> Option<&str> {
+        let numbers = saved.split(CAPTURED).skip(1);
+        numbers
+            .filter_map(|text| text.split_once('}')?.0.parse::<usize>().ok())
+            .find_map(|number| self.captures.get(number).map(String::as_str))
+    }
 }
 
 /// Gives the objects of the original and the baseline their current labels,
@@ -63,13 +90,13 @@ pub(super) fn relabel(
     base: &Node<'_>,
     changed: &Node<'_>,
     origins: &Origins,
-) -> Result<(Option<String>, Option<String>), ExportError> {
+) -> Result<Relabelled, ExportError> {
     let (Some(original), Some(known), Some(edited)) = (
         construction(source).map(labels),
         construction(base).map(labels),
         construction(changed).map(labels),
     ) else {
-        return Ok((None, None));
+        return Ok(Relabelled::default());
     };
     let current = origins
         .values()
@@ -96,7 +123,7 @@ pub(super) fn relabel(
             Some(Origin::Kept(name)) if name == label => continue,
             // Only the baseline has the label, for an output the original
             // leaves without one: the new name is an edit to write.
-            Some(Origin::Kept(_)) if !native => continue,
+            Some(Origin::Kept(_)) if !native => (free(), String::new()),
             Some(Origin::Kept(name)) => (name.clone(), name.clone()),
             Some(Origin::Replaced(name)) => (free(), name.clone()),
             Some(Origin::Freed(_) | Origin::Gone) => {
@@ -120,8 +147,13 @@ pub(super) fn relabel(
         original,
         defs,
         refs,
+        captures: RefCell::default(),
     };
-    Ok((names.apply(source)?, names.apply(base)?))
+    Ok(Relabelled {
+        source: names.apply(source)?,
+        base: names.apply(base)?,
+        captures: names.captures.into_inner(),
+    })
 }
 
 fn labels<'a>(construction: &'a Node<'a>) -> BTreeSet<&'a str> {
@@ -133,46 +165,59 @@ impl Renames<'_> {
         if self.defs.is_empty() {
             return Ok(None);
         }
-        rewrite(root, &|node, key, value| match (node.name.as_str(), key) {
-            ("element" | "expression", "label") | ("output", _) => {
-                Ok(self.defs.get(value).cloned())
-            }
-            ("input" | "group", _)
-            | (_, "exp" | "showObject" | "dynamicr" | "dynamicg" | "dynamicb" | "dynamica")
-            | ("animation", "step" | "speed")
-            | ("slider", "min" | "max")
-            | ("incrementY" | "dynamicCaption" | "parentLabel", "val")
-            | ("startPoint", "label")
-            | ("axis", "tickExpression")
-            | ("tableview", "xValues")
-            | ("viewId", "plane") => self.rename(value),
-            _ => Ok(None),
+        rewrite(root, &|parent, node| {
+            let mut replaced = Replaced::new();
+            texts(parent, node, |text, binds| {
+                let new = match (node.name.as_str(), text.key) {
+                    ("element" | "expression", "label") | ("output", _) => {
+                        self.defs.get(text.value).cloned()
+                    }
+                    ("input" | "group", _)
+                    | (
+                        _,
+                        "exp" | "showObject" | "dynamicr" | "dynamicg" | "dynamicb" | "dynamica",
+                    )
+                    | ("animation", "step" | "speed")
+                    | ("slider", "min" | "max")
+                    | ("incrementY" | "dynamicCaption" | "parentLabel", "val")
+                    | ("startPoint", "label")
+                    | ("axis", "tickExpression")
+                    | ("tableview", "xValues")
+                    | ("viewId", "plane") => self.rename(text.value, &text.names, binds)?,
+                    _ => None,
+                };
+                if let Some(new) = new {
+                    replaced.insert(text.key.to_owned(), new);
+                }
+                Ok::<_, ExportError>(())
+            })?;
+            Ok(replaced)
         })
     }
 
     /// `source` with the names it reads replaced, unless it reads none of them.
-    fn rename(&self, source: &str) -> Result<Option<String>, ExportError> {
+    fn rename(
+        &self,
+        source: &str,
+        names: &[(usize, &str)],
+        binds: &dyn Fn(&str, usize) -> bool,
+    ) -> Result<Option<String>, ExportError> {
         let mut result = String::new();
         let mut cursor = 0;
-        let bound = Bound::new(source);
-        for name in names_in(source) {
-            let plain = plain_name(name);
-            let function = plain.trim_end_matches('\'');
-            let (new, primes) = match self.refs.get(plain.as_ref()) {
-                Some(new) => (new, ""),
-                None if function.len() < plain.len() && !self.original.contains(plain.as_ref()) => {
-                    match self.refs.get(function) {
-                        Some(new) => (new, &plain[function.len()..]),
-                        None => continue,
-                    }
-                }
-                None => continue,
+        for &(start, name) in names {
+            let (label, primes) = label_of(name, &self.original);
+            let Some(new) = self.refs.get(label.as_ref()) else {
+                continue;
             };
-            let start = offset(source, name);
-            if bound.binds(new, start) {
-                return Err(failure(format!("`{new}` is a variable in `{source}`")));
-            }
             push(&mut result, &source[cursor..start])?;
+            cursor = start + name.len();
+            if binds(new, start) {
+                // The definition may be gone from the file that is written.
+                let mut captures = self.captures.borrow_mut();
+                push(&mut result, &format!("{CAPTURED}{}}}", captures.len()))?;
+                captures.push(format!("`{new}` is a variable in `{source}`"));
+                continue;
+            }
             let row = new.find(|c: char| c.is_ascii_digit());
             match row.filter(|_| name.contains('$') && Address::parse(new).is_some()) {
                 Some(row) => {
@@ -185,94 +230,12 @@ impl Renames<'_> {
                 None => push(&mut result, new)?,
             }
             push(&mut result, primes)?;
-            cursor = start + name.len();
         }
         if cursor == 0 {
             return Ok(None);
         }
         push(&mut result, &source[cursor..])?;
         Ok(Some(result))
-    }
-}
-
-/// Where the part `name` of `source` starts.
-fn offset(source: &str, name: &str) -> usize {
-    name.as_ptr() as usize - source.as_ptr() as usize
-}
-
-/// The names of objects `source` reads. The variables of a `Sequence` and the
-/// like name none, and the ends of a cell range are addresses, which stay when
-/// a cell moves or goes. A command may be native because its argument is
-/// beyond our lexer: then every word outside the quoted strings counts.
-fn names_in(source: &str) -> Vec<&str> {
-    let mut names = lexed_names(source).unwrap_or_else(|| words_in(source));
-    let bound = Bound::new(source);
-    let cell = |name: &str| Address::parse(name).is_some();
-    let ranges: BTreeSet<usize> = names
-        .windows(2)
-        .filter(|pair| {
-            let between = offset(source, pair[0]) + pair[0].len()..offset(source, pair[1]);
-            cell(pair[0]) && cell(pair[1]) && source[between].trim() == ":"
-        })
-        .flat_map(|pair| [offset(source, pair[0]), offset(source, pair[1])])
-        .collect();
-    names.retain(|name| {
-        let at = offset(source, name);
-        !ranges.contains(&at) && !bound.binds(name, at)
-    });
-    names
-}
-
-fn words_in(source: &str) -> Vec<&str> {
-    let next = |at: usize| source[at..].chars().next();
-    let number_end = |at: usize| {
-        let text = &source[at..];
-        at + text
-            .find(|c: char| !c.is_ascii_digit() && c != '.')
-            .unwrap_or(text.len())
-    };
-    let mut words = Vec::new();
-    let mut quoted = false;
-    let mut at = 0;
-    while let Some(ch) = next(at) {
-        let start = at;
-        at += ch.len_utf8();
-        if ch == '"' {
-            quoted = !quoted;
-        } else if !quoted && ch.is_ascii_digit() {
-            // The letter of `1.5E-7` is no object.
-            at = number_end(at);
-            if matches!(next(at), Some('E' | 'e')) {
-                let sign = next(at + 1).filter(|c| matches!(c, '+' | '-' | '\u{2212}'));
-                let exponent = at + 1 + sign.map_or(0, char::len_utf8);
-                if next(exponent).is_some_and(|c| c.is_ascii_digit()) {
-                    at = number_end(exponent);
-                }
-            }
-        } else if !quoted && (ch.is_alphabetic() || ch == '$') {
-            while let Some(c) = next(at) {
-                if c == '{' && source[start..at].ends_with('_') {
-                    let Some(close) = source[at..].find('}') else {
-                        break;
-                    };
-                    at += close + 1;
-                } else if c.is_alphanumeric() || matches!(c, '_' | '\'' | '$') {
-                    at += c.len_utf8();
-                } else {
-                    break;
-                }
-            }
-            words.push(&source[start..at]);
-        }
-    }
-    words
-}
-
-/// The label an absolute cell reference such as `$A$1` names.
-fn plain_name(name: &str) -> Cow<'_, str> {
-    match Address::parse(name) {
-        Some(address) if name.contains('$') => address.label().into(),
-        _ => name.into(),
     }
 }
 
@@ -367,7 +330,11 @@ pub(super) fn merge_children<'a>(
         .filter(|(_, key)| !base_map.contains_key(*key))
         .map(|(i, _)| &source.children[i])
         .collect::<Vec<_>>();
-    remove_descendants(&retained, &mut deleted);
+    let labels = [source, changed]
+        .into_iter()
+        .flat_map(|node| node.children.iter().flat_map(outputs))
+        .collect::<BTreeSet<_>>();
+    remove_descendants(&retained, &labels, &mut deleted);
 
     let record = |i: usize| {
         let key = changed_keys[i];
@@ -420,8 +387,8 @@ pub(super) fn merge_children<'a>(
         }
     }
     records.extend(edits.map(record));
-    let order = if reordered || reads_ahead(&records) {
-        definition_order(&records, &source.children)
+    let order = if reordered || reads_ahead(&records, &labels) {
+        definition_order(&records, &source.children, &labels)
     } else {
         (0..records.len()).collect()
     };
@@ -429,13 +396,17 @@ pub(super) fn merge_children<'a>(
 }
 
 /// Deleting an input deletes its dependent algorithms along with their outputs.
-fn remove_descendants<'a>(retained: &[&'a Node<'a>], deleted: &mut BTreeSet<&'a str>) {
+fn remove_descendants<'a>(
+    retained: &[&'a Node<'a>],
+    labels: &BTreeSet<&str>,
+    deleted: &mut BTreeSet<&'a str>,
+) {
     if deleted.is_empty() {
         return;
     }
-    let mut dependents: BTreeMap<Cow<'_, str>, Vec<_>> = BTreeMap::new();
+    let mut dependents: BTreeMap<String, Vec<_>> = BTreeMap::new();
     for &node in retained {
-        for input in inputs(node) {
+        for input in inputs(node, labels) {
             dependents.entry(input).or_default().push(node);
         }
     }
@@ -453,18 +424,26 @@ fn remove_descendants<'a>(retained: &[&'a Node<'a>], deleted: &mut BTreeSet<&'a 
 
 /// Whether a native record reads an object defined after it, as the readers
 /// of a point do that was dropped on a later one.
-fn reads_ahead(records: &[Record<'_>]) -> bool {
+fn reads_ahead(records: &[Record<'_>], labels: &BTreeSet<&str>) -> bool {
     let mut later = BTreeSet::new();
     records.iter().rev().any(|record| {
         let native = record.source.is_some() && record.base.is_none();
-        let ahead = native && inputs(record.edited).any(|label| later.contains(label.as_ref()));
-        later.extend(outputs(record.edited));
+        let mut own = outputs(record.edited).collect::<BTreeSet<_>>();
+        let ahead = native
+            && inputs(record.edited, labels)
+                .iter()
+                .any(|label| later.contains(label.as_str()) && !own.contains(label.as_str()));
+        later.append(&mut own);
         ahead
     })
 }
 
 /// Keep the edited order wherever it honours the surviving native dependencies.
-fn definition_order(records: &[Record<'_>], source: &[Node<'_>]) -> Vec<usize> {
+fn definition_order(
+    records: &[Record<'_>],
+    source: &[Node<'_>],
+    known: &BTreeSet<&str>,
+) -> Vec<usize> {
     let mut labels = BTreeMap::new();
     for (i, record) in records.iter().enumerate() {
         let node = record.effective(source);
@@ -481,8 +460,11 @@ fn definition_order(records: &[Record<'_>], source: &[Node<'_>]) -> Vec<usize> {
     for (i, record) in records.iter().enumerate() {
         let node = record.effective(source);
         let owner = (node.name == "element").then(|| node.identity()).flatten();
-        for dependency in inputs(node).chain(owner.map(Cow::Borrowed)) {
-            if let Some(&at) = labels.get(dependency.as_ref()).filter(|&&at| at != i) {
+        for dependency in inputs(node, known)
+            .into_iter()
+            .chain(owner.map(str::to_owned))
+        {
+            if let Some(&at) = labels.get(dependency.as_str()).filter(|&&at| at != i) {
                 uses[at].push(i);
                 indegree[i] += 1;
             }

@@ -1,4 +1,5 @@
 mod construction;
+mod reads;
 
 use super::{error, failure, ExportError, Origin, Origins, MAX_XML_BYTES};
 use quick_xml::{
@@ -137,11 +138,11 @@ pub(super) fn merge(
     let mut source = parse(original)?;
     let mut base = parse(baseline)?;
     let changed = parse(edited)?;
-    let (named_source, named_base) = construction::relabel(&source, &base, &changed, origins)?;
-    if let Some(xml) = &named_source {
+    let relabelled = construction::relabel(&source, &base, &changed, origins)?;
+    if let Some(xml) = &relabelled.source {
         source = parse(xml)?;
     }
-    if let Some(xml) = &named_base {
+    if let Some(xml) = &relabelled.base {
         base = parse(xml)?;
     }
     let original = source.xml;
@@ -152,7 +153,10 @@ pub(super) fn merge(
     push(&mut result, &original[..source.start])?;
     merge_node(&mut result, &source, &base, &changed)?;
     push(&mut result, &original[source.end..])?;
-    Ok(result)
+    match relabelled.captured_in(&result) {
+        Some(reason) => Err(failure(reason)),
+        None => Ok(result),
+    }
 }
 
 fn parse(xml: &str) -> Result<Node<'_>, ExportError> {
@@ -326,7 +330,7 @@ pub(super) fn rename_assets(
         return Ok(None);
     }
     let root = parse(xml)?;
-    rewrite(&root, &|node, key, value| {
+    let name = |node: &Node<'_>, key: &str, value: &str| {
         let asset = match (node.name.as_str(), key) {
             ("file", "name") | ("objColor", "image") | ("macro", "iconFile") => true,
             ("tag", "value") => node
@@ -335,37 +339,51 @@ pub(super) fn rename_assets(
                 .is_some_and(|key| key == "barImage"),
             _ => false,
         };
-        Ok(asset.then(|| names.get(value).cloned()).flatten())
+        asset.then(|| names.get(value).cloned()).flatten()
+    };
+    rewrite(&root, &|_, node| {
+        let attributes = node.attributes.iter();
+        Ok(attributes
+            .filter_map(|(key, value)| Some((key.clone(), name(node, key, value)?)))
+            .collect())
     })
 }
 
+/// New attribute values by their keys.
+type Replaced = Attributes;
+
+/// `root` with the attribute values `replace` gives for a node and its parent.
 fn rewrite(
     root: &Node<'_>,
-    replace: &impl Fn(&Node<'_>, &str, &str) -> Result<Option<String>, ExportError>,
+    replace: &impl Fn(Option<&Node<'_>>, &Node<'_>) -> Result<Replaced, ExportError>,
 ) -> Result<Option<String>, ExportError> {
     fn visit(
+        parent: Option<&Node<'_>>,
         node: &Node<'_>,
-        replace: &impl Fn(&Node<'_>, &str, &str) -> Result<Option<String>, ExportError>,
+        replace: &impl Fn(Option<&Node<'_>>, &Node<'_>) -> Result<Replaced, ExportError>,
         rewritten: &mut String,
         cursor: &mut usize,
     ) -> Result<(), ExportError> {
-        for (key, raw) in raw_attributes(node.open_tag()) {
-            if let Some(new) = replace(node, key, &node.attributes[key])? {
+        let replaced = replace(parent, node)?;
+        let written = raw_attributes(node.open_tag()).filter(|_| !replaced.is_empty());
+        for (key, raw) in written {
+            if let Some(new) = replaced.get(key) {
                 let start = node.start + (raw.as_ptr() as usize - node.raw().as_ptr() as usize);
                 push(rewritten, &node.xml[*cursor..start])?;
-                push_value(rewritten, &new)?;
+                let quote = node.xml[..start].chars().next_back().unwrap_or('"');
+                push_value(rewritten, new, quote)?;
                 *cursor = start + raw.len();
             }
         }
         for child in &node.children {
-            visit(child, replace, rewritten, cursor)?;
+            visit(Some(node), child, replace, rewritten, cursor)?;
         }
         Ok(())
     }
 
     let mut rewritten = String::new();
     let mut cursor = 0;
-    visit(root, replace, &mut rewritten, &mut cursor)?;
+    visit(None, root, replace, &mut rewritten, &mut cursor)?;
     if cursor == 0 {
         return Ok(None);
     }
@@ -433,7 +451,7 @@ fn push_merged_tag(
         push(out, "=")?;
         push(out, quote)?;
         match value {
-            Ok(new) => push_value(out, new)?,
+            Ok(new) => push_value(out, new, '"')?,
             Err(raw) => push(out, raw)?,
         }
         push(out, quote)?;
@@ -441,11 +459,11 @@ fn push_merged_tag(
     push(out, if empty { "/>" } else { ">" })
 }
 
-/// Writes an attribute value. A control character stays a reference, as the
+/// Writes an attribute value between two `quote`s. A control character stays a reference, as the
 /// original has it: raw it would be no XML.
-fn push_value(out: &mut String, value: &str) -> Result<(), ExportError> {
+fn push_value(out: &mut String, value: &str, quote: char) -> Result<(), ExportError> {
     let start = out.len();
-    let special = |c: char| c < ' ' || "&<>'\"".contains(c);
+    let special = |c: char| c < ' ' || c == quote || "&<>".contains(c);
     for part in value.split_inclusive(special) {
         let (at, last) = part.char_indices().next_back().expect("a nonempty part");
         if special(last) {

@@ -432,7 +432,7 @@ mod tests {
         let xml = save("C12");
         assert!(
             xml.contains(
-                r#"<input a0="$C$12 + C$12 + $C12" a1="A1:B3" a2="&quot;&#11;&apos;&quot; + C12"/>"#
+                r#"<input a0="$C$12 + C$12 + $C12" a1="A1:B3" a2="&quot;&#11;'&quot; + C12"/>"#
             ),
             "{xml}"
         );
@@ -481,11 +481,7 @@ mod tests {
         ] {
             let edit = base.replace(r#"label="E""#, r#"label="F""#);
             let xml = merged(&source(argument), base, &edit, &[("E", kept("F"))]);
-            let written = renamed.map(|text| text.replace('\'', "&apos;"));
-            let expected = format!(
-                r#"<input a0="{}"/>"#,
-                written.as_deref().unwrap_or(argument)
-            );
+            let expected = format!(r#"<input a0="{}"/>"#, renamed.unwrap_or(argument));
             assert!(xml.contains(&expected), "{expected} in {xml}");
             let xml = merged(&source(argument), base, deleted, &[("E", Origin::Gone)]);
             assert_eq!(
@@ -585,6 +581,162 @@ mod tests {
         let at = |text: &str| xml.find(text).unwrap_or_else(|| panic!("{text} in {xml}"));
         assert!(at(r#"label="B""#) < at(r#"<input a0="B"/>"#), "{xml}");
         assert!(at(r#"<input a0="B"/>"#) < at(r#"label="P""#), "{xml}");
+    }
+
+    #[test]
+    fn a_primed_label_is_an_object_of_its_own() {
+        let base = r#"<geogebra><construction>
+            <element label="X" type="point"/><element label="A'" type="point"/>
+        </construction></geogebra>"#;
+        let source = base.replace(
+            "</construction>",
+            r#"<command name="First"><input a0="X"/><output a0="A"/></command>
+            <element label="A" type="point3d"/>
+            <command name="Second"><input a0="A'"/><output a0="Q"/></command>
+            <element label="Q" type="point3d"/></construction>"#,
+        );
+        let edit = base.replace(r#"<element label="X" type="point"/>"#, "");
+        let origins = [("X", Origin::Gone), ("A'", kept("A'"))];
+        let xml = merged(&source, base, &edit, &origins);
+        assert!(!xml.contains("First"), "{xml}");
+        assert!(
+            xml.contains(r#"<command name="Second"><input a0="A'"/>"#),
+            "{xml}"
+        );
+    }
+
+    #[test]
+    fn a_variable_of_a_native_command_is_no_object() {
+        let base = r#"<geogebra><construction>
+            <element label="a" type="numeric"/><element label="k" type="numeric"/>
+        </construction></geogebra>"#;
+        let arguments = r#"<input a0="NoSuch[a, k]" a1="k" a2="1" a3="5"/>"#;
+        let document = |command: &str| base.replace("</construction>", command);
+        let source = document(&format!(
+            r#"<command name="Sequence">{arguments}<output a0="L"/></command></construction>"#
+        ));
+        let without = |label: &str| {
+            base.replace(&format!(r#"<element label="{label}" type="numeric"/>"#), "")
+        };
+        // The slider `k` goes, or takes another name: the variable stays.
+        let origins = [("a", kept("a")), ("k", Origin::Gone)];
+        let xml = merged(&source, base, &without("k"), &origins);
+        assert!(xml.contains(arguments), "{xml}");
+        let origins = [("a", kept("a")), ("k", kept("m"))];
+        let xml = merged(&source, base, &base.replace(r#""k""#, r#""m""#), &origins);
+        assert!(xml.contains(arguments), "{xml}");
+        // The slider `a` cannot be read under the name of the variable.
+        let result = preserve_native_file(
+            source.as_bytes(),
+            &file(base, None),
+            &file(&without("k").replace(r#""a""#, r#""k""#), None),
+            &Origins::from([("a".to_owned(), kept("k")), ("k".to_owned(), Origin::Gone)]),
+        );
+        let error = result.unwrap_err().to_string();
+        assert!(
+            error.contains("`k` is a variable in `NoSuch[a, k]`"),
+            "{error}"
+        );
+        // The equation `f(a) = x` reads `a`.
+        let source = document(
+            r#"<command name="NoSuch"><input a0="f(a) = x"/><output a0="L"/></command></construction>"#,
+        );
+        let origins = [("a", Origin::Gone), ("k", kept("k"))];
+        let xml = merged(&source, base, &without("a"), &origins);
+        assert!(!xml.contains("NoSuch"), "{xml}");
+    }
+
+    #[test]
+    fn a_deleted_definition_does_not_refuse_a_name_it_binds() {
+        let base = r#"<geogebra><construction>
+            <element label="a" type="numeric"/>
+            <expression label="g" exp="g(k) = a k"/><element label="g" type="function"/>
+        </construction></geogebra>"#;
+        let source = base.replace(
+            "</construction>",
+            r#"<element label="P" type="point3d"/></construction>"#,
+        );
+        let edit = r#"<geogebra><construction>
+            <element label="k" type="numeric"/>
+        </construction></geogebra>"#;
+        let origins = [("a", kept("k")), ("g", Origin::Gone)];
+        let xml = merged(&source, base, edit, &origins);
+        assert!(
+            xml.contains(r#"<element label="k" type="numeric"/>"#),
+            "{xml}"
+        );
+        assert!(!xml.contains("g(k)") && !xml.contains("Captured"), "{xml}");
+    }
+
+    #[test]
+    fn a_label_of_an_unnamed_output_can_go_to_another_object() {
+        let document = |slot: &str, objects: &str| {
+            format!(
+                r#"<geogebra><construction>
+            <command name="Polygon"><input a0="4"/><output a0="p" a1="{slot}"/></command>
+            {objects}
+        </construction></geogebra>"#
+            )
+        };
+        let element = |label: &str, size: u8| {
+            format!(r#"<element label="{label}" type="point"><pointSize val="{size}"/></element>"#)
+        };
+        let xml = merged(
+            &document("", &element("Z", 3)),
+            &document("B", &(element("B", 5) + &element("Z", 3))),
+            &document("S", &(element("S", 5) + &element("B", 5))),
+            &[("p", kept("p")), ("B", kept("S")), ("Z", kept("B"))],
+        );
+        assert!(xml.contains(&element("B", 5)), "{xml}");
+        assert!(xml.contains(&element("S", 5)), "{xml}");
+        assert!(xml.contains(r#"<output a0="p" a1="S"/>"#), "{xml}");
+    }
+
+    #[test]
+    fn a_local_variable_does_not_reorder_the_construction() {
+        let native =
+            r#"<expression label="q" exp="q: NoSuch[1]"/><element label="q" type="conic"/>"#;
+        let source = format!(
+            r#"<geogebra><construction>
+            <element label="A" type="point"/>
+            {native}
+            <command name="Sum"><input a0="k^2" a1="k" a2="1" a3="5"/><output a0="s"/></command>
+            <element label="s" type="numeric"/>
+            <element label="k" type="numeric"/>
+        </construction></geogebra>"#
+        );
+        let base = source.replace(native, "");
+        let moved = |xml: &str| xml.replace(r#""A" type="point""#, r#""A" type="point" x="1""#);
+        let origins = ["A", "s", "k"].map(|label| (label, kept(label)));
+        let xml = merged(&source, &base, &moved(&base), &origins);
+        assert_eq!(xml, moved(&source));
+    }
+
+    #[test]
+    fn a_long_native_argument_stays_within_the_import_limits() {
+        let base = r#"<geogebra><construction>
+            <element label="a" type="numeric"/>
+        </construction></geogebra>"#;
+        let edit = base.replace(r#""a""#, r#""start""#);
+        let origins = Origins::from([("a".to_owned(), kept("start"))]);
+        let save = |argument: &str| {
+            let command = format!(
+                r#"<command name="NoSuch"><input a0="{argument}"/><output a0="P"/></command></construction>"#
+            );
+            let source = base.replace("</construction>", &command);
+            preserve_native_file(
+                source.as_bytes(),
+                &file(base, None),
+                &file(&edit, None),
+                &origins,
+            )
+        };
+        // Many variables of one command, many commands with variables, and
+        // an argument that would be too long to read back.
+        assert!(save(&format!("Iteration({})", vec!["a"; 60_000].join(","))).is_ok());
+        assert!(save(&"Sequence(k,k,1,a)+".repeat(20_000)).is_ok());
+        let error = save(&vec!["a"; 300_000].join("+")).unwrap_err();
+        assert!(error.to_string().contains("exceeds the import size limit"));
     }
 
     #[test]
