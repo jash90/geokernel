@@ -67,7 +67,14 @@ impl expr::List<'_> {
                 },
                 id,
             ),
-            None => format.entry_value::<true>(c, entry, Some(&meter), true),
+            None => Format {
+                keep_zero_terms: matches!(
+                    self.get(index),
+                    Some(expr::Element::Value(Kind::FunctionNVar, _))
+                ),
+                ..format
+            }
+            .entry_value::<true>(c, entry, Some(&meter), true),
         }
     }
 }
