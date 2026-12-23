@@ -62,12 +62,12 @@ pub use edit::{ObjectScript, EVENTS};
 
 use super::{UndoState, Workbench};
 use args::Arg;
-use geo_kernel::kernel::control::{CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
+use geo_kernel::kernel::control::{ControlScript, CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::kernel::text::ValueTemplate;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::split_comment;
 use geo_kernel::{Id, Kind, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// The longest script text that runs.
 pub const MAX_SCRIPT_BYTES: usize = 64 * 1024;
@@ -150,11 +150,9 @@ struct Checkpoint {
 #[derive(Default)]
 pub(crate) struct Scripting {
     consent: Consent,
-    /// How many pastes in the present state of the document brought scripts
-    /// that nobody had allowed. An undo step holds the number of its state.
-    pub(super) brought: u32,
-    /// `brought` when the user answered.
-    pub(super) answered: u32,
+    /// The scripts that the user allowed, or wrote while they were allowed;
+    /// `None` unless the last answer was yes.
+    allowed: Option<HashSet<ControlScript>>,
     /// `App.blockUpdateScripts`.
     block_updates: bool,
     /// `App.scriptingDisabled`, from the file: no script runs.
@@ -207,19 +205,34 @@ impl Workbench {
     /// Records the user's decision about the scripts of this document. A
     /// new document asks again.
     pub fn set_scripts_allowed(&mut self, allowed: bool) {
-        self.scripting.answered = self.scripting.brought;
-        self.scripting.consent = if allowed {
-            Consent::Allowed
+        if allowed {
+            self.scripting.consent = Consent::Allowed;
+            self.allow_present_scripts();
         } else {
-            Consent::Refused
-        };
+            self.scripting.consent = Consent::Refused;
+            self.scripting.allowed = None;
+        }
     }
 
-    /// Asks again: the document has scripts now that the user did not allow
-    /// with the others.
-    pub(super) fn require_script_consent(&mut self) {
+    /// The scripts of an allowed document may run, also when an undo or a
+    /// paste brings them back.
+    pub(super) fn allow_present_scripts(&mut self) {
         if self.scripting.consent == Consent::Allowed {
-            self.scripting.consent = Consent::default();
+            let allowed = self.scripting.allowed.get_or_insert_default();
+            allowed.extend(self.construction.ggbscripts().cloned());
+        }
+    }
+
+    /// Asks again when a step or a paste brought scripts that the user did
+    /// not allow, and takes the question back when they are gone.
+    pub(super) fn review_script_consent(&mut self) {
+        if let Some(allowed) = &self.scripting.allowed {
+            let mut scripts = self.construction.ggbscripts();
+            self.scripting.consent = if scripts.all(|script| allowed.contains(script)) {
+                Consent::Allowed
+            } else {
+                Consent::Undecided
+            };
         }
     }
 
@@ -332,7 +345,7 @@ impl Workbench {
         let mut scripts = self.construction.object_scripts(label).to_vec();
         scripts.retain(|script| !((only || script.language == language) && script.event == event));
         if !text.is_empty() {
-            scripts.push(geo_kernel::kernel::control::ControlScript {
+            scripts.push(ControlScript {
                 language: language.into(),
                 event: event.into(),
                 text: text.into(),
@@ -346,6 +359,7 @@ impl Workbench {
         property.apply(&mut self.construction)?;
         self.log.record_saved_property(property);
         self.version += 1;
+        self.allow_present_scripts();
         Ok(())
     }
 

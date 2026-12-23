@@ -27,8 +27,8 @@ use geo_kernel::{Id, Kind};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-/// Copied objects (`CopyPasteD`). It belongs to the window, so it outlives
-/// the document it was copied from.
+/// Copied objects (`CopyPasteD`). The windows share it, so it outlives the
+/// document it was copied from.
 #[derive(Clone, Debug)]
 pub struct Clipboard {
     clip: Clip,
@@ -818,8 +818,9 @@ impl Workbench {
                 .remove(label);
         }
         if clipboard.asks_for_scripts {
-            self.scripting.brought += 1;
-            self.require_script_consent();
+            self.review_script_consent();
+        } else {
+            self.allow_present_scripts();
         }
         // A replay puts what has no written place after the object created
         // last, wherever that one was moved.

@@ -106,8 +106,6 @@ struct UndoState {
     /// The default styles, held only by a step that replaced them (a
     /// template). A change in the options window is no undo step.
     defaults: Option<Arc<geo_import::defaults::Defaults>>,
-    /// `Scripting::brought` of this state.
-    brought_scripts: u32,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -408,7 +406,6 @@ impl Workbench {
             other: (self.other_camera(), None),
             options: self.options.clone(),
             defaults: None,
-            brought_scripts: self.scripting.brought,
         }
     }
 
@@ -1807,10 +1804,7 @@ impl Workbench {
             // decided in the state the step restores
             self.construction.decide_proofs_again();
         }
-        self.scripting.brought = next.brought_scripts;
-        if self.scripting.brought > self.scripting.answered {
-            self.require_script_consent();
-        }
+        self.review_script_consent();
         // an undo step rebuilds the reference's construction from its XML
         // (`clearConstruction`), which stops what has no label
         self.construction.clear_unlabelled_animations();

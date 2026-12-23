@@ -164,23 +164,24 @@ fn a_redo_that_brings_inserted_scripts_back_asks_again() {
     let source = file(SOURCE, &SCRIPTS);
     let mut w = wb("a = 1\nc = Button(\"own\")");
     w.attach_script("c", "click", "SetValue(a, 9)").unwrap();
-    for _ in 0..2 {
-        insert(&mut w, &source, false);
-        assert!(w.undo());
-        // the answer for the script the document has
-        w.set_scripts_allowed(true);
-        assert!(w.redo());
-        assert_eq!(w.script_consent(), Consent::Undecided);
-        w.click("b", None).unwrap();
-        assert_eq!(number(&w, "a_{1}"), 1.0);
-        // the answer for the inserted ones too
-        w.set_scripts_allowed(true);
-        assert!(w.undo());
-        assert_eq!(w.script_consent(), Consent::Allowed);
-        assert!(w.redo());
-        assert_eq!(w.script_consent(), Consent::Allowed);
-        assert!(w.undo());
-    }
+    insert(&mut w, &source, false);
+    assert!(w.undo());
+    // the answer for the script the document has
+    w.set_scripts_allowed(true);
+    assert!(w.redo());
+    assert_eq!(w.script_consent(), Consent::Undecided);
+    w.click("b", None).unwrap();
+    assert_eq!(number(&w, "a_{1}"), 1.0);
+    // the answer for the inserted ones too
+    w.set_scripts_allowed(true);
+    assert!(w.undo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    assert!(w.redo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    assert!(w.undo());
+    // the same scripts once more
+    insert(&mut w, &source, false);
+    assert_eq!(w.script_consent(), Consent::Allowed);
 }
 
 /// The windows share one clipboard, and the copy of a boolean or a text keeps
@@ -265,5 +266,125 @@ fn a_copy_that_leaves_its_scripts_behind_does_not_ask() {
     let mut copied = copy(&source, &["b", "i", "A"]);
     w.paste_objects(&mut copied).unwrap();
     assert!(!w.has_scripts());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    // the copy of a checkbox keeps its script
+    let mut copied = copy(&source, &["b", "i", "A", "k"]);
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(w.script_consent(), Consent::Undecided);
+}
+
+#[test]
+fn a_copied_checkbox_whose_script_was_deleted_does_not_ask() {
+    let mut source = file(SOURCE, &SCRIPTS);
+    source.edit_script("k", "update", "").unwrap();
+    let mut copied = copy(&source, &["k"]);
+    let mut w = wb("a = 1");
+    w.set_scripts_allowed(true);
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(text(&w, "k", "update"), "");
+    assert_eq!(w.script_consent(), Consent::Allowed);
+}
+
+/// A document with a script of its own that the user allowed.
+fn allowed_document() -> Workbench {
+    let mut w = wb("a = 1\nc = Button(\"own\")");
+    w.attach_script("c", "click", "SetValue(a, 9)").unwrap();
+    w.set_scripts_allowed(true);
+    w
+}
+
+#[test]
+fn a_script_that_is_allowed_already_does_not_ask_again() {
+    // copied before the answer, pasted after it
+    let mut w = file(SOURCE, &SCRIPTS);
+    let mut copied = copy(&w, &["k"]);
+    w.set_scripts_allowed(true);
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    // the second paste of one copy
+    let mut copied = copy(&file(SOURCE, &SCRIPTS), &["k"]);
+    let mut w = allowed_document();
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(w.script_consent(), Consent::Undecided);
+    w.set_scripts_allowed(true);
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    // a redo of the paste of a copy the document has the script of
+    let mut w = file(SOURCE, &SCRIPTS);
+    let mut copied = copy(&w, &["k"]);
+    w.paste_objects(&mut copied).unwrap();
+    assert!(w.undo());
+    w.set_scripts_allowed(true);
+    assert!(w.redo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+}
+
+#[test]
+fn an_undo_of_the_paste_gives_the_answer_back() {
+    let mut copied = copy(&file(SOURCE, &SCRIPTS), &["k"]);
+    let mut w = allowed_document();
+    w.paste_objects(&mut copied).unwrap();
+    assert_eq!(w.script_consent(), Consent::Undecided);
+    assert!(w.undo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    assert_eq!(click(&mut w, "c"), 9.0);
+    assert!(w.undo());
+    assert!(w.redo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    // a no stays
+    w.paste_objects(&mut copied).unwrap();
+    w.set_scripts_allowed(false);
+    assert!(w.undo());
+    assert_eq!(w.script_consent(), Consent::Refused);
+}
+
+/// The answer is for the scripts that the document has then.
+#[test]
+fn an_undo_that_brings_a_deleted_script_back_asks_again() {
+    let mut copied = copy(&file(SOURCE, &SCRIPTS), &["t"]);
+    let mut w = allowed_document();
+    w.paste_objects(&mut copied).unwrap();
+    assert!(w.delete_objects(&["t".to_owned()], false));
+    w.set_scripts_allowed(true);
+    assert!(w.undo());
+    assert_eq!(text(&w, "t", "update"), "SetValue(a, 7)");
+    assert_eq!(w.script_consent(), Consent::Undecided);
+}
+
+/// A step of the view replays nothing, and an undo of it leaves an object
+/// that was pasted without a step.
+#[test]
+fn a_redo_after_a_step_of_the_view_asks_about_the_pasted_script() {
+    let mut copied = copy(&file(SOURCE, &SCRIPTS), &["t"]);
+    let mut w = allowed_document();
+    w.run_line("D = (5, 5)").unwrap();
+    let [shown, hidden] = [true, false].map(|grid| crate::app::Decor { grid, axes: true });
+    w.record_decor_step(shown, hidden);
+    w.paste_without_checkpoint(&mut copied).unwrap();
+    assert!(w.undo() && w.undo());
+    assert!(w.construction().id("t").is_none());
+    w.set_scripts_allowed(true);
+    assert!(w.redo());
+    assert_eq!(text(&w, "t", "update"), "SetValue(a, 7)");
+    assert_eq!(w.script_consent(), Consent::Undecided);
+}
+
+#[test]
+fn scripts_of_an_allowed_document_are_allowed_when_a_step_brings_them() {
+    // written there
+    let mut w = allowed_document();
+    w.edit_script("c", "click", "SetValue(a, 8)").unwrap();
+    assert!(w.delete_objects(&["c".to_owned()], false));
+    assert!(w.undo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    assert_eq!(click(&mut w, "c"), 8.0);
+    // copied there
+    let mut source = file(SOURCE, &SCRIPTS);
+    source.set_scripts_allowed(true);
+    let mut copied = copy(&source, &["t"]);
+    let mut w = allowed_document();
+    w.paste_objects(&mut copied).unwrap();
+    assert!(w.undo() && w.redo());
+    assert_eq!(text(&w, "t", "update"), "SetValue(a, 7)");
     assert_eq!(w.script_consent(), Consent::Allowed);
 }

@@ -36,7 +36,7 @@ pub struct Control {
     pub scripts: Vec<ControlScript>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ControlScript {
     pub language: String,
     pub event: String,
@@ -71,14 +71,19 @@ impl Construction {
             .find(|script| script.language == GGBSCRIPT && script.event == event)
     }
 
+    /// The GGB scripts of all objects, as [`Self::object_scripts`] gives them.
+    pub fn ggbscripts(&self) -> impl Iterator<Item = &ControlScript> {
+        let own = self.controls.iter().filter(move |(id, control)| {
+            !control.scripts.is_empty() && !self.object_scripts.contains_key(self.label(*id))
+        });
+        let scripts = self.object_scripts.values().flatten();
+        let scripts = scripts.chain(own.flat_map(|(_, control)| &control.scripts));
+        scripts.filter(|script| script.language == GGBSCRIPT)
+    }
+
     /// Whether any object of the construction carries a GGB script.
     pub fn has_ggbscripts(&self) -> bool {
-        let is_ggb = |script: &ControlScript| script.language == GGBSCRIPT;
-        self.object_scripts.values().flatten().any(is_ggb)
-            || self
-                .controls
-                .iter()
-                .any(|(_, control)| control.scripts.iter().any(is_ggb))
+        self.ggbscripts().next().is_some()
     }
 
     /// Makes `scripts` the scripts of the object `label`: they shadow the
