@@ -9272,6 +9272,140 @@
       ]
     },
     {
+      "id": "insert-script-part",
+      "script": [
+        "A=(1,1)",
+        "A'=(0,0)"
+      ],
+      "other": [
+        "A=(1,1)",
+        "A'=(0,0)",
+        "b=Button(\"go\")"
+      ],
+      "steps": [
+        [
+          "other"
+        ],
+        [
+          "scripts",
+          [
+            "b",
+            "click",
+            "GGBSCRIPT",
+            "SetCoords(A', 3, 3)"
+          ]
+        ],
+        [
+          "back"
+        ],
+        [
+          "insert",
+          "rename"
+        ],
+        [
+          "click",
+          "b"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "b", "type": "button", "visible": true, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            {
+              "label": "b",
+              "type": "button",
+              "visible": true,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetCoords(A', 3, 3)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            {
+              "label": "b",
+              "type": "button",
+              "visible": true,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetCoords(A_{1}', 3, 3)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "A'_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            {
+              "label": "b",
+              "type": "button",
+              "visible": true,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetCoords(A_{1}', 3, 3)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
       "id": "insert-script-quoted",
       "script": [
         "a=1"
@@ -10966,6 +11100,944 @@
               "type": "boolean",
               "visible": false,
               "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-scripts-dependent-boolean",
+      "script": [
+        "a=1",
+        "m=a>0"
+      ],
+      "other": [
+        "a=1",
+        "c=2"
+      ],
+      "steps": [
+        [
+          "scripts",
+          [
+            "m",
+            "update",
+            "GGBSCRIPT",
+            "SetValue(a, 5)"
+          ]
+        ],
+        [
+          "select",
+          "m"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "select",
+          "m"
+        ],
+        [
+          "duplicate"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "m", "type": "boolean", "visible": false, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "m"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "m"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{1}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{1}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "m"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{1}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{2}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{3}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "a_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "m",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "m_{1}",
+              "type": "boolean",
+              "visible": false,
+              "label_visible": true,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-scripts-text",
+      "script": [
+        "a=1",
+        "t=\"text\""
+      ],
+      "other": [
+        "a=1",
+        "c=2"
+      ],
+      "steps": [
+        [
+          "scripts",
+          [
+            "t",
+            "click",
+            "GGBSCRIPT",
+            "SetValue(a, 5)"
+          ],
+          [
+            "t",
+            "update",
+            "GGBSCRIPT",
+            "SetValue(a, 5)"
+          ]
+        ],
+        [
+          "select",
+          "t"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "select",
+          "t"
+        ],
+        [
+          "duplicate"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "t", "type": "text", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "t"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "t"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "t_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "t_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "t"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "t_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "t_{2}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            {
+              "label": "t",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "click",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ],
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-scripts-dependent-text",
+      "script": [
+        "a=1",
+        "u=\"v\"+a"
+      ],
+      "other": [
+        "a=1",
+        "c=2"
+      ],
+      "steps": [
+        [
+          "scripts",
+          [
+            "u",
+            "update",
+            "GGBSCRIPT",
+            "SetValue(a, 5)"
+          ]
+        ],
+        [
+          "select",
+          "u"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "select",
+          "u"
+        ],
+        [
+          "duplicate"
+        ],
+        [
+          "other"
+        ],
+        [
+          "paste"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "u", "type": "text", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "u"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "u"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [
+            "u"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{1}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{2}",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{3}",
+              "type": "text",
+              "visible": false,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "a", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 2.0 },
+            { "label": "a_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            {
+              "label": "u",
+              "type": "text",
+              "visible": true,
+              "label_visible": false,
+              "layer": 0,
+              "scripts": [
+                [
+                  "update",
+                  "ggbscript",
+                  "SetValue(a, 5)"
+                ]
+              ]
+            },
+            {
+              "label": "u_{1}",
+              "type": "text",
+              "visible": false,
+              "label_visible": false,
               "layer": 0,
               "scripts": [
                 [

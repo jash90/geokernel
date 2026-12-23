@@ -296,18 +296,26 @@ CASES = [
         "script-braces", ["a_{1}=1", "A'=(0,0)"], ["a_{1}=1", "A'=(0,0)", 'b=Button("go")'], "rename", ["click", "b"],
         scripts=[script("b", "click", "SetValue(a_{1}, 5)\nSetCoords(A', 3, 3)")],
     ),
+    # The parts of such a label are words: `A` in `A'`.
+    inserted(
+        "script-part", ["A=(1,1)", "A'=(0,0)"], ["A=(1,1)", "A'=(0,0)", 'b=Button("go")'], "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetCoords(A', 3, 3)")],
+    ),
     inserted(
         "script-quoted", ["a=1"], BUTTON, "rename", ["click", "b"],
         scripts=[script("b", "click", 'Execute({"SetValue(a, 5)"})')],
     ),
-    # The copy of an object leaves its scripts behind, that of a boolean
-    # keeps them with the names they have.
+    # The copy of an object leaves its scripts behind, that of a boolean or
+    # a text keeps them with the names they have.
     scripted_copy("button", ['b=Button("go")'], "b", "click", "update"),
     scripted_copy("input-box", ["i=InputBox(a)"], "i", "click", "update", "change"),
     scripted_copy("point", ["A=(1,1)"], "A", "click", "update", "dragEnd"),
     scripted_copy("number", ["n=3"], "n", "update", "dragEnd"),
     scripted_copy("function", ["f(x)=x^2"], "f", "click", "update"),
     scripted_copy("boolean", ["k=true"], "k", "update"),
+    scripted_copy("dependent-boolean", ["m=a>0"], "m", "update"),
+    scripted_copy("text", ['t="text"'], "t", "click", "update"),
+    scripted_copy("dependent-text", ['u="v"+a'], "u", "update"),
     {
         "id": "clipboard-scripts-cut",
         "script": BUTTON,
