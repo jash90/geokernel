@@ -177,6 +177,82 @@ fn applied_default_styles_leave_a_chart_or_an_area_as_it_looks() {
     }
 }
 
+#[test]
+fn copy_visual_style_takes_colour_and_fill_to_a_chart_and_from_it() {
+    let recorded = recorded(2);
+    let mut wb = Workbench::default();
+    run(
+        &mut wb,
+        &[
+            "A = (0, 0)",
+            "B = (4, 0)",
+            "C = (0, 4)",
+            "q = Polygon(A, B, C)",
+            "r = Polygon(C, B, A)",
+            "s = Segment(A, C)",
+            "f(x) = x^2",
+            DRAWN[0],
+            DRAWN[3],
+            DRAWN[5],
+            "other = BarChart({3, 4}, {2, 4}, 1)",
+            "plain = BarChart({5, 6}, {2, 4}, 1)",
+        ],
+    );
+    let styled = ["q".to_owned(), "other".to_owned()];
+    for (field, raw) in [
+        (Color, "#C80A14"),
+        (FillOpacity, "50"),
+        (FillType, "1"),
+        (HatchAngle, "30"),
+        (HatchDistance, "20"),
+    ] {
+        wb.edit_property(&styled, field, raw, None).unwrap();
+    }
+    wb.edit_property(&["s".to_owned()], Color, "#008000", None)
+        .unwrap();
+    let copies = [
+        ("bars", "q"),
+        ("area", "q"),
+        ("hist", "s"),
+        ("r", "other"),
+        ("plain", "area"),
+    ];
+    for (target, source) in copies {
+        let [target, source] = [target, source].map(|name| wb.construction().id(name).unwrap());
+        wb.copy_visual_style(source, target);
+        wb.finish_style_edits();
+    }
+    for (target, _) in copies {
+        assert_eq!(look(&wb, target), look(&recorded, target), "{target}");
+    }
+    assert_eq!(look(&recorded, "plain")[..3], ["#C80A14", "50", "1"]);
+    assert_eq!(look(&recorded, "hist")[..3], ["#008000", "10", "0"]);
+}
+
+/// `bars` and `q` have no look but the one of their file.
+#[test]
+fn copy_visual_style_takes_the_hatch_of_a_file() {
+    let mut wb = recorded(2);
+    run(
+        &mut wb,
+        &[
+            "chart = BarChart({1, 2}, {2, 4}, 1)",
+            "region = Polygon(A, B, C)",
+        ],
+    );
+    for (source, target) in [("bars", "chart"), ("q", "region"), ("bars", "region")] {
+        let ids = [source, target].map(|name| wb.construction().id(name).unwrap());
+        wb.copy_visual_style(ids[0], ids[1]);
+        wb.finish_style_edits();
+        assert_eq!(
+            look(&wb, target),
+            ["#C80A14", "50", "1", "30", "20"],
+            "{source} {target}"
+        );
+        assert!(wb.undo());
+    }
+}
+
 /// `GlobalKeyDispatcher.setGeoProperties` and `setDefaultVisualStyles`.
 #[test]
 fn black_and_white_takes_the_colour_and_the_fill_of_a_chart() {

@@ -77,12 +77,13 @@ impl Workbench {
             return;
         }
         let (from, to) = (c.kind(source), c.kind(target));
+        let saved = self.saved_style(c.label(source));
         let mut changes = Vec::new();
         for &field in COPIED {
             if !self.copies(field, source, target, from, to) {
                 continue;
             }
-            let value = if field.supports(c, source) {
+            let value = if field.supports_with(c, saved, source) {
                 self.property_value(source, field)
             } else {
                 // `setColorVisualStyle`: an object that cannot be filled
@@ -117,7 +118,12 @@ impl Workbench {
 
     fn copies(&self, field: Field, source: Id, target: Id, from: Kind, to: Kind) -> bool {
         let c = &self.construction;
-        if !field.supports(c, target) || !self.offers_to(field, target) {
+        // the fill type goes over first and brings the fields of its pattern
+        let shown = match field {
+            Field::HatchAngle | Field::HatchDistance | Field::FillSymbol => Field::FillType,
+            _ => field,
+        };
+        if !shown.supports(c, target) || !self.offers_to(field, target) {
             return false;
         }
         let same = from == to;
@@ -147,7 +153,7 @@ impl Workbench {
             }
             // an independent angle keeps its interval
             Field::AngleInterval => same && field.supports(c, source) && !c.def(source).is_free(),
-            _ => field.supports(c, source),
+            _ => field.supports_with(c, self.saved_style(c.label(source)), source),
         }
     }
 }
