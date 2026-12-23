@@ -194,7 +194,7 @@ pub(crate) fn define(
     Ok(id)
 }
 
-pub(crate) fn decode_scripts(fields: &[&str]) -> Result<Vec<ControlScript>, String> {
+pub fn decode_scripts(fields: &[&str]) -> Result<Vec<ControlScript>, String> {
     let (scripts, []) = fields.as_chunks::<3>() else {
         return Err("invalid object script fields".into());
     };

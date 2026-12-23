@@ -23,6 +23,7 @@ mod files;
 mod fit_line;
 mod gestures;
 mod ggbscript;
+mod insert;
 mod measure_texts;
 mod modes;
 mod options;

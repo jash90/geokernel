@@ -133,10 +133,13 @@ public final class ClipboardProbe {
                 case "undo" -> app.getKernel().undo();
                 case "redo" -> app.getKernel().redo();
                 case "mode" -> app.setMode(((Number) step.get(1)).intValue());
-                case "script" -> {
-                    var script = app.createScript(ScriptType.valueOf(step.get(3).toString()),
-                            step.get(4).toString(), false);
-                    geo(app, step.get(1)).setScript(script, event(step.get(2).toString()));
+                case "scripts" -> {
+                    for (Object item : step.subList(1, step.size())) {
+                        var fields = (List<?>) item;
+                        var script = app.createScript(ScriptType.valueOf(fields.get(2).toString()),
+                                fields.get(3).toString(), false);
+                        geo(app, fields.get(0)).setScript(script, event(fields.get(1).toString()));
+                    }
                     app.storeUndoInfo();
                 }
                 case "click" -> geo(app, step.get(1)).runClickScripts(null);

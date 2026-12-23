@@ -3955,7 +3955,7 @@ fn is_lower_case(unit: u16) -> bool {
 
 /// `Character.isLetter` of GeoGebra's editor (`org.geogebra.editor.share.input`),
 /// a fixed list of ranges of UTF-16 code units.
-fn is_letter(c: u16) -> bool {
+pub fn is_letter(c: u16) -> bool {
     matches!(c,
         0x0041..=0x005a // upper case (A-Z)
         | 0x0061..=0x007a // lower case (a-z)

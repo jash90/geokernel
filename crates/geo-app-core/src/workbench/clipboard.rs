@@ -518,7 +518,7 @@ impl Workbench {
             .map(label)
             .collect();
         let copied: BTreeSet<String> = labels.iter().cloned().collect();
-        let clip = log.clip(c, &copied)?;
+        let clip = log.clip(c, &copied, inserting)?;
         let reads = objects
             .list
             .iter()

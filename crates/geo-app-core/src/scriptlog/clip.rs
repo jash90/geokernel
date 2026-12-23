@@ -12,6 +12,7 @@
 //! Both walk the journal once.
 
 mod pictures;
+mod scripts;
 
 use super::*;
 use geo_kernel::script::saved::Property;
@@ -30,6 +31,8 @@ pub(crate) struct Clip {
     texts: BTreeSet<String>,
     /// The custom tools the lines run, with the tools those run.
     tools: Vec<Arc<Tool>>,
+    /// The scripts come along, under the new labels.
+    scripts: bool,
 }
 
 /// The new label of every copied object. An object that is not in the map
@@ -157,6 +160,7 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
         Property::CellInput { input, .. } if input_formula(input, text).is_some() => {
             *input = words(input);
         }
+        Property::ObjectScripts { scripts, .. } => scripts::rename(scripts, names),
         _ => {}
     }
     property_renamed(&renamed, PLACEHOLDER, new, true)
@@ -319,9 +323,15 @@ impl Clip {
 
 impl Log {
     /// What the journal says about the objects `labels`, whose inputs are
-    /// among them. Scripts stay behind, as the reference saves none in a
-    /// copy, and so do the records of the session (frozen starts, resets).
-    pub(crate) fn clip(&self, c: &Construction, labels: &BTreeSet<String>) -> Result<Clip, String> {
+    /// among them, with their scripts if `scripts` says so
+    /// (`Kernel.setSaveScriptsToXML`). The records of the session (frozen
+    /// starts, resets) stay behind.
+    pub(crate) fn clip(
+        &self,
+        c: &Construction,
+        labels: &BTreeSet<String>,
+        scripts: bool,
+    ) -> Result<Clip, String> {
         let ops = self.ops.items();
         let mut defined = BTreeSet::new();
         let mut repeated = BTreeSet::new();
@@ -370,7 +380,9 @@ impl Log {
         let texts = labels.iter().filter(text).cloned().collect();
         let mut stated = Chain::default();
         for op in part.ops.items() {
-            if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
+            let is_script =
+                matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. }));
+            if is_script && !scripts {
                 continue;
             }
             let op = match op {
@@ -401,6 +413,7 @@ impl Log {
             growing,
             texts,
             tools: part.run_tools(),
+            scripts,
         })
     }
 
@@ -492,6 +505,11 @@ impl Log {
             };
             if let Some(mut op) = pictures.renamed(op)? {
                 if let Op::Define(entry) = &mut op {
+                    if clip.scripts {
+                        if let Some(line) = scripts::renamed_control(&entry.line, names)? {
+                            entry.line = line;
+                        }
+                    }
                     if let Some(line) =
                         geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
                     {

@@ -4,7 +4,7 @@
 
 use geo_app_core::app::App;
 use geo_app_core::properties::Field;
-use geo_app_core::workbench::Workbench;
+use geo_app_core::workbench::{Workbench, SCRIPT_EVENTS};
 use geo_kernel::Value;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -41,12 +41,21 @@ struct Object {
     x: Option<f64>,
     y: Option<f64>,
     value: Option<f64>,
+    /// Event, language and text.
+    #[serde(default)]
+    scripts: Vec<[String; 3]>,
 }
 
 /// The document of `script`, with the labels shown that the headless
 /// reference shows (its labelling style) and the objects it hides.
 fn open(script: &[String], start: &State) -> App {
-    let mut wb = Workbench::from_script(&script.join("\n")).unwrap();
+    // The input bar makes an input box, a script of the kernel does not.
+    let typed = script.iter().position(|line| line.contains("InputBox("));
+    let (lines, typed) = script.split_at(typed.unwrap_or(script.len()));
+    let mut wb = Workbench::from_script(&lines.join("\n")).unwrap();
+    for line in typed {
+        wb.run_line(line).unwrap();
+    }
     for object in &start.objects {
         let labels = [spelled(&wb, &object.label)];
         let id = wb.construction().id(&labels[0]).unwrap();
@@ -90,6 +99,7 @@ fn insert(app: &mut App, source: &Workbench, choice: &str) {
     app.wb
         .insert_objects(&mut copy, choice == "overwrite")
         .unwrap();
+    app.wb.set_scripts_allowed(true);
 }
 
 /// Runs one step of a recorded case.
@@ -115,6 +125,19 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         "paste" => drop(app.paste()),
         "duplicate" => drop(app.duplicate_selection()),
         "delete" => drop(app.delete_selection()),
+        "scripts" => {
+            for script in &step[1..] {
+                let [label, event, language, text]: [String; 4] =
+                    serde_json::from_value(script.clone()).unwrap();
+                let javascript = language == "JAVASCRIPT";
+                app.wb
+                    .edit_script_as(&label, &event, &text, javascript)
+                    .unwrap();
+            }
+        }
+        "click" => {
+            app.wb.click(step[1].as_str().unwrap(), None).unwrap();
+        }
         "undo" => drop(app.wb.undo()),
         "redo" => drop(app.wb.redo()),
         "all" => app.select_all(None),
@@ -153,8 +176,12 @@ fn describe(state: &State, ordered: bool) -> Vec<String> {
                 (_, _, Some(value)) => format!("{value:.6}"),
                 _ => String::new(),
             };
+            let scripts = match &object.scripts[..] {
+                [] => String::new(),
+                scripts => format!(" {scripts:?}"),
+            };
             format!(
-                "{label} visible={visible} label={label_visible} layer={} {place}",
+                "{label} visible={visible} label={label_visible} layer={} {place}{scripts}",
                 object.layer
             )
         })
@@ -199,6 +226,14 @@ fn current(app: &App, recorded: &State) -> State {
                 x,
                 y,
                 value,
+                scripts: SCRIPT_EVENTS
+                    .iter()
+                    .flat_map(|event| {
+                        let scripts = c.object_scripts(c.label(id)).iter();
+                        scripts.filter(move |script| script.event == *event)
+                    })
+                    .map(|script| [&script.event, &script.language, &script.text].map(Clone::clone))
+                    .collect(),
             }
         })
         .collect();
@@ -212,7 +247,7 @@ fn current(app: &App, recorded: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 72);
+    assert_eq!(recording.cases.len(), 84);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
