@@ -95,7 +95,8 @@ fn a_dashed_pie_has_the_line_opacity_of_a_solid_one() {
 /// with the default colour, and keeps it when its file is opened.
 #[test]
 fn a_new_chart_is_as_faint_as_a_saved_one() {
-    assert!(RECORDED.contains("\n450 250 f5ebe6 plain bar at 64\n"));
+    let mut recorded = RECORDED.lines();
+    assert!(recorded.any(|line| line == "450 250 f5ebe6 plain bar at 64"));
     for line in [
         "bars = BarChart({3}, {2}, 1)",
         "bars = Histogram({2.5, 3.5}, {2})",
