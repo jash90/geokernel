@@ -9,7 +9,7 @@ use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
 use geo_kernel::script::{boundary_slot_owner, first_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The format of `snapshot_text`. Its first line is a script comment, so a
@@ -436,11 +436,36 @@ impl Workbench {
     }
 
     /// Whether the current native document can be saved over its source file.
-    /// What the import could not read may read a root that is lost now, and
-    /// would go with the label of the root.
+    /// What the import could not read may read a root that was lost: it would
+    /// go with the label of the root, or read the object that got the label.
     pub fn can_save_native(&self) -> bool {
         self.partial_source.as_ref().is_none_or(|source| {
-            source.baseline.is_some() && !export::has_lost_root(self.construction())
+            source.baseline.is_some()
+                && !export::has_lost_root(self.construction())
+                && !self.has_returned_root()
+        })
+    }
+
+    /// Whether a root command has got a point for a root that it had lost. New
+    /// roots get the slots after those that the command has had, and an empty
+    /// slot of the file counts as lost. The first root of a command typed after
+    /// loading can return under another name, which this does not see: nothing
+    /// in the file reads it.
+    fn has_returned_root(&self) -> bool {
+        let c = self.construction();
+        let mut slots = BTreeMap::new();
+        self.log.entries().any(|entry| {
+            let Some(owner) = boundary_slot_owner(entry.rhs()) else {
+                if let Some(label) = entry.labels.first() {
+                    slots.insert(label.as_str(), entry.labels.len());
+                }
+                return false;
+            };
+            let last = slots.entry(owner).or_insert(0);
+            *last += 1;
+            slot_number(entry.rhs()) != Some(*last)
+                && growth_owner(c, owner)
+                    .is_some_and(|id| matches!(c.def(id), geo_kernel::Def::Analysis(_)))
         })
     }
 
@@ -739,13 +764,10 @@ impl Workbench {
             matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
                 .then(|| c.output_owner(id).unwrap_or(id))
         };
-        let root_slot = |id| match c.def(id) {
-            geo_kernel::Def::Analysis(def) => {
-                Some((c.output_owner(id).unwrap_or(id), def.removable_slot()?))
-            }
-            _ => None,
+        let root_owner = |id| {
+            matches!(c.def(id), geo_kernel::Def::Analysis(def) if def.removable_slot().is_some())
+                .then(|| c.output_owner(id).unwrap_or(id))
         };
-        let root_owner = |id| root_slot(id).map(|(owner, _)| owner);
         let slot_owner = |id| interval_owner(id).or_else(|| root_owner(id));
         let mut intervals = BTreeMap::<_, Vec<String>>::new();
         for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
@@ -802,8 +824,7 @@ impl Workbench {
             }) {
                 continue;
             }
-            let saved_slot = script::split_call(rhs)
-                .and_then(|(_, args)| args.get(1)?.parse::<usize>().ok())
+            let saved_slot = slot_number(rhs)
                 .and_then(|slot| slot.checked_sub(1))
                 .and_then(|slot| outputs.get(slot));
             if saved_slot != entry.labels.first() {
@@ -928,53 +949,12 @@ impl Workbench {
                 return None;
             }
             let owner = first_output(entry).and_then(root_owner)?;
-            let outputs = intervals.get(&owner)?;
-            // A cell that a fill made is saved by a line of its own.
-            let filled = |label: &String| cell_sources.contains_key(label.as_str());
-            (!outputs.iter().any(filled)).then_some((owner, outputs))
+            Some((owner, intervals.get(&owner)?))
         };
-        // A later point can also follow a slot that no root has lost: a file has
-        // it empty, a point was typed again, or a redefinition left fewer. The
-        // point of the last root can be missing too, or a slot has two points.
-        // Such a command gets no definition, so that the save is refused.
-        let mut slots = BTreeMap::<_, Vec<_>>::new();
-        for id in c.ids() {
-            let freed = c.is_freed_output(id);
-            if freed || !c.label(id).starts_with('\0') {
-                if let Some((owner, slot)) = root_slot(id) {
-                    slots.entry(owner).or_default().push((slot, freed, id));
-                }
-            }
-        }
-        let missing: BTreeSet<_> = log
-            .entries()
-            .filter_map(|entry| {
-                boundary_slot_owner(entry.rhs())?;
-                let id = c.id(entry.labels.first()?)?;
-                let (owner, at) = root_slot(id)?;
-                let geo_kernel::Def::Analysis(def) = c.def(id) else {
-                    return None;
-                };
-                let others = slots
-                    .get(&owner)?
-                    .iter()
-                    .filter(|(_, _, other)| *other != id);
-                let mut kept = at == 0;
-                let mut twice = false;
-                let mut last = at;
-                for &(slot, freed, _) in others {
-                    kept |= freed || slot + 1 == at;
-                    twice |= !freed && slot == at;
-                    last = last.max(slot);
-                }
-                (twice || !kept || last + 1 < def.output_count(c)).then_some(owner)
-            })
-            .collect();
         let root_lines: BTreeMap<_, _> = entries
             .iter()
             .enumerate()
             .filter_map(|(index, entry)| Some((root_command(entry)?.0, index)))
-            .filter(|(owner, _)| !missing.contains(owner))
             .collect();
         let mut definitions: Vec<_> = entries
             .into_iter()
@@ -1531,6 +1511,11 @@ pub fn rejected_notice(rejected: &[Rejected]) -> Option<String> {
         text.push_str(&format!(" i {} więcej", rejected.len() - QUOTED));
     }
     Some(text)
+}
+
+/// The slot that a line of the journal gives a point, counted from one.
+fn slot_number(rhs: &str) -> Option<usize> {
+    script::split_call(rhs)?.1.get(1)?.parse().ok()
 }
 
 fn import_error_text(error: geo_import::ImportError) -> String {

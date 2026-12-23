@@ -257,7 +257,7 @@ fn save_uses_a_writable_native_file() {
 
 /// The command that the import cannot read has the lost point as its argument.
 #[test]
-fn save_asks_for_a_copy_while_a_root_of_a_partly_read_file_is_lost() {
+fn save_asks_for_a_copy_after_a_root_of_a_partly_read_file_was_lost() {
     let xml = r#"<geogebra format="5.0"><construction>
         <element type="numeric" label="b"><value val="10"/></element>
         <expression label="f" exp="f(x) = sin(x)" type="function"/>
@@ -275,12 +275,15 @@ fn save_asks_for_a_copy_while_a_root_of_a_partly_read_file_is_lost() {
     let mut app = app("");
     app.wb.load_bytes(xml.as_bytes(), "a.ggb").unwrap();
     app.document_loaded(Some(&file));
-    let b = app.wb.construction().id("b").unwrap();
     for _ in 0..2 {
-        assert!(app.wb.set_number(b, 4.0));
-        assert_eq!(app.save(), Saving::Asks);
-        assert!(app.save_path.as_deref().unwrap().ends_with("a-kopia.ggb"));
-        assert!(app.wb.set_number(b, 10.0));
+        // The root is lost and comes back.
+        for value in [4.0, 10.0] {
+            let b = app.wb.construction().id("b").unwrap();
+            assert!(app.wb.set_number(b, value));
+            assert_eq!(app.save(), Saving::Asks);
+            assert!(app.save_path.as_deref().unwrap().ends_with("a-kopia.ggb"));
+        }
+        assert!(app.wb.undo() && app.wb.undo());
         assert_eq!(app.save(), Saving::To(file.clone()));
         app.document_saved(&file);
     }

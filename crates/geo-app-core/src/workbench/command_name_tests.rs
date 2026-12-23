@@ -19,6 +19,10 @@ fn an_object_named_like_a_command_does_not_change_how_the_command_is_saved() {
         "f(x) = sin(x)\nR = Roots(f, 1, 4)\nRoots = (1, 1)",
         "f(x) = sin(x)\nR = Extremum(f, 1, 4)\nExtremum = 2",
         "f(x) = sin(x)\nb = 10\nR = Roots(f, 1, b)\nd = x(R_{3})\nRoots = (1, 1)",
+        "Polygon = 3\nA = (1, 1)\nB = (2, 0.5)\np = Polygon(A, B, 4)\n\
+         L = {(0, 0), (4, 0), (0, 4)}\nq = Polygon(L)\nV = Centroid(q)",
+        "Intersect = 3\nP = (0, 1)\nQ = (1, 1)\nh(x) = x^2 - 4\n\
+         X = Intersect(h, Line(P, Q))\nd = x(X_{1})",
     ] {
         let mut w = Workbench::from_script(script).unwrap();
         // The third root is left, without a value and after two empty slots.

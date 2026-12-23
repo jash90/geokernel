@@ -396,32 +396,38 @@ fn failure(message: impl Into<String>) -> ExportError {
 }
 
 /// The slot of an output that is saved at its place among the outputs of its
-/// command, whose other slots can be empty. `gapped` has the first outputs
-/// of the root commands with an empty slot ([`gapped_roots`]).
-fn saved_slot_index(c: &Construction, gapped: &HashSet<Id>, id: Id) -> Option<usize> {
+/// command, whose other slots can be empty. `slotted` has the first outputs
+/// of the root commands to save that way ([`slotted_roots`]).
+fn saved_slot_index(c: &Construction, slotted: &HashSet<Id>, id: Id) -> Option<usize> {
     match c.def(id) {
         Def::IntersectBoundary(def) => def.interval_index(),
-        Def::Analysis(def) if gapped.contains(&c.output_owner(id).unwrap_or(id)) => {
+        Def::Analysis(def) if slotted.contains(&c.output_owner(id).unwrap_or(id)) => {
             def.removable_slot()
         }
         _ => None,
     }
 }
 
-/// Whether the journal wrote `source` for a root that came back to its slot.
+/// Whether the journal wrote `source` for a point that a command got after a
+/// change: a new root, or one that came back.
 fn is_slot_line(source: &str) -> bool {
     let call = source.split_once('=').map(|(_, call)| call.trim());
     call.and_then(script::boundary_slot_owner).is_some()
 }
 
-/// The root commands to save with empty output slots: one of their outputs
-/// has lost its label, or a file gave them no output there. A command that has
-/// its first point and has lost another one is left out when the lost one comes
-/// before a labelled one, when a slot before the last one has no output, or when
-/// it has more roots than points: the reopened command would give a root a
-/// point that it does not have here.
-fn gapped_roots(c: &Construction) -> HashSet<Id> {
-    let mut groups = BTreeMap::<Id, (usize, [Vec<usize>; 2])>::new();
+/// The root commands to save slot by slot: a slot is empty, or the points are
+/// not in the order of the roots. The export fails when the reopened command
+/// would give a root a point that it does not get here.
+fn slotted_roots(c: &Construction) -> Result<HashSet<Id>, ExportError> {
+    struct Slots {
+        roots: usize,
+        labelled: Vec<usize>,
+        lost: Vec<usize>,
+        /// A point has a line of its own, so that the file did not have the
+        /// empty slot before it.
+        grown: bool,
+    }
+    let mut commands = BTreeMap::<Id, Slots>::new();
     for id in c.ids() {
         let Def::Analysis(def) = c.def(id) else {
             continue;
@@ -429,38 +435,55 @@ fn gapped_roots(c: &Construction) -> HashSet<Id> {
         let Some(slot) = def.removable_slot() else {
             continue;
         };
-        let group = groups.entry(c.output_owner(id).unwrap_or(id));
-        let (_, [labelled, freed]) =
-            group.or_insert_with(|| (def.output_count(c), Default::default()));
-        if c.is_freed_output(id) {
-            freed.push(slot);
-        } else if !c.label(id).starts_with('\0') {
-            labelled.push(slot);
+        let lost = c.is_freed_output(id);
+        if !lost && c.label(id).starts_with('\0') {
+            continue;
+        }
+        let command = commands.entry(c.output_owner(id).unwrap_or(id));
+        let command = command.or_insert_with(|| Slots {
+            roots: def.output_count(c),
+            labelled: Vec::new(),
+            lost: Vec::new(),
+            grown: false,
+        });
+        if lost {
+            command.lost.push(slot);
+        } else {
+            command.labelled.push(slot);
+            command.grown |= c.file_definition(id).is_some_and(is_slot_line);
         }
     }
     let gap = |slots: &[usize]| slots.iter().enumerate().any(|(at, &slot)| at != slot);
-    let saved = |(roots, [mut labelled, freed]): (usize, [Vec<usize>; 2])| {
-        labelled.sort_unstable();
-        let twice = labelled.windows(2).any(|pair| pair[0] == pair[1]);
-        let grows = labelled.first() == Some(&0);
-        let mut all = [&labelled[..], &freed[..]].concat();
+    let mut slotted = HashSet::new();
+    for (owner, mut command) in commands {
+        let short = command.labelled.len() < command.roots;
+        let regular = command.lost.is_empty() && !short && !gap(&command.labelled);
+        command.labelled.sort_unstable();
+        let twice = command.labelled.windows(2).any(|two| two[0] == two[1]);
+        // Without its first point a command gives no root a new point.
+        let grows = command.labelled.first().is_none_or(|&slot| slot == 0);
+        let mut all = [&command.labelled[..], &command.lost[..]].concat();
         all.sort_unstable();
         all.dedup();
-        !labelled.is_empty()
-            && !twice
-            && if freed.is_empty() {
-                gap(&labelled)
-            } else {
-                !(grows && (gap(&labelled) || gap(&all) || labelled.len() < roots))
-            }
-    };
-    let groups = groups.into_iter();
-    groups
-        .filter_map(|(owner, group)| saved(group).then_some(owner))
-        .collect()
+        let differs = if command.lost.is_empty() {
+            command.grown && gap(&command.labelled)
+        } else {
+            gap(&command.labelled) || gap(&all)
+        };
+        if twice || grows && differs {
+            return Err(failure(
+                "the points of a root command do not match its roots, \
+                 which the export cannot save",
+            ));
+        }
+        if !regular {
+            slotted.insert(owner);
+        }
+    }
+    Ok(slotted)
 }
 
-/// Whether a root command that can be saved has lost a root it can find again.
+/// Whether a root command has a point that lost its root and its label.
 pub fn has_lost_root(c: &Construction) -> bool {
     c.ids()
         .any(|id| c.is_freed_output(id) && matches!(c.def(id), Def::Analysis(_)))
@@ -509,8 +532,8 @@ pub fn ggb<'a>(
     definitions: impl IntoIterator<Item = Definition<'a>>,
     presentation: &Presentation<'_>,
 ) -> Result<Vec<u8>, ExportError> {
-    let gapped = gapped_roots(construction);
-    let saved_slot = |id| saved_slot_index(construction, &gapped, id);
+    let slotted = slotted_roots(construction)?;
+    let saved_slot = |id| saved_slot_index(construction, &slotted, id);
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
     if construction.ids().any(|id| {
         construction.is_freed_output(id)
@@ -524,7 +547,7 @@ pub fn ggb<'a>(
     }
     let mut writer = Writer {
         c: construction,
-        gapped: &gapped,
+        slotted: &slotted,
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
@@ -618,17 +641,11 @@ pub fn ggb<'a>(
         if let Some(&first) = ids.first() {
             // A returning root can carry the journal's slot definition. The
             // group supplies the original call.
-            let source = match construction.def(first) {
-                Def::IntersectBoundary(def) if def.interval_index().is_some() => None,
-                // The first point keeps the call when it has lost its label.
-                Def::Analysis(_) if saved_slot(first).is_some() => {
-                    let owner = construction.output_owner(first).unwrap_or(first);
-                    construction.file_definition(owner)
-                }
-                _ => construction.file_definition(first),
-            };
-            let source = source
-                .filter(|source| !is_slot_line(source))
+            let interval = matches!(construction.def(first),
+                Def::IntersectBoundary(def) if def.interval_index().is_some());
+            let source = construction
+                .file_definition(first)
+                .filter(|source| !interval && !is_slot_line(source))
                 .unwrap_or(definition.line);
             if construction.rigid_vertices_need_definitions()
                 && ids
@@ -770,8 +787,8 @@ fn spreadsheet_metadata(c: &Construction, items: usize) -> Result<Option<String>
 
 struct Writer<'a> {
     c: &'a Construction,
-    /// The root commands with an empty output slot.
-    gapped: &'a HashSet<Id>,
+    /// The root commands to save slot by slot ([`slotted_roots`]).
+    slotted: &'a HashSet<Id>,
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
@@ -1013,7 +1030,7 @@ impl Writer<'_> {
     }
 
     fn saved_slot(&self, id: Id) -> Option<usize> {
-        saved_slot_index(self.c, self.gapped, id)
+        saved_slot_index(self.c, self.slotted, id)
     }
 
     fn definition(&mut self, id: Id, outputs: &[Id], line: &str) -> Result<(), ExportError> {
@@ -1287,9 +1304,8 @@ impl Writer<'_> {
             {
                 return Ok(());
             }
-            // An expression can multiply an object of that name, but it has
-            // one output and is no root.
-            let command = outputs.len() > 1 || matches!(def, Def::Analysis(_));
+            // An expression can multiply an object of that name.
+            let command = outputs.len() > 1 || !matches!(def, Def::Expr(_));
             if name.chars().next().is_some_and(char::is_uppercase)
                 && name.chars().all(char::is_alphanumeric)
                 && (command || c.id(name).is_none())
