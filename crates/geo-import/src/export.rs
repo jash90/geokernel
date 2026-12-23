@@ -1281,9 +1281,12 @@ impl Writer<'_> {
             {
                 return Ok(());
             }
+            // An expression can multiply an object of that name, but it has
+            // one output and is no root.
+            let command = outputs.len() > 1 || matches!(def, Def::Analysis(_));
             if name.chars().next().is_some_and(char::is_uppercase)
                 && name.chars().all(char::is_alphanumeric)
-                && c.id(name).is_none()
+                && (command || c.id(name).is_none())
             {
                 let name = match name {
                     "PerpendicularLine" => "OrthogonalLine",
