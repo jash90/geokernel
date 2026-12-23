@@ -48,6 +48,7 @@
 # `macros` records custom tools: how they are made, run, saved and changed.
 # `macros --open <directory>` opens saved files and writes what is in them.
 # `text-canvas` checks text pointer interaction and integer placement.
+# `chart-pixels` records the colours of charts at the pixels of cases/chart_pixels.
 # `kind-hits` records object visibility, hit pixels and texts for docs/kinds.csv.
 # `chain`  times the bench() chain (see README.md); extra arguments are passed on.
 # `real-files` opens every .ggb under a directory (default .claude/corpus) and writes one JSON
@@ -192,10 +193,11 @@ case "$cmd" in
       :common-jre:ggbHarnessClasspath
     rm -rf "$build/classes"
     mkdir -p "$build/classes"
-    # GifExport needs desktop classes and is compiled by gif-export below.
+    # GifExport and ChartPixels need desktop classes and are compiled by their
+    # commands below.
     javac --release 17 -encoding UTF-8 -Xlint:all,-processing \
       -cp "$(cat "$build/classpath.txt")" -d "$build/classes" \
-      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java ! -name ChartPixels.java | sort)
     echo "built into $build/classes"
     ;;
   golden)
@@ -350,6 +352,19 @@ case "$cmd" in
       "$here/src/main/java/geokernel/harness/GifExport.java"
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.GifExport "$@"
     ;;
+  chart-pixels)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" \
+      "$ggb/source/desktop/canvas-desktop/src/main/java/org/geogebra/desktop/awt"/*.java \
+      "$src/Json.java" "$src/ChartPixels.java"
+    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ChartPixels \
+      "$here/cases/chart_pixels/inputs.json" "$repo/golden/ggb/saved" \
+      "$repo/crates/geo-app/tests/fixtures/chart_pixels.txt" "$commit" "$@"
+    ;;
   export-snapshot)
     exec java "${java_opts[@]}" -Xms32m -Xmx512m -Djava.awt.headless=true -cp "$build/classes:$(classpath)" \
       geokernel.harness.ExportSnapshot "$@"
@@ -459,7 +474,7 @@ case "$cmd" in
     trap 'rm -rf "$probe"' EXIT
     cp="$(classpath)"
     javac --release 17 -encoding UTF-8 -nowarn -cp "$cp" -d "$probe" \
-      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java ! -name ChartPixels.java | sort)
     java "${java_opts[@]}" -Xms32m -Xmx2g -Djava.awt.headless=true -cp "$probe:$cp" \
       geokernel.harness.RealFiles "$corpus" "$recordings" "$commit"
     ;;
@@ -476,7 +491,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|gif-export|chart-pixels|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|real-files|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

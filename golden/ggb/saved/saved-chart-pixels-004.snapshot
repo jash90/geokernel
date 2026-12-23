@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "id": "saved-chart-pixels-004",
+  "script": [
+    "bars = BarChart({1, 3, 5}, {2, 2, 2}, 1)",
+    "dense = Histogram(Sequence(-5 + k / 100, k, 0, 300), Sequence(2, k, 1, 300))"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": true, "value": 6.0 },
+    "dense": { "type": "number", "defined": true, "value": 6.0 }
+  }
+}

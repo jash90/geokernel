@@ -143,7 +143,7 @@ fn svg(app: &mut App, request: &PictureRequest) -> Result<String, String> {
         }
         let mut renderer = ViewRenderer::scaled(view_size, area, 1.0, (area.width, area.height));
         let shapes = renderer.shapes(app, |app, ui, rect| {
-            let _paths = crate::draw::vector_paths();
+            let _paths = crate::draw::vector_paths(false);
             canvas::paint_picture(app, ui, rect, false);
         });
         let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| renderer.texture(id));
@@ -179,7 +179,10 @@ fn of_view<T>(
 /// view, what the view paints as vector paths. The scale of the command
 /// does not reach it.
 fn pdf(app: &mut App, request: &PictureRequest) -> Result<Vec<u8>, String> {
-    of_view(app, request, page)
+    of_view(app, request, |app| {
+        let (size, content) = page(app)?;
+        pdf_document(size, &content)
+    })
 }
 
 /// `EuclidianView.calcPrintingScale`: centimetres a unit, a power of ten.
@@ -189,7 +192,8 @@ fn printing_scale(x_scale: f64) -> f64 {
     10f64.powf(-exp)
 }
 
-fn page(app: &mut App) -> Result<Vec<u8>, String> {
+/// The size of the page in points and what is on it.
+fn page(app: &mut App) -> Result<((f64, f64), vector_picture::PdfContent), String> {
     let (rect, transform) = app.view.ok_or("Widok nie jest gotowy.")?;
     let view_size = (rect.width(), rect.height());
     let area = area(app, view_size);
@@ -206,18 +210,15 @@ fn page(app: &mut App) -> Result<Vec<u8>, String> {
     );
     let mut renderer = ViewRenderer::scaled(view_size, area, 1.0, (area.width, area.height));
     let shapes = renderer.shapes(app, |app, ui, rect| {
-        let _paths = crate::draw::vector_paths();
+        let _paths = crate::draw::vector_paths(true);
         canvas::paint_picture(app, ui, rect, true);
     });
-    let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| {
-        renderer.texture(id).map(|(image, _)| (image, false))
-    });
+    let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| renderer.texture(id));
     let page = egui::Rect::from_min_size(
         egui::Pos2::ZERO,
         egui::vec2(area.width as f32, area.height as f32),
     );
-    let content = vector_picture::pdf(&items, page, scale as f32);
-    pdf_document(size, &content)
+    Ok((size, vector_picture::pdf(&items, page, scale as f32)))
 }
 
 /// `AppD.simpleExportToClipboard`: the active view at twice its size, less
@@ -364,16 +365,21 @@ fn pdf_document(page: (f64, f64), content: &PdfContent) -> Result<Vec<u8>, Strin
         .enumerate()
         .map(|(k, a)| format!("/GS{k} << /Type /ExtGState /ca {a} /CA {a} >> "))
         .collect();
-    // objects 1 to 4, then two for each picture
+    // objects 1 to 4, then two for each picture and one for each pattern
+    let image_object = |k: usize| 5 + 2 * k;
     let images: String = (0..content.images.len())
-        .map(|k| format!("/Im{k} {} 0 R ", 5 + 2 * k))
+        .map(|k| format!("/Im{k} {} 0 R ", image_object(k)))
+        .collect();
+    let patterns: String = (0..content.patterns.len())
+        .map(|k| format!("/P{k} {} 0 R ", image_object(content.images.len()) + k))
         .collect();
     let mut objects: Vec<Vec<u8>> = vec![
         b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
         format!(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] \
-             /Resources << /ExtGState << {states}>> /XObject << {images}>> >> /Contents 4 0 R >>"
+             /Resources << /ExtGState << {states}>> /XObject << {images}>> \
+             /Pattern << {patterns}>> >> /Contents 4 0 R >>"
         )
         .into_bytes(),
         stream(
@@ -400,7 +406,7 @@ fn pdf_document(page: (f64, f64), content: &PdfContent) -> Result<Vec<u8>, Strin
             &alpha,
         )?)
         .ok_or("the picture has no image data")?;
-        let mask = 5 + 2 * k + 1;
+        let mask = image_object(k) + 1;
         objects.push(stream(
             &format!(
                 "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} \
@@ -420,6 +426,20 @@ fn pdf_document(page: (f64, f64), content: &PdfContent) -> Result<Vec<u8>, Strin
                 alpha.len()
             ),
             &alpha,
+        ));
+    }
+    for ([a, b, c, d, e, f], image) in &content.patterns {
+        // the image space has its rows from the bottom
+        let tile = "1 0 0 -1 0 1 cm /Im Do";
+        objects.push(stream(
+            &format!(
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 \
+                 /BBox [0 0 1 1] /XStep 1 /YStep 1 /Matrix [{a} {b} {c} {d} {e} {f}] \
+                 /Resources << /XObject << /Im {} 0 R >> >> /Length {} >>",
+                image_object(*image),
+                tile.len()
+            ),
+            tile.as_bytes(),
         ));
     }
     let mut out = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();

@@ -23,11 +23,36 @@ impl Look {
     /// A plain fill of `color` at `opacity` (`Drawable.fill`).
     pub fn plain(color: Color32, opacity: f64) -> Self {
         Self {
-            plain: faded(color, opacity),
+            plain: faded(color, eight_bit(opacity)),
             tint: color,
             pattern: None,
         }
     }
+
+    /// A tile as the PDF files of the reference show it. It has no mask
+    /// there: all of it has the opacity of the colour that was set before it,
+    /// and a paper without an opacity of its own is black.
+    // shortcut: below full opacity the marks mix with the paper under them,
+    // until a tile holds its paper itself.
+    pub fn in_pdf(
+        (paper, alpha): (Color32, f64),
+        marks: Color32,
+        pattern: Option<(TextureId, [f64; 2])>,
+        opacity: f64,
+    ) -> Self {
+        let paper = if alpha > 0.0 { paper } else { Color32::BLACK };
+        Self {
+            plain: faded(paper, opacity),
+            tint: faded(marks, opacity),
+            pattern,
+        }
+    }
+}
+
+/// `opacity` in the whole steps of a colour of the reference,
+/// `(int) (255 * alpha)`.
+pub(super) fn eight_bit(opacity: f64) -> f64 {
+    (opacity * 255.0).floor() / 255.0
 }
 
 /// `color` with the opacity, as the window fades its fills.

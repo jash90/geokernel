@@ -1,0 +1,18 @@
+{
+  "schema": 2,
+  "id": "saved-chart-pixels-001",
+  "script": [
+    "bars = BarChart({-5, -3, -1, 1, 3, 5}, {3, 3, 3, 3, 3, 3}, 1)",
+    "pie = PieChart({1, 1, 1}, (-3, -3), 2)"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": true, "value": 18.0 },
+    "pie": {
+      "type": "piechart",
+      "defined": true,
+      "center": [-3.0, -3.0],
+      "radius": 2.0,
+      "fractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+    }
+  }
+}

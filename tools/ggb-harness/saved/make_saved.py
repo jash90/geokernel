@@ -1369,6 +1369,152 @@ case("chart-parts", ["L = {2, 3, 4}"] + of_locals, rerun(of_locals, [
 euler = ["pie = PieChart({1, e, 3})"]
 case("chart-parts", euler, rerun(euler, ["e = 5", *euler]))
 
+# What the canvas paints of the parts of charts, at 50 pixels a unit; the points
+# whose colours are recorded are in cases/chart_pixels/inputs.json.
+def picture(label, bar, file):
+    return {"action": "bar_image", "label": label, "bar": bar, "file": file}
+
+
+def outline(label, opacity=None, **style):
+    """Outlines of four pixels, at the default opacity of 204 without another one."""
+    style = {"line": [0, 8], "color": [153, 51, 0], **style}
+    if opacity is not None:
+        style["line_opacity"] = opacity
+    return {"action": "style", "label": label, **style}
+
+
+six_bars = "bars = BarChart({-5, -3, -1, 1, 3, 5}, {3, 3, 3, 3, 3, 3}, 1)"
+case("chart-pixels", [six_bars, "pie = PieChart({1, 1, 1}, (-3, -3), 2)"], [
+    outline("bars"),
+    part("bars", 1, bar_color=[255, 0, 0], bar_alpha="0.5"),
+    picture("bars", 3, "first.png"),
+    picture("bars", 4, "first.png"), part("bars", 4, bar_alpha="0.4"),
+    picture("bars", 5, "drawing.svg"),
+    part("bars", 5, bar_alpha="0.6", bar_color=[0, 0, 255]),
+    picture("bars", 6, "last.png"),
+    part("bars", 6, bar_alpha="1", bar_color=[0, 0, 255]),
+    outline("pie", 128),
+    picture("pie", 1, "first.png"), part("pie", 1, bar_alpha="0.5"),
+    picture("pie", 2, "first.png"),
+], archive=True)
+case("chart-pixels", [
+    "stick = StickGraph({-5, -4, -3}, {3, 3, 3})",
+    "step = StepGraph({-1, 1, 3, 5}, {1, 3, 1, 3}, true)",
+    "row = StickGraph({-5, -4, -3}, {-3, -4, -5}, true)",
+], [
+    outline("stick"), outline("step"), outline("row", 128),
+    part("stick", 1, bar_color=[255, 0, 0]), part("stick", 3, bar_color=[0, 0, 255]),
+    part("step", 1, bar_color=[0, 160, 0]), part("step", 3, bar_color=[255, 0, 0]),
+    part("row", 2, bar_color=[0, 0, 255]),
+])
+case("chart-pixels", [
+    "hist = Histogram({-5, -4, -3}, {2, 3})", "box = BoxPlot(-3, 1, {-5, -3, -1, 1, 4})",
+    "bars = BarChart({1, 3}, {2, 2}, 1)", "plain = BarChart({5}, {3}, 1)",
+], [
+    outline("hist", 128), outline("box", 128), outline("bars", 64),
+    part("bars", 1, bar_color=[0, 0, 255]),
+])
+# The background of the object is under a hatch and a faded picture. The bars of
+# `dense` are half a pixel wide.
+case("chart-pixels", [
+    "bars = BarChart({1, 3, 5}, {2, 2, 2}, 1)",
+    "dense = Histogram(Sequence(-5 + k / 100, k, 0, 300), Sequence(2, k, 1, 300))",
+], [
+    outline("bars", background=[200, 255, 200, 255]), outline("dense", 128, line=[0, 4]),
+    picture("bars", 1, "first.png"),
+    picture("bars", 2, "first.png"), part("bars", 2, bar_alpha="0.5"),
+    part("bars", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5"),
+], archive=True)
+
+# A new chart or area has the default colour of polygons (70), not of numbers (50).
+default_colors = [{"action": "default_color", "kind": kind, "color": color}
+                  for kind, color in [(50, [0, 128, 0]), (70, [0, 0, 255])]]
+drawn = ["f(x) = x^2", "g(x) = 2x", "l: y = 2x", "bars = BarChart({1, 2}, {2, 4}, 1)",
+         "stick = StickGraph({1, 2}, {2, 4})", "step = StepGraph({1, 2}, {2, 4})",
+         "hist = Histogram({0, 1, 2}, {3, 4})", "box = BoxPlot(1, 1, {1, 2, 3})",
+         "area = Integral(f, 0, 1)", "between = IntegralBetween(f, g, 0, 1)",
+         "sum = LowerSum(f, 0, 1, 4)", "slope = Slope(l)", "pie = PieChart({1, 2})"]
+case("chart-defaults", drawn[:3], default_colors + [
+    {"action": "run", "input": line} for line in drawn[3:]])
+# Copy Visual Style between a number that is drawn and another object.
+look = {"color": [200, 10, 20], "alpha": 0.5, "fill": ["HATCH", 30, 20]}
+case("chart-defaults", [
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "q = Polygon(A, B, C)", "r = Polygon(C, B, A)",
+    "s = Segment(A, C)", drawn[0], drawn[3], drawn[6], drawn[8],
+    "other = BarChart({3, 4}, {2, 4}, 1)", "plain = BarChart({5, 6}, {2, 4}, 1)",
+], [
+    {"action": "style", "label": "q", **look}, {"action": "style", "label": "other", **look},
+    {"action": "style", "label": "s", "color": [0, 128, 0]},
+    *({"action": "copy_style", "label": target, "from": source} for target, source in [
+        ("bars", "q"), ("area", "q"), ("hist", "s"), ("r", "other"), ("plain", "area")]),
+])
+# The hatch or the picture of a whole chart is under the styles of its bars.
+case("chart-pixels", [
+    "bars = BarChart({-5, -3, -1}, {3, 3, 3}, 1)", "chess = BarChart({1, 3, 5}, {3, 3, 3}, 1)",
+    "hist = Histogram({-5, -4, -3}, {-3, -2})", "tiled = Histogram({1, 2, 3}, {-3, -2})",
+], [
+    outline("bars", alpha=0.5), {"action": "fill_image", "label": "bars", "file": "chart.png"},
+    part("bars", 2, bar_color=[0, 0, 255], bar_alpha="0.9"),
+    part("bars", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20]),
+    outline("chess", alpha=0.5, fill=["CHESSBOARD", 0, 20]),
+    part("chess", 2, bar_color=[0, 0, 255], bar_alpha="0.9"),
+    picture("chess", 3, "chart.png"), part("chess", 3, bar_alpha="1"),
+    outline("hist", alpha=0.5), {"action": "fill_image", "label": "hist", "file": "chart.png"},
+    outline("tiled", alpha=0.5, fill=["CHESSBOARD", 0, 20]),
+], archive=True)
+# Bar charts, a histogram and a pie with an SVG picture have the colour of the object in every part.
+vector = ["bars", "hist", "parts", "pie"]
+case("chart-pixels", [
+    "bars = BarChart({3}, {2}, 1)", "hist = Histogram({-5, -4, -3}, {2, 3})",
+    "parts = BarChart({-1, 1}, {2, 2}, 1)", "pie = PieChart({1, 1, 1}, (-3, -3), 2)",
+], [
+    outline("bars", alpha=1), outline("hist", alpha=1),
+    outline("parts", alpha=0.5), outline("pie", alpha=0.5),
+    *({"action": "fill_image", "label": label, "file": "drawing.svg"} for label in vector),
+    part("parts", 2, bar_color=[0, 160, 0], bar_alpha="0.9"),
+    part("pie", 3, bar_color=[0, 160, 0], bar_alpha="0.9"),
+], archive=True)
+# A later bar covers an earlier one, with its background where it has a picture at 0.5.
+# Two bars share a hatch in two colours.
+case("chart-pixels", [
+    "solid = BarChart({-4.5, -3.5}, {2, 2}, 2)", "hatched = BarChart({2, 1, 4.5}, {2, 2, 2}, 2)",
+    "pictures = BarChart({-4.5, -3.5}, {-2, -2}, 2)",
+], [
+    outline("solid"), outline("hatched"), outline("pictures", background=[200, 255, 200, 255]),
+    picture("solid", 1, "first.png"), part("solid", 1, bar_alpha="1"),
+    part("solid", 2, bar_color=[0, 0, 255], bar_alpha="1"),
+    part("hatched", 1, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5"),
+    part("hatched", 2, bar_color=[0, 0, 255], bar_alpha="1"),
+    part("hatched", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5",
+         bar_color=[0, 160, 0]),
+    picture("pictures", 1, "first.png"), part("pictures", 1, bar_alpha="1"),
+    picture("pictures", 2, "last.jpg"), part("pictures", 2, bar_alpha="0.5"),
+], archive=True)
+# Any object with an SVG picture has its own colour; two bars share a picture at two opacities.
+opaque, faded = ["square", "disc", "area", "box"], ["square2", "disc2", "area2", "box2"]
+case("chart-pixels", [
+    "f(x) = 2", "square = Polygon((-5.5, 3.5), (-3.5, 3.5), 4)",
+    "square2 = Polygon((-2.5, 3.5), (-0.5, 3.5), 4)",
+    "disc = Circle((1.5, 4.5), 1)", "disc2 = Circle((4.5, 4.5), 1)",
+    "area = Integral(f, -5.5, -3.5)", "area2 = Integral(f, -2.5, -0.5)",
+    "box = BoxPlot(1, 0.5, {0.5, 0.8, 1.5, 2.2, 2.5})",
+    "box2 = BoxPlot(1, 0.5, {3.5, 3.8, 4.5, 5.2, 5.5})",
+    "pair = BarChart({-4.5, -1.5}, {-2, -2}, 2)",
+], [
+    *(outline(label, alpha=1) for label in opaque),
+    *(outline(label, alpha=0.4) for label in faded),
+    *({"action": "fill_image", "label": label, "file": "drawing.svg"} for label in opaque + faded),
+    outline("pair"), picture("pair", 1, "first.png"), part("pair", 1, bar_alpha="1"),
+    picture("pair", 2, "first.png"), part("pair", 2, bar_alpha="0.4"),
+], archive=True)
+# The dots of sticks and steps cover all their lines, also those of a later part.
+case("chart-pixels", [
+    "stick = StickGraph({-4, -4}, {1, 3})", "step = StepGraph({1, 3, 1}, {2, 2, 2}, false, 1)",
+], [
+    outline("stick"), outline("step"),
+    part("stick", 2, bar_color=[0, 0, 255]), part("step", 2, bar_color=[0, 0, 255]),
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

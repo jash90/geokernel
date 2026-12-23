@@ -48,6 +48,9 @@ thread_local! {
     /// Whether curves and loci are painted as their lines rather than as
     /// the triangles of their strokes, for a vector picture.
     static VECTOR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether that picture is a PDF file, in which the reference gives
+    /// hatches and pictures other opacities than in the view.
+    pub(crate) static PDF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Higher-resolution geometry for a raster picture of the view.
     static RASTER_DETAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -63,15 +66,17 @@ pub(crate) fn raster_detail(enabled: bool) -> impl Drop {
 }
 
 /// Paints curves and loci as lines until the guard is dropped: a vector
-/// picture of the view (`vector_picture`) takes them as paths.
-pub(crate) fn vector_paths() -> impl Drop {
-    struct Restore(bool);
+/// picture of the view (`vector_picture`), a PDF file or not, takes them as
+/// paths.
+pub(crate) fn vector_paths(pdf: bool) -> impl Drop {
+    struct Restore(bool, bool);
     impl Drop for Restore {
         fn drop(&mut self) {
             VECTOR.set(self.0);
+            PDF.set(self.1);
         }
     }
-    Restore(VECTOR.replace(true))
+    Restore(VECTOR.replace(true), PDF.replace(pdf))
 }
 
 /// Draws the lines `scale` times as thick until the guard is dropped.
@@ -374,8 +379,8 @@ fn paint_layer<'c>(
             .imported_style(id)
             .and_then(|style| style.line)
     };
-    let stroke_color = |id: Id| {
-        let color = color(id);
+    // `color` at the line opacity of `id` (`Drawable.getObjectColor`).
+    let line_color = |id: Id, color: Color32| {
         c.appearance(id)
             .line_opacity
             .or_else(|| saved_line(id)?.opacity)
@@ -384,9 +389,10 @@ fn paint_layer<'c>(
                 color.gamma_multiply(alpha.clamp(0, 255) as f32 / 255.0)
             })
     };
+    let stroke_color = |id: Id| line_color(id, color(id));
     let fill_color = |id: Id| {
         let alpha = geo_app_core::fill::opacity(c, scene.palette.imported_style(id), id);
-        fill::faded(color(id), alpha)
+        fill::Look::plain(color(id), alpha).plain
     };
     // Whether anything asks for an interior fill of `id`: read before the
     // fill is resolved, which walks the members of a list.
@@ -450,6 +456,14 @@ fn paint_layer<'c>(
         let opacity = geo_app_core::fill::opacity(c, saved, id);
         fill.paints(opacity).then_some((fill, opacity))
     };
+    // The opacity that a hatch of `id` has in a PDF file.
+    let pdf_opacity = |id: Id, opacity: f64| {
+        if c.has_opaque_dynamic_color(id) {
+            1.0
+        } else {
+            fill::eight_bit(opacity)
+        }
+    };
     let look = |id: Id, fill: &geo_app_core::fill::Fill, opacity: f64| {
         let color = color(id);
         if fill.pattern == Pattern::Image {
@@ -488,8 +502,13 @@ fn paint_layer<'c>(
         let Ok(pattern) = tiles.get(painter.ctx(), fill, stroke, hatch::User::Object) else {
             return fill::Look::plain(color, opacity);
         };
+        let shown = fill::eight_bit(opacity);
+        if PDF.get() {
+            let opacity = pdf_opacity(id, opacity);
+            return fill::Look::in_pdf((paper, shown), color, pattern, opacity);
+        }
         fill::Look {
-            plain: fill::faded(paper, (opacity * 255.0).floor() / 255.0),
+            plain: fill::faded(paper, shown),
             tint: color,
             pattern,
         }
@@ -671,14 +690,8 @@ fn paint_layer<'c>(
             return;
         };
         let col = color(id);
-        // `GeoPieChart` starts opaque; the file or the dialog may set another
-        // alpha for its slices.
-        let opacity = c
-            .dynamic_fill_opacity(id)
-            .or(c.appearance(id).fill_opacity)
-            .or_else(|| scene.palette.imported_style(id)?.alpha)
-            .unwrap_or(if chart.pie.is_some() { 1.0 } else { 0.24 });
         let saved = scene.palette.imported_style(id);
+        let opacity = geo_app_core::fill::opacity(c, saved, id);
         let slices = (|| {
             let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
                 fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())
@@ -690,27 +703,45 @@ fn paint_layer<'c>(
             let background = c
                 .appearance(id)
                 .text_background
-                .or_else(|| saved.and_then(|style| style.background))
-                .filter(|&rgba| rgba != [0; 4])
-                .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
-            let object = object.as_ref().map(|fill| {
-                let look = look(id, fill, opacity);
-                (fill.pattern, look)
-            });
+                .or_else(|| saved?.background);
+            let parent = charts::Parent {
+                color: col,
+                opacity,
+                fill: object.map(|fill| {
+                    let look = look(id, &fill, opacity);
+                    (fill.pattern, look)
+                }),
+                background,
+                pdf: PDF.get().then(|| match &chart.pie {
+                    Some(_) => f64::from(line_color(id, Color32::WHITE).a()) / 255.0,
+                    // a histogram is filled as any other object
+                    None if chart.parts() == 0 => pdf_opacity(id, opacity),
+                    None => 1.0,
+                }),
+            };
             let stroke = line_width(c, id, CURVE_WIDTH);
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-            let tile = |hatch: hatch::Hatch<'_>| {
-                tiles.get(painter.ctx(), hatch, stroke, hatch::User::Part)
-            };
-            if let Some(pie) = chart.pie.as_ref() {
-                charts::slice_fills(pie, opacity, &parts, object, background, tile)
-            } else {
-                charts::bar_fills(&chart.marks, col, opacity, &parts, object, background, tile)
-            }
+            charts::looks(
+                chart,
+                &parts,
+                &parent,
+                |color| line_color(id, color),
+                |hatch| tiles.get(painter.ctx(), hatch, stroke, hatch::User::Part),
+                |image, alpha| {
+                    let paper =
+                        background.map(|[r, g, b, a]| Color32::from_rgba_unmultiplied(r, g, b, a));
+                    let image = geo_app_core::fill::FillImage::Raster(image.clone());
+                    fill_image::look(painter, Some(&image), col, paper, alpha, (scene.ghost)(id))
+                },
+            )
         })();
+        // The bars, sticks and steps without a colour of their own keep the
+        // opaque colour of the object (`DrawBarGraph.draw`).
+        let outlined = chart.pie.is_some() || c.kind(id) == Kind::Number && !c.has_chart_parts(id);
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
+            stroke: if outlined { stroke_color(id) } else { col },
             slices,
         };
         if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
@@ -1003,7 +1034,7 @@ fn paint_layer<'c>(
                     && r > 0.0
                     && r * t.xscale().max(t.yscale()) <= arc::ARC_RADIUS
                 {
-                    plain = fill::faded(color(id), opacity);
+                    plain = fill::Look::plain(color(id), opacity).plain;
                 } else if let Some(region) = fill::Region::circle((cx, cy, r), t, bounds) {
                     paint_region(id, region, &fill, opacity);
                 }

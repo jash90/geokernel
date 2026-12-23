@@ -151,9 +151,9 @@ impl Pictures {
     }
 }
 
-/// How a region filled with `image` is painted (`setTexture`). A picture of
-/// the application is a drawing, which fills with the object's colour; a
-/// fill without a picture paints nothing.
+/// How a region filled with `image` is painted (`setTexture`). An SVG
+/// picture or one of the application is a drawing, which fills with the
+/// object's colour; a fill without a picture paints nothing.
 pub(super) fn look(
     painter: &Painter,
     image: Option<&FillImage>,
@@ -163,10 +163,15 @@ pub(super) fn look(
     ghost: bool,
 ) -> Look {
     let asset = match image {
-        Some(FillImage::Raster(asset)) => asset,
-        Some(FillImage::Internal(_)) => return Look::plain(color, opacity),
+        Some(FillImage::Raster(asset)) if !asset.is_svg() => asset,
+        Some(_) => return Look::plain(color, opacity),
         None => return Look::plain(Color32::TRANSPARENT, 1.0),
     };
+    // `HatchingHandler.setTexture` first sets a colour of no opacity, and a
+    // PDF file of the reference paints the picture at the opacity set last.
+    if super::PDF.get() {
+        return Look::plain(Color32::TRANSPARENT, 1.0);
+    }
     let dim = |c: Color32| if ghost { c.gamma_multiply(0.3) } else { c };
     let texture = cache(painter.ctx())
         .lock()

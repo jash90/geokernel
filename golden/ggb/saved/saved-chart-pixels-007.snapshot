@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "id": "saved-chart-pixels-007",
+  "script": [
+    "solid = BarChart({-4.5, -3.5}, {2, 2}, 2)",
+    "hatched = BarChart({2, 1, 4.5}, {2, 2, 2}, 2)",
+    "pictures = BarChart({-4.5, -3.5}, {-2, -2}, 2)"
+  ],
+  "objects": {
+    "solid": { "type": "number", "defined": true, "value": 8.0 },
+    "hatched": { "type": "number", "defined": true, "value": 12.0 },
+    "pictures": { "type": "number", "defined": true, "value": 8.0 }
+  }
+}

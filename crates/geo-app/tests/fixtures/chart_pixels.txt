@@ -1,0 +1,133 @@
+GeoGebra 112919f2d450ec7430a5cd3b65dba226fdc43b74, a view of 600 pixels
+file saved-chart-pixels-001.ggb
+50 220 ff8080 coloured bar
+24 220 ff3333 coloured bar, outline outside
+25 220 ff1a1a coloured bar, outline inside
+150 220 f5ebe6 plain bar
+124 220 993300 plain bar, outline outside
+125 220 993300 plain bar, outline inside
+242 220 ffffff picture without opacity, left half
+249 220 ffffff picture without opacity, right half
+224 220 993300 picture without opacity, outline
+340 220 ff9999 picture at 0.4, left half
+345 220 ccffcc picture at 0.4, right half
+324 220 993300 picture at 0.4, outline
+450 220 f5ebe6 coloured bar with an SVG picture at 0.6
+424 220 3333ff coloured bar with an SVG picture at 0.6, outline
+542 220 ff0000 coloured bar with a picture, left half
+549 220 7fff7f coloured bar with a picture, right half
+524 220 3333ff coloured bar with a picture, outline
+182 410 ff7f7f slice with a picture at 0.5, left half
+189 410 bfffbf slice with a picture at 0.5, right half
+150 520 ffffff slice with a picture without opacity
+100 420 3bb4a6 plain slice
+150 550 cc997f pie rim
+150 548 cc997f pie rim, inner half
+150 553 ffffff beside the pie rim
+149 400 6a7453 pie ray over the plain slice
+file saved-chart-pixels-002.xml
+50 220 ff3333 coloured stick
+100 220 993300 plain stick
+150 220 3333ff last coloured stick
+50 150 993300 point of a coloured stick
+300 250 33b333 coloured step
+350 200 33b333 riser of the coloured step
+400 150 993300 plain step
+450 200 993300 riser of the plain step
+500 250 ff3333 last step
+550 200 ff3333 riser of the last step
+200 450 993300 plain row at 128
+200 500 7f7fff coloured row at 128
+file saved-chart-pixels-003.xml
+75 250 f5ebe6 histogram
+49 250 cc997f histogram, left edge outside
+75 198 cc997f histogram, top edge outside
+99 250 c78f73 histogram, edge of two bars
+200 430 f5ebe6 box
+98 430 cc997f box, left edge outside
+250 430 c78f73 box, median
+75 450 cc997f whisker
+49 420 cc997f end of a whisker
+350 250 e6e6ff coloured bar at 64
+324 250 bfbfff coloured bar at 64, outline outside
+325 250 acacff coloured bar at 64, outline inside
+450 250 f5ebe6 plain bar at 64
+424 250 993300 plain bar at 64, outline outside
+524 220 993300 default outline
+file saved-chart-pixels-004.ggb
+350 250 c8ffc8 picture without opacity over a background
+436 250 e47f64 picture at 0.5 over a background, left half
+441 250 96ff96 picture at 0.5 over a background, right half
+550 210 e4ffe4 chessboard at 0.5 over a background, background
+550 230 993300 chessboard at 0.5 over a background, mark
+100 250 c78f73 bars narrower than their outline
+100 199 cc997f top of these bars
+file saved-chart-pixels-005.ggb
+50 220 ff7f7f picture of the chart at 0.5, left half
+57 220 bfffbf picture of the chart at 0.5, right half
+24 220 993300 picture of the chart at 0.5, outline
+146 220 ff7f7f picture of the chart on a coloured bar, left half
+153 220 bfffbf picture of the chart on a coloured bar, right half
+124 220 3333ff picture of the chart on a coloured bar, outline
+250 170 993300 chessboard of a bar over the picture of the chart, mark
+250 190 ffffff chessboard of a bar over the picture of the chart, paper
+350 190 993300 chessboard of the chart, mark
+350 170 ffffff chessboard of the chart, paper
+450 170 0000ff chessboard of the chart on a coloured bar, mark
+450 190 ffffff chessboard of the chart on a coloured bar, paper
+424 220 3333ff chessboard of the chart on a coloured bar, outline
+542 220 ff0000 picture of a bar over the chessboard, left half
+549 220 7fff7f picture of a bar over the chessboard, right half
+75 380 ff7f7f histogram with a picture at 0.5, left half
+81 380 bfffbf histogram with a picture at 0.5, right half
+49 380 ad5c33 histogram with a picture, outline
+370 330 993300 histogram with a chessboard, mark
+370 350 ffffff histogram with a chessboard, paper
+349 380 ad5c33 histogram with a chessboard, outline
+file saved-chart-pixels-006.ggb
+440 230 993300 SVG picture of the chart
+75 250 993300 histogram with an SVG picture
+250 230 cc9980 SVG picture of the chart at 0.5
+350 230 cc9980 SVG picture of the chart at 0.5 on a coloured bar
+182 410 cc9980 SVG picture of the pie at 0.5
+100 420 cc9980 SVG picture of the pie at 0.5 on a coloured slice
+file saved-chart-pixels-007.ggb
+100 250 0000ff picture under a later bar, left half
+105 250 0000ff picture under a later bar, right half
+52 250 ff0000 picture beside the later bar
+370 250 0000ff chessboard under a later bar, mark
+370 230 0000ff chessboard under a later bar, paper
+430 230 993300 chessboard beside the later bar, mark
+550 230 00a000 chessboard in a colour of its own, mark
+100 350 e37f65 two pictures, left half
+105 350 65fe66 two pictures, right half
+148 350 e37f65 second picture alone, left half
+file saved-chart-pixels-008.ggb
+90 60 993300 polygon with an SVG picture
+240 60 d6ad99 polygon with an SVG picture at 0.4
+390 60 993300 circle with an SVG picture
+540 60 d6ad99 circle with an SVG picture at 0.4
+75 250 993300 integral with an SVG picture
+225 250 d6ad99 integral with an SVG picture at 0.4
+350 250 993300 box plot with an SVG picture
+500 250 d6ad99 box plot with an SVG picture at 0.4
+76 350 ff0000 first bar with a shared picture, left half
+81 350 7fff7f first bar with a shared picture, right half
+220 350 ff9999 second bar with a shared picture at 0.4, left half
+225 350 ccffcc second bar with a shared picture at 0.4, right half
+file saved-chart-pixels-009.xml
+100 200 3333ff later stick
+100 250 993300 dot under a later stick
+100 150 993300 dot of the last stick
+400 200 1f0acc later step over an earlier one
+448 200 993300 dot under a later step
+file saved-chart-parts-002.ggb
+400 250 e0bf00 bar 1, picture without opacity
+450 250 f5ebe6 bar 2
+270 310 4cd213 slice 2
+file saved-chart-parts-007.ggb
+400 270 e0bf00 bar 1
+450 250 ffffff bar 2, picture without opacity
+497 250 ff9999 bar 3, picture at 0.4, left half
+501 250 ccffcc bar 3, picture at 0.4, right half
+330 290 e0bf00 slice 1, picture without opacity

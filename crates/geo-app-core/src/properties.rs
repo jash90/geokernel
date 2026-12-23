@@ -698,7 +698,7 @@ impl Field {
             // `Traceable`
             Trace => drawable && !turtle && (matches!(kind, K::Point | K::List) || path(kind)),
             Auxiliary => true,
-            Color => (drawable || kind == K::Boolean) && !image,
+            Color => (drawable || kind == K::Boolean || kind == K::Number && fillable) && !image,
             DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
             DynamicAlpha => fill,
             FillOpacity => fillable || image,

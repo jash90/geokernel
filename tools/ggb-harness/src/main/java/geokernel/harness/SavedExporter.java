@@ -201,9 +201,22 @@ public final class SavedExporter {
                 reloaded = true;
                 continue;
             }
+            var defaults = kernel.getConstruction().getConstructionDefaults();
+            if ("default_color".equals(action)) {
+                // the colour of a default style in the options (`ColorPanel`)
+                defaults.getDefaultGeo(integer(step.get("kind")))
+                        .setObjColor(color((List<?>) step.get("color")));
+                continue;
+            }
             GeoElement geo = kernel.lookupLabel((String) step.get("label"));
             if (geo == null) {
                 throw new IllegalArgumentException(step.get("label") + " does not exist");
+            }
+            if ("copy_style".equals(action)) {
+                // the tool Copy Visual Style
+                geo.setAdvancedVisualStyle(kernel.lookupLabel((String) step.get("from")));
+                geo.updateRepaint();
+                continue;
             }
             if ("delete_and_undo".equals(action)) {
                 app.setUndoActive(true);

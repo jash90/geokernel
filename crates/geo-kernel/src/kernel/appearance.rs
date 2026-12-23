@@ -765,6 +765,13 @@ impl Construction {
         self.color_channels(id)?.0[3].and_then(Self::color_channel)
     }
 
+    /// Whether the colour of `id` comes from numbers in the HSV or HSL space,
+    /// where `GeoElement.getRGBFromList` gives it no opacity.
+    pub fn has_opaque_dynamic_color(&self, id: Id) -> bool {
+        self.color_channels(id)
+            .is_some_and(|(_, space)| matches!(space, 1 | 2))
+    }
+
     pub fn dynamic_color(&self, id: Id, rgb: [u8; 3]) -> Option<[u8; 3]> {
         let (channels, space) = self.color_channels(id)?;
         if channels[..3].iter().all(Option::is_none) {
