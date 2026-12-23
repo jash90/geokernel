@@ -458,11 +458,14 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         .then(|| raster::Layer::new(extent, key.pixels_per_point, painter.ctx()))
         .flatten();
     let dense = raster.is_some();
-    let mut draw = |shape| {
+    let mut meshes = Vec::new();
+    // `DrawBarGraph.draw` fills bar after bar, so a later one covers an earlier.
+    let overlapping = patterned && bars_overlap(marks, sx);
+    let mut draw = |mesh: &mut Mesh, shape| {
         if let Some(layer) = &mut raster {
             layer.draw(shape);
         } else {
-            tess.tessellate_shape(shape, &mut mesh);
+            tess.tessellate_shape(shape, mesh);
         }
     };
     for (index, &mark) in marks.iter().enumerate() {
@@ -559,14 +562,17 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
                 let p = screen(at);
                 if p.is_finite() {
                     for d in [vec2(4.0, 4.0), vec2(4.0, -4.0)] {
-                        draw(Shape::line_segment([p - d, p + d], stroke));
+                        draw(&mut mesh, Shape::line_segment([p - d, p + d], stroke));
                     }
                 }
                 continue;
             }
             _ => continue,
         };
-        draw(shape);
+        draw(&mut mesh, shape);
+        if overlapping {
+            close(&mut meshes, &mut mesh, &mut patterns);
+        }
     }
     let (drawing, bounds) = if let Some(mut layer) = raster {
         if chart.parts() == 0 {
@@ -577,13 +583,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         let (texture, bounds) = layer.finish(painter.ctx());
         (Drawing::Raster(texture), bounds)
     } else {
-        let mut meshes = Vec::new();
-        if !patterns.is_empty() {
-            meshes.push(Arc::new(std::mem::take(&mut mesh)));
-            let mut patterns: Vec<_> = patterns.into_values().collect();
-            patterns.sort_unstable_by_key(|mesh| mesh.texture_id);
-            meshes.extend(patterns.into_iter().map(Arc::new));
-        }
+        close(&mut meshes, &mut mesh, &mut patterns);
         for shape in outlines {
             tess.tessellate_shape(shape, &mut mesh);
         }
@@ -602,6 +602,33 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         bounds,
         label: None,
     }
+}
+
+/// Whether two bars share more than an edge, at `sx` pixels per unit.
+fn bars_overlap(marks: &[ChartMark], sx: f64) -> bool {
+    let mut bars: Vec<_> = marks
+        .iter()
+        .filter_map(|mark| match *mark {
+            ChartMark::Bar { left, right, .. } => Some((left, right)),
+            _ => None,
+        })
+        .collect();
+    bars.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    // the edge two bars share can differ by rounding
+    bars.windows(2)
+        .any(|pair| (pair[0].1 - pair[1].0) * sx > 0.01)
+}
+
+/// Ends the mesh of the plain fills and those of the patterns over them, if
+/// there are patterns: what follows covers both.
+fn close(meshes: &mut Vec<Arc<Mesh>>, plain: &mut Mesh, patterns: &mut HashMap<TextureId, Mesh>) {
+    if patterns.is_empty() {
+        return;
+    }
+    meshes.push(Arc::new(std::mem::take(plain)));
+    let from = meshes.len();
+    meshes.extend(patterns.drain().map(|(_, mesh)| Arc::new(mesh)));
+    meshes[from..].sort_unstable_by_key(|mesh| mesh.texture_id);
 }
 
 /// The outline of the bar of a histogram from `at` on the axis to `end`,

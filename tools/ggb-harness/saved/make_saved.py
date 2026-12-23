@@ -1474,6 +1474,39 @@ case("chart-pixels", [
     part("parts", 2, bar_color=[0, 160, 0], bar_alpha="0.9"),
     part("pie", 3, bar_color=[0, 160, 0], bar_alpha="0.9"),
 ], archive=True)
+# A later bar covers an earlier one, with its background where it has a picture at 0.5.
+# Two bars share a hatch in two colours.
+case("chart-pixels", [
+    "solid = BarChart({-4.5, -3.5}, {2, 2}, 2)", "hatched = BarChart({2, 1, 4.5}, {2, 2, 2}, 2)",
+    "pictures = BarChart({-4.5, -3.5}, {-2, -2}, 2)",
+], [
+    outline("solid"), outline("hatched"), outline("pictures", background=[200, 255, 200, 255]),
+    picture("solid", 1, "first.png"), part("solid", 1, bar_alpha="1"),
+    part("solid", 2, bar_color=[0, 0, 255], bar_alpha="1"),
+    part("hatched", 1, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5"),
+    part("hatched", 2, bar_color=[0, 0, 255], bar_alpha="1"),
+    part("hatched", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5",
+         bar_color=[0, 160, 0]),
+    picture("pictures", 1, "first.png"), part("pictures", 1, bar_alpha="1"),
+    picture("pictures", 2, "last.jpg"), part("pictures", 2, bar_alpha="0.5"),
+], archive=True)
+# Any object with an SVG picture has its own colour; two bars share a picture at two opacities.
+opaque, faded = ["square", "disc", "area", "box"], ["square2", "disc2", "area2", "box2"]
+case("chart-pixels", [
+    "f(x) = 2", "square = Polygon((-5.5, 3.5), (-3.5, 3.5), 4)",
+    "square2 = Polygon((-2.5, 3.5), (-0.5, 3.5), 4)",
+    "disc = Circle((1.5, 4.5), 1)", "disc2 = Circle((4.5, 4.5), 1)",
+    "area = Integral(f, -5.5, -3.5)", "area2 = Integral(f, -2.5, -0.5)",
+    "box = BoxPlot(1, 0.5, {0.5, 0.8, 1.5, 2.2, 2.5})",
+    "box2 = BoxPlot(1, 0.5, {3.5, 3.8, 4.5, 5.2, 5.5})",
+    "pair = BarChart({-4.5, -1.5}, {-2, -2}, 2)",
+], [
+    *(outline(label, alpha=1) for label in opaque),
+    *(outline(label, alpha=0.4) for label in faded),
+    *({"action": "fill_image", "label": label, "file": "drawing.svg"} for label in opaque + faded),
+    outline("pair"), picture("pair", 1, "first.png"), part("pair", 1, bar_alpha="1"),
+    picture("pair", 2, "first.png"), part("pair", 2, bar_alpha="0.4"),
+], archive=True)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

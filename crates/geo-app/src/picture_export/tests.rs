@@ -14,7 +14,11 @@ struct Png {
 }
 
 fn read(path: &PathBuf) -> Png {
-    let decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
+    decode(&std::fs::read(path).unwrap())
+}
+
+fn decode(bytes: &[u8]) -> Png {
+    let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     let mut reader = decoder.read_info().unwrap();
     let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
     let info = reader.next_frame(&mut pixels).unwrap();
@@ -202,6 +206,50 @@ fn an_svg_file_repeats_a_hatch_inside_the_drawn_region() {
     std::fs::remove_file(&path).unwrap();
     assert!(svg.contains(r#"patternUnits="userSpaceOnUse""#));
     assert!(svg.contains(r##"fill="url(#tile"##));
+}
+
+/// The first of the least transparent pixels of every repeated picture in the
+/// SVG file of the saved document `file`.
+fn pattern_colours(file: &str) -> Vec<[u8; 4]> {
+    let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
+    let mut wb = Workbench::default();
+    let bytes = std::fs::read(format!("{saved}/{file}")).unwrap();
+    wb.load_bytes(&bytes, file).unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (900.0, 700.0), 1.0);
+    h.app.wb.set_scripts_allowed(true);
+    h.frame(DT, vec![]);
+    let path = temporary(&format!("{file}.svg"));
+    let line = format!(
+        "ExportImage(\"type\", \"svg\", \"filename\", \"{}\")",
+        path.display()
+    );
+    h.app.wb.run_command(&line).unwrap();
+    h.frame(DT, vec![]);
+    let svg = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    svg.split("<pattern")
+        .skip(1)
+        .map(|pattern| {
+            let (_, data) = pattern.split_once("base64,").unwrap();
+            let data = data.split('"').next().unwrap();
+            let png = decode(&geo_app_core::files::html::decode(data).unwrap());
+            let pixels = png.pixels.as_chunks::<4>().0;
+            *pixels.iter().rev().max_by_key(|px| px[3]).unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn bars_that_share_a_pattern_keep_their_opacity_and_colour_in_an_svg_file() {
+    // two bars with a picture, opaque and at 0.4
+    let colours = pattern_colours("saved-chart-pixels-008.ggb");
+    assert_eq!(colours, [[255, 0, 0, 255], [255, 0, 0, 102]]);
+    // two bars with a chessboard, in the colour of the chart and in green
+    let colours = pattern_colours("saved-chart-pixels-007.ggb");
+    for colour in [[153, 51, 0, 255], [0, 160, 0, 255]] {
+        let count = colours.iter().filter(|&&other| other == colour).count();
+        assert_eq!(count, 1, "{colour:?} in {colours:?}");
+    }
 }
 
 #[test]

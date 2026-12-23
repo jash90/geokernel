@@ -532,23 +532,7 @@ fn mesh<'t>(
     if white {
         // The triangles of one colour as the outline of their union; the
         // fringe that smooths an edge (a corner of no opacity) is left out.
-        let mut groups: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
-        for triangle in mesh.indices.as_chunks::<3>().0 {
-            let corners: Vec<_> = triangle
-                .iter()
-                .filter_map(|&i| mesh.vertices.get(i as usize))
-                .collect();
-            if corners.len() != 3 || corners.iter().any(|v| v.color.a() == 0) {
-                continue;
-            }
-            let color = corners[0].color;
-            let points = [corners[0].pos, corners[1].pos, corners[2].pos];
-            match groups.iter_mut().find(|(c, _)| *c == color) {
-                Some((_, triangles)) => triangles.push(points),
-                None => groups.push((color, vec![points])),
-            }
-        }
-        for (color, triangles) in groups {
+        for (color, triangles) in by_colour(mesh) {
             let path = union_outline(&triangles);
             if !path.is_empty() {
                 out.push(Item::Path {
@@ -569,24 +553,11 @@ fn mesh<'t>(
         let Some(transform) = image_transform(mesh, |p| (p.x, p.y)) else {
             return;
         };
-        let triangles: Vec<_> = mesh
-            .indices
-            .as_chunks::<3>()
-            .0
-            .iter()
-            .filter_map(|&[a, b, c]| {
-                Some([
-                    mesh.vertices.get(a as usize)?.pos,
-                    mesh.vertices.get(b as usize)?.pos,
-                    mesh.vertices.get(c as usize)?.pos,
-                ])
-            })
-            .collect();
-        let tile_outline = union_outline(&triangles);
-        if !tile_outline.is_empty() {
-            let Some(tint) = mesh.vertices.first().map(|v| v.color) else {
-                return;
-            };
+        for (tint, triangles) in by_colour(mesh) {
+            let tile_outline = union_outline(&triangles);
+            if tile_outline.is_empty() {
+                continue;
+            }
             let pixels = source.pixels.iter().map(|&px| px * tint).collect();
             out.push(Item::Image {
                 clip,
@@ -603,6 +574,28 @@ fn mesh<'t>(
             tile_outline: Vec::new(),
         });
     }
+}
+
+/// The triangles of a mesh by the colour of their first corner, without those
+/// that have a corner of no opacity.
+fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
+    let mut groups: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let corners: Vec<_> = triangle
+            .iter()
+            .filter_map(|&i| mesh.vertices.get(i as usize))
+            .collect();
+        if corners.len() != 3 || corners.iter().any(|v| v.color.a() == 0) {
+            continue;
+        }
+        let color = corners[0].color;
+        let points = [corners[0].pos, corners[1].pos, corners[2].pos];
+        match groups.iter_mut().find(|(c, _)| *c == color) {
+            Some((_, triangles)) => triangles.push(points),
+            None => groups.push((color, vec![points])),
+        }
+    }
+    groups
 }
 
 /// The outline of a union of triangles that do not overlap: the edges

@@ -1,0 +1,66 @@
+{
+  "schema": 2,
+  "id": "saved-chart-pixels-008",
+  "script": [
+    "f(x) = 2",
+    "square = Polygon((-5.5, 3.5), (-3.5, 3.5), 4)",
+    "square2 = Polygon((-2.5, 3.5), (-0.5, 3.5), 4)",
+    "disc = Circle((1.5, 4.5), 1)",
+    "disc2 = Circle((4.5, 4.5), 1)",
+    "area = Integral(f, -5.5, -3.5)",
+    "area2 = Integral(f, -2.5, -0.5)",
+    "box = BoxPlot(1, 0.5, {0.5, 0.8, 1.5, 2.2, 2.5})",
+    "box2 = BoxPlot(1, 0.5, {3.5, 3.8, 4.5, 5.2, 5.5})",
+    "pair = BarChart({-4.5, -1.5}, {-2, -2}, 2)"
+  ],
+  "objects": {
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, 2.0],
+        [-4.0, 2.0],
+        [-2.0, 2.0],
+        [-1.0, 2.0],
+        [-0.5, 2.0],
+        [0.0, 2.0],
+        [0.5, 2.0],
+        [1.0, 2.0],
+        [2.0, 2.0],
+        [4.0, 2.0],
+        [8.0, 2.0]
+      ]
+    },
+    "square": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [-5.5, 3.5],
+        [-3.5, 3.5],
+        [-3.5, 5.5],
+        [-5.5, 5.5]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "square2": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [-2.5, 3.5],
+        [-0.5, 3.5],
+        [-0.4999999999999998, 5.5],
+        [-2.5, 5.5]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "disc": { "type": "circle", "defined": true, "cx": 1.5, "cy": 4.5, "r": 1.0 },
+    "disc2": { "type": "circle", "defined": true, "cx": 4.5, "cy": 4.5, "r": 1.0 },
+    "area": { "type": "number", "defined": true, "value": 4.0 },
+    "area2": { "type": "number", "defined": true, "value": 4.0 },
+    "box": { "type": "number", "defined": true, "value": 1.5 },
+    "box2": { "type": "number", "defined": true, "value": 4.5 },
+    "pair": { "type": "number", "defined": true, "value": 8.0 }
+  }
+}

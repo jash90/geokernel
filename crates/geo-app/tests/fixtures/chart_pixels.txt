@@ -91,6 +91,30 @@ file saved-chart-pixels-006.ggb
 350 230 cc9980 SVG picture of the chart at 0.5 on a coloured bar
 182 410 cc9980 SVG picture of the pie at 0.5
 100 420 cc9980 SVG picture of the pie at 0.5 on a coloured slice
+file saved-chart-pixels-007.ggb
+100 250 0000ff picture under a later bar, left half
+105 250 0000ff picture under a later bar, right half
+52 250 ff0000 picture beside the later bar
+370 250 0000ff chessboard under a later bar, mark
+370 230 0000ff chessboard under a later bar, paper
+430 230 993300 chessboard beside the later bar, mark
+550 230 00a000 chessboard in a colour of its own, mark
+100 350 e37f65 two pictures, left half
+105 350 65fe66 two pictures, right half
+148 350 e37f65 second picture alone, left half
+file saved-chart-pixels-008.ggb
+90 60 993300 polygon with an SVG picture
+240 60 d6ad99 polygon with an SVG picture at 0.4
+390 60 993300 circle with an SVG picture
+540 60 d6ad99 circle with an SVG picture at 0.4
+75 250 993300 integral with an SVG picture
+225 250 d6ad99 integral with an SVG picture at 0.4
+350 250 993300 box plot with an SVG picture
+500 250 d6ad99 box plot with an SVG picture at 0.4
+76 350 ff0000 first bar with a shared picture, left half
+81 350 7fff7f first bar with a shared picture, right half
+220 350 ff9999 second bar with a shared picture at 0.4, left half
+225 350 ccffcc second bar with a shared picture at 0.4, right half
 file saved-chart-parts-002.ggb
 400 250 e0bf00 bar 1, picture without opacity
 450 250 f5ebe6 bar 2

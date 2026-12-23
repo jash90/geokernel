@@ -98,6 +98,32 @@
    "SVG picture of the pie at 0.5": [182, 410],
    "SVG picture of the pie at 0.5 on a coloured slice": [100, 420]
   }},
+  {"file": "saved-chart-pixels-007.ggb", "points": {
+   "picture under a later bar, left half": [100, 250],
+   "picture under a later bar, right half": [105, 250],
+   "picture beside the later bar": [52, 250],
+   "chessboard under a later bar, mark": [370, 250],
+   "chessboard under a later bar, paper": [370, 230],
+   "chessboard beside the later bar, mark": [430, 230],
+   "chessboard in a colour of its own, mark": [550, 230],
+   "two pictures, left half": [100, 350],
+   "two pictures, right half": [105, 350],
+   "second picture alone, left half": [148, 350]
+  }},
+  {"file": "saved-chart-pixels-008.ggb", "points": {
+   "polygon with an SVG picture": [90, 60],
+   "polygon with an SVG picture at 0.4": [240, 60],
+   "circle with an SVG picture": [390, 60],
+   "circle with an SVG picture at 0.4": [540, 60],
+   "integral with an SVG picture": [75, 250],
+   "integral with an SVG picture at 0.4": [225, 250],
+   "box plot with an SVG picture": [350, 250],
+   "box plot with an SVG picture at 0.4": [500, 250],
+   "first bar with a shared picture, left half": [76, 350],
+   "first bar with a shared picture, right half": [81, 350],
+   "second bar with a shared picture at 0.4, left half": [220, 350],
+   "second bar with a shared picture at 0.4, right half": [225, 350]
+  }},
   {"file": "saved-chart-parts-002.ggb", "points": {
    "bar 1, picture without opacity": [400, 250],
    "bar 2": [450, 250],
