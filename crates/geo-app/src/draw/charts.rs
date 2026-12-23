@@ -29,7 +29,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 #[cfg(test)]
-mod pixel_tests;
+pub(crate) mod pixel_tests;
 mod raster;
 
 #[derive(Default)]
@@ -279,13 +279,16 @@ impl<'a> Frame<'a> {
                 cache.entries.clear();
             }
         }
+        let mut options = painter.ctx().tessellation_options(|o| *o);
+        // a soft edge takes half a pixel from a shape that is saved as a path
+        options.feathering &= !super::VECTOR.get();
         Some(Self {
             painter,
             rect,
             view: *view,
             cache,
             pixels_per_point: painter.ctx().pixels_per_point(),
-            options: painter.ctx().tessellation_options(|o| *o),
+            options,
         })
     }
 
@@ -461,6 +464,9 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     let mut meshes = Vec::new();
     // `DrawBarGraph.draw` fills bar after bar, so a later one covers an earlier.
     let overlapping = patterned && bars_overlap(marks, sx);
+    // from the leftmost to the rightmost bar in the meshes that are still open
+    const NONE: (f64, f64) = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut open_bars = NONE;
     let mut draw = |mesh: &mut Mesh, shape| {
         if let Some(layer) = &mut raster {
             layer.draw(shape);
@@ -500,6 +506,12 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
                     ));
                     continue;
                 }
+                let shared = right.min(open_bars.1) - left.max(open_bars.0);
+                if overlapping && shared * sx > SHARED_EDGE {
+                    close(&mut meshes, &mut mesh, &mut patterns);
+                    open_bars = NONE;
+                }
+                open_bars = (left.min(open_bars.0), right.max(open_bars.1));
                 let edge = before
                     .replace((right, height))
                     .filter(|&(x, y)| part.is_none() && !dense && x == left && y * height > 0.0)
@@ -575,9 +587,6 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             _ => continue,
         };
         draw(&mut mesh, shape);
-        if overlapping {
-            close(&mut meshes, &mut mesh, &mut patterns);
-        }
     }
     let (drawing, bounds) = if let Some(mut layer) = raster {
         if chart.parts() == 0 {
@@ -609,6 +618,9 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     }
 }
 
+/// The edge two bars share can differ by rounding, in pixels.
+const SHARED_EDGE: f64 = 0.01;
+
 /// Whether two bars share more than an edge, at `sx` pixels per unit.
 fn bars_overlap(marks: &[ChartMark], sx: f64) -> bool {
     let mut bars: Vec<_> = marks
@@ -619,9 +631,8 @@ fn bars_overlap(marks: &[ChartMark], sx: f64) -> bool {
         })
         .collect();
     bars.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-    // the edge two bars share can differ by rounding
     bars.windows(2)
-        .any(|pair| (pair[0].1 - pair[1].0) * sx > 0.01)
+        .any(|pair| (pair[0].1 - pair[1].0) * sx > SHARED_EDGE)
 }
 
 /// Ends the mesh of the plain fills and those of the patterns over them, if
@@ -899,6 +910,45 @@ mod tests {
         let slices = kinds.iter().position(|&mesh| mesh).expect("slices");
         let first_stroke = kinds.iter().position(|&mesh| !mesh).expect("outline");
         assert!(slices < first_stroke, "{kinds:?}");
+    }
+
+    /// How many meshes repeat the hatch that all bars of `script` have.
+    fn hatched_meshes(script: &str) -> usize {
+        let c = chart_construction(script);
+        let id = c.id("bars").unwrap();
+        let chart = c.chart(id).unwrap();
+        let texture = TextureId::User(3);
+        let slice = || Slice {
+            tint: Color32::RED,
+            outline: Color32::RED,
+            plain: Color32::TRANSPARENT,
+            pattern: Some((texture, [10.0, 10.0])),
+        };
+        let canvas = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+        let view = Camera::STANDARD.transform(800.0, 600.0);
+        let mut out = egui::Context::default().run_ui(egui::RawInput::default(), |ui| {
+            let style = Style {
+                opacity: 1.0,
+                line_type: 0,
+                stroke: Color32::RED,
+                slices: (0..chart.parts()).map(|_| slice()).collect(),
+            };
+            let frame = Frame::new(ui.painter(), canvas, &c, &view, 0).unwrap();
+            frame.draw(&c, id, chart, Color32::RED, style);
+        });
+        out.textures_delta.clear();
+        let hatched = |shape: &&egui::epaint::ClippedShape| matches!(&shape.shape, Shape::Mesh(mesh) if mesh.texture_id == texture);
+        out.shapes.iter().filter(hatched).count()
+    }
+
+    #[test]
+    fn hatched_bars_share_a_mesh_until_one_covers_another() {
+        // in no order, and 0.45 + 0.1 and 0.6 - 0.05 are not the same number
+        let apart =
+            "bars = BarChart({0.6, 0, 0.1, 0.2, 0.3, 0.4, 0.5}, {1, 1, 1, 1, 1, 1, 1}, 0.1)";
+        assert_eq!(hatched_meshes(apart), 1);
+        let covered = "bars = BarChart({1, 2, 3, 4, 4.5, 6, 7}, {1, 1, 1, 1, 1, 1, 1}, 1)";
+        assert_eq!(hatched_meshes(covered), 2);
     }
 
     #[test]

@@ -31,14 +31,12 @@ pub(crate) enum Segment {
 /// What the view paints, in the order it paints it.
 #[derive(Debug)]
 pub(crate) enum Item {
-    /// A path filled (by the nonzero rule, or the even-odd one) and then
-    /// stroked.
+    /// A path filled by the nonzero rule and then stroked.
     Path {
         clip: Rect,
         path: Vec<Segment>,
         fill: Option<Color32>,
         stroke: Option<(f32, Color32)>,
-        even_odd: bool,
     },
     /// A picture whose unit square (rows from the top) `transform` maps
     /// onto the view: `x = a u + c v + e`, `y = b u + d v + f`.
@@ -344,7 +342,6 @@ fn push(
             path,
             fill,
             stroke,
-            even_odd: false,
         });
     }
 }
@@ -541,7 +538,6 @@ fn mesh<'t>(
                     path,
                     fill: Some(color),
                     stroke: None,
-                    even_odd: true,
                 });
             }
         }
@@ -577,11 +573,10 @@ fn mesh<'t>(
     }
 }
 
-/// The triangles of a mesh by the colour of their first corner, without those
-/// that have a corner of no opacity.
+/// The triangles of a mesh by the colour of their first corner, a new group
+/// where it changes, without those that have a corner of no opacity.
 fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
     let mut groups: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
-    let mut places = HashMap::new();
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let corners: Vec<_> = triangle
             .iter()
@@ -592,40 +587,43 @@ fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
         }
         let color = corners[0].color;
         let points = [corners[0].pos, corners[1].pos, corners[2].pos];
-        let place = *places.entry(color).or_insert(groups.len());
-        if place == groups.len() {
-            groups.push((color, Vec::new()));
+        match groups.last_mut() {
+            Some((last, triangles)) if *last == color => triangles.push(points),
+            _ => groups.push((color, vec![points])),
         }
-        groups[place].1.push(points);
     }
     groups
 }
 
-/// The outline of a union of triangles that do not overlap: the edges
-/// only one triangle has, joined into loops (filled by the even-odd rule,
-/// whatever the turn of the triangles).
+/// The outline of a union of triangles: the edges that no other triangle runs
+/// back, joined into loops. All triangles turn the same way, so the nonzero
+/// rule also fills what several of them cover.
 fn union_outline(triangles: &[[Pos2; 3]]) -> Vec<Segment> {
     type Key = (i64, i64);
     let key = |p: Pos2| ((p.x * 256.0).round() as i64, (p.y * 256.0).round() as i64);
-    let undirected = |a: Key, b: Key| if a <= b { (a, b) } else { (b, a) };
+    let edges = || {
+        triangles.iter().flat_map(|&[a, b, c]| {
+            let (u, v) = (b - a, c - a);
+            let [b, c] = if u.x * v.y < u.y * v.x {
+                [c, b]
+            } else {
+                [b, c]
+            };
+            [(a, b), (b, c), (c, a)]
+        })
+    };
     let mut count: HashMap<(Key, Key), u32> = HashMap::new();
-    for t in triangles {
-        for k in 0..3 {
-            let (a, b) = (key(t[k]), key(t[(k + 1) % 3]));
-            if a != b {
-                *count.entry(undirected(a, b)).or_default() += 1;
-            }
-        }
+    for (p, q) in edges() {
+        *count.entry((key(p), key(q))).or_default() += 1;
     }
     // the boundary: from each corner, the edges that leave it
     let mut next: HashMap<Key, Vec<(Key, Pos2, Pos2)>> = HashMap::new();
-    for t in triangles {
-        for k in 0..3 {
-            let (p, q) = (t[k], t[(k + 1) % 3]);
-            let (a, b) = (key(p), key(q));
-            if a != b && count.get(&undirected(a, b)) == Some(&1) {
-                next.entry(a).or_default().push((b, p, q));
-            }
+    for (p, q) in edges() {
+        let (a, b) = (key(p), key(q));
+        match count.get_mut(&(b, a)) {
+            _ if a == b => {}
+            Some(back) if *back > 0 => *back -= 1,
+            _ => next.entry(a).or_default().push((b, p, q)),
         }
     }
     let mut starts: Vec<Key> = next.keys().copied().collect();
@@ -788,16 +786,9 @@ pub(crate) fn svg(items: &[Item], page: Rect) -> String {
         };
         match item {
             Item::Path {
-                path,
-                fill,
-                stroke,
-                even_odd,
-                ..
+                path, fill, stroke, ..
             } => {
                 let _ = write!(out, r#"<path d="{}""#, svg_path(path));
-                if *even_odd {
-                    out.push_str(r#" fill-rule="evenodd""#);
-                }
                 match fill {
                     Some(color) => {
                         let (rgb, alpha) = unmultiplied(*color);
@@ -841,7 +832,7 @@ pub(crate) fn svg(items: &[Item], page: Rect) -> String {
                 } else {
                     let _ = write!(
                         out,
-                        r#"<pattern id="tile{item_index}" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="matrix({a} {b} {c} {d} {e} {f})"><image width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,{data}"/></pattern><path d="{}" fill="url(#tile{item_index})" fill-rule="evenodd"{clip_attribute}/>"#,
+                        r#"<pattern id="tile{item_index}" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="matrix({a} {b} {c} {d} {e} {f})"><image width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,{data}"/></pattern><path d="{}" fill="url(#tile{item_index})"{clip_attribute}/>"#,
                         svg_path(tile_outline)
                     );
                 }
@@ -888,12 +879,15 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// A page of PDF content: the operators that paint the items, the
-/// opacities they use (graphics states `/GS<k>`, `ca` and `CA` both) and
-/// the pictures (`/Im<k>`).
+/// opacities they use (graphics states `/GS<k>`, `ca` and `CA` both), the
+/// pictures (`/Im<k>`) and the patterns (`/P<k>`) that repeat one of them:
+/// the map of its unit square, with the rows from the top, onto the page and
+/// its number.
 pub(crate) struct PdfContent {
     pub operators: String,
     pub opacities: Vec<f32>,
     pub images: Vec<ColorImage>,
+    pub patterns: Vec<([f32; 6], usize)>,
 }
 
 /// The items as PDF operators on a page of `size` points of which the
@@ -902,16 +896,10 @@ pub(crate) fn pdf(items: &[Item], page: Rect, scale: f32) -> PdfContent {
     let mut ops = String::new();
     let mut opacities: Vec<f32> = Vec::new();
     let mut images = Vec::new();
-    let height = page.height() * scale;
+    let mut patterns = Vec::new();
     // the view's coordinates: y down from the top of the area
-    let _ = writeln!(
-        ops,
-        "1 j {s} 0 0 {ns} {tx} {ty} cm",
-        s = scale,
-        ns = -scale,
-        tx = -page.left() * scale,
-        ty = height + page.top() * scale
-    );
+    let (tx, ty) = (-page.left() * scale, page.bottom() * scale);
+    let _ = writeln!(ops, "1 j {scale} 0 0 {} {tx} {ty} cm", -scale);
     let state = |ops: &mut String, alpha: f32, opacities: &mut Vec<f32>| {
         let alpha = (alpha * 1000.0).round() / 1000.0;
         let index = opacities
@@ -940,39 +928,9 @@ pub(crate) fn pdf(items: &[Item], page: Rect, scale: f32) -> PdfContent {
         }
         match item {
             Item::Path {
-                path,
-                fill,
-                stroke,
-                even_odd,
-                ..
+                path, fill, stroke, ..
             } => {
-                let mut d = String::new();
-                for segment in path {
-                    match *segment {
-                        Segment::Move(p) => {
-                            number(&mut d, p.x);
-                            d.push(' ');
-                            number(&mut d, p.y);
-                            d.push_str(" m ");
-                        }
-                        Segment::Line(p) => {
-                            number(&mut d, p.x);
-                            d.push(' ');
-                            number(&mut d, p.y);
-                            d.push_str(" l ");
-                        }
-                        Segment::Cubic(a, b, c) => {
-                            for p in [a, b, c] {
-                                number(&mut d, p.x);
-                                d.push(' ');
-                                number(&mut d, p.y);
-                                d.push(' ');
-                            }
-                            d.push_str("c ");
-                        }
-                        Segment::Close => d.push_str("h "),
-                    }
-                }
+                let d = pdf_path(path);
                 // the opacity of a paint is set when the item does not
                 // paint with it already
                 let mut current = 1.0;
@@ -982,14 +940,7 @@ pub(crate) fn pdf(items: &[Item], page: Rect, scale: f32) -> PdfContent {
                         state(&mut ops, alpha, &mut opacities);
                         current = alpha;
                     }
-                    let rule = if *even_odd { "f*" } else { "f" };
-                    let _ = write!(
-                        ops,
-                        "{} {} {} rg {d}{rule} ",
-                        channel(r),
-                        channel(g),
-                        channel(b)
-                    );
+                    let _ = write!(ops, "{} {} {} rg {d}f ", channel(r), channel(g), channel(b));
                 }
                 if let Some((width, color)) = stroke {
                     let ([r, g, b], alpha) = unmultiplied(*color);
@@ -1006,19 +957,35 @@ pub(crate) fn pdf(items: &[Item], page: Rect, scale: f32) -> PdfContent {
                 }
             }
             Item::Image {
-                transform, image, ..
+                transform,
+                image,
+                tile_outline,
+                ..
             } => {
                 let [a, b, c, d, e, f] = *transform;
-                // the image space has its rows from the bottom: v = 1 - y
-                let _ = write!(
-                    ops,
-                    "{a} {b} {} {} {} {} cm /Im{} Do ",
-                    -c,
-                    -d,
-                    c + e,
-                    d + f,
-                    images.len()
-                );
+                if tile_outline.is_empty() {
+                    // the image space has its rows from the bottom: v = 1 - y
+                    let _ = write!(
+                        ops,
+                        "{a} {b} {} {} {} {} cm /Im{} Do ",
+                        -c,
+                        -d,
+                        c + e,
+                        d + f,
+                        images.len()
+                    );
+                } else {
+                    let _ = write!(
+                        ops,
+                        "/Pattern cs /P{} scn {}f ",
+                        patterns.len(),
+                        pdf_path(tile_outline)
+                    );
+                    // a pattern does not take the coordinates of the view
+                    let [a, c, e] = [a, c, e].map(|x| x * scale);
+                    let [b, d, f] = [b, d, f].map(|y| -y * scale);
+                    patterns.push(([a, b, c, d, e + tx, f + ty], images.len()));
+                }
                 images.push(image.clone());
             }
         }
@@ -1028,7 +995,40 @@ pub(crate) fn pdf(items: &[Item], page: Rect, scale: f32) -> PdfContent {
         operators: ops,
         opacities,
         images,
+        patterns,
     }
+}
+
+/// The operators of a path.
+fn pdf_path(path: &[Segment]) -> String {
+    let mut d = String::new();
+    for segment in path {
+        match *segment {
+            Segment::Move(p) => {
+                number(&mut d, p.x);
+                d.push(' ');
+                number(&mut d, p.y);
+                d.push_str(" m ");
+            }
+            Segment::Line(p) => {
+                number(&mut d, p.x);
+                d.push(' ');
+                number(&mut d, p.y);
+                d.push_str(" l ");
+            }
+            Segment::Cubic(a, b, c) => {
+                for p in [a, b, c] {
+                    number(&mut d, p.x);
+                    d.push(' ');
+                    number(&mut d, p.y);
+                    d.push(' ');
+                }
+                d.push_str("c ");
+            }
+            Segment::Close => d.push_str("h "),
+        }
+    }
+    d
 }
 
 fn channel(c: u8) -> String {
@@ -1056,6 +1056,74 @@ mod tests {
             .count();
         assert_eq!(corners, 4, "{path:?}");
         assert_eq!(path.last(), Some(&Segment::Close));
+    }
+
+    /// How often the lines of `path` turn around `p`.
+    fn turns(path: &[Segment], p: Pos2) -> i32 {
+        let mut turns = 0;
+        let (mut start, mut at) = (p, p);
+        for segment in path {
+            let to = match *segment {
+                Segment::Move(to) => {
+                    (start, at) = (to, to);
+                    continue;
+                }
+                Segment::Line(to) => to,
+                Segment::Close => start,
+                Segment::Cubic(..) => panic!("a curve"),
+            };
+            let right = (to - at).x * (p - at).y > (to - at).y * (p - at).x;
+            turns += match (at.y <= p.y, to.y <= p.y) {
+                (true, false) if !right => 1,
+                (false, true) if right => -1,
+                _ => 0,
+            };
+            at = to;
+        }
+        turns
+    }
+
+    #[test]
+    fn triangles_over_each_other_leave_no_hole() {
+        // the two triangles of a rectangle, which do not turn the same way
+        let square = |x0: f32, y0: f32, x1: f32, y1: f32| {
+            let [a, b, c, d] = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)].map(|(x, y)| pos2(x, y));
+            [[a, b, c], [a, d, c]]
+        };
+        let big = square(0.0, 0.0, 4.0, 4.0);
+        for (other, points) in [
+            (big, [(1.0, 2.0, 2), (3.0, 1.0, 2), (5.0, 2.0, 0)]),
+            (
+                square(2.0, 0.0, 6.0, 4.0),
+                [(1.0, 2.0, 1), (3.0, 1.0, 2), (5.0, 2.0, 1)],
+            ),
+            (
+                square(4.0, 0.0, 6.0, 4.0),
+                [(1.0, 2.0, 1), (5.0, 1.0, 1), (7.0, 2.0, 0)],
+            ),
+        ] {
+            let path = union_outline(&[big, other].concat());
+            for (x, y, times) in points {
+                assert_eq!(turns(&path, pos2(x, y)).abs(), times, "{x} {y}: {path:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_pdf_pattern_has_its_first_tile_where_the_view_has_it() {
+        let corners = [(30.0, 40.0), (38.0, 40.0), (38.0, 56.0)].map(|(x, y)| pos2(x, y));
+        let page = Rect::from_min_max(pos2(10.0, 20.0), pos2(110.0, 120.0));
+        let item = Item::Image {
+            clip: page,
+            transform: [4.0, 0.0, 0.0, 8.0, 30.0, 40.0],
+            image: ColorImage::filled([1, 1], Color32::RED),
+            tile_outline: union_outline(&[corners]),
+        };
+        let content = pdf(&[item], page, 2.0);
+        // (30, 40) of the view is 20 to the right of the page's left edge and
+        // 80 above its bottom, at two points a pixel
+        assert_eq!(content.patterns, [([8.0, 0.0, 0.0, -16.0, 40.0, 160.0], 0)]);
+        assert_eq!(content.images.len(), 1);
     }
 
     #[test]

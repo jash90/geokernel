@@ -1,7 +1,11 @@
 //! The files `ExportImage` writes are read back.
 
+use crate::draw::charts::pixel_tests::{self, differences, RECORDED, SIZE};
 use crate::headless::{Headless, Profile};
+use geo_app_core::app::App;
+use geo_app_core::geom::{Point, Rect};
 use geo_app_core::workbench::Workbench;
+use geo_kernel::kernel::image::RasterAsset;
 use std::path::PathBuf;
 
 const DT: f64 = 1.0 / 30.0;
@@ -208,9 +212,8 @@ fn an_svg_file_repeats_a_hatch_inside_the_drawn_region() {
     assert!(svg.contains(r##"fill="url(#tile"##));
 }
 
-/// The first of the least transparent pixels of every repeated picture in the
-/// SVG file of the document `bytes`.
-fn pattern_colours(bytes: &[u8], name: &str) -> Vec<[u8; 4]> {
+/// The SVG file of the document `bytes`.
+fn svg_file(bytes: &[u8], name: &str) -> String {
     let mut wb = Workbench::default();
     wb.load_bytes(bytes, name).unwrap();
     let mut h = Headless::new(wb, None, Profile::Desktop, (900.0, 700.0), 1.0);
@@ -225,7 +228,14 @@ fn pattern_colours(bytes: &[u8], name: &str) -> Vec<[u8; 4]> {
     h.frame(DT, vec![]);
     let svg = std::fs::read_to_string(&path).unwrap();
     std::fs::remove_file(&path).unwrap();
-    svg.split("<pattern")
+    svg
+}
+
+/// The first of the least transparent pixels of every repeated picture in the
+/// SVG file of the document `bytes`.
+fn pattern_colours(bytes: &[u8], name: &str) -> Vec<[u8; 4]> {
+    svg_file(bytes, name)
+        .split("<pattern")
         .skip(1)
         .map(|pattern| {
             let (_, data) = pattern.split_once("base64,").unwrap();
@@ -254,6 +264,64 @@ fn bars_that_share_a_pattern_keep_their_opacity_and_colour_in_an_svg_file() {
 </tags></element></construction></geogebra>"#;
     let colours = pattern_colours(file.as_bytes(), "hatches");
     assert_eq!(colours, [[153, 51, 0, 255], [0, 160, 0, 255]]);
+}
+
+#[test]
+fn the_dots_of_a_step_graph_cover_all_its_lines_in_an_svg_file() {
+    // the first line in the colour of the dots, the second one in blue
+    let file = include_bytes!("../../../../golden/ggb/saved/saved-chart-pixels-009.xml");
+    let svg = svg_file(file, "steps");
+    let last = |colour: &str| svg.rfind(&format!("fill=\"{colour}\"")).unwrap();
+    assert!(last("#0000ff") < last("#993300"), "{svg}");
+}
+
+/// The view of `wb` as the pixels of charts are recorded, and a request for a
+/// picture of it.
+fn chart_view(wb: Workbench) -> (App, super::PictureRequest) {
+    let mut app = pixel_tests::app(wb);
+    let side = SIZE as f32;
+    let canvas = Rect::from_min_max(Point::new(0.0, 0.0), Point::new(side, side));
+    let transform = app.camera.unwrap().transform(SIZE as f64, SIZE as f64);
+    app.view = Some((canvas, transform));
+    let request = super::view_for_clipboard(&app).unwrap();
+    (app, request)
+}
+
+/// The points that a picture or a hatch fills, which the reader of an SVG file
+/// leaves out, and a line that only a window moves to whole pixels.
+const NOT_IN_A_FILE: [&str; 9] = [
+    "half",
+    "mark",
+    "paper",
+    ", background",
+    "beside the later bar",
+    "slice 2",
+    "their outline",
+    "these bars",
+    "default outline",
+];
+
+#[test]
+fn charts_have_the_recorded_colours_in_an_svg_file() {
+    let mut found = Vec::new();
+    for case in RECORDED.split("\nfile ").skip(1) {
+        let mut lines = case.lines();
+        let name = lines.next().unwrap();
+        let recorded: Vec<&str> = lines
+            .filter(|line| !NOT_IN_A_FILE.iter().any(|end| line.ends_with(end)))
+            .collect();
+        let (mut app, request) = chart_view(pixel_tests::open(name));
+        let svg = super::svg(&mut app, &request).unwrap();
+        let drawn = RasterAsset::decode(svg.into_bytes()).unwrap();
+        assert_eq!(drawn.size(), [SIZE as u32; 2]);
+        let on_white = |&[r, g, b, a]: &[u8; 4]| {
+            [r, g, b].map(|c| 255 - ((255 - u32::from(c)) * u32::from(a) / 255) as u8)
+        };
+        let pixels: Vec<_> = drawn.rgba().as_chunks().0.iter().map(on_white).collect();
+        let different = differences(&pixels, &recorded);
+        found.extend(different.into_iter().map(|line| format!("{name} {line}")));
+    }
+    assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
 #[test]
@@ -337,6 +405,60 @@ fn a_pdf_file_is_a_page_of_vector_paths_at_the_printing_scale() {
     let line = pdf[at..].split(|&b| b == b'\n').next().unwrap();
     let offset: usize = std::str::from_utf8(line).unwrap().parse().unwrap();
     assert!(pdf[offset..].starts_with(b"xref\n0 5\n"));
+}
+
+/// The objects of a PDF file, each at its place in the cross-reference table.
+fn pdf_objects(pdf: &[u8]) -> Vec<String> {
+    let text = |from: usize| String::from_utf8_lossy(&pdf[from..]);
+    let marker = b"startxref\n";
+    let at = pdf.windows(marker.len()).rposition(|w| w == marker);
+    let at = text(at.unwrap() + marker.len());
+    let table = text(at.lines().next().unwrap().parse().unwrap());
+    assert!(table.starts_with("xref\n0 "), "{table}");
+    let used = table
+        .lines()
+        .filter_map(|line| line.strip_suffix(" 00000 n "));
+    used.enumerate()
+        .map(|(i, offset)| {
+            let object = text(offset.parse().unwrap());
+            let body = object.strip_prefix(&format!("{} 0 obj\n", i + 1));
+            let body = body.unwrap_or_else(|| panic!("object {}", i + 1));
+            body.split("\nendobj").next().unwrap().to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn a_pdf_file_repeats_the_hatches_and_pictures_of_a_view() {
+    let hatched = "p = Polygon((-3, -2), (3, -2), (1, 3))\nbars = BarChart({4}, {2})";
+    let mut hatched = Workbench::from_script(hatched).unwrap();
+    let both = ["p".into(), "bars".into()];
+    let field = geo_app_core::properties::Field::FillType;
+    hatched.edit_property(&both, field, "1", None).unwrap();
+    for (wb, fills) in [
+        (hatched, 2),
+        // a bar and a slice with a picture at 0.4 and 0.5, one bar opaque
+        (pixel_tests::open("saved-chart-pixels-001.ggb"), 3),
+        // the picture of a chart under a chessboard of its bar
+        (pixel_tests::open("saved-chart-pixels-005.ggb"), 7),
+    ] {
+        let (mut app, request) = chart_view(wb);
+        let pdf = super::pdf(&mut app, &request).unwrap();
+        let objects = pdf_objects(&pdf);
+        let page = &objects[2];
+        let painted: Vec<_> = objects[3].match_indices("/Pattern cs /P").collect();
+        assert_eq!(painted.len(), fills, "{page}");
+        for i in 0..fills {
+            assert!(objects[3].contains(&format!("/Pattern cs /P{i} scn ")));
+            let (_, number) = page.split_once(&format!("/P{i} ")).unwrap();
+            let number: usize = number.split(' ').next().unwrap().parse().unwrap();
+            let pattern = &objects[number - 1];
+            assert!(pattern.contains("/PatternType 1"), "{pattern}");
+            let (_, image) = pattern.split_once("/Im ").unwrap();
+            let image: usize = image.split(' ').next().unwrap().parse().unwrap();
+            assert!(objects[image - 1].contains("/Subtype /Image"), "{pattern}");
+        }
+    }
 }
 
 #[test]

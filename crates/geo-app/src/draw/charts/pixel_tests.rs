@@ -6,23 +6,28 @@ use crate::workbench::Workbench;
 use geo_app_core::app::App;
 use geo_app_core::properties::Field;
 
-const RECORDED: &str = include_str!("../../../tests/fixtures/chart_pixels.txt");
-const SIZE: usize = 600;
+pub(crate) const RECORDED: &str = include_str!("../../../tests/fixtures/chart_pixels.txt");
+pub(crate) const SIZE: usize = 600;
 
-/// The picture of the view of `wb` as it is exported, 50 pixels a unit
-/// around the origin.
-fn picture(wb: Workbench) -> Vec<[u8; 3]> {
+/// `wb` without its axes and grid, 50 pixels a unit around the origin.
+pub(crate) fn app(wb: Workbench) -> App {
     let mut app = App::new(wb, None);
     app.camera = Some(geo_app_core::view::Camera::STANDARD);
     app.decor.axes = false;
     app.decor.grid = false;
+    app
+}
+
+/// The picture of the view of `wb` as it is exported.
+fn picture(wb: Workbench) -> Vec<[u8; 3]> {
+    let mut app = app(wb);
     let view = (SIZE as f32, SIZE as f32);
     let area = area(&app, view);
     let mut renderer = ViewRenderer::scaled(view, area, 1.0, (SIZE, SIZE));
     renderer.render(&mut app).pixels.clone()
 }
 
-fn open(name: &str) -> Workbench {
+pub(crate) fn open(name: &str) -> Workbench {
     let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
     let mut wb = Workbench::default();
     let bytes = std::fs::read(format!("{saved}/{name}")).unwrap();
@@ -31,7 +36,7 @@ fn open(name: &str) -> Workbench {
 }
 
 /// The recorded pixels `pixels` disagrees with by more than two levels.
-fn differences(pixels: &[[u8; 3]], recorded: &[&str]) -> Vec<String> {
+pub(crate) fn differences(pixels: &[[u8; 3]], recorded: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     for line in recorded {
         let mut words = line.splitn(4, ' ');
