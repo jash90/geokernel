@@ -290,6 +290,17 @@ fn a_late_label_changes_nothing_that_reads_a_name() {
             ],
         ),
         (
+            "a colour with a cell that was empty",
+            CELLS,
+            &[
+                Line("S = (1, 1)"),
+                Cell("E1", "=C1 + 1"),
+                Edit("S", Field::DynamicRed, "C1 / 10"),
+                Cell("C1", "5"),
+                Cell("E1", "7"),
+            ],
+        ),
+        (
             "a reader of a moved point",
             HYPERBOLA,
             &[

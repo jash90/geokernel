@@ -58,9 +58,9 @@ impl<'a> Pairs<'a> {
 }
 
 /// Whether `made` has the objects of `c`: the same labels, each on an object
-/// of the same kind that reads the same ones, the same conditions to show
-/// them, and the same labels for the outputs that still wait for one. The
-/// values may differ: a random number draws again.
+/// of the same kind that reads the same ones, the same dynamic colours and
+/// conditions to show them, and the same labels for the outputs that still
+/// wait for one. The values may differ: a random number draws again.
 pub(super) fn same_document(
     (c, log): (&Construction, &Log),
     (made, kept): (&Construction, &Log),
@@ -77,7 +77,8 @@ pub(super) fn same_document(
         let Some(other) = made.id(c.label(id)).filter(|&id| !made.is_blank_cell(id)) else {
             return false;
         };
-        if !pairs.same_rule(id, other) {
+        let (colours, others) = (&c.appearance(id).dynamic, &made.appearance(other).dynamic);
+        if !pairs.same_rule(id, other) || colours.channels != others.channels {
             return false;
         }
         let owner = c.output_owner(id).unwrap_or(id);
