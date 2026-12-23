@@ -625,7 +625,7 @@ impl Saved {
             s.defs.push((i, def));
             // Both tangent outputs read the same contact points. The helper
             // can belong to a sibling outside the sampled chain.
-            if c.continuous() && super::TangentDef::of(def).is_some() {
+            if super::TangentDef::of(def).is_some() {
                 if let Some(slot) = c.tangent_slot(i) {
                     let helper = c.tangent_outputs[slot].helper;
                     s.tangents
@@ -2045,10 +2045,20 @@ impl Branches {
     }
 
     fn step(&mut self, c: &mut Construction, i: usize) {
+        let def = c.defs[i];
+        // The tangent at a path point of its own conic is the raw polar, also
+        // where the coordinates overflow. Other tangents follow the live pair
+        // only in the continuous mode (DIFFERENCES.md). Intersect(tangent,
+        // conic) reads the contact from this helper directly. Saved puts the
+        // live state back even on work exhaustion.
+        let tangent = super::TangentDef::of(def);
+        if let Some(d) = tangent.filter(|d| c.continuous() || d.at_path_point(c)) {
+            c.update_tangent(i, d);
+            return;
+        }
         if !c.continuous() {
             return recompute(c, i);
         }
-        let def = c.defs[i];
         let value = if let Def::IntersectConics(d) = def {
             let state = self.pairs.entry(i).or_insert_with(|| {
                 let slot = c.conic_intersection_slot(i).expect("conic pair output");
@@ -2074,11 +2084,6 @@ impl Branches {
             let state = self.pairs.get_mut(&i).expect("seeded circle pair");
             state.refresh(d, c, true);
             state.value(d, c)
-        } else if let Some(d) = super::TangentDef::of(def) {
-            // Intersect(tangent, conic) reads the contact from this
-            // helper directly. Saved restores it even on work exhaustion.
-            c.update_tangent(i, d);
-            return;
         } else {
             let d = match def {
                 Def::IntersectLineConic(d) => d,
@@ -2758,6 +2763,35 @@ mod tests {
         }
         assert!(super::record_slider(&mut c, q, slider, q).defined);
         assert_eq!(snapshot(&c), before);
+    }
+
+    #[test]
+    fn refused_fixed_locus_restores_the_tangent_at_a_path_point() {
+        let mut c = crate::script::load(
+            "O=(0,0)\nm=Circle(O,1)\nP=Point(m)\ng=Tangent(P,m)\nQ=Intersect(g,m,1)",
+        )
+        .unwrap();
+        let mover = c.id("P").unwrap();
+        let q = c.id("Q").unwrap();
+        let helper = c.resolve_label("g").unwrap();
+        let snapshot =
+            |c: &crate::Construction| format!("{:?}", c.intersection_state(helper).unwrap());
+        let before = snapshot(&c);
+        let point = c.value(q);
+        let start = crate::expr::work_done();
+        assert!(super::record_path(&mut c, q, mover, q).defined);
+        let work = crate::expr::work_done() - start;
+        assert_eq!(snapshot(&c), before);
+        assert!(c.value(q).identical(&point));
+        // stop at each visit of a few cascades in the middle of the interval
+        for allowance in work / 2..work / 2 + 9 {
+            let end = crate::expr::work_done() + allowance;
+            let data =
+                crate::expr::with_work_deadline(end, || super::record_path(&mut c, q, mover, q));
+            assert!(!data.defined);
+            assert_eq!(snapshot(&c), before);
+            assert!(c.value(q).identical(&point));
+        }
     }
 
     #[test]

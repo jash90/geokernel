@@ -60,6 +60,14 @@ impl TangentDef {
         })
     }
 
+    /// Whether the tangent is taken at a path point of its own conic, which
+    /// is incident by construction. An arc is left out.
+    pub(crate) fn at_path_point(self, c: &Construction) -> bool {
+        self.point
+            && c.arc(self.conic).is_none()
+            && matches!(c.def(self.input), Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == self.conic)
+    }
+
     pub(crate) fn same_algorithm(self, other: Self) -> bool {
         self.input == other.input && self.conic == other.conic && self.point == other.point
     }
@@ -103,9 +111,7 @@ impl TangentState {
             .map(|part| part.conic)
             .or_else(|| c.conic(d.conic))
             .filter(|data| data.defined);
-        let incident_path = d.point
-            && part.is_none()
-            && matches!(c.def(d.input), Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) if path == d.conic);
+        let incident_path = d.at_path_point(c);
         let source = if incident_path {
             c.path_state(d.input)
                 .filter(|p| p.is_defined())
