@@ -40,7 +40,8 @@ impl Look {
         pattern: Option<(TextureId, [f64; 2])>,
         opacity: f64,
     ) -> Self {
-        let paper = if alpha > 0.0 { paper } else { Color32::BLACK };
+        let seen = eight_bit(alpha) > 0.0;
+        let paper = if seen { paper } else { Color32::BLACK };
         Self {
             plain: faded(paper, opacity),
             tint: faded(marks, opacity),
