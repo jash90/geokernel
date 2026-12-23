@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-015",
+  "script": [
+    "k = 2",
+    "A = (1, 1)",
+    "L = {2, 3, 4}",
+    "M = {2, 3, 4}",
+    "bars = BarChart({2, 3, 4}, {2, 3, 4})",
+    "pie = PieChart({1, 2, 3})",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, 1)",
+    "table = BarChart(0, 3, {2, 3, 4})",
+    "reader = bars + 1",
+    "bars = BarChart({2, 3, 4}, {2, 3, 4}, 0.5)",
+    "pie = PieChart({1, 2, 3}, (1, 1), 2)",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, 60°)",
+    "table = BarChart({2, 3, 4}, {2, 3, 4}, 1)"
+  ],
+  "objects": {
+    "k": { "type": "number", "defined": true, "value": 2.0 },
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 4.0 }
+      ]
+    },
+    "M": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 4.0 }
+      ]
+    },
+    "bars": { "type": "number", "defined": true, "value": 4.5 },
+    "reader": { "type": "number", "defined": true, "value": 5.5 },
+    "pie": {
+      "type": "piechart",
+      "defined": true,
+      "center": [1.0, 1.0],
+      "radius": 2.0,
+      "fractions": [0.16666666666666666, 0.3333333333333333, 0.5]
+    },
+    "wide": { "type": "number", "defined": true, "value": 9.424777960769381 },
+    "table": { "type": "number", "defined": true, "value": 9.0 }
+  }
+}

@@ -654,6 +654,11 @@ may set `angle_unit` (`degree` or `radiant`). A `style` step sets presentation
 properties through the setters of the element (colour, opacity, line, point
 and fill style, layer, flags, dynamic colour, slider placement and so on);
 the `styles` topic has one fixture per family of kinds for the export oracle.
+A `bar` number names the bar or slice a chart style is for (2 without one), and
+a `filling_edit` step is an edit of the filling panel of the Style tab: it drives
+`FillingModel` with a listener that shows the values of the step. `reopen` saves
+the document and reads it again, and `run` runs one more input line. The
+`chart-parts` topic uses them for the styles of single bars and slices.
 A run with topic names (`harness.sh saved styles`) rewrites those cases only. `crates/geo-import/tests/saved.rs`
 imports each file and compares it with its snapshot: this covers, for exactly the states the cases reach, that the
 n-th output slot of a saved `Intersect` or `Tangent` is the n-th object of the

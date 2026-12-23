@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-001",
+  "script": [
+    "bars = BarChart({2, 3, 4, 6}, {2, 0, 4, 1})",
+    "pie = PieChart({1, 2, 3, 4})",
+    "stick = StickGraph({1, 2, 3}, {2, 3, 1})",
+    "step = StepGraph({1, 2, 4}, {2, 3, 1}, true)"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": true, "value": 7.0 },
+    "pie": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.1, 0.2, 0.3, 0.4]
+    },
+    "stick": { "type": "number", "defined": true, "value": 6.0 },
+    "step": { "type": "number", "defined": true, "value": 6.0 }
+  }
+}

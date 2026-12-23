@@ -26,8 +26,16 @@ use vello_cpu::{
     Pixmap, RenderContext, Resources,
 };
 
-/// Frames a tile nobody drew is kept.
+/// Frames a tile nobody drew is kept, and those one is kept while the tiles
+/// take more than [`MAX_BYTES`].
 const KEEP_FRAMES: u64 = 600;
+const KEEP_FRAMES_FULL: u64 = 4;
+
+/// The tiles one drawing of a view shows for its objects, and as many for
+/// the bars and slices of its charts, and the bytes of their pixels. A file
+/// can name 200,000 different ones, and the largest takes 5 MB.
+const MAX_TILES: usize = 128;
+const MAX_BYTES: usize = 64 << 20;
 
 /// The font size the symbol is drawn at (`24 * exportScale`).
 const SYMBOL_FONT: f32 = 24.0;
@@ -63,8 +71,8 @@ struct Stamp {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct Key {
     pattern: Pattern,
-    angle: i32,
-    distance: i32,
+    /// The angle and the distance the tile is drawn with (`hatching::drawn`).
+    drawn: (i32, i32),
     /// The stroke's width; a dashed object's pattern strokes are full.
     stroke: u32,
     /// The glyph of the symbols pattern.
@@ -76,7 +84,64 @@ struct Entry {
     texture: TextureHandle,
     /// The size of the tile in points.
     size: [f64; 2],
+    bytes: usize,
     glyph: Option<Stamp>,
+}
+
+/// The hatch of a fill, or of one bar or slice.
+#[derive(Clone, Copy)]
+pub(super) struct Hatch<'a> {
+    pub pattern: Pattern,
+    pub angle: i32,
+    pub distance: i32,
+    pub symbol: Option<&'a str>,
+}
+
+impl<'a> From<&'a Fill> for Hatch<'a> {
+    fn from(fill: &'a Fill) -> Self {
+        Self {
+            pattern: fill.pattern,
+            angle: fill.angle,
+            distance: fill.distance,
+            symbol: fill.symbol.as_deref(),
+        }
+    }
+}
+
+/// Whose fill a tile is for: the regions of objects keep their patterns
+/// however many the bars of a chart have.
+#[derive(Clone, Copy)]
+pub(super) enum User {
+    Object,
+    Part,
+}
+
+/// The drawing shows as many patterns as it may: the region is filled
+/// without one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Full;
+
+/// The tiles a drawing has used.
+#[derive(Clone, Copy, Default)]
+struct Used {
+    tiles: usize,
+    bytes: usize,
+    full: bool,
+}
+
+impl Used {
+    /// Counts one more of `tiles` and `bytes`. The first that is refused
+    /// ends it, so that each frame picks the same ones.
+    fn add(&mut self, tiles: usize, bytes: usize) -> Result<(), Full> {
+        self.tiles += tiles;
+        self.bytes += bytes;
+        self.full |= self.tiles > MAX_TILES || self.bytes > MAX_BYTES;
+        if self.full {
+            Err(Full)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 #[derive(Default)]
@@ -84,6 +149,8 @@ pub(super) struct Tiles {
     entries: HashMap<Key, Entry>,
     seen: HashMap<Key, u64>,
     frames: u64,
+    /// By [`User`].
+    used: [Used; 2],
 }
 
 fn tiles(painter: &eframe::egui::Painter) -> Arc<Mutex<Tiles>> {
@@ -214,6 +281,11 @@ fn draw(raster: &mut RenderContext, tile: &Tile, stroke: f64) {
     }
 }
 
+/// The pixels of a tile drawn at `density` device pixels to a point.
+fn pixels(tile: &Tile, density: f64) -> [u16; 2] {
+    [tile.width, tile.height].map(|points| ((f64::from(points) * density).round() as u16).max(1))
+}
+
 /// The tile as it is drawn for the screen: rasterized at `density` device
 /// pixels to a point, with the symbol over it.
 fn rasterize(
@@ -223,8 +295,7 @@ fn rasterize(
     symbol: Option<(&ColorImage, [f32; 2], f64)>,
 ) -> ColorImage {
     RASTERED.with(|n| n.set(n.get() + 1));
-    let side = |points: i32| ((f64::from(points) * density).round() as u16).max(1);
-    let (width, height) = (side(tile.width), side(tile.height));
+    let [width, height] = pixels(tile, density);
     let mut context = RenderContext::new(width, height);
     context.set_transform(Affine::scale(density));
     draw(&mut context, tile, stroke);
@@ -264,61 +335,80 @@ fn rasterize(
 }
 
 impl Tiles {
-    /// Notes a frame and forgets the tiles nobody drew for a while.
+    /// Notes a drawing of a view and forgets the tiles nobody drew for a while.
     pub fn begin_frame(&mut self) {
         self.frames += 1;
-        if self.frames.is_multiple_of(64) && !self.entries.is_empty() {
+        self.used = Default::default();
+        let full = self
+            .entries
+            .values()
+            .map(|entry| entry.bytes)
+            .sum::<usize>()
+            > MAX_BYTES;
+        if (full || self.frames.is_multiple_of(64)) && !self.seen.is_empty() {
             let now = self.frames;
-            self.entries.retain(|key, _| {
-                self.seen
-                    .get(key)
-                    .is_some_and(|&seen| seen + KEEP_FRAMES >= now)
-            });
+            let keep = if full { KEEP_FRAMES_FULL } else { KEEP_FRAMES };
+            self.entries
+                .retain(|key, _| self.seen.get(key).is_some_and(|&seen| seen + keep >= now));
             self.seen.retain(|key, _| self.entries.contains_key(key));
         }
     }
 
-    /// The texture of the tile of `fill`, stroked `stroke` points wide, and
+    /// The texture of the tile of `hatch`, stroked `stroke` points wide, and
     /// the tile's size in points. `None` while the symbol has no glyph in
     /// the font atlas.
-    pub fn get(
+    pub fn get<'a>(
         &mut self,
         ctx: &Context,
-        fill: &Fill,
+        hatch: impl Into<Hatch<'a>>,
         stroke: f32,
-    ) -> Option<(TextureId, [f64; 2])> {
+        user: User,
+    ) -> Result<Option<(TextureId, [f64; 2])>, Full> {
+        let hatch = hatch.into();
         // HatchingHandler creates its desktop pattern image at one pixel
         // per tile unit. TexturePaint scales that image with the view.
         // Symbols still come from the context's device-density font atlas.
-        let density = if fill.pattern == Pattern::Symbols {
+        let density = if hatch.pattern == Pattern::Symbols {
             ctx.pixels_per_point()
         } else {
             1.0
         };
         let key = Key {
-            pattern: fill.pattern,
-            angle: fill.angle,
-            distance: fill.distance,
+            pattern: hatch.pattern,
+            drawn: hatching::drawn(hatch.angle, hatch.distance),
             stroke: stroke.to_bits(),
-            symbol: fill
+            symbol: hatch
                 .symbol
-                .as_deref()
                 .and_then(|text| text.chars().next())
-                .filter(|_| fill.pattern == Pattern::Symbols),
+                .filter(|_| hatch.pattern == Pattern::Symbols),
             density: density.to_bits(),
         };
-        let (font, glyph) = match &fill.symbol {
-            Some(text) if fill.pattern == Pattern::Symbols => {
-                let ((ascent, descent), glyph) = symbol(ctx, text, fill.distance)?;
-                (Some((ascent, descent)), Some(glyph))
+        let used = &mut self.used[user as usize];
+        if self.seen.get(&key) == Some(&self.frames) {
+            let entry = self.entries.get(&key);
+            return Ok(entry.map(|entry| (entry.texture.id(), entry.size)));
+        }
+        used.add(1, 0)?;
+        let (font, glyph) = match hatch.symbol {
+            Some(text) if hatch.pattern == Pattern::Symbols => {
+                let Some((font, glyph)) = symbol(ctx, text, hatch.distance) else {
+                    self.entries.remove(&key);
+                    self.seen.insert(key, self.frames);
+                    return Ok(None);
+                };
+                (Some(font), Some(glyph))
             }
             _ => (None, None),
         };
         if let Some(entry) = self.entries.get(&key).filter(|entry| entry.glyph == glyph) {
+            used.add(0, entry.bytes)?;
             self.seen.insert(key, self.frames);
-            return Some((entry.texture.id(), entry.size));
+            return Ok(Some((entry.texture.id(), entry.size)));
         }
-        let tile = hatching::tile(fill.pattern, fill.angle, fill.distance, font);
+        let tile = hatching::tile(hatch.pattern, hatch.angle, hatch.distance, font);
+        let [width, height] = pixels(&tile, f64::from(density)).map(usize::from);
+        let bytes = 4 * width * height;
+        used.add(0, bytes)?;
         let cut = match glyph {
             Some(glyph) => {
                 let baseline = tile
@@ -329,7 +419,10 @@ impl Tiles {
                         _ => None,
                     })
                     .unwrap_or(0.0);
-                Some((cut_out(ctx, glyph)?, glyph.offset, baseline))
+                let Some(image) = cut_out(ctx, glyph) else {
+                    return Ok(None);
+                };
+                Some((image, glyph.offset, baseline))
             }
             None => None,
         };
@@ -356,13 +449,14 @@ impl Tiles {
             _ => Entry {
                 texture: ctx.load_texture("fill pattern", image, options),
                 size,
+                bytes,
                 glyph: None,
             },
         };
         let texture = entry.texture.id();
         self.entries.insert(key.clone(), Entry { glyph, ..entry });
         self.seen.insert(key, self.frames);
-        Some((texture, size))
+        Ok(Some((texture, size)))
     }
 }
 
@@ -398,7 +492,7 @@ mod tests {
 
     /// The tile of `fill`, and the pixels the context was given for it.
     fn tile(ctx: &Context, tiles: &mut Tiles, fill: &Fill) -> (TextureId, [f64; 2], ColorImage) {
-        let (texture, size) = tiles.get(ctx, fill, 2.5).unwrap();
+        let (texture, size) = tiles.get(ctx, fill, 2.5, User::Object).unwrap().unwrap();
         let mut out = ctx.run_ui(eframe::egui::RawInput::default(), |_| {});
         let keys: Vec<_> = out.textures_delta.set.keys().copied().collect();
         let image = out
@@ -450,7 +544,8 @@ mod tests {
         out.textures_delta.clear();
         for _ in 0..3 {
             let (again, again_size) = tiles
-                .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5)
+                .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5, User::Object)
+                .unwrap()
                 .unwrap();
             assert_eq!((again, again_size), (texture, size));
         }
@@ -463,14 +558,16 @@ mod tests {
         out.textures_delta.clear();
         // Another look is another texture.
         let (other, other_size) = tiles
-            .get(&ctx, &fill(Pattern::Hatch, 20, None), 2.5)
+            .get(&ctx, &fill(Pattern::Hatch, 20, None), 2.5, User::Object)
+            .unwrap()
             .unwrap();
         assert_eq!(other_size, [28.0, 28.0]);
         assert_ne!(other, texture);
         assert_eq!(tiles_rastered(), rastered + 1);
         // A thicker stroke is another tile too.
         let (thick, _) = tiles
-            .get(&ctx, &fill(Pattern::Hatch, 10, None), 5.0)
+            .get(&ctx, &fill(Pattern::Hatch, 10, None), 5.0, User::Object)
+            .unwrap()
             .unwrap();
         assert_ne!(thick, texture);
     }
@@ -543,7 +640,13 @@ mod tests {
         let ctx = context();
         let mut tiles = Tiles::default();
         assert!(tiles
-            .get(&ctx, &fill(Pattern::Symbols, 10, Some("\u{10ffff}")), 2.5)
+            .get(
+                &ctx,
+                &fill(Pattern::Symbols, 10, Some("\u{10ffff}")),
+                2.5,
+                User::Object
+            )
+            .unwrap()
             .is_none());
         assert_eq!(tiles_rastered(), 0);
     }
@@ -571,7 +674,8 @@ mod tests {
         let ctx = context();
         let mut tiles = Tiles::default();
         let (texture, _) = tiles
-            .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5)
+            .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5, User::Object)
+            .unwrap()
             .unwrap();
         for _ in 0..64 {
             tiles.begin_frame();
@@ -585,7 +689,8 @@ mod tests {
                 tiles.begin_frame();
             }
             let (again, _) = tiles
-                .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5)
+                .get(&ctx, &fill(Pattern::Hatch, 10, None), 2.5, User::Object)
+                .unwrap()
                 .unwrap();
             assert_eq!(again, texture);
         }
@@ -595,5 +700,67 @@ mod tests {
         let mut out = ctx.run_ui(eframe::egui::RawInput::default(), |_| {});
         assert!(out.textures_delta.free.contains(&texture));
         out.textures_delta.clear();
+    }
+
+    #[test]
+    fn a_drawing_uses_a_bounded_number_of_tiles_for_each_user() {
+        let ctx = context();
+        let mut tiles = Tiles::default();
+        let hatch = |tiles: &mut Tiles, distance: i32, angle: i32, user| {
+            let fill = Fill {
+                angle,
+                ..fill(Pattern::Weaving, distance, None)
+            };
+            tiles.get(&ctx, &fill, 2.5, user)
+        };
+        // The largest ones: their bytes.
+        for drawing in 0..3 {
+            tiles.begin_frame();
+            let rastered = tiles_rastered();
+            let shown = (0..40).map(|n| hatch(&mut tiles, 50 - n, 5, User::Part));
+            let shown: Vec<_> = shown.map(|tile| tile.is_ok()).collect();
+            let first = shown.iter().position(|shown| !shown).unwrap();
+            assert!((12..=20).contains(&first), "{first}");
+            assert!(shown[first..].iter().all(|shown| !shown));
+            // What the drawing shows already stays, also for a saved distance
+            // and angle that come to the same tile.
+            assert!(hatch(&mut tiles, 80, 7, User::Part).is_ok());
+            assert!(hatch(&mut tiles, 6, 45, User::Object).is_ok());
+            let made = if drawing == 0 { first as u64 + 1 } else { 0 };
+            assert_eq!(tiles_rastered() - rastered, made);
+        }
+        // Small ones: their number.
+        tiles.begin_frame();
+        let shown = |tiles: &mut Tiles, user| {
+            let distances = (0..400).map(|n| (5 + n % 20, 20 + 5 * (n / 20)));
+            let shown =
+                distances.filter(|&(distance, angle)| hatch(tiles, distance, angle, user).is_ok());
+            shown.count()
+        };
+        assert_eq!(shown(&mut tiles, User::Part), MAX_TILES);
+        assert_eq!(shown(&mut tiles, User::Object), 2 * MAX_TILES);
+    }
+
+    /// A slider can show other patterns in every frame.
+    #[test]
+    fn tiles_of_past_drawings_make_room_for_others() {
+        let ctx = context();
+        let mut tiles = Tiles::default();
+        for drawing in 0..200 {
+            tiles.begin_frame();
+            let fill = Fill {
+                angle: 5,
+                distance: 50 - drawing % 40,
+                ..fill(Pattern::Weaving, 50, None)
+            };
+            assert!(tiles.get(&ctx, &fill, drawing as f32, User::Object).is_ok());
+            let bytes: usize = tiles.entries.values().map(|entry| entry.bytes).sum();
+            assert!(bytes <= MAX_BYTES + (6 << 20), "{drawing}: {bytes}");
+        }
+        assert!(tiles.seen.len() == tiles.entries.len());
+        assert!(tiles.seen.len() < 40, "{}", tiles.seen.len());
+        ctx.run_ui(eframe::egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
     }
 }

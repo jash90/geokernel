@@ -1,0 +1,11 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-018",
+  "script": [
+    "bars = BarChart({2, 3, 4}, {2, 3, 4}, 1)",
+    "bars = BarChart({2, 3, 4}, {2, 3, 4}, -1)"
+  ],
+  "objects": {
+    "bars": { "type": "number", "defined": false }
+  }
+}

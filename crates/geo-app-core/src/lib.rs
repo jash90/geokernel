@@ -13,6 +13,7 @@ pub mod arc;
 mod bound;
 pub mod camera;
 pub mod cas;
+pub mod chart_parts;
 pub mod commands;
 pub mod context_menu;
 pub mod defaults;

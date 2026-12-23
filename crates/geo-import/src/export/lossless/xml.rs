@@ -94,27 +94,41 @@ impl<'a> Node<'a> {
             "macro" => self.attributes.get("cmdName").map(String::as_str),
             "view" => self.attributes.get("id").map(String::as_str),
             "pane" => self.attributes.get("location").map(String::as_str),
+            "tag" => self.attributes.get("key").map(String::as_str),
             _ => None,
         }
     }
 
+    /// The bar or slice a `<tag>` of a chart styles.
+    fn part(&self) -> Option<&str> {
+        let bar = self.attributes.get("barNumber");
+        bar.filter(|_| self.name == "tag").map(String::as_str)
+    }
+
     fn keys(&self) -> Vec<Key<'_>> {
         let mut counts = BTreeMap::new();
-        self.children
+        let mut keys: Vec<_> = self
+            .children
             .iter()
             .map(|child| {
                 let name = child.name.as_str();
-                let id = child.identity();
-                let count = counts.entry((name, id)).or_insert(0);
+                let (id, part) = (child.identity(), child.part());
+                let count = counts.entry((name, id, part)).or_insert(0);
                 let key = Key {
                     name,
                     id,
+                    part,
                     ordinal: *count,
                 };
                 *count += 1;
                 key
             })
-            .collect()
+            .collect();
+        // The reader keeps the last tag of a part, so they count from there.
+        for key in keys.iter_mut().filter(|key| key.name == "tag") {
+            key.ordinal = counts[&(key.name, key.id, key.part)] - 1 - key.ordinal;
+        }
+        keys
     }
 }
 
@@ -122,6 +136,7 @@ impl<'a> Node<'a> {
 struct Key<'a> {
     name: &'a str,
     id: Option<&'a str>,
+    part: Option<&'a str>,
     ordinal: usize,
 }
 
@@ -285,12 +300,16 @@ fn merge_children(
         })
         .peekable();
 
+    let removed = |key: &Key<'_>| {
+        let last = Key { ordinal: 0, ..*key };
+        base_map.contains_key(&last) && !changed_map.contains_key(&last)
+    };
     let mut cursor = source.body;
     for (key, node) in source_keys.into_iter().zip(&source.children) {
         push(out, &source.xml[cursor..node.start])?;
         cursor = node.end;
         match (base_map.get(&key), changed_map.get(&key)) {
-            (None, Some((_, new))) if matches!(key.name, "cell" | "macro") => {
+            (None, Some((_, new))) if matches!(key.name, "cell" | "macro" | "tag") => {
                 let empty = Node {
                     xml: "",
                     name: node.name.clone(),
@@ -303,6 +322,8 @@ fn merge_children(
                 };
                 merge_node(out, node, &empty, new)?;
             }
+            // A tag that another one of its part shadowed goes with that one.
+            (None, None) if key.name == "tag" && key.ordinal > 0 && removed(&key) => {}
             (None, _) => push(out, node.raw())?,
             (Some(old), Some((index, new))) => {
                 while insertions.peek().is_some_and(|(next, _)| next < index) {

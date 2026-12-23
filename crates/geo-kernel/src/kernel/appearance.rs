@@ -1,5 +1,6 @@
 //! Optional presentation overrides and numeric expressions owned by color channels.
 
+use super::chart_parts::ChartParts;
 use super::{AngleStyle, Construction, Def, Id, Kind, Value};
 use crate::expr;
 use serde::{Deserialize, Serialize};
@@ -54,6 +55,10 @@ pub struct Appearance {
     /// a snapshot. `file_tags` edits them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_tags: Option<SavedTags>,
+    /// The styles of single bars or slices of a chart. Without a record the
+    /// ones of the file count.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parts: Option<ChartParts>,
     /// `<algebra labelVisible=>`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub algebra_label: Option<bool>,
@@ -126,20 +131,39 @@ mod saved_opacity {
 }
 
 impl Appearance {
-    /// Archives use code 9. Older native snapshots stored the dialog index 4.
-    pub fn label_mode(&self) -> Option<i32> {
-        self.label_mode.map(|mode| if mode == 4 { 9 } else { mode })
+    /// The pictures the object names: raster assets of the construction and
+    /// paths of built-in ones.
+    pub fn image_names(&self) -> impl Iterator<Item = &str> {
+        let saved = self
+            .saved_fill
+            .as_ref()
+            .and_then(|fill| fill.style.as_ref());
+        let fills = self.fill.iter().chain(saved).map(|fill| &fill.image);
+        let parts = self.parts.iter().flat_map(ChartParts::values);
+        fills
+            .chain(parts.map(|part| &part.image))
+            .filter_map(Option::as_deref)
     }
 
-    /// Every picture the record names: a raster asset of the construction or
-    /// the path of a built-in one.
+    /// The names of [`Self::image_names`], for a document that has to give
+    /// its assets other ones.
     pub fn image_names_mut(&mut self) -> impl Iterator<Item = &mut String> {
         let saved = self
             .saved_fill
             .as_mut()
             .and_then(|fill| fill.style.as_mut());
-        let fills = self.fill.iter_mut().chain(saved);
-        fills.filter_map(|fill| fill.image.as_mut())
+        let fills = self
+            .fill
+            .iter_mut()
+            .chain(saved)
+            .map(|fill| &mut fill.image);
+        let parts = self.parts.iter_mut().flat_map(ChartParts::values_mut);
+        fills.chain(parts.map(|part| &mut part.image)).flatten()
+    }
+
+    /// Archives use code 9. Older native snapshots stored the dialog index 4.
+    pub fn label_mode(&self) -> Option<i32> {
+        self.label_mode.map(|mode| if mode == 4 { 9 } else { mode })
     }
 
     /// GeoList.setAngleStyle leaves the original member styles alone until
@@ -369,6 +393,7 @@ static DEFAULT: Appearance = Appearance {
     selected_index: None,
     ordering: None,
     saved_tags: None,
+    parts: None,
     algebra_label: None,
     slider_show_algebra: None,
     fixed_size: None,
@@ -524,6 +549,10 @@ impl Construction {
         if !self.exists(id) {
             return Err("object is missing".into());
         }
+        style.parts = match self.checked_chart_parts(id, style.parts) {
+            Err(_) if tolerate_missing => None,
+            parts => parts?,
+        };
         let mut changed = [const { None }; 4];
         for (i, update) in changed.iter_mut().enumerate() {
             if style.dynamic.channels[i] == self.appearance(id).dynamic.channels[i] {

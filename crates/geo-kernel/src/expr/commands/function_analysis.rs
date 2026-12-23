@@ -100,7 +100,9 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
             };
             Node::RootList(list)
         }
-        "Iteration" | "IterationList" => parse_iteration(p, name == "IterationList")?,
+        "Iteration" | "IterationList" => {
+            return parse_iteration(p, name == "IterationList").map(Some);
+        }
         _ => return Ok(None),
     };
     Ok(Some(p.push(node)))
@@ -345,7 +347,7 @@ pub(super) fn svd<const M: bool>(ctx: &Ctx<'_, M>, l: u32) -> Option<(u32, u32)>
     Some((out, 3))
 }
 
-fn parse_iteration(p: &mut Parser<'_>, collect: bool) -> Result<Node, String> {
+fn parse_iteration(p: &mut Parser<'_>, collect: bool) -> Result<u32, String> {
     p.expect(&Tok::LParen, "(")?;
     let start = p.pos;
     let mut depth = 0;
@@ -422,21 +424,24 @@ fn parse_iteration(p: &mut Parser<'_>, collect: bool) -> Result<Node, String> {
     } else {
         p.argument(false)
     };
-    p.locals.truncate(local_start);
+    let variables = p.locals.split_off(local_start);
+    let variables: Vec<_> = variables.into_iter().map(|(name, _)| name).collect();
     p.uses_var = previous_var;
     p.equation = previous_equation;
     if p.pos != first {
         return Err("invalid iteration formula".into());
     }
     p.pos = end;
-    Ok(Node::Iteration {
+    let iteration = p.push(Node::Iteration {
         mode,
         collect,
         formula: formula?,
         initial,
         count,
         kind,
-    })
+    });
+    p.name_variables(iteration, &variables);
+    Ok(iteration)
 }
 
 pub(in crate::expr) fn iteration_type(

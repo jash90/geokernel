@@ -166,14 +166,15 @@ impl Workbench {
     /// construction is built again with it in its place
     /// (`Construction.replace`), and the readers follow.
     fn replace_in_sheet_use(&mut self, line: &str, error: String) -> Result<(), String> {
-        let label = geo_kernel::script::assignment_target(&self.construction, line)
-            .map(|id| self.construction.label(id).to_owned())
+        let target = geo_kernel::script::assignment_target(&self.construction, line)
             .ok_or_else(|| error.clone())?;
+        let label = self.construction.label(target).to_owned();
         let next = self
             .log
             .replaced(&label, line)
             .ok_or_else(|| error.clone())?;
-        self.restore_state(next, false, None)?;
+        let restored = self.restore_redefined(next, target, line);
+        restored.map_err(|refused| refused.unwrap_or(error))?;
         self.construction.forget_blank_cells();
         if let Some(tool_use) = &mut self.tool_use {
             tool_use.changed = true;
@@ -212,6 +213,12 @@ impl Workbench {
 
     fn run_sheet_line(&mut self, line: &String) -> Result<(), String> {
         match self.exec_lines(std::slice::from_ref(line), true) {
+            Err(_) if self.kept_chart(line).is_some() => {
+                if let Some(tool_use) = &mut self.tool_use {
+                    tool_use.changed = true;
+                }
+                Ok(())
+            }
             Err(error) if Self::requires_redefinition_replay(&error) => {
                 self.replace_in_sheet_use(line, error)
             }

@@ -1,0 +1,65 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-022",
+  "script": [
+    "f(x) = x^2",
+    "A = (0, 0)",
+    "B = (3, 0)",
+    "k = 2",
+    "area = BarChart({1, 2}, {Integral(f, 0, 1), Integral(f, 1, k)})",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, Distance(A, B))",
+    "centred = PieChart({1, 2, 3}, Midpoint(A, B))",
+    "mixed = PieChart({f(k), Distance(A, B), 2 Integral(f, 0, 1) + 1})",
+    "flat = PieChart(Flatten({{Integral(f, 0, 1), 2}, {Distance(A, B)}}))",
+    "area = BarChart({1, 2}, {Integral(f, 0, 1), Integral(f, 0, k)})",
+    "wide = BarChart({2, 3, 4}, {2, 3, 4}, Distance(B, A))",
+    "centred = PieChart({1, 2, 3}, Midpoint(B, A))",
+    "mixed = PieChart({f(k), Distance(A, B), 3 Integral(f, 0, 1) + 1})",
+    "flat = PieChart(Flatten({{Integral(f, 0, 1), 3}, {Distance(A, B)}}))"
+  ],
+  "objects": {
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, 64.0],
+        [-4.0, 16.0],
+        [-2.0, 4.0],
+        [-1.0, 1.0],
+        [-0.5, 0.25],
+        [0.0, 0.0],
+        [0.5, 0.25],
+        [1.0, 1.0],
+        [2.0, 4.0],
+        [4.0, 16.0],
+        [8.0, 64.0]
+      ]
+    },
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+    "k": { "type": "number", "defined": true, "value": 2.0 },
+    "area": { "type": "number", "defined": true, "value": 3.0 },
+    "wide": { "type": "number", "defined": true, "value": 27.0 },
+    "centred": {
+      "type": "piechart",
+      "defined": true,
+      "center": [1.5, 0.0],
+      "radius": 3.0,
+      "fractions": [0.16666666666666666, 0.3333333333333333, 0.5]
+    },
+    "mixed": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.4444444444444444, 0.3333333333333333, 0.2222222222222222]
+    },
+    "flat": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.05263157894736841, 0.47368421052631576, 0.47368421052631576]
+    }
+  }
+}

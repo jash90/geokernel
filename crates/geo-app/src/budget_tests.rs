@@ -101,11 +101,15 @@ impl Window {
     }
 
     fn with(script: &str, mid: String) -> Window {
+        Window::of(Workbench::from_script(script).unwrap(), mid)
+    }
+
+    fn of(document: Workbench, mid: String) -> Window {
         let ctx = egui::Context::default();
         theme::apply(&ctx);
         let mut w = Window {
             ctx,
-            app: App::new(Workbench::from_script(script).unwrap(), None),
+            app: App::new(document, None),
             time: 0.0,
             mid,
             screen: SCREEN,
@@ -595,6 +599,92 @@ fn large_chart_frames_stay_within_the_budget() {
         "charts idle (median {idle_median:.2} ms, p95 {idle_p95:.2} ms): {idle:?}; \
          pan (median {pan_median:.2} ms, p95 {pan_p95:.2} ms): {pan:?}"
     );
+}
+
+/// A file with a bar chart of `patterns.len()` bars, each with the fill type,
+/// angle, distance and symbol of its pattern.
+fn hatched_bars(patterns: &[(u8, i32, i32, Option<char>)]) -> Workbench {
+    use std::fmt::Write;
+    let bars = patterns.len();
+    let mut tags = String::new();
+    for (bar, &(fill, angle, distance, symbol)) in (1..).zip(patterns) {
+        let symbol = symbol.map(|symbol| ("barSymbol", symbol.to_string()));
+        let values = [
+            ("barFillType", fill.to_string()),
+            ("barHatchAngle", angle.to_string()),
+            ("barHatchDistance", distance.to_string()),
+            ("barAlpha", "0.5".to_owned()),
+        ];
+        for (key, value) in values.into_iter().chain(symbol) {
+            writeln!(
+                tags,
+                r#"<tag key="{key}" barNumber="{bar}" value="{value}"/>"#
+            )
+            .unwrap();
+        }
+    }
+    let heights = vec!["2"; bars].join(", ");
+    let area = 2 * bars;
+    let file = format!(
+        r#"<geogebra format="5.0"><construction>
+<command name="BarChart"><input a0="0" a1="{bars}" a2="{{{heights}}}"/><output a0="bars"/></command>
+<element type="numeric" label="bars"><value val="{area}"/><show object="true" label="false"/>
+<objColor r="153" g="51" b="0" alpha="0.1"/><tags>
+{tags}</tags></element>
+</construction></geogebra>"#
+    );
+    let mut document = Workbench::default();
+    document.load_bytes(file.as_bytes(), "bars").unwrap();
+    document
+}
+
+/// Each distinct hatch of a file is a texture of its own, up to 1148 pixels
+/// wide and high.
+#[test]
+fn a_chart_of_differently_hatched_bars_stays_within_the_budget() {
+    use crate::draw::hatch::tiles_rastered;
+    let hatch = |bar: i32| {
+        (
+            1 + (bar % 7) as u8,
+            5 * (bar / 7 % 36),
+            50 - bar / 252,
+            None,
+        )
+    };
+    let weave = |bar: i32| (7, 5, 51 + bar, None);
+    let symbol = |bar: i32| {
+        let symbol = char::from_u32(0x21 + bar as u32).filter(|symbol| !"<&\"".contains(*symbol));
+        (8, 0, 10, symbol)
+    };
+    let patterns = |pattern: &dyn Fn(i32) -> _| (0..2000).map(pattern).collect::<Vec<_>>();
+    for (name, patterns, distinct) in [
+        ("the largest tiles", patterns(&hatch), 2000),
+        ("a distance the tile clamps", patterns(&weave), 1),
+        ("symbols", patterns(&symbol), 2000),
+    ] {
+        let rastered = tiles_rastered();
+        let mut w = Window::of(hatched_bars(&patterns), String::new());
+        let builds = crate::draw::charts::builds();
+        let counts = w.settled(1);
+        let made = tiles_rastered() - rastered;
+        let manager = w.ctx.tex_manager();
+        let textures: usize = manager
+            .read()
+            .allocated()
+            .map(|(_, t)| t.bytes_used())
+            .sum();
+        println!("{name}: {made} tiles, {textures} bytes of textures, {counts:?}");
+        assert!(made <= distinct.min(128), "{name}: {made} tiles");
+        assert!(textures <= 80 << 20, "{name}: {textures} bytes");
+        assert!(counts.shapes <= 500, "{name}: {counts:?}");
+        assert!(counts.vertices <= 65_000, "{name}: {counts:?}");
+        assert!(counts.allocs <= 800, "{name}: {counts:?}");
+        assert!(counts.bytes <= 300_000, "{name}: {counts:?}");
+        // The same bars keep their patterns: no frame builds the chart again.
+        w.frames(3);
+        assert_eq!(tiles_rastered() - rastered, made, "{name}");
+        assert_eq!(crate::draw::charts::builds(), builds, "{name}");
+    }
 }
 
 #[test]

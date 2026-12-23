@@ -1283,18 +1283,18 @@ impl Workbench {
         file_object_styles: Option<FileObjectStyles>,
         renamed: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_| Ok(()))
+        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_, _, _| Ok(()))
     }
 
-    /// `restore_renamed` when `accept` takes the replayed construction. When it
-    /// does not, nothing changes.
+    /// `restore_renamed` when `accept` takes the replayed construction and its
+    /// journal. When it does not, nothing changes.
     fn restore_accepted(
         &mut self,
         log: Log,
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
         renamed: Option<(&str, &str)>,
-        accept: impl FnOnce(&Construction) -> Result<(), String>,
+        accept: impl FnOnce(&mut Self, &mut Construction, &mut Log) -> Result<(), String>,
     ) -> Result<(), String> {
         #[cfg(test)]
         if let Some(e) = self.fail_rebuilds.clone() {
@@ -1303,7 +1303,7 @@ impl Workbench {
         }
         let replayed = self
             .replay(&log)
-            .and_then(|(c, kept)| accept(&c).map(|()| (c, kept)));
+            .and_then(|(mut c, mut kept)| accept(self, &mut c, &mut kept).map(|()| (c, kept)));
         let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {
@@ -1332,6 +1332,7 @@ impl Workbench {
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
             c.carry_turtles_from(&self.construction, renamed);
+            c.carry_chart_parts_from(&self.construction, renamed);
         }
         self.install_replay(c, kept);
         if snapshot {
@@ -1397,12 +1398,19 @@ impl Workbench {
     }
 
     fn prune_file_object_styles(styles: &mut FileObjectStyles, c: &Construction) {
+        // Only another chart takes styles of bars and slices over.
+        let lost_parts = |label: &str, style: &geo_import::export::ObjectStyle| {
+            let tags = style.preserved.as_deref();
+            tags.is_some_and(|tags| tags.has_chart_parts())
+                && c.id(label).is_some_and(|id| !c.has_chart_parts(id))
+        };
         let needs_pruning = styles.iter().any(|(label, style)| {
             c.id(label).is_none()
                 || style
                     .preserved
                     .as_deref()
                     .is_some_and(|properties| properties.has_missing_start_point(c))
+                || lost_parts(label, style)
         });
         if needs_pruning {
             Arc::make_mut(styles).retain(|label, style| {
@@ -1419,6 +1427,11 @@ impl Workbench {
                         .as_deref_mut()
                         .expect("missing point in retained properties")
                         .detach_missing_start_points(c);
+                }
+                if lost_parts(label, style) {
+                    if let Some(tags) = &mut Arc::make_mut(style).preserved {
+                        tags.drop_chart_parts();
+                    }
                 }
                 true
             });
@@ -1519,7 +1532,7 @@ impl Workbench {
         let Some(next) = snapshot.replaced(&label, line) else {
             return Err(error);
         };
-        if self.restore(next).is_err() {
+        if self.restore_redefined(next, target, line).is_err() {
             let _ = self.restore(snapshot);
             return Err(error);
         }
@@ -1531,6 +1544,16 @@ impl Workbench {
     }
 
     fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
+        if let Some(chart) = self.kept_chart(line) {
+            // One undo step all the same, as for any other line.
+            let label = self.construction.label(chart).to_owned();
+            let group = self.begin_event_group();
+            self.note_change();
+            self.version += 1;
+            self.fire_update_labels(&[label]);
+            self.end_group(group);
+            return Ok(());
+        }
         if !Self::requires_redefinition_replay(&error) {
             return Err(error);
         }
@@ -1576,9 +1599,9 @@ impl Workbench {
         }
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if self.restore(next).is_err() {
+        if let Err(refused) = self.restore_redefined(next, target, &line) {
             self.abandon_group(group);
-            return Err(error);
+            return Err(refused.unwrap_or(error));
         }
         // `Construction.replace` builds from the saved form: no cell stays empty.
         self.construction.forget_blank_cells();
@@ -2897,6 +2920,17 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+#[cfg(test)]
+mod chart_argument_tests;
+#[cfg(test)]
+mod chart_copy_tests;
+mod chart_parts;
+#[cfg(test)]
+mod chart_parts_tests;
+#[cfg(test)]
+mod chart_redefinition_tests;
+#[cfg(test)]
+mod chart_size_tests;
 pub mod clipboard;
 mod customtools;
 mod defaults;

@@ -601,6 +601,11 @@ impl Parser<'_> {
         id
     }
 
+    /// Keeps the `names` of the local variables of the command `i`.
+    pub(super) fn name_variables(&mut self, i: u32, names: &[String]) {
+        self.lits[i as usize] = Lit::Variables(names.join(",").into());
+    }
+
     /// The text of a string literal node.
     pub(super) fn literal_text(&self, i: u32) -> Option<&str> {
         match &self.lits[i as usize] {
@@ -2713,11 +2718,13 @@ impl Parser<'_> {
             })
             .collect();
         let first = self.call_run(&elements);
-        Some(self.push(Node::Call(
+        let zip = self.push(Node::Call(
             CallOp::ZipObjects(template),
             first,
             elements.len() as u32,
-        )))
+        ));
+        self.name_variables(zip, &[variable.to_owned()]);
+        Some(zip)
     }
 
     /// A list argument of a `Zip`: a list literal whose items read the

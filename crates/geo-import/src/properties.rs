@@ -11,12 +11,18 @@ use quick_xml::events::BytesStart;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fmt, sync::Arc};
 
+mod chart_parts;
+
+pub use chart_parts::{SavedPart, SavedParts};
+
 /// Additional presentation attached to a saved object. Storing its original
 /// class prevents old properties from being applied after a change of kind.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Properties {
     class: String,
     tags: Vec<Tag>,
+    /// The bars or slices the tags of a chart style.
+    chart: Option<chart_parts::ChartTags>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +58,7 @@ impl Properties {
         Self {
             class: class.to_owned(),
             tags: Vec::new(),
+            chart: None,
         }
     }
 
@@ -276,11 +283,12 @@ impl crate::export::ObjectStyle {
         FileTags::saved(class, Some(self)).attr(name, key)
     }
 
-    /// The saved tags a journal can keep: all but the images of chart bars.
+    /// The saved tags a journal keeps as they are: all but the ones of a
+    /// chart, which `Appearance::parts` holds.
     pub fn saved_tags(&self) -> Option<SavedTags> {
         let properties = self.preserved.as_deref()?;
         fn plain(tag: &Tag) -> Option<SavedTag> {
-            (!tag.is_chart_image()).then(|| SavedTag {
+            (tag.name != "tags").then(|| SavedTag {
                 name: tag.name.to_owned(),
                 attributes: tag
                     .attributes

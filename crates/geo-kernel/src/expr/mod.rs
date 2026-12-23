@@ -141,6 +141,7 @@ mod eval;
 mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
+pub(crate) mod inline;
 mod inverse;
 pub(crate) mod range_functions;
 mod sequence_product;
@@ -1003,6 +1004,9 @@ pub(crate) enum Lit {
     Special(Option<Dec>, Option<std::sync::Arc<str>>),
     Angle(std::sync::Arc<str>),
     Text(std::sync::Arc<str>),
+    /// The names of the local variables of a command, on its node: they are
+    /// printed, while the tree knows a variable by its place alone.
+    Variables(std::sync::Arc<str>),
     /// The left factor of the linear expression built by GeoLine.
     LineSlope {
         keep_zero: bool,

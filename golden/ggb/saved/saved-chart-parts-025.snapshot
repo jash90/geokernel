@@ -1,0 +1,72 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-025",
+  "script": [
+    "L = {2, 3, 4}",
+    "squares = PieChart(Sequence(k^2, k, 1, 3))",
+    "kept = PieChart(KeepIf(k > 1, k, L))",
+    "zipped = PieChart(Zip(k + 1, k, L))",
+    "summed = PieChart({Sum(k^2, k, 1, 3), 2})",
+    "iterated = PieChart(IterationList(k + 1, k, {1}, 2))",
+    "placed = PieChart({1, 2}, (1, 2))",
+    "squares = PieChart(Sequence(n^2, n, 1, 3))",
+    "kept = PieChart(KeepIf(n > 1, n, L))",
+    "zipped = PieChart(Zip(n + 1, n, L))",
+    "summed = PieChart({Sum(n^2, n, 1, 3), 2})",
+    "iterated = PieChart(IterationList(n + 1, n, {1}, 2))",
+    "placed = PieChart({1, 2}, (1, 1 + 1))"
+  ],
+  "objects": {
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 4.0 }
+      ]
+    },
+    "placed": {
+      "type": "piechart",
+      "defined": true,
+      "center": [1.0, 2.0],
+      "radius": 3.0,
+      "fractions": [0.3333333333333333, 0.6666666666666666]
+    },
+    "squares": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.07142857142857142, 0.2857142857142857, 0.6428571428571429]
+    },
+    "kept": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.2222222222222222, 0.3333333333333333, 0.4444444444444444]
+    },
+    "zipped": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.25, 0.3333333333333333, 0.4166666666666667]
+    },
+    "summed": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.875, 0.125]
+    },
+    "iterated": {
+      "type": "piechart",
+      "defined": true,
+      "center": [0.0, 0.0],
+      "radius": 3.0,
+      "fractions": [0.16666666666666666, 0.3333333333333333, 0.5]
+    }
+  }
+}

@@ -872,6 +872,76 @@ mod tests {
         assert_eq!(xml.matches("<element").count(), 1, "{xml}");
     }
 
+    /// A chart whose `<tags>` hold `tags`, given as key, bar and value.
+    fn chart(tags: &[(&str, u32, &str)]) -> String {
+        let tags: String = tags
+            .iter()
+            .map(|(key, bar, value)| {
+                format!(r#"<tag key="{key}" barNumber="{bar}" value="{value}"/>"#)
+            })
+            .collect();
+        format!(
+            r#"<geogebra><construction><element label="chart" type="numeric"><tags>{tags}</tags>
+            </element></construction></geogebra>"#
+        )
+    }
+
+    #[test]
+    fn an_edited_chart_tag_replaces_the_one_of_its_own_bar() {
+        // The import drops the picture it cannot find and the empty colour.
+        let source = [
+            ("barImage", 1, "missing.png"),
+            ("barColor", 1, ""),
+            ("barColor", 2, "rgba(0,0,255,1.0)"),
+            ("barColor", 3, "rgba(0,255,0,1.0)"),
+            ("barFillType", 3, "1"),
+        ];
+        let read = &source[2..];
+        let red = "rgba(255,0,0,1.0)";
+        let mut edit = read.to_vec();
+        edit[1].2 = red;
+        let mut expected = source;
+        expected[3].2 = red;
+        let origins = [("chart", kept("chart"))];
+        let xml = merged(&chart(&source), &chart(read), &chart(&edit), &origins);
+        assert_eq!(xml, chart(&expected));
+
+        // A removed tag takes no other one along.
+        let xml = merged(&chart(&source), &chart(read), &chart(&read[1..]), &origins);
+        let expected = [source[0], source[1], source[3], source[4]];
+        assert_eq!(xml, chart(&expected));
+
+        // A tag for a bar with an unread one of the same key replaces it.
+        let mut edit = vec![("barColor", 1, red)];
+        edit.extend(read);
+        let mut expected = source;
+        expected[1].2 = red;
+        let xml = merged(&chart(&source), &chart(read), &chart(&edit), &origins);
+        assert_eq!(xml, chart(&expected));
+    }
+
+    #[test]
+    fn an_edited_chart_picture_replaces_the_last_one_of_its_bar() {
+        // The reader keeps the last picture of a bar, and so does the import.
+        let source = [
+            ("barImage", 2, "shadowed.png"),
+            ("barImage", 2, "used.png"),
+            ("barFillType", 2, "9"),
+        ];
+        let read = &source[1..];
+        let mut edit = read.to_vec();
+        edit[0].2 = "new.png";
+        let mut expected = source;
+        expected[1].2 = "new.png";
+        let origins = [("chart", kept("chart"))];
+        let xml = merged(&chart(&source), &chart(read), &chart(&edit), &origins);
+        assert_eq!(xml, chart(&expected));
+
+        // A removed picture leaves no older one in its place.
+        let xml = merged(&chart(&source), &chart(read), &chart(&read[1..]), &origins);
+        assert_eq!(xml, chart(&source[2..]));
+    }
+
     #[test]
     fn remaps_new_picture_references_around_an_existing_archive_entry() {
         let source = r#"<geogebra><construction>

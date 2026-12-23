@@ -469,6 +469,9 @@ pub(crate) fn convert_tool(
                 }
                 true
             });
+            if let Some(chart) = c.kernel.chart(id) {
+                properties.read_chart_parts(chart.parts());
+            }
         }
         saved_style.saved_angle_style = c.kernel.angle_style(id);
         if let Some(name) = el.widget_icon.as_deref().filter(|name| !name.is_empty()) {
