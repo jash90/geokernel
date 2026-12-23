@@ -1,0 +1,301 @@
+//! Commands of lines whose outputs are all undefined when the command runs:
+//! the first update that defines them labels the others too.
+
+use super::late_reader_tests::Do::*;
+use super::late_reader_tests::{
+    assert_rebuilds_alike, assert_same, run, state, value, without, Do,
+};
+use super::late_tests::{assert_replays, documents, labels, set};
+use super::waiting_group_tests::{assert_defined, place, reopen, slots};
+use super::Workbench;
+use crate::properties::Field;
+
+/// The lines before the command, the command and what defines its outputs.
+type Group = (&'static str, &'static str, fn(&mut Workbench));
+
+const GROUPS: [Group; 7] = [
+    ("P = (0.5, 0)\nc = Circle(A, 1)", "Tangent(P, c)", |wb| {
+        place(wb, "P", 2.0, 1.0)
+    }),
+    ("P = (0.5, 0)\nc: x^2 + 2y^2 = 4", "Tangent(P, c)", |wb| {
+        place(wb, "P", 3.0, 1.0)
+    }),
+    ("k = 1\nc: x^2 + k y^2 = 4", "Asymptote(c)", |wb| {
+        set(wb, "k", -1.0)
+    }),
+    (
+        "B = (1, 0)\nC = (0, 2)\nD = (0, 2)\ng = Line(A, B)\nh = Line(C, D)",
+        "AngularBisector(g, h)",
+        |wb| place(wb, "D", 1.0, 3.0),
+    ),
+    (
+        "B = (0, 0)\nc = Circle(A, 1)\ng = Line(A, B)",
+        "Tangent(g, c)",
+        |wb| place(wb, "B", 1.0, 2.0),
+    ),
+    (NESTED, "Tangent(c, d)", |wb| place(wb, "B", 3.5, 0.5)),
+    (NESTED, "Tangent(c, d)", |wb| place(wb, "B", 6.0, 0.5)),
+];
+const NESTED: &str = "B = (0.5, 0)\nc = Circle(A, 3)\nd = Circle(B, 1)";
+
+/// The document with the undefined group `t`.
+fn undefined((lines, command, _): Group) -> [Workbench; 2] {
+    documents(&format!("A = (0, 0)\n{lines}\nZ = (9, 9)\nt = {command}"))
+}
+
+/// The labels that the outputs of `t` have, in the order of the slots.
+fn defined_names(wb: &Workbench) -> Vec<String> {
+    let mut names = slots(wb, "t");
+    names.retain(|name| !name.is_empty());
+    names
+}
+
+#[test]
+fn every_line_of_an_undefined_group_gets_a_label_when_it_is_defined() {
+    for group in GROUPS {
+        for mut wb in undefined(group) {
+            let what = format!("{}, {}", group.0, group.1);
+            let all = slots(&wb, "t");
+            assert!(all[1..].iter().all(String::is_empty), "{what}: {all:?}");
+            group.2(&mut wb);
+            let names = defined_names(&wb);
+            let expected: &[&str] = match names.len() {
+                2 => &["t_{1}", "t"],
+                _ => &["t_{1}", "t_{2}", "t_{3}", "t"],
+            };
+            assert_eq!(names, expected, "{what}");
+            assert_defined(&wb, expected);
+            let written = format!("{{{}}} = {}", slots(&wb, "t").join(", "), group.1);
+            assert!(
+                wb.snapshot_text().contains(&written),
+                "{}",
+                wb.snapshot_text()
+            );
+            assert_eq!(slots(&reopen(&wb), "t"), slots(&wb, "t"), "{what}");
+            assert_rebuilds_alike(&mut wb, &what);
+        }
+    }
+}
+
+/// What reads the only name that the undefined group has reads the same
+/// output under its new name.
+#[test]
+fn a_reader_of_an_undefined_group_keeps_its_output() {
+    let readers: &[&[Do]] = &[
+        &[Line("R = PerpendicularLine(A, t)")],
+        &[Cell("E1", "=Slope(t)")],
+        &[Cell("E1", "Slope(t) + 1")],
+        &[Cell("E1", "t")],
+        &[Cell("E1", "t is a line")],
+        &[Line("R = \"at \" + t")],
+        &[Line("R = Slope(t)"), Line("R_2 = R + Slope(t)")],
+        &[Line("R = {t, A}")],
+        &[Line("R = Mirror(A, t)")],
+        &[Line("R = Intersect(t, y = 1)")],
+        &[Line("R = AngularBisector(t, Line(A, (1, 5)))")],
+        &[Line("R(t) = t^2 + 1"), Line("Q = Curve(t, t^2, t, 0, 1)")],
+        &[
+            Line("R = (1, 1)"),
+            Edit("R", Field::Condition, "Slope(t) < 9"),
+        ],
+        &[Line("R = (1, 1)"), Edit("R", Field::DynamicRed, "Slope(t)")],
+        &[
+            Line("R = Slider(0, 9)"),
+            Edit("R", Field::SliderMax, "Slope(t)"),
+        ],
+        &[
+            Line("R = (1, 1)"),
+            Script("R", "SetColor(t, \"red\")"),
+            Script("t", "SetColor(R, \"red\")"),
+        ],
+        &[
+            Edit("t", Field::Color, "#123456"),
+            Edit("t", Field::Condition, "x(A) < 1"),
+        ],
+        &[Line("t_{1} = 7"), Line("R = t_{1} + Slope(t)")],
+    ];
+    let mut failed = Vec::new();
+    for group in GROUPS {
+        for steps in readers {
+            for (at, mut wb) in undefined(group).into_iter().enumerate() {
+                let what = format!(
+                    "{}, {:?}, {at}",
+                    group.1,
+                    steps.iter().map(show).collect::<Vec<_>>()
+                );
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    run(&mut wb, steps, &what);
+                    let first = wb.construction().id("t").unwrap();
+                    let read = readers_of(&wb, first);
+                    let color = wb.property_value(first, Field::Color);
+                    group.2(&mut wb);
+                    let c = wb.construction();
+                    assert!(c.label(first).starts_with("t_{"), "{}", c.label(first));
+                    assert_ne!(c.id("t"), Some(first));
+                    let now = readers_of(&wb, first);
+                    assert!(read.iter().all(|label| now.contains(label)), "{what}");
+                    assert_eq!(wb.property_value(first, Field::Color), color);
+                    assert_rebuilds_alike(&mut wb, &what);
+                }));
+                if result.is_err() {
+                    failed.push(what);
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}
+
+/// The next rebuild would write the new name into the text that the formula
+/// left, so the group keeps its one label.
+#[test]
+fn a_text_that_names_an_undefined_group_leaves_it_as_it_is() {
+    for group in GROUPS {
+        for mut wb in undefined(group) {
+            run(&mut wb, &[Cell("E1", "=t")], group.1);
+            let hidden = slots(&wb, "t");
+            group.2(&mut wb);
+            assert_eq!(slots(&wb, "t"), hidden, "{}", group.1);
+            assert_defined(&wb, &["t"]);
+            assert_replays(&wb, group.1);
+            let rest = without(&state(&wb), "Z");
+            let z = wb.construction().id("Z").unwrap();
+            assert!(wb.delete(z), "{:?}", wb.notice);
+            assert_same(&state(&wb), &rest, group.1);
+        }
+    }
+}
+
+fn show(step: &Do) -> String {
+    match step {
+        Line(line) => (*line).to_owned(),
+        Cell(cell, input) => format!("{cell}: {input}"),
+        Edit(label, _, value) => format!("{label} shows {value}"),
+        Script(label, text) => format!("{label} runs {text}"),
+    }
+}
+
+/// The labels of the objects that read `id`, without the outputs beside it.
+fn readers_of(wb: &Workbench, id: geo_kernel::Id) -> Vec<String> {
+    let c = wb.construction();
+    let mut readers = labels(wb);
+    readers.retain(|label| c.reads(c.id(label).unwrap()).contains(&id));
+    readers
+}
+
+#[test]
+fn the_lines_of_a_group_that_was_undefined_can_be_edited() {
+    for group in GROUPS {
+        for mut wb in undefined(group) {
+            group.2(&mut wb);
+            let before = state(&wb);
+            for label in defined_names(&wb) {
+                let what = format!("{}: {label}", group.1);
+                wb.rename_object(&label, "W")
+                    .unwrap_or_else(|e| panic!("{what}: {e}"));
+                assert_rebuilds_alike(&mut wb, &what);
+                assert!(wb.undo(), "{what}");
+                assert_same(&state(&wb), &before, &what);
+                let id = wb.construction().id(&label).unwrap();
+                assert!(wb.delete(id), "{what}: {:?}", wb.notice);
+                assert_replays(&wb, &what);
+                assert!(!labels(&wb).iter().any(|label| label.starts_with('t')));
+                assert!(wb.undo(), "{what}");
+                assert_same(&state(&wb), &before, &what);
+            }
+        }
+    }
+}
+
+/// Rename, undo and replacement while no output is defined.
+#[test]
+fn an_undefined_group_can_be_edited_before_it_is_defined() {
+    for group in GROUPS {
+        for mut wb in undefined(group) {
+            let before = state(&wb);
+            wb.rename_object("t", "s").unwrap();
+            assert_rebuilds_alike(&mut wb, "renamed");
+            assert!(wb.undo());
+            assert_same(&state(&wb), &before, "undone");
+            let z = wb.construction().id("Z").unwrap();
+            assert!(wb.delete(z));
+            wb.run_line("Z = (8, 8)").unwrap();
+            // An undo step does not say what the outputs wait for.
+            group.2(&mut wb);
+            let named = slots(&wb, "t");
+            assert_eq!(named[0], "t", "{}", group.1);
+            assert_rebuilds_alike(&mut wb, "defined");
+        }
+        for mut wb in undefined(group) {
+            wb.rename_object("t", "s").unwrap();
+            group.2(&mut wb);
+            let named = slots(&wb, "s");
+            let last = named.iter().rfind(|name| !name.is_empty());
+            assert_eq!((&named[0][..], &last.unwrap()[..]), ("s_{1}", "s"));
+            assert_rebuilds_alike(&mut wb, "renamed and defined");
+        }
+        for mut wb in undefined(group) {
+            wb.run_line("t = 5").unwrap();
+            let before = labels(&wb);
+            group.2(&mut wb);
+            assert_eq!(labels(&wb), before, "{}", group.1);
+            assert_eq!(value(&wb, "t"), geo_kernel::Value::Number(5.0));
+            assert_rebuilds_alike(&mut wb, "replaced");
+        }
+    }
+}
+
+/// The circles cross first and are apart later, in one drag or in two, with
+/// edits in between.
+#[test]
+fn common_tangents_that_appear_in_two_stages_can_be_edited_at_each() {
+    let group = GROUPS[5];
+    for edited in [false, true] {
+        for mut wb in undefined(group) {
+            place(&mut wb, "B", 3.5, 0.0);
+            assert_eq!(slots(&wb, "t"), ["t_{1}", "t", "", ""]);
+            if edited {
+                let z = wb.construction().id("Z").unwrap();
+                assert!(wb.delete(z), "{:?}", wb.notice);
+                wb.run_line("Z = (8, 8)").unwrap();
+            }
+            place(&mut wb, "B", 6.0, 0.0);
+            // As in GeoGebra (`waitinggroups-nested-001`).
+            assert_eq!(slots(&wb, "t"), ["t_{1}", "t_{2}", "t_{3}", "t"]);
+            assert_rebuilds_alike(&mut wb, "apart");
+            place(&mut wb, "B", 0.5, 0.0);
+            assert_eq!(slots(&wb, "t"), ["t_{1}", "t_{2}", "t_{3}", "t"]);
+            assert_rebuilds_alike(&mut wb, "nested again");
+        }
+    }
+    for mut wb in undefined(group) {
+        place(&mut wb, "B", 3.5, 0.0);
+        assert_rebuilds_alike(&mut wb, "crossing");
+        for (from, to) in [("t", "v"), ("t_{1}", "w")] {
+            wb.rename_object(from, to).unwrap();
+            assert_rebuilds_alike(&mut wb, to);
+        }
+        place(&mut wb, "B", 6.0, 0.0);
+        assert_eq!(slots(&wb, "v"), ["w", "v", "f", "g"]);
+        assert_rebuilds_alike(&mut wb, "renamed, apart");
+    }
+}
+
+/// The user's name must not go to another tangent with the next drag.
+#[test]
+fn an_outer_tangent_cannot_take_the_name_that_the_inner_ones_would_then_want() {
+    let script = format!(
+        "A = (0, 0)\n{}\nZ = (9, 9)\nt = Tangent(c, d)",
+        NESTED.replace("0.5", "3.5")
+    );
+    for mut wb in documents(&script) {
+        let before = state(&wb);
+        assert!(wb.rename_object("t_{2}", "t").is_err());
+        assert_same(&state(&wb), &before, "refused");
+        wb.rename_object("t_{2}", "s").unwrap();
+        place(&mut wb, "B", 6.0, 0.0);
+        assert_eq!(slots(&wb, "s")[1], "s");
+        wb.rename_object("s", "t").unwrap();
+        assert_rebuilds_alike(&mut wb, "all have labels");
+    }
+}

@@ -4820,6 +4820,12 @@ fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Res
         .collect::<Result<Vec<_>, _>>()?;
     let count = defined.iter().filter(|&&visible| visible).count();
     let directrix = matches!(defs[0], Def::ConicPart(ConicPartDef::Directrix { .. }));
+    // `LabelManager.setLabels`: when none is defined, every output asks for
+    // `name`. The first one has it here from the start and gives it up. A
+    // cell keeps its one output.
+    let undefined_lines = count == 0
+        && defs[0].kind() == Kind::Line
+        && crate::spreadsheet::Address::parse(name).is_none();
     let first = defined.iter().position(|&visible| visible).unwrap_or(0);
     let prefix = name
         .split('_')
@@ -4851,7 +4857,7 @@ fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Res
                     None => owner = Some(c.add(&label, def)?),
                 }
             } else {
-                let pending = if count > 1 || directrix {
+                let pending = if count > 1 || directrix || undefined_lines {
                     LateLabel::Wanted(label)
                 } else {
                     LateLabel::Dormant
@@ -4881,7 +4887,7 @@ fn add_named_retained_outputs(
     let next = if c.file_slots() {
         LateLabel::Default
     } else {
-        label_after_slots(c, slots)
+        label_after_slots(c, slots, defs[0].kind() == Kind::Line)
     };
     if let Some(owner) = owner {
         for (&slot, def) in slots.iter().zip(defs) {
@@ -4905,7 +4911,9 @@ fn add_named_retained_outputs(
 /// one (see [`add_retained_outputs`]). The list does not have that label, it
 /// follows from the ones that are there: the journal refuses a rename after
 /// which it would be another one. Without an index there it is a default one.
-fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
+/// Common tangents of which none was defined at first all ask for the name
+/// without an index: `{t_{1}, t, , }`.
+fn label_after_slots(c: &Construction, slots: &[&str], lines: bool) -> LateLabel {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {
         let (prefix, index) = slot.split_once('_')?;
@@ -4921,6 +4929,9 @@ fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
     // A renamed output has no index, the others still tell the first one.
     let next = slots.iter().filter_map(index).max_by_key(|(_, n)| *n);
     let next = next.and_then(|(prefix, last)| {
+        if lines && slots.contains(&&prefix[..]) {
+            return Some(prefix);
+        }
         (last.max(stated).checked_add(1)?..)
             .find(|n| {
                 c.id(&format!("{prefix}_{{{n}}}")).is_none()

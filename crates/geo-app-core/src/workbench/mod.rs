@@ -3003,6 +3003,8 @@ mod text_rounding_tests;
 mod trace;
 #[cfg(test)]
 mod trace_tests;
+#[cfg(test)]
+mod undefined_group_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

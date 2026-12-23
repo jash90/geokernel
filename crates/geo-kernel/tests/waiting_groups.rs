@@ -72,3 +72,81 @@ fn common_tangents_that_are_not_defined_wait_for_their_labels() {
         assert_eq!(c.len(), before, "{line}");
     }
 }
+
+/// `LabelManager.setLabels` gives the name of the command to every output
+/// when none is defined, and `GeoElement.setLabel` moves the object that has
+/// it on to the next index.
+#[test]
+fn every_line_of_an_undefined_command_waits_for_its_name() {
+    type Define = fn(&mut Construction);
+    let nested = CIRCLES.replace("3.5", "0.5");
+    let cases: [(&str, &str, Define, &[&str]); 7] = [
+        (
+            "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n",
+            "Tangent(P, c)",
+            |c| place(c, "P", 2.0, 0.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            "k = 1\nc: x^2 + k y^2 = 4\n",
+            "Asymptote(c)",
+            |c| c.set_number(c.id("k").unwrap(), -1.0).map(|_| ()).unwrap(),
+            &["t_{1}", "t"],
+        ),
+        (
+            "A = (0, 0)\nB = (1, 0)\nC = (0, 2)\nD = (0, 2)\ng = Line(A, B)\nh = Line(C, D)\n",
+            "AngularBisector(g, h)",
+            |c| place(c, "D", 1.0, 3.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            "A = (0, 0)\nB = (0, 0)\nc = Circle(A, 1)\ng = Line(A, B)\n",
+            "Tangent(g, c)",
+            |c| place(c, "B", 1.0, 0.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            &nested,
+            "Tangent(c, d)",
+            |c| place(c, "B", 3.5, 0.0),
+            &["t_{1}", "t", "", ""],
+        ),
+        (
+            &nested,
+            "Tangent(c, d)",
+            |c| place(c, "B", 6.0, 0.0),
+            &["t_{1}", "t_{2}", "t_{3}", "t"],
+        ),
+        (
+            &nested,
+            "Tangent(c, d)",
+            |c| {
+                place(c, "B", 3.5, 0.0);
+                place(c, "B", 6.0, 0.0);
+            },
+            &["t_{1}", "t_{2}", "t_{3}", "t"],
+        ),
+    ];
+    for (script, command, define, names) in cases {
+        let mut c = load(&format!("{script}t = {command}\n")).unwrap();
+        let mut hidden = vec![""; names.len()];
+        hidden[0] = "t";
+        assert_eq!(slots(&c, "t"), hidden, "{command}");
+        define(&mut c);
+        assert_eq!(slots(&c, "t"), names, "{command}");
+    }
+    // The list of a journal line says the same.
+    for (line, inner) in [
+        ("{t_{1}, t, , }", ["t_{3}", "t"]),
+        ("{t_{1}, w, , }", ["t_{2}", "t_{3}"]),
+    ] {
+        let mut c = load(&format!("{CIRCLES}{line} = Tangent(c, d)\n")).unwrap();
+        place(&mut c, "B", 6.0, 0.0);
+        assert_eq!(slots(&c, "t_{1}")[2..], inner, "{line}");
+    }
+    // A cell stays with its one output, and points label the first at once.
+    let circle = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n";
+    let mut c = load(&format!("{circle}A1 = Tangent(P, c)\n")).unwrap();
+    place(&mut c, "P", 2.0, 0.0);
+    assert_eq!(slots(&c, "A1"), ["A1", ""]);
+}

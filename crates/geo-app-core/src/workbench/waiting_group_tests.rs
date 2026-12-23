@@ -11,13 +11,13 @@ use std::io::{Cursor, Read};
 const CROSSING: &str = "A = (0, 0)\nB = (3.5, 0)\nc = Circle(A, 3)\nd = Circle(B, 1)\nZ = (9, 9)\n\
                         t = Tangent(c, d)";
 
-fn place(wb: &mut Workbench, label: &str, x: f64, y: f64) {
+pub(super) fn place(wb: &mut Workbench, label: &str, x: f64, y: f64) {
     let id = wb.construction().id(label).unwrap();
     assert!(wb.move_point(id, x, y), "{label}");
 }
 
 /// The labels of the command that made `label`, in the order of its outputs.
-fn slots(wb: &Workbench, label: &str) -> Vec<String> {
+pub(super) fn slots(wb: &Workbench, label: &str) -> Vec<String> {
     let c = wb.construction();
     let id = c.id(label).unwrap_or_else(|| panic!("no {label}"));
     let name = |id| Some(c.label(id)).filter(|label| !label.starts_with('\0'));
@@ -26,7 +26,7 @@ fn slots(wb: &Workbench, label: &str) -> Vec<String> {
     slots.into_iter().map(label).collect()
 }
 
-fn reopen(wb: &Workbench) -> Workbench {
+pub(super) fn reopen(wb: &Workbench) -> Workbench {
     let bytes = wb.export_ggb(None).unwrap();
     let mut opened = Workbench::default();
     opened.load_bytes(&bytes, "saved.ggb").unwrap();
@@ -34,7 +34,7 @@ fn reopen(wb: &Workbench) -> Workbench {
     opened
 }
 
-fn assert_defined(wb: &Workbench, names: &[&str]) {
+pub(super) fn assert_defined(wb: &Workbench, names: &[&str]) {
     for label in names {
         let shown = format!("{:?}", value(wb, label));
         assert!(shown.starts_with("Line"), "{label}: {shown}");

@@ -1,5 +1,7 @@
 use super::{Construction, Def, Error, Id, Kind};
+use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::polygon::{self, PolygonDef};
+use crate::bound::Bound;
 use crate::script;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -93,6 +95,10 @@ impl Construction {
         if matches!(pending, LateLabel::Dormant) || !script::is_finite(&self.value(id)) {
             return;
         }
+        if self.is_named_by_a_text(id, pending) {
+            self.set_output_label(id, LateLabel::Dormant);
+            return;
+        }
         let label = match self.output_labels.remove(&id).expect("pending label") {
             LateLabel::Wanted(label) => label,
             LateLabel::Default if self.kind(id) == Kind::Point => {
@@ -106,6 +112,23 @@ impl Construction {
         self.reclaim_output_label(id, &label);
         self.mark_labelled_saved_slot(id);
         self.output_label_changes.published.push(id);
+    }
+
+    /// Whether the line `id` would take the only label of its undefined
+    /// command while a formula with that label left a text in a cell (`=t`).
+    /// The next rebuild would write the new name of the first line there.
+    fn is_named_by_a_text(&self, id: Id, pending: &LateLabel) -> bool {
+        let (LateLabel::Wanted(label), Some(owner)) = (pending, self.output_owner(id)) else {
+            return false;
+        };
+        let directrix = matches!(self.def(id), Def::ConicPart(ConicPartDef::Directrix { .. }));
+        let line = self.kind(id) == Kind::Line && !directrix;
+        let formula = |(&cell, input): (&Id, &String)| {
+            input.starts_with('=')
+                && Bound::new(input).free_tokens().any(|name| name == label)
+                && self.is_independent_text(cell)
+        };
+        line && self.id(label) == Some(owner) && self.cell_inputs.iter().any(formula)
     }
 
     /// The outputs of the command that made `id` in the order of its

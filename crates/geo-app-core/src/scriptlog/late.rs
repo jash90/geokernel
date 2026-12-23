@@ -209,12 +209,21 @@ fn defines(
 /// Whether an output of `c` and the same one of `made` wait for the same
 /// label. A list of common tangents does not tell it once the user renamed
 /// the outer ones or the circles touch: the inner ones may then get other
-/// names than in GeoGebra, but the tangents can still be edited.
+/// names than in GeoGebra, but the tangents can still be edited. They never
+/// come to take the name that the user gave to an outer one.
 fn awaits_alike(c: &Construction, id: Id, made: &Construction, again: Id) -> bool {
     let labels = (c.awaited_label(id), made.awaited_label(again));
     let common = matches!(c.def(id), Def::Lines(LineDef::CommonTangent(_)));
     let named = |label: Option<&LateLabel>| label.is_some_and(|l| *l != LateLabel::Dormant);
-    labels.0 == labels.1 || (common && named(labels.0) && named(labels.1))
+    let takes = |c: &Construction, label: Option<&LateLabel>| match label {
+        Some(LateLabel::Wanted(label)) => c.id(label).is_some(),
+        _ => false,
+    };
+    labels.0 == labels.1
+        || (common
+            && named(labels.0)
+            && named(labels.1)
+            && (takes(c, labels.0) || !takes(made, labels.1)))
 }
 
 /// Whether the command that made `id` has the same outputs in `made`, with

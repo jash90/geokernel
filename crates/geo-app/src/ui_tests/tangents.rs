@@ -100,39 +100,41 @@ fn dragging_into_the_circle_undefines_both_tangents_and_they_come_back() {
     assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t_{2}"));
 }
 
+/// Both lines get a label with the drag that defines them, as in GeoGebra
+/// (`waitinggroups-tangent-001`).
 #[test]
-fn a_retained_tangent_gets_a_label_when_undo_reopens_it() {
+fn both_tangents_of_an_undefined_command_appear_with_the_drag() {
     let script = TANGENTS.replace("(5, 0)", "(1, 0)");
-    let all = ["A", "r", "k", "P", "t", "Q"];
+    let hidden = ["A", "r", "k", "P", "t", "Q"];
+    let all = ["A", "r", "k", "P", "t_{1}", "t", "Q"];
     let mut h = harness(&script);
+    assert_eq!(labels(&h), hidden);
     assert!(is_undefined(&h, "t"));
     drag(&mut h, world(1.0, 0.0), world(5.0, 0.0));
-    assert_eq!(labels(&h), all, "no new object appears");
-    assert!(!is_undefined(&h, "t"));
+    assert_eq!(labels(&h), all);
+    assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t"));
+    let state = snapshot(&h);
     let q = h.state().wb.construction().id("Q").unwrap();
     assert!(h.state_mut().wb.delete(q));
     undo(&mut h);
-    let restored = labels(&h);
-    assert_eq!(
-        restored
-            .iter()
-            .filter(|label| *label != "f")
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        all
-    );
-    assert!(!is_undefined(&h, "f"));
-    let state = snapshot(&h);
-    undo(&mut h);
     assert_eq!(labels(&h), all);
+    assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t"));
+    undo(&mut h);
+    assert_eq!(labels(&h), hidden);
     assert!(is_undefined(&h, "t"));
     redo(&mut h);
     assert_eq!(snapshot(&h), state);
     drag(&mut h, world(5.0, 0.0), world(1.0, 0.0));
-    assert_eq!(labels(&h), restored);
-    assert!(is_undefined(&h, "t"));
-    assert!(is_undefined(&h, "f"));
+    assert_eq!(labels(&h), all);
+    assert!(is_undefined(&h, "t_{1}") && is_undefined(&h, "t"));
     assert!(h.state().wb.notice.is_none());
+    // An undo step does not say what the second line waits for.
+    undo(&mut h);
+    undo(&mut h);
+    assert_eq!(labels(&h), hidden);
+    drag(&mut h, world(1.0, 0.0), world(5.0, 0.0));
+    assert!(!is_undefined(&h, "t") && !is_undefined(&h, "f"));
+    assert_eq!(labels(&h).len(), all.len());
 }
 
 #[test]
