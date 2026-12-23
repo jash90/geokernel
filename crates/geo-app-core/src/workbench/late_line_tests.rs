@@ -62,6 +62,10 @@ fn an_edit_by_a_name_that_the_lines_do_not_have_is_refused() {
         ("define the vertex again", |wb| {
             wb.run_line("C1 = (1, 1)").is_ok()
         }),
+        ("type over another vertex", |wb| type_into(wb, "A1", "7")),
+        ("define another vertex again", |wb| {
+            wb.run_line("B1 = 7").is_ok()
+        }),
         ("empty the cell", |wb| type_into(wb, "C1", "")),
         ("type into the cell", |wb| type_into(wb, "C1", "7")),
         ("delete the column", |wb| {
