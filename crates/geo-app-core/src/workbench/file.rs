@@ -4,12 +4,12 @@
 //! saving it.
 
 use super::Workbench;
-use crate::scriptlog::{Log, Rejected};
+use crate::scriptlog::{Entry, Log, Rejected};
 use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
-use geo_kernel::script::{boundary_slot_owner, growth_owner};
+use geo_kernel::script::{boundary_slot_owner, first_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// The format of `snapshot_text`. Its first line is a script comment, so a
@@ -736,9 +736,17 @@ impl Workbench {
             matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
                 .then(|| c.output_owner(id).unwrap_or(id))
         };
+        let root_slot = |id| match c.def(id) {
+            geo_kernel::Def::Analysis(def) => {
+                Some((c.output_owner(id).unwrap_or(id), def.removable_slot()?))
+            }
+            _ => None,
+        };
+        let root_owner = |id| root_slot(id).map(|(owner, _)| owner);
+        let slot_owner = |id| interval_owner(id).or_else(|| root_owner(id));
         let mut intervals = BTreeMap::<_, Vec<String>>::new();
         for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
-            if let Some(owner) = interval_owner(id) {
+            if let Some(owner) = slot_owner(id) {
                 intervals
                     .entry(owner)
                     .or_default()
@@ -890,17 +898,92 @@ impl Workbench {
                 })
                 .collect();
         }
+        // A first output that got a label again after it was freed is named by
+        // the line that gave it.
+        let returned: BTreeMap<&str, &str> = log
+            .entries_rev()
+            .filter_map(|entry| {
+                let owner = first_slot_owner(entry.rhs())?;
+                Some((owner, entry.labels.first()?.as_str()))
+            })
+            .collect();
+        let first_output = |entry: &Entry| {
+            let mut label = entry.labels.first()?.as_str();
+            for _ in 0..returned.len() {
+                match returned.get(label) {
+                    Some(&next) if next != label => label = next,
+                    _ => break,
+                }
+            }
+            growth_owner(c, label)
+        };
+        // The outputs of a root command change their labels while its roots go
+        // and return: those it has now are saved, not those of the journal.
+        let root_command = |entry: &Entry| {
+            let (name, _) = script::split_call(entry.rhs())?;
+            if !matches!(name, "Root" | "Roots" | "Extremum") {
+                return None;
+            }
+            let owner = first_output(entry).and_then(root_owner)?;
+            let outputs = intervals.get(&owner)?;
+            // A cell that a fill made is saved by a line of its own.
+            let filled = |label: &String| cell_sources.contains_key(label.as_str());
+            (!outputs.iter().any(filled)).then_some((owner, outputs))
+        };
+        // A later point can also follow a slot that no root has lost: a file has
+        // it empty, a point was typed again, or a redefinition left fewer. The
+        // point of the last root can be missing too. Such a command gets no
+        // definition, so that the save is refused.
+        let missing: BTreeSet<_> = log
+            .entries()
+            .filter_map(|entry| {
+                boundary_slot_owner(entry.rhs())?;
+                let id = c.id(entry.labels.first()?)?;
+                let (owner, at) = root_slot(id)?;
+                let geo_kernel::Def::Analysis(def) = c.def(id) else {
+                    return None;
+                };
+                let mut kept = at == 0;
+                let mut last = at;
+                for other in c.ids().filter(|&other| other != id) {
+                    let Some((group, slot)) = root_slot(other) else {
+                        continue;
+                    };
+                    let freed = c.is_freed_output(other);
+                    if group == owner && (freed || !c.label(other).starts_with('\0')) {
+                        kept |= freed || slot + 1 == at;
+                        last = last.max(slot);
+                    }
+                }
+                (!kept || last + 1 < def.output_count(c)).then_some(owner)
+            })
+            .collect();
+        let root_lines: BTreeMap<_, _> = entries
+            .iter()
+            .enumerate()
+            .filter_map(|(index, entry)| Some((root_command(entry)?.0, index)))
+            .filter(|(owner, _)| !missing.contains(owner))
+            .collect();
         let mut definitions: Vec<_> = entries
             .into_iter()
             .enumerate()
             .filter_map(|(index, entry)| {
+                let line = match &replaced {
+                    Some((changed, line)) if std::ptr::eq(*changed, entry) => line.as_str(),
+                    _ => entry.line.as_str(),
+                };
+                if let Some((owner, outputs)) = root_command(entry) {
+                    return (root_lines.get(&owner) == Some(&index))
+                        .then_some(Definition { line, outputs });
+                }
                 if script::split_call(entry.rhs())
                     .is_some_and(|(name, args)| name == "Intersect" && args.len() == 4)
                 {
-                    if let Some(owner) = entry
-                        .labels
-                        .iter()
-                        .find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                    let mut labels = entry.labels.iter();
+                    if let Some(owner) =
+                        first_output(entry).and_then(interval_owner).or_else(|| {
+                            labels.find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                        })
                     {
                         return intervals.get(&owner).map(|outputs| Definition {
                             line: &entry.line,
@@ -912,7 +995,7 @@ impl Workbench {
                     && entry
                         .labels
                         .iter()
-                        .all(|label| c.id(label).is_none_or(|id| interval_owner(id).is_some()))
+                        .all(|label| c.id(label).is_none_or(|id| slot_owner(id).is_some()))
                 {
                     return None;
                 }
@@ -932,10 +1015,6 @@ impl Workbench {
                 if outputs.is_empty() {
                     return None;
                 }
-                let line = match &replaced {
-                    Some((changed, line)) if std::ptr::eq(*changed, entry) => line.as_str(),
-                    _ => entry.line.as_str(),
-                };
                 Some(Definition { line, outputs })
             })
             .collect();

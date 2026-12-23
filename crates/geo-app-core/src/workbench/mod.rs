@@ -2953,6 +2953,8 @@ mod fill_lines;
 #[cfg(test)]
 mod fill_tests;
 mod fonts;
+#[cfg(test)]
+mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;

@@ -1,6 +1,6 @@
 use super::super::{Origin, Origins};
 use super::reads::{label_of, texts};
-use super::{merge_node, push, rewrite, ExportError, Node, Replaced};
+use super::{failure, merge_node, push, rewrite, ExportError, Node, Replaced};
 use geo_kernel::spreadsheet::Address;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -295,6 +295,9 @@ pub(super) fn merge_children<'a>(
         .difference(&new_labels)
         .copied()
         .collect::<BTreeSet<_>>();
+    // The lost roots of commands that still have another one.
+    let mut lost = BTreeSet::new();
+    let roots = roots(&changed.children);
     // A native command may have output slots that the importer skipped.
     // Remove those outputs together with their command or replaced slot.
     for (&key, &i) in &source_map {
@@ -323,6 +326,15 @@ pub(super) fn merge_children<'a>(
                 deleted.insert(label);
             }
         }
+        let command = &source.children[i];
+        let name = command.attributes.get("name").map_or("", String::as_str);
+        // A redefinition with fewer outputs removes the others for good.
+        let slots = slot_count(command);
+        let kept = |label| roots.get(&(name, label)).is_some_and(|&now| now >= slots);
+        if outputs(command).any(kept) {
+            let known = outputs(command).filter(|label| old_labels.contains(label));
+            lost.extend(known.filter(|label| !new_labels.contains(label)));
+        }
     }
     let retained = source_keys
         .iter()
@@ -334,6 +346,17 @@ pub(super) fn merge_children<'a>(
         .into_iter()
         .flat_map(|node| node.children.iter().flat_map(outputs))
         .collect::<BTreeSet<_>>();
+    let reads_lost = |node: &&Node<'_>| {
+        let mut read = inputs(node, &labels).into_iter();
+        read.any(|label| lost.contains(label.as_str()))
+    };
+    // The reference keeps a root that another object reads; the construction
+    // does not know of the readers in a native command.
+    if !lost.is_empty() && retained.iter().any(reads_lost) {
+        return Err(failure(
+            "a command that cannot be read needs a root that has no label now",
+        ));
+    }
     remove_descendants(&retained, &labels, &mut deleted);
 
     let record = |i: usize| {
@@ -393,6 +416,26 @@ pub(super) fn merge_children<'a>(
         (0..records.len()).collect()
     };
     write_records(out, source, &records, order)
+}
+
+/// The number of output slots of a command, with the empty ones.
+fn slot_count(command: &Node<'_>) -> usize {
+    let mut children = command.children.iter();
+    let output = children.find(|child| child.name == "output");
+    output.map_or(0, |output| output.attributes.len())
+}
+
+/// The outputs of the commands whose algorithms remove a root that they do not
+/// have now and that no object reads, each with the name of its command, and
+/// the number of output slots the command has now.
+fn roots<'a>(nodes: &'a [Node<'a>]) -> BTreeMap<(&'a str, &'a str), usize> {
+    let commands = nodes.iter().filter_map(|node| {
+        let name = node.attributes.get("name")?.as_str();
+        matches!(name, "Root" | "Roots" | "Extremum").then_some((name, node))
+    });
+    commands
+        .flat_map(|(name, node)| outputs(node).map(move |label| ((name, label), slot_count(node))))
+        .collect()
 }
 
 /// Deleting an input deletes its dependent algorithms along with their outputs.

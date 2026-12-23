@@ -395,11 +395,69 @@ fn failure(message: impl Into<String>) -> ExportError {
     ExportError(message.into())
 }
 
-fn saved_interval_index(def: Def) -> Option<usize> {
-    match def {
+/// The slot of an output that is saved at its place among the outputs of its
+/// command, whose other slots can be empty. `gapped` has the first outputs
+/// of the root commands with an empty slot ([`gapped_roots`]).
+fn saved_slot_index(c: &Construction, gapped: &HashSet<Id>, id: Id) -> Option<usize> {
+    match c.def(id) {
         Def::IntersectBoundary(def) => def.interval_index(),
+        Def::Analysis(def) if gapped.contains(&c.output_owner(id).unwrap_or(id)) => {
+            def.removable_slot()
+        }
         _ => None,
     }
+}
+
+/// Whether the journal wrote `source` for a root that came back to its slot.
+fn is_slot_line(source: &str) -> bool {
+    let call = source.split_once('=').map(|(_, call)| call.trim());
+    call.and_then(script::boundary_slot_owner).is_some()
+}
+
+/// The root commands to save with empty output slots: one of their outputs
+/// has lost its label, or a file gave them no output there. A command that has
+/// its first point and has lost another one is left out when the lost one comes
+/// before a labelled one, when a slot before the last one has no output, or when
+/// it has more roots than points: the reopened command would give a root a
+/// point that it does not have here.
+fn gapped_roots(c: &Construction) -> HashSet<Id> {
+    let mut groups = BTreeMap::<Id, (usize, [Vec<usize>; 2])>::new();
+    for id in c.ids() {
+        let Def::Analysis(def) = c.def(id) else {
+            continue;
+        };
+        let Some(slot) = def.removable_slot() else {
+            continue;
+        };
+        let group = groups.entry(c.output_owner(id).unwrap_or(id));
+        let (_, [labelled, freed]) =
+            group.or_insert_with(|| (def.output_count(c), Default::default()));
+        if c.is_freed_output(id) {
+            freed.push(slot);
+        } else if !c.label(id).starts_with('\0') {
+            labelled.push(slot);
+        }
+    }
+    let gap = |slots: &[usize]| slots.iter().enumerate().any(|(at, &slot)| at != slot);
+    let saved = |(roots, [mut labelled, freed]): (usize, [Vec<usize>; 2])| {
+        labelled.sort_unstable();
+        let twice = labelled.windows(2).any(|pair| pair[0] == pair[1]);
+        let grows = labelled.first() == Some(&0);
+        let mut all = [&labelled[..], &freed[..]].concat();
+        all.sort_unstable();
+        all.dedup();
+        !labelled.is_empty()
+            && !twice
+            && if freed.is_empty() {
+                gap(&labelled)
+            } else {
+                !(grows && (gap(&labelled) || gap(&all) || labelled.len() < roots))
+            }
+    };
+    let groups = groups.into_iter();
+    groups
+        .filter_map(|(owner, group)| saved(group).then_some(owner))
+        .collect()
 }
 
 /// The definitions in the order of the reference's construction list: an
@@ -445,19 +503,22 @@ pub fn ggb<'a>(
     definitions: impl IntoIterator<Item = Definition<'a>>,
     presentation: &Presentation<'_>,
 ) -> Result<Vec<u8>, ExportError> {
+    let gapped = gapped_roots(construction);
+    let saved_slot = |id| saved_slot_index(construction, &gapped, id);
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
     if construction.ids().any(|id| {
         construction.is_freed_output(id)
             && !construction.is_deleted_point_row_owner(id)
-            && saved_interval_index(construction.def(id)).is_none()
+            && saved_slot(id).is_none()
     }) {
         return Err(failure(
-            "an interval intersection has an output whose label it freed, \
+            "a command has an output whose label it freed, \
              which the export cannot save as an empty output slot",
         ));
     }
     let mut writer = Writer {
         c: construction,
+        gapped: &gapped,
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
@@ -488,8 +549,7 @@ pub fn ggb<'a>(
     let mut retained_groups = BTreeMap::<Id, Vec<Id>>::new();
     for id in construction.ids() {
         let owner = construction.output_owner(id);
-        if script::retained_output_index(construction.def(id)).is_some()
-            || saved_interval_index(construction.def(id)).is_some()
+        if script::retained_output_index(construction.def(id)).is_some() || saved_slot(id).is_some()
         {
             retained_groups
                 .entry(owner.unwrap_or(id))
@@ -519,7 +579,7 @@ pub fn ggb<'a>(
             })
             .collect::<Result<Vec<_>, _>>()?;
         if let Some(slots) = ids.first().and_then(|&id| {
-            let owner = if saved_interval_index(construction.def(id)).is_some() {
+            let owner = if saved_slot(id).is_some() {
                 construction.output_owner(id).unwrap_or(id)
             } else {
                 id
@@ -550,11 +610,19 @@ pub fn ggb<'a>(
         }
         ids.retain(|&id| !construction.is_blank_cell(id));
         if let Some(&first) = ids.first() {
-            // A returning interval root can carry the journal's slot
-            // definition. The group supplies the original Intersect call.
-            let source = construction
-                .file_definition(first)
-                .filter(|_| saved_interval_index(construction.def(first)).is_none())
+            // A returning root can carry the journal's slot definition. The
+            // group supplies the original call.
+            let source = match construction.def(first) {
+                Def::IntersectBoundary(def) if def.interval_index().is_some() => None,
+                // The first point keeps the call when it has lost its label.
+                Def::Analysis(_) if saved_slot(first).is_some() => {
+                    let owner = construction.output_owner(first).unwrap_or(first);
+                    construction.file_definition(owner)
+                }
+                _ => construction.file_definition(first),
+            };
+            let source = source
+                .filter(|source| !is_slot_line(source))
                 .unwrap_or(definition.line);
             if construction.rigid_vertices_need_definitions()
                 && ids
@@ -696,6 +764,8 @@ fn spreadsheet_metadata(c: &Construction, items: usize) -> Result<Option<String>
 
 struct Writer<'a> {
     c: &'a Construction,
+    /// The root commands with an empty output slot.
+    gapped: &'a HashSet<Id>,
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
@@ -936,14 +1006,18 @@ impl Writer<'_> {
         Ok(())
     }
 
+    fn saved_slot(&self, id: Id) -> Option<usize> {
+        saved_slot_index(self.c, self.gapped, id)
+    }
+
     fn definition(&mut self, id: Id, outputs: &[Id], line: &str) -> Result<(), ExportError> {
         let c = self.c;
         let def = c.def(id);
         let regular_outputs;
-        let outputs = if saved_interval_index(def).is_some() {
+        let outputs = if self.saved_slot(id).is_some() {
             regular_outputs = {
                 let mut ordered = outputs.to_vec();
-                ordered.sort_by_key(|&id| saved_interval_index(c.def(id)));
+                ordered.sort_by_key(|&id| self.saved_slot(id));
                 ordered
             };
             regular_outputs.as_slice()
@@ -1344,11 +1418,23 @@ impl Writer<'_> {
                 &[("val", &format!("{polygons},{points},{edges}"))],
             )?;
         }
-        let mut slots: Vec<&str> = outputs
-            .iter()
-            .map(|&id| self.c.label(id))
-            .map(|label| if label.starts_with('\0') { "" } else { label })
-            .collect();
+        let mut slots = Vec::with_capacity(outputs.len());
+        for &id in outputs {
+            // An empty slot of the file this command came from has no object.
+            // After a rebuild a lost root and the one that returned share a slot.
+            let at = self.saved_slot(id).unwrap_or(slots.len());
+            slots.resize(slots.len().max(at + 1), "");
+            let label = self.c.label(id);
+            if !label.starts_with('\0') {
+                slots[at] = label;
+            }
+        }
+        // A reader refuses a command that makes more outputs than it names.
+        if let Some(&id) = outputs.first().filter(|&&id| self.saved_slot(id).is_some()) {
+            if let Def::Analysis(def) = self.c.def(id) {
+                slots.resize(slots.len().max(def.output_count(self.c)), "");
+            }
+        }
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
         if let Some(sizes) = sizes {

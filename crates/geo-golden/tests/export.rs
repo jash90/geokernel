@@ -86,6 +86,11 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("lists-objects-001", 0),
     ("locus-slider-001", 0),
     ("polygonangles-growth-001", 5),
+    // Root commands with empty output slots, and two whose roots returned.
+    ("rootgrowth-freedtail-001", 2),
+    ("rootgrowth-freedread-002", 2),
+    ("rootgrowth-freedback-006", 5),
+    ("rootgrowth-freedback-007", 7),
     ("rigidzero-points-001", 2),
     ("optimizerreview-reload-001", 1),
     ("optimizerreview-roundtrip-001", 4),
@@ -311,7 +316,9 @@ fn corpus() -> Vec<Case> {
                     let id = wb.construction().id(label).unwrap();
                     wb.set_number(id, *value);
                 }
-                Step::Add { line } | Step::Redefine { line } => wb.run_line(line).unwrap(),
+                Step::Add { line } | Step::Redefine { line } | Step::Run { line, .. } => {
+                    wb.run_line(line).unwrap()
+                }
                 Step::ReloadGgb => {
                     let bytes = wb.export_ggb(None).unwrap();
                     wb.load_for_export(&bytes, name).unwrap();
@@ -331,7 +338,6 @@ fn corpus() -> Vec<Case> {
                 | Step::SetScript { .. }
                 | Step::Click { .. }
                 | Step::DragEnd { .. }
-                | Step::Run { .. }
                 | Step::Look { .. }
                 | Step::Animation { .. }
                 | Step::Reload => {
