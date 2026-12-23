@@ -44,6 +44,20 @@ def script(label, event, text, language="GGBSCRIPT"):
     return [label, event, language, text]
 
 
+def scripted_copy(name, objects, label, *events):
+    """Pastes an object with scripts, duplicates it and pastes it into another document."""
+    scripts = [script(label, event, "SetValue(a, 5)") for event in events]
+    return {
+        "id": f"clipboard-scripts-{name}",
+        "script": ["a=1", *objects],
+        "other": ["a=1", "c=2"],
+        "steps": [
+            ["scripts", *scripts], ["select", label], ["copy"], ["paste"], ["select", label], ["duplicate"],
+            ["other"], ["paste"],
+        ],
+    }
+
+
 BUTTON = ["a=1", 'b=Button("go")']
 # What counts as the name of an object in a script.
 WORDS = "\n".join([
@@ -286,6 +300,19 @@ CASES = [
         "script-quoted", ["a=1"], BUTTON, "rename", ["click", "b"],
         scripts=[script("b", "click", 'Execute({"SetValue(a, 5)"})')],
     ),
+    # The copy of an object leaves its scripts behind, that of a boolean
+    # keeps them with the names they have.
+    scripted_copy("button", ['b=Button("go")'], "b", "click", "update"),
+    scripted_copy("input-box", ["i=InputBox(a)"], "i", "click", "update", "change"),
+    scripted_copy("point", ["A=(1,1)"], "A", "click", "update", "dragEnd"),
+    scripted_copy("number", ["n=3"], "n", "update", "dragEnd"),
+    scripted_copy("function", ["f(x)=x^2"], "f", "click", "update"),
+    scripted_copy("boolean", ["k=true"], "k", "update"),
+    {
+        "id": "clipboard-scripts-cut",
+        "script": BUTTON,
+        "steps": [["scripts", script("b", "click", "SetValue(a, 5)")], ["select", "b"], ["cut"], ["paste"]],
+    },
 ]
 
 if __name__ == "__main__":

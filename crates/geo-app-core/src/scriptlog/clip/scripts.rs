@@ -6,11 +6,13 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! The scripts of the objects of an inserted file, which act on the labels
-//! the insert gives. A control keeps its scripts in the line that defines
-//! it, any other object in a saved property.
+//! The scripts of copied objects. The click and update GGBScripts of an
+//! inserted file name the labels the insert gives; its other scripts keep
+//! the names of the file. A control has its scripts in the line that
+//! defines it, any other object in a saved property; that property also
+//! replaces the scripts of a control when they are edited.
 
-use super::Names;
+use super::{Construction, Def, Names, Op, Property};
 use geo_kernel::kernel::control::{
     decode_scripts, encode_scripts, ControlScript, CLICK, GGBSCRIPT, UPDATE,
 };
@@ -44,41 +46,80 @@ fn renamed(text: &str, names: &Names) -> String {
 
 /// Renames the labels in `scripts`: those of a click and an update in
 /// GGBScript only.
-pub(super) fn rename(scripts: &mut [ControlScript], names: &Names) {
-    for script in scripts {
+fn rename(mut scripts: Vec<ControlScript>, names: &Names) -> Vec<ControlScript> {
+    for script in &mut scripts {
         if script.language == GGBSCRIPT && matches!(&*script.event, CLICK | UPDATE) {
             script.text = renamed(&script.text, names);
         }
     }
+    scripts
 }
 
-/// The line of a control with the labels in its scripts renamed, `None` for
-/// a line without scripts.
-pub(super) fn renamed_control(line: &str, names: &Names) -> Result<Option<String>, String> {
-    let line = split_comment(line).0;
-    let Some(split) = line.find('=') else {
-        return Ok(None);
+/// `line` with the scripts `change` makes of those in it, if it defines a
+/// control with scripts.
+fn change_control(
+    line: &mut String,
+    change: impl FnOnce(&str, Vec<ControlScript>) -> Vec<ControlScript>,
+) -> Result<(), String> {
+    let body = split_comment(line).0;
+    let Some((label, rhs)) = body.split_once('=') else {
+        return Ok(());
     };
-    let (label, rhs) = line.split_at(split + 1);
     let rhs = rhs.trim();
-    if !rhs.starts_with('$') {
-        return Ok(None);
-    }
-    let Some((form, fields)) = split_call(rhs) else {
-        return Ok(None);
+    let Some((form, fields)) = rhs.starts_with('$').then(|| split_call(rhs)).flatten() else {
+        return Ok(());
     };
     let own = match form {
         "$button" => 1,
         "$checkBox" | "$inputBox" => 2,
-        _ => return Ok(None),
+        _ => return Ok(()),
     };
     if fields.len() <= own {
-        return Ok(None);
+        return Ok(());
     }
     let (own, scripts) = fields.split_at(own);
-    let mut scripts = decode_scripts(scripts)?;
-    rename(&mut scripts, names);
+    let scripts = change(form, decode_scripts(scripts)?);
     let own = own.iter().map(|field| (*field).to_owned());
     let fields: Vec<String> = own.chain(encode_scripts(&scripts)).collect();
-    Ok(Some(format!("{label} {form}({})", fields.join(", "))))
+    *line = format!("{label}= {form}({})", fields.join(", "));
+    Ok(())
+}
+
+/// Lets the scripts of an inserted object name the new labels.
+pub(super) fn rename_in(op: &mut Op, names: &Names) -> Result<(), String> {
+    match op {
+        Op::Define(entry) => {
+            change_control(&mut entry.line, |_, scripts| rename(scripts, names))?;
+        }
+        Op::SavedProperty(property) => {
+            if let Property::ObjectScripts { scripts, .. } = &mut **property {
+                *scripts = rename(std::mem::take(scripts), names);
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// Takes the scripts from an object that is copied, `false` when nothing is
+/// left of `op`. The copy of a boolean keeps its scripts, which
+/// `GeoBoolean.getStyleXML` always writes. So does `GeoText`; its scripts
+/// stay behind all the same, as a paste does not ask whether they may run.
+pub(super) fn take_from(op: &mut Op, c: &Construction) -> Result<bool, String> {
+    match op {
+        Op::Define(entry) => {
+            change_control(&mut entry.line, |form, scripts| match form {
+                "$checkBox" => scripts,
+                _ => Vec::new(),
+            })?;
+        }
+        Op::SavedProperty(property) => {
+            if let Property::ObjectScripts { label, .. } = &**property {
+                let boolean = |id| matches!(c.def(id), Def::Boolean(_));
+                return Ok(c.id(label).is_some_and(boolean));
+            }
+        }
+        _ => {}
+    }
+    Ok(true)
 }

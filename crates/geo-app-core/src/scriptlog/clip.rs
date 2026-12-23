@@ -31,7 +31,7 @@ pub(crate) struct Clip {
     texts: BTreeSet<String>,
     /// The custom tools the lines run, with the tools those run.
     tools: Vec<Arc<Tool>>,
-    /// The scripts come along, under the new labels.
+    /// An inserted file: its scripts name the new labels.
     scripts: bool,
 }
 
@@ -160,7 +160,6 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
         Property::CellInput { input, .. } if input_formula(input, text).is_some() => {
             *input = words(input);
         }
-        Property::ObjectScripts { scripts, .. } => scripts::rename(scripts, names),
         _ => {}
     }
     property_renamed(&renamed, PLACEHOLDER, new, true)
@@ -323,9 +322,9 @@ impl Clip {
 
 impl Log {
     /// What the journal says about the objects `labels`, whose inputs are
-    /// among them, with their scripts if `scripts` says so
-    /// (`Kernel.setSaveScriptsToXML`). The records of the session (frozen
-    /// starts, resets) stay behind.
+    /// among them. Without `scripts` most of their scripts stay behind
+    /// (`Kernel.setSaveScriptsToXML`), and the records of the session
+    /// (frozen starts, resets) always do.
     pub(crate) fn clip(
         &self,
         c: &Construction,
@@ -380,18 +379,16 @@ impl Log {
         let texts = labels.iter().filter(text).cloned().collect();
         let mut stated = Chain::default();
         for op in part.ops.items() {
-            let is_script =
-                matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. }));
-            if is_script && !scripts {
-                continue;
-            }
-            let op = match op {
+            let mut op = match op {
                 Op::Define(entry) => named_outputs(c, entry)
                     .or_else(|| late::waiting_entry(c, entry))
                     .map(Op::Define),
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
+            if !scripts && !scripts::take_from(&mut op, c)? {
+                continue;
+            }
             if let Some(op) = op.pasted(&same, &HashMap::new(), &growing, &texts)? {
                 stated.push(op);
             }
@@ -504,12 +501,10 @@ impl Log {
                 continue;
             };
             if let Some(mut op) = pictures.renamed(op)? {
+                if clip.scripts {
+                    scripts::rename_in(&mut op, names)?;
+                }
                 if let Op::Define(entry) = &mut op {
-                    if clip.scripts {
-                        if let Some(line) = scripts::renamed_control(&entry.line, names)? {
-                            entry.line = line;
-                        }
-                    }
                     if let Some(line) =
                         geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
                     {

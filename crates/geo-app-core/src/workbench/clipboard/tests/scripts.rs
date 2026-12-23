@@ -158,3 +158,68 @@ fn an_insert_with_scripts_asks_again_and_runs_none() {
         assert_eq!([number(&w, "a"), number(&w, "a_{1}")], [1.0, 1.0]);
     }
 }
+
+fn click(w: &mut Workbench, label: &str) -> f64 {
+    w.set_scripts_allowed(true);
+    w.click(label, None).unwrap();
+    number(w, "a")
+}
+
+/// The line of a button or an input box from a file holds its scripts.
+#[test]
+fn a_copied_button_or_input_box_leaves_its_scripts_behind() {
+    let mut w = file(SOURCE, &SCRIPTS);
+    // a script edited since the file was opened is beside the line
+    w.edit_script("i", "click", "SetValue(a, 9)").unwrap();
+    let mut copied = copy(&w, &["b", "i"]);
+    assert_eq!(paste(&mut w, &mut copied), ["b_{1}", "i_{1}"]);
+    on_every_copy(&mut w, |w, name| {
+        for label in ["b_{1}", "i_{1}"] {
+            assert!(w.construction().object_scripts(label).is_empty(), "{name}");
+            assert_eq!(click(w, label), 1.0, "{name}");
+        }
+        let c = w.construction();
+        assert_eq!(c.button_caption(c.id("b_{1}").unwrap()), "go");
+        assert_eq!(click(w, "b"), 2.0, "{name}");
+        assert_eq!(click(w, "i"), 9.0, "{name}");
+        w.run_line("a = 1").unwrap();
+    });
+}
+
+/// `GeoBoolean.getStyleXML` writes the scripts into every copy.
+#[test]
+fn a_copied_checkbox_keeps_the_script_it_has_now() {
+    let mut w = file(SOURCE, &SCRIPTS);
+    let mut copied = copy(&w, &["k"]);
+    paste(&mut w, &mut copied);
+    assert_eq!(text(&w, "k_{1}", "update"), "SetValue(a, 4)");
+    w.edit_script("k", "update", "SetValue(a, 8)").unwrap();
+    let mut copied = copy(&w, &["k"]);
+    paste(&mut w, &mut copied);
+    w.edit_script("k", "update", "").unwrap();
+    let mut copied = copy(&w, &["k"]);
+    paste(&mut w, &mut copied);
+    on_every_copy(&mut w, |w, name| {
+        let scripts = ["k", "k_{1}", "k_{2}", "k_{3}"].map(|label| text(w, label, "update"));
+        assert_eq!(
+            scripts,
+            ["", "SetValue(a, 4)", "SetValue(a, 8)", ""],
+            "{name}"
+        );
+        update(w, "k_{2}");
+        assert_eq!(number(w, "a"), 8.0, "{name}");
+        w.run_line("a = 1").unwrap();
+    });
+}
+
+/// A paste does not ask about scripts.
+#[test]
+fn a_pasted_text_brings_no_script_into_a_document_that_runs_scripts() {
+    let source = file(SOURCE, &SCRIPTS);
+    let mut w = wb("a = 1");
+    w.set_scripts_allowed(true);
+    let mut copied = copy(&source, &["t", "A"]);
+    w.paste_objects(&mut copied).unwrap();
+    assert!(!w.has_scripts());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+}
