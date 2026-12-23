@@ -214,8 +214,8 @@ fn a_read_root_keeps_its_slot_when_no_root_is_left() {
     }
 }
 
-/// After such a file is opened, the command would label its third root as
-/// the second one, so the document is not saved.
+/// The command would not find its second root again after such a file is
+/// opened (see `the_empty_slot_of_a_file_is_saved_again`).
 #[test]
 fn a_lost_root_before_a_read_one_is_not_saved() {
     let mut w = edited(&format!("{ROOTS}\nd = x(R_{{3}})"), &["4"]);
@@ -248,6 +248,14 @@ fn the_empty_slot_of_a_file_is_saved_again() {
         assert_eq!(outputs(&w), r#"<output a0="R" a1="" a2="C"/>"#);
         w = reopened(&w);
     }
+    // Why saving does not make such a gap: the second root gets no point
+    // here, and the third one gets another point beside `C`.
+    edit(&mut w, &["7"]);
+    assert_eq!(values(&w), "C=? R=3.14 d=?");
+    edit(&mut w, &["10"]);
+    assert_eq!(values(&w), "A=9.42 C=9.42 R=3.14 d=9.42");
+    let error = w.export_ggb(None).unwrap_err().to_string();
+    assert!(error.contains("missing definition for `R`"), "{error}");
 }
 
 /// The later points of such a command would get other roots after opening
