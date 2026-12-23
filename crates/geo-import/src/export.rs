@@ -1731,10 +1731,15 @@ impl Xml {
                     '\n' => self.buffer.push_str("&#10;"),
                     '\r' => self.buffer.push_str("&#13;"),
                     '\t' => self.buffer.push_str("&#9;"),
-                    '\0'..='\u{1f}' | '\u{fffe}' | '\u{ffff}' => {
+                    '\0' => {
                         return Err(failure(
                             "a construction attribute contains an invalid XML character",
                         ));
+                    }
+                    // `XMLStringBuilder.appendEncoded` writes the null
+                    // character so too, which stays refused here.
+                    '\u{1}'..='\u{1f}' => {
+                        self.buffer.push_str(&format!("&#x{:x};", u32::from(ch)));
                     }
                     _ => self.buffer.push(ch),
                 }
