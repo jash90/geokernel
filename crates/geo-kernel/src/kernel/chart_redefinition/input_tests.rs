@@ -157,3 +157,26 @@ fn local_variables_are_compared_by_their_names() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn a_refused_definition_names_its_new_inputs() {
+    let mut c = crate::script::load(
+        "k = 2\nA = (0, 0)\nB = (3, 0)\nchart = PieChart({1, e, Distance(A, B)})\ne = 5",
+    )
+    .unwrap();
+    let id = c.id("chart").unwrap();
+    for (inputs, added) in [
+        ("{1, 2, Distance(A, B)}", &[][..]),
+        ("{1, e, Distance(A, B)}", &["e"]),
+        ("{1, k, 2 Distance(B, A)}, (0, e)", &["k", "e"]),
+    ] {
+        assert!(crate::script::exec(&mut c, &format!("chart = PieChart({inputs})")).is_err());
+        let names: Vec<_> = c
+            .redefined_inputs(id)
+            .iter()
+            .map(|&id| c.label(id))
+            .collect();
+        assert_eq!(names, added, "{inputs}");
+    }
+    assert!(c.redefined_inputs(c.id("k").unwrap()).is_empty());
+}

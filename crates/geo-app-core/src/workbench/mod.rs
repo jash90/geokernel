@@ -1570,7 +1570,7 @@ impl Workbench {
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.
         snapshot.record_random_values(&self.construction);
-        let Some(mut next) = snapshot.replaced(&label, &line).or_else(|| {
+        let Some(mut next) = self.replaced(&snapshot, target, &line).or_else(|| {
             let (_, rhs) = line.split_once('=')?;
             let rhs = rhs.trim();
             let group = snapshot

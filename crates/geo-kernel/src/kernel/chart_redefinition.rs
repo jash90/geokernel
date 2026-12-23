@@ -4,6 +4,7 @@
 use super::{Construction, Def, Id, Kind, Value};
 use crate::algo::charts::ChartDef;
 use crate::expr;
+use std::collections::BTreeSet;
 
 /// The change of a chart with parts that gets another definition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,16 +20,33 @@ pub enum Redefined {
     Other,
 }
 
+/// A definition a chart with parts was refused.
+#[derive(Clone, Debug)]
+pub(super) struct Refused {
+    chart: Id,
+    change: Redefined,
+    /// The labelled objects it reads and the chart does not.
+    added: Vec<Id>,
+}
+
 impl Construction {
+    fn refused_definition(&self, id: Id) -> Option<&Refused> {
+        self.redefined_chart.as_ref().filter(|new| new.chart == id)
+    }
+
     /// What the definition that `id` was just refused makes of its parts.
     /// `None` when it is no chart with parts.
     pub fn redefined_parts(&self, id: Id) -> Option<Redefined> {
-        let (chart, change) = self.redefined_chart?;
-        (chart == id).then_some(change)
+        Some(self.refused_definition(id)?.change)
+    }
+
+    /// The labelled objects that this definition reads and `id` does not.
+    pub fn redefined_inputs(&self, id: Id) -> &[Id] {
+        self.refused_definition(id).map_or(&[], |new| &new.added)
     }
 
     /// The same for the chart `old`, whose label was given to `new`.
-    pub(super) fn redefined_parts_of(&self, old: Id, new: Id) -> Option<(Id, Redefined)> {
+    pub(super) fn redefined_parts_of(&self, old: Id, new: Id) -> Option<Refused> {
         let chart = |id: Id| match self.def(id) {
             Def::Chart(chart) if chart.has_bar_style() => Some(chart),
             _ => None,
@@ -39,7 +57,27 @@ impl Construction {
             self.kept_chart(before, (new, after))
                 .unwrap_or_else(|| Redefined::Chart(self.kind(new), parts()))
         });
-        Some((old, change))
+        let read = self.named_inputs(old);
+        let added = self.named_inputs(new).into_iter();
+        Some(Refused {
+            chart: old,
+            change,
+            added: added.filter(|id| !read.contains(id)).collect(),
+        })
+    }
+
+    /// The labelled objects that `id` reads, through its inputs without a
+    /// label.
+    fn named_inputs(&self, id: Id) -> BTreeSet<Id> {
+        let mut pending: Vec<Id> = self.inputs(id).collect();
+        let mut seen = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if seen.insert(id) && self.is_inline(id) {
+                pending.extend(self.reads(id));
+            }
+        }
+        seen.retain(|&id| !self.is_inline(id));
+        seen
     }
 
     /// `Same` or `Values` when a chart stays the object it is with the inputs
@@ -60,7 +98,7 @@ impl Construction {
     /// the same definition draws again (`AlgoElement.updateUnlabeledRandomGeos`).
     pub fn draws_inputs(&self, id: Id) -> bool {
         let mut pending: Vec<Id> = self.inputs(id).collect();
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = BTreeSet::new();
         while let Some(id) = pending.pop() {
             if self.is_inline(id) && seen.insert(id) {
                 if self.has_own_random_draws(id) {
