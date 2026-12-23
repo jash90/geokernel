@@ -43,7 +43,8 @@ fn formula_first(mut wb: Workbench) -> Workbench {
 /// another one in the next rebuild, is refused and changes nothing.
 #[test]
 fn an_edit_by_a_name_that_the_lines_do_not_have_is_refused() {
-    let edits: &[(&str, fn(&mut Workbench) -> bool)] = &[
+    type Edit = fn(&mut Workbench) -> bool;
+    let edits: &[(&str, Edit)] = &[
         ("delete the vertex", |wb| delete(wb, "C1")),
         ("delete the number", |wb| delete(wb, "C1_{1}")),
         ("delete another vertex", |wb| delete(wb, "A1")),
@@ -144,6 +145,21 @@ fn no_edit_moves_a_label_that_is_in_no_line() {
         let names = labels(&wb);
         assert_eq!(names, ["B", "C", "V_{1}", "V_{2}", "c", "k"]);
         assert_replays(&wb, "undo");
+    }
+}
+
+/// The rebuild that deletes the text writes the labels down.
+#[test]
+fn a_label_goes_into_the_line_once_the_text_is_deleted() {
+    for mut wb in documents("k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\nZ = (9, 9)") {
+        run(&mut wb, &[Cell("E1", "V_{3}")], "text");
+        set(&mut wb, "k", 4.0);
+        assert_eq!(wb.definition("V_{3}"), None);
+        assert!(!rename(&mut wb, "V_{3}"));
+        assert!(delete(&mut wb, "E1"));
+        assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
+        assert!(rename(&mut wb, "V_{3}"));
+        assert_replays(&wb, "written");
     }
 }
 

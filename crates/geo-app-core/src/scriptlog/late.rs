@@ -275,13 +275,15 @@ impl Log {
     /// The same for a replay `c` of this journal, which has the labels that
     /// the updates in it gave before. What the document says of an object is
     /// about its last name already, and so are the lines after the update:
-    /// an object that made room keeps its lines.
+    /// an object that made room keeps its lines. An output that made room in
+    /// the same updates has none.
     pub(super) fn settle_replayed_labels(&mut self, c: &mut Construction) {
         let changes = c.take_output_label_changes();
         if changes.published.is_empty() && changes.renames.is_empty() {
             return;
         }
-        if changes.renames.is_empty() {
+        let mut displaced = changes.displaced.iter();
+        if displaced.all(|id| changes.published.contains(id)) {
             if let Some(written) = self.publishing(c, &changes).replaying(c) {
                 *self = written;
                 return;
