@@ -167,7 +167,7 @@ fn color_with(c: &Construction, id: Id) -> Rgba {
         Kind::Function if c.is_boolean_function(id) => palette::INEQUALITY,
         Kind::FunctionNVar if c.is_plane_inequality(id) => palette::INEQUALITY,
         Kind::FunctionNVar => palette::FUNCTION_NVAR,
-        Kind::Number if c.chart(id).is_some() => palette::POLYGON,
+        Kind::Number if crate::fill::is_drawn_number(c, id) => palette::POLYGON,
         Kind::Button => Rgba::from_rgb(255, 255, 255),
         Kind::Point if c.turtle(id).is_some() => palette::CURVE,
         Kind::Point if c.coordinate_mode(id) == Some(CoordMode::Complex) => palette::COMPLEX,

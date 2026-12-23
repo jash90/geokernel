@@ -120,6 +120,17 @@ fn an_edit_of_a_chart_is_one_step_and_is_saved() {
     }
 }
 
+/// `functionvariable-integrals-001` records an integral with factory styles.
+#[test]
+fn a_new_chart_or_area_is_brown() {
+    let wb = drawn();
+    for line in DRAWN {
+        assert_eq!(value(&wb, label(line), Color), "#993300", "{line}");
+        let back = reopened(&wb);
+        assert_eq!(value(&back, label(line), Color), "#993300", "{line}");
+    }
+}
+
 /// The reference gives a new one the default colour of polygons when it is
 /// drawn first, never the one of numbers.
 #[test]
