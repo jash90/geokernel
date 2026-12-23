@@ -1,6 +1,7 @@
 use super::*;
 
 mod pictures;
+mod scripts;
 
 fn wb(script: &str) -> Workbench {
     Workbench::from_script(script).unwrap()

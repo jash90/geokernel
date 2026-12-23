@@ -71,6 +71,39 @@ fn the_scripts_of_a_file_wait_for_the_consent_of_the_user() {
 }
 
 #[test]
+fn graphics_views_alone_ask_about_the_scripts() {
+    let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 2)"));
+    let mut h = harness(&script);
+    h.state_mut().show_panel(geo_app_core::dock::ALGEBRA, false);
+    h.run();
+    assert_eq!(h.state().wb.script_consent(), Consent::Undecided);
+    allow_scripts(&mut h);
+    assert_eq!(h.state().wb.script_consent(), Consent::Allowed);
+    assert!(h.query_by_label(text::label(Label::ScriptsRun)).is_none());
+}
+
+#[test]
+fn a_docked_view_shows_the_question_while_the_active_one_has_its_own_window() {
+    use geo_app_core::dock::{ALGEBRA, GRAPHICS, GRAPHICS_2};
+    let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 2)"));
+    let mut h = harness(&script);
+    let app = h.state_mut();
+    app.show_panel(GRAPHICS_2, true);
+    app.show_panel(ALGEBRA, false);
+    app.set_panel_in_frame(GRAPHICS, true);
+    h.run();
+    assert_eq!(
+        h.state().wb.active_view(),
+        geo_app_core::views::ViewId::First
+    );
+    let question = h.get_by_label(text::label(Label::ScriptsRun)).rect();
+    assert!(
+        question.top() > TOOLBAR_HEIGHT,
+        "{question:?} is over the toolbar"
+    );
+}
+
+#[test]
 fn refusing_the_scripts_keeps_them_as_data() {
     let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 5)"));
     let mut h = harness(&script);

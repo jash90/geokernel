@@ -27,8 +27,8 @@ use geo_kernel::{Id, Kind};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-/// Copied objects (`CopyPasteD`). It belongs to the window, so it outlives
-/// the document it was copied from.
+/// Copied objects (`CopyPasteD`). The windows share it, so it outlives the
+/// document it was copied from.
 #[derive(Clone, Debug)]
 pub struct Clipboard {
     clip: Clip,
@@ -56,7 +56,8 @@ pub struct Clipboard {
     view: ViewId,
     /// The undo position the copy was made at.
     source: u64,
-    has_scripts: bool,
+    /// It has scripts that the user had not allowed in its document.
+    asks_for_scripts: bool,
 }
 
 impl Clipboard {
@@ -518,7 +519,9 @@ impl Workbench {
             .map(label)
             .collect();
         let copied: BTreeSet<String> = labels.iter().cloned().collect();
-        let clip = log.clip(c, &copied)?;
+        let clip = log.clip(c, &copied, inserting)?;
+        let asks_for_scripts =
+            clip.has_ggbscripts && self.script_consent() != super::script::Consent::Allowed;
         let reads = objects
             .list
             .iter()
@@ -563,7 +566,7 @@ impl Workbench {
             view: self.active_view(),
             labels,
             source: self.clipboard_source(),
-            has_scripts: inserting && self.has_scripts(),
+            asks_for_scripts,
         }))
     }
 
@@ -814,8 +817,10 @@ impl Workbench {
                 .slider_animation
                 .remove(label);
         }
-        if clipboard.has_scripts && self.script_consent() == super::script::Consent::Allowed {
-            self.require_script_consent();
+        if clipboard.asks_for_scripts {
+            self.review_script_consent();
+        } else {
+            self.allow_present_scripts();
         }
         // A replay puts what has no written place after the object created
         // last, wherever that one was moved.

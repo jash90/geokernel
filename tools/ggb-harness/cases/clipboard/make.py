@@ -30,6 +30,43 @@ def into(name, script, other, *selected):
     }
 
 
+def inserted(name, script, other, choice, *steps, scripts=()):
+    """Inserts another document, as the desktop's Insert File does."""
+    return {
+        "id": f"insert-{name}",
+        "script": script,
+        "other": other,
+        "steps": [["other"], *([["scripts", *scripts]] if scripts else []), ["back"], ["insert", choice], *steps],
+    }
+
+
+def script(label, event, text, language="GGBSCRIPT"):
+    return [label, event, language, text]
+
+
+def scripted_copy(name, objects, label, *events):
+    """Pastes an object with scripts, duplicates it and pastes it into another document."""
+    scripts = [script(label, event, "SetValue(a, 5)") for event in events]
+    return {
+        "id": f"clipboard-scripts-{name}",
+        "script": ["a=1", *objects],
+        "other": ["a=1", "c=2"],
+        "steps": [
+            ["scripts", *scripts], ["select", label], ["copy"], ["paste"], ["select", label], ["duplicate"],
+            ["other"], ["paste"],
+        ],
+    }
+
+
+BUTTON = ["a=1", 'b=Button("go")']
+# What counts as the name of an object in a script.
+WORDS = "\n".join([
+    'SetCaption(b, "a is here")', 'c="a"+a+"b\\"a"', "a[1]", "a [1]", "a(2)", "a'=3", "a_1=2",
+    "A_{1}=(1,1)", "A_1=(2,2)", "A_2=(3,3)", "A_{1}+A", "A.a", "ab=a+ba+a2", "2a", "#a", "%a%0",
+    "\u03b1=\u03b1+\u03b1\u03b2", "a\u00b7b", "a\uff12", "a\u2208b", "\U0001d44ea", "a",
+])
+
+
 CASES = [
     copied("segment", SEGMENT, "s"),
     copied("segment-with-a-point", SEGMENT, "s", "A"),
@@ -184,6 +221,105 @@ CASES = [
             ["select", "A", "B", "C", "n", "p", "a", "b", "c"], ["copy"], ["paste"],
             ["run", "SetValue(n_{1},-1)"], ["select", "a_{1}"], ["delete"],
         ],
+    },
+    # A paste stores no undo step: undo takes the step before it back too.
+    {
+        "id": "clipboard-undo",
+        "script": ["A=(1,1)"],
+        "steps": [["run", "B=(2,2)"], ["select", "A"], ["copy"], ["paste"], ["undo"], ["redo"]],
+    },
+    inserted("free", ["A=(1,1)"], ["C=(4,4)"], "rename"),
+    inserted("rename", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "rename"),
+    inserted(
+        "rename-twice", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "rename",
+        ["insert", "rename"],
+    ),
+    inserted("overwrite", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "overwrite"),
+    # The scripts of an inserted object name the labels the insert gives.
+    inserted(
+        "button", ["a=1"], BUTTON, "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "button-free", ["c=1"], BUTTON, "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "button-twice", ["a=1"], BUTTON, "rename", ["insert", "rename"], ["click", "b"], ["click", "b_{1}"],
+        scripts=[script("b", "click", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "button-in-both", BUTTON, BUTTON, "rename",
+        ["scripts", script("b", "click", "SetValue(a, 7)")], ["click", "b_{1}"], ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "button-overwrite", BUTTON + ["c=2"], BUTTON, "overwrite", ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "update", ["a=1", "A=(0,0)"], ["a=1", "A=(1,1)"], "rename",
+        ["run", "SetCoords(A,5,5)"], ["run", "SetCoords(A_{1},6,6)"],
+        scripts=[script("A", "update", "SetValue(a, 5)")],
+    ),
+    inserted(
+        "events", ["a=1", "A=(0,0)"], ["a=1", "A=(1,1)", "i=InputBox(a)", 't="text"', "k=true"], "rename",
+        scripts=[
+            script("a", "update", "a=1"), script("a", "dragEnd", "a=2"),
+            script("A", "click", "SetValue(a, 3)"), script("A", "update", "SetValue(a, 4)"),
+            script("A", "dragEnd", "SetValue(a, 5)"),
+            script("i", "click", "SetValue(a, 6)"), script("i", "update", "SetValue(a, 7)"),
+            script("i", "change", "SetValue(a, 8)"),
+            script("t", "click", "SetValue(a, 9)"), script("t", "update", "SetValue(a, 10)"),
+            script("k", "update", "SetValue(a, 11)"),
+        ],
+    ),
+    inserted(
+        "javascript", ["a=1", "A=(0,0)"], ["a=1", "A=(1,1)"], "rename",
+        scripts=[
+            script("A", "click", "ggbApplet.setValue('a', a)", "JAVASCRIPT"),
+            script("A", "update", "ggbApplet.setValue('a', a)", "JAVASCRIPT"),
+        ],
+    ),
+    inserted(
+        "words", ["a=1", "A_{1}=(0,0)", "A=(0,1)", "\u03b1=2", "A_2=(1,1)"],
+        ["a=1", "A_{1}=(1,1)", "A=(2,2)", "\u03b1=3", "A_2=(1,1)", 'b=Button("go")'], "rename",
+        scripts=[script("b", "click", WORDS)],
+    ),
+    inserted(
+        "script-index", ["a_1=1"], ["a_1=1", 'b=Button("go")'], "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a_1, 5)")],
+    ),
+    # A label with braces or a prime is no word, so its script keeps the
+    # name and changes the object the document had.
+    inserted(
+        "script-braces", ["a_{1}=1", "A'=(0,0)"], ["a_{1}=1", "A'=(0,0)", 'b=Button("go")'], "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetValue(a_{1}, 5)\nSetCoords(A', 3, 3)")],
+    ),
+    # The parts of such a label are words: `A` in `A'`.
+    inserted(
+        "script-part", ["A=(1,1)", "A'=(0,0)"], ["A=(1,1)", "A'=(0,0)", 'b=Button("go")'], "rename", ["click", "b"],
+        scripts=[script("b", "click", "SetCoords(A', 3, 3)")],
+    ),
+    inserted(
+        "script-quoted", ["a=1"], BUTTON, "rename", ["click", "b"],
+        scripts=[script("b", "click", 'Execute({"SetValue(a, 5)"})')],
+    ),
+    # The copy of an object leaves its scripts behind, that of a boolean or
+    # a text keeps them with the names they have.
+    scripted_copy("button", ['b=Button("go")'], "b", "click", "update"),
+    scripted_copy("input-box", ["i=InputBox(a)"], "i", "click", "update", "change"),
+    scripted_copy("point", ["A=(1,1)"], "A", "click", "update", "dragEnd"),
+    scripted_copy("number", ["n=3"], "n", "update", "dragEnd"),
+    scripted_copy("function", ["f(x)=x^2"], "f", "click", "update"),
+    scripted_copy("boolean", ["k=true"], "k", "update"),
+    scripted_copy("dependent-boolean", ["m=a>0"], "m", "update"),
+    scripted_copy("text", ['t="text"'], "t", "click", "update"),
+    scripted_copy("dependent-text", ['u="v"+a'], "u", "update"),
+    {
+        "id": "clipboard-scripts-cut",
+        "script": BUTTON,
+        "steps": [["scripts", script("b", "click", "SetValue(a, 5)")], ["select", "b"], ["cut"], ["paste"]],
     },
 ]
 

@@ -913,7 +913,10 @@ impl Workbench {
     pub fn run_tool_lines(&mut self, lines: &[String]) -> Result<(), String> {
         self.finish_style_edits();
         self.begin_tool_use();
-        self.exec_lines(lines, true)
+        self.exec_lines(lines, true)?;
+        // the user wrote the script of a new button
+        self.allow_present_scripts();
+        Ok(())
     }
 
     /// Opens a tool use when none is open (see `ToolUse`).
@@ -1804,6 +1807,7 @@ impl Workbench {
             // decided in the state the step restores
             self.construction.decide_proofs_again();
         }
+        self.review_script_consent();
         // an undo step rebuilds the reference's construction from its XML
         // (`clearConstruction`), which stops what has no label
         self.construction.clear_unlabelled_animations();

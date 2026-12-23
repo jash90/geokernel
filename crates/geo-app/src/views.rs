@@ -237,6 +237,28 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, places: &Places) {
     graphics(app, ui, places, titles);
     dividers(app, ui, places);
     frames::show(app, ui.ctx());
+    ask_over_graphics(app, ui.ctx(), places);
+}
+
+/// Asks about the scripts over the graphics view when no other view is open:
+/// the others show the question themselves (`app::file_notices`).
+fn ask_over_graphics(app: &mut App, ctx: &egui::Context, places: &Places) {
+    let asks = |id: i32| {
+        ViewId::of_panel(id).is_none() && (places.panel(id).is_some() || frames::has_frame(app, id))
+    };
+    if !crate::app::asks_for_scripts(app) || dock::PANELS.into_iter().any(asks) {
+        return;
+    }
+    let mut over = app.regions.graphics;
+    if places.panel(app.wb.active_view().panel()).is_none() {
+        // the active view has a window of its own
+        over = places.panels.first().map_or(over, |(_, rect)| *rect);
+    }
+    egui::Area::new(Id::unique("script_question"))
+        .fixed_pos(over.egui().min)
+        .show(ctx, |ui| {
+            egui::Frame::popup(ui.style()).show(ui, |ui| crate::app::script_consent(app, ui))
+        });
 }
 
 fn non_graphics(app: &mut App, ui: &mut Ui, panel: i32) {

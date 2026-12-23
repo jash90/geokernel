@@ -128,10 +128,15 @@ pub(crate) fn file_notices(app: &mut App, ui: &mut Ui) {
     }
 }
 
+/// Whether the user still has to say if the scripts of the document may run.
+pub(crate) fn asks_for_scripts(app: &App) -> bool {
+    app.wb.has_scripts() && !app.wb.script_consent().decided()
+}
+
 /// Asks whether the scripts of the file may run. They stay data until the
 /// user allows them for this document (`Workbench::set_scripts_allowed`).
-fn script_consent(app: &mut App, ui: &mut Ui) {
-    if !app.wb.has_scripts() || app.wb.script_consent().decided() {
+pub(crate) fn script_consent(app: &mut App, ui: &mut Ui) {
+    if !asks_for_scripts(app) {
         return;
     }
     let mut answer = None;

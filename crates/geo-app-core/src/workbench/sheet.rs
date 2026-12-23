@@ -116,6 +116,8 @@ impl Workbench {
         }
         let result = self.outside_tool_use(|w| w.change_sheet_in_use(change));
         if result.is_ok() {
+            // a table from outside can hold the line of a control
+            self.review_script_consent();
             self.grow_spreadsheet_to_cells();
         }
         result

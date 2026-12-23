@@ -12,6 +12,7 @@
 //! Both walk the journal once.
 
 mod pictures;
+mod scripts;
 
 use super::*;
 use geo_kernel::script::saved::Property;
@@ -30,6 +31,10 @@ pub(crate) struct Clip {
     texts: BTreeSet<String>,
     /// The custom tools the lines run, with the tools those run.
     tools: Vec<Arc<Tool>>,
+    /// An inserted file: its scripts name the new labels.
+    scripts: bool,
+    /// Whether an object of the copy has a GGB script.
+    pub(crate) has_ggbscripts: bool,
 }
 
 /// The new label of every copied object. An object that is not in the map
@@ -319,9 +324,15 @@ impl Clip {
 
 impl Log {
     /// What the journal says about the objects `labels`, whose inputs are
-    /// among them. Scripts stay behind, as the reference saves none in a
-    /// copy, and so do the records of the session (frozen starts, resets).
-    pub(crate) fn clip(&self, c: &Construction, labels: &BTreeSet<String>) -> Result<Clip, String> {
+    /// among them. Without `scripts` most of their scripts stay behind
+    /// (`Kernel.setSaveScriptsToXML`), and the records of the session
+    /// (frozen starts, resets) always do.
+    pub(crate) fn clip(
+        &self,
+        c: &Construction,
+        labels: &BTreeSet<String>,
+        scripts: bool,
+    ) -> Result<Clip, String> {
         let ops = self.ops.items();
         let mut defined = BTreeSet::new();
         let mut repeated = BTreeSet::new();
@@ -370,16 +381,16 @@ impl Log {
         let texts = labels.iter().filter(text).cloned().collect();
         let mut stated = Chain::default();
         for op in part.ops.items() {
-            if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
-                continue;
-            }
-            let op = match op {
+            let mut op = match op {
                 Op::Define(entry) => named_outputs(c, entry)
                     .or_else(|| late::waiting_entry(c, entry))
                     .map(Op::Define),
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
+            if !scripts && !scripts::take_from(&mut op, c)? {
+                continue;
+            }
             if let Some(op) = op.pasted(&same, &HashMap::new(), &growing, &texts)? {
                 stated.push(op);
             }
@@ -401,6 +412,8 @@ impl Log {
             growing,
             texts,
             tools: part.run_tools(),
+            scripts,
+            has_ggbscripts: copy.has_ggbscripts(),
         })
     }
 
@@ -491,6 +504,9 @@ impl Log {
                 continue;
             };
             if let Some(mut op) = pictures.renamed(op)? {
+                if clip.scripts {
+                    scripts::rename_in(&mut op, names)?;
+                }
                 if let Op::Define(entry) = &mut op {
                     if let Some(line) =
                         geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)

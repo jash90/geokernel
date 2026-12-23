@@ -8,17 +8,17 @@ use std::path::{Path, PathBuf};
 
 const SCRIPT: &str = "A = (1, 1)\n";
 
-struct Folder(PathBuf);
+pub(super) struct Folder(PathBuf);
 
 impl Folder {
-    fn new(name: &str) -> Folder {
+    pub(super) fn new(name: &str) -> Folder {
         let dir = std::env::temp_dir().join(format!("geokernel-ui-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir.canonicalize().unwrap())
     }
 
-    fn file(&self, name: &str, text: &str) -> PathBuf {
+    pub(super) fn file(&self, name: &str, text: &str) -> PathBuf {
         let path = self.0.join(name);
         std::fs::write(&path, text).unwrap();
         path
@@ -31,7 +31,7 @@ impl Drop for Folder {
     }
 }
 
-fn press_button(h: &mut Harness<'_, App>, caption: &str) {
+pub(super) fn press_button(h: &mut Harness<'_, App>, caption: &str) {
     h.get_by_role_and_label(egui::accesskit::Role::Button, caption)
         .click_accesskit();
     h.run();
@@ -39,7 +39,7 @@ fn press_button(h: &mut Harness<'_, App>, caption: &str) {
 }
 
 /// Clicks a row of the File menu.
-fn file_row(h: &mut Harness<'_, App>, caption: &str) {
+pub(super) fn file_row(h: &mut Harness<'_, App>, caption: &str) {
     h.get_by_label("Menu").click();
     h.run();
     h.get_by_label_contains("Plik").click();
