@@ -460,6 +460,12 @@ fn gapped_roots(c: &Construction) -> HashSet<Id> {
         .collect()
 }
 
+/// Whether a root command that can be saved has lost a root it can find again.
+pub fn has_lost_root(c: &Construction) -> bool {
+    c.ids()
+        .any(|id| c.is_freed_output(id) && matches!(c.def(id), Def::Analysis(_)))
+}
+
 /// The definitions in the order of the reference's construction list: an
 /// arbitrary constant after the command whose answer made it
 /// (`ArbitraryConstantRegistry` labels it while the command computes), so

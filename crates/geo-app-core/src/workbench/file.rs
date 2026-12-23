@@ -436,10 +436,12 @@ impl Workbench {
     }
 
     /// Whether the current native document can be saved over its source file.
+    /// What the import could not read may read a root that is lost now, and
+    /// would go with the label of the root.
     pub fn can_save_native(&self) -> bool {
-        self.partial_source
-            .as_ref()
-            .is_none_or(|source| source.baseline.is_some())
+        self.partial_source.as_ref().is_none_or(|source| {
+            source.baseline.is_some() && !export::has_lost_root(self.construction())
+        })
     }
 
     /// A separately saved copy has its own complete source from now on.
@@ -458,6 +460,7 @@ impl Workbench {
         let baseline = source
             .baseline
             .as_deref()
+            .filter(|_| self.can_save_native())
             .ok_or("the imported construction has no lossless save baseline")?;
         export::preserve_native_file(&source.original, baseline, &edited, &self.log.origins)
             .map_err(|e| e.to_string())
@@ -932,8 +935,17 @@ impl Workbench {
         };
         // A later point can also follow a slot that no root has lost: a file has
         // it empty, a point was typed again, or a redefinition left fewer. The
-        // point of the last root can be missing too. Such a command gets no
-        // definition, so that the save is refused.
+        // point of the last root can be missing too, or a slot has two points.
+        // Such a command gets no definition, so that the save is refused.
+        let mut slots = BTreeMap::<_, Vec<_>>::new();
+        for id in c.ids() {
+            let freed = c.is_freed_output(id);
+            if freed || !c.label(id).starts_with('\0') {
+                if let Some((owner, slot)) = root_slot(id) {
+                    slots.entry(owner).or_default().push((slot, freed, id));
+                }
+            }
+        }
         let missing: BTreeSet<_> = log
             .entries()
             .filter_map(|entry| {
@@ -943,19 +955,19 @@ impl Workbench {
                 let geo_kernel::Def::Analysis(def) = c.def(id) else {
                     return None;
                 };
+                let others = slots
+                    .get(&owner)?
+                    .iter()
+                    .filter(|(_, _, other)| *other != id);
                 let mut kept = at == 0;
+                let mut twice = false;
                 let mut last = at;
-                for other in c.ids().filter(|&other| other != id) {
-                    let Some((group, slot)) = root_slot(other) else {
-                        continue;
-                    };
-                    let freed = c.is_freed_output(other);
-                    if group == owner && (freed || !c.label(other).starts_with('\0')) {
-                        kept |= freed || slot + 1 == at;
-                        last = last.max(slot);
-                    }
+                for &(slot, freed, _) in others {
+                    kept |= freed || slot + 1 == at;
+                    twice |= !freed && slot == at;
+                    last = last.max(slot);
                 }
-                (!kept || last + 1 < def.output_count(c)).then_some(owner)
+                (twice || !kept || last + 1 < def.output_count(c)).then_some(owner)
             })
             .collect();
         let root_lines: BTreeMap<_, _> = entries

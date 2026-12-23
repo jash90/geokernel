@@ -389,8 +389,8 @@ impl App {
     /// Saves to the current writable native file or the file this window wrote.
     pub fn save(&mut self) -> Saving {
         let current = self.source_path.clone().filter(|path| {
-            (self.files.written.as_ref() == Some(path)
-                || (has_extension(path, "ggb") && self.wb.can_save_native()))
+            (self.files.written.as_ref() == Some(path) || has_extension(path, "ggb"))
+                && self.wb.can_save_native()
                 && std::fs::metadata(path)
                     .is_ok_and(|meta| meta.is_file() && !meta.permissions().readonly())
         });

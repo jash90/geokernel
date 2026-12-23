@@ -258,6 +258,29 @@ fn the_empty_slot_of_a_file_is_saved_again() {
     assert!(error.contains("missing definition for `R`"), "{error}");
 }
 
+/// The command has fewer points than slots, so that its new point gets the slot
+/// of the last one.
+#[test]
+fn a_new_point_in_the_slot_of_another_one_is_not_saved() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="b"><value val="4"/></element>
+        <expression label="f" exp="f(x) = sin(x)" type="function"/>
+        <element type="function" label="f"/>
+        <command name="Roots"><input a0="f" a1="1" a2="b"/>
+            <output a0="R" a1="" a2="C" a3="D"/></command>
+        <element type="point" label="R"/>
+        <element type="point" label="C"/>
+        <element type="point" label="D"/>
+    </construction></geogebra>"#;
+    let mut w = Workbench::default();
+    w.load_for_export(xml.as_bytes(), "gap.ggb").unwrap();
+    assert_eq!(outputs(&w), r#"<output a0="R" a1="" a2="C" a3="D"/>"#);
+    edit(&mut w, &["13"]);
+    assert_eq!(values(&w), "A=12.57 C=9.42 D=12.57 R=3.14");
+    let error = w.export_ggb(None).unwrap_err().to_string();
+    assert!(error.contains("missing definition for `R`"), "{error}");
+}
+
 /// The later points of such a command would get other roots after opening
 /// (see `the_empty_slot_of_a_file_is_saved_again`).
 #[test]
@@ -338,8 +361,7 @@ fn a_command_that_lost_the_root_of_a_typed_point_is_saved() {
 /// The document of `script`, opened from a file that also has a command we
 /// cannot read, with the object `input` as its argument.
 fn partly_read(script: &str, input: &str) -> Workbench {
-    let bytes = Workbench::from_script(script).unwrap();
-    let bytes = bytes.export_ggb(None).unwrap();
+    let bytes = edited(script, &[]).export_ggb(None).unwrap();
     let xml = geo_import::archive::extract_xml(&bytes).unwrap();
     let native = format!(
         r#"<command name="NoSuchCommand"><input a0="{input}"/><output a0="Native"/></command>
@@ -398,31 +420,34 @@ fn a_redefinition_with_fewer_roots_is_saved_over_a_partly_read_file() {
     }
 }
 
+/// The old command and the new one have as many slots and share a name.
 #[test]
-fn a_partly_read_file_keeps_what_reads_a_lost_root() {
-    let script = PARTLY;
-    let saved = |w: &Workbench| saved_over(w).unwrap();
-    for (input, lost) in [("P", false), ("A", false), ("B", true)] {
-        let mut w = partly_read(script, input);
-        let native = format!(r#"<command name="NoSuchCommand"><input a0="{input}"/>"#);
+fn a_redefinition_with_as_many_roots_is_saved_over_a_partly_read_file() {
+    let script = "f(x) = x^2 - 1\ng(x) = x^2 - 4\n{R_{1}, Z} = Root(f)";
+    let mut w = partly_read(script, "Z");
+    edit(&mut w, &["R_{1} = Root(g)"]);
+    assert_eq!(values(&w), "R_{1}=-2.00 R_{2}=2.00");
+    let xml = saved_over(&w).unwrap();
+    assert!(xml.contains(r#"<output a0="R_{1}" a1="R_{2}"/>"#), "{xml}");
+    assert!(!xml.contains("NoSuchCommand"), "{xml}");
+}
+
+/// What reads the root would go with its label. The reference keeps it.
+#[test]
+fn a_partly_read_file_is_not_saved_over_while_a_root_is_lost() {
+    for input in ["P", "B"] {
+        let mut w = partly_read(PARTLY, input);
+        assert!(w.can_save_native());
         edit(&mut w, &["4"]);
         assert_eq!(values(&w), "A=3.14 P=1.00");
-        if lost {
-            // The command would go with the label. The reference keeps it.
-            let error = saved_over(&w).unwrap_err();
-            assert!(error.contains("has no label now"), "{error}");
-        } else {
-            let xml = saved(&w);
-            assert!(xml.contains(r#"<output a0="A" a1="" a2=""/>"#), "{xml}");
-            assert!(xml.contains(&native), "{xml}");
-        }
+        assert!(!w.can_save_native());
+        assert!(saved_over(&w).is_err());
+        // A copy can be saved.
+        assert_eq!(outputs(&w), r#"<output a0="A" a1="" a2=""/>"#);
         edit(&mut w, &["10"]);
-        let xml = saved(&w);
+        let xml = saved_over(&w).unwrap();
         assert!(xml.contains(r#"<output a0="A" a1="B" a2="C"/>"#), "{xml}");
+        let native = format!(r#"<command name="NoSuchCommand"><input a0="{input}"/>"#);
         assert!(xml.contains(&native), "{xml}");
     }
-    // Deleting the command takes its readers along, lost root or not.
-    let mut w = partly_read(script, "B");
-    edit(&mut w, &["4", "delete A"]);
-    assert!(!saved(&w).contains("NoSuchCommand"));
 }
