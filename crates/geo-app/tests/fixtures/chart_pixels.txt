@@ -62,6 +62,35 @@ file saved-chart-pixels-004.ggb
 550 230 993300 chessboard at 0.5 over a background, mark
 100 250 c78f73 bars narrower than their outline
 100 199 cc997f top of these bars
+file saved-chart-pixels-005.ggb
+50 220 ff7f7f picture of the chart at 0.5, left half
+57 220 bfffbf picture of the chart at 0.5, right half
+24 220 993300 picture of the chart at 0.5, outline
+146 220 ff7f7f picture of the chart on a coloured bar, left half
+153 220 bfffbf picture of the chart on a coloured bar, right half
+124 220 3333ff picture of the chart on a coloured bar, outline
+250 170 993300 chessboard of a bar over the picture of the chart, mark
+250 190 ffffff chessboard of a bar over the picture of the chart, paper
+350 190 993300 chessboard of the chart, mark
+350 170 ffffff chessboard of the chart, paper
+450 170 0000ff chessboard of the chart on a coloured bar, mark
+450 190 ffffff chessboard of the chart on a coloured bar, paper
+424 220 3333ff chessboard of the chart on a coloured bar, outline
+542 220 ff0000 picture of a bar over the chessboard, left half
+549 220 7fff7f picture of a bar over the chessboard, right half
+75 380 ff7f7f histogram with a picture at 0.5, left half
+81 380 bfffbf histogram with a picture at 0.5, right half
+49 380 ad5c33 histogram with a picture, outline
+370 330 993300 histogram with a chessboard, mark
+370 350 ffffff histogram with a chessboard, paper
+349 380 ad5c33 histogram with a chessboard, outline
+file saved-chart-pixels-006.ggb
+440 230 993300 SVG picture of the chart
+75 250 993300 histogram with an SVG picture
+250 230 cc9980 SVG picture of the chart at 0.5
+350 230 cc9980 SVG picture of the chart at 0.5 on a coloured bar
+182 410 cc9980 SVG picture of the pie at 0.5
+100 420 cc9980 SVG picture of the pie at 0.5 on a coloured slice
 file saved-chart-parts-002.ggb
 400 250 e0bf00 bar 1, picture without opacity
 450 250 f5ebe6 bar 2

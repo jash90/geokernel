@@ -67,6 +67,37 @@
    "bars narrower than their outline": [100, 250],
    "top of these bars": [100, 199]
   }},
+  {"file": "saved-chart-pixels-005.ggb", "points": {
+   "picture of the chart at 0.5, left half": [50, 220],
+   "picture of the chart at 0.5, right half": [57, 220],
+   "picture of the chart at 0.5, outline": [24, 220],
+   "picture of the chart on a coloured bar, left half": [146, 220],
+   "picture of the chart on a coloured bar, right half": [153, 220],
+   "picture of the chart on a coloured bar, outline": [124, 220],
+   "chessboard of a bar over the picture of the chart, mark": [250, 170],
+   "chessboard of a bar over the picture of the chart, paper": [250, 190],
+   "chessboard of the chart, mark": [350, 190],
+   "chessboard of the chart, paper": [350, 170],
+   "chessboard of the chart on a coloured bar, mark": [450, 170],
+   "chessboard of the chart on a coloured bar, paper": [450, 190],
+   "chessboard of the chart on a coloured bar, outline": [424, 220],
+   "picture of a bar over the chessboard, left half": [542, 220],
+   "picture of a bar over the chessboard, right half": [549, 220],
+   "histogram with a picture at 0.5, left half": [75, 380],
+   "histogram with a picture at 0.5, right half": [81, 380],
+   "histogram with a picture, outline": [49, 380],
+   "histogram with a chessboard, mark": [370, 330],
+   "histogram with a chessboard, paper": [370, 350],
+   "histogram with a chessboard, outline": [349, 380]
+  }},
+  {"file": "saved-chart-pixels-006.ggb", "points": {
+   "SVG picture of the chart": [440, 230],
+   "histogram with an SVG picture": [75, 250],
+   "SVG picture of the chart at 0.5": [250, 230],
+   "SVG picture of the chart at 0.5 on a coloured bar": [350, 230],
+   "SVG picture of the pie at 0.5": [182, 410],
+   "SVG picture of the pie at 0.5 on a coloured slice": [100, 420]
+  }},
   {"file": "saved-chart-parts-002.ggb", "points": {
    "bar 1, picture without opacity": [400, 250],
    "bar 2": [450, 250],

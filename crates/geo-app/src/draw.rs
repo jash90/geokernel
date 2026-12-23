@@ -689,7 +689,18 @@ fn paint_layer<'c>(
             let parent = charts::Parent {
                 color: col,
                 opacity,
-                fill: object.map(|fill| (fill.pattern, look(id, &fill, opacity))),
+                fill: object.map(|fill| {
+                    let look = match &fill.image {
+                        // `HatchingHandler.setTexture` takes the colour of the object for an SVG.
+                        Some(FillImage::Raster(image))
+                            if fill.pattern == Pattern::Image && image.is_svg() =>
+                        {
+                            fill::Look::plain(col, opacity)
+                        }
+                        _ => look(id, &fill, opacity),
+                    };
+                    (fill.pattern, look)
+                }),
                 background,
             };
             let stroke = line_width(c, id, CURVE_WIDTH);

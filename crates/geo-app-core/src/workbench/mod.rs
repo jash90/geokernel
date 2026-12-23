@@ -2931,6 +2931,8 @@ mod animation_tests;
 mod chart_argument_tests;
 #[cfg(test)]
 mod chart_copy_tests;
+#[cfg(test)]
+mod chart_fill_tests;
 mod chart_parts;
 #[cfg(test)]
 mod chart_parts_tests;

@@ -19,6 +19,7 @@ import org.geogebra.common.awt.MyImage;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.io.MyXMLioJre;
+import org.geogebra.common.kernel.geos.GeoElementGraphicsAdapter;
 import org.geogebra.common.main.settings.config.AppConfigDefault;
 import org.geogebra.desktop.awt.AwtFactoryD;
 import org.geogebra.desktop.awt.GBufferedImageD;
@@ -87,6 +88,30 @@ public final class ChartPixels {
     private static AppCommon app(ZipFile archive) {
         AppCommon app = new AppCommon(new LocalizationCommon(2), new AwtFactoryD(),
                 new AppConfigDefault()) {
+            /** The picture of a fill is read when it is first drawn, as `GeoElementGraphicsAdapterD` does. */
+            @Override
+            public GeoElementGraphicsAdapter newGeoElementGraphicsAdapter() {
+                return new GeoElementGraphicsAdapter() {
+                    @Override
+                    public MyImage getFillImage() {
+                        if (image == null && !imageFileName.isEmpty()) {
+                            image = getExternalImageAdapter(imageFileName, 0, 0);
+                        }
+                        return image;
+                    }
+
+                    @Override
+                    public void setImageFileName(String name) {
+                        setFillImage(name);
+                    }
+
+                    @Override
+                    public void convertToSaveableFormat() {
+                        // nothing is saved
+                    }
+                };
+            }
+
             @Override
             public MyImage getExternalImageAdapter(String name, int width, int height) {
                 var entry = archive == null || name == null ? null : archive.getEntry(name);

@@ -1,0 +1,213 @@
+//! The colour and the fill of the numbers that are drawn, charts and areas,
+//! against the files `saved-chart-defaults-*` records.
+
+use super::chart_parts_tests::restored;
+use super::*;
+use crate::defaults;
+use crate::properties::Dialog;
+use crate::properties::Field::{self, *};
+
+/// One number for every drawing the reference has for one.
+const DRAWN: [&str; 9] = [
+    "bars = BarChart({1, 2}, {2, 4}, 1)",
+    "stick = StickGraph({1, 2}, {2, 4})",
+    "step = StepGraph({1, 2}, {2, 4})",
+    "hist = Histogram({0, 1, 2}, {3, 4})",
+    "box = BoxPlot(1, 1, {1, 2, 3})",
+    "area = Integral(f, 0, 1)",
+    "between = IntegralBetween(f, g, 0, 1)",
+    "sum = LowerSum(f, 0, 1, 4)",
+    "slope = Slope(l)",
+];
+
+fn label(line: &str) -> &str {
+    line.split_once(" = ").unwrap().0
+}
+
+fn run(wb: &mut Workbench, lines: &[&str]) {
+    for line in lines {
+        wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+}
+
+fn drawn() -> Workbench {
+    let mut wb = Workbench::default();
+    run(&mut wb, &["f(x) = x^2", "g(x) = 2x", "l: y = 2x"]);
+    run(&mut wb, &DRAWN);
+    wb
+}
+
+fn value(wb: &Workbench, label: &str, field: Field) -> String {
+    let id = wb.construction().id(label).unwrap();
+    wb.property_value(id, field)
+}
+
+fn look(wb: &Workbench, label: &str) -> [String; 5] {
+    [Color, FillOpacity, FillType, HatchAngle, HatchDistance].map(|field| value(wb, label, field))
+}
+
+fn reopened(wb: &Workbench) -> Workbench {
+    let mut back = Workbench::default();
+    back.load_bytes(&wb.export_ggb(None).unwrap(), "charts.ggb")
+        .unwrap();
+    back
+}
+
+fn recorded(case: u32) -> Workbench {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
+    let file = std::fs::read(format!("{dir}/saved-chart-defaults-{case:03}.xml")).unwrap();
+    let mut wb = Workbench::default();
+    wb.load_bytes(&file, "charts.xml").unwrap();
+    wb
+}
+
+#[test]
+fn the_window_offers_a_colour_and_a_fill_for_every_number_that_is_drawn() {
+    let mut wb = drawn();
+    run(&mut wb, &["n = f(3)", "k = Slider(0, 5)"]);
+    let offered = |label: &str| {
+        let id = wb.construction().id(label).unwrap();
+        let fields = Dialog::open(&wb, [id]).unwrap().fields;
+        [Color, FillOpacity, FillType].map(|field| fields.contains(&field))
+    };
+    for line in DRAWN {
+        assert_eq!(offered(label(line)), [true; 3], "{line}");
+    }
+    assert_eq!(offered("n"), [false; 3]);
+    assert_eq!(offered("k"), [true, false, false]);
+}
+
+#[test]
+fn an_edit_of_a_chart_is_one_step_and_is_saved() {
+    let png = include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    for line in DRAWN {
+        let name = label(line);
+        let mut wb = drawn();
+        let first = look(&wb, name);
+        let labels = [name.to_owned()];
+        let mut looks = vec![first];
+        for (field, raw) in [
+            (Color, "#0000FF"),
+            (FillOpacity, "50"),
+            (FillType, "1"),
+            (HatchAngle, "30"),
+            (HatchDistance, "20"),
+        ] {
+            let depth = wb.undo_depth().0;
+            wb.edit_property(&labels, field, raw, None).unwrap();
+            assert_eq!(wb.undo_depth().0, depth + 1, "{line} {field:?}");
+            looks.push(look(&wb, name));
+        }
+        assert_eq!(looks[5], ["#0000FF", "50", "1", "30", "20"], "{line}");
+        assert_eq!(look(&reopened(&wb), name), looks[5], "{line}");
+        assert_eq!(look(&restored(&wb), name), looks[5], "{line}");
+        wb.set_fill_image(&labels, png.to_vec()).unwrap();
+        looks.push(look(&wb, name));
+        for back in [reopened(&wb), restored(&wb)] {
+            let id = back.construction().id(name).unwrap();
+            let image = crate::fill::image(back.construction(), back.saved_style(name), id);
+            assert!(image.is_some(), "{line}");
+            assert_eq!(look(&back, name)[..3], looks[6][..3], "{line}");
+        }
+        for want in looks.iter().rev().skip(1) {
+            assert!(wb.undo());
+            assert_eq!(look(&wb, name), *want, "{line}");
+        }
+        for want in &looks[1..] {
+            assert!(wb.redo());
+            assert_eq!(look(&wb, name), *want, "{line}");
+        }
+    }
+}
+
+/// The reference gives a new one the default colour of polygons when it is
+/// drawn first, never the one of numbers.
+#[test]
+fn a_new_chart_or_area_takes_the_default_colour_of_polygons() {
+    let recorded = recorded(1);
+    let mut wb = Workbench::default();
+    run(&mut wb, &["f(x) = x^2", "g(x) = 2x", "l: y = 2x"]);
+    for (kind, color) in [
+        (defaults::NUMBER, "#008000"),
+        (defaults::POLYGON, "#0000FF"),
+    ] {
+        wb.set_default(kind, Color, color).unwrap();
+    }
+    run(&mut wb, &DRAWN);
+    for line in DRAWN {
+        let name = label(line);
+        assert_eq!(value(&recorded, name, Color), "#0000FF", "{line}");
+        assert_eq!(look(&wb, name)[..3], look(&recorded, name)[..3], "{line}");
+    }
+}
+
+/// "Apply defaults to selection" and Apply Template take such a number off the
+/// drawing in the reference. Here they leave all it shows as it was.
+#[test]
+fn applied_default_styles_leave_a_chart_or_an_area_as_it_looks() {
+    let styles = [
+        (Color, "#008000"),
+        (Thickness, "9"),
+        (LineOpacity, "20"),
+        (ShowLabel, "false"),
+        (LabelMode, "2"),
+        (Tooltip, "1"),
+    ];
+    let names: Vec<String> = DRAWN.iter().map(|line| label(line).to_owned()).collect();
+    let all = |wb: &Workbench| -> Vec<Vec<String>> {
+        let fields = |name| Field::ALL.iter().map(move |&field| (name, field));
+        let one = |name| fields(name).map(|(name, field)| value(wb, name, field));
+        names.iter().map(|name| one(name).collect()).collect()
+    };
+    for turn in [false, true] {
+        let mut wb = drawn();
+        wb.edit_property(&names, FillOpacity, "50", None).unwrap();
+        let before = all(&wb);
+        let mut template = Workbench::default();
+        for wb in [&mut wb, &mut template] {
+            for (field, raw) in styles {
+                assert!(wb.set_default(defaults::NUMBER, field, raw).is_ok() || field == Tooltip);
+            }
+            wb.set_default_auto_color(defaults::NUMBER, turn);
+        }
+        wb.apply_defaults(&names).unwrap();
+        assert!(before == all(&wb));
+        wb.apply_template(&template, &names);
+        assert!(before == all(&wb));
+    }
+}
+
+/// `GlobalKeyDispatcher.setGeoProperties` and `setDefaultVisualStyles`.
+#[test]
+fn black_and_white_takes_the_colour_and_the_fill_of_a_chart() {
+    let mut wb = drawn();
+    wb.change_fonts_and_objects(16, true, false, &[]).unwrap();
+    run(&mut wb, &["new = BarChart({1, 2}, {2, 4}, 1)"]);
+    for name in DRAWN.map(label).into_iter().chain(["new"]) {
+        assert_eq!(look(&wb, name)[..2], ["#000000", "0"], "{name}");
+    }
+}
+
+#[test]
+fn a_script_gives_a_chart_a_hatch_and_a_picture() {
+    let picture = "$imageAsset(_66697273742e706e67, _89504e470d0a1a0a0000000d494844520000000c\
+                   000000080802000000428689a60000001149444154789c63102c9f4910318c2a020079\
+                   4a6c61e52114330000000049454e44ae426082)\n\
+                   pic = $image(_66697273742e706e67, 1, false, true, _, screen(10, 40))\n";
+    let mut wb = Workbench::default();
+    wb.load_script(&format!("{picture}{}\n{}", DRAWN[0], DRAWN[3]))
+        .unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetDecoration(bars, 1)").unwrap();
+    wb.run_command("SetImage(hist, pic)").unwrap();
+    for wb in [&reopened(&wb), &restored(&wb), &wb] {
+        assert_eq!(value(wb, "bars", FillType), "1");
+        let id = wb.construction().id("hist").unwrap();
+        let fill = crate::fill::fill(wb.construction(), wb.saved_style("hist"), id).unwrap();
+        assert_eq!(fill.pattern, crate::hatching::Pattern::Image);
+        assert!(fill.image.is_some());
+    }
+    assert!(wb.undo());
+    assert!(wb.undo());
+    assert_eq!(value(&wb, "bars", FillType), "0");
+}

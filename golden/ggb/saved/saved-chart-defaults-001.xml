@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="f" exp="f(x) = x^(2)" type="function"/>
+<element type="function" label="f">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="g" exp="g(x) = (2 * x)" type="function"/>
+<element type="function" label="g">
+	<show object="true" label="false"/>
+	<objColor r="204" g="0" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="l" exp="y = (2 * x)" type="line"/>
+<element type="line" label="l">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<coords x="-2" y="1" z="0"/>
+</element>
+<command name="BarChart">
+	<input a0="{1, 2}" a1="{2, 4}" a2="1"/>
+	<output a0="bars"/>
+</command>
+<element type="numeric" label="bars">
+	<value val="6"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{1, 2}" a1="{2, 4}"/>
+	<output a0="stick"/>
+</command>
+<element type="numeric" label="stick">
+	<value val="6"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{1, 2}" a1="{2, 4}"/>
+	<output a0="step"/>
+</command>
+<element type="numeric" label="step">
+	<value val="6"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="Histogram">
+	<input a0="{0, 1, 2}" a1="{3, 4}"/>
+	<output a0="hist"/>
+</command>
+<element type="numeric" label="hist">
+	<value val="7"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="BoxPlot">
+	<input a0="1" a1="1" a2="{1, 2, 3}"/>
+	<output a0="box"/>
+</command>
+<element type="numeric" label="box">
+	<value val="2"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<fixed val="true"/>
+</element>
+<command name="Integral">
+	<input a0="f" a1="0" a2="1"/>
+	<output a0="area"/>
+</command>
+<element type="numeric" label="area">
+	<value val="0.3333333333333333"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="IntegralBetween">
+	<input a0="f" a1="g" a2="0" a3="1"/>
+	<output a0="between"/>
+</command>
+<element type="numeric" label="between">
+	<value val="-0.6666666666666667"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="LowerSum">
+	<input a0="f" a1="0" a2="1" a3="4"/>
+	<output a0="sum"/>
+</command>
+<element type="numeric" label="sum">
+	<value val="0.21875"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="Slope">
+	<input a0="l"/>
+	<output a0="slope"/>
+</command>
+<element type="numeric" label="slope">
+	<value val="2"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="PieChart">
+	<input a0="{1, 2}" a1="(0, 0)"/>
+	<output a0="pie"/>
+</command>
+<element type="piechart" label="pie">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="1"/>
+	<layer val="0"/>
+	<labelMode val="4"/>
+	<lineStyle thickness="0" type="0" typeHidden="1"/>
+	<tags>
+		<tag key="barColor" barNumber="1" value="rgba(101,87,210,1.0)"/>
+		<tag key="barColor" barNumber="2" value="rgba(224,191,0,1.0)"/>
+</tags>
+</element>
+</construction>
+</geogebra>

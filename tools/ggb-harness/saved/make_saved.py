@@ -1426,6 +1426,55 @@ case("chart-pixels", [
     part("bars", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5"),
 ], archive=True)
 
+# A new chart or area has the default colour of polygons (70), not of numbers (50).
+default_colors = [{"action": "default_color", "kind": kind, "color": color}
+                  for kind, color in [(50, [0, 128, 0]), (70, [0, 0, 255])]]
+drawn = ["f(x) = x^2", "g(x) = 2x", "l: y = 2x", "bars = BarChart({1, 2}, {2, 4}, 1)",
+         "stick = StickGraph({1, 2}, {2, 4})", "step = StepGraph({1, 2}, {2, 4})",
+         "hist = Histogram({0, 1, 2}, {3, 4})", "box = BoxPlot(1, 1, {1, 2, 3})",
+         "area = Integral(f, 0, 1)", "between = IntegralBetween(f, g, 0, 1)",
+         "sum = LowerSum(f, 0, 1, 4)", "slope = Slope(l)", "pie = PieChart({1, 2})"]
+case("chart-defaults", drawn[:3], default_colors + [
+    {"action": "run", "input": line} for line in drawn[3:]])
+# Copy Visual Style between a number that is drawn and another object.
+look = {"color": [200, 10, 20], "alpha": 0.5, "fill": ["HATCH", 30, 20]}
+case("chart-defaults", [
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "q = Polygon(A, B, C)", "r = Polygon(C, B, A)",
+    "s = Segment(A, C)", drawn[0], drawn[3], drawn[6], drawn[8],
+    "other = BarChart({3, 4}, {2, 4}, 1)", "plain = BarChart({5, 6}, {2, 4}, 1)",
+], [
+    {"action": "style", "label": "q", **look}, {"action": "style", "label": "other", **look},
+    {"action": "style", "label": "s", "color": [0, 128, 0]},
+    *({"action": "copy_style", "label": target, "from": source} for target, source in [
+        ("bars", "q"), ("area", "q"), ("hist", "s"), ("r", "other"), ("plain", "area")]),
+])
+# The hatch or the picture of a whole chart is under the styles of its bars.
+case("chart-pixels", [
+    "bars = BarChart({-5, -3, -1}, {3, 3, 3}, 1)", "chess = BarChart({1, 3, 5}, {3, 3, 3}, 1)",
+    "hist = Histogram({-5, -4, -3}, {-3, -2})", "tiled = Histogram({1, 2, 3}, {-3, -2})",
+], [
+    outline("bars", alpha=0.5), {"action": "fill_image", "label": "bars", "file": "chart.png"},
+    part("bars", 2, bar_color=[0, 0, 255], bar_alpha="0.9"),
+    part("bars", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20]),
+    outline("chess", alpha=0.5, fill=["CHESSBOARD", 0, 20]),
+    part("chess", 2, bar_color=[0, 0, 255], bar_alpha="0.9"),
+    picture("chess", 3, "chart.png"), part("chess", 3, bar_alpha="1"),
+    outline("hist", alpha=0.5), {"action": "fill_image", "label": "hist", "file": "chart.png"},
+    outline("tiled", alpha=0.5, fill=["CHESSBOARD", 0, 20]),
+], archive=True)
+# Bar charts, a histogram and a pie with an SVG picture have the colour of the object in every part.
+vector = ["bars", "hist", "parts", "pie"]
+case("chart-pixels", [
+    "bars = BarChart({3}, {2}, 1)", "hist = Histogram({-5, -4, -3}, {2, 3})",
+    "parts = BarChart({-1, 1}, {2, 2}, 1)", "pie = PieChart({1, 1, 1}, (-3, -3), 2)",
+], [
+    outline("bars", alpha=1), outline("hist", alpha=1),
+    outline("parts", alpha=0.5), outline("pie", alpha=0.5),
+    *({"action": "fill_image", "label": label, "file": "drawing.svg"} for label in vector),
+    part("parts", 2, bar_color=[0, 160, 0], bar_alpha="0.9"),
+    part("pie", 3, bar_color=[0, 160, 0], bar_alpha="0.9"),
+], archive=True)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
