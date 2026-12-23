@@ -213,7 +213,7 @@ impl Workbench {
 
     fn run_sheet_line(&mut self, line: &String) -> Result<(), String> {
         match self.exec_lines(std::slice::from_ref(line), true) {
-            Err(error) if self.kept_chart(line).is_some() => {
+            Err(_) if self.kept_chart(line).is_some() => {
                 if let Some(tool_use) = &mut self.tool_use {
                     tool_use.changed = true;
                 }

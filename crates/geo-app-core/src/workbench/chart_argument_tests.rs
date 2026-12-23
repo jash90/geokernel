@@ -303,7 +303,7 @@ fn a_chart_can_read_a_cell_that_was_empty() {
                 .unwrap();
         }
         for (wb, label) in [(named, "chart"), (script, "chart"), (in_cell, "B1")] {
-            let read = new.contains("C5").then_some("C5").unwrap_or("A4");
+            let read = if new.contains("C5") { "C5" } else { "A4" };
             let c = wb.construction();
             let mut reads: Vec<_> = c.inputs(c.id(label).unwrap()).collect();
             reads.extend(reads.clone().into_iter().flat_map(|id| c.reads(id)));
