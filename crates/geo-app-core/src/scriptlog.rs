@@ -61,7 +61,7 @@ use late::{LineLabels, LoadedLabels, Written};
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
@@ -2308,12 +2308,21 @@ impl Log {
         start: usize,
     ) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
-        let text = |label: Option<&str>| {
+        let lines = self.ops.items();
+        // The object says only what the last line with its label made.
+        let mut last = HashMap::new();
+        for (at, op) in lines.iter().enumerate().skip(start) {
+            if let Op::Define(entry) = op {
+                last.extend(entry.labels.iter().map(|label| (label.as_str(), at)));
+            }
+        }
+        let text = |label: Option<&str>, at: usize| {
+            let label = label.filter(|label| last.get(label).is_none_or(|&last| last <= at));
             let id = label.and_then(|label| c.id(label));
             id.is_some_and(|id| c.is_independent_text(id))
         };
         let mut ops = self.ops.prefix(start);
-        for op in self.ops.items().into_iter().skip(start) {
+        for (at, &op) in lines.iter().enumerate().skip(start) {
             ops.push(match op {
                 Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
                     return Err(format!("`{to}` is a variable in `{}`", entry.line));
@@ -2328,7 +2337,7 @@ impl Log {
                             rename_words(rhs, from, to)
                         ),
                         None => {
-                            let text = text(entry.labels.first().map(String::as_str));
+                            let text = text(entry.labels.first().map(String::as_str), at);
                             rename_line(&entry.line, from, to, text)
                         }
                     };
@@ -2358,7 +2367,7 @@ impl Log {
                 ),
                 Op::TextProperties(line) => Op::TextProperties(rename_words(line, from, to).into()),
                 Op::SavedProperty(property) => {
-                    let text = text(property.label());
+                    let text = text(property.label(), at);
                     Op::SavedProperty(Box::new(property_renamed(property, from, to, text)?))
                 }
                 Op::EquationStyle { label, form } => Op::EquationStyle {

@@ -173,11 +173,6 @@ fn a_late_label_changes_nothing_that_reads_a_name() {
             &[Cell("C1", "5"), Cell("E1", "=C1 + 1")],
         ),
         (
-            "a formula that left a text",
-            CELLS,
-            &[Cell("C1", "note"), Cell("E1", "=x(C1)")],
-        ),
-        (
             "a point that took a number",
             CELLS,
             &[Cell("C1", "(3, 4)"), Cell("C1", "=x(C1)")],
@@ -323,4 +318,25 @@ fn a_late_label_changes_nothing_that_reads_a_name() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+}
+
+/// An input with an equals sign follows a rename even if it left a text: the
+/// next rebuild shows the new name.
+#[test]
+fn a_text_that_a_formula_left_follows_the_new_name() {
+    for mut wb in documents(&format!("{HYPERBOLA}\nZ = (9, 9)\nV_{{3}} = \"note\"")) {
+        let steps = [Cell("E1", "=x(V_{3})"), Cell("E2", "V_{3} is it")];
+        run(&mut wb, &steps, "text");
+        set(&mut wb, "k", 4.0);
+        let before = without(&state(&wb), "Z");
+        let unrelated = wb.construction().id("Z").unwrap();
+        assert!(wb.delete(unrelated));
+        let texts = ["E1", "E2", "V_{4}"].map(|label| {
+            let c = wb.construction();
+            c.text(c.id(label).unwrap()).unwrap().to_owned()
+        });
+        assert_eq!(texts, ["x(V_{4})", "V_{3} is it", "note"]);
+        assert_same(&without(&state(&wb), "E1"), &without(&before, "E1"), "text");
+        assert_replays(&wb, "text");
+    }
 }

@@ -15,8 +15,8 @@ mod pictures;
 
 use super::*;
 use geo_kernel::script::saved::Property;
+use geo_kernel::spreadsheet::input_formula;
 pub(crate) use pictures::Pictures;
-use std::collections::HashMap;
 
 /// The objects of a copy: what a journal says about them.
 #[derive(Clone, Debug, Default)]
@@ -154,7 +154,9 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
                 *step = words(step).into();
             }
         }
-        Property::CellInput { input, .. } if !text => *input = words(input),
+        Property::CellInput { input, .. } if input_formula(input, text).is_some() => {
+            *input = words(input);
+        }
         _ => {}
     }
     property_renamed(&renamed, PLACEHOLDER, new, true)

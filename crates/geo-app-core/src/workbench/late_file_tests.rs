@@ -126,6 +126,7 @@ fn a_saved_cell_input_follows_a_rename_only_as_a_formula() {
         ("E2", "=k + 1"),
         ("E3", "\"k\""),
         ("E4", "k + 1"),
+        ("E5", "=x(k)"),
     ] {
         wb.edit_spreadsheet_cell(Address::parse(cell).unwrap(), input)
             .unwrap();
@@ -145,6 +146,31 @@ fn a_saved_cell_input_follows_a_rename_only_as_a_formula() {
         assert_eq!(["E1", "E3"].map(|cell| shown(&wb, cell)), texts);
         assert_eq!(shown(&wb, "E2"), ("=m + 1".to_owned(), "4".to_owned()));
         assert_eq!(shown(&wb, "E4"), ("m + 1".to_owned(), "4".to_owned()));
+        // The sign says that it is one, whatever it made.
+        assert_eq!(shown(&wb, "E5").0, "=x(m)");
+    }
+}
+
+/// The lines of a cell before its last one made what they say, even if the
+/// cell is a text now.
+#[test]
+fn a_formula_follows_a_rename_in_a_cell_that_is_a_text_now() {
+    for formula in ["=k + 1", "k + 1"] {
+        for (at, mut wb) in documents("k = 3").into_iter().enumerate() {
+            let cell = Address::parse("E1").unwrap();
+            wb.edit_spreadsheet_cell(cell, formula).unwrap();
+            wb.run_line("n = E1 - 1").unwrap();
+            wb.run_line("n = 7").unwrap();
+            wb.edit_spreadsheet_cell(cell, "k is a note").unwrap();
+            let before = state(&wb);
+            wb.rename_object("k", "m")
+                .unwrap_or_else(|e| panic!("{formula}, {at}: {e}"));
+            assert_same(&without(&state(&wb), "m"), &without(&before, "k"), formula);
+            assert!(wb.log.to_script().contains("m + 1"), "{formula}");
+            assert_replays(&wb, formula);
+            assert!(wb.undo());
+            assert_same(&state(&wb), &before, "undone");
+        }
     }
 }
 
@@ -156,6 +182,7 @@ fn a_copied_cell_input_follows_the_new_names_only_as_a_formula() {
         ("k + 1", "k_{1} + 1"),
         ("=k + 1", "=k_{1} + 1"),
         ("k value", "k value"),
+        ("=x(k)", "=x(k_{1})"),
     ] {
         let mut wb = Workbench::from_script("k = 3").unwrap();
         wb.edit_spreadsheet_cell(cell, typed).unwrap();

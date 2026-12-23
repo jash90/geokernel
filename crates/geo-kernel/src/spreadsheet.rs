@@ -575,13 +575,13 @@ pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
     }
 }
 
-/// The input of a cell after the rename of an object. A `text` does not
-/// follow it, even if it is what is left of a formula that did not evaluate.
+/// The input of a cell after the rename of an object. A `text` without an
+/// equals sign does not follow it.
 pub fn renamed_input(input: &str, from: &str, to: &str, text: bool) -> String {
-    if text {
-        return input.to_owned();
+    match input_formula(input, text) {
+        Some(_) => crate::bound::rename_words(input, from, to),
+        None => input.to_owned(),
     }
-    crate::bound::rename_words(input, from, to)
 }
 
 /// The text between the quotes of a stored cell edit, if `source` is one.
