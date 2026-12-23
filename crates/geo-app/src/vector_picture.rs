@@ -15,6 +15,7 @@ use eframe::egui::{pos2, Color32, ColorImage, FontData, FontFamily, Pos2, Rect};
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
@@ -580,6 +581,7 @@ fn mesh<'t>(
 /// that have a corner of no opacity.
 fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
     let mut groups: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
+    let mut places = HashMap::new();
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let corners: Vec<_> = triangle
             .iter()
@@ -590,10 +592,11 @@ fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
         }
         let color = corners[0].color;
         let points = [corners[0].pos, corners[1].pos, corners[2].pos];
-        match groups.iter_mut().find(|(c, _)| *c == color) {
-            Some((_, triangles)) => triangles.push(points),
-            None => groups.push((color, vec![points])),
+        let place = *places.entry(color).or_insert(groups.len());
+        if place == groups.len() {
+            groups.push((color, Vec::new()));
         }
+        groups[place].1.push(points);
     }
     groups
 }
@@ -602,7 +605,6 @@ fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
 /// only one triangle has, joined into loops (filled by the even-odd rule,
 /// whatever the turn of the triangles).
 fn union_outline(triangles: &[[Pos2; 3]]) -> Vec<Segment> {
-    use std::collections::HashMap;
     type Key = (i64, i64);
     let key = |p: Pos2| ((p.x * 256.0).round() as i64, (p.y * 256.0).round() as i64);
     let undirected = |a: Key, b: Key| if a <= b { (a, b) } else { (b, a) };
