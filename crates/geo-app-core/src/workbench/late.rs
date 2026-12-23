@@ -16,9 +16,9 @@ impl Workbench {
         self.follow_output_labels(&changes);
     }
 
-    /// Refuses the rename `pairs` when `log`, the journal after it, would make
-    /// an output of a renamed object's command wait for another label than it
-    /// does now: the line lists the labels that are there, and the others
+    /// Refuses the rename `pairs` when `log`, the journal after it, would give
+    /// an output of a renamed object's command another label than it has or
+    /// waits for now: the line lists the labels that are there, and the others
     /// follow from them.
     pub(super) fn check_awaited_labels(
         &self,
@@ -30,12 +30,17 @@ impl Workbench {
         if let Some((label, _)) = pairs.iter().find(|(from, _)| line_labels.contains(from)) {
             return Err(format!("the line of `{label}` does not have that label"));
         }
-        let waiting = |label: &str| waiting_slots(c, c.id(label)?);
+        // A list of the labels leaves out the ones that are in no line.
+        let late = |slots: &Vec<Id>| slots.iter().any(|&id| line_labels.contains(c.label(id)));
+        let group = |label: &str| {
+            let id = c.id(label)?;
+            waiting_slots(c, id).or_else(|| c.output_slots(id).filter(late))
+        };
         let groups: BTreeSet<Id> = pairs
             .iter()
-            .filter_map(|(label, _)| waiting(label)?.first().copied())
+            .filter_map(|(label, _)| group(label)?.first().copied())
             .collect();
-        if groups.is_empty() && line_labels.is_empty() {
+        if groups.is_empty() {
             return Ok(());
         }
         let name = |label: &str| {
@@ -43,16 +48,12 @@ impl Workbench {
             pair.map_or(label, |(_, to)| to).to_owned()
         };
         let (made, _) = self.replay(log)?;
-        // A list of the labels leaves out the ones that are in no line.
-        if !line_labels.stay(c, &made) {
-            return Err("an output would lose the label that came late".into());
-        }
         if groups.iter().all(|&id| same_outputs(c, &made, id, &name)) {
             return Ok(());
         }
         let label = c.label(*groups.first().expect("a group")).to_owned();
         Err(format!(
-            "the outputs beside `{label}` that have no label yet would get other ones"
+            "the outputs beside `{label}` that are not in its line would get other labels"
         ))
     }
 

@@ -2034,6 +2034,9 @@ impl Log {
             .map_or_else(|| entry.labels.clone(), |group| group.labels)
             .into_iter()
             .collect();
+        if self.line_labels.come_back(c, &labels) {
+            return false;
+        }
         let mut defined = BTreeSet::new();
         let repeated: BTreeSet<_> = self
             .entries()

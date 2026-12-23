@@ -11,10 +11,6 @@ use super::*;
 pub(crate) struct LineLabels(BTreeMap<String, Option<String>>);
 
 impl LineLabels {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
     pub(crate) fn contains(&self, label: &str) -> bool {
         self.0.contains_key(label)
     }
@@ -23,31 +19,26 @@ impl LineLabels {
         self.0.keys().map(String::as_str)
     }
 
-    /// Whether every object still has its label in `made`.
-    pub(crate) fn stay(&self, c: &Construction, made: &Construction) -> bool {
-        self.iter().all(|label| stays(c, made, label))
-    }
-
-    /// Whether the objects still have these labels in `made`, after an edit of
-    /// the document `c`, unless they are gone: the updates of a replay give
-    /// the labels again, and another one can be free then.
-    pub(crate) fn kept(&self, c: &Construction, made: &Construction) -> bool {
-        self.0.iter().all(|(label, written)| {
-            // An empty cell shows nothing under any name.
-            if made.id(label).is_some_and(|id| !made.is_blank_cell(id)) {
-                return stays(c, made, label);
+    /// Whether an object that made room for an output would have its old label
+    /// again without the objects `gone`, and with it all that the document
+    /// says of the output. An empty cell shows nothing under any name.
+    pub(crate) fn come_back(&self, c: &Construction, gone: &BTreeSet<String>) -> bool {
+        let made_room = |(label, written): (&String, &Option<String>)| {
+            c.id(label).filter(|&id| !c.is_blank_cell(id))?;
+            c.id(written.as_ref()?)
+        };
+        let mut pending: Vec<Id> = self.0.iter().filter_map(made_room).collect();
+        let mut seen = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if gone.contains(c.label(id)) {
+                return true;
             }
-            let Some(id) = c.id(label) else { return true };
-            let same_kind = |id: Id, other: Id| c.kind(id) == made.kind(other);
-            match written {
-                Some(_) if c.is_blank_cell(id) => true,
-                Some(written) => !made.id(written).is_some_and(|other| same_kind(id, other)),
-                None => {
-                    let owner = public_label(c, c.output_owner(id).unwrap_or(id));
-                    owner.is_none_or(|owner| made.id(owner).is_none())
-                }
+            if seen.insert(id) {
+                pending.extend(c.reads(id));
+                pending.extend(c.output_owner(id));
             }
-        })
+        }
+        false
     }
 
     /// The label in the lines of the object that is called `label` now.
@@ -80,15 +71,6 @@ impl LineLabels {
         }
         let published = changes.published.iter().map(|&id| c.label(id).to_owned());
         self.0.extend(published.map(|label| (label, None)));
-    }
-}
-
-/// Whether the object `label` is the same output of its command in `made`.
-fn stays(c: &Construction, made: &Construction, label: &str) -> bool {
-    let slot = |c: &Construction, id| c.output_slots(id)?.iter().position(|&slot| slot == id);
-    match (c.id(label), made.id(label)) {
-        (Some(id), Some(other)) => slot(c, id) == slot(made, other),
-        (id, other) => id == other,
     }
 }
 

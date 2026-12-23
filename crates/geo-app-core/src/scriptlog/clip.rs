@@ -620,7 +620,7 @@ impl Log {
                 .flatten();
             labels.extend(group.unwrap_or_else(|| entry.labels.clone()));
         }
-        if labels.is_empty() && freed.is_empty() {
+        if labels.is_empty() && freed.is_empty() || self.line_labels.come_back(c, &labels) {
             return false;
         }
         for (line, x, y, owner) in frozen {

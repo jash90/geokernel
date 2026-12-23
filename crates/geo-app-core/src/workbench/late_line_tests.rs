@@ -4,12 +4,14 @@ use super::late_reader_tests::Do::*;
 use super::late_reader_tests::{
     assert_rebuilds_alike, assert_same, run, state, value, without, CELLS,
 };
-use super::late_tests::{assert_replays, documents, labels, set};
-use super::Workbench;
+use super::late_tests::{assert_replays, documents, labels, set, Document};
+use super::sheet::{SheetChange, SheetLine};
+use super::{late_tests, Workbench};
 use crate::spreadsheet::{Insert, Selection};
 use geo_kernel::spreadsheet::Address;
 
 type Edit = fn(&mut Workbench) -> bool;
+type Update = fn(Document) -> Workbench;
 
 fn delete(wb: &mut Workbench, label: &str) -> bool {
     wb.delete(wb.construction().id(label).unwrap())
@@ -41,8 +43,9 @@ fn formula_first(mut wb: Workbench) -> Workbench {
     wb
 }
 
-/// An edit that would reach the other object of the name, or give a label to
-/// another one in the next rebuild, is refused and changes nothing.
+/// An edit that would reach the other object of the name, or give the cell
+/// back to the number with all that is said of the vertex, is refused and
+/// changes nothing.
 #[test]
 fn an_edit_by_a_name_that_the_lines_do_not_have_is_refused() {
     let edits: &[(&str, Edit)] = &[
@@ -123,29 +126,146 @@ fn a_late_label_leaves_the_names_of_a_later_group_alone() {
     }
 }
 
-/// A rebuild gives a label again that is in no line: it has to go to the same
-/// object, or the edit is refused.
+/// A rebuild gives a label again that is in no line. A default name that is
+/// free by then goes to another vertex.
 #[test]
-fn no_edit_moves_a_label_that_is_in_no_line() {
+fn a_rebuild_gives_default_names_again() {
     // The undo step names the vertices `B` and `C`, the text is in the way.
     let script = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\nA = (1, 1)";
-    for mut wb in documents(script) {
-        run(&mut wb, &[Cell("E1", "B"), Line("Z = (9, 9)")], "undo");
-        assert!(wb.undo());
-        set(&mut wb, "k", 4.0);
-        assert!(labels(&wb).contains(&"C".to_owned()), "{:?}", labels(&wb));
-        let before = state(&wb);
-        // Without the point the vertices would be `A` and `B`.
-        let point = wb.construction().id("A").unwrap();
-        assert!(!wb.delete(point));
-        assert_same(&state(&wb), &before, "refused");
-        let text = wb.construction().id("E1").unwrap();
-        assert!(wb.delete(text));
-        let point = wb.construction().id("A").unwrap();
-        assert!(wb.delete(point));
-        let names = labels(&wb);
-        assert_eq!(names, ["B", "C", "V_{1}", "V_{2}", "c", "k"]);
-        assert_replays(&wb, "undo");
+    for text in [true, false] {
+        for renamed in [true, false] {
+            for mut wb in documents(script) {
+                run(&mut wb, &[Cell("E1", "B"), Line("Z = (9, 9)")], "undo");
+                assert!(wb.undo());
+                set(&mut wb, "k", 4.0);
+                assert!(labels(&wb).contains(&"C".to_owned()), "{:?}", labels(&wb));
+                if !text {
+                    assert!(delete(&mut wb, "E1"));
+                }
+                let before = state(&wb);
+                let done = if renamed {
+                    rename(&mut wb, "A")
+                } else {
+                    delete(&mut wb, "A")
+                };
+                assert!(done, "{:?}", wb.notice);
+                let mut names = labels(&wb);
+                names
+                    .retain(|label| !["E1", "V_{1}", "V_{2}", "W", "c", "k"].contains(&&label[..]));
+                assert_eq!(
+                    names,
+                    if text { ["A", "B"] } else { ["B", "C"] },
+                    "{renamed}"
+                );
+                assert_replays(&wb, "undo");
+                assert!(wb.undo());
+                assert_same(&state(&wb), &before, "undone");
+            }
+        }
+    }
+}
+
+const NAMES: [&str; 2] = ["V_{3}", "V_{4}"];
+
+/// The text keeps `V_{3}` and `V_{4}` out of the line, and the update that
+/// gave them is in no line either.
+fn updates() -> [(&'static str, Update); 3] {
+    fn text(document: Document, script: &str) -> Workbench {
+        let mut wb = document(script);
+        run(&mut wb, &[Line("Z = (9, 9)"), Cell("E1", "V_{3}")], script);
+        wb
+    }
+    [
+        ("frame", |document| {
+            let script = "k = Slider(-1, 1, 0.5)\nk = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+            let mut wb = text(document, script);
+            wb.set_scripts_allowed(true);
+            wb.run_command("StartAnimation(k)").unwrap();
+            for _ in 0..1000 {
+                wb.animate(30.0);
+                if wb.construction().id("V_{4}").is_some() {
+                    break;
+                }
+            }
+            wb.set_animation_running(false);
+            wb
+        }),
+        ("window", |document| {
+            let script = "Q = Corner(6)\nc: x^2 + (x(Q) - 2000) y^2 = 4\nV = Vertex(c)";
+            let mut wb = text(document, script);
+            wb.set_window_size([3000, 500]);
+            wb
+        }),
+        ("step", |document| {
+            let script = "s = ConstructionStep()\nc: x^2 + (1.5 - s) y^2 = 4\nV = Vertex(c)";
+            let mut wb = text(document, script);
+            assert!(wb.set_construction_step(0));
+            wb
+        }),
+    ]
+}
+
+/// The slider and the step stay as they are in a rebuild, the window tells
+/// its size again.
+#[test]
+fn an_update_that_is_in_no_line_keeps_no_edit_from_being_done() {
+    let edits: [(&str, Edit); 4] = [
+        ("Z", |wb| delete(wb, "Z")),
+        ("E1", |wb| delete(wb, "E1")),
+        ("Z", |wb| rename(wb, "Z")),
+        ("c", |wb| rename(wb, "c")),
+    ];
+    for (what, update) in updates() {
+        for (gone, edit) in edits {
+            for document in [late_tests::typed as Document, late_tests::opened] {
+                let mut wb = update(document);
+                let mut all = labels(&wb);
+                assert!(NAMES.iter().all(|name| all.contains(&(*name).to_owned())));
+                assert!(edit(&mut wb), "{what}: {gone}: {:?}", wb.notice);
+                all.retain(|label| label != gone);
+                let mut now = labels(&wb);
+                now.retain(|label| label != "W");
+                if what == "window" {
+                    all.retain(|label| !NAMES.contains(&&label[..]));
+                    assert_eq!(now, all, "{gone}");
+                    wb.set_window_size([3000, 500]);
+                    assert!(labels(&wb).contains(&"V_{4}".to_owned()), "{gone}");
+                } else {
+                    assert_eq!(now, all, "{what}: {gone}");
+                }
+                assert!(wb.undo() && wb.redo(), "{what}: {gone}: {:?}", wb.notice);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cancelled_drag_takes_its_late_labels_back() {
+    for mut wb in documents("k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)") {
+        run(&mut wb, &[Cell("E1", "V_{3}")], "drag");
+        let before = (state(&wb), wb.undo_depth());
+        wb.begin_gesture();
+        set(&mut wb, "k", 1.0);
+        assert!(labels(&wb).contains(&"V_{4}".to_owned()));
+        wb.cancel_gesture();
+        assert_same(&state(&wb), &before.0, "cancelled");
+        assert_eq!((wb.undo_depth(), wb.notice.clone()), (before.1, None));
+    }
+}
+
+#[test]
+fn a_sheet_edit_that_fails_takes_its_late_labels_back() {
+    for mut wb in documents("A1 = -1\nc: x^2 + A1 y^2 = 4\nV = Vertex(c)") {
+        run(&mut wb, &[Cell("E1", "V_{3}")], "sheet");
+        let before = (state(&wb), wb.undo_depth());
+        let lines = ["A1 = 1", "A2 = Midpoint(A1, A1)"];
+        let change = SheetChange {
+            lines: lines.map(|line| SheetLine::from(line.to_owned())).to_vec(),
+            ..SheetChange::default()
+        };
+        assert!(wb.change_sheet(&change).is_err());
+        assert_same(&state(&wb), &before.0, "failed");
+        assert_eq!((wb.undo_depth(), wb.notice.clone()), (before.1, None));
     }
 }
 

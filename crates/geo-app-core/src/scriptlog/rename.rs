@@ -126,7 +126,9 @@ impl Log {
                 }
             }
         }
-        if labels.iter().any(|label| self.line_labels.contains(label)) {
+        if labels.iter().any(|label| self.line_labels.contains(label))
+            || self.line_labels.come_back(c, &labels)
+        {
             return Err("a cell with a label that came late cannot be deleted".into());
         }
         let mut defined = BTreeSet::new();
