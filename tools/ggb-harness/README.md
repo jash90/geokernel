@@ -108,6 +108,20 @@ with the pinned checkout and image. The witness calls the reference view's
 with those produced from the same PNG inputs and separately compare the two
 renderers on the scripted construction.
 
+### Colours of charts
+
+```sh
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh chart-pixels [picture directory]
+```
+
+opens the saved files named in `cases/chart_pixels/inputs.json`, draws each in a
+view of 600 by 600 pixels without axes and grid, 50 pixels a unit around the
+origin, with the desktop AWT factory, and writes the colours at the named pixels
+to `crates/geo-app/tests/fixtures/chart_pixels.txt`. The pictures of an archive are
+decoded by `ImageIO`; an SVG one is only known to be one, which is all a fill
+asks. `crates/geo-app/src/draw/charts/pixel_tests.rs` compares the canvas with
+the colours. The files of the saved topic `chart-pixels` are made for it.
+
 The `prove` and `relationdetails` groups run the pinned desktop prover through
 the Linux wrapper. The wrapper prepares Giac 70501 and OpenGeoProver, and
 the harness compiles `ProverD` and its numerical engine directly from the

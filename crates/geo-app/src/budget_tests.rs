@@ -24,6 +24,8 @@ use crate::workbench::Workbench;
 use eframe::egui::{self, epaint, vec2, Event, Modifiers, PointerButton, Pos2, Rect, Shape};
 use geo_kernel::kernel::{Kind, Value};
 
+mod charts;
+
 const SCREEN: (f32, f32) = (1400.0, 900.0);
 const DT: f64 = 1.0 / 60.0;
 

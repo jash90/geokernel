@@ -1,0 +1,83 @@
+{
+ "cases": [
+  {"file": "saved-chart-pixels-001.ggb", "points": {
+   "coloured bar": [50, 220],
+   "coloured bar, outline outside": [24, 220],
+   "coloured bar, outline inside": [25, 220],
+   "plain bar": [150, 220],
+   "plain bar, outline outside": [124, 220],
+   "plain bar, outline inside": [125, 220],
+   "picture without opacity, left half": [242, 220],
+   "picture without opacity, right half": [249, 220],
+   "picture without opacity, outline": [224, 220],
+   "picture at 0.4, left half": [340, 220],
+   "picture at 0.4, right half": [345, 220],
+   "picture at 0.4, outline": [324, 220],
+   "coloured bar with an SVG picture at 0.6": [450, 220],
+   "coloured bar with an SVG picture at 0.6, outline": [424, 220],
+   "coloured bar with a picture, left half": [542, 220],
+   "coloured bar with a picture, right half": [549, 220],
+   "coloured bar with a picture, outline": [524, 220],
+   "slice with a picture at 0.5, left half": [182, 410],
+   "slice with a picture at 0.5, right half": [189, 410],
+   "slice with a picture without opacity": [150, 520],
+   "plain slice": [100, 420],
+   "pie rim": [150, 550],
+   "pie rim, inner half": [150, 548],
+   "beside the pie rim": [150, 553],
+   "pie ray over the plain slice": [149, 400]
+  }},
+  {"file": "saved-chart-pixels-002.xml", "points": {
+   "coloured stick": [50, 220],
+   "plain stick": [100, 220],
+   "last coloured stick": [150, 220],
+   "point of a coloured stick": [50, 150],
+   "coloured step": [300, 250],
+   "riser of the coloured step": [350, 200],
+   "plain step": [400, 150],
+   "riser of the plain step": [450, 200],
+   "last step": [500, 250],
+   "riser of the last step": [550, 200],
+   "plain row at 128": [200, 450],
+   "coloured row at 128": [200, 500]
+  }},
+  {"file": "saved-chart-pixels-003.xml", "points": {
+   "histogram": [75, 250],
+   "histogram, left edge outside": [49, 250],
+   "histogram, top edge outside": [75, 198],
+   "histogram, edge of two bars": [99, 250],
+   "box": [200, 430],
+   "box, left edge outside": [98, 430],
+   "box, median": [250, 430],
+   "whisker": [75, 450],
+   "end of a whisker": [49, 420],
+   "coloured bar at 64": [350, 250],
+   "coloured bar at 64, outline outside": [324, 250],
+   "coloured bar at 64, outline inside": [325, 250],
+   "plain bar at 64": [450, 250],
+   "plain bar at 64, outline outside": [424, 250],
+   "default outline": [524, 220]
+  }},
+  {"file": "saved-chart-pixels-004.ggb", "points": {
+   "picture without opacity over a background": [350, 250],
+   "picture at 0.5 over a background, left half": [436, 250],
+   "picture at 0.5 over a background, right half": [441, 250],
+   "chessboard at 0.5 over a background, background": [550, 210],
+   "chessboard at 0.5 over a background, mark": [550, 230],
+   "bars narrower than their outline": [100, 250],
+   "top of these bars": [100, 199]
+  }},
+  {"file": "saved-chart-parts-002.ggb", "points": {
+   "bar 1, picture without opacity": [400, 250],
+   "bar 2": [450, 250],
+   "slice 2": [270, 310]
+  }},
+  {"file": "saved-chart-parts-007.ggb", "points": {
+   "bar 1": [400, 270],
+   "bar 2, picture without opacity": [450, 250],
+   "bar 3, picture at 0.4, left half": [497, 250],
+   "bar 3, picture at 0.4, right half": [501, 250],
+   "slice 1, picture without opacity": [330, 290]
+  }}
+ ]
+}

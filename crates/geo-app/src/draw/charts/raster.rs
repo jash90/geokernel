@@ -44,7 +44,7 @@ impl Layer {
     pub(super) fn draw(&mut self, shape: Shape) {
         match shape {
             Shape::Rect(shape) => {
-                let rect = kurbo::Rect::from_points(point(shape.rect.min), point(shape.rect.max));
+                let rect = rect(shape.rect);
                 if shape.fill != Color32::TRANSPARENT {
                     self.raster.set_paint(paint(shape.fill));
                     self.raster.fill_rect(&rect);
@@ -52,8 +52,7 @@ impl Layer {
                 self.stroke(&rect.to_path(0.1), shape.stroke);
             }
             Shape::LineSegment { points, stroke } => {
-                let line = kurbo::Line::new(point(points[0]), point(points[1]));
-                self.stroke(&line.to_path(0.1), stroke);
+                self.stroke(&line(&points).to_path(0.1), stroke);
             }
             Shape::Circle(shape) => {
                 let path =
@@ -66,6 +65,22 @@ impl Layer {
             }
             _ => unreachable!("chart mark shape"),
         }
+    }
+
+    /// Strokes the outlines of bars as one path, which paints once what two
+    /// of them cover.
+    pub(super) fn stroke_together(&mut self, outlines: &[Shape], stroke: Stroke) {
+        let mut path = kurbo::BezPath::new();
+        for outline in outlines {
+            match outline {
+                Shape::Rect(shape) => path.extend(rect(shape.rect).path_elements(0.1)),
+                Shape::LineSegment { points, .. } => {
+                    path.extend(line(points).path_elements(0.1));
+                }
+                _ => unreachable!("outline of a bar"),
+            }
+        }
+        self.stroke(&path, stroke);
     }
 
     fn stroke(&mut self, path: &kurbo::BezPath, stroke: Stroke) {
@@ -95,6 +110,14 @@ impl Layer {
             bounds,
         )
     }
+}
+
+fn rect(rect: Rect) -> kurbo::Rect {
+    kurbo::Rect::from_points(point(rect.min), point(rect.max))
+}
+
+fn line(points: &[Pos2; 2]) -> kurbo::Line {
+    kurbo::Line::new(point(points[0]), point(points[1]))
 }
 
 fn point(p: Pos2) -> kurbo::Point {

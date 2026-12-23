@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +27,8 @@ final class SavedImages {
 
     private static final int WIDTH = 12;
     private static final int HEIGHT = 8;
+    private static final String SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\""
+            + " height=\"8\"><rect width=\"12\" height=\"8\" fill=\"#00f\"/></svg>";
 
     private SavedImages() {
     }
@@ -84,6 +87,10 @@ final class SavedImages {
 
     static void addAsset(String name, boolean large, Map<String, byte[]> assets) throws IOException {
         String format = name.substring(name.lastIndexOf('.') + 1);
+        if ("svg".equals(format)) {
+            assets.put(name, SVG.getBytes(StandardCharsets.UTF_8));
+            return;
+        }
         assets.put(name, large ? raster(format, 4096, 4096) : raster(format));
     }
 

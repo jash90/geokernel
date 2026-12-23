@@ -374,8 +374,8 @@ fn paint_layer<'c>(
             .imported_style(id)
             .and_then(|style| style.line)
     };
-    let stroke_color = |id: Id| {
-        let color = color(id);
+    // `color` at the line opacity of `id` (`Drawable.getObjectColor`).
+    let line_color = |id: Id, color: Color32| {
         c.appearance(id)
             .line_opacity
             .or_else(|| saved_line(id)?.opacity)
@@ -384,6 +384,7 @@ fn paint_layer<'c>(
                 color.gamma_multiply(alpha.clamp(0, 255) as f32 / 255.0)
             })
     };
+    let stroke_color = |id: Id| line_color(id, color(id));
     let fill_color = |id: Id| {
         let alpha = geo_app_core::fill::opacity(c, scene.palette.imported_style(id), id);
         fill::faded(color(id), alpha)
@@ -690,27 +691,36 @@ fn paint_layer<'c>(
             let background = c
                 .appearance(id)
                 .text_background
-                .or_else(|| saved.and_then(|style| style.background))
-                .filter(|&rgba| rgba != [0; 4])
-                .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
-            let object = object.as_ref().map(|fill| {
-                let look = look(id, fill, opacity);
-                (fill.pattern, look)
-            });
+                .or_else(|| saved?.background);
+            let parent = charts::Parent {
+                color: col,
+                opacity,
+                fill: object.map(|fill| (fill.pattern, look(id, &fill, opacity))),
+                background,
+            };
             let stroke = line_width(c, id, CURVE_WIDTH);
             let mut tiles = tiles.lock().unwrap_or_else(|e| e.into_inner());
-            let tile = |hatch: hatch::Hatch<'_>| {
-                tiles.get(painter.ctx(), hatch, stroke, hatch::User::Part)
-            };
-            if let Some(pie) = chart.pie.as_ref() {
-                charts::slice_fills(pie, opacity, &parts, object, background, tile)
-            } else {
-                charts::bar_fills(&chart.marks, col, opacity, &parts, object, background, tile)
-            }
+            charts::looks(
+                chart,
+                &parts,
+                &parent,
+                |color| line_color(id, color),
+                |hatch| tiles.get(painter.ctx(), hatch, stroke, hatch::User::Part),
+                |image, alpha| {
+                    let paper =
+                        background.map(|[r, g, b, a]| Color32::from_rgba_unmultiplied(r, g, b, a));
+                    let image = geo_app_core::fill::FillImage::Raster(image.clone());
+                    fill_image::look(painter, Some(&image), col, paper, alpha, (scene.ghost)(id))
+                },
+            )
         })();
+        // The bars, sticks and steps without a colour of their own keep the
+        // opaque colour of the object (`DrawBarGraph.draw`).
+        let outlined = chart.pie.is_some() || c.kind(id) == Kind::Number && !c.has_chart_parts(id);
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
+            stroke: if outlined { stroke_color(id) } else { col },
             slices,
         };
         if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {

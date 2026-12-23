@@ -1369,6 +1369,63 @@ case("chart-parts", ["L = {2, 3, 4}"] + of_locals, rerun(of_locals, [
 euler = ["pie = PieChart({1, e, 3})"]
 case("chart-parts", euler, rerun(euler, ["e = 5", *euler]))
 
+# What the canvas paints of the parts of charts, at 50 pixels a unit; the points
+# whose colours are recorded are in cases/chart_pixels/inputs.json.
+def picture(label, bar, file):
+    return {"action": "bar_image", "label": label, "bar": bar, "file": file}
+
+
+def outline(label, opacity=None, **style):
+    """Outlines of four pixels, at the default opacity of 204 without another one."""
+    style = {"line": [0, 8], "color": [153, 51, 0], **style}
+    if opacity is not None:
+        style["line_opacity"] = opacity
+    return {"action": "style", "label": label, **style}
+
+
+six_bars = "bars = BarChart({-5, -3, -1, 1, 3, 5}, {3, 3, 3, 3, 3, 3}, 1)"
+case("chart-pixels", [six_bars, "pie = PieChart({1, 1, 1}, (-3, -3), 2)"], [
+    outline("bars"),
+    part("bars", 1, bar_color=[255, 0, 0], bar_alpha="0.5"),
+    picture("bars", 3, "first.png"),
+    picture("bars", 4, "first.png"), part("bars", 4, bar_alpha="0.4"),
+    picture("bars", 5, "drawing.svg"),
+    part("bars", 5, bar_alpha="0.6", bar_color=[0, 0, 255]),
+    picture("bars", 6, "last.png"),
+    part("bars", 6, bar_alpha="1", bar_color=[0, 0, 255]),
+    outline("pie", 128),
+    picture("pie", 1, "first.png"), part("pie", 1, bar_alpha="0.5"),
+    picture("pie", 2, "first.png"),
+], archive=True)
+case("chart-pixels", [
+    "stick = StickGraph({-5, -4, -3}, {3, 3, 3})",
+    "step = StepGraph({-1, 1, 3, 5}, {1, 3, 1, 3}, true)",
+    "row = StickGraph({-5, -4, -3}, {-3, -4, -5}, true)",
+], [
+    outline("stick"), outline("step"), outline("row", 128),
+    part("stick", 1, bar_color=[255, 0, 0]), part("stick", 3, bar_color=[0, 0, 255]),
+    part("step", 1, bar_color=[0, 160, 0]), part("step", 3, bar_color=[255, 0, 0]),
+    part("row", 2, bar_color=[0, 0, 255]),
+])
+case("chart-pixels", [
+    "hist = Histogram({-5, -4, -3}, {2, 3})", "box = BoxPlot(-3, 1, {-5, -3, -1, 1, 4})",
+    "bars = BarChart({1, 3}, {2, 2}, 1)", "plain = BarChart({5}, {3}, 1)",
+], [
+    outline("hist", 128), outline("box", 128), outline("bars", 64),
+    part("bars", 1, bar_color=[0, 0, 255]),
+])
+# The background of the object is under a hatch and a faded picture. The bars of
+# `dense` are half a pixel wide.
+case("chart-pixels", [
+    "bars = BarChart({1, 3, 5}, {2, 2, 2}, 1)",
+    "dense = Histogram(Sequence(-5 + k / 100, k, 0, 300), Sequence(2, k, 1, 300))",
+], [
+    outline("bars", background=[200, 255, 200, 255]), outline("dense", 128, line=[0, 4]),
+    picture("bars", 1, "first.png"),
+    picture("bars", 2, "first.png"), part("bars", 2, bar_alpha="0.5"),
+    part("bars", 3, bar_fill_type="CHESSBOARD", bar_hatch=[0, 20], bar_alpha="0.5"),
+], archive=True)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
