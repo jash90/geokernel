@@ -80,6 +80,12 @@ impl LineLabels {
             };
             self.0.insert(to.clone(), written);
         }
+        self.note_published(c, changes);
+    }
+
+    /// The same when the lines have the new labels of the objects that made
+    /// room.
+    pub(super) fn note_published(&mut self, c: &Construction, changes: &OutputLabelChanges) {
         let published = changes.published.iter().map(|&id| c.label(id).to_owned());
         self.0.extend(published.map(|label| (label, None)));
     }

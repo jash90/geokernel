@@ -258,13 +258,23 @@ impl Log {
         } else {
             self.displacing(c, &changes)
         };
-        let written = displaced.and_then(|displaced| {
+        let written = displaced.as_ref().and_then(|displaced| {
             let stated = checked(displaced.publishing(c, &changes));
-            stated.or_else(|| (!changes.renames.is_empty()).then(|| checked(displaced))?)
+            stated.or_else(|| (!changes.renames.is_empty()).then(|| checked(displaced.clone()))?)
         });
         *self = written.unwrap_or_else(|| {
-            let mut log = self.renamed_beside_lines(c, &changes.renames);
-            log.line_labels.note(c, &changes);
+            let outside = displaced.filter(|log| log.lacks(c, &changes.published));
+            let mut log = match outside {
+                Some(mut log) => {
+                    log.line_labels.note_published(c, &changes);
+                    log
+                }
+                None => {
+                    let mut log = self.renamed_beside_lines(c, &changes.renames);
+                    log.line_labels.note(c, &changes);
+                    log
+                }
+            };
             born(&mut log, c);
             log
         });
@@ -305,6 +315,14 @@ impl Log {
         let changes = made.take_output_label_changes();
         kept.line_labels.note(&made, &changes);
         same_document((c, self), (&made, &kept)).then_some(kept)
+    }
+
+    /// Whether a replay has none of the labels of `outputs`: the update that
+    /// gave them is in no line. An object that made room for them then has its
+    /// new label from its own line on, or the replay calls it by theirs.
+    fn lacks(&self, c: &Construction, outputs: &[Id]) -> bool {
+        let made = self.replayed(Some(c));
+        made.is_ok_and(|(made, _)| outputs.iter().all(|&id| made.id(c.label(id)).is_none()))
     }
 
     /// The journal with the new names of the objects that made room for a

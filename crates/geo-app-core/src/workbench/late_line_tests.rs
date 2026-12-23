@@ -171,6 +171,19 @@ fn a_rebuild_gives_default_names_again() {
 
 const NAMES: [&str; 2] = ["V_{3}", "V_{4}"];
 
+/// Plays the slider `k` until the vertices have their labels.
+fn play(wb: &mut Workbench) {
+    wb.set_scripts_allowed(true);
+    wb.run_command("StartAnimation(k)").unwrap();
+    for _ in 0..1000 {
+        wb.animate(30.0);
+        if wb.construction().id("V_{4}").is_some() {
+            break;
+        }
+    }
+    wb.set_animation_running(false);
+}
+
 /// The text keeps `V_{3}` and `V_{4}` out of the line, and the update that
 /// gave them is in no line either.
 fn updates() -> [(&'static str, Update); 3] {
@@ -183,15 +196,7 @@ fn updates() -> [(&'static str, Update); 3] {
         ("frame", |document| {
             let script = "k = Slider(-1, 1, 0.5)\nk = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
             let mut wb = text(document, script);
-            wb.set_scripts_allowed(true);
-            wb.run_command("StartAnimation(k)").unwrap();
-            for _ in 0..1000 {
-                wb.animate(30.0);
-                if wb.construction().id("V_{4}").is_some() {
-                    break;
-                }
-            }
-            wb.set_animation_running(false);
+            play(&mut wb);
             wb
         }),
         ("window", |document| {
@@ -241,6 +246,70 @@ fn an_update_that_is_in_no_line_keeps_no_edit_from_being_done() {
             }
         }
     }
+}
+
+/// A frame is in no line, so the lines after it can say only the new name of
+/// the point that made room.
+#[test]
+fn an_object_that_made_room_in_a_frame_has_its_new_name_in_its_line() {
+    let script = "k = Slider(-1, 1, 0.5)\nk = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\n\
+                  A = (1, 1)\nZ = (9, 9)";
+    let point = |wb: &Workbench, label: &str| {
+        let c = wb.construction();
+        (
+            value(wb, label),
+            c.drawing_style(c.id(label).unwrap()).color,
+        )
+    };
+    let edits: [(&str, bool, Edit); 6] = [
+        ("read the point", true, |wb| {
+            wb.run_line("M = Midpoint(V_{4}, A)").is_ok()
+        }),
+        ("read the vertex", false, |wb| {
+            wb.run_line("M = Midpoint(V_{3}, A)").is_ok()
+        }),
+        ("move the point", true, |wb| place(wb, "V_{4}", 6.0)),
+        ("colour the point", true, |wb| {
+            wb.run_command("SetColor(V_{4}, \"red\")").is_ok()
+        }),
+        ("move a point", true, |wb| place(wb, "A", 3.0)),
+        ("nothing", true, |_| true),
+    ];
+    for (what, rebuilt, edit) in edits {
+        for mut wb in documents(script) {
+            let steps = [
+                Cell("E1", "V_{3}"),
+                Line("V_{3} = (5, 5)"),
+                Line("s = Segment(V_{3}, A)"),
+            ];
+            run(&mut wb, &steps, what);
+            play(&mut wb);
+            assert_eq!(labels(&wb).len(), 11, "{:?}", labels(&wb));
+            place(&mut wb, "A", 2.0);
+            assert!(edit(&mut wb), "{what}: {:?}", wb.notice);
+            let before = (state(&wb), point(&wb, "V_{4}"));
+            assert_eq!(before.1 .1.is_some(), what == "colour the point");
+            assert_eq!(delete(&mut wb, "Z"), rebuilt, "{what}: {:?}", wb.notice);
+            if !rebuilt {
+                assert_same(&state(&wb), &before.0, what);
+                continue;
+            }
+            assert_same(&state(&wb), &without(&before.0, "Z"), what);
+            assert_eq!(point(&wb, "V_{4}"), before.1, "{what}");
+            assert_eq!(reopened(&wb, "E1").as_deref(), Some("V_{3}"), "{what}");
+            assert!(wb.undo() && wb.undo(), "{what}: {:?}", wb.notice);
+            assert!(wb.redo() && wb.redo(), "{what}: {:?}", wb.notice);
+            assert_eq!(point(&wb, "V_{4}"), before.1, "{what}: redone");
+            assert!(rename(&mut wb, "V_{4}"), "{what}: {:?}", wb.notice);
+            assert_eq!(point(&wb, "W"), before.1, "{what}: renamed");
+            assert!(delete(&mut wb, "W"), "{what}: {:?}", wb.notice);
+        }
+    }
+}
+
+fn place(wb: &mut Workbench, label: &str, x: f64) -> bool {
+    let id = wb.construction().id(label).unwrap();
+    wb.move_point(id, x, 1.0)
 }
 
 #[test]
