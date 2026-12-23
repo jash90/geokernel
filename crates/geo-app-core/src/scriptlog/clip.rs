@@ -15,7 +15,6 @@ mod pictures;
 
 use super::*;
 use geo_kernel::script::saved::Property;
-use geo_kernel::spreadsheet::input_formula;
 pub(crate) use pictures::Pictures;
 use std::collections::HashMap;
 
@@ -27,6 +26,8 @@ pub(crate) struct Clip {
     conditions: Vec<(String, VisibilityCondition)>,
     /// The first outputs of the commands that can make more outputs later.
     growing: BTreeSet<String>,
+    /// The texts, whose input in a cell names no object.
+    texts: BTreeSet<String>,
     /// The custom tools the lines run, with the tools those run.
     tools: Vec<Arc<Tool>>,
 }
@@ -121,7 +122,7 @@ fn rename_corners(rhs: &str, names: &Names) -> Result<String, String> {
     Ok(out)
 }
 
-fn rename_property(property: &Property, names: &Names) -> Result<Property, String> {
+fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Property, String> {
     let Some(label) = property.label() else {
         return Ok(property.clone());
     };
@@ -153,12 +154,7 @@ fn rename_property(property: &Property, names: &Names) -> Result<Property, Strin
                 *step = words(step).into();
             }
         }
-        // The clip does not tell a text from a formula.
-        Property::CellInput { input, .. } => {
-            if let Some((prefix, formula)) = input_formula(input, true) {
-                *input = format!("{prefix}{}", words(formula));
-            }
-        }
+        Property::CellInput { input, .. } if !text => *input = words(input),
         _ => {}
     }
     property_renamed(&renamed, PLACEHOLDER, new, true)
@@ -244,6 +240,7 @@ impl Op {
         names: &Names,
         reads: &HashMap<String, BTreeSet<String>>,
         growing: &BTreeSet<String>,
+        texts: &BTreeSet<String>,
     ) -> Result<Option<Op>, String> {
         let name = |label: &str| names.get(label).cloned();
         Ok(match self {
@@ -298,7 +295,7 @@ impl Op {
                 Property::ImageAsset { .. } => Some(self.clone()),
                 property => match property.label() {
                     Some(label) if names.contains_key(label) => Some(Op::SavedProperty(Box::new(
-                        rename_property(property, names)?,
+                        rename_property(property, names, texts.contains(label))?,
                     ))),
                     _ => None,
                 },
@@ -367,6 +364,8 @@ impl Log {
             })
             .cloned()
             .collect();
+        let text = |label: &&String| c.id(label).is_some_and(|id| c.is_independent_text(id));
+        let texts = labels.iter().filter(text).cloned().collect();
         let mut stated = Chain::default();
         for op in part.ops.items() {
             if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
@@ -379,7 +378,7 @@ impl Log {
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
-            if let Some(op) = op.pasted(&same, &HashMap::new(), &growing)? {
+            if let Some(op) = op.pasted(&same, &HashMap::new(), &growing, &texts)? {
                 stated.push(op);
             }
         }
@@ -398,6 +397,7 @@ impl Log {
             hidden: part.hidden.iter().cloned().collect(),
             conditions: part.conditions.as_ref().clone().into_iter().collect(),
             growing,
+            texts,
             tools: part.run_tools(),
         })
     }
@@ -485,7 +485,7 @@ impl Log {
         let commands = log.add_copied_tools(&clip.tools)?;
         let pictures = Pictures::new(self, &clip.ops)?;
         for op in &clip.ops {
-            let Some(op) = op.pasted(names, reads, &clip.growing)? else {
+            let Some(op) = op.pasted(names, reads, &clip.growing, &clip.texts)? else {
                 continue;
             };
             if let Some(mut op) = pictures.renamed(op)? {

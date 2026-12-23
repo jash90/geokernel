@@ -33,12 +33,14 @@ impl LineLabels {
     /// the labels again, and another one can be free then.
     pub(crate) fn kept(&self, c: &Construction, made: &Construction) -> bool {
         self.0.iter().all(|(label, written)| {
-            if made.id(label).is_some() {
+            // An empty cell shows nothing under any name.
+            if made.id(label).is_some_and(|id| !made.is_blank_cell(id)) {
                 return stays(c, made, label);
             }
             let Some(id) = c.id(label) else { return true };
             let same_kind = |id: Id, other: Id| c.kind(id) == made.kind(other);
             match written {
+                Some(_) if c.is_blank_cell(id) => true,
                 Some(written) => !made.id(written).is_some_and(|other| same_kind(id, other)),
                 None => {
                     let owner = public_label(c, c.output_owner(id).unwrap_or(id));

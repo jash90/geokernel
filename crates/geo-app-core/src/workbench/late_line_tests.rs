@@ -251,3 +251,28 @@ fn an_empty_cell_that_makes_room_is_a_number_in_a_file() {
         assert_eq!(labels(&opened).len(), labels(&wb).len() + 1);
     }
 }
+
+/// Without the vertices the formula reads the empty cell again.
+#[test]
+fn the_command_beside_an_empty_cell_can_be_deleted() {
+    let edits: [(&str, fn(&mut Workbench) -> bool); 3] = [
+        ("conic", |wb| delete(wb, "c")),
+        ("vertex", |wb| delete(wb, "A1")),
+        ("column", |wb| wb.delete_columns(cell("B1")).is_ok()),
+    ];
+    for (what, edit) in edits {
+        for mut wb in documents(CELLS) {
+            run(&mut wb, &[Line("Z = (9, 9)"), Cell("E1", "=C1 + 1")], what);
+            set(&mut wb, "k", 4.0);
+            assert!(edit(&mut wb), "{what}: {:?}", wb.notice);
+            let mut names = labels(&wb);
+            names.retain(|label| label != "c" && label != "k");
+            let formula = if what == "column" { "D1" } else { "E1" };
+            assert_eq!(names, [formula, "Z"], "{what}");
+            assert_eq!(value(&wb, formula), geo_kernel::Value::Undefined);
+            assert_replays(&wb, what);
+            assert!(wb.undo());
+            assert!(labels(&wb).contains(&"D1".to_owned()), "{what}");
+        }
+    }
+}

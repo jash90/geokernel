@@ -148,6 +148,29 @@ fn a_saved_cell_input_follows_a_rename_only_as_a_formula() {
     }
 }
 
+/// So does the input of a copied cell.
+#[test]
+fn a_copied_cell_input_follows_the_new_names_only_as_a_formula() {
+    let cell = Address::parse("E1").unwrap();
+    for (typed, shown) in [
+        ("k + 1", "k_{1} + 1"),
+        ("=k + 1", "=k_{1} + 1"),
+        ("k value", "k value"),
+    ] {
+        let mut wb = Workbench::from_script("k = 3").unwrap();
+        wb.edit_spreadsheet_cell(cell, typed).unwrap();
+        let mut source = Workbench::default();
+        source
+            .load_bytes(&wb.export_ggb(None).unwrap(), "cells.ggb")
+            .unwrap();
+        let mut copied = source.copy_for_insert().unwrap().unwrap();
+        let mut target = Workbench::from_script("k = 8").unwrap();
+        target.paste_objects(&mut copied).unwrap();
+        let input = target.construction().spreadsheet_input(cell);
+        assert_eq!(input.as_deref(), Some(shown), "{typed}");
+    }
+}
+
 /// A command typed without the equals sign is a formula too.
 #[test]
 fn a_command_typed_without_an_equals_sign_follows_a_rename() {
