@@ -71,6 +71,18 @@ fn the_scripts_of_a_file_wait_for_the_consent_of_the_user() {
 }
 
 #[test]
+fn graphics_views_alone_ask_about_the_scripts() {
+    let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 2)"));
+    let mut h = harness(&script);
+    h.state_mut().show_panel(geo_app_core::dock::ALGEBRA, false);
+    h.run();
+    assert_eq!(h.state().wb.script_consent(), Consent::Undecided);
+    allow_scripts(&mut h);
+    assert_eq!(h.state().wb.script_consent(), Consent::Allowed);
+    assert!(h.query_by_label(text::label(Label::ScriptsRun)).is_none());
+}
+
+#[test]
 fn refusing_the_scripts_keeps_them_as_data() {
     let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 5)"));
     let mut h = harness(&script);
