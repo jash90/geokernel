@@ -8,7 +8,8 @@ use crate::expr::{
 };
 use crate::kernel::Construction;
 
-/// The deepest arguments that are compared one by one.
+/// The deepest arguments that are compared one by one, and the most marks
+/// around one of them.
 const MAX_DEPTH: usize = 32;
 
 /// Whether `line` writes the definition of the journal line `old`, as
@@ -36,9 +37,10 @@ fn definition(c: &Construction, line: &str) -> Option<String> {
 }
 
 /// `source` without the mark of an imported argument and without brackets
-/// around all of it.
-fn bare(mut source: &str) -> &str {
-    loop {
+/// around all of it. With more than `MAX_DEPTH` marks it stays as it is.
+fn bare(whole: &str) -> &str {
+    let mut source = whole;
+    for _ in 0..=MAX_DEPTH {
         source = source.trim();
         let inner = match split_call(source) {
             Some(("$arg", args)) => match args[..] {
@@ -54,6 +56,7 @@ fn bare(mut source: &str) -> &str {
         }
         source = inner;
     }
+    whole
 }
 
 fn same(c: &Construction, old: &str, new: &str, depth: usize) -> bool {
@@ -98,6 +101,16 @@ fn same_tokens(old: &str, new: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_around_an_argument_are_removed_up_to_a_bound() {
+        let nested = |open: &str, depth| format!("{}k{}", open.repeat(depth), ")".repeat(depth));
+        // Brackets go in one round, and each mark takes one of its own.
+        assert_eq!(bare(&nested("(", 100)), "k");
+        assert_eq!(bare(&nested("$arg(", MAX_DEPTH)), "k");
+        let deeper = nested("$arg(", MAX_DEPTH + 1);
+        assert_eq!(bare(&deeper), deeper);
+    }
 
     #[test]
     fn a_line_is_compared_command_by_command() {
