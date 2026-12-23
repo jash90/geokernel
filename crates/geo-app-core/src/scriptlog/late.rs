@@ -263,7 +263,12 @@ impl Log {
             stated.or_else(|| (!changes.renames.is_empty()).then(|| checked(displaced.clone()))?)
         });
         *self = written.unwrap_or_else(|| {
-            let outside = displaced.filter(|log| log.lacks(c, &changes.published));
+            let waits = changes
+                .displaced
+                .iter()
+                .any(|&id| waiting_slots(c, id).is_some());
+            let settled = !waits && !changes.published.is_empty();
+            let outside = displaced.filter(|log| settled && log.lacks(c, &changes.published));
             let mut log = match outside {
                 Some(mut log) => {
                     log.line_labels.note_published(c, &changes);
@@ -321,8 +326,8 @@ impl Log {
     /// gave them is in no line. An object that made room for them then has its
     /// new label from its own line on, or the replay calls it by theirs.
     fn lacks(&self, c: &Construction, outputs: &[Id]) -> bool {
-        let made = self.replayed(Some(c));
-        made.is_ok_and(|(made, _)| outputs.iter().all(|&id| made.id(c.label(id)).is_none()))
+        let none = |made: &Construction| outputs.iter().all(|&id| made.id(c.label(id)).is_none());
+        !outputs.is_empty() && self.replayed(Some(c)).is_ok_and(|(made, _)| none(&made))
     }
 
     /// The journal with the new names of the objects that made room for a

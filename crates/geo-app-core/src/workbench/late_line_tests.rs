@@ -11,6 +11,7 @@ use crate::spreadsheet::{Insert, Selection};
 use geo_kernel::spreadsheet::Address;
 
 type Edit = fn(&mut Workbench) -> bool;
+type Steps = fn(&mut Workbench);
 type Update = fn(Document) -> Workbench;
 
 fn delete(wb: &mut Workbench, label: &str) -> bool {
@@ -171,13 +172,13 @@ fn a_rebuild_gives_default_names_again() {
 
 const NAMES: [&str; 2] = ["V_{3}", "V_{4}"];
 
-/// Plays the slider `k` until the vertices have their labels.
+/// Plays the slider `k` until the conic is an ellipse with four vertices.
 fn play(wb: &mut Workbench) {
     wb.set_scripts_allowed(true);
     wb.run_command("StartAnimation(k)").unwrap();
     for _ in 0..1000 {
         wb.animate(30.0);
-        if wb.construction().id("V_{4}").is_some() {
+        if matches!(value(wb, "k"), geo_kernel::Value::Number(k) if k > 0.0) {
             break;
         }
     }
@@ -303,6 +304,49 @@ fn an_object_that_made_room_in_a_frame_has_its_new_name_in_its_line() {
             assert!(rename(&mut wb, "V_{4}"), "{what}: {:?}", wb.notice);
             assert_eq!(point(&wb, "W"), before.1, "{what}: renamed");
             assert!(delete(&mut wb, "W"), "{what}: {:?}", wb.notice);
+        }
+    }
+}
+
+/// Outputs that wait for their labels get the same ones after a rebuild,
+/// also when one of their command made room.
+#[test]
+fn a_group_that_made_room_still_waits_for_its_names() {
+    let vertices = "k = Slider(-1, 1, 0.5)\nk = -1\nn = -1\nc: x^2 + k y^2 = 4\n\
+                    h: x^2 + n y^2 = 4\nV = Vertex(c)\nV_{3} = Vertex(h)\nZ = (9, 9)";
+    let roots = "f(x) = sin(x)\nh(x) = 0\nb = 10\nR = Intersect(f, h, 1, b)\nd = x(R_{3})\n\
+                 n = -1\nq: x^2 + n y^2 = 4\nZ = (9, 9)";
+    let cases: [(&str, Steps, Edit); 2] = [
+        (vertices, play, |wb| delete(wb, "Z")),
+        (
+            roots,
+            |wb| {
+                set(wb, "b", 2.0);
+                wb.run_line("R = (6, 8)").unwrap();
+                wb.run_line("R_{1} = Vertex(q)").unwrap();
+                set(wb, "b", 10.0);
+            },
+            |wb| rename(wb, "Z"),
+        ),
+    ];
+    for (script, update, edit) in cases {
+        for document in [late_tests::typed as Document, late_tests::opened] {
+            let named = |rebuilt: bool| {
+                let mut wb = document(script);
+                update(&mut wb);
+                if rebuilt {
+                    assert!(edit(&mut wb), "{:?}", wb.notice);
+                }
+                set(&mut wb, "n", 4.0);
+                let mut all: Vec<_> = labels(&wb)
+                    .into_iter()
+                    .filter(|label| label != "Z" && label != "W")
+                    .map(|label| format!("{label} = {:?}", value(&wb, &label)))
+                    .collect();
+                all.sort();
+                all
+            };
+            assert_eq!(named(true), named(false), "{script}");
         }
     }
 }
