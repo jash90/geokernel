@@ -74,6 +74,10 @@ fn stated_entry(c: &Construction, entry: &Entry) -> Option<Entry> {
         return None;
     }
     if let Some(slots) = first.and_then(|id| c.output_slots(id)) {
+        // What the others wait for follows from the line as it is.
+        if slots.iter().any(|&id| c.awaited_label(id).is_some()) {
+            return None;
+        }
         let stated = slot_entry(c, entry, &slots);
         // Another line can have replaced the command since.
         return stated.labels.eq(&entry.labels).then_some(stated);

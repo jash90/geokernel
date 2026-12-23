@@ -367,11 +367,15 @@ impl Construction {
         if let Some(text) = self.text(id).filter(|_| self.is_independent_text(id)) {
             return quoted(text);
         }
-        // A point stays a point (`retyped_cell`).
-        let number = (self.kind(id) == Kind::Point).then(|| self.numeric_value(body));
-        match number.flatten() {
-            Some(x) => format!("({}, 0)", literal(x)),
-            None => body.to_owned(),
+        // A point stays a point (`retyped_cell`). The number was the value
+        // that the input had then, and it can name another object now.
+        match (self.def(id), self.value(id)) {
+            (Def::FreePoint { .. }, Value::Point { x, y })
+                if self.numeric_value(body).is_some() =>
+            {
+                format!("({}, {})", literal(x), literal(y))
+            }
+            _ => body.to_owned(),
         }
     }
 
@@ -571,15 +575,13 @@ pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
     }
 }
 
-/// The input of a cell after the rename of an object, which a text does not
-/// follow.
+/// The input of a cell after the rename of an object. A `text` does not
+/// follow it, even if it is what is left of a formula that did not evaluate.
 pub fn renamed_input(input: &str, from: &str, to: &str, text: bool) -> String {
-    match input_formula(input, text) {
-        Some((prefix, formula)) => {
-            format!("{prefix}{}", crate::bound::rename_words(formula, from, to))
-        }
-        None => input.to_owned(),
+    if text {
+        return input.to_owned();
     }
+    crate::bound::rename_words(input, from, to)
 }
 
 /// The text between the quotes of a stored cell edit, if `source` is one.

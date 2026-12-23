@@ -106,7 +106,7 @@ mod tests {
     use super::*;
 
     const CONIC: &str = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
-    const POINTS: &str = "a = 1\nb = 2\nA = (0, 0)\nB = (1, 1)\n";
+    const POINTS: &str = "a = 1\nb = 2\nA = (0, 0)\nB = (1, 1)\nt = true\nu = true\n";
 
     fn same(one: &(Construction, Log), other: &(Construction, Log)) -> bool {
         let (there, back) = (
@@ -140,6 +140,7 @@ mod tests {
         };
         assert!(same(&shown("a > 1"), &shown("a > 1")));
         assert!(!same(&shown("a > 1"), &shown("b > 1")));
+        assert!(!same(&shown("t"), &shown("u")));
         assert!(!same(&shown("a > 1"), &load("q = 1")));
         let mut named = Log::load(CONIC).unwrap();
         assert!(same(&named, &Log::load(CONIC).unwrap()));

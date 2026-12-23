@@ -1306,8 +1306,8 @@ impl Workbench {
         }
         let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
             let labels = &self.log.line_labels;
-            if !snapshot && labels.come_back(&self.construction, &c) {
-                return Err("an object would get the label it gave up".into());
+            if !snapshot && !labels.kept(&self.construction, &c) {
+                return Err("a label that came late would go to another object".into());
             }
             accept(self, &mut c, &mut kept).map(|()| (c, kept))
         });

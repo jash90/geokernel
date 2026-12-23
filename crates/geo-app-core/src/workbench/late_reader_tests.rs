@@ -172,6 +172,21 @@ fn a_late_label_changes_nothing_that_reads_a_name() {
             &[Cell("C1", "5"), Cell("E1", "=C1 + 1")],
         ),
         (
+            "a formula that left a text",
+            CELLS,
+            &[Cell("C1", "note"), Cell("E1", "=x(C1)")],
+        ),
+        (
+            "a point that took a number",
+            CELLS,
+            &[Cell("C1", "(3, 4)"), Cell("C1", "=x(C1)")],
+        ),
+        (
+            "a group in cells that waits for names of its own",
+            "k = -1\nn = -1\nc: x^2 + k y^2 = 4\nh: x^2 + n y^2 = 4\nV = Vertex(c)",
+            &[Cell("A1", "=Vertex(h)")],
+        ),
+        (
             "a text that names its cell",
             CELLS,
             &[Cell("C1", "5"), Cell("E1", "C1 is five")],
@@ -408,6 +423,64 @@ fn an_edit_never_reaches_another_object_with_the_name() {
             }
             assert_rebuilds_alike(&mut wb, &what);
         }
+    }
+}
+
+/// The line of a later command whose outputs still wait stays as it is: in a
+/// list the cells would have no name to wait for.
+#[test]
+fn a_late_label_leaves_the_names_of_a_later_group_alone() {
+    let script = "k = -1\nn = -1\nc: x^2 + k y^2 = 4\nh: x^2 + n y^2 = 4\nV = Vertex(c)\n\
+                  Z = (9, 9)";
+    for mut wb in documents(script) {
+        run(&mut wb, &[Cell("A1", "=Vertex(h)")], "group");
+        set(&mut wb, "k", 4.0);
+        assert_eq!(wb.definition("V_{3}"), Some("Vertex(c)"));
+        let unrelated = wb.construction().id("Z").unwrap();
+        assert!(wb.delete(unrelated));
+        set(&mut wb, "n", 4.0);
+        for label in ["B1", "C1", "D1"] {
+            assert_eq!(wb.definition(label), Some("Vertex(h)"), "{label}");
+        }
+        assert_replays(&wb, "group");
+    }
+}
+
+/// A rebuild gives a label again that is in no line: it has to go to the same
+/// object, or the edit is refused.
+#[test]
+fn no_edit_moves_a_label_that_is_in_no_line() {
+    // The undo step names the vertices `B` and `C`, the text is in the way.
+    let script = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\nA = (1, 1)";
+    for mut wb in documents(script) {
+        run(&mut wb, &[Cell("E1", "B"), Line("Z = (9, 9)")], "undo");
+        assert!(wb.undo());
+        set(&mut wb, "k", 4.0);
+        assert!(labels(&wb).contains(&"C".to_owned()), "{:?}", labels(&wb));
+        let before = state(&wb);
+        // Without the point the vertices would be `A` and `B`.
+        let point = wb.construction().id("A").unwrap();
+        assert!(!wb.delete(point));
+        assert_same(&state(&wb), &before, "refused");
+        let text = wb.construction().id("E1").unwrap();
+        assert!(wb.delete(text));
+        let point = wb.construction().id("A").unwrap();
+        assert!(wb.delete(point));
+        let names = labels(&wb);
+        assert_eq!(names, ["B", "C", "V_{1}", "V_{2}", "c", "k"]);
+        assert_replays(&wb, "undo");
+    }
+    // The list of the renamed outputs would leave the late ones out.
+    let script = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\nA1 = Vertex(c)";
+    for mut wb in documents(script) {
+        run(&mut wb, &[Cell("E1", "=C1 + 1")], "rename");
+        set(&mut wb, "k", 4.0);
+        let before = state(&wb);
+        if wb.rename_object("A1", "a").is_err() {
+            assert_same(&state(&wb), &before, "refused");
+        }
+        assert_eq!(labels(&wb).len(), before.len());
+        assert_replays(&wb, "rename");
     }
 }
 

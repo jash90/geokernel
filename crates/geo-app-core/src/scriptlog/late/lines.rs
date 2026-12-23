@@ -19,13 +19,24 @@ impl LineLabels {
         self.0.keys().map(String::as_str)
     }
 
-    /// Whether an object that made room has its old label again in `made`,
-    /// after an edit of the document `c`.
-    pub(crate) fn come_back(&self, c: &Construction, made: &Construction) -> bool {
-        self.0.iter().any(|(label, written)| {
-            let back = written.as_deref().and_then(|label| made.id(label));
-            made.id(label).is_none()
-                && std::iter::zip(back, c.id(label)).any(|(back, id)| made.kind(back) == c.kind(id))
+    /// Whether the objects still have these labels in `made`, after an edit of
+    /// the document `c`, unless they are gone: the updates of a replay give
+    /// the labels again, and another one can be free then.
+    pub(crate) fn kept(&self, c: &Construction, made: &Construction) -> bool {
+        let slot = |c: &Construction, id| c.output_slots(id)?.iter().position(|&slot| slot == id);
+        self.0.iter().all(|(label, written)| {
+            let Some(id) = c.id(label) else { return true };
+            if let Some(other) = made.id(label) {
+                return slot(c, id) == slot(made, other);
+            }
+            let same_kind = |id: Id, other: Id| c.kind(id) == made.kind(other);
+            match written {
+                Some(written) => !made.id(written).is_some_and(|other| same_kind(id, other)),
+                None => {
+                    let owner = public_label(c, c.output_owner(id).unwrap_or(id));
+                    owner.is_none_or(|owner| made.id(owner).is_none())
+                }
+            }
         })
     }
 
