@@ -115,6 +115,12 @@ file saved-chart-pixels-008.ggb
 81 350 7fff7f first bar with a shared picture, right half
 220 350 ff9999 second bar with a shared picture at 0.4, left half
 225 350 ccffcc second bar with a shared picture at 0.4, right half
+file saved-chart-pixels-009.xml
+100 200 3333ff later stick
+100 250 993300 dot under a later stick
+100 150 993300 dot of the last stick
+400 200 1f0acc later step over an earlier one
+448 200 993300 dot under a later step
 file saved-chart-parts-002.ggb
 400 250 e0bf00 bar 1, picture without opacity
 450 250 f5ebe6 bar 2

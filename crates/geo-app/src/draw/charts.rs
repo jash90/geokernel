@@ -468,7 +468,12 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             tess.tessellate_shape(shape, mesh);
         }
     };
-    for (index, &mark) in marks.iter().enumerate() {
+    // `DrawBarGraph.draw` paints the points when all paths are drawn.
+    let (points, paths): (Vec<_>, Vec<_>) = marks
+        .iter()
+        .enumerate()
+        .partition(|(_, mark)| matches!(mark, ChartMark::Point { .. }));
+    for (index, &mark) in paths.into_iter().chain(points) {
         let part = chart.part_of(index);
         let look = match mark {
             ChartMark::Point { .. } => None,

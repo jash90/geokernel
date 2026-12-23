@@ -1507,6 +1507,13 @@ case("chart-pixels", [
     outline("pair"), picture("pair", 1, "first.png"), part("pair", 1, bar_alpha="1"),
     picture("pair", 2, "first.png"), part("pair", 2, bar_alpha="0.4"),
 ], archive=True)
+# The dots of sticks and steps cover all their lines, also those of a later part.
+case("chart-pixels", [
+    "stick = StickGraph({-4, -4}, {1, 3})", "step = StepGraph({1, 3, 1}, {2, 2, 2}, false, 1)",
+], [
+    outline("stick"), outline("step"),
+    part("stick", 2, bar_color=[0, 0, 255]), part("step", 2, bar_color=[0, 0, 255]),
+])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

@@ -124,6 +124,13 @@
    "second bar with a shared picture at 0.4, left half": [220, 350],
    "second bar with a shared picture at 0.4, right half": [225, 350]
   }},
+  {"file": "saved-chart-pixels-009.xml", "points": {
+   "later stick": [100, 200],
+   "dot under a later stick": [100, 250],
+   "dot of the last stick": [100, 150],
+   "later step over an earlier one": [400, 200],
+   "dot under a later step": [448, 200]
+  }},
   {"file": "saved-chart-parts-002.ggb", "points": {
    "bar 1, picture without opacity": [400, 250],
    "bar 2": [450, 250],
