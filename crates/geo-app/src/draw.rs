@@ -672,14 +672,8 @@ fn paint_layer<'c>(
             return;
         };
         let col = color(id);
-        // `GeoPieChart` starts opaque; the file or the dialog may set another
-        // alpha for its slices.
-        let opacity = c
-            .dynamic_fill_opacity(id)
-            .or(c.appearance(id).fill_opacity)
-            .or_else(|| scene.palette.imported_style(id)?.alpha)
-            .unwrap_or(if chart.pie.is_some() { 1.0 } else { 0.24 });
         let saved = scene.palette.imported_style(id);
+        let opacity = geo_app_core::fill::opacity(c, saved, id);
         let slices = (|| {
             let object = geo_app_core::fill::fill(c, saved, id).filter(|fill| {
                 fill.pattern.is_hatch() || (fill.pattern == Pattern::Image && fill.image.is_some())

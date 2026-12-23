@@ -91,6 +91,30 @@ fn a_dashed_pie_has_the_line_opacity_of_a_solid_one() {
     }
 }
 
+/// A chart made here has the fill `saved-chart-pixels-003` records of a bar
+/// with the default colour, and keeps it when its file is opened.
+#[test]
+fn a_new_chart_is_as_faint_as_a_saved_one() {
+    assert!(RECORDED.contains("\n450 250 f5ebe6 plain bar at 64\n"));
+    for line in [
+        "bars = BarChart({3}, {2}, 1)",
+        "bars = Histogram({2.5, 3.5}, {2})",
+        "bars = BoxPlot(1, 1, {1, 2, 3, 4, 5})",
+        "bars = PieChart({1, 2})",
+    ] {
+        let wb = Workbench::from_script(line).unwrap();
+        let mut reopened = Workbench::default();
+        reopened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "bars.ggb")
+            .unwrap();
+        let [new, reopened] = [wb, reopened].map(picture);
+        if !line.contains("Pie") {
+            assert_eq!(differences(&new, &["440 230 f5ebe6"]), [""; 0], "{line}");
+        }
+        assert!(new == reopened, "{line}");
+    }
+}
+
 /// A stick has no interior, so a hatch saved for it makes no tile.
 #[test]
 fn a_hatched_stick_keeps_its_outline_and_makes_no_pattern() {
