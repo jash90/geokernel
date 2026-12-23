@@ -80,6 +80,18 @@ fn select(app: &mut App, labels: &[String]) {
     app.select_objects(&ids);
 }
 
+/// Inserts the file of `source` with the recorded answer about the labels
+/// both documents have.
+fn insert(app: &mut App, source: &Workbench, choice: &str) {
+    let mut file = Workbench::default();
+    file.load_bytes(&source.export_ggb(None).unwrap(), "a.ggb")
+        .unwrap();
+    let mut copy = file.copy_for_insert().unwrap().unwrap();
+    app.wb
+        .insert_objects(&mut copy, choice == "overwrite")
+        .unwrap();
+}
+
 /// Runs one step of a recorded case.
 fn run(app: &mut App, step: &[serde_json::Value]) {
     match step[0].as_str().unwrap() {
@@ -103,6 +115,8 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         "paste" => drop(app.paste()),
         "duplicate" => drop(app.duplicate_selection()),
         "delete" => drop(app.delete_selection()),
+        "undo" => drop(app.wb.undo()),
+        "redo" => drop(app.wb.redo()),
         "all" => app.select_all(None),
         "layer-of-selection" => app.select_current_layer(),
         "invert" => app.invert_selection(),
@@ -198,7 +212,7 @@ fn current(app: &App, recorded: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 67);
+    assert_eq!(recording.cases.len(), 72);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
@@ -215,6 +229,11 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
                         app.clipboard = next.clipboard.take();
                         elsewhere = Some(next);
                     }
+                    "insert" => insert(
+                        &mut app,
+                        &elsewhere.as_ref().unwrap().wb,
+                        step[1].as_str().unwrap(),
+                    ),
                     _ => run(&mut app, step),
                 }
             }

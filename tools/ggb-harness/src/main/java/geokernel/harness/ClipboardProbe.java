@@ -1,21 +1,26 @@
 package geokernel.harness;
 
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
-import org.geogebra.common.jre.headless.Utf8Control;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoPoint;
+import org.geogebra.common.main.App;
 import org.geogebra.common.main.UndoRedoMode;
 import org.geogebra.common.main.settings.config.AppConfigDefault;
+import org.geogebra.common.plugin.EventType;
+import org.geogebra.common.plugin.ScriptType;
 import org.geogebra.common.util.CopyPaste;
 
 /**
@@ -79,6 +84,7 @@ public final class ClipboardProbe {
         var app = app(spec.get("script"), copyPaste);
         var first = app;
         Probe other = null;
+        String error = null;
         var states = new ArrayList<Map<String, Object>>();
         states.add(state(app));
         for (Object entry : (List<?>) spec.get("steps")) {
@@ -113,6 +119,27 @@ public final class ClipboardProbe {
                     app = other;
                 }
                 case "back" -> app = first;
+                case "insert" -> {
+                    if (other == null) {
+                        other = app(spec.get("other"), copyPaste);
+                    }
+                    try {
+                        insert(other, app, "overwrite".equals(step.get(1)));
+                    } catch (InvocationTargetException e) {
+                        // the document stays half changed: the case ends here
+                        error = e.getCause().toString();
+                    }
+                }
+                case "undo" -> app.getKernel().undo();
+                case "redo" -> app.getKernel().redo();
+                case "mode" -> app.setMode(((Number) step.get(1)).intValue());
+                case "script" -> {
+                    var script = app.createScript(ScriptType.valueOf(step.get(3).toString()),
+                            step.get(4).toString(), false);
+                    geo(app, step.get(1)).setScript(script, event(step.get(2).toString()));
+                    app.storeUndoInfo();
+                }
+                case "click" -> geo(app, step.get(1)).runClickScripts(null);
                 case "copy" -> CopyPaste.handleCutCopy(app, false);
                 case "cut" -> CopyPaste.handleCutCopy(app, true);
                 case "paste" -> app.getCopyPaste().pasteFromXML(app);
@@ -129,6 +156,10 @@ public final class ClipboardProbe {
                 default -> throw new IllegalArgumentException(name);
             }
             states.add(state(app));
+            if (error != null) {
+                states.get(states.size() - 1).put("error", error);
+                break;
+            }
         }
         var result = new LinkedHashMap<String, Object>();
         result.put("id", spec.get("id"));
@@ -139,6 +170,43 @@ public final class ClipboardProbe {
         result.put("steps", spec.get("steps"));
         result.put("states", states);
         return result;
+    }
+
+    /** Inserts a document as `AppD.insertFile` does once the question is answered. */
+    private static void insert(Probe from, Probe to, boolean overwrite) throws Exception {
+        to.getXMLio().processXMLString(from.getAllMacrosXML(), false, true);
+        Set<String> existing = to.getKernel().getConstruction().getAllLabels();
+        Set<String> duplicates = from.getKernel().getConstruction()
+                .getGeoSetWithCasCellsConstructionOrder().stream()
+                .map(GeoElement::getLabelSimple)
+                .filter(existing::contains)
+                .collect(Collectors.toSet());
+        to.copyPaste.getClass()
+                .getMethod("insertFrom", App.class, App.class, Set.class, boolean.class)
+                .invoke(to.copyPaste, from, to, duplicates, overwrite);
+    }
+
+    private static final Map<String, EventType> EVENTS = Map.of("click", EventType.CLICK,
+            "update", EventType.UPDATE, "dragEnd", EventType.DRAG_END,
+            "change", EventType.EDITOR_KEY_TYPED);
+
+    private static EventType event(String name) {
+        EventType type = EVENTS.get(name);
+        if (type == null) {
+            throw new IllegalArgumentException(name);
+        }
+        return type;
+    }
+
+    private static List<Object> scripts(GeoElement geo) {
+        var scripts = new ArrayList<Object>();
+        for (String event : List.of("click", "update", "dragEnd", "change")) {
+            var script = geo.getScript(event(event));
+            if (script != null) {
+                scripts.add(List.of(event, script.getXMLName(), script.getInternalText()));
+            }
+        }
+        return scripts;
     }
 
     private static GeoElement geo(Probe app, Object label) {
@@ -163,6 +231,10 @@ public final class ClipboardProbe {
                 object.put("y", point.getInhomY());
             } else if (geo instanceof GeoNumeric number && geo.isDefined()) {
                 object.put("value", number.getValue());
+            }
+            var scripts = scripts(geo);
+            if (!scripts.isEmpty()) {
+                object.put("scripts", scripts);
             }
             objects.add(object);
         }

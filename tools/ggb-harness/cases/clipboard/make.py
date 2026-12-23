@@ -30,6 +30,16 @@ def into(name, script, other, *selected):
     }
 
 
+def inserted(name, script, other, choice, *steps, scripts=()):
+    """Inserts another document, as the desktop's Insert File does."""
+    return {
+        "id": f"insert-{name}",
+        "script": script,
+        "other": other,
+        "steps": [["other"], *scripts, ["back"], ["insert", choice], *steps],
+    }
+
+
 CASES = [
     copied("segment", SEGMENT, "s"),
     copied("segment-with-a-point", SEGMENT, "s", "A"),
@@ -185,6 +195,19 @@ CASES = [
             ["run", "SetValue(n_{1},-1)"], ["select", "a_{1}"], ["delete"],
         ],
     },
+    # A paste stores no undo step: undo takes the step before it back too.
+    {
+        "id": "clipboard-undo",
+        "script": ["A=(1,1)"],
+        "steps": [["run", "B=(2,2)"], ["select", "A"], ["copy"], ["paste"], ["undo"], ["redo"]],
+    },
+    inserted("free", ["A=(1,1)"], ["C=(4,4)"], "rename"),
+    inserted("rename", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "rename"),
+    inserted(
+        "rename-twice", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "rename",
+        ["insert", "rename"],
+    ),
+    inserted("overwrite", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "overwrite"),
 ]
 
 if __name__ == "__main__":
