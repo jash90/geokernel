@@ -1334,7 +1334,8 @@ case("chart-parts", objects + nested, rerun(nested, [
     "mixed = PieChart({f(k), Distance(A, B), 3 Integral(f, 0, 1) + 1})",
     "flat = PieChart(Flatten({{Integral(f, 0, 1), 3}, {Distance(A, B)}}))",
 ]))
-# The output of a command is no constant, whatever it reads.
+# The output of a command is no constant, whatever it reads. `nCr`, `nPr`,
+# `BinomialCoefficient`, `Dot` and `Cross` make operations, which are.
 commands = {"common": "CommonDenominator(1 / 2, 1 / 3)", "based": 'FromBase("11", 2)',
             "long": "Length((3, 4))", "chosen": "nCr(4, 2)", "summed": "Sum(2, x, 1, 3)",
             "dotted": "Dot((1, 2), (3, 1))", "crossed": "Cross((1, 2), (3, 1))",
@@ -1353,6 +1354,20 @@ case("chart-parts", filled + ["C2 = A2 + 1"], rerun(filled, [
     "FillCells(A1:A2, {5, 6})", "A1 = BarChart({2, 3, 4}, {2, 3, 4})",
     "FillCells(A3:A3, BarChart({2, 3, 4}, {1, 2, 3}))",
 ]))
+# The name of a local variable is a part of the printed definition, as is the
+# spelling of a constant.
+local = {"squares": "Sequence({0}^2, {0}, 1, 3)", "kept": "KeepIf({0} > 1, {0}, L)",
+         "zipped": "Zip({0} + 1, {0}, L)", "summed": "{{Sum({0}^2, {0}, 1, 3), 2}}",
+         "iterated": "IterationList({0} + 1, {0}, {{1}}, 2)"}
+of_locals = [f"{name} = PieChart({call.format('k')})" for name, call in local.items()]
+of_locals.append("placed = PieChart({1, 2}, (1, 2))")
+case("chart-parts", ["L = {2, 3, 4}"] + of_locals, rerun(of_locals, [
+    *(f"{name} = PieChart({call.format('n')})" for name, call in local.items()),
+    "placed = PieChart({1, 2}, (1, 1 + 1))",
+]))
+# A name that has got an object since is another input.
+euler = ["pie = PieChart({1, e, 3})"]
+case("chart-parts", euler, rerun(euler, ["e = 5", *euler]))
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
