@@ -209,16 +209,14 @@ fn an_svg_file_repeats_a_hatch_inside_the_drawn_region() {
 }
 
 /// The first of the least transparent pixels of every repeated picture in the
-/// SVG file of the saved document `file`.
-fn pattern_colours(file: &str) -> Vec<[u8; 4]> {
-    let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
+/// SVG file of the document `bytes`.
+fn pattern_colours(bytes: &[u8], name: &str) -> Vec<[u8; 4]> {
     let mut wb = Workbench::default();
-    let bytes = std::fs::read(format!("{saved}/{file}")).unwrap();
-    wb.load_bytes(&bytes, file).unwrap();
+    wb.load_bytes(bytes, name).unwrap();
     let mut h = Headless::new(wb, None, Profile::Desktop, (900.0, 700.0), 1.0);
     h.app.wb.set_scripts_allowed(true);
     h.frame(DT, vec![]);
-    let path = temporary(&format!("{file}.svg"));
+    let path = temporary(&format!("{name}.svg"));
     let line = format!(
         "ExportImage(\"type\", \"svg\", \"filename\", \"{}\")",
         path.display()
@@ -242,14 +240,20 @@ fn pattern_colours(file: &str) -> Vec<[u8; 4]> {
 #[test]
 fn bars_that_share_a_pattern_keep_their_opacity_and_colour_in_an_svg_file() {
     // two bars with a picture, opaque and at 0.4
-    let colours = pattern_colours("saved-chart-pixels-008.ggb");
+    let file = include_bytes!("../../../../golden/ggb/saved/saved-chart-pixels-008.ggb");
+    let colours = pattern_colours(file, "pictures");
     assert_eq!(colours, [[255, 0, 0, 255], [255, 0, 0, 102]]);
     // two bars with a chessboard, in the colour of the chart and in green
-    let colours = pattern_colours("saved-chart-pixels-007.ggb");
-    for colour in [[153, 51, 0, 255], [0, 160, 0, 255]] {
-        let count = colours.iter().filter(|&&other| other == colour).count();
-        assert_eq!(count, 1, "{colour:?} in {colours:?}");
-    }
+    let file = r#"<geogebra format="5.0"><construction>
+<command name="BarChart"><input a0="0" a1="2" a2="{2, 2}"/><output a0="bars"/></command>
+<element type="numeric" label="bars"><value val="4"/><show object="true" label="false"/>
+<objColor r="153" g="51" b="0" alpha="0.1"/><tags>
+<tag key="barFillType" barNumber="1" value="3"/>
+<tag key="barFillType" barNumber="2" value="3"/>
+<tag key="barColor" barNumber="2" value="rgba(0,160,0,1)"/>
+</tags></element></construction></geogebra>"#;
+    let colours = pattern_colours(file.as_bytes(), "hatches");
+    assert_eq!(colours, [[153, 51, 0, 255], [0, 160, 0, 255]]);
 }
 
 #[test]
