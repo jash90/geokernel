@@ -43,7 +43,7 @@ pub mod control;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
-pub(crate) mod output_labels;
+pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
 mod random;
@@ -1249,8 +1249,7 @@ pub struct Construction {
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
     labelled_saved_slots: BTreeSet<Id>,
-    output_label_renames: Vec<(String, String)>,
-    output_labels_changed: bool,
+    output_label_changes: output_labels::OutputLabelChanges,
     regular_vertices: BTreeMap<(Id, u32), Id>,
     /// For each object, the objects that read it directly.
     children: Vec<Children>,
@@ -1368,6 +1367,9 @@ pub struct Construction {
     /// Whether the construction was read from a file, whose objects may have
     /// the label `z` (`Construction.isFileLoading`).
     file_labels: bool,
+    /// Whether the lines of that file are being read: an output they list
+    /// without a label takes a default one.
+    file_slots: bool,
     /// A replay receives the actual output labels from the journal or XML.
     explicit_labels: bool,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
@@ -2389,6 +2391,17 @@ impl Construction {
     /// cannot give (the reference reads files with `isFileLoading`).
     pub fn set_file_labels(&mut self, on: bool) {
         self.file_labels = on;
+        self.file_slots = on;
+    }
+
+    /// The file ends here. An output that a later line lists without a label
+    /// waits for the one its command gives it.
+    pub fn end_file_slots(&mut self) {
+        self.file_slots = false;
+    }
+
+    pub(crate) fn file_slots(&self) -> bool {
+        self.file_slots
     }
 
     /// Whether [`Self::set_file_labels`] is on.
@@ -3059,6 +3072,7 @@ impl Construction {
         self.segment_carriers.split_off(&Id(at.len));
         self.output_labels.split_off(&Id(at.len));
         self.labelled_saved_slots.split_off(&Id(at.len));
+        self.output_label_changes.discard_since(at.len);
         for (id, stroke) in self.strokes.split_off(&Id(at.len)) {
             if matches!(
                 self.defs[id.0],
@@ -4372,10 +4386,11 @@ impl Construction {
     /// construction names them yet.
     pub(crate) fn relabel_new(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), Error> {
         for label in labels {
-            let taken = self
-                .definition_owner(label)
-                .is_some_and(|id| !ids.contains(&id));
-            if taken || crate::spreadsheet::Address::parse(label).is_some() {
+            let owner = self.definition_owner(label);
+            let taken = owner.is_some_and(|id| !ids.contains(&id));
+            // The line can have made one of them in that cell.
+            let cell = owner.is_none() && crate::spreadsheet::Address::parse(label).is_some();
+            if taken || cell {
                 return Err(Error::DuplicateLabel((*label).to_string()));
             }
         }
@@ -7722,6 +7737,39 @@ impl Construction {
     fn remove_file_definition(&mut self, id: Id) {
         if let Some(source) = self.file_definitions.remove(&id) {
             self.definition_source_bytes -= source.len();
+        }
+    }
+
+    /// The definitions and colour channels that the readers of `id` keep as
+    /// texts call it `to` from now on.
+    pub(crate) fn rename_in_sources(&mut self, id: Id, from: &str, to: &str) {
+        use crate::{bound, spreadsheet};
+
+        for style in self.appearances.values_mut() {
+            for channel in style.dynamic.channels.iter_mut().flatten() {
+                *channel = bound::rename_words(channel, from, to);
+            }
+        }
+        let mut pending = vec![id];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(parent) = pending.pop() {
+            let readers: Vec<Id> = self.children(parent).collect();
+            for id in readers.into_iter().filter(|&id| seen.insert(id)) {
+                if self.label(id).starts_with('\0') {
+                    pending.push(id);
+                }
+                if let Some(source) = self.file_definition(id) {
+                    let source = bound::rename_line(source, from, to, false);
+                    self.retain_file_definition(id, &source);
+                }
+                if let Some(source) = self.construction_sources.get(&id) {
+                    let source = bound::rename_words(source, from, to);
+                    self.remember_construction_source(id, &source);
+                }
+                if let Some(input) = self.cell_inputs.get_mut(&id) {
+                    *input = spreadsheet::renamed_input(input, from, to, false);
+                }
+            }
         }
     }
 

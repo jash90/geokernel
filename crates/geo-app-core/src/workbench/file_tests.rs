@@ -753,6 +753,49 @@ fn native_save_follows_a_root_that_takes_its_label_back() {
 }
 
 #[test]
+fn native_save_follows_the_objects_that_late_labels_move() {
+    // The second pair of vertices takes `V_{3}` from the point.
+    let script = "k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)\nV_{3} = (5, 5)";
+    let mut wb = with_native_reader(script, "V_{3}");
+    let k = wb.construction().id("k").unwrap();
+    assert!(wb.set_number(k, 1.0));
+    // A file has no name for the vertices.
+    assert_eq!(native_input(&wb).as_deref(), Some("V_{3}"));
+    let vertex = wb.construction().id("A").unwrap();
+    wb.rename_object("A", "V_{5}").unwrap();
+    assert!(wb.construction().value(vertex).is_defined());
+    assert_eq!(native_input(&wb).as_deref(), Some("V_{3}"));
+    wb.rename_object("V_{3}", "Q").unwrap();
+    assert_eq!(native_input(&wb).as_deref(), Some("Q"));
+    let (_, mut reopened) = saved_over(&wb);
+    assert!(reopened.construction().id("V_{5}").is_some());
+    let vertex = reopened.construction().id("V_{5}").unwrap();
+    assert!(reopened.delete(vertex));
+    assert!(reopened.construction().id("V_{1}").is_none());
+    assert_eq!(native_input(&reopened).as_deref(), Some("Q"));
+
+    // A vertex takes the label that a lost root of the file gave up, and
+    // the root takes it back.
+    let script = "f(x) = sin(x)\nh(x) = 0\nb = 10\n{A, B, C} = Intersect(f, h, 1, b)\nd = x(C)\n\
+                  k = -1\nc: x^2 + k y^2 = 4\nV = Vertex(c)";
+    let mut wb = with_native_reader(script, "A");
+    let [b, k] = ["b", "k"].map(|label| wb.construction().id(label).unwrap());
+    assert!(wb.set_number(b, 2.0));
+    assert!(wb.construction().id("A").is_none());
+    assert!(wb.set_number(k, 1.0));
+    assert_eq!(native_input(&wb), None);
+    // The root still has its label where the vertices are made, so their
+    // line cannot take it: the journal is replayed as it was.
+    wb.rename_object("k", "m").unwrap();
+    let vertex = wb.construction().id("A").unwrap();
+    assert!(wb.construction().output_owner(vertex).is_some());
+    let b = wb.construction().id("b").unwrap();
+    assert!(wb.set_number(b, 10.0));
+    assert_eq!(wb.construction().label(vertex), "A_{1}");
+    assert_eq!(native_input(&wb).as_deref(), Some("A"));
+}
+
+#[test]
 fn native_save_drops_the_reader_of_a_label_another_object_took() {
     // The kernel removes the second intersection with the new polygon.
     let mut wb = with_native_reader(

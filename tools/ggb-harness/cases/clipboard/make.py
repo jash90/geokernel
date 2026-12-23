@@ -168,6 +168,23 @@ CASES = [
         "script": TRIANGLE + ["M=Midpoint(A,B)", "n=2"],
         "steps": [["select", "M", "n"], ["delete"], ["select", "a"], ["delete"]],
     },
+    # Outputs that got their label after the command had run.
+    {
+        "id": "late-copy-vertex",
+        "script": ["k=-1", "c: (x-1)^2 + k (y-1)^2 = 4", "V=Vertex(c)", "SetValue(k,1)"],
+        "steps": [
+            ["select", "k", "c", "V_{1}", "V_{2}", "V_{4}", "V_{3}"], ["copy"], ["paste"],
+            ["run", "SetValue(k_{1},-1)"], ["select", "V_{7}"], ["delete"],
+        ],
+    },
+    {
+        "id": "late-copy-sides",
+        "script": ["A=(0,0)", "B=(2,0)", "n=-1", "C=(0,sqrt(n))", "p=Polygon(A,B,C)", "SetValue(n,4)"],
+        "steps": [
+            ["select", "A", "B", "C", "n", "p", "a", "b", "c"], ["copy"], ["paste"],
+            ["run", "SetValue(n_{1},-1)"], ["select", "a_{1}"], ["delete"],
+        ],
+    },
 ]
 
 if __name__ == "__main__":

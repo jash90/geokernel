@@ -359,6 +359,26 @@ impl Construction {
         script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
     }
 
+    /// What defines the object `id` as the cell edit `input` did, under a
+    /// name that is no cell address.
+    pub fn typed_definition(&self, id: Id, input: &str) -> String {
+        let typed = input.trim();
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        if let Some(text) = self.text(id).filter(|_| self.is_independent_text(id)) {
+            return quoted(text);
+        }
+        // A point stays a point (`retyped_cell`). The number was the value
+        // that the input had then, and it can name another object now.
+        match (self.def(id), self.value(id)) {
+            (Def::FreePoint { .. }, Value::Point { x, y })
+                if self.numeric_value(body).is_some() =>
+            {
+                format!("({}, {})", literal(x), literal(y))
+            }
+            _ => body.to_owned(),
+        }
+    }
+
     /// Input shown when the user selects a cell to edit.
     pub fn spreadsheet_input(&self, address: Address) -> Option<Cow<'_, str>> {
         let id = self.spreadsheet_cell(address)?;
@@ -543,6 +563,25 @@ fn map_references(
     }
     mapped.push_str(&source[at..]);
     Ok(mapped)
+}
+
+/// The equals sign of the input of a cell and the formula behind it. Any
+/// input but a text is a formula of the desktop editor (`equalsRequired`
+/// off). `None` for a text.
+pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
+    match input.strip_prefix('=') {
+        Some(formula) => Some(("=", formula)),
+        None => (!text).then_some(("", input)),
+    }
+}
+
+/// The input of a cell after the rename of an object. A `text` without an
+/// equals sign does not follow it.
+pub fn renamed_input(input: &str, from: &str, to: &str, text: bool) -> String {
+    match input_formula(input, text) {
+        Some(_) => crate::bound::rename_words(input, from, to),
+        None => input.to_owned(),
+    }
 }
 
 /// The text between the quotes of a stored cell edit, if `source` is one.

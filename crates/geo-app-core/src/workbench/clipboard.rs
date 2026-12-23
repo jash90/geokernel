@@ -101,9 +101,8 @@ struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
-    fn new(w: &'a Workbench) -> Self {
-        let c = &w.construction;
-        let entries: Vec<&Entry> = w.log.entries().collect();
+    fn new(c: &geo_kernel::Construction, log: &'a Log) -> Self {
+        let entries: Vec<&Entry> = log.entries().collect();
         let mut entry_of = vec![None; c.len()];
         for (at, entry) in entries.iter().enumerate() {
             for id in entry.labels.iter().filter_map(|label| c.id(label)) {
@@ -325,7 +324,8 @@ impl Workbench {
         inserting: bool,
     ) -> Result<Option<Clipboard>, String> {
         let c = &self.construction;
-        let graph = Graph::new(self);
+        let log = self.log.in_current_labels(c);
+        let graph = Graph::new(c, &log);
         let mut objects = Objects::default();
         let chosen: BTreeSet<Id> = selected
             .iter()
@@ -518,7 +518,7 @@ impl Workbench {
             .map(label)
             .collect();
         let copied: BTreeSet<String> = labels.iter().cloned().collect();
-        let clip = self.log.clip(c, &copied)?;
+        let clip = log.clip(c, &copied)?;
         let reads = objects
             .list
             .iter()
@@ -907,7 +907,7 @@ impl Workbench {
 
     fn deleted_labels(&self, labels: &[String], cut: bool) -> BTreeSet<String> {
         let c = &self.construction;
-        let graph = cut.then(|| Graph::new(self));
+        let graph = cut.then(|| Graph::new(c, &self.log));
         let palette = self.palette();
         let protected = |id: Id| {
             let fixed = c
@@ -994,7 +994,7 @@ impl Workbench {
     /// (`GeoElement.getAllPredecessors`).
     pub fn with_ancestors(&self, ids: &[Id]) -> BTreeSet<Id> {
         let c = &self.construction;
-        let graph = Graph::new(self);
+        let graph = Graph::new(&self.construction, &self.log);
         self.closure(ids, |id| {
             let mut parents = graph.parents(id).to_vec();
             parents.extend(graph.polygon(c, id));
@@ -1006,7 +1006,7 @@ impl Workbench {
     /// (`GeoElement.getAllChildren`).
     pub fn with_descendants(&self, ids: &[Id]) -> BTreeSet<Id> {
         let c = &self.construction;
-        let graph = Graph::new(self);
+        let graph = Graph::new(&self.construction, &self.log);
         let mut sides: HashMap<Id, Vec<Id>> = HashMap::new();
         for id in c.ids() {
             if let Some(polygon) = graph.polygon(c, id) {

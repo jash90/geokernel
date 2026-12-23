@@ -398,6 +398,16 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
             }
         }
         compare_snapshot(&mut out, c, i, snapshot, &Default::default());
+        // These recordings list every labelled object after each step.
+        if case.group == "lateoutputs" {
+            for id in document.object_ids() {
+                let label = c.label(id);
+                if !snapshot.contains_key(label) {
+                    out.mismatches
+                        .push(failure(i, label, "no object", "unexpected label".into()));
+                }
+            }
+        }
     }
     if let Some(actions) = &case.casview {
         replay_cas_view(&mut document, &mut out, actions);

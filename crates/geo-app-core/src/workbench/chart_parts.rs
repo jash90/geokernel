@@ -108,6 +108,11 @@ impl Workbench {
         line: &str,
     ) -> Result<(), Option<String>> {
         let c = &self.construction;
+        let command = c.label(c.output_owner(target).unwrap_or(target));
+        let gone = [command.to_owned()].into();
+        if self.log.line_labels.come_back(c, &gone) {
+            return Err(None);
+        }
         let label = c.label(target).to_owned();
         let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());

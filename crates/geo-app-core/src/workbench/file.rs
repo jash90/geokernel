@@ -728,6 +728,9 @@ impl Workbench {
         // The reference reports what a file could not load
         // (`MyXMLHandler.endDocument`) and saves what it did load.
         let c = self.construction();
+        let log = self.log.in_current_labels(c);
+        // Only a cell can be read before its line.
+        let renamed = matches!(log, std::borrow::Cow::Owned(_));
         let rigid_replacements = c.rigid_vertices_need_definitions();
         let interval_owner = |id| {
             matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
@@ -744,8 +747,7 @@ impl Workbench {
         }
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
-        let mut grown: BTreeMap<_, _> = self
-            .log
+        let mut grown: BTreeMap<_, _> = log
             .grown_groups()
             .into_iter()
             .filter_map(|mut group| {
@@ -772,7 +774,7 @@ impl Workbench {
             .collect();
         // A script can also supply replay slots explicitly. Only writers
         // that know the original indices can save groups that contain gaps.
-        for entry in self.log.entries() {
+        for entry in log.entries() {
             let rhs = entry.rhs();
             let Some(owner) = boundary_slot_owner(rhs) else {
                 continue;
@@ -799,15 +801,14 @@ impl Workbench {
         }
         let mut redefined = false;
         let mut assignments = BTreeMap::new();
-        for entry in self.log.entries() {
+        for entry in log.entries() {
             for label in &entry.labels {
                 redefined |= assignments.insert(label.as_str(), entry).is_some();
             }
         }
         // The same names before the separator, and a form without a writer.
         let replaced = unlisted.and_then(|label| {
-            let entry = self
-                .log
+            let entry = log
                 .entries_rev()
                 .find(|entry| entry.labels.iter().any(|made| made == label))?;
             let names = &entry.line[..entry.line.find([':', '='])?];
@@ -816,8 +817,7 @@ impl Workbench {
         // A scripting fill may have created several cells in one journal
         // step, or replaced cells already named by other steps. Write their
         // current individual definitions, in dependency order.
-        let has_fills = self
-            .log
+        let has_fills = log
             .entries()
             .any(|entry| geo_kernel::spreadsheet::is_fill_line(&entry.line));
         let mut cell_sources = BTreeMap::new();
@@ -827,8 +827,7 @@ impl Workbench {
                     cell_sources.insert(c.label(id), source);
                 }
             }
-            for entry in self
-                .log
+            for entry in log
                 .entries()
                 .filter(|entry| geo_kernel::spreadsheet::is_fill_line(&entry.line))
             {
@@ -846,7 +845,7 @@ impl Workbench {
             .map(|(&label, &source)| (format!("{label} = {source}"), [label.to_owned()]))
             .collect();
         let mut filtered_outputs = Vec::new();
-        let entries: Vec<_> = self.log.entries().collect();
+        let entries: Vec<_> = log.entries().collect();
         if has_fills || redefined || rigid_replacements {
             let last_entry: BTreeMap<_, _> = if rigid_replacements {
                 entries
@@ -945,7 +944,7 @@ impl Workbench {
                 .iter()
                 .map(|(line, outputs)| Definition { line, outputs }),
         );
-        if redefined || has_fills || rigid_replacements {
+        if redefined || has_fills || rigid_replacements || renamed {
             definitions.sort_by_key(|definition| {
                 definition
                     .outputs
@@ -954,7 +953,7 @@ impl Workbench {
                     .map_or(usize::MAX, |id| c.evaluation_rank(id))
             });
         }
-        if self.log.protocol.keeps_order() && c.protocol_can_be_read_in_order() {
+        if log.protocol.keeps_order() && c.protocol_can_be_read_in_order() {
             definitions.sort_by_key(|definition| {
                 definition
                     .outputs
@@ -974,6 +973,21 @@ impl Workbench {
             thumbnail,
             ..self.export_presentation(view)
         };
+        // The journal can have such an end under the name of another object.
+        let late = |end: &Option<&str>| end.is_some_and(|end| self.log.line_labels.named_in(end));
+        let ends = presentation.slider_bounds.iter();
+        let live: Vec<_> = ends
+            .filter(|(_, ends)| ends.iter().any(late))
+            .filter_map(|(&label, _)| Some((label, c.slider_bound_sources(c.id(label)?))))
+            .collect();
+        for (label, live) in &live {
+            let ends = presentation.slider_bounds.get_mut(label);
+            for (end, live) in ends.into_iter().flatten().zip(live) {
+                if late(end) {
+                    *end = live.as_deref();
+                }
+            }
+        }
         let (edited_styles, edited_animation) = self.edited_file_styles(&presentation);
         presentation
             .object_styles

@@ -26,6 +26,9 @@
 //! when the locus was deleted (`Op::Freeze`). It keeps the start over
 //! every later rebuild, and a script does not save it.
 //!
+//! The label that a later update gives to an output of a command goes into
+//! the line of the command (see `late.rs`).
+//!
 //! A crossing revealed by a move is saved as a slot definition after that
 //! move. Its exact label and its origin survive further moves and replay.
 //! A simultaneous move is saved as one `$movePoints` directive.
@@ -41,7 +44,9 @@ use crate::bound::Bound;
 use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
+pub(crate) use geo_kernel::bound::{rename_line, rename_words};
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
+use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::kernel::text::TextPosition;
 use geo_kernel::kernel::tools::{Tool, Tools};
 use geo_kernel::kernel::{Construction, Def, EquationForm, Id, Kind, Value};
@@ -52,13 +57,15 @@ use geo_kernel::script::{
     boundary_slot_owner, find_top_level, first_slot_owner, free_label_for, growth_owner,
     restore_boundary_labels, split_comment, BoundaryOutputs, EQUATION_VALUE,
 };
+use late::{LineLabels, LoadedLabels, Written};
 use shared::Chain;
 pub use shared::Labels;
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) mod clip;
+pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
@@ -596,63 +603,6 @@ fn named_output<'a>(line: &'a str, labels: &[String], label: &str) -> Option<&'a
     }
 }
 
-/// A journal line with `from` written as `to`, in the typed input of a
-/// cell edit too: the reference renames the object in the definitions.
-fn rename_line(line: &str, from: &str, to: &str) -> String {
-    let renamed = rename_words(line, from, to);
-    let edit = renamed.split_once(" = ").and_then(|(label, source)| {
-        let address = geo_kernel::spreadsheet::Address::parse(label.trim())?;
-        let input = geo_kernel::spreadsheet::stored_input(source)?;
-        Some(geo_kernel::spreadsheet::edit_line(
-            address,
-            &rename_words(&input, from, to),
-        ))
-    });
-    edit.unwrap_or(renamed)
-}
-
-/// `text` with every whole word `from` replaced by `to`, outside the quoted
-/// strings and journal comments such as `# equation value`.
-pub(crate) fn rename_words(text: &str, from: &str, to: &str) -> String {
-    if from == to || !text.contains(from) {
-        return text.to_owned();
-    }
-    let (text, comment) = split_comment(text);
-    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
-    let bound = Bound::new(text);
-    let mut out = String::with_capacity(text.len());
-    let (mut quoted, mut escaped) = (false, false);
-    let mut at = 0;
-    while at < text.len() {
-        let ch = text[at..].chars().next().expect("a character boundary");
-        if escaped {
-            escaped = false;
-        } else if quoted && ch == '\\' {
-            escaped = true;
-        } else if ch == '"' {
-            quoted = !quoted;
-        }
-        let after = at + from.len();
-        let boundary = |c: char| !word(c);
-        if !quoted
-            && text[at..].starts_with(from)
-            && text[..at].chars().next_back().is_none_or(boundary)
-            && text[after..].chars().next().is_none_or(boundary)
-            && !bound.binds(from, at)
-        {
-            out.push_str(to);
-            at = after;
-            continue;
-        }
-        out.push(ch);
-        at += ch.len_utf8();
-    }
-    if let Some(comment) = comment {
-        out.push_str(comment);
-    }
-    out
-}
-
 /// Attributes of window-set file tags that name another object.
 pub(crate) const NAMED_FILE_TAGS: &[(&str, &str)] = &[
     (crate::style::DYNAMIC_CAPTION, "val"),
@@ -685,8 +635,14 @@ fn rename_start_point(
     }
 }
 
-/// The saved property with the object `from` named `to`.
-fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Property, String> {
+/// The saved property with the object `from` named `to`. `text`: its object
+/// is a text.
+fn property_renamed(
+    property: &Property,
+    from: &str,
+    to: &str,
+    text: bool,
+) -> Result<Property, String> {
     let name = |label: &str| if label == from { to } else { label }.to_owned();
     Ok(match property {
         Property::DrawingStyle { label, style } => Property::DrawingStyle {
@@ -771,7 +727,7 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
         },
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
-            input: input.clone(),
+            input: geo_kernel::spreadsheet::renamed_input(input, from, to, text),
         },
         Property::SliderBounds { label, bounds } => Property::SliderBounds {
             label: name(label),
@@ -1088,12 +1044,28 @@ pub struct Log {
     /// (`Construction::set_file_labels`).
     file_labels: FileLabels,
     pub(crate) origins: FileOrigins,
+    /// The labels that came too late for the lines (see `late.rs`).
+    pub(crate) line_labels: LineLabels,
 }
 
 /// How the lines were read, not part of the document: two logs that differ
 /// only in it are equal.
 #[derive(Clone, Copy, Debug, Default)]
-struct FileLabels(bool);
+struct FileLabels {
+    file: bool,
+    /// The lines of the file end with a `RestoreEmptyOutputLabels` entry,
+    /// and until then an output without a name takes a default one.
+    slots: bool,
+}
+
+impl FileLabels {
+    fn apply(self, c: &mut Construction) {
+        c.set_file_labels(self.file);
+        if !self.slots {
+            c.end_file_slots();
+        }
+    }
+}
 
 /// What became of the objects of the file a partial import read; empty for
 /// every other document. Like `FileLabels` no part of the document.
@@ -1644,12 +1616,15 @@ impl Log {
         );
     }
 
-    pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) {
+    /// Returns the outputs that got a label: a file has no name for an
+    /// output without one, which then takes a default name once it shows.
+    pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) -> Vec<Id> {
         if c.restore_empty_output_labels()
             && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
         {
             self.record_saved_property(Property::RestoreEmptyOutputLabels);
         }
+        let published = self.settle_output_labels(c).published;
         if c.reset_circle_records() {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetCircleRecords)));
@@ -1674,6 +1649,7 @@ impl Log {
         }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
+        published
     }
 
     /// The reference draws every text anew when it reloads a construction.
@@ -1836,39 +1812,39 @@ impl Log {
         c: &mut Construction,
         groups: &mut BoundaryOutputs,
         changed: impl Iterator<Item = Id> + Clone,
-    ) -> (bool, Vec<(String, String)>) {
+    ) -> (bool, OutputLabelChanges) {
+        self.grow_with(c, groups, changed, Log::settle_with)
+    }
+
+    fn grow_with(
+        &mut self,
+        c: &mut Construction,
+        groups: &mut BoundaryOutputs,
+        changed: impl Iterator<Item = Id> + Clone,
+        settle: impl FnOnce(
+            &mut Log,
+            &mut Construction,
+            &dyn Fn(&mut Log, &Construction),
+        ) -> OutputLabelChanges,
+    ) -> (bool, OutputLabelChanges) {
         let mut births = Vec::new();
         let released = groups.grow_after(c, changed, |_, id, line| {
             births.push((id, line.to_owned()));
         });
-        let (renamed, renames) = c.take_output_label_changes();
-        self.record_output_renames(&renames);
-        for (id, line) in &births {
-            self.record_definition(c, c.len(), Some(*id), line);
-        }
-        let relabelled = renames.iter().map(|(old, _)| old.as_str());
-        let born = births.iter().map(|&(id, _)| c.label(id));
-        self.note_returned(&relabelled.chain(born).collect());
+        let changes = settle(self, c, &|log, c| {
+            for (id, line) in &births {
+                log.record_definition(c, c.len(), Some(*id), line);
+            }
+        });
+        self.note_returned(&births.iter().map(|&(id, _)| c.label(id)).collect());
         if released {
             // A later set must not replace the one that freed the labels.
             self.keep_last_set();
         }
-        (released || renamed || !births.is_empty(), renames)
-    }
-
-    fn record_output_renames(&mut self, renames: &[(String, String)]) {
-        for (old, new) in renames {
-            let start = self
-                .ops
-                .items()
-                .iter()
-                .rposition(|op| matches!(op, Op::Define(entry) if entry.labels.contains(old)));
-            if let Some(start) = start {
-                if let Ok(log) = self.renamed_exactly(old, new, start) {
-                    *self = log;
-                }
-            }
-        }
+        (
+            released || changes.relabelled || !births.is_empty(),
+            changes,
+        )
     }
 
     pub(crate) fn grow_after_step(
@@ -1956,6 +1932,7 @@ impl Log {
 
     /// The definition text of the entry that created `label`.
     pub fn rhs_of(&self, label: &str) -> Option<&str> {
+        let label = self.line_labels.written(label)?;
         let definition = |name| {
             self.entries_rev()
                 .find(|entry| entry.labels.iter().any(|label| label == name))
@@ -1971,6 +1948,7 @@ impl Log {
     /// The head of the function that `label` names, as its line defines
     /// it (`f(t)`, `g(a, b)`), so a new body keeps the variables.
     pub fn function_head(&self, label: &str) -> Option<&str> {
+        let label = self.line_labels.written(label)?;
         let entry = self
             .entries_rev()
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
@@ -1981,13 +1959,22 @@ impl Log {
     }
 
     /// The left side of the line that created `label`, up to and with its
-    /// first `:` or `=`.
+    /// first `:` or `=`. A line that makes other objects too is no head for
+    /// a new definition of this one.
     pub fn head_of(&self, label: &str) -> Option<String> {
+        if self.line_labels.contains(label) {
+            return Some(format!("{label} ="));
+        }
         let entry = self
             .entries_rev()
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
         let body = split_comment(&entry.line).0;
         let end = body.find([':', '='])?;
+        let own = |name: &str| name == label || brace_twin(label).as_deref() == Some(name);
+        let mut names = defined_labels(body);
+        if !names.next().is_some_and(own) || names.next().is_some() {
+            return Some(format!("{label} ="));
+        }
         body.get(..=end).map(|head| head.trim().to_owned())
     }
 
@@ -2012,6 +1999,9 @@ impl Log {
     /// was such a line. Lines that use a removed object go on the next
     /// rebuild, which also drops the start points those lines froze.
     pub fn remove(&mut self, label: &str, c: &Construction) -> bool {
+        if self.line_labels.contains(label) {
+            return false;
+        }
         if self.frees_list_point(label, c, &BTreeSet::new()) {
             self.origins = self.origins_without(&BTreeSet::from([label.to_owned()]));
             self.ops
@@ -2046,6 +2036,9 @@ impl Log {
             .map_or_else(|| entry.labels.clone(), |group| group.labels)
             .into_iter()
             .collect();
+        if self.line_labels.come_back(c, &labels) {
+            return false;
+        }
         let mut defined = BTreeSet::new();
         let repeated: BTreeSet<_> = self
             .entries()
@@ -2293,25 +2286,45 @@ impl Log {
     /// reads it, the hidden labels, the visibility conditions, the
     /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
     /// they are; an encoded field that would have to change is refused.
-    pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
-        let log = self.renamed_exactly(from, to, 0)?;
+    /// `c` tells the texts among the cells, whose input stays.
+    pub(crate) fn renamed(&self, c: &Construction, from: &str, to: &str) -> Result<Log, String> {
+        let log = self.renamed_exactly(c, from, to, 0)?;
         // A definition can read the alternate spelling when it has no
         // object of its own.
         match brace_twin(from) {
             Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
                 let origins = log.origins.clone();
                 // `to` is the object itself by now.
-                log.renamed_exactly(&twin, to, 0)
+                log.renamed_exactly(c, &twin, to, 0)
                     .map(|log| Log { origins, ..log })
             }
             _ => Ok(log),
         }
     }
 
-    fn renamed_exactly(&self, from: &str, to: &str, start: usize) -> Result<Log, String> {
+    fn renamed_exactly(
+        &self,
+        c: &Construction,
+        from: &str,
+        to: &str,
+        start: usize,
+    ) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
+        let lines = self.ops.items();
+        // The object says only what the last line with its label made.
+        let mut last = HashMap::new();
+        for (at, op) in lines.iter().enumerate().skip(start) {
+            if let Op::Define(entry) = op {
+                last.extend(entry.labels.iter().map(|label| (label.as_str(), at)));
+            }
+        }
+        let text = |label: Option<&str>, at: usize| {
+            let label = label.filter(|label| last.get(label).is_none_or(|&last| last <= at));
+            let id = label.and_then(|label| c.id(label));
+            id.is_some_and(|id| c.is_independent_text(id))
+        };
         let mut ops = self.ops.prefix(start);
-        for op in self.ops.items().into_iter().skip(start) {
+        for (at, &op) in lines.iter().enumerate().skip(start) {
             ops.push(match op {
                 Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
                     return Err(format!("`{to}` is a variable in `{}`", entry.line));
@@ -2325,7 +2338,10 @@ impl Log {
                             labels.join(", "),
                             rename_words(rhs, from, to)
                         ),
-                        None => rename_line(&entry.line, from, to),
+                        None => {
+                            let text = text(entry.labels.first().map(String::as_str), at);
+                            rename_line(&entry.line, from, to, text)
+                        }
                     };
                     Op::Define(Entry { labels, line })
                 }
@@ -2353,7 +2369,8 @@ impl Log {
                 ),
                 Op::TextProperties(line) => Op::TextProperties(rename_words(line, from, to).into()),
                 Op::SavedProperty(property) => {
-                    Op::SavedProperty(Box::new(property_renamed(property, from, to)?))
+                    let text = text(property.label(), at);
+                    Op::SavedProperty(Box::new(property_renamed(property, from, to, text)?))
                 }
                 Op::EquationStyle { label, form } => Op::EquationStyle {
                     label: name(label),
@@ -2393,6 +2410,7 @@ impl Log {
             removed: self.removed.iter().map(|l| name(l)).collect(),
             tools: self.tools.clone(),
             file_labels: self.file_labels,
+            line_labels: self.line_labels.clone(),
             traces: Arc::new(
                 self.traces
                     .iter()
@@ -2482,6 +2500,9 @@ impl Log {
         into: &str,
         ancestors: &BTreeSet<String>,
     ) -> Option<Log> {
+        if self.line_labels.contains(from) || self.line_labels.contains(into) {
+            return None;
+        }
         let ops = self.ops.items();
         let defines = |op: &Op, label: &str| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
         let mut made = (0..ops.len()).filter(|&i| defines(ops[i], from));
@@ -2504,7 +2525,7 @@ impl Log {
                 }
                 Op::Define(e) if rename => Op::Define(Entry {
                     labels: e.labels.clone(),
-                    line: rename_line(&e.line, from, into),
+                    line: rename_line(&e.line, from, into, false),
                 }),
                 Op::TextProperties(line) if rename => {
                     Op::TextProperties(rename_words(line, from, into).into())
@@ -2542,6 +2563,9 @@ impl Log {
     /// label that entry made: the position a rebuild has to place at what
     /// that entry froze, before the operations that follow it.
     pub(crate) fn define_entry(&self, label: &str) -> Option<(usize, &[String])> {
+        if self.line_labels.contains(label) {
+            return None;
+        }
         let ops = self.ops.items();
         let at = ops
             .iter()
@@ -2657,6 +2681,10 @@ impl Log {
     /// entry defines `label`, or `line` cannot run in its place (it reads an
     /// object made after it) or does not make `label` there.
     pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
+        // At that place such a name can be another object.
+        if self.line_labels.contains(label) || self.line_labels.named_in(line) {
+            return None;
+        }
         let ops = self.ops.items();
         let defines = |op: &Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
         // A cell keeps the place where it was made: its first entry, or the
@@ -2745,6 +2773,9 @@ impl Log {
         line: &str,
         inputs: &[&str],
     ) -> Option<Log> {
+        if self.line_labels.contains(label) {
+            return None;
+        }
         let ops = self.ops.items();
         let at = ops.iter().position(
             |op| matches!(op, Op::Define(entry) if entry.labels.iter().any(|name| name == label)),
@@ -2812,11 +2843,20 @@ impl Log {
         &self,
         previous: Option<&Construction>,
     ) -> Result<(Construction, Log), String> {
+        let (mut c, mut kept) = self.replayed(previous)?;
+        kept.settle_replayed_labels(&mut c);
+        kept.prune_image_assets(&mut c);
+        Ok((c, kept))
+    }
+
+    /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
+    /// that outputs got in the replay.
+    fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
         c.set_tools(self.tools.clone());
-        c.set_file_labels(self.file_labels.0);
+        self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
@@ -2886,13 +2926,23 @@ impl Log {
                     // a free variable (`b = t + 1` as a function of `t`): it
                     // goes with the object, as its dependent does in the
                     // reference.
-                    if replayed.is_ok()
-                        && c.len() > before
-                        && reads_removed_object(e, &gone)
-                        && c.rollback(checkpoint).is_ok()
-                    {
-                        replayed = Err("reads a removed object".into());
+                    let mut stated = None;
+                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                        if c.rollback(checkpoint).is_ok() {
+                            replayed = Err("reads a removed object".into());
+                        }
+                    } else if let Ok(first) = &mut replayed {
+                        let again = late::replay_labels(&mut c, e, checkpoint, before, *first)?;
+                        if let Some((entry, id)) = again {
+                            *first = id;
+                            stated = Some(entry);
+                        }
                     }
+                    if stated.is_some() {
+                        diverge(&mut kept, &mut same);
+                    }
+                    let typed = e;
+                    let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
                             let made: Vec<&str> = definition_outputs(&c, before, first, &e.line)
@@ -2922,6 +2972,9 @@ impl Log {
                             match &mut same {
                                 Some(n) => *n = i + 1,
                                 None => kept.record_definition(&c, before, first, &e.line),
+                            }
+                            if stated.is_some() {
+                                kept.keep_cell_input(&mut c, typed)?;
                             }
                         }
                         Err(err) => {
@@ -3090,7 +3143,6 @@ impl Log {
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
-        kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
 
@@ -3137,6 +3189,7 @@ impl Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
             origins: self.origins.clone(),
+            line_labels: self.line_labels.clone(),
         }
     }
 
@@ -3149,7 +3202,7 @@ impl Log {
     ) -> Result<(Construction, Log), String> {
         let mut c = previous.empty_with_same_random();
         c.set_tools(self.tools.clone());
-        c.set_file_labels(self.file_labels.0);
+        self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
@@ -3191,13 +3244,20 @@ impl Log {
                     // a free variable (`b = t + 1` as a function of `t`): it
                     // goes with the object, as its dependent does in the
                     // reference.
-                    if replayed.is_ok()
-                        && c.len() > before
-                        && reads_removed_object(e, &gone)
-                        && c.rollback(checkpoint).is_ok()
-                    {
-                        replayed = Err("reads a removed object".into());
+                    let mut stated = None;
+                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                        if c.rollback(checkpoint).is_ok() {
+                            replayed = Err("reads a removed object".into());
+                        }
+                    } else if let Ok(first) = &mut replayed {
+                        let again = late::replay_labels(&mut c, e, checkpoint, before, *first)?;
+                        if let Some((entry, id)) = again {
+                            *first = id;
+                            stated = Some(entry);
+                        }
                     }
+                    let typed = e;
+                    let e = stated.as_ref().unwrap_or(e);
                     match replayed {
                         Ok(first) => {
                             let made: Vec<&str> = definition_outputs(&c, before, first, &e.line)
@@ -3218,6 +3278,9 @@ impl Log {
                                 }
                             }
                             kept.record_definition(&c, before, first, &e.line);
+                            if stated.is_some() {
+                                kept.keep_cell_input(&mut c, typed)?;
+                            }
                         }
                         Err(err) => {
                             if c.len() != before || !uses_removed_object(e, &gone) {
@@ -3320,6 +3383,7 @@ impl Log {
         kept.protocol.arrange(&mut c);
         kept.traces = self.traces.clone();
         self.replay_conditions(&mut c, &mut kept);
+        kept.settle_replayed_labels(&mut c);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
     }
@@ -3363,6 +3427,7 @@ impl Log {
             tools: self.tools.clone(),
             file_labels: self.file_labels,
             origins: self.origins.clone(),
+            line_labels: self.line_labels.clone(),
         }
     }
 
@@ -3729,6 +3794,22 @@ impl Log {
         src: &str,
         checked: bool,
     ) -> Result<(Construction, Log, Vec<Rejected>), String> {
+        let mut written = Written::All;
+        loop {
+            let mut late = LoadedLabels::new(written);
+            let (c, log, rejected) = Self::load_tolerant_with(src, checked, &mut late)?;
+            match late.checked(log, &c) {
+                Ok(log) => return Ok((c, log, rejected)),
+                Err(fewer) => written = fewer,
+            }
+        }
+    }
+
+    fn load_tolerant_with(
+        src: &str,
+        checked: bool,
+        late: &mut LoadedLabels,
+    ) -> Result<(Construction, Log, Vec<Rejected>), String> {
         let mut c = Construction::new();
         let mut log = Log::default();
         let mut groups = BoundaryOutputs::for_script(src);
@@ -3812,7 +3893,10 @@ impl Log {
                     Some(d) => d.and_then(|d| {
                         let changed = log.apply(&mut c, d, &mut reset_budget)?;
                         if grow && !changed.is_empty() {
-                            log.grow_boundary_outputs(&mut c, &mut groups, changed.into_iter());
+                            let changed = changed.into_iter();
+                            log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                                late.settle_with(log, c, born)
+                            });
                         } else if !changed.is_empty() {
                             groups.release_after(&mut c, changed.into_iter());
                         }
@@ -3829,6 +3913,7 @@ impl Log {
                         let step_before = c.step();
                         let slider = geo_kernel::script::slider_assignment_target(&c, &line);
                         let first = log.define_checked(&mut c, &line, expected)?;
+                        late.recorded(&mut log, &mut c, before);
                         if !checked && !line.contains("$saved(") {
                             log.hide_new_booleans(&c, before);
                         }
@@ -3840,7 +3925,10 @@ impl Log {
                         }
                         match slider {
                             Some(id) if grow => {
-                                log.grow_boundary_outputs(&mut c, &mut groups, std::iter::once(id));
+                                let changed = std::iter::once(id);
+                                log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                                    late.settle_with(log, c, born)
+                                });
                             }
                             Some(id) => {
                                 groups.release_after(&mut c, std::iter::once(id));
@@ -3862,6 +3950,7 @@ impl Log {
                 });
             }
         }
+        late.finish(&mut log, &mut c);
         if checked {
             log.reset_inequality_helpers(&mut c);
         }
@@ -3945,15 +4034,35 @@ impl Log {
     }
 
     /// `file`: the lines come from a saved file (see [`Log::file_labels`]).
+    /// `c` is empty.
     pub(crate) fn load_with_assets(
-        mut c: Construction,
+        c: Construction,
         src: &str,
         assets: &[Property],
         file: bool,
     ) -> Result<(Construction, Log), String> {
+        let mut written = Written::All;
+        loop {
+            let mut late = LoadedLabels::new(written);
+            let empty = c.empty_with_same_random();
+            let (c, log) = Self::load_with(empty, src, assets, file, &mut late)?;
+            match late.checked(log, &c) {
+                Ok(log) => return Ok((c, log)),
+                Err(fewer) => written = fewer,
+            }
+        }
+    }
+
+    fn load_with(
+        mut c: Construction,
+        src: &str,
+        assets: &[Property],
+        file: bool,
+        late: &mut LoadedLabels,
+    ) -> Result<(Construction, Log), String> {
         c.set_file_labels(file);
         let mut log = Log {
-            file_labels: FileLabels(file),
+            file_labels: FileLabels { file, slots: false },
             ..Log::default()
         };
         for asset in assets {
@@ -3989,7 +4098,10 @@ impl Log {
                     .apply(&mut c, d.map_err(at)?, &mut reset_budget)
                     .map_err(at)?;
                 if grow && !changed.is_empty() {
-                    log.grow_boundary_outputs(&mut c, &mut groups, changed.into_iter());
+                    let changed = changed.into_iter();
+                    log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                        late.settle_with(log, c, born)
+                    });
                 }
                 continue;
             }
@@ -4010,6 +4122,14 @@ impl Log {
                     free_label_for(&mut c, label);
                 }
             }
+            if file {
+                c.yield_default_labels(match &labels {
+                    Some(labels) => labels.clone(),
+                    None => defined_labels(&line).collect(),
+                });
+                // The object that takes the name has no line yet.
+                late.settle(&mut log, &mut c);
+            }
             let explicit = file
                 || labels.as_ref().is_some_and(|labels| {
                     geo_kernel::script::assignment_label(&line)
@@ -4022,6 +4142,7 @@ impl Log {
             }
             .map_err(at)?;
             log.record_new_definition(&mut c, before, first, &line);
+            late.recorded(&mut log, &mut c, before);
             log.apply_hidden_requests(&mut c);
             if !file && !line.contains("$saved(") {
                 log.hide_new_booleans(&c, before);
@@ -4033,9 +4154,20 @@ impl Log {
                 log.grow_after_step(&mut c, &mut groups);
             }
             if let Some(id) = slider.filter(|_| grow) {
-                log.grow_boundary_outputs(&mut c, &mut groups, std::iter::once(id));
+                let changed = std::iter::once(id);
+                log.grow_with(&mut c, &mut groups, changed, |log, c, born| {
+                    late.settle_with(log, c, born)
+                });
             }
         }
+        late.finish(&mut log, &mut c);
+        // What the file says of an output without a name: a snapshot does not
+        // tell where the lines come from.
+        if file && (c.unlabelled_outputs().next().is_some() || late.leaves_slots()) {
+            log.record_saved_property(Property::RestoreEmptyOutputLabels);
+            log.file_labels.slots = true;
+        }
+        c.end_file_slots();
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();
         Ok((c, log))

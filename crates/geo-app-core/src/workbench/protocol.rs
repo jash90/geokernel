@@ -47,6 +47,7 @@ impl Workbench {
         }
         self.log
             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
+        self.settle_output_labels();
         self.leave_hidden_selection();
         self.version += 1;
         self.mark_unsaved();
@@ -165,6 +166,7 @@ impl Workbench {
         self.log.protocol.keep_order(&self.construction);
         self.log
             .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
+        self.settle_output_labels();
         self.record_undo(before);
         self.leave_hidden_selection();
         self.version += 1;
@@ -259,6 +261,7 @@ impl Workbench {
         if self.construction.go_to_step(step) {
             self.log
                 .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
+            self.settle_output_labels();
             self.version += 1;
         }
     }
@@ -372,6 +375,7 @@ impl Workbench {
         if self.construction.go_to_step(last) {
             self.log
                 .grow_after_step(&mut self.construction, &mut self.boundary_outputs);
+            self.settle_output_labels();
         }
         self.leave_hidden_selection();
     }

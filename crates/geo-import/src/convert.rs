@@ -1099,6 +1099,8 @@ struct Converter {
     constants_made: BTreeSet<String>,
     /// Every label seen so far, to find duplicates.
     seen: BTreeSet<String>,
+    /// A label of the command had been the default name of another output.
+    moved_default: bool,
     /// Labels of skipped objects and why.
     skipped: BTreeMap<String, String>,
     /// `<expression>` texts waiting for their element.
@@ -1164,6 +1166,14 @@ fn stated_line(
             .collect();
         return Some(format!("{{{}}} = {call}", labels.join(", ")));
     }
+    // The vertices of a conic that the file leaves without a name take a
+    // default one, not the next index of the command.
+    let conic_vertices = made
+        .first()
+        .and_then(|label| kernel.output_slots(kernel.id(label)?));
+    if conic_vertices.is_some_and(|all| all.len() == slots.len() && all.len() > made.len()) {
+        return Some(format!("{{{}}} = {call}", slots.join(", ")));
+    }
     // AlgoVertexPolygon keeps outputs when the polygon loses vertices.
     let retained_vertices = call.starts_with("Vertex(") && made.len() < step.labels.len();
     if made.len() != step.labels.len() && !retained_vertices {
@@ -1215,6 +1225,7 @@ impl Converter {
         if !label.is_empty() && !self.seen.insert(label.to_string()) {
             return Err(ImportError::DuplicateLabel(label.into()));
         }
+        self.moved_default |= self.kernel.yield_default_labels([label]);
         Ok(())
     }
 
@@ -1230,6 +1241,7 @@ impl Converter {
         if outputs.iter().all(String::is_empty) {
             return Ok(());
         }
+        self.moved_default = false;
         for label in outputs {
             self.claim(label)?;
             if !label.is_empty() {
@@ -1421,8 +1433,13 @@ impl Converter {
             });
         match result {
             Ok(_) if matches => {
-                self.seen
-                    .extend(made.into_iter().map(|id| self.kernel.label(id).to_owned()));
+                // A default name of an output that the file leaves without
+                // one gives way to a later object (`claim`).
+                self.seen.extend(
+                    made.into_iter()
+                        .filter(|&id| !self.kernel.is_labelled_saved_slot(id))
+                        .map(|id| self.kernel.label(id).to_owned()),
+                );
                 Ok(Ok(()))
             }
             Ok(_) => Err(ImportError::Internal(format!(
@@ -1467,7 +1484,12 @@ impl Converter {
             .filter(|label| !label.starts_with('\0') && !self.constants_made.contains(*label))
             .map(str::to_owned)
             .collect();
-        if let Some(line) = stated_line(step, elements, &made, slots, &self.kernel) {
+        // The document moves that output on for the names a line states.
+        let stated = stated_line(step, elements, &made, slots, &self.kernel).or_else(|| {
+            let (_, call) = step.line.split_once('=').filter(|_| self.moved_default)?;
+            Some(format!("{{{}}} ={call}", made.join(", ")))
+        });
+        if let Some(line) = stated {
             let undone = self.kernel.rollback(start).is_ok();
             if undone
                 && self
@@ -1479,6 +1501,7 @@ impl Converter {
                 self.seen.extend(
                     self.kernel
                         .ids_from(before)
+                        .filter(|&id| !self.kernel.is_labelled_saved_slot(id))
                         .map(|id| self.kernel.label(id))
                         .filter(|label| {
                             !label.starts_with('\0') && !self.constants_made.contains(*label)

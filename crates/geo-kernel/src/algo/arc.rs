@@ -584,9 +584,10 @@ fn circle_through(m: (f64, f64), p: (f64, f64)) -> ConicData {
 }
 
 /// Keep the defined flag in the stored value even when the part has an
-/// infinite measure (two rays or a degenerate sector).
+/// infinite measure (two rays or a degenerate sector), but not without one
+/// (the shear of an arc by `inf`).
 pub(crate) fn value(sector: bool, a: &ArcData) -> Value {
-    if !a.defined {
+    if !a.defined || a.value.is_nan() {
         return Value::Undefined;
     }
     if sector {
@@ -1782,6 +1783,17 @@ mod tests {
             "M = (1, 1)\nP = (4, 1)\nQ = (1, 3)\nO = (-3, 1)\nS = (0, 1)\n\
              k = Circle(O, S)\nw = 0.7\nf = 2\nn = Line(M, Q)\nv = Vector(M, Q)\n{script}"
         )
+    }
+
+    #[test]
+    fn an_arc_without_a_length_is_undefined() {
+        let c = load(
+            "A = (-3.59, 5.39)\nB = (-0.75, -5.1)\nC = (1.68, 2.89)\n\
+             g = CircumcircularArc(A, B, C)\nn = Line((7.2, 4.39), (6.46, 2.21))\nf = inf\n\
+             m = Shear(g, n, f)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("m").unwrap()), Value::Undefined);
     }
 
     #[test]

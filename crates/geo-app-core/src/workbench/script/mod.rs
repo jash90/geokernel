@@ -674,6 +674,7 @@ impl Workbench {
         if moved.is_empty() {
             return false;
         }
+        self.settle_output_labels();
         self.version += 1;
         let label = |id: Id| self.construction.label(id).to_owned();
         let moved: Vec<String> = moved.into_iter().map(label).collect();
@@ -1391,10 +1392,14 @@ impl Workbench {
         pairs: &[(String, String)],
         turtle: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        let mut log = self.copy(&self.log);
+        self.settle_output_labels();
+        let mut log = self
+            .copy(&self.log)
+            .ready_for_renames(&self.construction, pairs);
         for (label, new) in pairs {
-            log = log.renamed(label, new)?;
+            log = log.renamed(&self.construction, label, new)?;
         }
+        self.check_awaited_labels(&log, pairs)?;
         // What the document keeps by label follows the object.
         let selected = self
             .selected

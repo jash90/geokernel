@@ -63,5 +63,7 @@
 {"id": "selection-locus", "script": ["A=(1,2)", "B=(3,4)", "s=Segment(A,B)", "C=(9,9)", "P=Point(s)", "M=Midpoint(C,P)", "l=Locus(M,P)"], "steps": [["select", "l"], ["ancestors"], ["select", "M"], ["descendants"], ["select", "A"], ["descendants"]]},
 {"id": "selection-show-hide", "script": ["A=(0,0)", "B=(4,0)", "C=(0,3)", "p=Polygon(A,B,C)", "M=Midpoint(A,B)"], "steps": [["select", "p", "a", "M"], ["show-hide"], ["select", "p"], ["show-hide"], ["select", "a"], ["show-hide"], ["select", "p", "a", "b"], ["show-hide"]]},
 {"id": "selection-labels", "script": ["A=(0,0)", "B=(4,0)", "C=(0,3)", "p=Polygon(A,B,C)", "M=Midpoint(A,B)"], "steps": [["select", "p", "a", "M"], ["show-hide-labels"], ["all"], ["show-hide-labels"]]},
-{"id": "selection-delete", "script": ["A=(0,0)", "B=(4,0)", "C=(0,3)", "p=Polygon(A,B,C)", "M=Midpoint(A,B)", "n=2"], "steps": [["select", "M", "n"], ["delete"], ["select", "a"], ["delete"]]}
+{"id": "selection-delete", "script": ["A=(0,0)", "B=(4,0)", "C=(0,3)", "p=Polygon(A,B,C)", "M=Midpoint(A,B)", "n=2"], "steps": [["select", "M", "n"], ["delete"], ["select", "a"], ["delete"]]},
+{"id": "late-copy-vertex", "script": ["k=-1", "c: (x-1)^2 + k (y-1)^2 = 4", "V=Vertex(c)", "SetValue(k,1)"], "steps": [["select", "k", "c", "V_{1}", "V_{2}", "V_{4}", "V_{3}"], ["copy"], ["paste"], ["run", "SetValue(k_{1},-1)"], ["select", "V_{7}"], ["delete"]]},
+{"id": "late-copy-sides", "script": ["A=(0,0)", "B=(2,0)", "n=-1", "C=(0,sqrt(n))", "p=Polygon(A,B,C)", "SetValue(n,4)"], "steps": [["select", "A", "B", "C", "n", "p", "a", "b", "c"], ["copy"], ["paste"], ["run", "SetValue(n_{1},-1)"], ["select", "a_{1}"], ["delete"]]}
 ]

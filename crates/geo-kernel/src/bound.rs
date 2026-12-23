@@ -4,6 +4,7 @@
 //! rename, a deletion and the construction step leave it alone.
 
 use crate::script::split_comment;
+use crate::spreadsheet;
 use std::ops::Range;
 
 /// Names and the part of the line they are bound in.
@@ -63,6 +64,62 @@ impl<'a> Bound<'a> {
             .filter(|&(at, word)| !self.binds(word, at))
             .map(|(_, word)| word)
     }
+}
+
+/// A journal line with `from` written as `to`, in the typed input of a
+/// cell edit too: the reference renames the object in the definitions.
+/// `text`: the line makes a text cell, whose input names no object.
+pub fn rename_line(line: &str, from: &str, to: &str, text: bool) -> String {
+    let renamed = rename_words(line, from, to);
+    let edit = renamed.split_once(" = ").and_then(|(label, source)| {
+        let address = spreadsheet::Address::parse(label.trim())?;
+        let input = spreadsheet::stored_input(source)?;
+        let input = spreadsheet::renamed_input(&input, from, to, text);
+        Some(spreadsheet::edit_line(address, &input))
+    });
+    edit.unwrap_or(renamed)
+}
+
+/// `text` with every whole word `from` replaced by `to`, outside the quoted
+/// strings and journal comments such as `# equation value`.
+pub fn rename_words(text: &str, from: &str, to: &str) -> String {
+    if from == to || !text.contains(from) {
+        return text.to_owned();
+    }
+    let (text, comment) = split_comment(text);
+    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
+    let bound = Bound::new(text);
+    let mut out = String::with_capacity(text.len());
+    let (mut quoted, mut escaped) = (false, false);
+    let mut at = 0;
+    while at < text.len() {
+        let ch = text[at..].chars().next().expect("a character boundary");
+        if escaped {
+            escaped = false;
+        } else if quoted && ch == '\\' {
+            escaped = true;
+        } else if ch == '"' {
+            quoted = !quoted;
+        }
+        let after = at + from.len();
+        let boundary = |c: char| !word(c);
+        if !quoted
+            && text[at..].starts_with(from)
+            && text[..at].chars().next_back().is_none_or(boundary)
+            && text[after..].chars().next().is_none_or(boundary)
+            && !bound.binds(from, at)
+        {
+            out.push_str(to);
+            at = after;
+            continue;
+        }
+        out.push(ch);
+        at += ch.len_utf8();
+    }
+    if let Some(comment) = comment {
+        out.push_str(comment);
+    }
+    out
 }
 
 /// The words of a line and where they start. The index of `t_{12}` is part

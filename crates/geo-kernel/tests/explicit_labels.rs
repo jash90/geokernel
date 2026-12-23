@@ -65,6 +65,90 @@ fn explicit_labels_do_not_depend_on_what_is_defined() {
 }
 
 #[test]
+fn an_empty_slot_waits_for_the_name_of_the_command() {
+    let names = |c: &Construction, id| -> Vec<String> {
+        let label = |id| c.label(id).trim_start_matches('\0').to_owned();
+        c.output_slots(id).unwrap().into_iter().map(label).collect()
+    };
+    let conic = "k = -1\nc: x^2 + k y^2 = 4\n";
+    for (line, third) in [
+        ("V = Vertex(c)", "V_{4}"),
+        ("{V_{1}, V_{2}, , } = Vertex(c)", "V_{4}"),
+        ("{W, V_{2}, , } = Vertex(c)", "V_{1}"),
+        ("{V_{1}, W, , } = Vertex(c)", "V_{2}"),
+    ] {
+        let mut c = load(&format!("{conic}{line}\n")).unwrap();
+        let k = c.id("k").unwrap();
+        c.set_number(k, 1.0).unwrap();
+        // The fourth vertex waits for the name of the third one as well.
+        let fourth = c.id("V_{3}").unwrap_or_else(|| panic!("{line}"));
+        assert_eq!(names(&c, fourth)[2..], [third, "V_{3}"], "{line}");
+        let changes = c.take_output_label_changes();
+        assert_eq!(changes.published.len(), 2);
+        assert!(c.take_output_label_changes().published.is_empty());
+    }
+    // One labelled output tells nothing about the others.
+    let mut c = load(&format!("{BASE}Q = (2, 0)\n{{t, }} = Tangent(Q, k)\n")).unwrap();
+    let q = c.id("Q").unwrap();
+    c.move_point(q, 3.0, 0.0).unwrap();
+    assert!(c.take_output_label_changes().published.is_empty());
+
+    let polygon =
+        "D = (0, 0)\nE = (2, 0)\nn = -1\nF = (0, sqrt(n))\n{p, f_{1}, , } = Polygon(D, E, F)\n";
+    let mut c = load(polygon).unwrap();
+    let n = c.id("n").unwrap();
+    c.set_number(n, 4.0).unwrap();
+    assert_eq!(names(&c, c.id("p").unwrap()), ["p", "f_{1}", "d", "e"]);
+}
+
+/// Only while a file is read does an empty slot mean that the output has no
+/// name and takes a default one.
+#[test]
+fn an_empty_slot_of_a_file_takes_a_default_name() {
+    let conic = "k = -1\nc: x^2 + k y^2 = 4\n{V_{1}, V_{2}, , } = Vertex(c)";
+    let sides = "D = (0, 0)\nE = (2, 0)\nk = -1\nF = (0, sqrt(k))\n{p, f, , } = Polygon(D, E, F)";
+    for (script, file, native) in [
+        (conic, ["A", "B"], ["V_{3}", "V_{4}"]),
+        (sides, ["g", "h"], ["d", "e"]),
+    ] {
+        for (ended, late) in [(false, file), (true, native)] {
+            let mut c = Construction::new();
+            c.set_file_labels(true);
+            if ended {
+                c.end_file_slots();
+            }
+            assert!(c.file_labels());
+            for line in script.lines() {
+                exec(&mut c, line).unwrap();
+            }
+            let k = c.id("k").unwrap();
+            c.set_number(k, 1.0).unwrap();
+            for label in late {
+                assert!(c.id(label).is_some(), "{label}: {:?}", labels(&c));
+            }
+        }
+    }
+}
+
+/// A polygon in a cell keeps its cell in a list of labels; the list makes no
+/// other cell.
+#[test]
+fn a_list_of_labels_can_start_with_the_cell_of_a_polygon() {
+    let points = "D = (0, 0)\nE = (2, 0)\nF = (0, 2)\n";
+    let c = load(&format!("{points}{{A1, r, s, t}} = Polygon(D, E, F)\n")).unwrap();
+    assert_eq!(labels(&c), ["D", "E", "F", "A1", "r", "s", "t"]);
+    let cell = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
+    assert_eq!(c.spreadsheet_cell(cell), c.id("A1"));
+    for line in [
+        "{p, A1, s, t} = Polygon(D, E, F)",
+        "{A1, B1, s, t} = Polygon(D, E, F)",
+        "{D, r, s, t} = Polygon(D, E, F)",
+    ] {
+        assert!(load(&format!("{points}{line}\n")).is_err(), "{line}");
+    }
+}
+
+#[test]
 fn deprecated_clip_commands_accept_explicit_conic_output_labels() {
     let input = "O = (0, 0)\nk = Circle(O, 2)\nA = (-4, 0)\nB = (4, 0)\ns = Segment(A, B)";
     let expected = load(&format!("{input}\n{{cut}} = IntersectPath(s, k)")).unwrap();

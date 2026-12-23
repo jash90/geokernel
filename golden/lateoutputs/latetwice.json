@@ -1,0 +1,212 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "lateoutputs-latetwice-001",
+      "group": "lateoutputs",
+      "script": [
+        "k = -1",
+        "c: x^2 + k y^2 = 4",
+        "V = Vertex(c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "V_{3} = (5, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "V_{3} = (6, 6)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(u)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "run", "line": "Rename(V_{4}, \"W\")", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(V_{3})", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{4}": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "W": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "W": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "W": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "W": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "V_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "V_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "V_{5}": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "V_{3}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -15,8 +15,8 @@ mod pictures;
 
 use super::*;
 use geo_kernel::script::saved::Property;
+use geo_kernel::spreadsheet::input_formula;
 pub(crate) use pictures::Pictures;
-use std::collections::HashMap;
 
 /// The objects of a copy: what a journal says about them.
 #[derive(Clone, Debug, Default)]
@@ -26,6 +26,8 @@ pub(crate) struct Clip {
     conditions: Vec<(String, VisibilityCondition)>,
     /// The first outputs of the commands that can make more outputs later.
     growing: BTreeSet<String>,
+    /// The texts, whose input in a cell names no object.
+    texts: BTreeSet<String>,
     /// The custom tools the lines run, with the tools those run.
     tools: Vec<Arc<Tool>>,
 }
@@ -120,13 +122,13 @@ fn rename_corners(rhs: &str, names: &Names) -> Result<String, String> {
     Ok(out)
 }
 
-fn rename_property(property: &Property, names: &Names) -> Result<Property, String> {
+fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Property, String> {
     let Some(label) = property.label() else {
         return Ok(property.clone());
     };
     let new = names.get(label).ok_or("missing label of a property")?;
     let words = |text: &str| rename_labels(text, names, &|word| word == PLACEHOLDER);
-    let mut renamed = property_renamed(property, label, PLACEHOLDER)?;
+    let mut renamed = property_renamed(property, label, PLACEHOLDER, true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
             for channel in style.dynamic.channels.iter_mut().flatten() {
@@ -152,16 +154,18 @@ fn rename_property(property: &Property, names: &Names) -> Result<Property, Strin
                 *step = words(step).into();
             }
         }
-        Property::CellInput { input, .. } => *input = words(input),
+        Property::CellInput { input, .. } if input_formula(input, text).is_some() => {
+            *input = words(input);
+        }
         _ => {}
     }
-    property_renamed(&renamed, PLACEHOLDER, new)
+    property_renamed(&renamed, PLACEHOLDER, new, true)
 }
 
 /// The line of `entry` under the labels `labels`. A command with several
 /// outputs names every one of them, as its automatic labels would not be
 /// the new ones.
-fn renamed_line(
+pub(super) fn renamed_line(
     entry: &Entry,
     labels: &[String],
     names: &Names,
@@ -202,6 +206,17 @@ fn renamed_line(
     Ok(format!("{{{}}} {definition}", order.join(", ")))
 }
 
+/// Whether the first output of a command that can grow keeps the form of
+/// its line. `restore_boundary_labels` reads the labels of the entry then;
+/// it does not restore a regular polygon.
+pub(super) fn grows_by_form(c: &Construction, id: Id) -> bool {
+    geo_kernel::script::can_grow(c, id)
+        && !matches!(
+            c.def(id),
+            Def::Polygon(geo_kernel::algo::polygon::PolygonDef::Regular { .. })
+        )
+}
+
 /// The call of a custom tool with its outputs named in the order of the
 /// tool, which need not be the one they were made in.
 fn named_outputs(c: &Construction, entry: &Entry) -> Option<Entry> {
@@ -227,6 +242,7 @@ impl Op {
         names: &Names,
         reads: &HashMap<String, BTreeSet<String>>,
         growing: &BTreeSet<String>,
+        texts: &BTreeSet<String>,
     ) -> Result<Option<Op>, String> {
         let name = |label: &str| names.get(label).cloned();
         Ok(match self {
@@ -281,7 +297,7 @@ impl Op {
                 Property::ImageAsset { .. } => Some(self.clone()),
                 property => match property.label() {
                     Some(label) if names.contains_key(label) => Some(Op::SavedProperty(Box::new(
-                        rename_property(property, names)?,
+                        rename_property(property, names, texts.contains(label))?,
                     ))),
                     _ => None,
                 },
@@ -340,38 +356,31 @@ impl Log {
         // Automatic labels would follow from what else is there, so every
         // line states its labels.
         let same: Names = labels.iter().map(|l| (l.clone(), l.clone())).collect();
-        // Only owners whose slots `restore_boundary_labels` reads keep
-        // their line form. A regular polygon grows through its own output
-        // slots, which that replay does not restore.
         let growing = self
             .entries()
             .filter_map(|entry| entry.labels.first())
             .filter(|label| labels.contains(*label))
             .filter(|label| {
-                c.id(label).is_some_and(|id| {
-                    id.index() < c.len()
-                        && geo_kernel::script::can_grow(c, id)
-                        && !matches!(
-                            c.def(id),
-                            geo_kernel::Def::Polygon(
-                                geo_kernel::algo::polygon::PolygonDef::Regular { .. }
-                            )
-                        )
-                })
+                c.id(label)
+                    .is_some_and(|id| id.index() < c.len() && grows_by_form(c, id))
             })
             .cloned()
             .collect();
+        let text = |label: &&String| c.id(label).is_some_and(|id| c.is_independent_text(id));
+        let texts = labels.iter().filter(text).cloned().collect();
         let mut stated = Chain::default();
         for op in part.ops.items() {
             if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
                 continue;
             }
             let op = match op {
-                Op::Define(entry) => named_outputs(c, entry).map(Op::Define),
+                Op::Define(entry) => named_outputs(c, entry)
+                    .or_else(|| late::waiting_entry(c, entry))
+                    .map(Op::Define),
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
-            if let Some(op) = op.pasted(&same, &HashMap::new(), &growing)? {
+            if let Some(op) = op.pasted(&same, &HashMap::new(), &growing, &texts)? {
                 stated.push(op);
             }
         }
@@ -390,6 +399,7 @@ impl Log {
             hidden: part.hidden.iter().cloned().collect(),
             conditions: part.conditions.as_ref().clone().into_iter().collect(),
             growing,
+            texts,
             tools: part.run_tools(),
         })
     }
@@ -477,7 +487,7 @@ impl Log {
         let commands = log.add_copied_tools(&clip.tools)?;
         let pictures = Pictures::new(self, &clip.ops)?;
         for op in &clip.ops {
-            let Some(op) = op.pasted(names, reads, &clip.growing)? else {
+            let Some(op) = op.pasted(names, reads, &clip.growing, &clip.texts)? else {
                 continue;
             };
             if let Some(mut op) = pictures.renamed(op)? {
@@ -585,7 +595,8 @@ impl Log {
         let mut starts = Vec::new();
         let mut freed = Vec::new();
         for label in wanted {
-            let Some(&(_, entry)) = active.get(label.as_str()) else {
+            let entry = active.get(label.as_str());
+            let Some(&(_, entry)) = entry.filter(|_| !self.line_labels.contains(label)) else {
                 continue;
             };
             if self.frees_list_point(label, c, wanted) {
@@ -611,7 +622,7 @@ impl Log {
                 .flatten();
             labels.extend(group.unwrap_or_else(|| entry.labels.clone()));
         }
-        if labels.is_empty() && freed.is_empty() {
+        if labels.is_empty() && freed.is_empty() || self.line_labels.come_back(c, &labels) {
             return false;
         }
         for (line, x, y, owner) in frozen {

@@ -51,7 +51,13 @@ impl Protocol {
     /// Labels that are gone leave no trace in it.
     pub fn arrange(&self, c: &mut Construction) {
         if let Some(order) = &self.order {
-            let ids: Vec<Id> = order.iter().filter_map(|label| c.id(label)).collect();
+            // Outputs that got a label late can be replayed in another
+            // order: any of them names the element of its command.
+            let ids: Vec<Id> = order
+                .iter()
+                .filter_map(|label| c.id(label))
+                .map(|id| c.output_owner(id).unwrap_or(id))
+                .collect();
             c.arrange_protocol(&ids);
         }
     }

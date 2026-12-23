@@ -6734,6 +6734,354 @@
           "mode": 0
         }
       ]
+    },
+    {
+      "id": "late-copy-vertex",
+      "script": [
+        "k=-1",
+        "c: (x-1)^2 + k (y-1)^2 = 4",
+        "V=Vertex(c)",
+        "SetValue(k,1)"
+      ],
+      "steps": [
+        [
+          "select",
+          "k",
+          "c",
+          "V_{1}",
+          "V_{2}",
+          "V_{4}",
+          "V_{3}"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "SetValue(k_{1},-1)"
+        ],
+        [
+          "select",
+          "V_{7}"
+        ],
+        [
+          "delete"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 }
+          ],
+          "selected": [
+            "k",
+            "c",
+            "V_{1}",
+            "V_{2}",
+            "V_{4}",
+            "V_{3}"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 }
+          ],
+          "selected": [
+            "k",
+            "c",
+            "V_{1}",
+            "V_{2}",
+            "V_{4}",
+            "V_{3}"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 },
+            { "label": "k_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c_{1}", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{5}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{6}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{7}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{8}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 },
+            { "label": "k_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "c_{1}", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{5}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{6}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{7}", "type": "point", "visible": true, "label_visible": true, "layer": 0 },
+            { "label": "V_{8}", "type": "point", "visible": true, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 },
+            { "label": "k_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "c_{1}", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{5}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{6}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{7}", "type": "point", "visible": true, "label_visible": true, "layer": 0 },
+            { "label": "V_{8}", "type": "point", "visible": true, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [
+            "V_{7}"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "k", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 1.0 },
+            { "label": "c", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "V_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": -1.0, "y": 1.0 },
+            { "label": "V_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 1.0 },
+            { "label": "V_{4}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": -1.0 },
+            { "label": "V_{3}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 3.0 },
+            { "label": "k_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "c_{1}", "type": "conic", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "late-copy-sides",
+      "script": [
+        "A=(0,0)",
+        "B=(2,0)",
+        "n=-1",
+        "C=(0,sqrt(n))",
+        "p=Polygon(A,B,C)",
+        "SetValue(n,4)"
+      ],
+      "steps": [
+        [
+          "select",
+          "A",
+          "B",
+          "C",
+          "n",
+          "p",
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "run",
+          "SetValue(n_{1},-1)"
+        ],
+        [
+          "select",
+          "a_{1}"
+        ],
+        [
+          "delete"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [
+            "A",
+            "B",
+            "C",
+            "n",
+            "p",
+            "a",
+            "b",
+            "c"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [
+            "A",
+            "B",
+            "C",
+            "n",
+            "p",
+            "a",
+            "b",
+            "c"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p_{1}", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "C_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0 },
+            { "label": "p_{1}", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "C_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0 },
+            { "label": "p_{1}", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b_{1}", "type": "segment", "visible": true, "label_visible": false, "layer": 0 }
+          ],
+          "selected": [
+            "a_{1}"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": 4.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 2.0 },
+            { "label": "p", "type": "polygon", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "c", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "a", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "b", "type": "segment", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 0.0, "y": 0.0 },
+            { "label": "B_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 0.0 },
+            { "label": "n_{1}", "type": "numeric", "visible": false, "label_visible": true, "layer": 0, "value": -1.0 },
+            { "label": "C_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
     }
   ]
 }
