@@ -53,7 +53,7 @@ use crate::algo::conic::ConicDef;
 use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
 use crate::algo::intersect;
-use crate::algo::lines::LineDef;
+use crate::algo::lines::{CommonTangentDef, LineDef};
 use crate::algo::measure::MeasureDef;
 use crate::algo::optimize::OptimizeDef;
 use crate::algo::path::PathState;
@@ -65,6 +65,7 @@ use crate::algo::vector::VectorDef;
 use crate::algo::Group;
 use crate::kernel::angle::{self, AngleDef, AngleSource, AngleStyle};
 use crate::kernel::locus::LocusDef;
+use crate::kernel::output_labels::LateLabel;
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 use std::fmt;
 
@@ -4685,7 +4686,10 @@ fn exec_geometry_slots(
         .first()
         .is_some_and(|&def| retained_output_index(def).is_some())
     {
-        if slots.len() < defs.len() {
+        // Two crossing circles have two of the four common tangents.
+        // A file may name only those.
+        let common = matches!(defs[0], Def::Lines(LineDef::CommonTangent(_)));
+        if slots.len() < defs.len() && !(common && c.file_slots()) {
             return add_named_outputs(c, slots, defs);
         }
         let defs = with_second_tangent(defs);
@@ -4793,7 +4797,8 @@ pub fn retained_output_index(def: Def) -> Option<u8> {
         Def::Lines(
             LineDef::AngleBisectorLines { which, .. }
             | LineDef::TangentPoint { which, .. }
-            | LineDef::TangentLine { which, .. },
+            | LineDef::TangentLine { which, .. }
+            | LineDef::CommonTangent(CommonTangentDef { which, .. }),
         )
         | Def::ConicPart(
             ConicPartDef::Focus { which, .. }
@@ -4809,8 +4814,6 @@ pub fn retained_output_index(def: Def) -> Option<u8> {
 }
 
 fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Result<Id, String> {
-    use crate::kernel::output_labels::LateLabel;
-
     let defined = defs
         .iter()
         .map(|def| probe(c, def))
@@ -4873,20 +4876,17 @@ fn add_named_retained_outputs(
     slots: &[&str],
     defs: Vec<Def>,
 ) -> Result<Option<Id>, String> {
-    use crate::kernel::output_labels::LateLabel;
-
     let start = c.checkpoint();
     let owner = add_named_outputs(c, slots, defs.clone())?;
-    let next = label_after_slots(c, slots);
+    let next = if c.file_slots() {
+        LateLabel::Default
+    } else {
+        label_after_slots(c, slots)
+    };
     if let Some(owner) = owner {
         for (&slot, def) in slots.iter().zip(defs) {
             if slot.is_empty() {
-                let pending = if c.file_slots() {
-                    LateLabel::Default
-                } else {
-                    next.clone().map_or(LateLabel::Dormant, LateLabel::Wanted)
-                };
-                let id = match c.retain_output(owner, def, pending) {
+                let id = match c.retain_output(owner, def, next.clone()) {
                     Ok(id) => id,
                     Err(error) => {
                         c.discard_since(start);
@@ -4904,8 +4904,8 @@ fn add_named_retained_outputs(
 /// creation `LabelManager.setLabels` asks for the next index for every other
 /// one (see [`add_retained_outputs`]). The list does not have that label, it
 /// follows from the ones that are there: the journal refuses a rename after
-/// which it would be another one.
-fn label_after_slots(c: &Construction, slots: &[&str]) -> Option<String> {
+/// which it would be another one. Without an index there it is a default one.
+fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {
         let (prefix, index) = slot.split_once('_')?;
@@ -4916,16 +4916,19 @@ fn label_after_slots(c: &Construction, slots: &[&str]) -> Option<String> {
         Some((prefix.to_owned(), index.parse::<usize>().ok()?))
     };
     if stated < 2 || stated == slots.len() {
-        return None;
+        return LateLabel::Dormant;
     }
     // A renamed output has no index, the others still tell the first one.
-    let (prefix, last) = slots.iter().filter_map(index).max_by_key(|(_, n)| *n)?;
-    (last.max(stated).checked_add(1)?..)
-        .find(|n| {
-            c.id(&format!("{prefix}_{{{n}}}")).is_none()
-                && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
-        })
-        .map(|n| format!("{prefix}_{{{n}}}"))
+    let next = slots.iter().filter_map(index).max_by_key(|(_, n)| *n);
+    let next = next.and_then(|(prefix, last)| {
+        (last.max(stated).checked_add(1)?..)
+            .find(|n| {
+                c.id(&format!("{prefix}_{{{n}}}")).is_none()
+                    && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
+            })
+            .map(|n| format!("{prefix}_{{{n}}}"))
+    });
+    next.map_or(LateLabel::Default, LateLabel::Wanted)
 }
 
 /// Whether an output may be given the label in a list of output labels.

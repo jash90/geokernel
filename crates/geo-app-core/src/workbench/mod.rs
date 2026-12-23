@@ -3010,6 +3010,8 @@ mod views_tests;
 mod visual_style;
 #[cfg(test)]
 mod visual_style_tests;
+#[cfg(test)]
+mod waiting_group_tests;
 mod window;
 
 /// `RelativeCopy.isNumber`: digits with a sign or point, an optional

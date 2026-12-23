@@ -4,7 +4,7 @@ use crate::script;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A slot can exist without a public label, independently of its value.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LateLabel {
     Dormant,
     Default,

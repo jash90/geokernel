@@ -19,6 +19,8 @@ use super::clip::{grows_by_form, renamed_line};
 use super::*;
 use cells::{command, definition};
 use compare::same_document;
+use geo_kernel::algo::lines::LineDef;
+use geo_kernel::kernel::output_labels::LateLabel;
 use geo_kernel::kernel::Checkpoint;
 pub(crate) use lines::LineLabels;
 pub(super) use loaded::{LoadedLabels, Written};
@@ -204,6 +206,17 @@ fn defines(
         || (owner(id) == id && slots.unwrap_or_default().iter().all(alone))
 }
 
+/// Whether an output of `c` and the same one of `made` wait for the same
+/// label. A list of common tangents does not tell it once the user renamed
+/// the outer ones or the circles touch: the inner ones may then get other
+/// names than in GeoGebra, but the tangents can still be edited.
+fn awaits_alike(c: &Construction, id: Id, made: &Construction, again: Id) -> bool {
+    let labels = (c.awaited_label(id), made.awaited_label(again));
+    let common = matches!(c.def(id), Def::Lines(LineDef::CommonTangent(_)));
+    let named = |label: Option<&LateLabel>| label.is_some_and(|l| *l != LateLabel::Dormant);
+    labels.0 == labels.1 || (common && named(labels.0) && named(labels.1))
+}
+
 /// Whether the command that made `id` has the same outputs in `made`, with
 /// the labels that `name` gives them, and the ones without a label wait for
 /// the same one.
@@ -224,7 +237,7 @@ pub(crate) fn same_outputs(
         && outputs.iter().zip(again).all(|(id, again)| {
             label(id).as_deref() == public_label(made, again)
                 && c.kind(*id) == made.kind(again)
-                && c.awaited_label(*id) == made.awaited_label(again)
+                && awaits_alike(c, *id, made, again)
         })
 }
 

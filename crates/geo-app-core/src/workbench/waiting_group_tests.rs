@@ -1,0 +1,191 @@
+//! Commands with a fixed number of outputs of which some are not defined
+//! when the command runs: every way to keep, read and edit the document.
+
+use super::late_reader_tests::{assert_rebuilds_alike, value};
+use super::late_tests::{assert_replays, documents, labels};
+use super::Workbench;
+use std::collections::BTreeSet;
+use std::io::{Cursor, Read};
+
+/// Two circles that cross have two common tangents, circles apart have four.
+const CROSSING: &str = "A = (0, 0)\nB = (3.5, 0)\nc = Circle(A, 3)\nd = Circle(B, 1)\nZ = (9, 9)\n\
+                        t = Tangent(c, d)";
+
+fn place(wb: &mut Workbench, label: &str, x: f64, y: f64) {
+    let id = wb.construction().id(label).unwrap();
+    assert!(wb.move_point(id, x, y), "{label}");
+}
+
+/// The labels of the command that made `label`, in the order of its outputs.
+fn slots(wb: &Workbench, label: &str) -> Vec<String> {
+    let c = wb.construction();
+    let id = c.id(label).unwrap_or_else(|| panic!("no {label}"));
+    let name = |id| Some(c.label(id)).filter(|label| !label.starts_with('\0'));
+    let slots = c.output_slots(id).expect("a command with fixed outputs");
+    let label = |id| name(id).unwrap_or_default().to_owned();
+    slots.into_iter().map(label).collect()
+}
+
+fn reopen(wb: &Workbench) -> Workbench {
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut opened = Workbench::default();
+    opened.load_bytes(&bytes, "saved.ggb").unwrap();
+    assert_eq!(opened.file_import_losses(), (0, 0), "{:?}", opened.notice);
+    opened
+}
+
+fn assert_defined(wb: &Workbench, names: &[&str]) {
+    for label in names {
+        let shown = format!("{:?}", value(wb, label));
+        assert!(shown.starts_with("Line"), "{label}: {shown}");
+    }
+}
+
+#[test]
+fn common_tangents_of_crossing_circles_are_saved_and_get_the_other_two_later() {
+    for mut wb in documents(CROSSING) {
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "", ""]);
+        let mut opened = reopen(&wb);
+        assert_eq!(slots(&opened, "t_{1}"), ["t_{1}", "t_{2}", "", ""]);
+        assert_rebuilds_alike(&mut opened, "opened");
+        for (wb, inner) in [(&mut wb, ["t_{4}", "t_{3}"]), (&mut opened, ["f", "g"])] {
+            place(wb, "B", 6.0, 0.0);
+            let all = ["t_{1}", "t_{2}", inner[0], inner[1]];
+            assert_eq!(slots(wb, "t_{1}"), all);
+            assert_defined(wb, &all);
+            assert_rebuilds_alike(wb, "apart");
+            assert_eq!(slots(&reopen(wb), "t_{1}"), all);
+            // The inner ones are not defined again, and keep their labels.
+            place(wb, "B", 3.5, 0.0);
+            assert_eq!(slots(wb, "t_{1}"), all);
+            assert_rebuilds_alike(wb, "crossing again");
+        }
+    }
+    // An undo step is read as a file, which has no name for them.
+    for mut wb in documents(CROSSING) {
+        assert_rebuilds_alike(&mut wb, "crossing");
+        place(&mut wb, "B", 6.0, 0.0);
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "f", "g"]);
+    }
+}
+
+/// `label` of the tangents is renamed or deleted with the others.
+#[test]
+fn common_tangents_of_crossing_circles_can_be_edited() {
+    for mut wb in documents(CROSSING) {
+        for (from, to) in [("t_{1}", "v"), ("t_{2}", "w")] {
+            wb.rename_object(from, to).unwrap();
+            assert_rebuilds_alike(&mut wb, to);
+        }
+        assert_eq!(slots(&wb, "v"), ["v", "w", "", ""]);
+        // An undo step is read as a file, which has no name for the others.
+        place(&mut wb, "B", 6.0, 0.0);
+        assert_eq!(slots(&wb, "v"), ["v", "w", "f", "g"]);
+        assert_rebuilds_alike(&mut wb, "apart");
+        wb.rename_object("f", "u").unwrap();
+        assert_eq!(slots(&wb, "v"), ["v", "w", "u", "g"]);
+        assert_rebuilds_alike(&mut wb, "renamed");
+        assert!(wb.undo() && wb.undo());
+        assert_eq!(slots(&wb, "v"), ["v", "w", "", ""]);
+        assert!(wb.undo());
+        assert_eq!(slots(&wb, "v"), ["v", "t_{2}", "", ""]);
+        assert!(wb.redo());
+        assert_eq!(slots(&wb, "v"), ["v", "w", "", ""]);
+    }
+    for mut wb in documents(CROSSING) {
+        for x in [4.0, 6.0] {
+            place(&mut wb, "B", x, 0.0);
+            let before = labels(&wb);
+            let id = wb.construction().id("t_{2}").unwrap();
+            assert!(wb.delete(id), "{x}: {:?}", wb.notice);
+            assert_eq!(labels(&wb), ["A", "B", "Z", "c", "d"], "{x}");
+            assert_replays(&wb, "deleted");
+            assert!(wb.undo());
+            assert_eq!(labels(&wb), before, "{x}");
+            assert_rebuilds_alike(&mut wb, "undone");
+        }
+    }
+}
+
+/// The construction in the saved file of `wb`.
+fn saved_xml(wb: &Workbench) -> String {
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut xml = String::new();
+    let mut file = zip.by_name("geogebra.xml").unwrap();
+    file.read_to_string(&mut xml).unwrap();
+    xml
+}
+
+/// The third tangent appears alone when the circles touch.
+#[test]
+fn a_common_tangent_of_touching_circles_can_be_edited() {
+    for mut wb in documents(CROSSING) {
+        place(&mut wb, "B", 4.0, 0.0);
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{3}", ""]);
+        assert_eq!(wb.definition("t_{3}"), Some("Tangent(c, d)"));
+        place(&mut wb, "B", 6.0, 0.0);
+        let all = ["t_{1}", "t_{2}", "t_{4}", "t_{3}"];
+        assert_eq!(slots(&wb, "t_{1}"), all);
+        assert_rebuilds_alike(&mut wb, "apart");
+        assert!(wb.undo());
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "t_{3}", ""]);
+        assert_rebuilds_alike(&mut wb, "touching");
+        wb.rename_object("t_{3}", "v").unwrap();
+        assert_rebuilds_alike(&mut wb, "renamed");
+        let id = wb.construction().id("v").unwrap();
+        assert!(wb.delete(id), "{:?}", wb.notice);
+        assert_eq!(labels(&wb), ["A", "B", "Z", "c", "d"]);
+        assert!(wb.undo());
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}", "v", ""]);
+    }
+}
+
+/// Files of version 1.4.0 name only the tangents that were defined, and with
+/// an arc they are not always the first ones.
+#[test]
+fn a_file_that_names_only_the_defined_common_tangents_opens() {
+    let arc = |command: &str, from: &str, to: &str| {
+        format!("A = {from}\nB = {to}\nc = {command}(O, A, B)")
+    };
+    let mut places = BTreeSet::new();
+    for first in [
+        "c = Circle(O, 3.5)".to_owned(),
+        "c = Circle(O, 1)".to_owned(),
+        "c = Circle(O, 6)".to_owned(),
+        arc("CircularArc", "(1, 0)", "(0, 1)"),
+        arc("CircularSector", "(0, -1)", "(1, 0)"),
+        arc("CircularSector", "(-1, -1)", "(1, 0)"),
+        arc("CircularArc", "(1, 0)", "(-1, -1)"),
+        arc("CircularArc", "(1, 1)", "(1, -1)"),
+        arc("CircularArc", "(1, -1.5)", "(1, 1.5)"),
+        arc("CircularArc", "(1, 0)", "(1, 1.8)"),
+    ] {
+        let script = format!("O = (0, 0)\n{first}\nD = (4, 0)\nd = Circle(D, 1)");
+        let live = Workbench::from_script(&format!("{script}\nt = Tangent(c, d)")).unwrap();
+        let named = labels(&live).into_iter().find(|l| l.starts_with('t'));
+        let named = named.unwrap();
+        let all = slots(&live, &named);
+        places.insert(all.iter().map(String::is_empty).collect::<Vec<_>>());
+        let output = |names: Vec<&String>| -> String {
+            let names = names.into_iter().enumerate();
+            let names = names.map(|(at, name)| format!(" a{at}=\"{name}\""));
+            format!("<output{}/>", names.collect::<String>())
+        };
+        let xml = saved_xml(&live);
+        let full = output(all.iter().collect());
+        assert!(xml.contains(&full), "{first}: no {full}");
+        let short = output(all.iter().filter(|name| !name.is_empty()).collect());
+        let mut opened = Workbench::default();
+        opened
+            .load_for_export(xml.replace(&full, &short).as_bytes(), "short.ggb")
+            .unwrap_or_else(|e| panic!("{first}: {e}"));
+        assert_eq!(slots(&opened, &named), all, "{first}");
+        for label in all.iter().filter(|name| !name.is_empty()) {
+            assert_eq!(value(&opened, label), value(&live, label), "{label}");
+        }
+        assert_replays(&opened, "short");
+        assert_eq!(slots(&reopen(&opened), &named), all, "{first}");
+    }
+    assert!(places.len() >= 5, "{places:?}");
+}

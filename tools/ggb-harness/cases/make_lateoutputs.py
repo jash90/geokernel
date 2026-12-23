@@ -148,6 +148,29 @@ cases.case("waitingaxes", ["k = 0", "c: x^2 + k y^2 = 4"], [
 cases.case("waitingpoints", ["k = 0", "c: x^2 + k y^2 = 4"], [
     run("F = Focus(c)"), run("V = Vertex(c)"), setn("k", 2), undo, reload, setn("k", 2),
 ])
+# Two circles that cross have two common tangents, circles apart have four.
+CIRCLES = ["A = (0, 0)", "B = (3.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"]
+COMMON = "t = Tangent(c, d)"
+cases.case("latecommon", CIRCLES, [
+    run(COMMON), mv("B", 6, 0), mv("B", 3.5, 0), undo, reload,
+])
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run("u = 1"), reload, mv("B", 6, 0), run("w = 1"), undo, reload,
+])
+cases.case("latecommon", CIRCLES + [COMMON], [
+    mv("B", 6, 0), run("Delete(t_{3})"), undo, run("Delete(t_{1})"), undo, reload,
+    run("Delete(t_{1})"), undo,
+])
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run("Delete(t_{1})"), undo, mv("B", 6, 0), reload,
+])
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run('Rename(t_{2}, "b1")'), mv("B", 6, 0), run("u = 1"), reload,
+])
+# The third one appears alone when the circles touch.
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run("u = 1"), mv("B", 4, 0), mv("B", 6, 0), reload,
+])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

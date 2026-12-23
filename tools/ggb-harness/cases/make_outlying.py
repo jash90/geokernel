@@ -154,9 +154,12 @@ cases.case("commontangent", [
     "O = (0, 0)", "A = (4, 0)", "B = (-4, 0)", "k = CircularArc(O, A, B)",
     "D = (6, 0)", "E = (7, 0)", "d = Circle(D, E)", "t = Tangent(k, d)",
 ], [
+    {"action": "run", "line": "u = 1"},
     mv("A", 0, 4), outlying("k", True), outlying("k", False), mv("D", 8, 0),
     outlying("k", True), outlying("k", False), mv("A", 4, 0),
 ])
+# The other two tangents get their labels on the way.
+cases.cases[-1]["track_live_labels"] = True
 
 # ClosestPoint of two segments is their line intersection.
 cases.case("closest", [
