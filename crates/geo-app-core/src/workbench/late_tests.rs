@@ -362,6 +362,20 @@ fn a_late_output_is_in_the_view_of_its_command(document: Document) {
     }
 }
 
+/// The line can write the index of its object in the other way.
+#[test]
+fn a_function_keeps_its_variable_in_the_dialog() {
+    for (script, head) in [
+        ("f_{1}(t) = t^2\nf_1(t) = t^3", "f_1(t) ="),
+        ("f_1(t) = t^2\nf_{1}(t) = t^3", "f_{1}(t) ="),
+        ("f_1(t) = t^2", "f_1(t) ="),
+    ] {
+        let wb = typed(script);
+        let label = labels(&wb).remove(0);
+        assert_eq!(wb.redefinition_head(&label).as_deref(), Some(head));
+    }
+}
+
 fn a_late_output_can_be_redefined_through_the_dialog(document: Document) {
     let mut wb = tangent(document, "");
     assert_eq!(wb.redefinition_head("f").as_deref(), Some("f ="));

@@ -1970,7 +1970,9 @@ impl Log {
             .find(|entry| entry.labels.iter().any(|l| l == label))?;
         let body = split_comment(&entry.line).0;
         let end = body.find([':', '='])?;
-        if !defined_labels(body).eq([label]) {
+        let own = |name: &str| name == label || brace_twin(label).as_deref() == Some(name);
+        let mut names = defined_labels(body);
+        if !names.next().is_some_and(own) || names.next().is_some() {
             return Some(format!("{label} ="));
         }
         body.get(..=end).map(|head| head.trim().to_owned())
