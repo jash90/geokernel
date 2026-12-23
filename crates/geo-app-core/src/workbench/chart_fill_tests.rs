@@ -54,10 +54,15 @@ fn reopened(wb: &Workbench) -> Workbench {
 }
 
 fn recorded(case: u32) -> Workbench {
+    changed(case, |file| file)
+}
+
+fn changed(case: u32, change: impl Fn(String) -> String) -> Workbench {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
-    let file = std::fs::read(format!("{dir}/saved-chart-defaults-{case:03}.xml")).unwrap();
+    let file = std::fs::read_to_string(format!("{dir}/saved-chart-defaults-{case:03}.xml"));
     let mut wb = Workbench::default();
-    wb.load_bytes(&file, "charts.xml").unwrap();
+    wb.load_bytes(change(file.unwrap()).as_bytes(), "charts.xml")
+        .unwrap();
     wb
 }
 
@@ -261,6 +266,36 @@ fn copy_visual_style_takes_the_hatch_of_a_file() {
             "{source} {target}"
         );
         assert!(wb.undo());
+    }
+}
+
+/// `setColorVisualStyle` sets the angle and the distance whatever hatch the
+/// target has.
+#[test]
+fn copy_visual_style_replaces_a_hatch_of_a_file() {
+    for (source, target) in [("q", "r"), ("bars", "r"), ("q", "bars")] {
+        let mut wb = changed(2, |file| {
+            let (before, element) = file.split_once(&format!("label=\"{target}\">")).unwrap();
+            let hatch = [
+                "hatchAngle=\"30\" hatchDistance=\"20\"",
+                "hatchAngle=\"60\" hatchDistance=\"35\"",
+            ];
+            let element = element.replacen(hatch[0], hatch[1], 1);
+            format!("{before}label=\"{target}\">{element}")
+        });
+        assert_eq!(look(&wb, target)[2..], ["1", "60", "35"], "{target}");
+        let ids = [source, target].map(|name| wb.construction().id(name).unwrap());
+        wb.copy_visual_style(ids[0], ids[1]);
+        wb.finish_style_edits();
+        for wb in [&wb, &reopened(&wb)] {
+            assert_eq!(
+                look(wb, target)[2..],
+                ["1", "30", "20"],
+                "{source} {target}"
+            );
+        }
+        assert!(wb.undo());
+        assert_eq!(look(&wb, target)[2..], ["1", "60", "35"], "{target}");
     }
 }
 

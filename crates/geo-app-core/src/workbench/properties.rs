@@ -1433,7 +1433,7 @@ impl Workbench {
     /// value. A value the object cannot have is left out.
     pub(super) fn style_property(&mut self, id: Id, field: Field, raw: &str) {
         let label = self.construction.label(id).to_owned();
-        if !field.supports_with(&self.construction, None, id)
+        if !field.supports_with(&self.construction, self.saved_style(&label), id)
             // the colour drawn now is not worth looking through the polygons
             || field != Field::Color && self.property_value(id, field) == raw
         {
