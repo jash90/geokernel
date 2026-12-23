@@ -114,6 +114,9 @@ impl Construction {
 }
 
 #[cfg(test)]
+mod input_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -127,6 +130,7 @@ mod tests {
         let plain = bars(list, list);
         let integral = |bounds: &str| bars(&format!("{{Integral(f, {bounds}), 3, 4}}"), list);
         let wide = |width: &str| format!("BarChart({list}, {list}, {width})");
+        let joined = |join: &str| format!("StepGraph({list}, {list}, {join})");
         let centred = |center: &str| format!("PieChart({{1, 2}}, {center})");
         let other = |first: &str, last| {
             let ys = format!("{{2, 3, {last}}}");
@@ -292,6 +296,14 @@ mod tests {
                 &bars("KeepIf(a > 1, a, {1, 2, 3, 4})", "{2, 3, 9}"),
                 number(3),
             ),
+            // The same value written in another way.
+            (&centred("(1, 2)"), &centred("(1, 1 + 1)"), values),
+            (&wide("1"), &wide("0.5 + 0.5"), values),
+            (&wide("0.5"), &wide("1 / 2"), values),
+            (&wide("60°"), &wide("30° + 30°"), values),
+            (&wide("60°"), &wide("pi / 3"), number(3)),
+            (&joined("true"), &joined("true"), same),
+            (&joined("true"), &joined("1 < 2"), values),
             (&plain, "2 + 3", Some(Redefined::Other)),
             (&plain, "Histogram({0, 1}, {3})", Some(Redefined::Other)),
             ("Histogram({0, 1}, {3})", &plain, None),

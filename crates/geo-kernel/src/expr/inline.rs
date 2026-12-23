@@ -3,8 +3,8 @@
 
 use super::{entry, free_decimal, free_fraction, map_children, CallOp, Entry, ExprDef, IfMode};
 use super::{ListOp, Node};
-use crate::algo::calculus::CalculusDef;
-use crate::kernel::{Construction, Def, Id};
+use crate::algo::arc::ArcDef;
+use crate::kernel::{locus::LocusDef, Construction, Def, Id};
 
 /// The most nodes a comparison looks at. Inputs beyond it count as different.
 const MAX_COMPARED: u64 = super::parse::MAX_COST;
@@ -62,9 +62,11 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
 
 /// Whether the inputs `a` and `b` print one definition. Labels are the only
 /// names in it, so objects without one are compared by what defines them, as
-/// a command object or as a node of an expression. A command object whose own
-/// inputs have no label is only known for the definite integral, the distance
-/// and the midpoint: any other counts as different here.
+/// a command object or as a node of an expression.
+/// What the construction keeps beside a command object, such as the
+/// expression of a `Sequence` of points, the run of a tool or an equation, is
+/// not compared, and how free coordinates or a free angle were written is not
+/// kept: such an input counts as different from any other.
 pub(crate) fn same_input(c: &Construction, a: Id, b: Id) -> bool {
     let mut pending = vec![(term(c, a), term(c, b))];
     for _ in 0..MAX_COMPARED {
@@ -107,47 +109,60 @@ fn same_literal(c: &Construction, a: Option<Id>, b: Option<Id>) -> bool {
 }
 
 fn same_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>) -> bool {
-    match (a, b) {
-        (Def::Distance(p, q), Def::Distance(r, s)) | (Def::Midpoint(p, q), Def::Midpoint(r, s)) => {
-            pending.extend([(term(c, p), term(c, r)), (term(c, q), term(c, s))]);
-            true
-        }
-        (Def::Calculus(a), Def::Calculus(b)) => match (integral(a), integral(b)) {
-            (Some((command, old)), Some((other, new))) => {
-                let id = |id: u32| term(c, Id(id as usize));
-                let same = command == other && old.len() == new.len();
-                pending.extend(old.into_iter().zip(new).map(|(a, b)| (id(a), id(b))));
-                same
-            }
-            _ => a == b,
-        },
-        // The construction keeps what these are made of beside them.
-        (Def::PenStroke | Def::Turtle | Def::Walk(_) | Def::Image(_), _) => false,
-        _ => a == b,
+    // A number has its literal beside it, and a Boolean has one spelling.
+    if a.is_free() {
+        return a == b && matches!(a, Def::Number(_) | Def::Boolean(_));
     }
+    // The construction keeps what these are made of beside them.
+    if matches!(
+        a,
+        Def::PenStroke
+            | Def::Turtle
+            | Def::Walk(_)
+            | Def::Image(_)
+            | Def::Arc(ArcDef::Frozen { .. })
+            | Def::Locus(LocusDef::Frozen)
+    ) {
+        return false;
+    }
+    let pair = |(&a, &b): (&Id, &Id)| (term(c, a), term(c, b));
+    let mut b = b;
+    if let (Some(old), Some(new)) = (a.list(), b.list()) {
+        let (old_items, new_items) = (c.list(old), c.list(new));
+        if old_items.len() != new_items.len() {
+            return false;
+        }
+        pending.extend(old_items.iter().zip(new_items).map(pair));
+        b = b.with_list(old);
+    }
+    let (old, new) = (a.parents(), b.parents());
+    let (old, new) = (old.as_slice(), new.as_slice());
+    pending.extend(old.iter().zip(new).map(pair));
+    old.len() == new.len() && differ_in(a, b, old.iter().zip(new))
 }
 
-/// The inputs of a definite integral, with what else tells its commands
-/// apart: whether it is between two functions, and the numeric one.
-fn integral(def: CalculusDef) -> Option<([bool; 2], Vec<u32>)> {
-    let (command, inputs, evaluate) = match def {
-        CalculusDef::DefiniteIntegral {
-            function,
-            a,
-            b,
-            evaluate,
-            numeric,
-        } => ([false, numeric], vec![function, a, b], evaluate),
-        CalculusDef::IntegralFunctions {
-            f,
-            g,
-            a,
-            b,
-            evaluate,
-        } => ([true, false], vec![f, g, a, b], evaluate),
-        _ => return None,
+/// Whether two definitions are one command and differ in `inputs` alone.
+/// Groups of definitions name their inputs in fields of many shapes, but each
+/// is a number of its own in the debug form, which has every field. So all
+/// the numbers that differ there must be those of the inputs that do.
+fn differ_in<'a>(a: Def, b: Def, inputs: impl Iterator<Item = (&'a Id, &'a Id)>) -> bool {
+    let fields = |def: Def| {
+        let text = format!("{def:?}");
+        let digits = |a: &u8, b: &u8| a.is_ascii_digit() == b.is_ascii_digit();
+        let runs = text.as_bytes().chunk_by(digits);
+        runs.map(<[u8]>::to_vec).collect::<Vec<_>>()
     };
-    Some((command, inputs.into_iter().chain(evaluate).collect()))
+    let number = |id: &Id| id.0.to_string().into_bytes();
+    let (a, b) = (fields(a), fields(b));
+    let same_shape = a.len() == b.len();
+    let mut found: Vec<_> = a.into_iter().zip(b).filter(|(a, b)| a != b).collect();
+    let mut inputs: Vec<_> = inputs
+        .filter(|(a, b)| a != b)
+        .map(|(a, b)| (number(a), number(b)))
+        .collect();
+    found.sort_unstable();
+    inputs.sort_unstable();
+    same_shape && found == inputs
 }
 
 fn same_node(
