@@ -2,22 +2,20 @@
 
 use super::{assignment, normalize_calls, split_arguments, split_call, split_comment};
 use super::{split_list_literal, ungroup};
-use crate::expr::{
-    self,
-    lex::{tokens, Tok},
-};
+use crate::expr::lex::{tokens, Tok};
 use crate::kernel::Construction;
 
 /// The deepest arguments that are compared one by one, and the most marks
 /// around one of them.
 const MAX_DEPTH: usize = 32;
 
-/// Whether `line` writes the definition of the journal line `old`, as
-/// `Construction.replace` finds by comparing the printed ones: the same
-/// commands and lists around the same expressions.
+/// Whether `line` writes the definition of the journal line `old`: the same
+/// text but for its spaces, the brackets around an argument and the spelling
+/// of the brackets of a command. `Construction.replace` compares the printed
+/// definitions, which are the same for some other lines as well.
 pub fn writes_again(c: &Construction, old: &str, line: &str) -> bool {
     match (definition(c, old), definition(c, line)) {
-        (Some(old), Some(new)) => same(c, &old, &new, MAX_DEPTH),
+        (Some(old), Some(new)) => same(&old, &new, MAX_DEPTH),
         _ => false,
     }
 }
@@ -59,7 +57,7 @@ fn bare(whole: &str) -> &str {
     whole
 }
 
-fn same(c: &Construction, old: &str, new: &str, depth: usize) -> bool {
+fn same(old: &str, new: &str, depth: usize) -> bool {
     let (old, new) = (bare(old), bare(new));
     if same_tokens(old, new) {
         return true;
@@ -68,11 +66,7 @@ fn same(c: &Construction, old: &str, new: &str, depth: usize) -> bool {
         return false;
     };
     let all = |old: &[&str], new: &[&str]| {
-        old.len() == new.len()
-            && old
-                .iter()
-                .zip(new)
-                .all(|(old, new)| same(c, old, new, depth))
+        old.len() == new.len() && old.iter().zip(new).all(|(old, new)| same(old, new, depth))
     };
     if let (Some(old), Some(new)) = (split_list_literal(old), split_list_literal(new)) {
         return all(&old, &new);
@@ -82,7 +76,7 @@ fn same(c: &Construction, old: &str, new: &str, depth: usize) -> bool {
             return all(&old, &new);
         }
     }
-    expr::inline::same_source(c, old, new)
+    false
 }
 
 /// Whether two sources differ in their spaces alone. A number counts as it is
@@ -124,7 +118,7 @@ mod tests {
             ("PieChart({1, k})", "PieChart({k, 1})", false),
             ("PieChart({1, k})", "PieChart({1, k, 2})", false),
             ("PieChart({1, k})", "Mean({1, k})", false),
-            ("PieChart({1, 2 k})", "PieChart({1, 2 * k})", true),
+            ("PieChart({1, 2 k})", "PieChart({1, 2 * k})", false),
             ("PieChart({1, 2 (k + 1)})", "PieChart({1, 2 k + 1})", false),
             ("PieChart({1, -f(k)})", "PieChart({1, - f(k)})", true),
             ("PieChart({1, 2 * -k})", "PieChart({1, 2 - k})", false),
@@ -144,7 +138,7 @@ mod tests {
             ),
             (
                 "PieChart({1, Tool($arg(Midpoint(A, B)), 2 k)})",
-                "PieChart({1, Tool(Midpoint(A, B), 2*k)})",
+                "PieChart({1, Tool(Midpoint(A, B), 2k)})",
                 true,
             ),
             (

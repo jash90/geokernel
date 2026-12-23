@@ -1,12 +1,11 @@
 //! Inputs written in the place of an argument, which have no label: whether
-//! two of them print one definition, and whether one is a constant.
+//! two of them print other definitions, and whether one is a constant.
 
 use super::{entry, free_decimal, free_fraction, map_children, CallOp, Entry, ExprDef, IfMode};
 use super::{ListOp, Node};
-use crate::algo::arc::ArcDef;
-use crate::kernel::{locus::LocusDef, Construction, Def, Id};
+use crate::kernel::{Construction, Def, Id};
 
-/// The most nodes a comparison looks at. Inputs beyond it count as different.
+/// The most nodes a comparison looks at.
 const MAX_COMPARED: u64 = super::parse::MAX_COST;
 
 /// What stands in one place of a printed definition.
@@ -60,112 +59,90 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
     }
 }
 
-/// Whether the inputs `a` and `b` print one definition. Labels and local
-/// variables are the only names in it, so objects without a label are compared
-/// by what defines them, as a command object or as a node of an expression.
-/// What the construction keeps beside a command object, such as the
-/// expression of a `Sequence` of points, the run of a tool or an equation, is
-/// not compared, and how free coordinates or a free angle were written is not
-/// kept: such an input counts as different from any other.
-pub(crate) fn same_input(c: &Construction, a: Id, b: Id) -> bool {
+/// Whether the inputs `a` and `b` print definitions that are certainly not the
+/// same. Labels and local variables are the only names in them, so objects
+/// without a label are compared by what defines them, as a command object or
+/// as a node of an expression.
+///
+/// In doubt they do not differ. That is so where the construction keeps more
+/// beside a command than its inputs (the expression of a `Sequence` of points,
+/// the run of a tool, the branch of an intersection), and where it has one
+/// form for two spellings.
+pub(crate) fn differ(c: &Construction, a: Id, b: Id) -> bool {
     let mut pending = vec![(term(c, a), term(c, b))];
     for _ in 0..MAX_COMPARED {
         let Some(pair) = pending.pop() else {
-            return true;
-        };
-        let same = match pair {
-            (Term::Object(a), Term::Object(b)) => a == b,
-            (Term::Rule(a, x), Term::Rule(b, y)) => {
-                same_literal(c, x, y) && same_rule(c, a, b, &mut pending)
-            }
-            (Term::Node(a, i), Term::Node(b, j)) => same_node(c, (a, i), (b, j), &mut pending),
-            _ => false,
-        };
-        if !same {
             return false;
+        };
+        let differ = match pair {
+            (Term::Object(a), Term::Object(b)) => a != b,
+            (Term::Rule(a, x), Term::Rule(b, y)) => {
+                other_literal(c, x, y) || other_rule(c, a, b, &mut pending)
+            }
+            (Term::Node(a, i), Term::Node(b, j)) => other_node(c, (a, i), (b, j), &mut pending),
+            (Term::Rule(rule, _), Term::Node(d, i)) | (Term::Node(d, i), Term::Rule(rule, _)) => {
+                let node = &entry(c, d).nodes[i as usize];
+                let literal = super::children(node).next().is_none();
+                // One command can be an object here and a node there, and a
+                // literal too. No operation is an object without a label.
+                is_command(node) == rule.is_free() || !is_command(node) && !literal
+            }
+            (Term::Object(_), _) | (_, Term::Object(_)) => true,
+        };
+        if differ {
+            return true;
         }
     }
     false
 }
 
-/// Whether two arguments are one expression, however their operations are
-/// written.
-pub(crate) fn same_source(c: &Construction, a: &str, b: &str) -> bool {
-    let parse = |source| super::parse::parse_argument(c, source);
-    let (Ok(a), Ok(b)) = (parse(a), parse(b)) else {
-        return false;
-    };
-    a.root == b.root && a.nodes == b.nodes && a.lits == b.lits
-}
-
 /// A free number holds its value alone; how it was written is kept beside it.
-fn same_literal(c: &Construction, a: Option<Id>, b: Option<Id>) -> bool {
-    match (a, b) {
-        (Some(a), Some(b)) => {
-            free_decimal(c, a) == free_decimal(c, b) && free_fraction(c, a) == free_fraction(c, b)
-        }
-        _ => true,
-    }
+fn other_literal(c: &Construction, a: Option<Id>, b: Option<Id>) -> bool {
+    a.zip(b).is_some_and(|(a, b)| {
+        free_decimal(c, a) != free_decimal(c, b) || free_fraction(c, a) != free_fraction(c, b)
+    })
 }
 
-fn same_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>) -> bool {
-    // A number has its literal beside it, and a Boolean has one spelling.
-    if a.is_free() {
-        return a == b && matches!(a, Def::Number(_) | Def::Boolean(_));
-    }
-    // The construction keeps what these are made of beside them.
-    if matches!(
-        a,
-        Def::PenStroke
-            | Def::Turtle
-            | Def::Walk(_)
-            | Def::Image(_)
-            | Def::Arc(ArcDef::Frozen { .. })
-            | Def::Locus(LocusDef::Frozen)
-    ) {
-        return false;
+/// Whether two definitions are certainly other commands. The inputs of one
+/// command are left to compare.
+fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>) -> bool {
+    if a.is_free() || b.is_free() {
+        return a != b;
     }
     let pair = |(&a, &b): (&Id, &Id)| (term(c, a), term(c, b));
-    let mut b = b;
     if let (Some(old), Some(new)) = (a.list(), b.list()) {
-        let (old_items, new_items) = (c.list(old), c.list(new));
-        if old_items.len() != new_items.len() {
-            return false;
+        let (old, new) = (c.list(old), c.list(new));
+        if old.len() != new.len() {
+            return true;
         }
-        pending.extend(old_items.iter().zip(new_items).map(pair));
-        b = b.with_list(old);
+        pending.extend(old.iter().zip(new).map(pair));
     }
     let (old, new) = (a.parents(), b.parents());
     let (old, new) = (old.as_slice(), new.as_slice());
     pending.extend(old.iter().zip(new).map(pair));
-    old.len() == new.len() && differ_in(a, b, old.iter().zip(new))
+    old.len() != new.len() || command_name(&a) != command_name(&b)
 }
 
-/// Whether two definitions are one command and differ in `inputs` alone.
-/// Groups of definitions name their inputs in fields of many shapes, but each
-/// is a number of its own in the debug form, which has every field. So all
-/// the numbers that differ there must be those of the inputs that do.
-fn differ_in<'a>(a: Def, b: Def, inputs: impl Iterator<Item = (&'a Id, &'a Id)>) -> bool {
-    let fields = |def: Def| {
-        let text = format!("{def:?}");
-        let digits = |a: &u8, b: &u8| a.is_ascii_digit() == b.is_ascii_digit();
-        let runs = text.as_bytes().chunk_by(digits);
-        runs.map(<[u8]>::to_vec).collect::<Vec<_>>()
-    };
-    let number = |id: &Id| id.0.to_string().into_bytes();
-    let (a, b) = (fields(a), fields(b));
-    let same_shape = a.len() == b.len();
-    let mut found: Vec<_> = a.into_iter().zip(b).filter(|(a, b)| a != b).collect();
-    let mut inputs: Vec<_> = inputs
-        .filter(|(a, b)| a != b)
-        .map(|(a, b)| (number(a), number(b)))
-        .collect();
-    found.sort_unstable();
-    inputs.sort_unstable();
-    same_shape && found == inputs
+/// The names of the variants around the first input in the debug form, which
+/// tell the commands of a group apart. Later fields can be a state that is
+/// not printed, but those of an integral say which command it is.
+fn command_name(def: &Def) -> String {
+    if matches!(def, Def::Calculus(_)) {
+        return letters(def);
+    }
+    let mut text = format!("{def:?}");
+    let end = text.find(|c: char| c.is_ascii_digit());
+    text.truncate(end.unwrap_or(text.len()));
+    text
 }
 
-fn same_node(
+fn letters(form: &impl std::fmt::Debug) -> String {
+    let mut text = format!("{form:?}");
+    text.retain(|c| !c.is_ascii_digit());
+    text
+}
+
+fn other_node(
     c: &Construction,
     (a, i): (ExprDef, u32),
     (b, j): (ExprDef, u32),
@@ -180,6 +157,8 @@ fn same_node(
     let same = match (bare(e, i), bare(f, j)) {
         // Both undefined literals print as '?' in the definition.
         (Node::Num(x), Node::Num(y)) if x.is_nan() && y.is_nan() => true,
+        // The numbers in a command can be places in tables of the kernel.
+        (x, y) if is_command(&x) => letters(&x) == letters(&y),
         (x, y) => x == y,
     };
     if !same
@@ -189,13 +168,13 @@ fn same_node(
         || e.variable != f.variable
         || e.curve_parameter != f.curve_parameter
     {
-        return false;
+        return true;
     }
     let children = |e: &Entry, i: u32| super::children(&e.nodes[i as usize]).collect::<Vec<_>>();
     let (left, right) = (children(e, i), children(f, j));
     let pairs = left.iter().zip(&right);
     pending.extend(pairs.map(|(&i, &j)| (node_term(c, a, i), node_term(c, b, j))));
-    left.len() == right.len()
+    left.len() != right.len()
 }
 
 /// Whether the tree of `d` reads no object and holds no command: the

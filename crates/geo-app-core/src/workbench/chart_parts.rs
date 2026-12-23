@@ -62,7 +62,8 @@ impl Workbench {
     }
 
     /// What becomes of the chart `target` when `line` writes the definition
-    /// it has: nothing, but its random numbers are drawn again.
+    /// its line in the journal has: nothing, but its random numbers are drawn
+    /// again. The text decides, so no other line is taken for the old one.
     fn written_again(&self, target: Id, line: &str) -> Option<Redefined> {
         let c = &self.construction;
         let label = c.label(target);
@@ -80,29 +81,18 @@ impl Workbench {
     }
 
     /// What `line`, which the construction just refused as the definition of
-    /// `target`, makes of the parts of the chart `target`. Where the kernel
-    /// finds other inputs, the line of the journal decides.
+    /// `target`, makes of the parts of the chart `target`.
     fn redefined_chart(&self, target: Id, line: &str) -> Option<Redefined> {
-        let change = self.construction.redefined_parts(target);
-        match change {
-            Some(Redefined::Chart(..) | Redefined::Values) => {
-                self.written_again(target, line).or(change)
-            }
-            Some(Redefined::Same | Redefined::Other) | None => change,
-        }
+        let change = self.construction.redefined_parts(target)?;
+        self.written_again(target, line).or(Some(change))
     }
 
-    /// The chart that has the definition `line` already, which was refused
-    /// with `error`: `Construction.replace` leaves it alone. The line can hold
+    /// The chart that has the definition `line` already, which was refused:
+    /// `Construction.replace` leaves it alone. The line can hold
     /// an argument that only the reader of a file defines.
-    pub(super) fn kept_chart(&self, line: &str, error: &str) -> Option<Id> {
+    pub(super) fn kept_chart(&self, line: &str) -> Option<Id> {
         let target = assignment_target(&self.construction, line)?;
-        let change = if Self::requires_redefinition_replay(error) {
-            self.redefined_chart(target, line)
-        } else {
-            self.written_again(target, line)
-        };
-        (change == Some(Redefined::Same)).then_some(target)
+        (self.written_again(target, line) == Some(Redefined::Same)).then_some(target)
     }
 
     /// Builds the journal `next`, which gives the label of `target` the

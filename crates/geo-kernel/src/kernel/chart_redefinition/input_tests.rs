@@ -99,7 +99,7 @@ fn commands_of_commands_are_compared_by_their_inputs() {
                 c.redefined_parts(id)
             };
             let same = [change(&old), change(&spaced)];
-            if same != [Some(Redefined::Same); 2] {
+            if same != [Some(Redefined::Values); 2] {
                 wrong.push(format!("{command}: {same:?}"));
             }
             let changed = change(&new);
@@ -151,7 +151,7 @@ fn local_variables_are_compared_by_their_names() {
         };
         // The solving commands of a Giac build take these names alone.
         let (same, renamed) = (change("t"), change("z"));
-        if same != Some(Redefined::Same) || !matches!(renamed, Some(Redefined::Chart(..))) {
+        if same != Some(Redefined::Values) || !matches!(renamed, Some(Redefined::Chart(..))) {
             wrong.push(format!("{command}: {same:?}, {renamed:?}"));
         }
     }

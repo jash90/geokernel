@@ -188,7 +188,8 @@ fn a_cell_keeps_its_chart_of_integrals() {
     }
 }
 
-/// `2 c` and `2 * c` print one definition, whatever command `c` is.
+/// `2 c` and `2 * c` print one definition, whatever command `c` is. The chart
+/// takes the new line, but it is no other chart.
 #[test]
 fn the_operations_around_a_command_can_be_written_in_another_way() {
     let commands = [
@@ -224,7 +225,6 @@ fn the_operations_around_a_command_can_be_written_in_another_way() {
         });
         let line = format!("pie = PieChart({{2*({command}) + 3, 2}})");
         for (how, from_file, mut wb) in copies(wb) {
-            let journal = wb.snapshot_text();
             if !saved(&wb).contains_key("pie") {
                 // The reader of a file skips a list with such an expression.
                 let nested = ["Intersect(Line(", "Intersect(Circle("];
@@ -232,8 +232,10 @@ fn the_operations_around_a_command_can_be_written_in_another_way() {
                 assert!(from_file && nested, "{how}: {command}");
                 continue;
             }
+            let styles = saved(&wb)["pie"].clone();
             wb.run_line(&line).unwrap();
-            assert!(wb.snapshot_text() == journal, "{how}: {command}");
+            assert_eq!(saved(&wb)["pie"], styles, "{how}: {command}");
+            assert!(wb.snapshot_text().contains(&line), "{how}: {command}");
         }
     }
 }
@@ -273,4 +275,114 @@ fn another_name_of_a_local_variable_is_kept() {
             assert_eq!(now, expected, "{copy}: {how}");
         }
     }
+}
+
+/// A definition is tried before the journal is replayed with it, and the
+/// empty cells it made for that are gone by then.
+#[test]
+fn a_chart_can_read_a_cell_that_was_empty() {
+    let cell = |name| geo_kernel::spreadsheet::Address::parse(name).unwrap();
+    for (old, new) in [
+        ("PieChart({1, 2, 3})", "PieChart({1, C5, 3})"),
+        ("PieChart(A1:A3)", "PieChart(A1:A4)"),
+        ("BarChart({1, 2}, {3, 4})", "BarChart({1, 2}, {3, C5})"),
+    ] {
+        let mut named = prepared();
+        named.run_line(&format!("chart = {old}")).unwrap();
+        let mut script = restored(&named);
+        named.run_line(&format!("chart = {new}")).unwrap();
+        script
+            .attach_script("A", "click", &format!("chart = {new}"))
+            .unwrap();
+        script.set_scripts_allowed(true);
+        script.run_line("RunClickScript(A)").unwrap();
+        let mut in_cell = prepared();
+        for definition in [old, new] {
+            in_cell
+                .edit_spreadsheet_cell(cell("B1"), &format!("={definition}"))
+                .unwrap();
+        }
+        for (wb, label) in [(named, "chart"), (script, "chart"), (in_cell, "B1")] {
+            let read = new.contains("C5").then_some("C5").unwrap_or("A4");
+            let c = wb.construction();
+            let mut reads: Vec<_> = c.inputs(c.id(label).unwrap()).collect();
+            reads.extend(reads.clone().into_iter().flat_map(|id| c.reads(id)));
+            let empty = c.id(read).filter(|id| reads.contains(id));
+            assert!(empty.is_some(), "{label}: {new}");
+            restored(&wb);
+        }
+    }
+}
+
+/// Where the kernel cannot tell whether a line is another definition, the
+/// chart takes the line and keeps its styles: neither gets lost.
+#[test]
+fn a_line_in_doubt_is_written_and_loses_no_style() {
+    let mut wrong = Vec::new();
+    for (old, new) in [
+        // coordinates and an angle inside a command
+        (
+            "PieChart({2 x(Intersect(Line(A, (1, 2)), h)) + 1, 2})",
+            "PieChart({2*x(Intersect(Line(A, (1, 2)), h)) + 1, 2})",
+        ),
+        (
+            "PieChart({2 x(Intersect(Rotate(g, 30°), h)) + 1, 2})",
+            "PieChart({2*x(Intersect(Rotate(g, 30°), h)) + 1, 2})",
+        ),
+        // the kernel has one form for both
+        (
+            "PieChart({1, 2}, Intersect(c, q))",
+            "PieChart({1, 2}, Intersect(c, q, 1))",
+        ),
+        ("PieChart({Mean(2, 5), 2})", "PieChart({Mean({2, 5}), 2})"),
+        (
+            "PieChart({Length(1..3), 2})",
+            "PieChart({Length(Sequence(1, 3)), 2})",
+        ),
+        (
+            "BarChart({2, 3, 4}, {2, 3, 4}, Angle(1))",
+            "BarChart({2, 3, 4}, {2, 3, 4}, Angle(2 - 1))",
+        ),
+    ] {
+        let mut wb = prepared();
+        wb.run_line("q = Circle(B, 2)").unwrap();
+        if let Err(error) = wb.run_line(&format!("chart = {old}")) {
+            wrong.push(format!("{old}: {error}"));
+            continue;
+        }
+        edit(&mut wb, "chart", |style| {
+            style.parts = Some([(2, hatched())].into());
+        });
+        for (how, mut wb) in [("restored", restored(&wb)), ("typed", wb)] {
+            let styles = saved(&wb)["chart"].clone();
+            let line = format!("chart = {new}");
+            wb.run_line(&line).unwrap();
+            assert_eq!(saved(&wb)["chart"], styles, "{how}: {new}");
+            assert!(wb.snapshot_text().contains(&line), "{how}: {new}");
+            assert!(wb.undo());
+            assert!(wb.snapshot_text().contains(old), "{how}: {new}: undone");
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// An intersection keeps which of its points it is, and that is not printed.
+#[test]
+fn a_moved_intersection_is_no_other_definition() {
+    let mut wb = Workbench::from_script(
+        "A = (-5, 0)\nB = (0, 0)\nO = (0, 0)\nc = Circle(O, 2)\n\
+         pie = PieChart({2 x(Intersect(Segment(A, B), c, 1)) + 9, 2})",
+    )
+    .unwrap();
+    edit(&mut wb, "pie", |style| {
+        style.parts = Some([(2, hatched())].into());
+    });
+    let styles = saved(&wb)["pie"].clone();
+    for x in [4.0, 5.0, 0.0] {
+        let b = wb.construction().id("B").unwrap();
+        assert!(wb.move_point(b, x, 0.0));
+    }
+    let line = "pie = PieChart({2*x(Intersect(Segment(A, B), c, 1)) + 9, 2})";
+    wb.run_line(line).unwrap();
+    assert_eq!(saved(&wb)["pie"], styles);
 }

@@ -1544,7 +1544,7 @@ impl Workbench {
     }
 
     fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
-        if let Some(chart) = self.kept_chart(line, &error) {
+        if let Some(chart) = self.kept_chart(line) {
             // One undo step all the same, as for any other line.
             let label = self.construction.label(chart).to_owned();
             let group = self.begin_event_group();
