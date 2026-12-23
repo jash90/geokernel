@@ -973,6 +973,21 @@ impl Workbench {
             thumbnail,
             ..self.export_presentation(view)
         };
+        // The journal can have such an end under the name of another object.
+        let late = |end: &Option<&str>| end.is_some_and(|end| self.log.line_labels.named_in(end));
+        let ends = presentation.slider_bounds.iter();
+        let live: Vec<_> = ends
+            .filter(|(_, ends)| ends.iter().any(late))
+            .filter_map(|(&label, _)| Some((label, c.slider_bound_sources(c.id(label)?))))
+            .collect();
+        for (label, live) in &live {
+            let ends = presentation.slider_bounds.get_mut(label);
+            for (end, live) in ends.into_iter().flatten().zip(live) {
+                if late(end) {
+                    *end = live.as_deref();
+                }
+            }
+        }
         let (edited_styles, edited_animation) = self.edited_file_styles(&presentation);
         presentation
             .object_styles

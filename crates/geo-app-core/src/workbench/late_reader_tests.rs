@@ -53,7 +53,9 @@ pub(super) fn content(wb: &Workbench) -> Vec<String> {
     };
     let lines = describe(wb, |label| {
         let reads = c.reads(c.id(label).unwrap());
-        let reads: Vec<_> = reads.into_iter().map(|id| c.label(id)).collect();
+        // The label of an object without a name says when it was made.
+        let name = |id| Some(c.label(id)).filter(|label| !label.starts_with('\0'));
+        let reads: Vec<_> = reads.into_iter().map(name).collect();
         format!("{reads:?}")
     });
     lines.into_iter().map(shown).collect()
@@ -274,6 +276,17 @@ fn a_late_label_changes_nothing_that_reads_a_name() {
                 Line("V_{3} = (5, 5)"),
                 Line("S = (1, 1)"),
                 Edit("S", Field::DynamicRed, "x(V_{3}) / 10"),
+            ],
+        ),
+        (
+            "a slider with ends beside a formula that comes first",
+            CELLS,
+            &[
+                Cell("E1", "=C1 + 1"),
+                Cell("C1", "5"),
+                Line("s = Slider(0, 9)"),
+                Edit("s", Field::SliderMin, "C1 - 6"),
+                Edit("s", Field::SliderMax, "C1"),
             ],
         ),
         (
