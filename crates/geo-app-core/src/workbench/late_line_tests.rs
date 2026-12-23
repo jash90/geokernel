@@ -9,6 +9,8 @@ use super::Workbench;
 use crate::spreadsheet::{Insert, Selection};
 use geo_kernel::spreadsheet::Address;
 
+type Edit = fn(&mut Workbench) -> bool;
+
 fn delete(wb: &mut Workbench, label: &str) -> bool {
     wb.delete(wb.construction().id(label).unwrap())
 }
@@ -43,7 +45,6 @@ fn formula_first(mut wb: Workbench) -> Workbench {
 /// another one in the next rebuild, is refused and changes nothing.
 #[test]
 fn an_edit_by_a_name_that_the_lines_do_not_have_is_refused() {
-    type Edit = fn(&mut Workbench) -> bool;
     let edits: &[(&str, Edit)] = &[
         ("delete the vertex", |wb| delete(wb, "C1")),
         ("delete the number", |wb| delete(wb, "C1_{1}")),
@@ -255,7 +256,7 @@ fn an_empty_cell_that_makes_room_is_a_number_in_a_file() {
 /// Without the vertices the formula reads the empty cell again.
 #[test]
 fn the_command_beside_an_empty_cell_can_be_deleted() {
-    let edits: [(&str, fn(&mut Workbench) -> bool); 3] = [
+    let edits: [(&str, Edit); 3] = [
         ("conic", |wb| delete(wb, "c")),
         ("vertex", |wb| delete(wb, "A1")),
         ("column", |wb| wb.delete_columns(cell("B1")).is_ok()),
