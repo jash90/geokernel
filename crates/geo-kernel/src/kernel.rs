@@ -1297,7 +1297,7 @@ pub struct Construction {
     images: image::Images,
     charts: std::collections::BTreeMap<Id, algo::charts::ChartData>,
     /// What the last refused redefinition makes of the parts of a chart.
-    redefined_chart: Option<chart_redefinition::Refused>,
+    redefined_chart: Option<(Id, chart_redefinition::Redefined)>,
     walks: std::collections::BTreeMap<Id, algo::walk::WalkData>,
     /// The conic records the variables of an iteration hold during its
     /// walk, which readers take in place of the element they copy.

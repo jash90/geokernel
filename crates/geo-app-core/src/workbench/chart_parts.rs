@@ -81,18 +81,13 @@ impl Workbench {
 
     /// What `line`, which the construction just refused as the definition of
     /// `target`, makes of the parts of the chart `target`. Where the kernel
-    /// finds other inputs, the line of the journal decides, unless a name of
-    /// it has got an object since.
+    /// finds other inputs, the line of the journal decides.
     fn redefined_chart(&self, target: Id, line: &str) -> Option<Redefined> {
-        let c = &self.construction;
-        let change = c.redefined_parts(target);
+        let change = self.construction.redefined_parts(target);
         match change {
-            Some(Redefined::Chart(..) | Redefined::Values)
-                if c.redefined_inputs(target).is_empty() =>
-            {
+            Some(Redefined::Chart(..) | Redefined::Values) => {
                 self.written_again(target, line).or(change)
             }
-            Some(Redefined::Chart(..) | Redefined::Values) => change,
             Some(Redefined::Same | Redefined::Other) | None => change,
         }
     }
@@ -108,17 +103,6 @@ impl Workbench {
             self.written_again(target, line)
         };
         (change == Some(Redefined::Same)).then_some(target)
-    }
-
-    /// The journal `log` with the definition `line` in the place of the one of
-    /// `target`, or after the later objects that a chart reads there.
-    pub(super) fn replaced(&self, log: &Log, target: Id, line: &str) -> Option<Log> {
-        let c = &self.construction;
-        let label = c.label(target);
-        let added = c.redefined_inputs(target).iter();
-        let added: Vec<_> = added.map(|&id| c.label(id)).collect();
-        log.replaced_after_inputs(label, line, &added)
-            .or_else(|| log.replaced(label, line))
     }
 
     /// Builds the journal `next`, which gives the label of `target` the

@@ -1,5 +1,5 @@
 //! The styles of single bars and slices when a chart is defined again,
-//! against the files `saved-chart-parts-013` to `-026` record.
+//! against the files `saved-chart-parts-013` to `-025` record.
 
 use super::chart_parts_tests::{
     bar_chart, color_tags, colored, edit, opened, pictures, recorded, restored, saved, tags_of,
@@ -114,7 +114,7 @@ fn older_tags(class: &str, parts: &ChartParts) -> SavedTags {
 #[test]
 fn a_chart_defined_again_keeps_the_styles_the_reference_keeps() {
     let mut wrong = Vec::new();
-    for case in (13..=23).chain(25..=26) {
+    for case in (13..=23).chain([25]) {
         let expected = tags_of(&recorded(case as u32));
         let (wb, lines) = styled(case);
         let before = saved(&wb);

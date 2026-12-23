@@ -168,8 +168,10 @@ impl Workbench {
     fn replace_in_sheet_use(&mut self, line: &str, error: String) -> Result<(), String> {
         let target = geo_kernel::script::assignment_target(&self.construction, line)
             .ok_or_else(|| error.clone())?;
+        let label = self.construction.label(target).to_owned();
         let next = self
-            .replaced(&self.log, target, line)
+            .log
+            .replaced(&label, line)
             .ok_or_else(|| error.clone())?;
         let restored = self.restore_redefined(next, target, line);
         restored.map_err(|refused| refused.unwrap_or(error))?;
