@@ -11,6 +11,10 @@ use super::*;
 pub(crate) struct LineLabels(BTreeMap<String, Option<String>>);
 
 impl LineLabels {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub(crate) fn contains(&self, label: &str) -> bool {
         self.0.contains_key(label)
     }
@@ -19,16 +23,20 @@ impl LineLabels {
         self.0.keys().map(String::as_str)
     }
 
+    /// Whether every object still has its label in `made`.
+    pub(crate) fn stay(&self, c: &Construction, made: &Construction) -> bool {
+        self.iter().all(|label| stays(c, made, label))
+    }
+
     /// Whether the objects still have these labels in `made`, after an edit of
     /// the document `c`, unless they are gone: the updates of a replay give
     /// the labels again, and another one can be free then.
     pub(crate) fn kept(&self, c: &Construction, made: &Construction) -> bool {
-        let slot = |c: &Construction, id| c.output_slots(id)?.iter().position(|&slot| slot == id);
         self.0.iter().all(|(label, written)| {
-            let Some(id) = c.id(label) else { return true };
-            if let Some(other) = made.id(label) {
-                return slot(c, id) == slot(made, other);
+            if made.id(label).is_some() {
+                return stays(c, made, label);
             }
+            let Some(id) = c.id(label) else { return true };
             let same_kind = |id: Id, other: Id| c.kind(id) == made.kind(other);
             match written {
                 Some(written) => !made.id(written).is_some_and(|other| same_kind(id, other)),
@@ -70,6 +78,15 @@ impl LineLabels {
         }
         let published = changes.published.iter().map(|&id| c.label(id).to_owned());
         self.0.extend(published.map(|label| (label, None)));
+    }
+}
+
+/// Whether the object `label` is the same output of its command in `made`.
+fn stays(c: &Construction, made: &Construction, label: &str) -> bool {
+    let slot = |c: &Construction, id| c.output_slots(id)?.iter().position(|&slot| slot == id);
+    match (c.id(label), made.id(label)) {
+        (Some(id), Some(other)) => slot(c, id) == slot(made, other),
+        (id, other) => id == other,
     }
 }
 

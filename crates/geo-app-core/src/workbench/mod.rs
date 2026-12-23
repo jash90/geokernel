@@ -2959,6 +2959,10 @@ mod late;
 #[cfg(test)]
 mod late_edit_tests;
 #[cfg(test)]
+mod late_file_tests;
+#[cfg(test)]
+mod late_line_tests;
+#[cfg(test)]
 mod late_reader_tests;
 #[cfg(test)]
 mod late_tests;

@@ -35,7 +35,7 @@ impl Workbench {
             .iter()
             .filter_map(|(label, _)| waiting(label)?.first().copied())
             .collect();
-        if groups.is_empty() {
+        if groups.is_empty() && line_labels.is_empty() {
             return Ok(());
         }
         let name = |label: &str| {
@@ -43,6 +43,10 @@ impl Workbench {
             pair.map_or(label, |(_, to)| to).to_owned()
         };
         let (made, _) = self.replay(log)?;
+        // A list of the labels leaves out the ones that are in no line.
+        if !line_labels.stay(c, &made) {
+            return Err("an output would lose the label that came late".into());
+        }
         if groups.iter().all(|&id| same_outputs(c, &made, id, &name)) {
             return Ok(());
         }
