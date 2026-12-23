@@ -1283,18 +1283,18 @@ impl Workbench {
         file_object_styles: Option<FileObjectStyles>,
         renamed: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_| Ok(()))
+        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_, _, _| Ok(()))
     }
 
-    /// `restore_renamed` when `accept` takes the replayed construction. When it
-    /// does not, nothing changes.
+    /// `restore_renamed` when `accept` takes the replayed construction and its
+    /// journal. When it does not, nothing changes.
     fn restore_accepted(
         &mut self,
         log: Log,
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
         renamed: Option<(&str, &str)>,
-        accept: impl FnOnce(&Construction) -> Result<(), String>,
+        accept: impl FnOnce(&mut Self, &mut Construction, &mut Log) -> Result<(), String>,
     ) -> Result<(), String> {
         #[cfg(test)]
         if let Some(e) = self.fail_rebuilds.clone() {
@@ -1303,7 +1303,7 @@ impl Workbench {
         }
         let replayed = self
             .replay(&log)
-            .and_then(|(c, kept)| accept(&c).map(|()| (c, kept)));
+            .and_then(|(mut c, mut kept)| accept(self, &mut c, &mut kept).map(|()| (c, kept)));
         let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {

@@ -14,6 +14,12 @@ fn sticks(count: usize) -> String {
     format!("StickGraph({}, {})", numbers(count), numbers(count))
 }
 
+/// The random numbers of the document, `s` with an operation around it.
+fn drawn(wb: &Workbench) -> [geo_kernel::Value; 2] {
+    let c = wb.construction();
+    ["r", "s"].map(|label| c.value(c.id(label).unwrap()))
+}
+
 fn pie(count: usize) -> Workbench {
     Workbench::from_script(&format!("L = {{1, 2}}\np = PieChart({})", numbers(count))).unwrap()
 }
@@ -38,13 +44,11 @@ fn a_large_pie_that_takes_the_place_of_another_can_be_saved() {
 fn a_chart_with_more_colors_than_a_file_can_hold_is_refused() {
     let mut wb = pie(MANY);
     wb.run_line("r = random()").unwrap();
+    wb.run_line("s = 2 random()").unwrap();
     wb.run_line("M = {1, 2}").unwrap();
     assert!(wb.undo());
-    let drawn = |wb: &Workbench| {
-        let c = wb.construction();
-        c.value(c.id("r").unwrap())
-    };
-    let number = drawn(&wb);
+    let numbers = drawn(&wb);
+    let rebuilds = wb.rebuilds();
     let state = |wb: &Workbench| {
         (
             wb.snapshot_text(),
@@ -55,7 +59,8 @@ fn a_chart_with_more_colors_than_a_file_can_hold_is_refused() {
     let before = state(&wb);
     let refused = Err("object appearance is too large".to_owned());
     assert_eq!(wb.run_line(&format!("p = {}", sticks(MANY))), refused);
-    assert_eq!(drawn(&wb), number);
+    assert_eq!(drawn(&wb), numbers);
+    assert_eq!((wb.rebuilds(), &wb.notice), (rebuilds, &None));
     assert!(state(&wb) == before);
     assert_eq!(wb.saved_style("p"), None);
     assert!(wb.redo());
@@ -71,10 +76,14 @@ fn a_cell_refuses_such_a_chart_too() {
     let mut wb = Workbench::default();
     wb.edit_spreadsheet_cell(address, &format!("=PieChart({})", numbers(MANY)))
         .unwrap();
+    wb.run_line("r = random()").unwrap();
+    wb.run_line("s = 2 random()").unwrap();
+    let numbers = drawn(&wb);
     let before = (wb.snapshot_text(), wb.export_ggb(None).unwrap());
     let sticks = format!("={}", sticks(MANY));
     let refused = Err("object appearance is too large".to_owned());
     assert_eq!(wb.edit_spreadsheet_cell(address, &sticks), refused);
+    assert_eq!(drawn(&wb), numbers);
     assert!((wb.snapshot_text(), wb.export_ggb(None).unwrap()) == before);
 }
 

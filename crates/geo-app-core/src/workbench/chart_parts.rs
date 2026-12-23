@@ -2,7 +2,7 @@
 //! and the room an object's style has in the journal.
 
 use super::file::APPEARANCE_LIMIT;
-use super::{UndoState, Workbench};
+use super::Workbench;
 use crate::chart_parts::{in_file, replacement, saved_parts};
 use crate::scriptlog::Log;
 use geo_import::export::element_class;
@@ -11,7 +11,7 @@ use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::{assignment_target, writes_again};
-use geo_kernel::Id;
+use geo_kernel::{Construction, Id};
 use std::sync::Arc;
 
 const TOO_LARGE: &str = "object appearance is too large";
@@ -131,50 +131,64 @@ impl Workbench {
             Some(Redefined::Other) => self.record_lost_parts(&mut next, target),
             Some(Redefined::Same | Redefined::Values) | None => {}
         }
-        let before = held.is_some().then(|| {
-            let mut log = self.copy(&self.log);
-            log.record_random_values(c);
-            self.state(log)
-        });
         // A new chart has not seen the rows of the old one.
         let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
-        self.restore_renamed(next, false, None, renamed)
-            .map_err(|_| None)?;
+        let notice = self.notice.clone();
+        self.restore_accepted(next, false, None, renamed, |wb, c, log| match &held {
+            Some(parts) => {
+                c.carry_chart_parts_from(&wb.construction, renamed);
+                wb.check_room(c, log, &label, parts)
+            }
+            None => Ok(()),
+        })
+        .map_err(|error| {
+            let too_large = error == TOO_LARGE;
+            if too_large {
+                self.notice = notice;
+            }
+            too_large.then_some(error)
+        })?;
         if let Some(id) = self.construction.id(&label) {
             if let (Some(Redefined::Values), Some(count)) = (change, count) {
                 self.construction.keep_chart_parts(id, count);
             }
-            if let Some((parts, before)) = held.zip(before) {
+            if let Some(parts) = held {
                 self.hold_parts(id, &parts);
-                // A file has room for so many parts, whatever else it holds.
-                if self
-                    .export_ggb(None)
-                    .is_err_and(|error| error.too_many_items())
-                {
-                    self.take_back(before, &label, count);
-                    return Err(Some(TOO_LARGE.to_owned()));
-                }
             }
         }
         Ok(())
     }
 
-    /// Goes back to the document `before` a new chart took the label `label`
-    /// of one that had `count` parts.
-    fn take_back(&mut self, before: UndoState, label: &str, count: Option<usize>) {
-        let UndoState {
-            log,
-            file_object_styles,
-            label_presentation,
-            ..
-        } = before;
-        if let Err(why) =
-            self.restore_presentation(log, false, file_object_styles, label_presentation)
-        {
-            self.keep_unrevertable(&why);
-        } else if let (Some(id), Some(count)) = (self.construction.id(label), count) {
-            self.construction.keep_chart_parts(id, count);
+    /// Refuses the construction `next` with the journal `log` when a file of
+    /// it has no room for the styles `parts` of the chart `label`, whatever
+    /// else it holds. The writer decides, on this document with both in the
+    /// place of its own, which it gets back.
+    fn check_room(
+        &mut self,
+        next: &mut Construction,
+        log: &mut Log,
+        label: &str,
+        parts: &SavedParts,
+    ) -> Result<(), String> {
+        let mut exchange = |wb: &mut Self| {
+            std::mem::swap(&mut wb.construction, next);
+            std::mem::swap(&mut wb.log, log);
+        };
+        let (sides, styles) = (
+            std::mem::take(&mut self.sides),
+            self.file_object_styles.clone(),
+        );
+        exchange(self);
+        if let Some(id) = self.construction.id(label) {
+            self.hold_parts(id, parts);
         }
+        let written = self.export_ggb(None);
+        exchange(self);
+        (self.sides, self.file_object_styles) = (sides, styles);
+        if written.is_err_and(|error| error.too_many_items()) {
+            return Err(TOO_LARGE.to_owned());
+        }
+        Ok(())
     }
 
     /// Adds `parts` to what the document's file says about the chart `id`. If
