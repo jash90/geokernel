@@ -913,7 +913,10 @@ impl Workbench {
     pub fn run_tool_lines(&mut self, lines: &[String]) -> Result<(), String> {
         self.finish_style_edits();
         self.begin_tool_use();
-        self.exec_lines(lines, true)
+        self.exec_lines(lines, true)?;
+        // the user wrote the script of a new button
+        self.allow_present_scripts();
+        Ok(())
     }
 
     /// Opens a tool use when none is open (see `ToolUse`).

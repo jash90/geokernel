@@ -249,8 +249,13 @@ fn ask_over_graphics(app: &mut App, ctx: &egui::Context, places: &Places) {
     if !crate::app::asks_for_scripts(app) || dock::PANELS.into_iter().any(asks) {
         return;
     }
+    let mut over = app.regions.graphics;
+    if places.panel(app.wb.active_view().panel()).is_none() {
+        // the active view has a window of its own
+        over = places.panels.first().map_or(over, |(_, rect)| *rect);
+    }
     egui::Area::new(Id::unique("script_question"))
-        .fixed_pos(app.regions.graphics.egui().min)
+        .fixed_pos(over.egui().min)
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| crate::app::script_consent(app, ui))
         });

@@ -2,8 +2,10 @@
 //! compares their texts with the reference; here the scripts run.
 
 use super::*;
+use crate::spreadsheet::Selection;
 use crate::workbench::Consent;
 use geo_kernel::kernel::control::encode_text;
+use geo_kernel::spreadsheet::Address;
 
 /// The file of `script` with GGB scripts, as Insert File opens it.
 fn file(script: &str, scripts: &[(&str, &str, &str)]) -> Workbench {
@@ -386,5 +388,35 @@ fn scripts_of_an_allowed_document_are_allowed_when_a_step_brings_them() {
     w.paste_objects(&mut copied).unwrap();
     assert!(w.undo() && w.redo());
     assert_eq!(text(&w, "t", "update"), "SetValue(a, 7)");
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    // typed in the dialog of the Button tool
+    let mut w = allowed_document();
+    let button = format!("n = $button(_, {})", fields("click", "SetValue(a, 7)"));
+    w.run_tool_lines(&[button]).unwrap();
+    w.end_tool_use();
+    assert!(w.undo() && w.redo());
+    assert_eq!(w.script_consent(), Consent::Allowed);
+    assert_eq!(click(&mut w, "n"), 7.0);
+}
+
+/// The fields of a script in the line of a control.
+fn fields(event: &str, script: &str) -> String {
+    ["ggbscript", event, script].map(encode_text).join(", ")
+}
+
+/// A table from outside can hold the line of a control.
+#[test]
+fn a_script_in_a_pasted_table_asks_again() {
+    let mut w = allowed_document();
+    let table = format!(
+        "\"=$inputBox(a, _, {})\"",
+        fields("update", "SetValue(a, 7)")
+    );
+    let cell = Address { column: 1, row: 1 };
+    w.paste_cells(None, &table, Selection::cells(cell, cell))
+        .unwrap();
+    assert_eq!(text(&w, "A1", "update"), "SetValue(a, 7)");
+    assert_eq!(w.script_consent(), Consent::Undecided);
+    assert!(w.undo());
     assert_eq!(w.script_consent(), Consent::Allowed);
 }
