@@ -271,8 +271,15 @@ fn the_dots_of_a_step_graph_cover_all_its_lines_in_an_svg_file() {
     // the first line in the colour of the dots, the second one in blue
     let file = include_bytes!("../../../../golden/ggb/saved/saved-chart-pixels-009.xml");
     let svg = svg_file(file, "steps");
-    let last = |colour: &str| svg.rfind(&format!("fill=\"{colour}\"")).unwrap();
-    assert!(last("#0000ff") < last("#993300"), "{svg}");
+    let paths: Vec<&str> = svg.split("<path ").collect();
+    let line = |path: &&str| path.contains("fill=\"#0000ff\"");
+    let after = &paths[paths.iter().rposition(line).unwrap()..];
+    let dots = after
+        .iter()
+        .filter(|path| path.contains("fill=\"#993300\""));
+    // both, each a loop of its own
+    let loops: usize = dots.map(|path| path.matches('M').count()).sum();
+    assert_eq!(loops, 2, "{svg}");
 }
 
 /// The view of `wb` as the pixels of charts are recorded, and a request for a
@@ -305,7 +312,9 @@ const NOT_IN_A_FILE: [&str; 9] = [
 fn charts_have_the_recorded_colours_in_an_svg_file() {
     let mut found = Vec::new();
     for case in RECORDED.split("\nfile ").skip(1) {
-        let mut lines = case.lines();
+        // a checkout on Windows ends the lines with "\r\n", and `lines` keeps
+        // the "\r" of a last line
+        let mut lines = case.lines().map(str::trim_end);
         let name = lines.next().unwrap();
         let recorded: Vec<&str> = lines
             .filter(|line| !NOT_IN_A_FILE.iter().any(|end| line.ends_with(end)))
@@ -428,36 +437,134 @@ fn pdf_objects(pdf: &[u8]) -> Vec<String> {
         .collect()
 }
 
+/// The opacity of every hatch that a PDF file of the view shows, in the order
+/// in which it paints them.
+fn hatch_opacities(wb: Workbench) -> Vec<f64> {
+    let (mut app, request) = chart_view(wb);
+    let (_, content) = super::of_view(&mut app, &request, super::page).unwrap();
+    let opacity = |&(_, image): &([f32; 6], usize)| {
+        let pixels = content.images[image].pixels.iter();
+        f64::from(pixels.map(|pixel| pixel.a()).max().unwrap()) / 255.0
+    };
+    content.patterns.iter().map(opacity).collect()
+}
+
 #[test]
-fn a_pdf_file_repeats_the_hatches_and_pictures_of_a_view() {
+fn a_pdf_file_has_the_hatches_and_pictures_that_the_reference_shows() {
+    // what GeoGebra writes for the same views: the opacity (`ca`) of every
+    // fill with a texture, without those at 0, as all pictures are
+    let written: [(&str, &[f64]); 10] = [
+        ("saved-chart-pixels-001.ggb", &[]),
+        // the hatched bar comes after a bar with a picture
+        ("saved-chart-pixels-004.ggb", &[]),
+        // two bars and a histogram
+        ("saved-chart-pixels-005.ggb", &[1.0, 1.0, 0.498]),
+        ("saved-chart-pixels-007.ggb", &[1.0, 1.0]),
+        // The second hatched bar comes after a plain one. The pie has a line
+        // of no width: the reference draws hairlines in its slices at 1, the
+        // port no marks.
+        ("saved-chart-parts-005.xml", &[1.0, 0.098, 0.0, 0.0]),
+        ("saved-canvas-sector-001.xml", &[]),
+        ("saved-painting-002.xml", &[0.498]),
+        ("saved-painting-004.xml", &[0.498, 0.4]),
+        // dynamic colours in the HSV space, which have no opacity
+        ("saved-styles-002.xml", &[1.0, 1.0, 1.0]),
+        ("saved-styles-005.xml", &[0.588, 0.588, 0.588]),
+    ];
+    let mut different = Vec::new();
+    for (name, expected) in written {
+        let found = hatch_opacities(pixel_tests::open(name));
+        let pairs = || found.iter().zip(expected);
+        if found.len() != expected.len() || pairs().any(|(a, b)| (a - b).abs() > 0.001) {
+            different.push(format!("{name}: {found:.3?}, not {expected:?}"));
+        }
+    }
+    assert!(different.is_empty(), "{}", different.join("\n"));
+}
+
+#[test]
+fn a_histogram_with_a_dynamic_hsv_colour_has_an_opaque_hatch_in_a_pdf_file() {
+    let opacity = |space: &str| {
+        let xml = format!(
+            r#"<geogebra format="5.0"><construction>
+            <command name="Histogram"><input a0="{{1, 2, 3}}" a1="{{3, 2}}"/><output a0="h"/></command>
+            <element type="numeric" label="h"><value val="5"/>
+              <lineStyle thickness="5" type="0" typeHidden="1"/><show object="true" label="false"/>
+              <objColor r="0" g="0" b="0" alpha="0.5" dynamicr="0.3" dynamicg="1" dynamicb="1"
+                colorSpace="{space}" fillType="1" hatchAngle="45" hatchDistance="10"/>
+            </element></construction></geogebra>"#
+        );
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "histogram.xml").unwrap();
+        hatch_opacities(wb)
+    };
+    assert_eq!(opacity("0"), [127.0 / 255.0]);
+    assert_eq!(opacity("1"), [1.0]);
+}
+
+#[test]
+fn hatched_slices_have_the_line_opacity_of_their_pie_in_a_pdf_file() {
+    use geo_app_core::properties::Field;
+    let mut wb = Workbench::from_script("p = PieChart({1, 1})").unwrap();
+    let edits = [
+        (Field::FillType, "1"),
+        (Field::FillOpacity, "80"),
+        (Field::Thickness, "5"),
+        (Field::LineOpacity, "40"),
+    ];
+    for (field, value) in edits {
+        wb.edit_property(&["p".into()], field, value, None).unwrap();
+    }
+    assert_eq!(hatch_opacities(wb), [0.4, 0.4]);
+}
+
+#[test]
+fn a_hatch_that_nothing_is_under_has_black_paper_in_a_pdf_file() {
+    let black = |opacity| {
+        let mut wb = pixel_tests::open("saved-styles-002.xml");
+        let field = geo_app_core::properties::Field::FillOpacity;
+        wb.edit_property(&["k".into()], field, opacity, None)
+            .unwrap();
+        let (mut app, request) = chart_view(wb);
+        let (_, content) = super::of_view(&mut app, &request, super::page).unwrap();
+        assert_eq!(content.patterns.len(), 3);
+        content.operators.matches(" 0 0 0 rg ").count()
+    };
+    // its trace, which the reference copies from the window, has none
+    assert_eq!(black("0"), black("71") + 1);
+}
+
+#[test]
+fn a_pdf_file_repeats_the_hatches_of_a_view() {
     let hatched = "p = Polygon((-3, -2), (3, -2), (1, 3))\nbars = BarChart({4}, {2})";
     let mut hatched = Workbench::from_script(hatched).unwrap();
     let both = ["p".into(), "bars".into()];
     let field = geo_app_core::properties::Field::FillType;
     hatched.edit_property(&both, field, "1", None).unwrap();
-    for (wb, fills) in [
-        (hatched, 2),
-        // a bar and a slice with a picture at 0.4 and 0.5, one bar opaque
-        (pixel_tests::open("saved-chart-pixels-001.ggb"), 3),
-        // the picture of a chart under a chessboard of its bar
-        (pixel_tests::open("saved-chart-pixels-005.ggb"), 7),
-    ] {
-        let (mut app, request) = chart_view(wb);
-        let pdf = super::pdf(&mut app, &request).unwrap();
-        let objects = pdf_objects(&pdf);
-        let page = &objects[2];
-        let painted: Vec<_> = objects[3].match_indices("/Pattern cs /P").collect();
-        assert_eq!(painted.len(), fills, "{page}");
-        for i in 0..fills {
-            assert!(objects[3].contains(&format!("/Pattern cs /P{i} scn ")));
-            let (_, number) = page.split_once(&format!("/P{i} ")).unwrap();
-            let number: usize = number.split(' ').next().unwrap().parse().unwrap();
-            let pattern = &objects[number - 1];
-            assert!(pattern.contains("/PatternType 1"), "{pattern}");
-            let (_, image) = pattern.split_once("/Im ").unwrap();
-            let image: usize = image.split(' ').next().unwrap().parse().unwrap();
-            assert!(objects[image - 1].contains("/Subtype /Image"), "{pattern}");
-        }
+    let (mut app, request) = chart_view(hatched);
+    let pdf = super::pdf(&mut app, &request).unwrap();
+    let (_, content) = super::of_view(&mut app, &request, super::page).unwrap();
+    let objects = pdf_objects(&pdf);
+    let page = &objects[2];
+    // the object that `text` names after `name`
+    let object = |text: &str, name: &str| {
+        let (_, number) = text.split_once(name).unwrap();
+        let number: usize = number.split(' ').next().unwrap().parse().unwrap();
+        objects[number - 1].clone()
+    };
+    let painted: Vec<_> = objects[3].match_indices("/Pattern cs /P").collect();
+    assert_eq!(painted.len(), 2, "{page}");
+    for (i, ([a, b, c, d, e, f], _)) in content.patterns.iter().enumerate() {
+        assert!(objects[3].contains(&format!("/Pattern cs /P{i} scn ")));
+        let pattern = object(page, &format!("/P{i} "));
+        assert!(pattern.contains("/PatternType 1"), "{pattern}");
+        let matrix = format!("/Matrix [{a} {b} {c} {d} {e} {f}]");
+        assert!(pattern.contains(&matrix), "{pattern}: {matrix}");
+        // the marks, and a mask that leaves the rest of the tile open
+        let marks = object(&pattern, "/Im ");
+        assert!(marks.contains("/Subtype /Image"), "{marks}");
+        let mask = object(&marks, "/SMask ");
+        assert!(mask.contains("/ColorSpace /DeviceGray"), "{mask}");
     }
 }
 

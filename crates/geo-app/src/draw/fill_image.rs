@@ -167,6 +167,11 @@ pub(super) fn look(
         Some(_) => return Look::plain(color, opacity),
         None => return Look::plain(Color32::TRANSPARENT, 1.0),
     };
+    // `HatchingHandler.setTexture` first sets a colour of no opacity, and a
+    // PDF file of the reference paints the picture at the opacity set last.
+    if super::PDF.get() {
+        return Look::plain(Color32::TRANSPARENT, 1.0);
+    }
     let dim = |c: Color32| if ghost { c.gamma_multiply(0.3) } else { c };
     let texture = cache(painter.ctx())
         .lock()

@@ -142,6 +142,7 @@ fn a_hatched_stick_keeps_its_outline_and_makes_no_pattern() {
         opacity: 0.1,
         fill: None,
         background: None,
+        pdf: None,
     };
     let looks = looks(
         c.chart(id).unwrap(),

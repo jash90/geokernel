@@ -550,7 +550,20 @@ fn mesh<'t>(
         let Some(transform) = image_transform(mesh, |p| (p.x, p.y)) else {
             return;
         };
+        // One picture for each colour. What repeats a tile in one mesh overlaps
+        // by less than a hundredth of a point (`SHARED_EDGE` of the charts), so
+        // the order of the colours does not matter.
+        let mut tints: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
+        let mut places = HashMap::new();
         for (tint, triangles) in by_colour(mesh) {
+            let place = *places.entry(tint).or_insert(tints.len());
+            if place == tints.len() {
+                tints.push((tint, triangles));
+            } else {
+                tints[place].1.extend(triangles);
+            }
+        }
+        for (tint, triangles) in tints {
             let tile_outline = union_outline(&triangles);
             if tile_outline.is_empty() {
                 continue;
@@ -597,20 +610,24 @@ fn by_colour(mesh: &Mesh) -> Vec<(Color32, Vec<[Pos2; 3]>)> {
 
 /// The outline of a union of triangles: the edges that no other triangle runs
 /// back, joined into loops. All triangles turn the same way, so the nonzero
-/// rule also fills what several of them cover.
+/// rule also fills what several of them cover. One without an area is left
+/// out.
 fn union_outline(triangles: &[[Pos2; 3]]) -> Vec<Segment> {
     type Key = (i64, i64);
     let key = |p: Pos2| ((p.x * 256.0).round() as i64, (p.y * 256.0).round() as i64);
     let edges = || {
-        triangles.iter().flat_map(|&[a, b, c]| {
-            let (u, v) = (b - a, c - a);
-            let [b, c] = if u.x * v.y < u.y * v.x {
-                [c, b]
-            } else {
-                [b, c]
+        let turned = triangles.iter().filter_map(|&[a, b, c]| {
+            // `f32` has too few digits for a thin triangle far off the page
+            let side = |p: Pos2| {
+                let [x, y] = [(p.x, a.x), (p.y, a.y)].map(|(p, a)| f64::from(p) - f64::from(a));
+                (x, y)
             };
-            [(a, b), (b, c), (c, a)]
-        })
+            let (u, v) = (side(b), side(c));
+            let turn = u.0 * v.1 - u.1 * v.0;
+            let turned = if turn < 0.0 { [a, c, b] } else { [a, b, c] };
+            (turn != 0.0).then_some(turned)
+        });
+        turned.flat_map(|[a, b, c]| [(a, b), (b, c), (c, a)])
     };
     let mut count: HashMap<(Key, Key), u32> = HashMap::new();
     for (p, q) in edges() {
@@ -1107,6 +1124,65 @@ mod tests {
                 assert_eq!(turns(&path, pos2(x, y)).abs(), times, "{x} {y}: {path:?}");
             }
         }
+    }
+
+    /// A mesh of squares beside each other, one of every colour.
+    fn squares(texture: eframe::egui::TextureId, colours: &[Color32]) -> Mesh {
+        let mut mesh = Mesh::with_texture(texture);
+        for (i, &color) in colours.iter().enumerate() {
+            let rect =
+                Rect::from_min_size(pos2(20.0 * i as f32, 0.0), eframe::egui::vec2(10.0, 10.0));
+            let uv = Rect::from_min_max(rect.min / 10.0, rect.max / 10.0);
+            mesh.add_rect_with_uv(rect, uv, color);
+        }
+        mesh
+    }
+
+    #[test]
+    fn a_pattern_is_one_picture_for_each_of_its_colours() {
+        let tile = ColorImage::filled([10, 10], Color32::WHITE);
+        let (red, blue) = (Color32::RED, Color32::BLUE);
+        let mesh = squares(
+            eframe::egui::TextureId::User(1),
+            &[red, blue, red, blue, red],
+        );
+        let mut items = Vec::new();
+        super::mesh(&mut items, Rect::EVERYTHING, &mesh, &|_| {
+            Some((&tile, true))
+        });
+        let fills = items.iter().map(|item| match item {
+            Item::Image {
+                image,
+                tile_outline,
+                ..
+            } => {
+                let starts = tile_outline
+                    .iter()
+                    .filter(|s| matches!(s, Segment::Move(_)));
+                (image.pixels[0], starts.count())
+            }
+            Item::Path { .. } => panic!("a path"),
+        });
+        assert_eq!(fills.collect::<Vec<_>>(), [(red, 3), (blue, 2)]);
+    }
+
+    #[test]
+    fn triangles_without_an_area_have_no_outline() {
+        // written with three digits, the corners would not be on one line
+        let flat = [
+            pos2(0.0, 0.0),
+            pos2(1000.0, 1.0 / 4096.0),
+            pos2(3000.0, 3.0 / 4096.0),
+        ];
+        assert_eq!(union_outline(&[flat, flat]).len(), 0);
+    }
+
+    #[test]
+    fn a_thin_triangle_that_reaches_far_outside_the_page_keeps_its_outline() {
+        // the sides from its first corner have equal coordinates as `f32`
+        let far = 67_108_864.0;
+        let thin = [pos2(-far, -far), pos2(300.0, 302.0), pos2(far, far)];
+        assert_eq!(union_outline(&[thin]).len(), 4);
     }
 
     #[test]

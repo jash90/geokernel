@@ -143,7 +143,7 @@ fn svg(app: &mut App, request: &PictureRequest) -> Result<String, String> {
         }
         let mut renderer = ViewRenderer::scaled(view_size, area, 1.0, (area.width, area.height));
         let shapes = renderer.shapes(app, |app, ui, rect| {
-            let _paths = crate::draw::vector_paths();
+            let _paths = crate::draw::vector_paths(false);
             canvas::paint_picture(app, ui, rect, false);
         });
         let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| renderer.texture(id));
@@ -179,7 +179,10 @@ fn of_view<T>(
 /// view, what the view paints as vector paths. The scale of the command
 /// does not reach it.
 fn pdf(app: &mut App, request: &PictureRequest) -> Result<Vec<u8>, String> {
-    of_view(app, request, page)
+    of_view(app, request, |app| {
+        let (size, content) = page(app)?;
+        pdf_document(size, &content)
+    })
 }
 
 /// `EuclidianView.calcPrintingScale`: centimetres a unit, a power of ten.
@@ -189,7 +192,8 @@ fn printing_scale(x_scale: f64) -> f64 {
     10f64.powf(-exp)
 }
 
-fn page(app: &mut App) -> Result<Vec<u8>, String> {
+/// The size of the page in points and what is on it.
+fn page(app: &mut App) -> Result<((f64, f64), vector_picture::PdfContent), String> {
     let (rect, transform) = app.view.ok_or("Widok nie jest gotowy.")?;
     let view_size = (rect.width(), rect.height());
     let area = area(app, view_size);
@@ -206,7 +210,7 @@ fn page(app: &mut App) -> Result<Vec<u8>, String> {
     );
     let mut renderer = ViewRenderer::scaled(view_size, area, 1.0, (area.width, area.height));
     let shapes = renderer.shapes(app, |app, ui, rect| {
-        let _paths = crate::draw::vector_paths();
+        let _paths = crate::draw::vector_paths(true);
         canvas::paint_picture(app, ui, rect, true);
     });
     let items = vector_picture::items(&shapes, &Glyphs::new(), &|id| renderer.texture(id));
@@ -214,8 +218,7 @@ fn page(app: &mut App) -> Result<Vec<u8>, String> {
         egui::Pos2::ZERO,
         egui::vec2(area.width as f32, area.height as f32),
     );
-    let content = vector_picture::pdf(&items, page, scale as f32);
-    pdf_document(size, &content)
+    Ok((size, vector_picture::pdf(&items, page, scale as f32)))
 }
 
 /// `AppD.simpleExportToClipboard`: the active view at twice its size, less

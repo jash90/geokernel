@@ -242,6 +242,33 @@ fn circles_arcs_and_sectors_fill_from_their_opacity() {
     assert!(inside(segment[0], 1.0));
 }
 
+#[test]
+fn a_fill_cuts_its_opacity_in_the_view_and_in_a_picture() {
+    // `GeoElement.setAlphaValue`: half of 255 is 127
+    for script in [
+        "k = Circle((0, 0), 2)",
+        "k = Polygon((0, 0), (2, 0), (1, 2))",
+    ] {
+        for detail in [false, true] {
+            let _detail = crate::draw::raster_detail(detail);
+            // a dashed circle in a picture is filled by a path
+            let edits = [("k", Field::FillOpacity, "50"), ("k", Field::LineType, "1")];
+            let (_, painted) = frames(script, &edits, 1);
+            let fills = painted[0]
+                .shapes
+                .iter()
+                .flat_map(|shape| match &shape.shape {
+                    Shape::Mesh(mesh) => mesh.vertices.iter().map(|v| v.color.a()).collect(),
+                    Shape::Path(path) => vec![path.fill.a()],
+                    _ => Vec::new(),
+                });
+            let mut faded: Vec<u8> = fills.filter(|alpha| (120..135).contains(alpha)).collect();
+            faded.dedup();
+            assert_eq!(faded, [127], "{script}, in a picture: {detail}");
+        }
+    }
+}
+
 /// The meshes of a frame that cover about `want` square points, within
 /// `slack` (the chords of a rim).
 fn covering(frame: &Frame, want: f64, slack: f64) -> Vec<&epaint::Mesh> {

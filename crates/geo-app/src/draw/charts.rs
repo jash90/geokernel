@@ -11,7 +11,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-use super::fill::{faded, Look};
+use super::fill::{eight_bit, faded, Look};
 use super::hatch::{Full, Hatch};
 use crate::interact::ViewTransform;
 use eframe::egui::emath::TSTransform;
@@ -96,6 +96,9 @@ pub(super) struct Parent {
     /// The hatch or picture the whole chart is filled with.
     pub fill: Option<(Pattern, Look)>,
     pub background: Option<[u8; 4]>,
+    /// In a PDF file, the opacity of the colour that is set before the first
+    /// bar or before every slice.
+    pub pdf: Option<f64>,
 }
 
 /// The look of every part of `chart`: the style of the part (`ChartStyle`)
@@ -115,7 +118,11 @@ pub(super) fn looks(
         Some(pie) => pie.fractions.len(),
         None => chart.parts().max(usize::from(bars)),
     };
+    let mut last = parent.pdf;
     let look = |part| {
+        if chart.pie.is_some() {
+            last = parent.pdf;
+        }
         let style = parts.get(part).map(|part| part.style);
         let own = style
             .and_then(|style| style.color)
@@ -128,7 +135,8 @@ pub(super) fn looks(
             None => parent.color,
         });
         let look = if bars || chart.pie.is_some() {
-            fill(parts.get(part), color, parent, &mut tile, &mut picture)
+            let part = parts.get(part);
+            fill(part, color, parent, &mut last, &mut tile, &mut picture)
         } else {
             // the path of a stick or a step has no interior
             Look::plain(color, 0.0)
@@ -144,11 +152,14 @@ pub(super) fn looks(
     (1..=count).map(look).collect()
 }
 
-/// The fill of one part (`ChartFilling.fill`).
+/// The fill of one part (`ChartFilling.fill`). In a PDF file `last` is the
+/// opacity of the colour that was set last, at which the reference paints a
+/// texture.
 fn fill(
     part: Option<Part<'_>>,
     color: Color32,
     parent: &Parent,
+    last: &mut Option<f64>,
     tile: &mut impl FnMut(Hatch<'_>) -> Result<Option<Tile>, Full>,
     picture: &mut impl FnMut(&Arc<RasterAsset>, f64) -> Look,
 ) -> Look {
@@ -157,6 +168,10 @@ fn fill(
     let pattern = style
         .and_then(|style| style.fill)
         .and_then(Pattern::from_code);
+    let paper = parent
+        .background
+        .filter(|&rgba| rgba != [0; 4])
+        .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
     if let Some(pattern) = pattern.filter(|pattern| pattern.is_hatch()) {
         let tile = tile(Hatch {
             pattern,
@@ -167,49 +182,50 @@ fn fill(
         });
         // Without room for its pattern a part looks as if it had none.
         if let Ok(pattern) = tile {
-            let paper = parent
-                .background
-                .filter(|&rgba| rgba != [0; 4])
-                .map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
-            return Look {
-                plain: faded(paper, alpha.unwrap_or(0.0)),
-                tint: color,
-                pattern,
+            let alpha = alpha.unwrap_or(0.0);
+            return match *last {
+                Some(last) => Look::in_pdf((paper, alpha), color, pattern, last),
+                None => Look {
+                    plain: faded(paper, eight_bit(alpha)),
+                    tint: color,
+                    pattern,
+                },
             };
         }
-    } else if let Some(image) = part
+    }
+    let image = part
         .and_then(|part| part.image)
-        .filter(|_| pattern == Some(Pattern::Image))
-    {
+        .filter(|_| pattern == Some(Pattern::Image));
+    let look = match (image, &parent.fill) {
         // `HatchingHandler.setTexture` takes the colour of the object for an
         // SVG picture. It gets the alpha of the part as it is, and a part
         // without one has -1, at which only the background shows.
-        return if image.is_svg() {
-            Look::plain(parent.color, parent.opacity)
-        } else {
-            picture(image, alpha.unwrap_or(-1.0))
-        };
-    }
-    match &parent.fill {
+        (Some(image), _) if image.is_svg() => Look::plain(parent.color, parent.opacity),
+        (Some(image), _) => picture(image, alpha.unwrap_or(-1.0)),
         // a picture keeps its own colours
-        Some((Pattern::Image, look)) => *look,
-        Some((_, look)) => Look {
-            tint: color,
-            ..*look
-        },
-        None => {
-            let alpha = alpha.filter(|&alpha| alpha >= 0.0);
-            let shown = parent.opacity > 0.0;
-            Look::plain(
-                color,
-                if shown {
-                    alpha.unwrap_or(parent.opacity)
-                } else {
-                    0.0
+        (None, Some((Pattern::Image, look))) => *look,
+        (None, Some((_, look))) => {
+            return match *last {
+                Some(last) if look.pattern.is_some() => {
+                    Look::in_pdf((paper, parent.opacity), color, look.pattern, last)
+                }
+                _ => Look {
+                    tint: color,
+                    ..*look
                 },
-            )
+            }
         }
+        (None, None) if parent.opacity > 0.0 => {
+            let alpha = alpha.filter(|&alpha| alpha >= 0.0);
+            Look::plain(color, alpha.unwrap_or(parent.opacity))
+        }
+        // nothing is painted, and no colour is set
+        (None, None) => return Look::plain(color, 0.0),
+    };
+    if let Some(last) = last {
+        *last = f64::from(look.plain.a()) / 255.0;
     }
+    look
 }
 
 struct Entry {
@@ -824,6 +840,7 @@ mod tests {
             opacity,
             fill,
             background: None,
+            pdf: None,
         };
         let picture = |_: &Arc<RasterAsset>, _| panic!("a part has a picture");
         looks(chart, parts, &parent, |color| color, tile, picture)
@@ -912,8 +929,9 @@ mod tests {
         assert!(slices < first_stroke, "{kinds:?}");
     }
 
-    /// How many meshes repeat the hatch that all bars of `script` have.
-    fn hatched_meshes(script: &str) -> usize {
+    /// The left edges of the bars in every mesh that repeats the hatch all bars
+    /// of `script` have, in units of the view.
+    fn hatched_meshes(script: &str) -> Vec<Vec<f64>> {
         let c = chart_construction(script);
         let id = c.id("bars").unwrap();
         let chart = c.chart(id).unwrap();
@@ -937,8 +955,19 @@ mod tests {
             frame.draw(&c, id, chart, Color32::RED, style);
         });
         out.textures_delta.clear();
-        let hatched = |shape: &&egui::epaint::ClippedShape| matches!(&shape.shape, Shape::Mesh(mesh) if mesh.texture_id == texture);
-        out.shapes.iter().filter(hatched).count()
+        let bars = |shape: &egui::epaint::ClippedShape| match &shape.shape {
+            Shape::Mesh(mesh) if mesh.texture_id == texture => {
+                let rects = mesh.vertices.as_chunks::<4>().0.iter();
+                let left = |rect: &[egui::epaint::Vertex; 4]| {
+                    let corner = shape.transform_after_tessellation * rect[0].pos;
+                    let (x, _) = view.screen_to_world(corner.x.into(), corner.y.into());
+                    (x * 100.0).round() / 100.0
+                };
+                Some(rects.map(left).collect())
+            }
+            _ => None,
+        };
+        out.shapes.iter().filter_map(bars).collect()
     }
 
     #[test]
@@ -946,9 +975,12 @@ mod tests {
         // in no order, and 0.45 + 0.1 and 0.6 - 0.05 are not the same number
         let apart =
             "bars = BarChart({0.6, 0, 0.1, 0.2, 0.3, 0.4, 0.5}, {1, 1, 1, 1, 1, 1, 1}, 0.1)";
-        assert_eq!(hatched_meshes(apart), 1);
+        assert_eq!(hatched_meshes(apart).len(), 1);
         let covered = "bars = BarChart({1, 2, 3, 4, 4.5, 6, 7}, {1, 1, 1, 1, 1, 1, 1}, 1)";
-        assert_eq!(hatched_meshes(covered), 2);
+        assert_eq!(
+            hatched_meshes(covered),
+            [vec![0.5, 1.5, 2.5, 3.5], vec![4.0, 5.5, 6.5]]
+        );
     }
 
     #[test]
@@ -1064,7 +1096,7 @@ mod tests {
             },
         );
         assert_eq!(fills[0].outline, Color32::RED);
-        assert_eq!(fills[0].plain, super::super::fill::faded(Color32::RED, 0.5));
+        assert_eq!(fills[0].plain, faded(Color32::RED, 127.0 / 255.0));
         assert_eq!(fills[1].pattern, Some((TextureId::Managed(20), [9.0, 9.0])));
         assert_eq!(
             fills[2].plain,
@@ -1099,15 +1131,157 @@ mod tests {
         assert_eq!(slices[0].pattern, None);
         // The second takes its saved colour, alpha and hatch.
         assert_eq!(slices[1].tint, Color32::from_rgb(255, 0, 0));
-        assert_eq!(
-            slices[1].plain,
-            crate::draw::fill::faded(Color32::WHITE, 0.5)
-        );
+        assert_eq!(slices[1].plain, faded(Color32::WHITE, 127.0 / 255.0));
         assert_eq!(slices[1].pattern, Some((texture, [12.0, 10.0])));
         assert_eq!(asked, [(Pattern::Hatch, 30, 12)]);
         // The third has no saved style.
         let [r, g, b] = Pie::slice_color(2);
         assert_eq!(slices[2].plain, Color32::from_rgb(r, g, b));
+    }
+
+    #[test]
+    fn a_pdf_file_has_the_papers_and_opacities_of_the_reference() {
+        // The paper of a hatched part, none for a plain one, and its opacity,
+        // as GeoGebra writes these charts.
+        type Fills = &'static [(Option<Color32>, f64)];
+        const WHITE: Option<Color32> = Some(Color32::WHITE);
+        const BLACK: Option<Color32> = Some(Color32::BLACK);
+        /// What a colour holds of an opacity of 0.3.
+        const LIGHT: f64 = 76.0 / 255.0;
+        struct Case {
+            script: &'static str,
+            opacity: f64,
+            /// The opacity set before the first bar or before every slice.
+            first: f64,
+            whole: bool,
+            hatched: &'static [&'static str],
+            alphas: &'static [(&'static str, &'static str)],
+            fills: Fills,
+        }
+        let cases = [
+            Case {
+                script: "c = BarChart(-4, 2, {2, 2, 2, 2, 2, 2})",
+                opacity: 0.3,
+                first: 1.0,
+                whole: false,
+                hatched: &["1", "3", "4", "6"],
+                alphas: &[("2", "0.4"), ("3", "1"), ("5", "1"), ("6", "0.5")],
+                fills: &[
+                    (BLACK, 1.0),
+                    (None, 0.4),
+                    (WHITE, 0.4),
+                    (BLACK, 0.4),
+                    (None, 1.0),
+                    (WHITE, 1.0),
+                ],
+            },
+            Case {
+                script: "c = BarChart(-4, -1, {-2, -2, -2})",
+                opacity: 0.3,
+                first: 1.0,
+                whole: false,
+                hatched: &["1", "3"],
+                alphas: &[("3", "0")],
+                fills: &[(BLACK, 1.0), (None, LIGHT), (BLACK, LIGHT)],
+            },
+            // the plain bars of a chart without a fill are not painted, and
+            // the opacity stays
+            Case {
+                script: "c = BarChart(-4, -1, {2, 2, 2})",
+                opacity: 0.0,
+                first: 1.0,
+                whole: false,
+                hatched: &["1", "3"],
+                alphas: &[("2", "0.4"), ("3", "1")],
+                fills: &[(BLACK, 1.0), (None, 0.0), (WHITE, 1.0)],
+            },
+            Case {
+                script: "c = BarChart(0, 3, {-2, -2, -2})",
+                opacity: 0.3,
+                first: 1.0,
+                whole: true,
+                hatched: &[],
+                alphas: &[("2", "0.7")],
+                fills: &[(WHITE, 1.0), (WHITE, 1.0), (WHITE, 1.0)],
+            },
+            // the slices of a pie at the line opacities 102, 153 and 255
+            Case {
+                script: "c = PieChart({1, 1, 1, 1})",
+                opacity: 0.3,
+                first: 0.4,
+                whole: false,
+                hatched: &["1", "3", "4"],
+                alphas: &[("3", "1"), ("4", "0.5")],
+                fills: &[(BLACK, 0.4), (None, LIGHT), (WHITE, 0.4), (WHITE, 0.4)],
+            },
+            Case {
+                script: "c = PieChart({1, 1, 1, 1})",
+                opacity: 0.3,
+                first: 0.6,
+                whole: true,
+                hatched: &[],
+                alphas: &[],
+                fills: &[(WHITE, 0.6), (WHITE, 0.6), (WHITE, 0.6), (WHITE, 0.6)],
+            },
+            Case {
+                script: "c = PieChart({1, 1, 1, 1})",
+                opacity: 0.3,
+                first: 1.0,
+                whole: false,
+                hatched: &["1", "2"],
+                alphas: &[("2", "0.5")],
+                fills: &[(BLACK, 1.0), (WHITE, 1.0), (None, LIGHT), (None, LIGHT)],
+            },
+        ];
+        let tile = Some((TextureId::User(7), [10.0, 10.0]));
+        for case in cases {
+            let mut c = chart_construction(case.script);
+            let hatches = case
+                .hatched
+                .iter()
+                .map(|part| tag(part, "barFillType", "1"));
+            let alphas = case.alphas.iter();
+            let alphas = alphas.map(|(part, alpha)| tag(part, "barAlpha", alpha));
+            let id = set_tags(&mut c, "c", hatches.chain(alphas).collect());
+            let parent = Parent {
+                color: Color32::RED,
+                opacity: case.opacity,
+                fill: case.whole.then_some((
+                    Pattern::Hatch,
+                    Look {
+                        plain: faded(Color32::WHITE, 0.3),
+                        tint: faded(Color32::RED, 0.3),
+                        pattern: tile,
+                    },
+                )),
+                background: None,
+                pdf: Some(case.first),
+            };
+            let slices = looks(
+                c.chart(id).unwrap(),
+                &Parts::of(&c, None, id),
+                &parent,
+                |color| color,
+                |_| Ok(tile),
+                |_, _| panic!("a part has a picture"),
+            );
+            assert_eq!(slices.len(), case.fills.len(), "{}", case.script);
+            for (i, (slice, &(paper, opacity))) in slices.iter().zip(case.fills).enumerate() {
+                let context = format!("part {} of {}", i + 1, case.script);
+                let ink = slice.tint.to_opaque();
+                match paper {
+                    Some(paper) => {
+                        assert_eq!(slice.pattern, tile, "{context}");
+                        assert_eq!(slice.plain, faded(paper, opacity), "{context}");
+                        assert_eq!(slice.tint, faded(ink, opacity), "{context}");
+                    }
+                    None => {
+                        assert_eq!(slice.pattern, None, "{context}");
+                        assert_eq!(slice.plain, faded(ink, opacity), "{context}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
