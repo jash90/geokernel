@@ -56,7 +56,8 @@ pub struct Clipboard {
     view: ViewId,
     /// The undo position the copy was made at.
     source: u64,
-    has_scripts: bool,
+    /// It has scripts that the user had not allowed in its document.
+    asks_for_scripts: bool,
 }
 
 impl Clipboard {
@@ -519,6 +520,8 @@ impl Workbench {
             .collect();
         let copied: BTreeSet<String> = labels.iter().cloned().collect();
         let clip = log.clip(c, &copied, inserting)?;
+        let asks_for_scripts =
+            clip.has_ggbscripts && self.script_consent() != super::script::Consent::Allowed;
         let reads = objects
             .list
             .iter()
@@ -563,7 +566,7 @@ impl Workbench {
             view: self.active_view(),
             labels,
             source: self.clipboard_source(),
-            has_scripts: inserting && self.has_scripts(),
+            asks_for_scripts,
         }))
     }
 
@@ -814,7 +817,8 @@ impl Workbench {
                 .slider_animation
                 .remove(label);
         }
-        if clipboard.has_scripts && self.script_consent() == super::script::Consent::Allowed {
+        if clipboard.asks_for_scripts {
+            self.scripting.brought += 1;
             self.require_script_consent();
         }
         // A replay puts what has no written place after the object created

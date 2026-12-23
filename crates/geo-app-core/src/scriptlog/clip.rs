@@ -33,6 +33,8 @@ pub(crate) struct Clip {
     tools: Vec<Arc<Tool>>,
     /// An inserted file: its scripts name the new labels.
     scripts: bool,
+    /// Whether an object of the copy has a GGB script.
+    pub(crate) has_ggbscripts: bool,
 }
 
 /// The new label of every copied object. An object that is not in the map
@@ -411,6 +413,7 @@ impl Log {
             texts,
             tools: part.run_tools(),
             scripts,
+            has_ggbscripts: copy.has_ggbscripts(),
         })
     }
 

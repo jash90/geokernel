@@ -150,6 +150,11 @@ struct Checkpoint {
 #[derive(Default)]
 pub(crate) struct Scripting {
     consent: Consent,
+    /// How many pastes in the present state of the document brought scripts
+    /// that nobody had allowed. An undo step holds the number of its state.
+    pub(super) brought: u32,
+    /// `brought` when the user answered.
+    pub(super) answered: u32,
     /// `App.blockUpdateScripts`.
     block_updates: bool,
     /// `App.scriptingDisabled`, from the file: no script runs.
@@ -202,6 +207,7 @@ impl Workbench {
     /// Records the user's decision about the scripts of this document. A
     /// new document asks again.
     pub fn set_scripts_allowed(&mut self, allowed: bool) {
+        self.scripting.answered = self.scripting.brought;
         self.scripting.consent = if allowed {
             Consent::Allowed
         } else {
@@ -209,8 +215,12 @@ impl Workbench {
         };
     }
 
+    /// Asks again: the document has scripts now that the user did not allow
+    /// with the others.
     pub(super) fn require_script_consent(&mut self) {
-        self.scripting.consent = Consent::default();
+        if self.scripting.consent == Consent::Allowed {
+            self.scripting.consent = Consent::default();
+        }
     }
 
     /// Whether an object of the document carries a GGB script.

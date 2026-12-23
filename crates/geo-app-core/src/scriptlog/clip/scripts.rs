@@ -12,7 +12,7 @@
 //! defines it, any other object in a saved property; that property also
 //! replaces the scripts of a control when they are edited.
 
-use super::{Construction, Def, Names, Op, Property};
+use super::{Construction, Kind, Names, Op, Property};
 use geo_kernel::kernel::control::{
     decode_scripts, encode_scripts, ControlScript, CLICK, GGBSCRIPT, UPDATE,
 };
@@ -27,7 +27,8 @@ fn is_word(c: char) -> bool {
 
 /// `text` with every whole word that is a label renamed, also in quoted
 /// texts and comments, but not directly before `[`. A label with braces or
-/// a prime is no word: a script that names it keeps the old name.
+/// a prime is no word, only its parts are: `A'` stays as it is unless `A` is
+/// renamed.
 fn renamed(text: &str, names: &Names) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -102,9 +103,8 @@ pub(super) fn rename_in(op: &mut Op, names: &Names) -> Result<(), String> {
 }
 
 /// Takes the scripts from an object that is copied, `false` when nothing is
-/// left of `op`. The copy of a boolean keeps its scripts, which
-/// `GeoBoolean.getStyleXML` always writes. So does `GeoText`; its scripts
-/// stay behind all the same, as a paste does not ask whether they may run.
+/// left of `op`. The copy of a boolean or a text keeps its scripts, which
+/// `getStyleXML` of `GeoBoolean` and `GeoText` always writes.
 pub(super) fn take_from(op: &mut Op, c: &Construction) -> Result<bool, String> {
     match op {
         Op::Define(entry) => {
@@ -115,8 +115,8 @@ pub(super) fn take_from(op: &mut Op, c: &Construction) -> Result<bool, String> {
         }
         Op::SavedProperty(property) => {
             if let Property::ObjectScripts { label, .. } = &**property {
-                let boolean = |id| matches!(c.def(id), Def::Boolean(_));
-                return Ok(c.id(label).is_some_and(boolean));
+                let keeps = |id| matches!(c.kind(id), Kind::Boolean | Kind::Text);
+                return Ok(c.id(label).is_some_and(keeps));
             }
         }
         _ => {}

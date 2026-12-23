@@ -159,6 +159,51 @@ fn an_insert_with_scripts_asks_again_and_runs_none() {
     }
 }
 
+#[test]
+fn a_redo_that_brings_inserted_scripts_back_asks_again() {
+    let source = file(SOURCE, &SCRIPTS);
+    let mut w = wb("a = 1\nc = Button(\"own\")");
+    w.attach_script("c", "click", "SetValue(a, 9)").unwrap();
+    for _ in 0..2 {
+        insert(&mut w, &source, false);
+        assert!(w.undo());
+        // the answer for the script the document has
+        w.set_scripts_allowed(true);
+        assert!(w.redo());
+        assert_eq!(w.script_consent(), Consent::Undecided);
+        w.click("b", None).unwrap();
+        assert_eq!(number(&w, "a_{1}"), 1.0);
+        // the answer for the inserted ones too
+        w.set_scripts_allowed(true);
+        assert!(w.undo());
+        assert_eq!(w.script_consent(), Consent::Allowed);
+        assert!(w.redo());
+        assert_eq!(w.script_consent(), Consent::Allowed);
+        assert!(w.undo());
+    }
+}
+
+/// The windows share one clipboard, and the copy of a boolean or a text keeps
+/// its scripts.
+#[test]
+fn a_script_pasted_from_another_document_asks_again() {
+    for object in ["true", "a > 0", "\"x\"", "\"x\" + a"] {
+        let mut made = wb(&format!("a = 1\nk = {object}"));
+        made.attach_script("k", "update", "SetValue(a, 4)").unwrap();
+        for mut source in [reopened(&made), made] {
+            for (allowed, after) in [(false, Consent::Undecided), (true, Consent::Allowed)] {
+                source.set_scripts_allowed(allowed);
+                let mut copied = copy(&source, &["k"]);
+                let mut w = wb("a = 1");
+                w.set_scripts_allowed(true);
+                w.paste_objects(&mut copied).unwrap();
+                assert_eq!(text(&w, "k", "update"), "SetValue(a, 4)", "{object}");
+                assert_eq!(w.script_consent(), after, "{object}");
+            }
+        }
+    }
+}
+
 fn click(w: &mut Workbench, label: &str) -> f64 {
     w.set_scripts_allowed(true);
     w.click(label, None).unwrap();
@@ -212,13 +257,12 @@ fn a_copied_checkbox_keeps_the_script_it_has_now() {
     });
 }
 
-/// A paste does not ask about scripts.
 #[test]
-fn a_pasted_text_brings_no_script_into_a_document_that_runs_scripts() {
+fn a_copy_that_leaves_its_scripts_behind_does_not_ask() {
     let source = file(SOURCE, &SCRIPTS);
     let mut w = wb("a = 1");
     w.set_scripts_allowed(true);
-    let mut copied = copy(&source, &["t", "A"]);
+    let mut copied = copy(&source, &["b", "i", "A"]);
     w.paste_objects(&mut copied).unwrap();
     assert!(!w.has_scripts());
     assert_eq!(w.script_consent(), Consent::Allowed);
