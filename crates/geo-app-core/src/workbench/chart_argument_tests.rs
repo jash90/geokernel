@@ -366,6 +366,45 @@ fn a_line_in_doubt_is_written_and_loses_no_style() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// The points of two circles or conics that are made after a chart change how
+/// the kernel holds the point in its line, and in which order.
+#[test]
+fn points_made_after_a_chart_make_it_no_other_one() {
+    let conics = "c = Circle((0, 0), 3)\nd = Circle((4, 0), 3)\n\
+        e_1 = Ellipse((-1, 0), (1, 0), 3)\ne_2 = Ellipse((0, -1), (0, 1), 3)";
+    for (first, second) in [("c", "d"), ("d", "c"), ("e_1", "e_2"), ("e_2", "e_1")] {
+        for chart in [
+            format!("PieChart({{2 k, 3}}, Intersect({first}, {second}, 1))"),
+            format!("PieChart({{2 k + x(Intersect({first}, {second}, 1)) + 9, 3}})"),
+        ] {
+            let mut wb = Workbench::from_script(&format!("k = 2\n{conics}")).unwrap();
+            wb.run_line(&format!("pie = {chart}")).unwrap();
+            edit(&mut wb, "pie", |style| {
+                style.parts = Some([(2, hatched())].into());
+            });
+            let (a, b) = if first < second {
+                (first, second)
+            } else {
+                (second, first)
+            };
+            wb.run_line(&format!("I = Intersect({a}, {b})")).unwrap();
+            for (how, _, mut wb) in copies(wb) {
+                let styles = saved(&wb)["pie"].clone();
+                let line = format!("pie = {}", chart.replace("2 k", "2*k"));
+                wb.run_line(&line).unwrap();
+                assert_eq!(saved(&wb)["pie"], styles, "{how}: {line}");
+                // Another circle is certainly another definition.
+                let other = line.replace(&format!("({first},"), "(Circle((0, 0), 3.5),");
+                if wb.run_line(&other).is_ok() {
+                    let kept = saved(&wb).remove("pie").unwrap_or_default();
+                    let alpha = kept.iter().any(|tag| tag.contains("barAlpha"));
+                    assert!(!alpha, "{how}: {other}");
+                }
+            }
+        }
+    }
+}
+
 /// An intersection keeps which of its points it is, and that is not printed.
 #[test]
 fn a_moved_intersection_is_no_other_definition() {

@@ -110,6 +110,14 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
         return a != b;
     }
     let pair = |(&a, &b): (&Id, &Id)| (term(c, a), term(c, b));
+    if let (Some(old), Some(new)) = (conic_pair(a), conic_pair(b)) {
+        // Which form it is and in which order depends on the other points of
+        // the two that there are when it is made.
+        if old != [new[1], new[0]] {
+            pending.extend(old.iter().zip(&new).map(pair));
+        }
+        return false;
+    }
     if let (Some(old), Some(new)) = (a.list(), b.list()) {
         let (old, new) = (c.list(old), c.list(new));
         if old.len() != new.len() {
@@ -121,6 +129,15 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
     let (old, new) = (old.as_slice(), new.as_slice());
     pending.extend(old.iter().zip(new).map(pair));
     old.len() != new.len() || command_name(&a) != command_name(&b)
+}
+
+/// The two conics of an intersection of them.
+fn conic_pair(def: Def) -> Option<[Id; 2]> {
+    match def {
+        Def::IntersectCircles { c1, c2, .. } => Some([c1, c2]),
+        Def::IntersectConics(pair) => Some([pair.first, pair.second]),
+        _ => None,
+    }
 }
 
 /// The names of the variants around the first input in the debug form, which
