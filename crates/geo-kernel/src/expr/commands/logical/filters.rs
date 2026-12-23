@@ -55,7 +55,7 @@ impl Parser<'_> {
         let condition = if let Some(condition) = condition {
             condition
         } else {
-            self.locals.push((variable, elem));
+            self.locals.push((variable.clone(), elem));
             let result = self.expression();
             self.locals.pop();
             result?
@@ -64,14 +64,16 @@ impl Parser<'_> {
             return Err("expected a filter condition".into());
         }
         self.pos = end;
-        Ok(self.push(Node::Filter {
+        let filter = self.push(Node::Filter {
             keep,
             list,
             condition,
             local,
             elem,
             explicit,
-        }))
+        });
+        self.name_variables(filter, &[variable]);
+        Ok(filter)
     }
 }
 

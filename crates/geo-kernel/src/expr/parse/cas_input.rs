@@ -150,7 +150,7 @@ impl Parser<'_> {
                 .map_or(self.toks.len(), |offset| comma + 1 + offset);
         }
         self.expect(&Tok::RParen, ")")?;
-        self.cas_variables = old;
+        let names = std::mem::replace(&mut self.cas_variables, old);
         self.split_names = old_split;
         let reads_variable = self.nodes[first_node..]
             .iter()
@@ -195,6 +195,7 @@ impl Parser<'_> {
             plot: name == "PlotSolve",
         };
         let node = self.push(Node::Cas(op, equations, NONE));
+        self.name_variables(node, &names);
         #[cfg(feature = "giac")]
         if let Some(hint) = hint.filter(|_| crate::expr::cas::giac_admits()) {
             self.mark_hint(node, hint);

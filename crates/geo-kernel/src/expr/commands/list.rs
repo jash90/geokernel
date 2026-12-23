@@ -991,7 +991,7 @@ impl Parser<'_> {
         let standalone = self.pos == 1 && self.locals.is_empty() && !self.only_parameter;
         self.expect(&Tok::LParen, "(")?;
         let depth = self.locals.len() as u32;
-        self.locals.push((variable, Elem::Num));
+        self.locals.push((variable.clone(), Elem::Num));
         let expression = if standalone {
             let equation = std::mem::replace(&mut self.equation, true);
             let result = self.function_list_item();
@@ -1014,7 +1014,9 @@ impl Parser<'_> {
             NONE
         };
         self.expect(&Tok::RParen, ")")?;
-        Ok(self.push(Node::Seq(expression, from, to, step, depth)))
+        let sequence = self.push(Node::Seq(expression, from, to, step, depth));
+        self.name_variables(sequence, &[variable]);
+        Ok(sequence)
     }
 
     /// The variable of a `Sequence` with four or five arguments, found
@@ -1132,7 +1134,9 @@ impl Parser<'_> {
             self.push(Node::Item(*list));
         }
         let len = self.nodes.len() as u32 - first;
-        Ok(Some(self.push(Node::Call(CallOp::Zip, first, len))))
+        let zip = self.push(Node::Call(CallOp::Zip, first, len));
+        self.name_variables(zip, &variables);
+        Ok(Some(zip))
     }
 
     /// `Product(expression, k, from, to)` (`CmdSum.processSymb`), the
@@ -1170,7 +1174,7 @@ impl Parser<'_> {
         let saved = self.saved();
         let local = self.locals.len() as u32;
         if !function_of_x {
-            self.locals.push((variable, Elem::Num));
+            self.locals.push((variable.clone(), Elem::Num));
         }
         self.expect(&Tok::LParen, "(")?;
         let expression = self.expression()?;
@@ -1209,7 +1213,9 @@ impl Parser<'_> {
         } else {
             CallOp::Fold
         };
-        Ok(Some(self.push(Node::Call(op, first, 4))))
+        let fold = self.push(Node::Call(op, first, 4));
+        self.name_variables(fold, &[variable]);
+        Ok(Some(fold))
     }
 }
 

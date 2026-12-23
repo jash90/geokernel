@@ -60,9 +60,9 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
     }
 }
 
-/// Whether the inputs `a` and `b` print one definition. Labels are the only
-/// names in it, so objects without one are compared by what defines them, as
-/// a command object or as a node of an expression.
+/// Whether the inputs `a` and `b` print one definition. Labels and local
+/// variables are the only names in it, so objects without a label are compared
+/// by what defines them, as a command object or as a node of an expression.
 /// What the construction keeps beside a command object, such as the
 /// expression of a `Sequence` of points, the run of a tool or an equation, is
 /// not compared, and how free coordinates or a free angle were written is not
@@ -187,6 +187,7 @@ fn same_node(
         || a.angle_style != b.angle_style
         || e.function_of_y != f.function_of_y
         || e.variable != f.variable
+        || e.curve_parameter != f.curve_parameter
     {
         return false;
     }

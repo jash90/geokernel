@@ -113,3 +113,47 @@ fn commands_of_commands_are_compared_by_their_inputs() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+/// The name of a local variable is printed, so another one is another
+/// definition (`saved-chart-parts-025`).
+#[test]
+fn local_variables_are_compared_by_their_names() {
+    let mut wrong = Vec::new();
+    for command in [
+        "PieChart(Sequence(V^2, V, 1, 3))",
+        "PieChart(Sequence(2, V, 1, 3))",
+        "PieChart(Sequence(Sum(V, V, 1, n), n, 1, 3))",
+        "PieChart(KeepIf(V > 1, V, L))",
+        "PieChart({CountIf(V > 1, V, L), 2})",
+        "PieChart(Zip(V + 1, V, L))",
+        "PieChart(Zip(V + n, V, L, n, L))",
+        "PieChart(Zip(Object(V), V, {\"a\", \"b\"}))",
+        "PieChart({Sum(V^2, V, 1, 3), 2})",
+        "PieChart({Product(V, V, 1, 3), 2})",
+        "PieChart(IterationList(V + 1, V, {1}, 2))",
+        "PieChart({Iteration(V + 1, V, {1}, 2), 2})",
+        "PieChart(Solutions(V^2 - 5V + 6 = 0, V))",
+        "BarChart({2, 3}, {2, 3}, $arg(Length(Curve(V, V^2, V, 0, 1), 0, 1)))",
+        "PieChart({1, 2}, $arg(Element(Sequence((V, 1), V, 1, 3), 2)))",
+    ] {
+        let line = |name: &str| format!("chart = {}", command.replace('V', name));
+        let script = "a = 1\nb = 2\nL = {1, 2, 3}";
+        let mut c = match crate::script::load(&format!("{script}\n{}", line("t"))) {
+            Ok(c) => c,
+            Err(error) => {
+                wrong.push(format!("{command}: {error}"));
+                continue;
+            }
+        };
+        let id = c.id("chart").unwrap();
+        let mut change = |name: &str| {
+            assert!(crate::script::exec(&mut c, &line(name)).is_err());
+            c.redefined_parts(id)
+        };
+        // The solving commands of a Giac build take these names alone.
+        let (same, renamed) = (change("t"), change("z"));
+        if same != Some(Redefined::Same) || !matches!(renamed, Some(Redefined::Chart(..))) {
+            wrong.push(format!("{command}: {same:?}, {renamed:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

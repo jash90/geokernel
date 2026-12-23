@@ -2,9 +2,10 @@
 //! `Construction.replace` compares the printed definitions and leaves the
 //! chart alone.
 
-use super::chart_parts_tests::{edit, opened, restored, saved};
-use super::chart_redefinition_tests::hatched;
+use super::chart_parts_tests::{edit, opened, recorded, restored, saved};
+use super::chart_redefinition_tests::{self as cases, hatched};
 use super::Workbench;
+use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
 const OBJECTS: &str =
@@ -233,6 +234,43 @@ fn the_operations_around_a_command_can_be_written_in_another_way() {
             }
             wb.run_line(&line).unwrap();
             assert!(wb.snapshot_text() == journal, "{how}: {command}");
+        }
+    }
+}
+
+/// The arguments of the command of every chart in a file, by its label, with
+/// the brackets of the reference's file as the ones that are typed.
+fn definitions(file: &[u8]) -> BTreeMap<String, String> {
+    let xml = geo_import::archive::extract_xml(file).unwrap();
+    let commands = xml.split("<command ").skip(1).filter_map(|command| {
+        let command = command.split_once("</command>")?.0;
+        let input = command.split_once("<input ")?.1.split_once("/>")?.0;
+        let label = command.split_once("<output a0=\"")?.1.split_once('"')?.0;
+        let input = input.replace('[', "(").replace(']', ")");
+        let input = input.replace("^(2)", "^2").replace(" a1=\"(0, 0)\"", "");
+        Some((label.to_owned(), input.trim().to_owned()))
+    });
+    commands.collect()
+}
+
+/// The reference prints the local variables of a command, so another name
+/// makes another chart.
+#[test]
+fn another_name_of_a_local_variable_is_kept() {
+    let (wb, lines) = cases::styled(25);
+    let expected = definitions(&recorded(25));
+    assert_eq!(expected.len(), 6);
+    for (copy, mut wb) in cases::copies(wb).into_iter().enumerate() {
+        for line in &lines {
+            wb.run_line(line).unwrap();
+            let (label, definition) = line.split_once(" = ").unwrap();
+            let shown = wb.shown_definition(label).unwrap();
+            assert_eq!(shown, definition, "{copy}: {label}");
+            assert!(wb.snapshot_text().contains(line), "{copy}: {label}");
+        }
+        for (how, wb) in [("restored", restored(&wb)), ("saved", wb)] {
+            let now = definitions(&wb.export_ggb(None).unwrap());
+            assert_eq!(now, expected, "{copy}: {how}");
         }
     }
 }
