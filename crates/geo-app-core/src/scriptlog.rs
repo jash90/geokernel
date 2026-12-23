@@ -2679,7 +2679,8 @@ impl Log {
     /// entry defines `label`, or `line` cannot run in its place (it reads an
     /// object made after it) or does not make `label` there.
     pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
-        if self.line_labels.contains(label) {
+        // At that place such a name can be another object.
+        if self.line_labels.contains(label) || self.line_labels.named_in(line) {
             return None;
         }
         let ops = self.ops.items();

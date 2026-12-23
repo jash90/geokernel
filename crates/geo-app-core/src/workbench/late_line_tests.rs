@@ -269,6 +269,28 @@ fn a_sheet_edit_that_fails_takes_its_late_labels_back() {
     }
 }
 
+/// The new line would stand where the tangents were: before the update that
+/// gave `C1` to the vertex.
+#[test]
+fn a_definition_in_an_older_place_names_no_label_that_is_in_no_line() {
+    let script = format!("{CELLS}\nP = (5, 5)\ne: x^2 + y^2 = 4\n{{r, s}} = Tangent(P, e)");
+    for wb in documents(&script) {
+        let mut wb = formula_first(wb);
+        let before = state(&wb);
+        for line in ["r = C1 + 1", "r = C1_{1} + 1", "r = C1_1 + 1", "r = 2 D1"] {
+            assert!(
+                wb.run_line(line).is_err(),
+                "{line}: {:?}",
+                wb.definition("r")
+            );
+            assert_same(&state(&wb), &before, line);
+        }
+        wb.run_line("r = A1 + 1").unwrap();
+        assert_eq!(wb.definition("r"), Some("A1 + 1"));
+        assert_rebuilds_alike(&mut wb, "defined");
+    }
+}
+
 /// The rebuild that deletes the text writes the labels down.
 #[test]
 fn a_label_goes_into_the_line_once_the_text_is_deleted() {

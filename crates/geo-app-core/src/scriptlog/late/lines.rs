@@ -19,6 +19,17 @@ impl LineLabels {
         self.0.keys().map(String::as_str)
     }
 
+    /// Whether `line` names one of the objects, by its label or by the one in
+    /// the lines, in either spelling of an index.
+    pub(crate) fn named_in(&self, line: &str) -> bool {
+        let plain = |name: &str| name.replace(['{', '}'], "");
+        let names: BTreeSet<String> = self.current().into_keys().map(plain).collect();
+        !names.is_empty()
+            && Bound::new(line)
+                .free_tokens()
+                .any(|token| names.contains(&plain(token)))
+    }
+
     /// Whether an object that made room for an output would have its old label
     /// again without the objects `gone`, and with it all that the document
     /// says of the output. An empty cell shows nothing under any name.
