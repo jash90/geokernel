@@ -262,3 +262,14 @@ fn the_text_of_a_reader_follows_the_line_that_makes_room() {
         assert_eq!(c.file_definition(reader), Some(after));
     }
 }
+
+/// One wrong name refuses the whole list before `v` makes room for a line.
+#[test]
+fn a_refused_list_of_names_moves_no_object() {
+    let mut c = load(&format!("{CIRCLES}v = 5\n")).unwrap();
+    let names = |c: &Construction| c.ids().map(|id| c.label(id).to_owned()).collect::<Vec<_>>();
+    let before = names(&c);
+    let error = exec(&mut c, "{t, ~\"v\", \"bad name\", s} = Tangent(c, d)").unwrap_err();
+    assert_eq!(error, "`bad name` is not a valid object name");
+    assert_eq!(names(&c), before);
+}

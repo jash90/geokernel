@@ -4890,6 +4890,12 @@ fn add_named_retained_outputs(
     slots: &[&str],
     defs: Vec<Def>,
 ) -> Result<Option<Id>, String> {
+    // Before the first name is given: it can displace the object that has it.
+    for (name, _) in slots.iter().filter_map(|slot| awaited_name(slot)) {
+        if !name.is_empty() && !is_free_output_label(name) {
+            return Err(format!("`{name}` is not a valid object name"));
+        }
+    }
     let start = c.checkpoint();
     let labels: Vec<&str> = slots
         .iter()
@@ -4907,8 +4913,7 @@ fn add_named_retained_outputs(
         let awaited = awaited_name(slot);
         let pending = match awaited {
             Some(("", _)) => LateLabel::Default,
-            Some((name, _)) if is_free_output_label(name) => LateLabel::Wanted(name.to_owned()),
-            Some((name, _)) => return Err(format!("`{name}` is not a valid object name")),
+            Some((name, _)) => LateLabel::Wanted(name.to_owned()),
             None if slot.is_empty() => next.clone(),
             None => return Ok(()),
         };
