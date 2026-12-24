@@ -105,6 +105,22 @@ fn ctrl_shift_b_puts_the_file_as_base64_on_the_clipboard() {
 }
 
 #[test]
+fn ctrl_shift_b_says_why_a_document_is_not_copied() {
+    let mut h = harness("P = (1, 1)\nb = 10\nf(x) = sin(x)\n{A, B, C} = Roots(f, 1, b)");
+    let wb = &mut h.state_mut().wb;
+    wb.run_line("SetDynamicColor(P, x(B) / 10, 0, 0)").unwrap();
+    let b = wb.construction().id("b").unwrap();
+    assert!(wb.set_number(b, 4.0));
+    press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::B);
+    let error = crate::app::file_bytes(h.state()).unwrap_err();
+    let shown = h.state().save_error.as_deref();
+    assert!(
+        shown.is_some_and(|shown| shown.ends_with(&error)),
+        "{shown:?}"
+    );
+}
+
+#[test]
 fn a_text_field_keeps_its_clipboard_and_its_keys() {
     let mut h = harness(SCRIPT);
     select(&mut h, &["s"]);
