@@ -69,12 +69,18 @@ impl Workbench {
         self.style_as_new(ids);
     }
 
+    /// The topmost layer in use (`GeoElement.setMaxLayerUsed`).
+    pub(super) fn layer_of_new_objects(&self) -> i32 {
+        let used = i32::from(self.construction.drawing_layers().last().unwrap_or(0));
+        used.max(defaults::top_layer(&self.defaults)).min(8)
+    }
+
     pub(super) fn style_as_new(&mut self, mut ids: Vec<Id>) {
         ids.retain(|&id| !self.construction.label(id).starts_with('\0'));
         let labeling = self.labeling();
         let factory = self.defaults.is_factory();
         let used = i32::from(self.construction.drawing_layers().last().unwrap_or(0));
-        let layer = used.max(defaults::top_layer(&self.defaults)).min(8);
+        let layer = self.layer_of_new_objects();
         self.objects_changed();
         let plain = factory && layer == 0 && labeling.shows_everything();
         let styles = self.defaults.clone();
@@ -211,7 +217,7 @@ impl Workbench {
 
     /// ConstructionDefaults gives buttons the line style and then supplies
     /// the accent background and white caption.
-    fn apply_button_default_colors(&mut self, id: Id) {
+    pub(super) fn apply_button_default_colors(&mut self, id: Id) {
         self.style_property(id, Field::Color, "#FFFFFF");
         self.style_property(id, Field::TextBackground, "#6557D2");
     }
@@ -256,7 +262,7 @@ impl Workbench {
         Ok(())
     }
 
-    fn next_default_color(&mut self, kind: i32) -> &'static str {
+    pub(super) fn next_default_color(&mut self, kind: i32) -> &'static str {
         let (colors, index): (&[&str], _) = if kind == defaults::FUNCTION_NVAR {
             (&defaults::SURFACE_COLORS, &mut self.auto_surface_color)
         } else {
@@ -305,7 +311,7 @@ impl Workbench {
             self.cancel_tool_use();
         }
         let before = self.state(self.copy(&self.log));
-        self.apply_default_styles(ids, false);
+        self.apply_default_styles(ids);
         self.version += 1;
         self.record_undo(before);
         Ok(())
@@ -315,8 +321,13 @@ impl Workbench {
     /// labelled object, as `TemplateHelper.applyTemplate` does.
     pub fn apply_template(&mut self, template: &Workbench, selection: &[String]) {
         self.cancel_tool_use();
-        let mut before = self.state(self.copy(&self.log));
-        before.defaults = Some(self.defaults.clone());
+        let state = |w: &Self| {
+            let mut before = w.state(w.copy(&w.log));
+            before.defaults = Some(w.defaults.clone());
+            before
+        };
+        let before = state(self);
+        let group = self.begin_event_group_with(state);
         let c = &self.construction;
         let ids = if selection.is_empty() {
             c.ids()
@@ -325,7 +336,16 @@ impl Workbench {
         } else {
             selection.iter().filter_map(|label| c.id(label)).collect()
         };
-        self.defaults = template.defaults.clone();
+        let mut styles = (*self.defaults).clone();
+        styles.take_visual_styles(&template.defaults);
+        // the default curve and the default function take a colour in turn
+        for style in self.defaults.clone().styles() {
+            if template.default_auto_color(style.kind) == Some(true) {
+                let color = self.next_default_color(style.kind);
+                defaults::set(&mut styles, style.kind, Field::Color, color);
+            }
+        }
+        self.defaults = Arc::new(styles);
         let mut options = (*self.options).clone();
         let key = "labelingStyle";
         let labeling = template
@@ -334,12 +354,14 @@ impl Workbench {
             .map(str::to_owned);
         options.set(Section::Gui, key, None, "val", labeling);
         self.take_options(Arc::new(options));
-        self.apply_default_styles(ids, true);
+        self.take_template_styles(ids);
         self.version += 1;
         self.record_undo(before);
+        self.update_every_object();
+        self.end_group(group);
     }
 
-    fn apply_default_styles(&mut self, ids: Vec<Id>, template: bool) {
+    fn apply_default_styles(&mut self, ids: Vec<Id>) {
         let styles = self.defaults.clone();
         for id in ids {
             let kind = defaults::kind_of(&self.construction, id);
@@ -361,8 +383,6 @@ impl Workbench {
             for field in defaults::fields(kind) {
                 // Applying a visual style keeps the slider's interval.
                 if matches!(field, Field::SliderMin | Field::SliderMax)
-                    || template
-                        && matches!(field, Field::Visible | Field::ShowLabel | Field::Auxiliary)
                     || (turn || button || drawn) && field == Field::Color
                 {
                     continue;

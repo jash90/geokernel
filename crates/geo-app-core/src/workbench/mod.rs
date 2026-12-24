@@ -3099,6 +3099,9 @@ mod single_slot_tests;
 mod stated_slot_tests;
 #[cfg(test)]
 mod tangent_pair_tests;
+mod template;
+#[cfg(test)]
+mod template_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

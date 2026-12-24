@@ -483,11 +483,19 @@ impl<'a> Writer<'a> {
             use geo_kernel::kernel::control::InputBoxStyle;
             let input = c.input_box_style(id);
             let [x, y] = input.position;
-            self.xml.pixels("labelOffset", x, y)?;
+            // `XMLBuilder` writes none at 0, so an input box in the corner is
+            // back at its first place when the file is opened
+            if (x, y) != (0, 0) {
+                self.xml.pixels("labelOffset", x, y)?;
+            }
             if input.length != InputBoxStyle::default().length {
                 self.xml.val("length", &input.length.to_string())?;
             }
-        } else if let Some((x, y)) = offset {
+        } else if let Some((x, y)) =
+            // `XMLBuilder` writes none at 0, and a check box without one gets
+            // its place when the file is opened
+            offset.filter(|place| object_kind != Kind::Boolean || *place != (0, 0))
+        {
             self.xml.pixels("labelOffset", x, y)?;
         }
         if !is_number {

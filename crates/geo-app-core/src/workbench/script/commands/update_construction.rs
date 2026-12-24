@@ -79,19 +79,7 @@ impl Workbench {
             self.charged_line()?;
             // a round only visits the objects
             self.charge_items(self.construction.len() / 8)?;
-            let mut free = Vec::new();
-            let mut dependent = Vec::new();
-            for id in self.construction.ids() {
-                if self.construction.label(id).starts_with('\0') {
-                    continue;
-                }
-                let target = self.construction.label(id).to_owned();
-                if self.construction.def(id).is_free() {
-                    free.push(target);
-                } else {
-                    dependent.push(target);
-                }
-            }
+            let (free, dependent) = self.updated_objects();
             for target in &free {
                 self.dispatch(Event::Update, target, None, false);
             }
@@ -115,6 +103,33 @@ impl Workbench {
             }
         }
         Ok(())
+    }
+
+    /// The independent objects and the others, each in construction order.
+    fn updated_objects(&self) -> (Vec<String>, Vec<String>) {
+        let mut free = Vec::new();
+        let mut dependent = Vec::new();
+        for id in self.construction.ids() {
+            if self.construction.label(id).starts_with('\0') {
+                continue;
+            }
+            let target = self.construction.label(id).to_owned();
+            if self.construction.def(id).is_free() {
+                free.push(target);
+            } else {
+                dependent.push(target);
+            }
+        }
+        (free, dependent)
+    }
+
+    /// The update events of a round without new random numbers
+    /// (`updateConstruction(false)`).
+    pub(in crate::workbench) fn update_every_object(&mut self) {
+        let (free, dependent) = self.updated_objects();
+        for target in free.iter().chain(&dependent) {
+            self.dispatch(Event::Update, target, None, false);
+        }
     }
 
     /// The random commands of the construction draw new numbers
