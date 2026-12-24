@@ -10,7 +10,7 @@ mod helpers;
 mod layout;
 mod live;
 mod lossless;
-pub use lossless::{preserve_native_file, Origin, Origins};
+pub use lossless::{check_native_file, preserve_native_file, Origin, Origins};
 pub(crate) mod options;
 mod protocol;
 pub mod tools;

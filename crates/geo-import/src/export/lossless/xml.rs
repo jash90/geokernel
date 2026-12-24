@@ -140,6 +140,27 @@ struct Key<'a> {
     ordinal: usize,
 }
 
+/// Refuses an original document that [`merge`] cannot read, or whose objects
+/// are not all in one construction section right under a `geogebra` root:
+/// changes reach only that section.
+pub(super) fn check(original: &str) -> Result<(), ExportError> {
+    fn sections(node: &Node) -> usize {
+        let inner: usize = node.children.iter().map(sections).sum();
+        inner + usize::from(node.name == "construction")
+    }
+    let root = parse(original)?;
+    if root.name != "geogebra" {
+        return Err(failure("native file: the root is not `geogebra`"));
+    }
+    let direct = root.children.iter().any(|n| n.name == "construction");
+    if !direct || sections(&root) != 1 {
+        return Err(failure(
+            "native file: not one construction section under the root",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn merge(
     original: &str,
     baseline: &str,

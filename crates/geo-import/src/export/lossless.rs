@@ -47,6 +47,15 @@ impl Origin {
 /// The objects the import read, by their labels in the original document.
 pub type Origins = BTreeMap<String, Origin>;
 
+/// Refuses an original document that the import reads, but that takes no
+/// change from [`preserve_native_file`].
+pub fn check_native_file(original: &[u8]) -> Result<(), ExportError> {
+    if archive::is_zip(original) {
+        entries(&mut ZipArchive::new(Cursor::new(original)).map_err(error)?)?;
+    }
+    xml::check(&archive::extract_xml(original).map_err(error)?)
+}
+
 /// Applies the changes between two exports to the original native document.
 /// Untouched XML and archive entries retain the data that the import dropped.
 /// `origins` tells a renamed object from a deleted one.

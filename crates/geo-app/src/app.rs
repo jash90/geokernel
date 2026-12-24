@@ -751,14 +751,12 @@ pub(crate) fn file_bytes(app: &App) -> Result<Vec<u8>, String> {
 /// The document as the window saves it, with the thumbnail of the view
 /// (`MyXMLioJre.writeGeoGebraFile(file)`).
 pub(crate) fn saved_file_bytes(app: &mut App, path: &Path) -> Result<Vec<u8>, String> {
-    let preserve = app.wb.can_save_native();
-    if !preserve
-        && app
-            .source_path
-            .as_deref()
-            .is_some_and(|source| geo_app_core::files::same_file(source, path))
-    {
-        return Err("Nie można zachować wszystkich obiektów w oryginalnym pliku. Zapisz kopię pod inną nazwą.".into());
+    let source = app.source_path.as_deref();
+    let over_source = || source.is_some_and(|source| geo_app_core::files::same_file(source, path));
+    let refusal = app.wb.native_save_refusal();
+    let preserve = refusal.is_none();
+    if let Some(reason) = refusal.filter(|_| over_source()) {
+        return Err(format!("Nie można zachować wszystkich obiektów w oryginalnym pliku: {reason}. Zapisz kopię pod inną nazwą."));
     }
     let thumbnail = crate::thumbnail::thumbnail(app);
     let bytes = file_bytes_with(app, thumbnail.as_deref())?;
