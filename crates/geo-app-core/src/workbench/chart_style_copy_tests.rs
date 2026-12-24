@@ -8,8 +8,8 @@ use super::Workbench;
 use geo_kernel::kernel::chart_parts::PartStyle;
 use std::collections::BTreeMap;
 
-/// The tags a recording has. The reference also writes an empty list for a
-/// chart whose parts have no styles, the port writes none.
+/// The tags a recording has, without the empty list the reference writes
+/// for a chart whose parts have no styles.
 fn recorded_tags(case: u32) -> BTreeMap<String, Vec<String>> {
     let mut tags = tags_of(&recorded(case));
     tags.retain(|_, tags| !tags.is_empty());
