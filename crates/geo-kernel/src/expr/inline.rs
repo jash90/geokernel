@@ -3,7 +3,8 @@
 
 use super::{entry, free_decimal, free_fraction, map_children, CallOp, Entry, ExprDef, IfMode};
 use super::{ListOp, Node};
-use crate::kernel::{Construction, Def, Id};
+use crate::algo::conic::ConicDef;
+use crate::kernel::{angle::AngleStyle, Construction, Def, Id, Kind};
 
 /// The most nodes a comparison looks at.
 const MAX_COMPARED: u64 = super::parse::MAX_COST;
@@ -109,6 +110,20 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
     if a.is_free() || b.is_free() {
         return a != b;
     }
+    if let (Def::Equation(a), Def::Equation(b)) = (a, b) {
+        let tree = |index| {
+            let d = ExprDef {
+                kind: Kind::Number,
+                angle_style: AngleStyle::Unbounded,
+                allows_infinite_point: false,
+                index,
+            };
+            node_term(c, d, entry(c, d).root)
+        };
+        let (old, new) = (super::equation::trees(c, a), super::equation::trees(c, b));
+        pending.extend(old.iter().zip(&new).map(|(&a, &b)| (tree(a), tree(b))));
+        return a.is_conic() != b.is_conic();
+    }
     let pair = |(&a, &b): (&Id, &Id)| (term(c, a), term(c, b));
     if let (Some(old), Some(new)) = (conic_pair(a), conic_pair(b)) {
         // Which form it is and in which order depends on the other points of
@@ -128,7 +143,17 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
     let (old, new) = (a.parents(), b.parents());
     let (old, new) = (old.as_slice(), new.as_slice());
     pending.extend(old.iter().zip(new).map(pair));
-    old.len() != new.len() || command_name(&a) != command_name(&b)
+    old.len() != new.len()
+        || command_name(&a) != command_name(&b)
+        || literal_radius(a) != literal_radius(b)
+}
+
+/// The radius of a circle that is no input of it.
+fn literal_radius(def: Def) -> Option<f64> {
+    match def {
+        Def::Conic(ConicDef::LiteralRadius { radius, .. }) => Some(radius),
+        _ => None,
+    }
 }
 
 /// The two conics of an intersection of them.

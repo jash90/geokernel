@@ -84,8 +84,9 @@ impl Construction {
         }
     }
 
-    /// Whether `AlgoElement.setFrom` makes the command of `old` the one of
-    /// `new`: both are the same command, and only constants change.
+    /// Whether the command of `old` stays with the inputs of `new`: both are the
+    /// same command, and only constants change (`AlgoElement.setFrom`), or
+    /// nothing does.
     pub fn sets_inputs(&self, old: Id, new: Id) -> bool {
         let same = match (self.def(old), self.def(new)) {
             (Def::Lines(old), Def::Lines(new)) => discriminant(&old) == discriminant(&new),
@@ -95,7 +96,8 @@ impl Construction {
         let (old, new) = (self.reads(old), self.reads(new));
         let mut inputs = old.iter().zip(&new);
         let set = |(&old, &new): (&Id, &Id)| self.settable_input([Some(old), Some(new)]);
-        same && inputs.all(set)
+        let other = |(&old, &new): (&Id, &Id)| expr::inline::differ(self, old, new);
+        same && (inputs.clone().all(set) || !inputs.any(other))
     }
 
     /// Whether `AlgoElement.setFrom` can go from one input of a command to the

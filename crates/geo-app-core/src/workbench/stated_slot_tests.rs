@@ -1067,6 +1067,51 @@ fn the_same_definition_of_a_line_changes_nothing() {
     );
 }
 
+/// `Tangent` takes its point and its conic in any order, and both orders are
+/// one definition, also with a point that is written in the place of the
+/// argument (`waitinggroups-redefined-039`).
+#[test]
+fn the_same_definition_in_another_order_keeps_the_readers() {
+    const START: &str = "B = (3, 1)\nc = Circle((0, 0), 1)\nt = Tangent((x(B), 5), c)\n\
+                         q = Slope(t_{1})\nr = Slope(t_{2})";
+    let readers = [("q", 1.157), ("r", 2.593)];
+    for (way, again) in AGAIN {
+        for mut wb in documents(START) {
+            again(&mut wb, "t_{1}", "Tangent(c, (x(B), 5))");
+            assert_lines(&mut wb, "t_{1}", &["t_{1}", "t_{2}"], &readers, way);
+        }
+    }
+}
+
+/// One input is written as before, but it is no constant, and the other one is
+/// new: a new command, whose second line gets a name of its own
+/// (`waitinggroups-redefined-041` to `-043`).
+#[test]
+fn a_new_input_beside_one_that_is_written_as_before_makes_a_new_command() {
+    const ONE: &str = "Circle((0, 0), 1)";
+    const TWO: &str = "Circle((0, 0), 2)";
+    let cases = [
+        ("(x(B), 5)", "x^2 + y^2 = 1", "x^2 + y^2 = 2", 1.0),
+        ("(x(B), 2)", ONE, TWO, 0.0),
+    ];
+    for (kept, old, new, slope) in cases {
+        let start = format!(
+            "B = (3, 1)\nt = Tangent({kept}, {old})\n\
+             q = Slope(t_{{1}})\nr = Slope(t_{{2}})"
+        );
+        for (first, second) in [(kept, new), (new, kept)] {
+            let text = format!("Tangent({first}, {second})");
+            for (way, again) in AGAIN {
+                for mut wb in documents(&start) {
+                    again(&mut wb, "t_{1}", &text);
+                    assert!(wb.construction().id("r").is_none(), "{text}, {way}");
+                    assert_lines(&mut wb, "t_{1}", &["t_{1}", "f"], &[("q", slope)], way);
+                }
+            }
+        }
+    }
+}
+
 /// Nothing reads the old object: the new command labels its lines itself, and
 /// the last one that waits for the name keeps it. The second line of
 /// `Directrix` waits for the name in any case (`waitinggroups-changed`).
