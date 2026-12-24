@@ -84,6 +84,11 @@ impl Log {
         let quoted = |name: &str| format!("\"{name}\"");
         let defined: Vec<bool> = slots.iter().map(|&id| c.value(id).is_defined()).collect();
         let count = defined.iter().filter(|&&defined| defined).count();
+        // Unread, and the first line is not there: the plain line gives the
+        // name to one that is, as in a new command.
+        if !read && count > 0 && !defined[0] {
+            return None;
+        }
         let mut names = Vec::new();
         if read {
             // `prepareReplace`: what reads the object reads the first output

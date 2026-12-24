@@ -1112,6 +1112,19 @@ fn a_new_input_beside_one_that_is_written_as_before_makes_a_new_command() {
     }
 }
 
+/// Of two lines in opposite directions only the second bisector is there.
+/// Nothing reads the old object, so that line gets the name.
+#[test]
+fn a_new_definition_gives_its_name_to_the_only_line_that_is_there() {
+    for (way, again) in AGAIN {
+        for mut wb in documents("A = (0, 0)\nB = (1, 1)\nt = Line(A, B)") {
+            again(&mut wb, "t", "AngularBisector(y = 0, -y = 1)");
+            wb.run_line("h = Distance((0, 0), t)").unwrap();
+            assert_lines(&mut wb, "t", &["", "t"], &[("h", 0.5)], way);
+        }
+    }
+}
+
 /// Nothing reads the old object: the new command labels its lines itself, and
 /// the last one that waits for the name keeps it. The second line of
 /// `Directrix` waits for the name in any case (`waitinggroups-changed`).
