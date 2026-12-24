@@ -4502,12 +4502,14 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
 }
 
 fn define_labelled(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
-    let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
-    if let Some(result) = with_saved_arguments(c, rhs, |c, call| exec_slots(c, slots, call)) {
-        return result;
-    }
+    with_saved_arguments(c, rhs, |c, call| define_outputs(c, slots, call))
+        .unwrap_or_else(|| define_outputs(c, slots, rhs))
+}
+
+fn define_outputs(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
+    let work_start = crate::expr::work_done();
     let result = exec_slots(c, slots, rhs);
     if result.is_err() {
         // as in `define_from_arguments`: the operands are evaluated first

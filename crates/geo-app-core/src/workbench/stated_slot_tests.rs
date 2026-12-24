@@ -1108,11 +1108,13 @@ fn the_same_definition_in_another_order_keeps_the_readers() {
 /// (`waitinggroups-redefined-041` to `-043`).
 #[test]
 fn a_new_input_beside_one_that_is_written_as_before_makes_a_new_command() {
+    const CIRCLE: &str = "Circle((0, 0), sqrt(y(B) + 1))";
     const ONE: &str = "Circle((0, 0), 1)";
     const TWO: &str = "Circle((0, 0), 2)";
     let cases = [
         ("(x(B), 5)", "x^2 + y^2 = 1", "x^2 + y^2 = 2", 1.0),
         ("(x(B), 2)", ONE, TWO, 0.0),
+        (CIRCLE, "(0, 5)", "(3, 5)", 1.0),
     ];
     for (kept, old, new, slope) in cases {
         let start = format!(
