@@ -499,6 +499,39 @@ fn a_partly_read_file_is_not_saved_over_after_a_root_was_lost() {
     }
 }
 
+/// A file names a lost root that something reads, here a command we cannot
+/// read. A rename, a deletion or an undo builds the document again from the
+/// lines of the file, and the root gets its label back.
+#[test]
+fn a_partly_read_file_opened_with_a_lost_root_is_never_saved_over() {
+    let mut wrong = Vec::new();
+    for (script, few) in &LOSING[..3] {
+        let file = xml(&edited(script, &["M = Midpoint(A, B)", few]));
+        let file = file.replace("Midpoint", "NoSuchCommand");
+        for edits in [
+            &[][..],
+            &["10"],
+            &["Rename(P, \"Z\")"],
+            &["Rename(P, \"Z\")", "10"],
+            &["delete P"],
+            &["delete P", "10"],
+            &["k = 1", "undo"],
+            &["k = 1", "undo", "redo"],
+            &["10", "undo", "10"],
+            &["P = Point(f)"],
+        ] {
+            let mut w = Workbench::default();
+            w.load_bytes(file.as_bytes(), "native.ggb").unwrap();
+            assert_eq!(w.file_import_losses(), (1, 0));
+            edit(&mut w, edits);
+            if w.can_save_native() || saved_over(&w).is_ok() {
+                wrong.push(format!("{script:?} {edits:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "saved over:\n{}", wrong.join("\n"));
+}
+
 #[test]
 fn a_partly_read_file_is_saved_over_after_a_root_command_got_new_roots() {
     let empty = r#"<geogebra format="5.0"><construction>
