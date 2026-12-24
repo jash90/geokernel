@@ -4566,6 +4566,752 @@
           "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
         }
       ]
+    },
+    {
+      "id": "waitinggroups-redefined-044",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "f(x) = x^2",
+        "g: y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent((3, 1), Circle(A, 1))", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent((3, 1), Circle(A, +1))", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 3.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.8, "b": -2.4, "c": -3.0000000000000004 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 3.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.8, "b": -2.4, "c": -3.0000000000000004 },
+          "q": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 3.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.8, "b": -2.4, "c": -3.0000000000000004 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 3.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.8, "b": -2.4, "c": -3.0000000000000004 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 3.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.8, "b": -2.4, "c": -3.0000000000000004 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 0.75 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-045",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "f(x) = x^2",
+        "g: y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = AngularBisector(Tangent(1, f), g)", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = AngularBisector(Tangent(+1, f), g)", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 },
+          "r": { "type": "number", "defined": true, "value": -1.618033988749895 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 },
+          "r": { "type": "number", "defined": true, "value": -1.618033988749895 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 },
+          "r": { "type": "number", "defined": true, "value": -1.618033988749895 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-046",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "f(x) = x^2",
+        "g: y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = AngularBisector(Tangent(1, f), g)", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = AngularBisector(Tangent(2, f), g)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 },
+          "r": { "type": "number", "defined": true, "value": -1.618033988749895 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.6154122094026357, "b": 0.7882054380161093, "c": -0.018940176262814634 },
+          "q": { "type": "number", "defined": true, "value": 0.780776406404415 },
+          "h": { "type": "line", "defined": true, "a": -0.7882054380161093, "b": -0.6154122094026357, "c": 1.6006690069227725 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.5257311121191336, "b": 0.85065080835204, "c": -0.3249196962329064 },
+          "q": { "type": "number", "defined": true, "value": 0.6180339887498948 },
+          "t_{2}": { "type": "line", "defined": true, "a": -0.85065080835204, "b": -0.5257311121191336, "c": 1.3763819204711736 },
+          "r": { "type": "number", "defined": true, "value": -1.618033988749895 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.6154122094026357, "b": 0.7882054380161093, "c": -0.018940176262814634 },
+          "q": { "type": "number", "defined": true, "value": 0.780776406404415 },
+          "h": { "type": "line", "defined": true, "a": -0.7882054380161093, "b": -0.6154122094026357, "c": 1.6006690069227725 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.6154122094026357, "b": 0.7882054380161093, "c": -0.018940176262814634 },
+          "q": { "type": "number", "defined": true, "value": 0.780776406404415 },
+          "h": { "type": "line", "defined": true, "a": -0.7882054380161093, "b": -0.6154122094026357, "c": 1.6006690069227725 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-047",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "f(x) = x^2",
+        "g: y = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent(Vertex(Polygon((3, 0), (0, 3), A), 1), Circle(A, 1))", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent(Vertex(Polygon((3, 0), (0, 3), A), 2), Circle(A, 1))", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.9428090415820635, "b": -2.6666666666666665, "c": 2.8284271247461903 },
+          "t_{2}": { "type": "line", "defined": true, "a": 0.9428090415820634, "b": -2.6666666666666665, "c": -2.82842712474619 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.9428090415820635, "b": -2.6666666666666665, "c": 2.8284271247461903 },
+          "t_{2}": { "type": "line", "defined": true, "a": 0.9428090415820634, "b": -2.6666666666666665, "c": -2.82842712474619 },
+          "q": { "type": "number", "defined": true, "value": -0.35355339059327384 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.9428090415820635, "b": -2.6666666666666665, "c": 2.8284271247461903 },
+          "t_{2}": { "type": "line", "defined": true, "a": 0.9428090415820634, "b": -2.6666666666666665, "c": -2.82842712474619 },
+          "q": { "type": "number", "defined": true, "value": -0.35355339059327384 },
+          "r": { "type": "number", "defined": true, "value": 0.3535533905932738 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": -0.9428090415820635, "c": 2.8284271247461903 },
+          "q": { "type": "number", "defined": true, "value": 2.82842712474619 },
+          "h": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": 0.9428090415820634, "c": -2.82842712474619 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.9428090415820635, "b": -2.6666666666666665, "c": 2.8284271247461903 },
+          "q": { "type": "number", "defined": true, "value": -0.35355339059327384 },
+          "t_{2}": { "type": "line", "defined": true, "a": 0.9428090415820634, "b": -2.6666666666666665, "c": -2.82842712474619 },
+          "r": { "type": "number", "defined": true, "value": 0.3535533905932738 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": -0.9428090415820635, "c": 2.8284271247461903 },
+          "q": { "type": "number", "defined": true, "value": 2.82842712474619 },
+          "h": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": 0.9428090415820634, "c": -2.82842712474619 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": -0.9428090415820635, "c": 2.8284271247461903 },
+          "q": { "type": "number", "defined": true, "value": 2.82842712474619 },
+          "h": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": 0.9428090415820634, "c": -2.82842712474619 }
+        }
+      ]
     }
   ]
 }

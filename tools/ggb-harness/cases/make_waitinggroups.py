@@ -274,6 +274,14 @@ for old, new in (
     ("(0, 5), Circle((0, 0), sqrt(y(B) + 1))", "(3, 5), Circle((0, 0), sqrt(y(B) + 1))"),
 ):
     redefined(["B = (3, 1)"], run(f"t = Tangent({old})"), *SLOPES, run(f"t_{{1}} = Tangent({new})"))
+# The same for a number inside a written input. A plus sign before it changes nothing.
+NUMBERS = ["A = (0, 0)", "f(x) = x^2", "g: y = 1"]
+CIRCLE, BISECTOR = "Tangent((3, 1), Circle(A, %s))", "AngularBisector(Tangent(%s, f), g)"
+for command in (CIRCLE, BISECTOR):
+    cases.case("redefined", NUMBERS, [
+        run("t = " + command % "1"), *SLOPES, run("t_{1} = " + command % "+1"), reload])
+for command in (BISECTOR, "Tangent(Vertex(Polygon((3, 0), (0, 3), A), %s), Circle(A, 1))"):
+    redefined(NUMBERS, run("t = " + command % "1"), *SLOPES, run("t_{1} = " + command % "2"))
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()
