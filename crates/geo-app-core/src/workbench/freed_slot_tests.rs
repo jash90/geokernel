@@ -590,7 +590,7 @@ type Reader = (
     &'static str,
 );
 
-const READERS: [Reader; 16] = [
+const READERS: [Reader; 20] = [
     (
         "P",
         "SetDynamicColor(P, x(B) / 10, 0, 0)",
@@ -623,8 +623,31 @@ const READERS: [Reader; 16] = [
     ("s", "s = Slider(0, 5, 0.1, x(B))", None, "x(B)", "speed"),
     ("v", "", Some(Field::StartPoint), "B + (1, 1)", "exp"),
     ("v", "", Some(Field::StartPoint), "B", "exp"),
+    ("v", "", Some(Field::StartPoint), "B(1)", "exp"),
     ("l", "", Some(Field::StartPoint), "B + (1, 1)", "exp"),
     ("l", "", Some(Field::StartPoint), "B", "exp"),
+    (
+        "P",
+        "",
+        Some(Field::AnimationStep),
+        "Sum(k x(B), k, 1, 3)",
+        "step",
+    ),
+    // The parser does not say which input of these is missing.
+    (
+        "P",
+        "",
+        Some(Field::DynamicRed),
+        "Mean({x(B), 1})",
+        "dynamicr",
+    ),
+    (
+        "v",
+        "",
+        Some(Field::StartPoint),
+        "Translate(B, (1, 1))",
+        "exp",
+    ),
 ];
 
 /// The document of `script` with such a property that reads `point` in place
@@ -673,10 +696,20 @@ fn a_property_that_reads_a_lost_root_is_not_saved() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // A file can have square brackets. The message names the first property.
+    let lengths = "<incrementY val=\"Length[{A, B}]\"/>";
+    let w = edited(PARTLY, &["SetDynamicColor(A, x(B) / 10, 0, 0)"]);
+    let mut w = with_tags(&w, "P", &(element(&w, "P") + lengths));
+    for _ in 0..2 {
+        assert!(element(&w, "P").contains(lengths));
+        edit(&mut w, &["4"]);
+        assert_eq!(refusal(&w), unsaved("P", "Length[{A, B}]"));
+        edit(&mut w, &["10", "reopen"]);
+    }
 }
 
-/// The kernel keeps the root that a speed of the window reads, but has no such
-/// speed in a file that is opened without the root.
+/// The kernel keeps the root that a speed of the window reads, but an opened
+/// file frees the root before it sets the speed.
 #[test]
 fn a_speed_that_reads_a_lost_root_is_not_saved_from_an_opened_file() {
     let mut w = edited(PARTLY, &["s = Slider(0, 5)"]);
@@ -688,8 +721,53 @@ fn a_speed_that_reads_a_lost_root_is_not_saved_from_an_opened_file() {
     assert!(element(&opened, "s").contains("speed=\"x(B)\""));
 }
 
+/// Only a file would lose the property.
+#[test]
+fn a_tool_is_made_beside_a_property_that_reads_a_lost_root() {
+    let texts = geo_import::tools::draft::Texts {
+        command: "Own".into(),
+        ..Default::default()
+    };
+    let inputs = ["D".to_owned(), "E".to_owned()];
+    let made = |w: &Workbench| {
+        let made = w
+            .tool_draft()?
+            .create(&inputs, &["M".into()], &texts, w.custom_tools());
+        made.map_err(|error| format!("{error:?}"))
+    };
+    let mut wrong = Vec::new();
+    for (script, few) in LOSING {
+        for reader in READERS {
+            let (mut w, text, _) = reading(script, reader, "B");
+            edit(&mut w, &["D = (2, 2)", "E = (5, 3)", "M = Midpoint(D, E)"]);
+            let tool = made(&w).unwrap();
+            edit(&mut w, &[few]);
+            assert_eq!(refusal(&w), unsaved(reader.0, &text));
+            if made(&w).as_ref() != Ok(&tool) {
+                wrong.push(format!("{script:?} {} {text}: {:?}", reader.0, made(&w)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The parts of a chart are counted although the file is refused now.
+#[test]
+fn a_chart_needs_room_beside_a_property_that_reads_a_lost_root_too() {
+    let numbers = "Sequence(k, k, 1, 250000)";
+    let pie = format!("p = PieChart({numbers})");
+    let color = "SetDynamicColor(P, x(B) / 10, 0, 0)";
+    let mut w = edited(PARTLY, &[&pie, color, "4"]);
+    let sticks = w.run_line(&format!("p = StickGraph({numbers}, {numbers})"));
+    assert_eq!(sticks, Err("object appearance is too large".into()));
+    assert_eq!(refusal(&w), unsaved("P", "x(B) / 10"));
+    edit(&mut w, &["p = StickGraph({1, 2}, {1, 2})", "10"]);
+    assert_eq!(refusal(&w), "saved");
+}
+
 /// A slider whose file had no such tag and the slider of a slow plot save the
-/// typed texts as they are, and the reader drops them.
+/// typed texts as they are. The reader drops them with a notice, and it does
+/// not open the file of a slow plot with such a text at all.
 #[test]
 fn a_typed_slider_without_a_saved_animation_is_not_saved_either() {
     let w = edited(PARTLY, &["s = Slider(0, 5)"]);
@@ -711,8 +789,16 @@ fn a_typed_slider_without_a_saved_animation_is_not_saved_either() {
 
 #[test]
 fn a_property_that_reads_a_kept_root_is_saved_beside_a_lost_one() {
+    // The parser reads this text, but not the name of its command by itself.
+    let command = (
+        "P",
+        "",
+        Some(Field::DynamicRed),
+        "LinearEccentricity(c) + x(B)",
+        "dynamicr",
+    );
     for (script, few) in LOSING {
-        for reader in READERS {
+        for reader in READERS.into_iter().chain([command]) {
             let (mut w, _, saved) = reading(script, reader, "A");
             edit(&mut w, &[few]);
             assert_eq!(outputs(&w), r#"<output a0="A" a1="" a2=""/>"#);
@@ -731,13 +817,13 @@ fn a_property_that_reads_a_kept_root_is_saved_beside_a_lost_one() {
 }
 
 /// Without a lost root such a property is left out, but the step of a point on
-/// a path is written as typed. A lost root has no name that would tell it from
-/// the deleted object, which can come back too.
+/// a path is written as typed if it was not read from a file. A lost root has
+/// no name that would tell it from the deleted object, which can come back too.
 #[test]
 fn a_property_that_reads_a_deleted_object_is_refused_only_beside_a_lost_root() {
-    let script = PARTLY.to_owned() + "\nD = (2, 2)";
-    for opened in [false, true] {
-        for reader in READERS {
+    for (script, few) in LOSING {
+        let script = script.to_owned() + "\nD = (2, 2)";
+        for (opened, reader) in [false, true].iter().flat_map(|o| READERS.map(|r| (*o, r))) {
             let (mut w, text, saved) = reading(&script, reader, "D");
             if opened {
                 edit(&mut w, &["reopen"]);
@@ -746,7 +832,7 @@ fn a_property_that_reads_a_deleted_object_is_refused_only_beside_a_lost_root() {
             edit(&mut w, &["delete D"]);
             let written = xml(&w).contains(&saved);
             assert_eq!(written, reader.0 == "Q" && !opened, "{saved}");
-            edit(&mut w, &["4"]);
+            edit(&mut w, &[few]);
             let refusal = refusal(&w);
             edit(&mut w, &["10", "D = (2, 2)"]);
             // A deletion takes some properties from the open document as well.
@@ -777,7 +863,10 @@ fn a_deleted_point_of_a_list_is_no_lost_root() {
 #[test]
 fn a_property_that_reads_an_object_of_another_kind_is_left_out_as_before() {
     let script = PARTLY.to_owned() + "\nD = (2, 2)";
-    for reader in READERS {
+    // The parser has other words for these, or for one of their names.
+    let kinds = ["e^x(B)", "x(B) pi", "sin x(B)"]
+        .map(|text| ("P", "", Some(Field::VerticalIncrement), text, "val"));
+    for reader in READERS.into_iter().chain(kinds) {
         let (mut w, _, saved) = reading(&script, reader, "D");
         edit(&mut w, &["D = 5"]);
         let written = xml(&w).contains(&saved);
@@ -812,10 +901,10 @@ fn a_text_that_is_never_saved_does_not_stop_a_file_with_a_lost_root() {
 #[test]
 fn an_object_named_like_a_command_does_not_stop_a_file_with_a_lost_root() {
     let mut w = edited(PARTLY, &["Length = 7"]);
-    set(&mut w, "P", Field::DynamicRed, "e / 10");
+    set(&mut w, "P", Field::DynamicRed, "Length / 10");
     edit(&mut w, &["4"]);
     assert_eq!(refusal(&w), "saved");
-    assert!(xml(&w).contains("dynamicr=\"e / 10\""));
+    assert!(xml(&w).contains("dynamicr=\"Length / 10\""));
 }
 
 /// The kernel keeps a root that is read here, or the file has the text.

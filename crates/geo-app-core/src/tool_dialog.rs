@@ -65,7 +65,7 @@ pub enum Made {
 }
 
 impl Creation {
-    /// `None`, with the reason, when the document can not be saved.
+    /// Fails, with the reason, when the document has no file to read a tool from.
     pub fn new(app: &App) -> Result<Self, String> {
         let draft = app.wb.tool_draft()?;
         let c = app.wb.construction();

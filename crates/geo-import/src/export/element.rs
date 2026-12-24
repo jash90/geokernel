@@ -642,7 +642,7 @@ impl<'a> Writer<'a> {
             let [step, speed] = c.slider_animation_options(id);
             // A slider whose file had no such tag saves these texts as they are.
             for source in step.into_iter().chain(speed_object.as_deref().or(speed)) {
-                self.refuse_lost(id, source)?;
+                self.refuse_lost(id, source);
             }
             let style_step = c.slider_style(id).step.map(number);
             match animation {
@@ -703,8 +703,9 @@ impl<'a> Writer<'a> {
             let mode = a.mode.code().to_string();
             // the increment the point was given as typed, else as a
             // number, or the reference's "1" for a point that has none
-            let step = match animation.and_then(|animation| animation.step.clone()) {
-                Some(step) => self.refuse_lost(id, &step).map(|()| step)?,
+            let step = animation.and_then(|animation| animation.step.clone());
+            let step = match step.inspect(|step| self.refuse_lost(id, step)) {
+                Some(step) => step,
                 None if a.auto_step => "1".to_owned(),
                 None => number(a.step),
             };
@@ -837,27 +838,28 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    /// Refuses to lose a property of `id` whose text reads a lost root: the open document gets it
-    /// back with the root, an opened file would not. A lost root has no name left that would tell
+    /// Refuses to lose a property of `id` whose text reads a lost root: the open document can get
+    /// it back with the root, an opened file cannot. A lost root has no name left that would tell
     /// it from another object that is gone.
-    fn refuse_lost(&self, id: Id, source: &str) -> Result<(), ExportError> {
+    fn refuse_lost(&mut self, id: Id, source: &str) {
         if self.lost_output
             && crate::convert::expression_line(source)
                 .is_ok_and(|line| geo_kernel::expr::names_missing_object(self.c, &line))
         {
-            return Err(failure(format!(
+            self.refusal.get_or_insert(format!(
                 "a property of `{}` names an object that is gone (`{source}`), \
                  which the export cannot save while a command has a lost root",
                 self.c.label(id)
-            )));
+            ));
         }
-        Ok(())
     }
 
     fn property(&mut self, id: Id, tag: &'a crate::properties::Tag) -> Result<(), ExportError> {
         if !tag.can_write(self.c, id, &mut self.expressions) {
-            let source = tag.attr("val").or_else(|| tag.start_point_label());
-            return source.map_or(Ok(()), |source| self.refuse_lost(id, source));
+            if let Some(source) = tag.attr("val").or_else(|| tag.start_point_label()) {
+                self.refuse_lost(id, source);
+            }
+            return Ok(());
         }
         self.xml.charge_items(1)?;
         let label = self.c.label(id);
@@ -977,7 +979,7 @@ impl<'a> Writer<'a> {
         }
         let sources = saved.and_then(|style| style.dynamic_color.as_deref());
         for source in sources.into_iter().flat_map(|sources| sources.channels()) {
-            self.refuse_lost(id, source)?;
+            self.refuse_lost(id, source);
         }
         // Channels reach the reader's command processor, so only arithmetic
         // the kernel itself evaluates is written.
@@ -1115,7 +1117,7 @@ impl<'a> Writer<'a> {
     ) -> Result<(), ExportError> {
         let c = self.c;
         for source in animation.step.iter().chain(&animation.speed) {
-            self.refuse_lost(id, source)?;
+            self.refuse_lost(id, source);
         }
         let mut numeric = |source: &Option<String>| {
             source

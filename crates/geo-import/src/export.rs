@@ -369,7 +369,7 @@ pub struct SliderAnimation {
 }
 
 #[derive(Debug)]
-pub struct ExportError(String);
+pub struct ExportError(String, Option<Vec<u8>>);
 
 impl fmt::Display for ExportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -386,13 +386,18 @@ impl ExportError {
     pub fn too_many_items(&self) -> bool {
         self.0 == TOO_MANY_ITEMS
     }
+
+    /// The file, when only a property that names an object that is gone stops the save.
+    pub fn file(self) -> Result<Vec<u8>, String> {
+        self.1.ok_or(self.0)
+    }
 }
 
 /// `Kernel.defaultLibraryJavaScript`.
 pub const DEFAULT_LIBRARY_JAVASCRIPT: &str = "function ggbOnInit() {}";
 
 fn failure(message: impl Into<String>) -> ExportError {
-    ExportError(message.into())
+    ExportError(message.into(), None)
 }
 
 /// The slot of an output that is saved at its place among the outputs of its
@@ -553,6 +558,7 @@ pub fn ggb<'a>(
         c: construction,
         slotted: &slotted,
         lost_output,
+        refusal: None,
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
@@ -756,9 +762,11 @@ pub fn ggb<'a>(
     write(archive::JAVASCRIPT_FILE, library.as_bytes())?;
     write(crate::defaults::FILE, defaults.as_bytes())?;
     write(archive::XML_FILE, writer.xml.buffer.as_bytes())?;
-    zip.finish()
-        .map(Cursor::into_inner)
-        .map_err(|e| failure(e.to_string()))
+    let file = zip.finish().map_err(|e| failure(e.to_string()))?;
+    match writer.refusal {
+        Some(message) => Err(ExportError(message, Some(file.into_inner()))),
+        None => Ok(file.into_inner()),
+    }
 }
 
 fn spreadsheet_metadata(c: &Construction, items: usize) -> Result<Option<String>, ExportError> {
@@ -796,6 +804,8 @@ struct Writer<'a> {
     slotted: &'a HashSet<Id>,
     /// A command is saved with the empty slot of an output that lost its label.
     lost_output: bool,
+    /// Why the document cannot be saved, although the file can be written.
+    refusal: Option<String>,
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,

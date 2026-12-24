@@ -147,7 +147,8 @@ impl Workbench {
 
     /// The objects a new tool can be made of.
     pub fn tool_draft(&self) -> Result<Draft, String> {
-        let bytes = self.export_ggb(None).map_err(|e| e.to_string())?;
+        // A lost root stops a save, not a tool.
+        let bytes = self.export_ggb(None).or_else(|error| error.file())?;
         Draft::read(&bytes).map_err(|e| e.to_string())
     }
 
