@@ -55,10 +55,11 @@ impl<'a> Bound<'a> {
     /// The new name of an object that a variable of the line would hide from it
     /// under that name. A rename leaves the strings alone.
     pub fn captures<'n>(&self, name: &NewName<'n>) -> Option<&'n str> {
-        let is_string = |at| unquoted(self.line).all(|(i, _)| i != at);
+        let mut outside = unquoted(self.line).map(|(at, _)| at).peekable();
         words(split_comment(self.line).0).find_map(|(at, word)| {
-            let hides = |to: &&str| !self.binds(word, at) && self.binds(to, at) && !is_string(at);
-            name(word).filter(hides)
+            while outside.next_if(|&next| next < at).is_some() {}
+            let hides = |to: &&str| !self.binds(word, at) && self.binds(to, at);
+            name(word).filter(|to| outside.peek() == Some(&at) && hides(to))
         })
     }
 

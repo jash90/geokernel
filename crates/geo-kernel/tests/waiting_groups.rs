@@ -1,7 +1,7 @@
 //! Commands with a fixed number of outputs of which some are not defined
 //! when the command runs: which label each output has or waits for.
 
-use geo_kernel::bound::Bound;
+use geo_kernel::bound::{renaming, Bound};
 use geo_kernel::script::{exec, load};
 use geo_kernel::Construction;
 
@@ -272,4 +272,15 @@ fn a_refused_list_of_names_moves_no_object() {
     let error = exec(&mut c, "{t, ~\"v\", \"bad name\", s} = Tangent(c, d)").unwrap_err();
     assert_eq!(error, "`bad name` is not a valid object name");
     assert_eq!(names(&c), before);
+}
+
+/// A string names no object: its words are passed once, however many there are.
+#[test]
+fn a_rename_passes_a_long_string_once() {
+    let words = "A ".repeat(100_000);
+    let line = format!(r#"L = Sequence(If("{words}" == "", k, A), k, 1, 1)"#);
+    let only_in_the_string = line.replace("k, A)", "k, 0)");
+    let captured = |line: &str| Bound::new(line).captures(&renaming("A", "k")).is_some();
+    assert!(captured(&line));
+    assert!(!captured(&only_in_the_string));
 }
