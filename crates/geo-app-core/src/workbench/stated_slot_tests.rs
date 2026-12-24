@@ -1259,3 +1259,22 @@ fn a_copy_of_a_cell_is_its_command() {
         assert!(close(slope, -0.185), "{what}: {slope}");
     });
 }
+
+/// A copied row of points keeps each of its points, also in an opened file.
+#[test]
+fn a_copied_row_of_points_keeps_its_first_point() {
+    let mut wb = Workbench::default();
+    wb.run_line("c: x^2 + 4 y^2 = 4").unwrap();
+    cell(&mut wb, "E1", "=Focus(c)");
+    let mut wb = reopen(&wb);
+    let at = |cell: &str| Address::parse(cell).unwrap();
+    let clip = copy_cells(&wb, Selection::cells(at("E1"), at("F1")))
+        .unwrap()
+        .unwrap();
+    let text = clip.text.clone();
+    wb.paste_cells(Some(&clip), &text, Selection::cells(at("E3"), at("E3")))
+        .unwrap();
+    for name in ["E3", "F3"] {
+        assert!(wb.construction().id(name).is_some(), "{name}");
+    }
+}

@@ -4485,13 +4485,30 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
     if let Some(result) = tools::define_slots(c, &slots, rhs) {
         return result;
     }
+    let made = define_labelled(c, &slots, rhs)?;
+    // The first of several lines is the cell of the typed line: a copy of it
+    // is that line, as after `define_prepared_cell`. Only lines: a copied row
+    // of points would lose its first point after a reopening.
+    let name = awaited_name(slots[0]).map_or(slots[0], |(name, _)| name);
+    let first = made
+        .filter(|_| crate::spreadsheet::Address::parse(name).is_some())
+        .and_then(|id| c.output_slots(id)?.first().copied())
+        // `with_saved_arguments` has kept the text with the saved arguments.
+        .filter(|&id| c.kind(id) == Kind::Line && c.construction_source(id).is_none());
+    if let Some(first) = first {
+        c.remember_construction_source(first, rhs);
+    }
+    Ok(made)
+}
+
+fn define_labelled(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
     let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
-    if let Some(result) = with_saved_arguments(c, rhs, |c, call| exec_slots(c, &slots, call)) {
+    if let Some(result) = with_saved_arguments(c, rhs, |c, call| exec_slots(c, slots, call)) {
         return result;
     }
-    let result = exec_slots(c, &slots, rhs);
+    let result = exec_slots(c, slots, rhs);
     if result.is_err() {
         // as in `define_from_arguments`: the operands are evaluated first
         let from = c.len();
@@ -4501,7 +4518,7 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
                 Ok(Some(evaluated)) => evaluated,
                 failed => return nested_error(c, failed, rhs).map(Err),
             };
-            Some(match exec_geometry_slots(c, &slots, &call) {
+            Some(match exec_geometry_slots(c, slots, &call) {
                 Ok(output) => Ok(output),
                 Err(error) if unknown_command(&error) => Ok(None),
                 Err(error) => Err(name_operands(&error, &operands)),
