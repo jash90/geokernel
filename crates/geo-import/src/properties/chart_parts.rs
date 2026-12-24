@@ -91,12 +91,17 @@ fn color(text: &str) -> Option<[u8; 3]> {
 
 impl Properties {
     /// Keeps the parts the tags describe beside them, with the number of
-    /// parts the chart has in the file.
-    pub(crate) fn read_chart_parts(&mut self, count: usize) {
+    /// parts the chart has in the file. A chart the file calls `undefined`
+    /// can have styles there for parts it no longer has once it is read, and
+    /// `ChartStyle.barXML` does not save those again.
+    pub(crate) fn read_chart_parts(&mut self, count: usize, undefined: bool) {
         self.chart = self.tag("tags").is_some().then(|| ChartTags {
             count,
             parts: read_parts(&self.class, self.tags.iter().flat_map(Tag::part_tags)),
         });
+        if let Some(read) = self.chart.clone().filter(|_| undefined) {
+            self.set_chart_parts(count, &read.parts);
+        }
     }
 
     /// Replaces the tags by the ones `ChartStyle.barXML` writes for a chart

@@ -88,7 +88,7 @@ pub(super) fn colored(rgb: [u8; 3]) -> PartStyle {
     }
 }
 
-fn set_number(wb: &mut Workbench, label: &str, value: f64) {
+pub(super) fn set_number(wb: &mut Workbench, label: &str, value: f64) {
     let id = wb.construction.id(label).unwrap();
     assert!(wb.set_number(id, value));
 }
@@ -114,15 +114,11 @@ fn part_styles_survive_a_snapshot_as_the_reference_saves_them_again() {
     for case in 1..=12 {
         let file = recorded(case);
         let wb = opened(&file);
-        assert_eq!(
-            saved(&wb),
-            tags_of(&file),
-            "{case} is written as it was read"
-        );
         // A chart that is undefined when it is read has not seen its rows:
         // the case 10 is the case 9 saved again.
-        let again = if case == 9 { recorded(10) } else { file };
-        let expected = read_again(tags_of(&again));
+        let again = tags_of(&if case == 9 { recorded(10) } else { file });
+        assert_eq!(saved(&wb), again, "{case} is written as it was read");
+        let expected = read_again(again);
         let written = saved(&restored(&wb));
         for (label, tags) in &expected {
             let written = written.get(label).map_or(&[][..], Vec::as_slice);
@@ -243,6 +239,24 @@ fn a_chart_saves_the_styles_of_the_parts_it_has() {
     let mut wb = opened(&recorded(9));
     set_number(&mut wb, "k", 1.0);
     assert_eq!(saved(&wb), tags_of(&recorded(11)));
+}
+
+/// A chart no value of which can be computed here keeps the styles its file
+/// has, unless the file itself calls it undefined.
+#[test]
+fn only_a_chart_undefined_in_its_file_loses_the_styles_there() {
+    let tags = color_tags([1, 3].into_iter());
+    let file = bar_chart(3, &tags).replace("a0=\"0\"", "a0=\"0/0\"");
+    let undefined = file.replace("<value val=\"6\"/>", "<value val=\"NaN\"/>");
+    assert_ne!(undefined, file);
+    for (file, count) in [(file, 2), (undefined, 0)] {
+        let wb = opened(file.as_bytes());
+        let c = wb.construction();
+        let id = c.id("bars").unwrap();
+        assert!(!c.value(id).is_defined());
+        assert_eq!(c.chart(id).unwrap().parts(), 0);
+        assert_eq!(saved(&wb)["bars"].len(), count);
+    }
 }
 
 /// A bar chart in a file, whose bars have the `<tag>`s `tags`.
