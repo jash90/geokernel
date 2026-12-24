@@ -2838,6 +2838,7 @@ impl Log {
     /// whole rebuild fails and the caller keeps its previous state. The
     /// start points a deleted locus froze (`Op::Freeze`) are installed
     /// where their entries are, before the operations that follow them.
+    /// The caller releases the outputs that the construction still holds.
     pub fn rebuild(&self) -> Result<(Construction, Log), String> {
         self.rebuild_with_text_anchors(None)
     }
@@ -4037,7 +4038,8 @@ impl Log {
     }
 
     /// Builds a log and construction from a whole script. The error carries
-    /// the 1-based line number like `script::load`.
+    /// the 1-based line number like `script::load`. The caller releases the
+    /// outputs that the construction still holds.
     pub fn load(src: &str) -> Result<(Construction, Log), String> {
         Self::load_with_assets(Construction::new(), src, &[], false)
     }
