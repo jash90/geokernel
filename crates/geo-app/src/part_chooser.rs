@@ -2,7 +2,7 @@
 //! or the Style tab are for (`ColorPanel.addSelectionBar`,
 //! `FillingPanelD.addSelectionBar`).
 
-use eframe::egui::{self, Button, ScrollArea, TextStyle, Ui};
+use eframe::egui::{self, Button, ScrollArea, TextStyle, TextWrapMode, Ui, WidgetText};
 
 const COLUMNS: usize = 3;
 const MAX_HEIGHT: f32 = 140.0;
@@ -18,8 +18,11 @@ pub(crate) fn show(ui: &mut Ui, pie: bool, count: usize, part: usize) -> usize {
     ui.separator();
     ui.label(title);
     let buttons = count + 1;
-    let text = ui.text_style_height(&TextStyle::Button);
+    let text = ui.text_style_height(&TextStyle::Body);
+    let no_wrap = Some(TextWrapMode::Extend);
+    let widest = WidgetText::from(all).into_galley(ui, no_wrap, f32::INFINITY, TextStyle::Body);
     let spacing = ui.spacing();
+    let widest = widest.size().x + 2.0 * spacing.button_padding.x;
     let gap = spacing.item_spacing.x;
     let height = (text + 2.0 * spacing.button_padding.y).max(spacing.interact_size.y);
     let mut chosen = part;
@@ -27,7 +30,7 @@ pub(crate) fn show(ui: &mut Ui, pie: bool, count: usize, part: usize) -> usize {
         .id_salt("chart_parts")
         .max_height(MAX_HEIGHT)
         .show_rows(ui, height, buttons.div_ceil(COLUMNS), |ui, rows| {
-            let width = (ui.available_width() + gap) / COLUMNS as f32 - gap;
+            let width = ((ui.available_width() + gap) / COLUMNS as f32 - gap).max(widest);
             for row in rows {
                 ui.horizontal(|ui| {
                     for index in row * COLUMNS..buttons.min((row + 1) * COLUMNS) {

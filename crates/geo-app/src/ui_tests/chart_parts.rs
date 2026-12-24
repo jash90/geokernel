@@ -259,6 +259,28 @@ fn a_chart_that_loses_the_chosen_part_shows_all_parts() {
     assert_eq!(value(&h.state().wb, FillType, 0), "4");
 }
 
+/// `GridLayout(0, 3)` gives every button the width of the widest one.
+#[test]
+fn the_buttons_stand_in_three_equal_columns() {
+    let mut h = harness(BARS);
+    open(&mut h, "chart");
+    // With the text sizes of the program the first button is the widest.
+    crate::theme::apply(&h.ctx);
+    settle(&mut h);
+    for tab in [Tab::Color, Tab::Style] {
+        click_tab(&mut h, tab);
+        let rect = |label| h.get_by_role_and_label(Role::Button, label).rect();
+        let first_row = [ALL_BARS, "Kolumna 1", "Kolumna 2"].map(rect);
+        let below = rect("Kolumna 3");
+        for button in first_row {
+            assert_eq!(button.size(), below.size(), "{tab:?}");
+            assert_eq!(button.top(), first_row[0].top(), "{tab:?}");
+        }
+        assert_eq!(below.left(), first_row[0].left(), "{tab:?}");
+        assert!(below.top() >= first_row[0].bottom(), "{tab:?}");
+    }
+}
+
 #[test]
 fn a_chart_of_many_parts_builds_only_the_buttons_in_view() {
     let mut h = harness("chart = BarChart(Sequence(k, k, 1, 10000), Sequence(1, k, 1, 10000))");
