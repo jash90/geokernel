@@ -177,6 +177,15 @@ pub(super) fn renamed_line(
     growing: &BTreeSet<String>,
     keep: &dyn Fn(&str) -> bool,
 ) -> Result<String, String> {
+    // The label of a command that is not listed is in quotes.
+    if let Some(line) = late::seen_line(&entry.line) {
+        let seen = Entry {
+            labels: entry.labels.clone(),
+            line,
+        };
+        let line = renamed_line(&seen, labels, names, growing, keep)?;
+        return Ok(late::unseen_line(&line).unwrap_or(line));
+    }
     let body = split_comment(&entry.line).0;
     let split = body.find([':', '=']).unwrap_or(0);
     let rhs = body[split..].trim_start_matches([':', '=']).trim_start();

@@ -361,7 +361,8 @@ impl Workbench {
 
     /// Objects exposed to the algebra view and document clients.
     pub fn object_ids(&self) -> impl Iterator<Item = Id> + '_ {
-        crate::scriptlog::object_ids(&self.construction)
+        let listed = |&id: &Id| !self.construction.awaits_first_label(id);
+        crate::scriptlog::object_ids(&self.construction).filter(listed)
     }
 
     /// The colours of the objects. The sides of the polygons they need are
@@ -3211,6 +3212,8 @@ mod undo_after_drag_tests;
 mod undo_of_dragged_kinds_tests;
 #[cfg(test)]
 mod undo_of_strokes_tests;
+#[cfg(test)]
+mod unseen_group_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

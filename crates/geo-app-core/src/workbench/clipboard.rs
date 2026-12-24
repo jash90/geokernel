@@ -1069,7 +1069,7 @@ impl Workbench {
         while let Some(id) = pending.pop() {
             pending.extend(next(id).into_iter().filter(|&id| seen.insert(id)));
         }
-        seen.retain(|&id| !is_internal(c, id));
+        seen.retain(|&id| !is_internal(c, id) && !c.awaits_first_label(id));
         seen
     }
 

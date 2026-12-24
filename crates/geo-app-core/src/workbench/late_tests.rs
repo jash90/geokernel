@@ -122,7 +122,9 @@ fn assert_same(wb: &Workbench, c: &geo_kernel::Construction, what: &str) {
         let made = c.value(id);
         assert_eq!(format!("{made:?}"), format!("{value:?}"), "{what}: {label}");
     }
-    let made = crate::scriptlog::object_ids(c).count();
+    // Only the lines have a command that is not listed.
+    let listed = |&id: &geo_kernel::Id| !c.awaits_first_label(id);
+    let made = crate::scriptlog::object_ids(c).filter(listed).count();
     assert_eq!(made, live.len(), "{what}");
 }
 
