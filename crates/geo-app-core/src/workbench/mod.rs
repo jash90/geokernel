@@ -1628,6 +1628,10 @@ impl Workbench {
         let line = self
             .script_polygon_replacement(target, &line)?
             .unwrap_or(line);
+        let line = self
+            .log
+            .new_definition(&mut self.construction, target, &line)
+            .unwrap_or(line);
         let mut snapshot = self.copy(&self.log);
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.

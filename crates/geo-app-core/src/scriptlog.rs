@@ -2749,6 +2749,7 @@ impl Log {
                     if matches!(property.as_ref(),
                         Property::RandomValues { label: owner, .. }
                         | Property::FunctionValue { label: owner, .. }
+                        | Property::CellInput { label: owner, .. }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();

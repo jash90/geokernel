@@ -28,6 +28,7 @@ mod cells;
 mod compare;
 mod lines;
 mod loaded;
+mod redefined;
 
 /// The line of `entry` with every output of its command in a slot of its
 /// own. A line without a label has the name that it waits for in quotes, and

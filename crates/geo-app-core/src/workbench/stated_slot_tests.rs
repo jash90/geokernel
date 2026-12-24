@@ -505,6 +505,7 @@ fn a_text_in_a_cell_with_the_name_of_an_output_stays() {
     let cases = [
         ("t = Tangent(P, c)", "t_{1}", "c = Circle(A, 0.2)"),
         ("t = Tangent(c, d)", "t_{3}", "c = Circle(A, 2)"),
+        ("t = Tangent(c, d)", "t_{1}", "t_{2} = Tangent(Q, c)"),
     ];
     let cases = cases.map(|case| (format!("{case:?}"), case));
     check_all(cases, |what, (command, name, change)| {
@@ -609,6 +610,165 @@ fn the_text_of_a_reopened_document_says_which_line_came_later() {
             wb.restore_text(&text).unwrap();
         }
     }
+}
+
+/// `P` leaves the circle between the lines (`waitinggroups-redefined`). What
+/// reads an object reads the first line of its new command.
+#[test]
+fn a_new_definition_says_which_line_has_the_label() {
+    const START: &str = "A = (0, 0)\nB = (3, 1)\nP = (0.5, 0)\nQ = (0, 3)\nZ = (9, 9)\n\
+                         c = Circle(A, 1)\nd = Circle(Z, 1)";
+    const LINE: &str = "t = Line(A, B)";
+    const TANGENT: &str = "t = Tangent(P, c)";
+    const Q: &str = "q = Slope(t)";
+    const Q1: &str = "q = Slope(t_{1})";
+    const R2: &str = "r = Slope(t_{2})";
+    const CONSTANT: &str = "t = Tangent((0, 3), c)";
+    type Lines = &'static [&'static str];
+    const CASES: [(Lines, Lines, [&str; 2], &[&str]); 14] = [
+        // Another object becomes the command.
+        (&[LINE, Q], &[TANGENT], ["t", "f"], &["q"]),
+        (&[LINE, Q, TANGENT], &[], ["t", "f"], &["q"]),
+        (&[LINE, "f = Line(B, Q)", Q], &[TANGENT], ["t", "g"], &["q"]),
+        (&[LINE], &[TANGENT], ["t", "t_{2}"], &[]),
+        (&["t = Polygon(A, B, Q)"], &[TANGENT], ["t", "f"], &[]),
+        (&[LINE, TANGENT], &[], ["t_{1}", "t"], &[]),
+        // Another command takes the place of the old one.
+        (
+            &[],
+            &[TANGENT, Q1, R2, "t_{1} = Tangent(Q, c)"],
+            ["t_{1}", "f"],
+            &["q"],
+        ),
+        (
+            &[],
+            &[TANGENT, Q1, R2, "t_{2} = Tangent(Q, c)"],
+            ["t_{2}", "f"],
+            &["r"],
+        ),
+        (
+            &[],
+            &[TANGENT, R2, "t_{1} = Tangent(Q, c)"],
+            ["t_{1}", "t_{2}"],
+            &[],
+        ),
+        (&[TANGENT], &[Q, "t = Tangent(Q, c)"], ["t", "f"], &["q"]),
+        (
+            &[],
+            &[
+                TANGENT,
+                Q1,
+                "f = PerpendicularLine(A, t_{2})",
+                "t_{1} = Tangent(Q, c)",
+            ],
+            ["t_{1}", "f"],
+            &["q"],
+        ),
+        // The command stays: it is the same one, or only a constant changes.
+        (
+            &[],
+            &[TANGENT, Q1, R2, "t_{1} = Tangent(P, c)"],
+            ["t_{1}", "t_{2}"],
+            &["q", "r"],
+        ),
+        (&[TANGENT], &[Q, TANGENT], ["t_{1}", "t"], &["q"]),
+        (
+            &[CONSTANT, Q1, R2],
+            &["t_{2} = Tangent((0, 4), c)"],
+            ["t_{1}", "t_{2}"],
+            &["q", "r"],
+        ),
+    ];
+    let cases = CASES.map(|case| (format!("{case:?}"), case));
+    check_all(cases, |what, (before, after, labels, readers)| {
+        for mut wb in documents(START) {
+            let run = |wb: &mut Workbench, lines: Lines| {
+                for line in lines {
+                    wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+                }
+            };
+            run(&mut wb, before);
+            place(&mut wb, "P", 2.0, 0.0);
+            run(&mut wb, after);
+            let known = |wb: &Workbench| {
+                let c = wb.construction();
+                ["q", "r"].map(|name| c.id(name).map(|_| number(wb, name)))
+            };
+            let numbers = known(&wb);
+            let check = |wb: &Workbench, when: &str| {
+                let log = wb.log.to_script();
+                let first = labels[0];
+                assert_eq!(slots(wb, first), labels, "{when}\n{log}");
+                assert_eq!(known(wb), numbers, "{when}\n{log}");
+                for (reader, number) in ["q", "r"].iter().zip(numbers) {
+                    assert_eq!(number.is_some(), readers.contains(reader), "{when}\n{log}");
+                }
+            };
+            check(&wb, "typed");
+            assert!(wb.undo() && wb.redo());
+            check(&wb, "redone");
+            // The labels are in the line of the command.
+            wb.rename_object(labels[0], "s").unwrap();
+            wb.run_line("c = Circle(A, 0.5)").unwrap();
+            assert_eq!(slots(&wb, "s"), ["s", labels[1]], "{what}");
+            assert!(wb.undo() && wb.undo());
+            check(&wb, "undone");
+        }
+    });
+}
+
+/// The new command is tried beside the old one, under a name that the document
+/// can have. A definition that is refused is not followed by a replay.
+#[test]
+fn a_new_definition_leaves_an_object_with_the_name_of_the_probe() {
+    for mut wb in documents("A = (0, 0)\nB = (3, 1)\nProbe_ = (5, 5)\nt = Line(A, B)\nq = Slope(t)")
+    {
+        let before = state(&wb);
+        assert!(wb.run_line("t = (1, 2)").is_err());
+        assert_same(&state(&wb), &before, "refused");
+    }
+}
+
+/// The lines of a cell go into the cells to the right of it.
+#[test]
+fn a_cell_that_is_defined_again_fills_the_next_cell() {
+    for mut wb in documents("A = (0, 0)\nB = (3, 1)\nQ = (0, 3)\nc = Circle(A, 1)\nA1 = Line(A, B)")
+    {
+        wb.run_line("A1 = Tangent(Q, c)").unwrap();
+        assert_eq!(slots(&wb, "A1"), ["A1", "B1"]);
+    }
+}
+
+/// The line of a command with a list of its outputs does not say what was
+/// typed into the cell: the journal has it beside the line.
+#[test]
+fn a_cell_shows_its_new_definition_in_the_editor() {
+    let start = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)";
+    let b1 = Address::parse("B1").unwrap();
+    let cases = [None, Some("q = Slope(B1)")];
+    check_all(
+        cases.map(|case| (format!("{case:?}"), case)),
+        |_, reader| {
+            for mut wb in documents(start) {
+                let check = |wb: &Workbench, input: &str| {
+                    let shown = wb.construction().spreadsheet_input(b1);
+                    assert_eq!(shown.as_deref(), Some(input), "{}", wb.log.to_script());
+                };
+                cell(&mut wb, "B1", "=Tangent(P, c)");
+                if let Some(line) = reader {
+                    wb.run_line(line).unwrap();
+                }
+                check(&wb, "=Tangent(P, c)");
+                cell(&mut wb, "B1", "=Line(A, P)");
+                check(&wb, "=Line(A, P)");
+                assert!(wb.undo());
+                check(&wb, "=Tangent(P, c)");
+                assert!(wb.redo());
+                check(&wb, "=Line(A, P)");
+                check(&reopen(&wb), "=Line(A, P)");
+            }
+        },
+    );
 }
 
 /// A name in a string is no object.
