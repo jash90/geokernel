@@ -14,6 +14,7 @@ BISECTORS = [
     "O=(0,0)", "M=(2,1)", "C=(0,2)", "P=(2,3)", "c=Line(O,M)", "h=Line(C,P)", "SetCoords(P,0,2)",
     "t=AngularBisector(c,h)", "SetCoords(P,2,3)", "q=Slope(t)",
 ]
+COPY = ["select", "A", "B", "c", "P"]
 
 # What the window can do before and after an insert or a paste, taken back and done again.
 UNDONE = {
@@ -63,6 +64,20 @@ def inserted(name, script, other, choice, *steps, scripts=(), before=()):
 
 def script(label, event, text, language="GGBSCRIPT"):
     return [label, event, language, text]
+
+
+def unseen(name, *steps, **other):
+    """A command of lines that has no defined line yet: the point is in the circle."""
+    return {
+        "id": f"unseen-{name}",
+        "script": ["A=(0,0)", "B=(1,0)", "c=Circle(A,B)", "P=(0.5,0)"],
+        "steps": [["run", "t=Tangent(P,c)"], *steps],
+        **other,
+    }
+
+
+def moved(point, x):
+    return ["run", f"SetCoords({point},{x},0)"]
 
 
 def scripted_copy(name, objects, label, *events):
@@ -259,6 +274,44 @@ CASES = [
         "steps": [
             ["select", "O", "M", "C", "P", "c", "h", "t", "q"], ["copy"], ["other"], ["paste"],
             ["run", "SetCoords(M,3,1)"],
+        ],
+    },
+    # The command is in no copy and in no document that is made again, until one
+    # of its lines was defined.
+    unseen("copy", COPY, ["copy"], ["paste"], moved("P_{1}", 2), moved("P", 2), ["undo"], ["undo"]),
+    unseen(
+        "copy-touch", COPY, ["copy"], ["paste"],
+        moved("P_{1}", 1), moved("P_{1}", 2), moved("P_{1}", 0.5), moved("P_{1}", 2),
+    ),
+    unseen("copy-point", ["select", "P"], ["copy"], ["paste"], moved("P_{1}", 2), moved("P", 2)),
+    unseen("copy-all", ["all"], ["copy"], ["paste"], moved("P_{1}", 2)),
+    unseen("duplicate", COPY, ["duplicate"], moved("P_{1}", 2)),
+    unseen("cut", COPY, ["cut"], ["paste"], moved("P", 2), ["undo"], ["undo"]),
+    unseen("delete", ["select", "P"], ["delete"], ["undo"], moved("P", 2)),
+    unseen("undo", ["run", "Q=(5,5)"], ["undo"], moved("P", 2), ["undo"], ["redo"]),
+    unseen("seen-copy", moved("P", 2), moved("P", 0.5), COPY, ["copy"], ["paste"], moved("P_{1}", 2)),
+    # An insert keeps the command of the document it goes into.
+    unseen(
+        "insert-into", ["other"], ["back"], ["insert", "rename"], moved("P", 2), ["undo"], ["undo"], moved("P", 2),
+        other=["K=(9,9)"],
+    ),
+    unseen(
+        "insert-over", ["other"], ["back"], ["insert", "overwrite"], moved("P", 2), ["undo"], ["undo"], moved("P", 2),
+        other=["A=(5,5)", "K=(9,9)"],
+    ),
+    {
+        "id": "unseen-insert",
+        "script": ["K=(9,9)"],
+        "other": ["A=(0,0)", "B=(1,0)", "c=Circle(A,B)", "P=(0.5,0)"],
+        "steps": [["other"], ["run", "t=Tangent(P,c)"], ["back"], ["insert", "rename"], moved("P", 2), ["undo"]],
+    },
+    {
+        "id": "unseen-seen-insert",
+        "script": ["K=(9,9)"],
+        "other": ["A=(0,0)", "B=(1,0)", "c=Circle(A,B)", "P=(0.5,0)"],
+        "steps": [
+            ["other"], ["run", "t=Tangent(P,c)"], moved("P", 2), moved("P", 0.5), ["back"],
+            ["insert", "rename"], moved("P", 2), ["undo"],
         ],
     },
     # A paste stores no undo step: undo takes the step before it back too.
