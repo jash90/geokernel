@@ -1,0 +1,278 @@
+{
+  "schema": 2,
+  "id": "saved-template-022",
+  "script": [
+    "A = (-2, -1)",
+    "B = (1, 0)",
+    "D = (-1, 2)",
+    "r = Rotate(a, 45°, D)",
+    "t = Translate(b, Vector((1, 2)))",
+    "u = Dilate(d, 2, B)",
+    "w = Rotate(f, 45°, D)",
+    "a1 = Corner(a, 1)",
+    "a2 = Corner(a, 2)",
+    "a3 = Corner(a, 3)",
+    "a4 = Corner(a, 4)",
+    "b1 = Corner(b, 1)",
+    "b2 = Corner(b, 2)",
+    "b3 = Corner(b, 3)",
+    "b4 = Corner(b, 4)",
+    "d1 = Corner(d, 1)",
+    "d2 = Corner(d, 2)",
+    "d3 = Corner(d, 3)",
+    "d4 = Corner(d, 4)",
+    "f1 = Corner(f, 1)",
+    "f2 = Corner(f, 2)",
+    "f3 = Corner(f, 3)",
+    "f4 = Corner(f, 4)",
+    "m1 = Corner(m, 1)",
+    "m2 = Corner(m, 2)",
+    "m3 = Corner(m, 3)",
+    "m4 = Corner(m, 4)",
+    "s1 = Corner(s, 1)",
+    "s2 = Corner(s, 2)",
+    "s3 = Corner(s, 3)",
+    "s4 = Corner(s, 4)",
+    "r1 = Corner(r, 1)",
+    "r2 = Corner(r, 2)",
+    "r3 = Corner(r, 3)",
+    "r4 = Corner(r, 4)",
+    "t1 = Corner(t, 1)",
+    "t2 = Corner(t, 2)",
+    "t3 = Corner(t, 3)",
+    "t4 = Corner(t, 4)",
+    "u1 = Corner(u, 1)",
+    "u2 = Corner(u, 2)",
+    "u3 = Corner(u, 3)",
+    "u4 = Corner(u, 4)",
+    "w1 = Corner(w, 1)",
+    "w2 = Corner(w, 2)",
+    "w3 = Corner(w, 3)",
+    "w4 = Corner(w, 4)",
+    "l = Line(b1, b2)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+    "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+    "D": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+    "a": {
+      "type": "image",
+      "defined": true,
+      "text": "a",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-2.0, -0.84],
+        [-1.7599999999999998, -0.8399999999999999],
+        [-1.76, -1.0],
+        [-2.0, -1.0]
+      ]
+    },
+    "b": {
+      "type": "image",
+      "defined": true,
+      "text": "b",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-2.6666666666666665, 1.0],
+        [0.3333333333333335, 2.0],
+        [1.0, 0.0],
+        [-2.0, -1.0]
+      ]
+    },
+    "d": {
+      "type": "image",
+      "defined": true,
+      "text": "d",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-1.0, 2.0],
+        [3.5, 0.5],
+        [2.5, -2.5],
+        [-2.0, -1.0]
+      ]
+    },
+    "f": {
+      "type": "image",
+      "defined": true,
+      "text": "f",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-1.0, 2.0],
+        [2.0, 3.0],
+        [1.0, 0.0],
+        [-2.0, -1.0]
+      ]
+    },
+    "m": {
+      "type": "image",
+      "defined": true,
+      "text": "m",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-2.12, -0.92],
+        [-1.88, -0.9199999999999999],
+        [-1.8800000000000001, -1.08],
+        [-2.12, -1.08]
+      ]
+    },
+    "s": {
+      "type": "image",
+      "defined": true,
+      "text": "s",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "screen": [
+        41,
+        63
+      ]
+    },
+    "r": {
+      "type": "image",
+      "defined": true,
+      "text": "r",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [0.3010764773832473, -0.7152900397563426],
+        [0.4707821048680185, -0.5455844122715714],
+        [0.5839191898578662, -0.658721497261419],
+        [0.4142135623730949, -0.8284271247461903]
+      ]
+    },
+    "t": {
+      "type": "image",
+      "defined": true,
+      "text": "t",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-1.6666666666666665, 3.0],
+        [1.3333333333333335, 4.0],
+        [2.0, 2.0],
+        [-1.0, 1.0]
+      ]
+    },
+    "u": {
+      "type": "image",
+      "defined": true,
+      "text": "u",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-3.0, 4.0],
+        [6.0, 1.0],
+        [4.0, -5.0],
+        [-5.0, -2.0]
+      ]
+    },
+    "w": {
+      "type": "image",
+      "defined": true,
+      "text": "w",
+      "file": "generated/tile.png",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [-1.0, 2.0],
+        [0.4142135623730949, 4.82842712474619],
+        [1.8284271247461898, 1.9999999999999998],
+        [0.4142135623730949, -0.8284271247461903]
+      ]
+    },
+    "a1": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+    "a2": { "type": "point", "defined": true, "x": -1.76, "y": -1.0 },
+    "a3": { "type": "point", "defined": true, "x": -1.7599999999999998, "y": -0.8399999999999999 },
+    "a4": { "type": "point", "defined": true, "x": -2.0, "y": -0.84 },
+    "b1": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+    "b2": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+    "b3": { "type": "point", "defined": true, "x": 0.3333333333333335, "y": 2.0 },
+    "b4": { "type": "point", "defined": true, "x": -2.6666666666666665, "y": 1.0 },
+    "d1": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+    "d2": { "type": "point", "defined": true, "x": 2.5, "y": -2.5 },
+    "d3": { "type": "point", "defined": true, "x": 3.5, "y": 0.5 },
+    "d4": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+    "f1": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+    "f2": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+    "f3": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+    "f4": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+    "m1": { "type": "point", "defined": true, "x": -2.12, "y": -1.08 },
+    "m2": { "type": "point", "defined": true, "x": -1.8800000000000001, "y": -1.08 },
+    "m3": { "type": "point", "defined": true, "x": -1.88, "y": -0.9199999999999999 },
+    "m4": { "type": "point", "defined": true, "x": -2.12, "y": -0.92 },
+    "s1": { "type": "point", "defined": false },
+    "s2": { "type": "point", "defined": false },
+    "s3": { "type": "point", "defined": false },
+    "s4": { "type": "point", "defined": false },
+    "r1": { "type": "point", "defined": true, "x": 0.4142135623730949, "y": -0.8284271247461903 },
+    "r2": { "type": "point", "defined": true, "x": 0.5839191898578662, "y": -0.658721497261419 },
+    "r3": { "type": "point", "defined": true, "x": 0.4707821048680185, "y": -0.5455844122715714 },
+    "r4": { "type": "point", "defined": true, "x": 0.3010764773832473, "y": -0.7152900397563426 },
+    "t1": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+    "t2": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+    "t3": { "type": "point", "defined": true, "x": 1.3333333333333335, "y": 4.0 },
+    "t4": { "type": "point", "defined": true, "x": -1.6666666666666665, "y": 3.0 },
+    "u1": { "type": "point", "defined": true, "x": -5.0, "y": -2.0 },
+    "u2": { "type": "point", "defined": true, "x": 4.0, "y": -5.0 },
+    "u3": { "type": "point", "defined": true, "x": 6.0, "y": 1.0 },
+    "u4": { "type": "point", "defined": true, "x": -3.0, "y": 4.0 },
+    "w1": { "type": "point", "defined": true, "x": 0.4142135623730949, "y": -0.8284271247461903 },
+    "w2": { "type": "point", "defined": true, "x": 1.8284271247461898, "y": 1.9999999999999998 },
+    "w3": { "type": "point", "defined": true, "x": 0.4142135623730949, "y": 4.82842712474619 },
+    "w4": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+    "l": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": 1.0 }
+  }
+}

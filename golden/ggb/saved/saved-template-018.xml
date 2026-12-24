@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<uses3D val="true"/>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="A" exp="(1, 2)" type="point"/>
+<element type="point" label="A">
+	<show object="true" label="true"/>
+	<objColor r="200" g="30" b="90" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<tooltipMode val="2"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<fixed val="true"/>
+	<selectionAllowed val="false"/>
+	<pointSize val="8"/>
+	<pointStyle val="3"/>
+	<coords x="1" y="2" z="1"/>
+</element>
+<expression label="B" exp="(4, 1)" type="point"/>
+<element type="point" label="B">
+	<show object="true" label="true"/>
+	<objColor r="200" g="30" b="90" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<tooltipMode val="2"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<fixed val="true"/>
+	<selectionAllowed val="false"/>
+	<pointSize val="8"/>
+	<pointStyle val="3"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<expression label="J" exp="(2, 2)" type="point"/>
+<element type="point" label="J">
+	<show object="true" label="true"/>
+	<objColor r="200" g="30" b="90" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<tooltipMode val="2"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<fixed val="true"/>
+	<selectionAllowed val="false"/>
+	<incrementY val="0.5"/>
+	<pointSize val="8"/>
+	<pointStyle val="3"/>
+	<coords x="2" y="2" z="1"/>
+</element>
+<command name="Vector">
+	<input a0="(1, 2)"/>
+	<output a0="V"/>
+</command>
+<element type="vector" label="V">
+	<show object="true" label="false"/>
+	<objColor r="70" g="0" b="140" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="8" type="0" typeHidden="1" opacity="178"/>
+	<coordStyle style="cartesian"/>
+	<coords x="1" y="2" z="0"/>
+</element>
+<command name="Line">
+	<input a0="A" a1="B"/>
+	<output a0="l"/>
+</command>
+<element type="line" label="l">
+	<show object="true" label="false"/>
+	<objColor r="180" g="60" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<tooltipMode val="2"/>
+	<fixed val="true"/>
+	<selectionAllowed val="false"/>
+	<lineStyle thickness="9" type="15" typeHidden="1" opacity="120"/>
+	<eqnStyle style="implicit"/>
+	<coords x="1" y="3" z="-7"/>
+</element>
+<command name="Slope">
+	<input a0="l"/>
+	<output a0="m"/>
+</command>
+<element type="numeric" label="m">
+	<value val="-0.3333333333333333"/>
+</element>
+<expression label="f" exp="f(x) = x^(2)" type="function"/>
+<element type="function" label="f">
+	<show object="true" label="false"/>
+	<objColor r="102" g="102" b="102" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="6" type="30" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="false"/>
+</element>
+<expression label="i" exp="i(x) = x &gt; 3" type="inequality"/>
+<element type="function" label="i">
+	<show object="true" label="false"/>
+	<objColor r="0" g="90" b="90" alpha="0.5" fillType="1" hatchAngle="60" hatchDistance="20"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<showOnAxis val="true"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="r" exp="1 / 2"/>
+<element type="numeric" label="r">
+	<value val="0.5"/>
+</element>
+<expression label="menu" exp="{1, 2, 3}"/>
+<element type="list" label="menu">
+	<objColor r="40" g="160" b="20" alpha="0.10000000149011612"/>
+	<animation step="1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<selectedIndex val="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="1"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="2"/>
+	<output a0="k"/>
+</command>
+<element type="conic" label="k">
+	<show object="true" label="false"/>
+	<objColor r="140" g="70" b="0" alpha="0.3499999940395355" fillType="1" hatchAngle="30" hatchDistance="25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="6" type="20" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="1" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Point">
+	<input a0="k"/>
+	<output a0="P"/>
+</command>
+<element type="point" label="P">
+	<show object="true" label="true"/>
+	<objColor r="90" g="200" b="30" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="1" type="1" playing="false"/>
+	<pointSize val="6"/>
+	<pointStyle val="4"/>
+	<coords x="0.10557280900008414" y="0.2111456180001683" z="1"/>
+</element>
+<expression label="Q" exp="(x(P), 3)" type="point"/>
+<element type="point" label="Q">
+	<show object="true" label="true"/>
+	<objColor r="30" g="90" b="200" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="7"/>
+	<pointStyle val="2"/>
+	<coords x="0.10557280900008414" y="3" z="1"/>
+</element>
+<command name="Locus">
+	<input a0="Q" a1="P"/>
+	<output a0="L"/>
+</command>
+<element type="locus" label="L">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="120" g="0" b="120" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<auxiliary val="false"/>
+	<lineStyle thickness="5" type="10" typeHidden="1" opacity="178"/>
+</element>
+<command name="Segment">
+	<input a0="A" a1="B"/>
+	<output a0="s"/>
+</command>
+<element type="segment" label="s">
+	<show object="true" label="false"/>
+	<showTrimmed val="true"/>
+	<objColor r="0" g="140" b="70" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<decoration type="3"/>
+	<lineStyle thickness="7" type="10" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<outlyingIntersections val="true"/>
+	<keepTypeOnTransform val="false"/>
+	<startStyle val="default"/>
+	<endStyle val="default"/>
+	<coords x="1" y="3" z="-7"/>
+</element>
+<element type="numeric" label="a">
+	<value val="0"/>
+	<slider min="0" max="5" absoluteScreenLocation="true" width="200" x="38" y="58" fixed="true" horizontal="true" showAlgebra="true"/>
+	<pointSize val="12"/>
+	<lineStyle thickness="12" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation speed="2" type="3" playing="false"/>
+	<breakpoint val="true"/>
+</element>
+<command name="Textfield">
+	<input a0="a"/>
+	<output a0="field"/>
+</command>
+<element type="textfield" label="field">
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<bgColor r="255" g="255" b="255" alpha="255"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<tooltipMode val="2"/>
+	<fixed val="true"/>
+	<selectionAllowed val="false"/>
+	<auxiliary val="true"/>
+	<symbolic val="true"/>
+	<contentSerif val="true"/>
+	<length val="30"/>
+	<textAlign val="center"/>
+</element>
+<command name="SlopeField">
+	<input a0="x"/>
+	<output a0="F"/>
+</command>
+<element type="locus" label="F">
+	<show object="true" label="false"/>
+	<objColor r="120" g="0" b="120" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<auxiliary val="false"/>
+	<lineStyle thickness="5" type="10" typeHidden="1" opacity="178"/>
+</element>
+</construction>
+</geogebra>

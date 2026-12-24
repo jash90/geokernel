@@ -1469,7 +1469,7 @@ case("chart-pixels", [
 ], archive=True)
 
 # A new chart or area has the default colour of polygons (70), not of numbers (50).
-default_colors = [{"action": "default_color", "kind": kind, "color": color}
+default_colors = [{"action": "default_style", "kind": kind, "color": color}
                   for kind, color in [(50, [0, 128, 0]), (70, [0, 0, 255])]]
 drawn = ["f(x) = x^2", "g(x) = 2x", "l: y = 2x", "bars = BarChart({1, 2}, {2, 4}, 1)",
          "stick = StickGraph({1, 2}, {2, 4})", "step = StepGraph({1, 2}, {2, 4})",
@@ -1556,6 +1556,123 @@ case("chart-pixels", [
     outline("stick"), outline("step"),
     part("stick", 2, bar_color=[0, 0, 255]), part("step", 2, bar_color=[0, 0, 255]),
 ])
+
+# Apply Template: the first file has changed default styles, and every other
+# case applies it to objects, all of them or the selected ones.
+def default_style(kind, **style):
+    return {"action": "default_style", "kind": kind, **style}
+
+
+def template_case(script, steps, selected=None, after=(), **options):
+    apply = {"action": "apply_template", "file": "saved-template-001.ggb"}
+    if selected:
+        apply["selected"] = selected
+    case("template", script, steps + [{"action": "reopen"}, apply] + [
+        {"action": "run", "input": line} for line in after], **options)
+
+
+flags = {"fixed": True, "auxiliary": True, "selection_allowed": False, "tooltip_mode": 2}
+case("template", ["T = (0, 0)"], [
+    default_style(10, color=[200, 30, 90], point=[8, 3], label_mode=2, **flags),
+    default_style(11, color=[30, 90, 200], point=[7, 2]),
+    default_style(12, color=[90, 200, 30], point=[6, 4], label_visible=False,
+                  animation={"speed": "3", "mode": 1}),
+    default_style(13, color=[90, 30, 200], point=[4, 6]),
+    default_style(20, color=[180, 60, 0], line=[15, 9], line_opacity=120, label_mode=1, **flags),
+    default_style(21, color=[0, 140, 70], line=[10, 7], decoration=3,
+                  ends=["ARROW", "CIRCLE_OUTLINE"], outlying_intersections=True),
+    default_style(23, color=[0, 90, 90], alpha=0.5, fill=["HATCH", 60, 20]),
+    default_style(30, color=[70, 0, 140], line=[0, 8], head_style=1),
+    default_style(40, color=[140, 70, 0], line=[20, 6], alpha=0.35, fill=["HATCH", 30, 25]),
+    default_style(41, color=[0, 70, 140], line=[0, 3], alpha=0.6, inverse_fill=True),
+    default_style(50, color=[10, 110, 60], line=[0, 12], alpha=0.3, label_mode=2,
+                  slider={"width": 260, "horizontal": False, "fixed": True},
+                  animation={"speed": "2", "mode": 3}, auxiliary=True),
+    default_style(52, color=[110, 10, 60], line=[0, 4], alpha=0.45, arc_size=55, decoration=1,
+                  emphasize_right_angle=False, angle_style=1, animation={"step": "2\u00b0"}),
+    default_style(60, color=[60, 10, 110], line=[30, 6]),
+    default_style(65, color=[120, 120, 0], alpha=0.2),
+    default_style(70, color=[0, 120, 120], line=[0, 5], alpha=0.25,
+                  fill=["CHESSBOARD", 45, 14]),
+    default_style(80, color=[120, 0, 120], line=[10, 5]),
+    default_style(100, color=[20, 40, 160], background=[250, 250, 180, 255],
+                  font=[True, 1.4, 3], fixed=True, selection_allowed=False),
+    default_style(110, alpha=0.4, selection_allowed=False),
+    default_style(120, color=[160, 40, 20], checkbox_fixed=True, auxiliary=True),
+    default_style(130, color=[40, 160, 20], point=[5, 1], label_mode=2),
+], archive=True)
+for styled_case in [c for c in cases if c["id"].startswith("saved-styles-")]:
+    template_case(styled_case["script"], styled_case["steps"], archive="archive" in styled_case,
+                  hidden=styled_case.get("hidden"), images=styled_case.get("images"))
+points_and_lines = next(c for c in cases if c["id"] == "saved-styles-001")
+template_case(points_and_lines["script"], points_and_lines["steps"],
+              selected=["A", "P", "l", "s2"], hidden=points_and_lines["hidden"])
+
+
+# One object of every kind with its first style, and one made after the template.
+def of_every_kind(n):
+    return [line.replace("#", str(n)) for line in [
+        "A# = (1, 2)", "B# = (4, 1)", "C# = (0, 5)", "l# = Line(A#, B#)", "s# = Segment(A#, B#)",
+        "h# = Ray(B#, A#)", "v# = Vector(A#, B#)", "k# = Circle(A#, 1)", "P# = Point(k#)",
+        "R# = PointIn(k#)", "M# = Midpoint(A#, B#)", "z# = 2 + 3\u03af",
+        "J# = (2; 45\u00b0)", "V# = Vector((1; 30\u00b0))",
+        "d# = CircularSector(A#, B#, C#)", "e# = CircularArc(A#, B#, C#)", "n# = 4",
+        "a# = Slider(0, 5)", "angle# = Slider(0\u00b0, 90\u00b0, 5\u00b0)", "w# = Angle(B#, A#, C#)",
+        "f#(x) = x^2", "g#(x, y) = x y", "i#: x < y", "j#: x > 3", "q# = Polygon(A#, B#, C#)",
+        "o# = PolyLine(A#, B#, C#)", "Q# = (x(P#), 3)", "L# = Locus(Q#, P#)", 't# = "text"',
+        "b# = true", "m# = {1, 2}", "menu# = {1, 2, 3}", "c# = Curve(t, t^2, t, 0, 1)",
+        "p#: x^3 + y^3 = 1", "u# = BarChart({1, 2}, {2, 4}, 1)", "y# = PieChart({1, 2})",
+        'E# = Button("Go")', "I# = InputBox(n#)", "D# = {A#, B#}",
+    ]]
+
+
+template_case(of_every_kind(1), [st("menu1", dropdown=1)], after=of_every_kind(2), archive=True)
+
+own_script = ["A = (1, 2)", "B = (4, 1)", "J = (2, 2)", "V = Vector((1, 2))", "l = Line(A, B)",
+              "m = Slope(l)", "f(x) = x^2", "i: x > 3", "r = 1 / 2", "menu = {1, 2, 3}",
+              "k = Circle(A, 2)", "P = Point(k)", "Q = (x(P), 3)", "L = Locus(Q, P)",
+              "s = Segment(A, B)", "a = Slider(0, 5)", "field = InputBox(a)",
+              "F = SlopeField(x)"]
+own_steps = [
+    st("J", point_polar=True, vertical_increment="0.5"), st("V", vector_polar=True),
+    st("m", slope_triangle_size=3), st("f", simplify_coefficients=False),
+    st("i", show_on_axis=True), st("r", symbolic=True), st("menu", dropdown=1),
+    st("F", draw_arrows=True), st("s", keep_type=False, show_trimmed=True),
+    st("a", knob_size=12, breakpoint=True, animation={"step": "0.5", "speed": "2", "mode": 1}),
+    st("field", text_align="CENTER", input_length=30),
+]
+case("template", own_script, own_steps)
+template_case(own_script, own_steps)
+case("template", of_every_kind(1), [st("menu1", dropdown=1)], archive=True)
+
+counted = ["A = (1, 2)", "B = A + (1, 1)", "n = 0"]
+counting = [{"action": "object_script", "label": label, "event": "UPDATE",
+             "language": "GGBSCRIPT", "text": text}
+            for label, text in (("A", "SetValue(n, n + 1)"), ("B", "SetValue(n, 10 n)"))]
+case("template", counted, counting + [{"action": "reopen"}])
+template_case(counted, counting)
+
+cornered = {
+    "images": [
+        {"label": label, "file": "generated/tile.png", "corners": corners}
+        for label, corners in (("a", ["A"]), ("b", ["A", "B"]), ("d", ["A", None, "D"]),
+                               ("f", ["A", "B", "D"]))
+    ] + [
+        {"label": "m", "file": "generated/tile.png", "corners": ["A"], "centered": True},
+        {"label": "s", "file": "generated/tile.png", "screen": [41, 63]},
+    ],
+    "after_images": ["r = Rotate(a, 45°, D)", "t = Translate(b, Vector((1, 2)))",
+                     "u = Dilate(d, 2, B)", "w = Rotate(f, 45°, D)"]
+                    + [f"{label}{n} = Corner({label}, {n})"
+                       for label in "abdfmsrtuw" for n in range(1, 5)]
+                    + ["l = Line(b1, b2)"],
+}
+case("template", image_points, [{"action": "reopen"}], archive=True, **cornered)
+template_case(image_points, [], archive=True, **cornered)
+# an image without a file has no size once it is read again
+case("template", image_points, cases[-1]["steps"] + [{"action": "reopen"}], archive=True,
+     **cornered)
+template_case(image_points, [], selected=["r", "u"], archive=True, **cornered)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

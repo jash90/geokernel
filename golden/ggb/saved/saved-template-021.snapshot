@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "id": "saved-template-021",
+  "script": [
+    "A = (1, 2)",
+    "B = A + (1, 1)",
+    "n = 0"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+    "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+    "n": { "type": "number", "defined": true, "value": 10.0 }
+  }
+}
