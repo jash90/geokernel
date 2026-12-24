@@ -262,6 +262,18 @@ for polygon in ("Polygon(A, B, Q)", "Polygon(A, B, 4)"):
         redefined(TWO, run(f"t = {polygon}"), *steps)
 # A default name as the name of the object.
 redefined(FAR, run("f = Line(A, B)"), run("q = Slope(f)"), APART, run("f = Tangent(c, d)"))
+# The inputs of `Tangent` in the other order are the same definition.
+cases.case("redefined", TWO, [
+    run(f"t = {MOVING}"), *SLOPES, run("t_{1} = Tangent(c, (x(B), 5))"), reload])
+# Of two lines in opposite directions only the second bisector is there.
+redefined(["A = (0, 0)", "B = (1, 1)"], LINE, SLOPE, run("t = AngularBisector(y = 0, -y = 1)"))
+# One input is written as before, but it is no constant, and the other is new.
+for old, new in (
+    ("(x(B), 5), x^2 + y^2 = 1", "(x(B), 5), x^2 + y^2 = 2"),
+    ("(x(B), 2), Circle((0, 0), 1)", "(x(B), 2), Circle((0, 0), 2)"),
+    ("(0, 5), Circle((0, 0), sqrt(y(B) + 1))", "(3, 5), Circle((0, 0), sqrt(y(B) + 1))"),
+):
+    redefined(["B = (3, 1)"], run(f"t = Tangent({old})"), *SLOPES, run(f"t_{{1}} = Tangent({new})"))
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

@@ -4230,6 +4230,342 @@
           "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
         }
       ]
+    },
+    {
+      "id": "waitinggroups-redefined-039",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 1)",
+        "P = (0.5, 0)",
+        "Q = (0, 3)",
+        "c = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent((x(B), 5), c)", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent(c, (x(B), 5))", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 },
+          "r": { "type": "number", "defined": true, "value": 2.5930703308172536 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 },
+          "r": { "type": "number", "defined": true, "value": 2.5930703308172536 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 },
+          "r": { "type": "number", "defined": true, "value": 2.5930703308172536 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-040",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Line(A, B)", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t)", "reported": false, "message": null },
+        { "action": "run", "line": "t = AngularBisector(y = 0, -y = 1)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": false },
+          "q": { "type": "number", "defined": false },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": false },
+          "q": { "type": "number", "defined": false },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "line", "defined": false },
+          "q": { "type": "number", "defined": false },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-041",
+      "group": "waitinggroups",
+      "script": [
+        "B = (3, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent((x(B), 5), x^2 + y^2 = 1)", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent((x(B), 5), x^2 + y^2 = 2)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 },
+          "r": { "type": "number", "defined": true, "value": 2.5930703308172536 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.3460680017760565, "b": -3.7565533303732397, "c": 5.7445626465380295 },
+          "q": { "type": "number", "defined": true, "value": 1.1569296691827464 },
+          "t_{2}": { "type": "line", "defined": true, "a": 5.35981435116512, "b": -2.0669760813914664, "c": -5.744562646538029 },
+          "r": { "type": "number", "defined": true, "value": 2.5930703308172536 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-042",
+      "group": "waitinggroups",
+      "script": [
+        "B = (3, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent((x(B), 2), Circle((0, 0), 1))", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent((x(B), 2), Circle((0, 0), 2))", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.0467457811220566, "b": -3.3021694792519622, "c": 3.4641016151377544 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.6455619111856357, "b": -2.2362920592095765, "c": -3.4641016151377544 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.0467457811220566, "b": -3.3021694792519622, "c": 3.4641016151377544 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.6455619111856357, "b": -2.2362920592095765, "c": -3.4641016151377544 },
+          "q": { "type": "number", "defined": true, "value": 0.3169872981077807 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.0467457811220566, "b": -3.3021694792519622, "c": 3.4641016151377544 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.6455619111856357, "b": -2.2362920592095765, "c": -3.4641016151377544 },
+          "q": { "type": "number", "defined": true, "value": 0.3169872981077807 },
+          "r": { "type": "number", "defined": true, "value": 1.1830127018922192 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 6.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 2.769230769230769, "b": -1.1538461538461537, "c": -6.000000000000001 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.0467457811220566, "b": -3.3021694792519622, "c": 3.4641016151377544 },
+          "q": { "type": "number", "defined": true, "value": 0.3169872981077807 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.6455619111856357, "b": -2.2362920592095765, "c": -3.4641016151377544 },
+          "r": { "type": "number", "defined": true, "value": 1.1830127018922192 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 6.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 2.769230769230769, "b": -1.1538461538461537, "c": -6.000000000000001 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 0.0, "b": -3.0, "c": 6.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 2.769230769230769, "b": -1.1538461538461537, "c": -6.000000000000001 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-redefined-043",
+      "group": "waitinggroups",
+      "script": [
+        "B = (3, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent((0, 5), Circle((0, 0), sqrt(y(B) + 1)))", "reported": false, "message": null },
+        { "action": "run", "line": "q = Slope(t_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "r = Slope(t_{2})", "reported": false, "message": null },
+        { "action": "run", "line": "t_{1} = Tangent((3, 5), Circle((0, 0), sqrt(y(B) + 1)))", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.6, "b": -1.3564659966250538, "c": 6.782329983125269 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.6, "b": 1.3564659966250536, "c": -6.782329983125268 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.6, "b": -1.3564659966250538, "c": 6.782329983125269 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.6, "b": 1.3564659966250536, "c": -6.782329983125268 },
+          "q": { "type": "number", "defined": true, "value": 3.391164991562633 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.6, "b": -1.3564659966250538, "c": 6.782329983125269 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.6, "b": 1.3564659966250536, "c": -6.782329983125268 },
+          "q": { "type": "number", "defined": true, "value": 3.391164991562633 },
+          "r": { "type": "number", "defined": true, "value": -3.3911649915626336 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.6, "b": -1.3564659966250538, "c": 6.782329983125269 },
+          "q": { "type": "number", "defined": true, "value": 3.391164991562633 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.6, "b": 1.3564659966250536, "c": -6.782329983125268 },
+          "r": { "type": "number", "defined": true, "value": -3.3911649915626336 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -4.0, "c": 8.000000000000002 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 5.411764705882353, "b": -1.647058823529412, "c": -7.999999999999999 }
+        }
+      ]
     }
   ]
 }
