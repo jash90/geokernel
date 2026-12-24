@@ -7004,7 +7004,11 @@ impl Construction {
         let slot = self.tangent_slot(i).expect("tangent output");
         let helper = self.tangent_outputs[slot].helper;
         let mut state = self.tangent_outputs[helper].state;
+        let open = state.order_is_open();
         state.refresh(self, d, self.continuous_conic_intersections);
+        // The order of the two tangents depends on the positions before and
+        // after this step.
+        self.last_update_requires_replay |= open && !state.order_is_open();
         let new = state.value(d).unwrap_or(Value::Undefined);
         self.tangent_outputs[helper].state = state;
         let changed = !new.identical(&self.values[i]);

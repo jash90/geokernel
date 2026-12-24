@@ -1137,6 +1137,39 @@ fn a_drag_after_a_redo_leaves_the_names_on_their_lines() {
     }
 }
 
+/// The order of the two lines is fixed one step after the step that defines
+/// both. The journal keeps these two steps of a drag that goes on around the
+/// circle, so every name is on its line when the document is built again.
+#[test]
+fn a_drag_around_the_circle_leaves_the_names_on_their_lines() {
+    const START: &str = "A = (0, 0)\nP = (0.5, 0)\nZ = (9, 9)\nc = Circle(A, 1)\n\
+                         t = Tangent(P, c)";
+    const SPOTS: [(f64, f64); 9] = [
+        (0.8, 0.0),
+        (0.95, 0.05),
+        (1.1, 0.1),
+        (1.2, 0.3),
+        (1.1, 0.6),
+        (0.9, 0.9),
+        (0.6, 1.1),
+        (0.3, 1.2),
+        (0.0, 1.3),
+    ];
+    for mut wb in documents(START) {
+        wb.begin_gesture();
+        for (x, y) in SPOTS {
+            place(&mut wb, "P", x, y);
+        }
+        wb.end_gesture();
+        wb.run_line("q = Slope(t_{1})").unwrap();
+        wb.run_line("r = Slope(t)").unwrap();
+        let slope = number(&wb, "q");
+        let readers = [("q", slope), ("r", -slope)];
+        assert_lines(&mut wb, "t", &["t_{1}", "t"], &readers, "a drag");
+        assert_rebuilds_alike(&mut wb, "a drag");
+    }
+}
+
 /// `Construction.replace` updates an object that has the definition already,
 /// whatever its spaces, and does nothing else: the lines, their readers and
 /// the journal stay.

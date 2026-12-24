@@ -25,7 +25,8 @@ fn assert_images(w: &Workbench, what: &str) {
 }
 
 /// A document opened with `P` in the circle, where it has no tangents. The
-/// circle leaves `P` in small steps, which the journal merges into one move.
+/// circle leaves `P` in small steps. The journal keeps the step that defines
+/// the pair and the next one, which fixes its order, and merges all others.
 /// Every way to build the document again keeps the first tangent.
 #[test]
 fn a_dragged_centre_keeps_the_order_of_the_tangents() {
@@ -42,7 +43,7 @@ fn a_dragged_centre_keeps_the_order_of_the_tangents() {
         move_point(&mut w, "O", 0.0, f64::from(step) / 5.0);
     }
     w.end_gesture();
-    assert_eq!(w.log.len(), entries + 1, "the drag is one entry");
+    assert_eq!(w.log.len(), entries + 3, "the drag is three entries");
     assert_images(&w, "drag");
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_images(&w, "an unrelated deletion");

@@ -93,6 +93,10 @@ impl TangentState {
         self.equal_lines == other.equal_lines && self.slots.same_order(other.slots)
     }
 
+    pub(crate) fn order_is_open(self) -> bool {
+        self.slots.order_is_open()
+    }
+
     pub(crate) fn restore(&mut self, c: &Construction, d: TangentDef) {
         let saved = self.slots;
         self.slots = saved.before_restore();
