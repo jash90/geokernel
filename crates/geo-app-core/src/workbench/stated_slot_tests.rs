@@ -827,18 +827,16 @@ fn a_typed_list_of_names_has_no_quotes() {
     }
 }
 
-/// A name in a string is no object.
+/// A name in a string is no object, in either spelling.
 #[test]
 fn a_rename_reads_no_name_in_a_string() {
-    for mut wb in documents("t_{10} = 3\nL = Sequence(\"t_10\" + u, u, 1, 2)\nR = 2 t_{10}") {
-        wb.rename_object("t_{10}", "u").unwrap();
-        assert_eq!(number(&wb, "R"), 6.0);
-        assert_eq!(
-            wb.definition("L"),
-            Some("Sequence(\"t_10\" + u, u, 1, 2)"),
-            "{}",
-            wb.log.to_script()
-        );
+    for text in ["t_1", "t_{1}"] {
+        let list = format!("Sequence(\"{text}\" + u, u, 1, 2)");
+        for mut wb in documents(&format!("t_{{1}} = 3\nL = {list}\nR = 2 t_{{1}}")) {
+            wb.rename_object("t_{1}", "u").unwrap();
+            assert_eq!(number(&wb, "R"), 6.0);
+            assert_eq!(wb.definition("L"), Some(&*list), "{}", wb.log.to_script());
+        }
     }
 }
 
