@@ -296,6 +296,43 @@ cases.case("order", INSIDE, [
 cases.case("order", ["A = (0, 0)", "P = (1.2, 0)", "c = Circle(A, 1)"], [
     TANGENT, run("q = Slope(t_{1})"), *AROUND, mv("P", -0.6, 1.1), mv("P", -1.2, 0.1),
     run("u = 1"), undo, undo, redo, reload])
+# An undo, a redo and a file forget the names that outputs wait for. A definition
+# after that gives its outputs their names all the same.
+WAITING = ["A = (0, 0)", "P = (3, 0)", "Q = (1, 0)", "J = (0.5, 0)", "R = (0, 3)", "k = 1",
+           "c = Circle(A, 1)", "h: x^2 - y^2 = 1"]
+THREE = ["A = (0, 0)", "B = (1.5, 0)", "C = (5, 0)", "c = Circle(A, 1)", "d = Circle(B, 1)",
+         "e = Circle(C, 1)", "h: x^2 - y^2 = 1"]
+VERTEX = run("s = Vertex(h)")
+WAYS = ([], [undo, redo], [reload])
+
+
+def reopened(script, before, *after, ways=WAYS):
+    for way in ways:
+        cases.case("reopened", script, [
+            *before, *way, *after, run("u = 1"), undo, redo, reload])
+
+
+for read in ([], [run("q = Slope(t_{1})")]):
+    reopened(WAITING, [VERTEX, TANGENT, *read], run("t_{1} = Tangent(R, c)"))
+    # Open: the port names the unread second line at the drag, not at the undo after it.
+    reopened(WAITING, [VERTEX, TANGENT, *read], run("t_{1} = Tangent(Q, c)"), mv("Q", 0, 2),
+             ways=WAYS if read else WAYS[:1])
+    reopened(WAITING, [VERTEX, TANGENT, *read], run("t_{1} = Tangent(J, c)"), mv("J", 3, 1))
+reopened(WAITING, [VERTEX, TANGENT], run("t_{1} = Vertex(x^2 + 4 y^2 = 4)"))
+reopened(WAITING, [VERTEX, TANGENT], run("t_{1} = Vertex(x^2 - k y^2 = 1)"), setn("k", -2))
+reopened(THREE, [VERTEX, run("t = Tangent(c, e)")], run("t_{1} = Tangent(c, d)"), undo, redo, mv("B", 5, 1))
+CROSSED = ["A = (0, 0)", "P = (0.5, 0)", "c = Circle(A, 1)", "d = Circle(A, 2)",
+           "e: x^2 / 9 + y^2 / 4 = 1", "l: x = 0", "m: y = x"]
+for read in ([], [run("q = Distance(P, d)")]):
+    reopened(CROSSED, [TANGENT], run("AngularBisector(l, m)"), *read, run("d = Directrix(e)"))
+# The name in the definition is one that an output waits for.
+reopened(["k = 2", "c: x^2 + k y^2 = 4", "d: x^2 + k y^2 = 9"], [run("Asymptote(c)")],
+         run("f = Asymptote(d)"), setn("k", -4), ways=WAYS[1:])
+reopened(["A = (0, 0)", "k = 0", "c: x^2 + k y^2 + y = 4", "d: x^2 + k y^2 + y = 9"],
+         [run("t = Directrix(c)"), run("r = Midpoint(A, Intersect(t, yAxis))")],
+         run("t = Directrix(d)"), setn("k", 2))
+reopened(["A = (0, 0)", "P = (0, 3)", "J = (0.5, 0)", "c = Circle(A, 1)"], [run("t = Tangent(P, c)")],
+         run("t = Tangent(J, c)"), mv("J", 0, 2))
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()
