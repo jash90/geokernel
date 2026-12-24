@@ -282,6 +282,20 @@ for command in (CIRCLE, BISECTOR):
         run("t = " + command % "1"), *SLOPES, run("t_{1} = " + command % "+1"), reload])
 for command in (BISECTOR, "Tangent(Vertex(Polygon((3, 0), (0, 3), A), %s), Circle(A, 1))"):
     redefined(NUMBERS, run("t = " + command % "1"), *SLOPES, run("t_{1} = " + command % "2"))
+# The order of the two lines is fixed one step after the step that defines both. An undo and a redo keep it.
+SLOPE_PAIR = [run("q = Slope(t_{1})"), run("r = Slope(t)")]
+FIRST, SECOND = [mv("P", 6, 1), mv("P", 1.5, 0.5)], [mv("P", 1, 0), mv("P", 0, 2)]
+for between in ([], [undo, redo], [run("v = 2"), undo]):
+    cases.case("order", INSIDE, [
+        TANGENT, *FIRST, *between, *SECOND, *SLOPE_PAIR, run("u = 1"), undo, reload])
+AROUND = [mv("P", x, y) for x, y in (
+    (1.2, 0.3), (1.1, 0.6), (0.9, 0.9), (0.6, 1.1), (0.3, 1.2), (0, 1.3))]
+cases.case("order", INSIDE, [
+    TANGENT, mv("P", 0.8, 0), mv("P", 0.95, 0.05), mv("P", 1.1, 0.1), *AROUND, *SLOPE_PAIR,
+    run("u = 1"), undo, undo, redo, reload])
+cases.case("order", ["A = (0, 0)", "P = (1.2, 0)", "c = Circle(A, 1)"], [
+    TANGENT, run("q = Slope(t_{1})"), *AROUND, mv("P", -0.6, 1.1), mv("P", -1.2, 0.1),
+    run("u = 1"), undo, undo, redo, reload])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()
