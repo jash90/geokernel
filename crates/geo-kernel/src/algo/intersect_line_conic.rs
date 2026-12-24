@@ -228,9 +228,10 @@ impl Slots {
         self.order == other.order && self.first == other.first
     }
 
-    /// Whether the slots hold two points whose order the next update fixes.
-    pub(crate) fn order_is_open(self) -> bool {
-        self.needs_permutation && !self.first
+    /// Whether the slots got their two points or the order of these after
+    /// `before`.
+    pub(crate) fn settled_since(self, before: Self) -> bool {
+        before.first && !self.first || before.needs_permutation && !self.needs_permutation
     }
 
     pub(crate) fn before_restore(mut self) -> Self {
