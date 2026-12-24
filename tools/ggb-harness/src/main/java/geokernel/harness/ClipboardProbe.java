@@ -86,7 +86,11 @@ public final class ClipboardProbe {
         Probe other = null;
         String error = null;
         var states = new ArrayList<Map<String, Object>>();
-        states.add(state(app));
+        boolean withView = ((List<?>) spec.get("steps")).stream()
+                .map(step -> ((List<?>) step).get(0))
+                .anyMatch(step -> step.equals("pan") || step.equals("axes"));
+        boolean opened = false;
+        states.add(state(app, withView, opened));
         for (Object entry : (List<?>) spec.get("steps")) {
             var step = (List<?>) entry;
             var selection = app.getSelectionManager();
@@ -119,6 +123,12 @@ public final class ClipboardProbe {
                     app = other;
                 }
                 case "back" -> app = first;
+                // `GFileHandler.loadXML` and `AppD.loadXML` end so
+                case "opened" -> {
+                    app.getKernel().initUndoInfo();
+                    app.setSaved();
+                    opened = true;
+                }
                 case "insert" -> {
                     if (other == null) {
                         other = app(spec.get("other"), copyPaste);
@@ -133,6 +143,19 @@ public final class ClipboardProbe {
                 case "undo" -> app.getKernel().undo();
                 case "redo" -> app.getKernel().redo();
                 case "mode" -> app.setMode(((Number) step.get(1)).intValue());
+                case "pan" -> {
+                    // `EuclidianController` at the press and the release of a drag of the view
+                    var view = app.getActiveEuclidianView();
+                    app.maySetCoordSystem();
+                    view.setCoordSystem(view.getXZero() + 50, view.getYZero(),
+                            view.getXscale(), view.getYscale());
+                    app.storeUndoInfoIfSetCoordSystemOccurred();
+                }
+                case "axes" -> {
+                    // `GuiManager.showAxesCmd`
+                    app.getSettings().getEuclidian(1).setShowAxes(false, false);
+                    app.storeUndoInfo();
+                }
                 case "scripts" -> {
                     for (Object item : step.subList(1, step.size())) {
                         var fields = (List<?>) item;
@@ -158,7 +181,7 @@ public final class ClipboardProbe {
                 case "show-hide-labels" -> selection.showHideSelectionLabels();
                 default -> throw new IllegalArgumentException(name);
             }
-            states.add(state(app));
+            states.add(state(app, withView, opened));
             if (error != null) {
                 states.get(states.size() - 1).put("error", error);
                 break;
@@ -220,7 +243,7 @@ public final class ClipboardProbe {
         return geo;
     }
 
-    private static Map<String, Object> state(Probe app) {
+    private static Map<String, Object> state(Probe app, boolean withView, boolean opened) {
         var objects = new ArrayList<Object>();
         for (GeoElement geo : app.getKernel().getConstruction().getGeoSetConstructionOrder()) {
             var object = new LinkedHashMap<String, Object>();
@@ -251,6 +274,13 @@ public final class ClipboardProbe {
         result.put("objects", objects);
         result.put("selected", selected);
         result.put("mode", app.getMode());
+        if (withView) {
+            result.put("x_zero", app.getActiveEuclidianView().getXZero());
+            result.put("axes", app.getActiveEuclidianView().getShowXaxis());
+        }
+        if (opened) {
+            result.put("saved", app.isSaved());
+        }
         return result;
     }
 }

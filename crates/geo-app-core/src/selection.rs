@@ -323,10 +323,7 @@ impl App {
         self.clipboard = Some(clipboard);
         match pasted {
             Ok(_) => {
-                self.select_only(None);
-                self.move_tool();
-                self.cancel_cas_edit();
-                self.reload_spreadsheet_selection();
+                self.end_paste();
                 true
             }
             Err(error) => {
@@ -334,6 +331,27 @@ impl App {
                 false
             }
         }
+    }
+
+    /// Inserts the objects of a file, `overwrite` or rename. As after a
+    /// paste nothing is selected, the Move tool is active and there is no
+    /// undo step of its own (`AppD.insertFile`, `CopyPasteD.insertFrom`).
+    pub fn insert_copy(
+        &mut self,
+        clipboard: &mut crate::workbench::clipboard::Clipboard,
+        overwrite: bool,
+    ) -> Result<(), String> {
+        self.reset_tool();
+        self.wb.insert_without_checkpoint(clipboard, overwrite)?;
+        self.end_paste();
+        Ok(())
+    }
+
+    fn end_paste(&mut self) {
+        self.select_only(None);
+        self.move_tool();
+        self.cancel_cas_edit();
+        self.reload_spreadsheet_selection();
     }
 
     /// Copies and pastes the selected objects (`CopyPaste.duplicate`).

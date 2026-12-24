@@ -1824,10 +1824,10 @@ impl Workbench {
         // the reference undoes by reading the file again: every object has
         // its list of views
         self.fresh_in_first_view.clear();
-        let mut current = self
-            .unstored_before
-            .take()
-            .unwrap_or_else(|| self.state(self.copy(&self.log)));
+        let unstored = self.unstored_before.take();
+        // what stored no checkpoint goes with the step, whatever it changed
+        let whole = unstored.is_some();
+        let mut current = unstored.unwrap_or_else(|| self.state(self.copy(&self.log)));
         if let Some(base) = self.take_trace_base() {
             current.log = base;
         }
@@ -1843,7 +1843,7 @@ impl Workbench {
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
-        if self.step_back(prev.clone()).is_err() {
+        if self.step_back(prev.clone(), whole).is_err() {
             // Put the stacks back exactly as they were: the step taken
             // above goes back as the redo state it was taken for.
             self.undo.redo(prev);
@@ -1854,12 +1854,13 @@ impl Workbench {
 
     /// Goes to the state `next` of a step: the journal is replayed — a
     /// `view_only` step changed no object and holds the very journal the
-    /// document has, so it needs none — and the camera it names is handed
-    /// to the window. On error the document stays as it was.
-    fn step_back(&mut self, next: UndoState) -> Result<(), String> {
+    /// document has, so it needs none unless `whole` — and the camera it
+    /// names is handed to the window. On error the document stays as it was.
+    fn step_back(&mut self, next: UndoState, whole: bool) -> Result<(), String> {
         // the step of a playing animation may be the one taken back
         self.forget_frame_step();
-        if next.view_only || next.cas_only {
+        let same_objects = !whole && (next.view_only || next.cas_only);
+        if same_objects {
             self.notice = None;
         } else {
             // the reference's undo step is a file: no deleted constant
@@ -1881,7 +1882,7 @@ impl Workbench {
             self.defaults = defaults;
         }
         self.restore_options(next.options);
-        if !next.view_only && !next.cas_only {
+        if !same_objects {
             if let Some(order) = next.conic_order {
                 self.construction.restore_conic_intersection_order(&order);
             }
@@ -1899,10 +1900,9 @@ impl Workbench {
         }
         self.cancel_tool_use();
         self.fresh_in_first_view.clear();
-        let mut current = self
-            .unstored_before
-            .take()
-            .unwrap_or_else(|| self.state(self.copy(&self.log)));
+        let unstored = self.unstored_before.take();
+        let whole = unstored.is_some();
+        let mut current = unstored.unwrap_or_else(|| self.state(self.copy(&self.log)));
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
@@ -1914,7 +1914,7 @@ impl Workbench {
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
-        if self.step_back(next.clone()).is_err() {
+        if self.step_back(next.clone(), whole).is_err() {
             // Put the stacks back exactly as they were: the redo step
             // taken above goes back where it came from.
             self.undo.undo(next);
@@ -1991,10 +1991,23 @@ impl Workbench {
         if self.camera.is_some_and(|now| now != before) {
             let mut state = self.state(self.copy(&self.log));
             state.camera = Some(before);
-            state.view_only = true;
-            self.stamp_decor(&mut state);
-            self.undo.record_view(state, |s| s.view_only);
+            self.record_view_undo(state);
             self.step_decor = Some(self.decors_now());
+        }
+    }
+
+    /// Records the step of a change of the view alone. What stored no
+    /// checkpoint before it goes with it, as with every step.
+    fn record_view_undo(&mut self, mut before: UndoState) {
+        let unstored = self.unstored_before.take();
+        self.unstored_step = unstored.is_some();
+        if let Some(mut before) = unstored {
+            self.stamp_decor(&mut before);
+            self.undo.record(before);
+        } else {
+            before.view_only = true;
+            self.stamp_decor(&mut before);
+            self.undo.record_view(before, |s| s.view_only);
         }
     }
 
@@ -2009,9 +2022,7 @@ impl Workbench {
         }
         let mut state = self.state(self.copy(&self.log));
         state.decor = Some(before);
-        state.view_only = true;
-        self.stamp_decor(&mut state);
-        self.undo.record_view(state, |s| s.view_only);
+        self.record_view_undo(state);
         if before.axes != now.axes {
             self.set_axes_options(now.axes);
         }
@@ -2385,10 +2396,13 @@ impl Workbench {
             .or_else(|| self.style_before.take())
             .unwrap_or_else(|| self.state(self.copy(&self.log)));
         let depth = self.undo.depth().0;
+        let redo = self.undo.take_redo();
         let out = change(self);
         if self.undo.depth().0 > depth {
             self.undo.discard_last();
         }
+        // only a stored checkpoint forgets what was undone
+        self.undo.put_redo(redo);
         self.unstored_before = Some(before);
         out
     }

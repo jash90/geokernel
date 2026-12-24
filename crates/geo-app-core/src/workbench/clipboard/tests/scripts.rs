@@ -353,17 +353,17 @@ fn an_undo_that_brings_a_deleted_script_back_asks_again() {
     assert_eq!(w.script_consent(), Consent::Undecided);
 }
 
-/// A step of the view replays nothing, and an undo of it leaves an object
-/// that was pasted without a step.
+/// A step of the view takes along what was pasted without a step.
 #[test]
-fn a_redo_after_a_step_of_the_view_asks_about_the_pasted_script() {
+fn a_redo_of_a_step_of_the_view_asks_about_the_pasted_script() {
     let mut copied = copy(&file(SOURCE, &SCRIPTS), &["t"]);
     let mut w = allowed_document();
     w.run_line("D = (5, 5)").unwrap();
+    w.paste_without_checkpoint(&mut copied).unwrap();
     let [shown, hidden] = [true, false].map(|grid| crate::app::Decor { grid, axes: true });
     w.record_decor_step(shown, hidden);
-    w.paste_without_checkpoint(&mut copied).unwrap();
-    assert!(w.undo() && w.undo());
+    assert!(w.undo());
+    assert!(w.construction().id("D").is_some());
     assert!(w.construction().id("t").is_none());
     w.set_scripts_allowed(true);
     assert!(w.redo());
