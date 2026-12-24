@@ -8,6 +8,8 @@ use quick_xml::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+const OTHER_ROOT: &str = "the saved XML changed document type";
+
 type Attributes = BTreeMap<String, String>;
 
 struct Node<'a> {
@@ -140,6 +142,36 @@ struct Key<'a> {
     ordinal: usize,
 }
 
+/// Refuses an original document that [`merge`] cannot read, or whose objects
+/// are not all in one construction section right under a `geogebra` root:
+/// changes reach only that section.
+pub(super) fn check(original: &str) -> Result<(), ExportError> {
+    fn sections(node: &Node) -> usize {
+        let inner: usize = node.children.iter().map(sections).sum();
+        inner + usize::from(node.name == "construction")
+    }
+    let root = parse(original)?;
+    if root.name != "geogebra" {
+        return Err(failure("native file: the root is not `geogebra`"));
+    }
+    let direct = root.children.iter().any(|n| n.name == "construction");
+    if !direct || sections(&root) != 1 {
+        return Err(failure(
+            "native file: not one construction section under the root",
+        ));
+    }
+    Ok(())
+}
+
+/// Refuses an original metadata entry that [`merge`] cannot read, or whose
+/// root is not the one of `empty`.
+pub(super) fn check_root(original: &str, empty: &str) -> Result<(), ExportError> {
+    if parse(original)?.name != parse(empty)?.name {
+        return Err(failure(OTHER_ROOT));
+    }
+    Ok(())
+}
+
 pub(super) fn merge(
     original: &str,
     baseline: &str,
@@ -162,7 +194,7 @@ pub(super) fn merge(
     }
     let original = source.xml;
     if source.name != base.name || base.name != changed.name {
-        return Err(failure("the saved XML changed document type"));
+        return Err(failure(OTHER_ROOT));
     }
     let mut result = String::new();
     push(&mut result, &original[..source.start])?;

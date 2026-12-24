@@ -24,9 +24,14 @@ const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 /// longer than that.
 pub(super) const APPEARANCE_LIMIT: usize = 32_768;
 
+/// Why a document with a lost root is not saved over its source file.
+const LOST_ROOT: &str =
+    "pominięte obiekty mogą zależeć od miejsca zerowego lub ekstremum, które zniknęło";
+
 pub(super) struct PartialSource {
     original: Vec<u8>,
-    baseline: Option<Vec<u8>>,
+    /// The export of the document as it was read, or why the file takes no changes.
+    baseline: Result<Vec<u8>, String>,
 }
 
 impl Workbench {
@@ -143,15 +148,18 @@ impl Workbench {
                 self.log.origins = labels.collect();
                 self.partial_source = Some(PartialSource {
                     original: bytes.to_vec(),
-                    baseline: None,
+                    baseline: Err(LOST_ROOT.into()),
                 });
                 // An undo builds the document again from its lines and would forget a lost root.
-                let lost_root = export::has_lost_root(self.construction());
-                let baseline = self.export_ggb(None).ok().filter(|_| !lost_root);
-                self.partial_source
-                    .as_mut()
-                    .expect("original document")
-                    .baseline = baseline;
+                if !export::has_lost_root(self.construction()) {
+                    let baseline = export::check_native_file(bytes)
+                        .and_then(|()| self.export_ggb(None))
+                        .map_err(|e| e.to_string());
+                    self.partial_source
+                        .as_mut()
+                        .expect("original document")
+                        .baseline = baseline;
+                }
             }
             return Ok(());
         }
@@ -438,14 +446,23 @@ impl Workbench {
     }
 
     /// Whether the current native document can be saved over its source file.
+    pub fn can_save_native(&self) -> bool {
+        self.native_save_refusal().is_none()
+    }
+
+    /// Why the current native document cannot be saved over its source file.
+    pub fn native_save_refusal(&self) -> Option<&str> {
+        self.save_baseline(self.partial_source.as_ref()?).err()
+    }
+
     /// What the import could not read may read a root that was lost: it would
     /// go with the label of the root, or read the object that got the label.
-    pub fn can_save_native(&self) -> bool {
-        self.partial_source.as_ref().is_none_or(|source| {
-            source.baseline.is_some()
-                && !export::has_lost_root(self.construction())
-                && !self.has_returned_root()
-        })
+    fn save_baseline<'a>(&self, source: &'a PartialSource) -> Result<&'a [u8], &'a str> {
+        let baseline = source.baseline.as_deref().map_err(String::as_str)?;
+        if export::has_lost_root(self.construction()) || self.has_returned_root() {
+            return Err(LOST_ROOT);
+        }
+        Ok(baseline)
     }
 
     /// Whether a root command has got a point for a root that it had lost. New
@@ -484,11 +501,7 @@ impl Workbench {
         let Some(source) = &self.partial_source else {
             return Ok(edited);
         };
-        let baseline = source
-            .baseline
-            .as_deref()
-            .filter(|_| self.can_save_native())
-            .ok_or("the imported construction has no lossless save baseline")?;
+        let baseline = self.save_baseline(source)?;
         export::preserve_native_file(&source.original, baseline, &edited, &self.log.origins)
             .map_err(|e| e.to_string())
     }
