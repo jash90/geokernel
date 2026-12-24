@@ -94,6 +94,51 @@ fn a_command_without_a_name_says_which_output_has_it() {
     }
 }
 
+/// Plays the slider `k` until it is at `value`.
+fn play_to(wb: &mut Workbench, at: f64, paused: bool) {
+    wb.set_scripts_allowed(true);
+    wb.run_command("StartAnimation(k)").unwrap();
+    for _ in 0..1000 {
+        if value(wb, "k") == geo_kernel::Value::Number(at) {
+            wb.set_animation_running(!paused);
+            return;
+        }
+        wb.animate(30.0);
+    }
+    panic!("k is never {at}");
+}
+
+/// The replay that finds the outputs has no frame of the animation: there the
+/// slider is at the value where it started.
+#[test]
+fn a_command_without_a_name_reads_the_frame_of_an_animation() {
+    let script = "k = Slider(-1, 1, 0.5)\nk = -1\nc = Circle((0, 0), 1)";
+    for (command, names) in [
+        ("Focus(x^2 + k y^2 - y = 0)", &["A", ""][..]),
+        ("Vertex(x^2 + k y^2 - y = 0)", &["A", "", "", ""]),
+        ("Directrix(x^2 + k y^2 - y = 0)", &["f", ""]),
+        ("AngularBisector(y = 0, -y = k x + 1)", &["", "f"]),
+        (
+            "Tangent(c, (x - 4 k - 5)^2 + y^2 = 1)",
+            &["f", "g", "h", "i"],
+        ),
+    ] {
+        for paused in [false, true] {
+            for mut wb in documents(script) {
+                play_to(&mut wb, 0.0, paused);
+                wb.run_line(command).unwrap();
+                let label = names.iter().find(|name| !name.is_empty()).unwrap();
+                assert_eq!(slots(&wb, label), names, "{command}");
+                let c = wb.construction();
+                let made = c.output_slots(c.id(label).unwrap()).unwrap();
+                let defined = made.iter().map(|&id| c.value(id).is_defined());
+                let named = names.iter().map(|name| !name.is_empty());
+                assert!(defined.eq(named), "{command}");
+            }
+        }
+    }
+}
+
 /// From the index 10 on default names have braces, as the index of a command
 /// has: what the points without a label wait for does not follow from them.
 #[test]

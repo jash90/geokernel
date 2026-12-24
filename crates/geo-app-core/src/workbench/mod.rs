@@ -800,6 +800,8 @@ impl Workbench {
         }
         let made = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
             self.carry_view(&mut scratch);
+            // The journal has no frames of an animation.
+            scratch.carry_animations_from(&self.construction);
             let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
             Some((scratch, id))
         });
