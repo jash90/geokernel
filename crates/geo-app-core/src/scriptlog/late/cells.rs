@@ -55,7 +55,8 @@ impl Log {
     /// Outputs of `c` got their labels after all lines, so a formula with one
     /// of these names left a text in its cell. A text stays one
     /// (`spreadsheet-textname-003`): its line says it now, because a replay
-    /// with the label in the line of its command would read the formula.
+    /// with the label in the line of its command would read the formula. A text
+    /// with a random number stays a formula: it draws again.
     pub(super) fn keep_texts(&mut self, c: &Construction) {
         // The text in a cell is what its last edit made.
         let edits = self.entries();
@@ -63,8 +64,9 @@ impl Log {
         let last: HashMap<&String, &Entry> = edits.collect();
         let kept = self.with_lines(|entry| {
             let label = entry.labels.first()?;
-            let id = c.id(label).filter(|&id| c.is_independent_text(id))?;
-            if last.get(label) != Some(&entry) {
+            let text = |&id: &Id| c.is_independent_text(id) && !c.has_own_random_draws(id);
+            let id = c.id(label).filter(text)?;
+            if !std::ptr::eq(*last.get(label)?, entry) {
                 return None;
             }
             let Cow::Owned(typed) = definition(entry) else {

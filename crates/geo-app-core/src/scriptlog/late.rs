@@ -369,8 +369,24 @@ impl Log {
         } else {
             self.displacing(c, &changes)
         };
-        let stated = displaced.as_ref();
-        let stated = stated.and_then(|log| checked(log.publishing(c, &changes)));
+        // An output made room for another one of its command: the line cannot
+        // stay as it was typed, so a text with one of the names becomes its own
+        // definition when the formula in its cell would be read.
+        let published: HashSet<Id> = changes.published.iter().copied().collect();
+        let made_room = |&id: &Id| {
+            let published = |id: &Id| published.contains(id);
+            let slots = c.output_slots(id).unwrap_or_default();
+            !published(&id) && slots.iter().any(published)
+        };
+        let made_room = changes.displaced.iter().any(made_room);
+        let stated = displaced.as_ref().and_then(|log| {
+            let log = log.publishing(c, &changes);
+            let mut named = made_room.then(|| log.clone());
+            checked(log).or_else(|| {
+                named.as_mut()?.keep_texts(c);
+                checked(named?)
+            })
+        });
         *self = stated.unwrap_or_else(|| {
             let displaced = displaced.map(|log| log.without_holds());
             let renamed = displaced.clone().filter(|_| !changes.renames.is_empty());

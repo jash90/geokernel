@@ -536,3 +536,58 @@ fn the_command_beside_an_empty_cell_can_be_deleted() {
         }
     }
 }
+
+/// A formula with a name that a line gets in a frame of an animation left a
+/// text in its cell. The command has to list both names all the same: no line
+/// has them, and no other step brings the update back.
+#[test]
+fn a_frame_names_the_lines_beside_a_text_with_one_of_the_names() {
+    let script = "A = (0, 0)\nN = (7, 7)\nZ = (6, 6)\nk = Slider(-1, 1, 0.5)\nk = -1\n\
+                  P = (k + 1.25, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    fn read(wb: &mut Workbench) {
+        run(wb, &[Line("q = Slope(t)")], "a reader");
+    }
+    let undone: Steps = |wb| {
+        read(wb);
+        assert!(wb.undo());
+    };
+    let deleted: Steps = |wb| assert!(delete(wb, "N"));
+    let both_deleted: Steps = |wb| {
+        read(wb);
+        assert!(delete(wb, "N") && delete(wb, "q"));
+    };
+    for (steps, what) in [
+        (undone, "undone"),
+        (deleted, "deleted"),
+        (both_deleted, "read"),
+    ] {
+        for mut wb in documents(script) {
+            run(&mut wb, &[Cell("E5", "=Slope(t_{1})")], "a text");
+            play(&mut wb);
+            let before = without(&state(&wb), "N");
+            steps(&mut wb);
+            // No line has the frames of an animation.
+            set(&mut wb, "k", 0.0);
+            set(&mut wb, "k", 0.5);
+            assert_same(&without(&state(&wb), "N"), &before, what);
+            assert_rebuilds_alike(&mut wb, what);
+        }
+    }
+}
+
+/// The definition that a text gets beside such a name is no longer a formula. A
+/// text with a random number has to stay one: it draws again.
+#[test]
+fn a_text_with_a_random_number_stays_a_formula_beside_a_new_name() {
+    let script = "A = (0, 0)\nN = (7, 7)\nk = Slider(-1, 1, 0.5)\nk = -1\n\
+                  P = (k + 1.25, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    for mut wb in documents(script) {
+        let text = Cell("E5", "=Slope(t_{1})");
+        let random = Cell("E6", "=\"roll \" + RandomBetween(1, 1000000)");
+        run(&mut wb, &[text, random], "two texts");
+        set(&mut wb, "k", 0.5);
+        assert!(delete(&mut wb, "N"));
+        let c = wb.construction();
+        assert!(c.has_own_random_draws(c.id("E6").unwrap()));
+    }
+}

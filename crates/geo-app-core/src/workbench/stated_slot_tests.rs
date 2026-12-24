@@ -592,6 +592,28 @@ fn a_label_after_the_lines_leaves_the_earlier_edits_of_a_cell() {
     }
 }
 
+/// Only the last edit of a cell becomes a definition of its text, also when an
+/// earlier one was typed alike.
+#[test]
+fn a_label_after_the_lines_keeps_the_last_of_two_equal_edits() {
+    for mut wb in documents(TWO_CIRCLES) {
+        wb.run_line("t = Tangent(P, c)").unwrap();
+        for text in ["hi", "bye", "hi"] {
+            cell(&mut wb, "A1", text);
+        }
+        let edits = |wb: &Workbench| {
+            let script = wb.log.to_script();
+            let edits = script.lines().filter(|line| line.starts_with("A1 ="));
+            edits.map(str::to_owned).collect::<Vec<_>>()
+        };
+        let before = edits(&wb);
+        wb.run_line("c = Circle(A, 0.2)").unwrap();
+        let after = edits(&wb);
+        assert_ne!(after[2], before[2]);
+        assert_eq!(after[..2], before[..2]);
+    }
+}
+
 /// A formula stays an edit of its cell: the cell is there without what the
 /// formula reads.
 #[test]
