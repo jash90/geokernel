@@ -1,8 +1,8 @@
 """Commands of lines of which no output is defined until something moves.
 
 GeoGebra shows none of them up to then. The port lists the first one at once,
-so these recordings are not searched for labels that GeoGebra does not have
-(the ones of `lateoutputs` are).
+so the replay lets an undefined object pass that GeoGebra does not have (in
+`lateoutputs` it lets none pass).
 """
 
 from caselib import Cases, mv, setn
@@ -45,6 +45,14 @@ cases.case("lines", ["A = (0, 0)", "B = (1, 0)", "C = (0, 2)", "D = (1, 3)", "g 
 cases.case("lines", ["A = (0, 0)", "B = (2, 0)", "c = Circle(A, 1)", "g = Line(A, B)"], [
     mv("B", 0, 0), run("t = Tangent(g, c)"), mv("B", 1, 0), run("u = 1"), reload,
 ])
+CIRCLE = ["k = 1", "c: x^2 + k y^2 = 4"]
+cases.case("lines", CIRCLE, [run("d = Directrix(c)"), setn("k", 2), run("u = 1"), reload])
+# A parabola has one directrix, one focus and one vertex.
+PARABOLA = ["k = 0", "c: x^2 + k y^2 - y = 0"]
+cases.case("lines", PARABOLA, [run("d = Directrix(c)"), setn("k", 2), run("u = 1"), reload])
+cases.case("lines", PARABOLA, [
+    run("d = Directrix(c)"), run('Rename(d, "e")'), setn("k", 2), run("u = 1"), reload,
+])
 
 # A circle in the other one leaves it: two tangents, then four.
 NESTED = ["A = (0, 0)", "B = (0.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"]
@@ -57,6 +65,154 @@ cases.case("common", NESTED, [
 ])
 # The circles touch from the inside first.
 cases.case("common", NESTED, [COMMON, mv("B", 2, 0), mv("B", 3.5, 0), mv("B", 6, 0), reload])
+# An outer one has another name when the inner ones appear.
+for label in ("t", "t_{1}"):
+    cases.case("common", NESTED, [
+        COMMON, mv("B", 3.5, 0), run(f'Rename({label}, "w1")'), mv("B", 6, 0), reload,
+    ])
+
+# What a tangent reads gets a new definition: the label stays on its line.
+READERS = [run("p = PerpendicularLine(A, t)"), run("q = Slope(t)")]
+redo = {"action": "redo"}
+
+
+def touching(x):
+    return ["A = (0, 0)", f"P = ({x}, 0)", "c = Circle(A, 1)", "t = Tangent(P, c)"]
+
+
+cases.case("changed", touching(1), [
+    mv("P", 2, 0), *READERS, run("c = Circle(A, 1.5)"), undo, redo, reload,
+])
+cases.case("changed", touching(1), [mv("P", 2, 0), *READERS, run("c = Circle(A, 0.5)"), reload])
+cases.case("changed", touching(1), [
+    mv("P", 2, 0), *READERS, run("P = (0.5, 0)"), mv("P", 2, 0), reload,
+])
+INNER = ["A = (0, 0)", "B = (2, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"]
+cases.case("changed", INNER, [
+    COMMON, mv("B", 6, 0), *READERS, run("d = Circle(B, 0.5)"), undo, redo, reload,
+])
+cases.case("changed", INNER, [COMMON, mv("B", 6, 0), *READERS, run("c = Circle(A, 3.5)"), reload])
+# The other bisector appears through the new definition: the first one stays
+# on its line, the name goes to the other one or is free.
+ANGLE = ["O = (0, 0)", "C = (0, 2)", "P = (1, 2)", "c = Line(O, (1, 0))", "h = Line(C, P)"]
+ONE = [
+    mv("P", 0, 2), run("t = AngularBisector(c, h)"), mv("P", 1, 2),
+    run("p = PerpendicularLine(O, t)"), run("q = Slope(t)"),
+]
+TURN = run("c = Line(O, (3, 1))")
+cases.case("changed", ANGLE, [*ONE, TURN, undo, redo, reload])
+cases.case("changed", ANGLE, [*ONE, run('Rename(t, "s")'), TURN, undo, redo, reload])
+# An undo reads the file again, which does not have the name.
+cases.case("changed", ANGLE, [*ONE, run("u = 1"), undo, TURN, reload])
+# The circles get two more tangents.
+cases.case("changed", NESTED, [
+    COMMON, mv("B", 3.5, 0), *READERS, run("c = Circle(A, 2)"), undo, redo, reload,
+])
+cases.case("changed", NESTED, [COMMON, mv("B", 6, 0), *READERS, run("c = Circle(A, 3.5)"), reload])
+cases.case("changed", INSIDE, [
+    TANGENT, mv("P", 2, 0), *READERS, run("c = Circle(A, 1.5)"), undo, redo, reload,
+])
+# None is defined yet.
+cases.case("changed", touching(1), [run("c = Circle(A, 1.5)"), *READERS, mv("P", 3, 0), reload])
+cases.case("changed", INSIDE, [TANGENT, run("c = Circle(A, 0.2)"), mv("P", 2, 0), reload])
+cases.case("changed", INSIDE, [TANGENT, run("P = (2, 0)"), reload])
+
+# The command has no name.
+cases.case("bare", INSIDE, [run("Tangent(P, c)"), mv("P", 2, 0), run("q = Slope(f)")])
+cases.case("bare", NESTED, [run("Tangent(c, d)"), mv("B", 3.5, 0), run("q = Slope(f)")])
+cases.case("bare", CIRCLE, [run("Directrix(c)"), setn("k", 2), run("u = 1"), reload])
+cases.case("bare", CIRCLE, [run("Asymptote(c)"), setn("k", -1), run("u = 1"), reload])
+for command in ("Directrix(c)", "Focus(c)", "Vertex(c)"):
+    cases.case("bare", PARABOLA, [run(command), setn("k", 2), run("u = 1"), reload])
+for command in ("Focus(c)", "Vertex(c)"):
+    cases.case("bare", PARABOLA, [run(command), run("u = 1"), undo, setn("k", 2), reload])
+# The point is on the circle or the conic first.
+for conic in ("c = Circle(A, 1)", "c: x^2 + 2 y^2 = 1"):
+    lines = ["A = (0, 0)", "P = (1, 0)", conic]
+    cases.case("bare", lines, [run("Tangent(P, c)"), mv("P", 2, 0), run("q = Slope(f)"), reload])
+
+# Two names for four lines.
+cases.case("short", ["A = (0, 0)", "B = (3.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"], [
+    run("{a, b} = Tangent(c, d)"), mv("B", 6, 0), reload,
+])
+
+# Such a command is the new definition of an object. What reads the object
+# reads the first line then, and the others get the next default names. If
+# nothing reads it, the names are those of a new command.
+LINE = run("t = Line(A, B)")
+SLOPE = run("q = Slope(t)")
+SLOPES = [run("q = Slope(t_{1})"), run("r = Slope(t_{2})")]
+TWO = ["A = (0, 0)", "B = (3, 1)", "P = (0.5, 0)", "Q = (0, 3)", "c = Circle(A, 1)"]
+OUT = mv("P", 2, 0)
+PAIR = [OUT, TANGENT]
+
+
+def redefined(script, *steps):
+    cases.case("redefined", script, [*steps, undo, redo, reload])
+
+
+redefined(TWO, LINE, SLOPE, TANGENT, OUT)
+redefined(TWO, LINE, TANGENT, OUT)
+redefined(TWO, LINE, run("f = Line(B, Q)"), SLOPE, OUT, TANGENT)
+redefined(TWO + ["t_1 = 5"], LINE, OUT, TANGENT)
+cases.case("redefined", TWO, [LINE, TANGENT, reload, OUT, reload])
+cases.case("redefined", TWO, [
+    LINE, SLOPE, OUT, TANGENT, run('Rename(t, "s")'), run("c = Circle(A, 1.5)"), reload,
+])
+BISECTOR = ["M = (1, 0)", "C = (0, 2)", "N = (1, 2)", "g = Line(A, M)", "h = Line(C, N)"]
+redefined(TWO + BISECTOR, run("t = AngularBisector(g, h)"), SLOPE, OUT, TANGENT)
+# Two circles, first without the inner tangents.
+FAR = ["A = (0, 0)", "B = (3, 1)", "D = (3.5, 0)", "c = Circle(A, 3)", "d = Circle(D, 1)"]
+APART = mv("D", 6, 0)
+redefined(FAR, LINE, SLOPE, COMMON, APART)
+redefined(FAR, LINE, COMMON, APART)
+redefined(FAR, LINE, APART, COMMON)
+# Directrices, the last ones of a parabola.
+CONIC = ["A = (0, 0)", "B = (3, 1)", "k = 1", "e: x^2 + k y^2 = 4"]
+DIRECTRIX = run("t = Directrix(e)")
+redefined(CONIC, LINE, SLOPE, setn("k", 2), DIRECTRIX)
+redefined(CONIC, LINE, SLOPE, DIRECTRIX, setn("k", 2))
+redefined(["A = (0, 0)", "B = (3, 1)", "k = 0", "e: y^2 + k x^2 = 4 x"],
+          LINE, SLOPE, DIRECTRIX, setn("k", 0.5))
+# Points.
+POINT = run("V = (1, 2)")
+READER = run("W = V + (1, 1)")
+redefined(CONIC, POINT, READER, setn("k", 2), run("V = Focus(e)"))
+for reader in ([READER], []):
+    redefined(CONIC, POINT, *reader, setn("k", -1), run("V = Vertex(e)"), setn("k", 2))
+# The object is an output of another command, whose other outputs go.
+for name in ("t_{1}", "t_{2}"):
+    redefined(TWO, *PAIR, *SLOPES, run(f"{name} = Tangent(Q, c)"))
+redefined(TWO, TANGENT, OUT, SLOPE, run("t = Tangent(Q, c)"))
+redefined(TWO, *PAIR, SLOPES[1], run("t_{1} = Tangent(Q, c)"))
+redefined(TWO, *PAIR, SLOPES[0], run("f = PerpendicularLine(A, t_{2})"), run("t_{1} = Tangent(Q, c)"))
+IN = [line.replace("Q = (0, 3)", "Q = (0, 0.5)") for line in TWO]
+redefined(IN, *PAIR, run("t_{1} = Tangent(Q, c)"), mv("Q", 0, 3))
+redefined(IN, *PAIR, SLOPES[1], run("t_{2} = Tangent(Q, c)"), mv("Q", 0, 3))
+# The command stays when only constants change.
+HIGH = run("t = Tangent((0, 3), c)")
+HIGHER = run("t_{1} = Tangent((0, 4), c)")
+redefined(TWO, HIGH, *SLOPES, HIGHER)
+redefined(TWO, HIGH, SLOPES[1], HIGHER)
+redefined(TWO, run("t = Tangent((0, 1), c)"), SLOPE, HIGH)
+redefined(TWO, run("t = Tangent(Q, x^2 + y^2 = 1)"), *SLOPES, run("t_{1} = Tangent(Q, x^2 + y^2 = 2)"))
+redefined(TWO, HIGH, *SLOPES, run("t_{1} = Tangent(Q, c)"))
+redefined(TWO, run("t = Tangent(Q, c)"), *SLOPES, HIGHER)
+# The same definition again changes nothing.
+MOVING = "Tangent((x(B), 5), c)"
+for script, steps, line in (
+    (TWO, [*PAIR, *SLOPES], "t_{1} = Tangent(P, c)"),
+    (TWO, [TANGENT, OUT, SLOPES[0], SLOPE], "t = Tangent(P, c)"),
+    (TWO, [run(f"t = {MOVING}"), *SLOPES], f"t_{{1}} = {MOVING}"),
+    (CONIC, [DIRECTRIX, setn("k", 2), SLOPES[0]], "t = Directrix(e)"),
+):
+    cases.case("redefined", script, [*steps, run(line), reload])
+# The sides of a polygon read it.
+for polygon in ("Polygon(A, B, Q)", "Polygon(A, B, 4)"):
+    for steps in ([OUT, TANGENT], [TANGENT, OUT]):
+        redefined(TWO, run(f"t = {polygon}"), *steps)
+# A default name as the name of the object.
+redefined(FAR, run("f = Line(A, B)"), run("q = Slope(f)"), APART, run("f = Tangent(c, d)"))
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

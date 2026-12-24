@@ -260,6 +260,325 @@
           "u": { "type": "number", "defined": true, "value": 1.0 }
         }
       ]
+    },
+    {
+      "id": "waitinggroups-lines-004",
+      "group": "waitinggroups",
+      "script": [
+        "k = 1",
+        "c: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "d = Directrix(c)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-lines-005",
+      "group": "waitinggroups",
+      "script": [
+        "k = 0",
+        "c: x^2 + k y^2 - y = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "d = Directrix(c)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, -0.5],
+            "vertex": [-0.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, -0.5],
+            "vertex": [-0.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.25 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 },
+          "d_{1}": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "waitinggroups-lines-006",
+      "group": "waitinggroups",
+      "script": [
+        "k = 0",
+        "c: x^2 + k y^2 - y = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "d = Directrix(c)", "reported": false, "message": null },
+        { "action": "run", "line": "Rename(d, \"e\")", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, -0.5],
+            "vertex": [-0.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, -0.5],
+            "vertex": [-0.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "d": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.25 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, -0.5],
+            "vertex": [-0.0, 0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": -0.0, "b": -1.0, "c": -0.25 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, 0.0, 0.0, 0.0, -0.5],
+            "midpoint": [-0.0, 0.25],
+            "half_axes": [0.3535533905932738, 0.25],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.5000000000000001 },
+          "d": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -0.5000000000000001 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
     }
   ]
 }

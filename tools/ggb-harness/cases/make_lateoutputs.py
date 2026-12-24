@@ -171,6 +171,28 @@ cases.case("latecommon", CIRCLES + [COMMON], [
 cases.case("latecommon", CIRCLES + [COMMON], [
     run("u = 1"), mv("B", 4, 0), mv("B", 6, 0), reload,
 ])
+cases.case("latecommon", CIRCLES + [COMMON], [
+    mv("B", 4, 0), run('Rename(t_{3}, "v1")'), mv("B", 6, 0), reload,
+])
+# A rename of the outer ones leaves the names that the inner ones wait for.
+for renames in (
+    ['Rename(t_{2}, "t")'], ['Rename(t_{2}, "s")', 'Rename(s, "t_{2}")'], ['Rename(t_{1}, "v")'],
+    ['Rename(t_{2}, "t_{3}")'],
+):
+    cases.case("latecommon", CIRCLES + [COMMON], [*map(run, renames), mv("B", 6, 0), reload])
+BOTH = [run('Rename(t_{1}, "a1")'), run('Rename(t_{2}, "b1")')]
+cases.case("latecommon", CIRCLES + [COMMON], [
+    *BOTH, mv("B", 6, 0), undo, mv("B", 6, 0), reload,
+])
+cases.case("latecommon", CIRCLES + [COMMON], [*BOTH, mv("B", 6, 0), run("u = 1"), reload])
+# A number of the user has one of the names.
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run("t_{3} = 7"), run("v = t_{3} + 1"), mv("B", 6, 0), reload,
+])
+# A new definition of a circle defines the inner ones.
+cases.case("latecommon", CIRCLES + [COMMON], [
+    run("q = Slope(t_{1})"), run("c = Circle(A, 2)"), undo, redo, reload,
+])
 # Without a name for the command every output gets a default one.
 cases.case("latebare", ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)"], [
     run("Tangent(P, c)"), mv("P", 0, 0), undo, reload,
