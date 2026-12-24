@@ -171,6 +171,37 @@ cases.case("latecommon", CIRCLES + [COMMON], [
 cases.case("latecommon", CIRCLES + [COMMON], [
     run("u = 1"), mv("B", 4, 0), mv("B", 6, 0), reload,
 ])
+# Without a name for the command every output gets a default one.
+cases.case("latebare", ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)"], [
+    run("Tangent(P, c)"), mv("P", 0, 0), undo, reload,
+])
+cases.case("latebare", CIRCLES, [
+    run("Tangent(c, d)"), mv("B", 6, 0), undo, mv("B", 6, 0), reload,
+])
+cases.case("latebare", CIRCLES, [
+    run("Tangent(c, d)"), mv("B", 6, 0), run("u = 1"), undo, reload,
+])
+cases.case("latebare", ["k = -1", "h: x^2 + k y^2 = 4"], [
+    run("Vertex(h)"), setn("k", 1), undo, reload, setn("k", 2),
+])
+CONIC = ["k = 2", "e: x^2 + k y^2 = 4"]
+for command in ["Focus(e)", "Vertex(e)", "Directrix(e)", "Axes(e)"]:
+    cases.case("latebare", CONIC, [
+        run(command), setn("k", -1 if command == "Vertex(e)" else 1), undo, reload,
+    ])
+cases.case("latebare", ["k = -1", "h: x^2 + k y^2 = 4"], [
+    run("Asymptote(h)"), setn("k", 1), undo, reload,
+])
+cases.case("latebare", ["A = (0, 0)", "B = (1, 0)", "C = (0, 2)", "D = (1, 3)", "g = Line(A, B)",
+                        "h = Line(C, D)"], [
+    run("AngularBisector(g, h)"), mv("D", 1, 2), undo, reload,
+])
+cases.case("latebare", ["A = (0, 0)", "B = (2, 0)", "c = Circle(A, 1)", "g = Line(A, B)"], [
+    run("Tangent(g, c)"), mv("B", 0, 0), undo, reload,
+])
+cases.case("latebare", ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)", "f = 3", "g_{1} = 4"], [
+    run("Tangent(P, c)"), run("Tangent(P, c)"), run("Vertex(c)"), reload,
+])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

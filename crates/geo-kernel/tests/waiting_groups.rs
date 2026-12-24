@@ -48,6 +48,17 @@ fn common_tangents_that_are_not_defined_wait_for_their_labels() {
     let mut c = load(&format!("{CIRCLES}{{v, w, , }} = Tangent(c, d)\n")).unwrap();
     place(&mut c, "B", 6.0, 0.0);
     assert_eq!(slots(&c, "v"), ["v", "w", "f", "g"]);
+    // Only an index in braces is one of the command.
+    let mut c = load(&format!(
+        "{CIRCLES}g_{{3}} = 7\n{{f_1, g_1, , }} = Tangent(c, d)\n"
+    ))
+    .unwrap();
+    place(&mut c, "B", 6.0, 0.0);
+    assert_eq!(slots(&c, "f_1"), ["f_1", "g_1", "f", "g"]);
+    assert!(c.id("g_{3}").is_some());
+    let mut c = load(&format!("{CIRCLES}{{s_5, t_{{2}}, , }} = Tangent(c, d)\n")).unwrap();
+    place(&mut c, "B", 6.0, 0.0);
+    assert_eq!(slots(&c, "s_5"), ["s_5", "t_{2}", "t_{1}", "t_{3}"]);
     // A file has no name for them.
     let mut c = read(&format!(
         "{CIRCLES}{{t_{{1}}, t_{{2}}, , }} = Tangent(c, d)"

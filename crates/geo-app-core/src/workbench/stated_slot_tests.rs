@@ -343,6 +343,78 @@ fn a_line_that_the_window_does_not_define_gets_no_label() {
     });
 }
 
+/// Commands without a name, at the window of the document.
+#[test]
+fn a_command_without_a_name_names_the_lines_of_the_document() {
+    type Run = fn(&mut Workbench, &str);
+    const RUNS: [(&str, Run); 2] = [
+        ("input bar", |wb, line| {
+            wb.run_input_line(line).unwrap();
+        }),
+        ("script", |wb, line| {
+            wb.set_scripts_allowed(true);
+            wb.run_command(line).unwrap();
+        }),
+    ];
+    let commands = [
+        ("Tangent(P, c)", ["f", "g"]),
+        // A parabola has one directrix. The replay that finds the kind of the
+        // outputs says which are defined when the input is no object.
+        ("Directrix(x^2 + x(W) / 100 y^2 - y = 0)", ["g", "f"]),
+    ];
+    let cases = RUNS.into_iter().flat_map(|(what, run)| {
+        commands.map(|(line, names)| (format!("{what}: {line}"), (run, line, names)))
+    });
+    check_all(cases, |what, (run, line, names)| {
+        let mut wb = Workbench::default();
+        wb.set_window_size([200, 200]);
+        for line in &WINDOW[5..9] {
+            wb.run_line(line).unwrap();
+        }
+        run(&mut wb, line);
+        assert_eq!(slots(&wb, names[0]), names, "{what}");
+    });
+}
+
+/// The replay that finds the kind of the outputs draws other numbers.
+#[test]
+fn a_command_without_a_name_reads_the_random_numbers_of_the_document() {
+    let script = "c = Circle((0, 0), 1)\nk = RandomBetween(1, 2)\np: x^2 + k y^2 = 4";
+    for (command, one, two) in [
+        ("Directrix(p)", ["f", ""], ["g", "f"]),
+        ("Tangent((2 k - 2, 0), c)", ["f", ""], ["f", "g"]),
+    ] {
+        for _ in 0..32 {
+            let mut wb = Workbench::from_script(script).unwrap();
+            wb.run_line(command).unwrap();
+            let names = if number(&wb, "k") == 1.0 { one } else { two };
+            assert_eq!(slots(&wb, "f"), names, "{}", wb.log.to_script());
+        }
+    }
+}
+
+/// The alphabet of lines is taken up to the index 9: the names have braces
+/// (`lateoutputs-latebare-002` without the index).
+#[test]
+fn default_names_with_two_digits_name_no_index_of_the_command() {
+    for mut wb in documents("A = (0, 0)\nB = (3.5, 0)\nC = Circle(A, 3)\nD = Circle(B, 1)") {
+        let names = "fghijklmnpqrstabcde";
+        for name in names.chars() {
+            wb.run_line(&format!("{name} = 1")).unwrap();
+            for index in 1..10 {
+                wb.run_line(&format!("{name}_{{{index}}} = 1")).unwrap();
+            }
+        }
+        wb.run_line("Tangent(C, D)").unwrap();
+        assert_eq!(slots(&wb, "f_{10}"), ["f_{10}", "g_{10}", "", ""]);
+        wb.run_line("g_{11} = 7").unwrap();
+        place(&mut wb, "B", 6.0, 0.0);
+        let all = ["f_{10}", "g_{10}", "h_{10}", "i_{10}"];
+        assert_eq!(slots(&wb, "f_{10}"), all);
+        assert!(close(number(&wb, "g_{11}"), 7.0));
+    }
+}
+
 /// Two of the tangents wait for the name of a number: it can go, get another
 /// name or be left out of a text, and nobody sees the name.
 #[test]

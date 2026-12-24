@@ -14,6 +14,7 @@ use crate::undo::Undo;
 use crate::view::Camera;
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
+use geo_kernel::algo::conic_parts::ConicPartDef;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
 use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
@@ -795,11 +796,19 @@ impl Workbench {
         if geo_kernel::script::tools::is_call(&self.construction, &line) {
             return self.with_tool_labels(line);
         }
-        let shape = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
+        let made = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
+            self.carry_view(&mut scratch);
             let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
+            Some((scratch, id))
+        });
+        let names = |(c, id): &(Construction, Id)| self.output_names(c, *id, &line);
+        if let Some(names) = made.as_ref().and_then(names) {
+            return format!("{{{names}}} = {line}");
+        }
+        let shape = made.map(|(scratch, id)| {
             let id = scratch.id("Probe_").unwrap_or(id);
             let matrix = scratch.elements(id).is_some_and(|list| list.is_matrix());
-            Some((scratch.kind(id), matrix, scratch.turtle(id).is_some()))
+            (scratch.kind(id), matrix, scratch.turtle(id).is_some())
         });
         let is_taken = |label: &str| self.construction.id(label).is_some();
         let label = match shape {
@@ -809,6 +818,40 @@ impl Workbench {
             None => next_label(Kind::Line, is_taken),
         };
         format!("{label} = {line}")
+    }
+
+    /// The names of the outputs of `line`, the command that made `id` in
+    /// `made`: `LabelManager.setLabels` gives them default ones when the
+    /// command has no name. An output that is not defined waits for its name,
+    /// and so does a line after the first defined one: the kernel gives it as
+    /// soon as the output is defined. `None` when the command has no fixed
+    /// number of outputs.
+    fn output_names(&self, made: &Construction, id: Id, line: &str) -> Option<String> {
+        geo_kernel::script::retained_output_index(made.def(id))?;
+        let slots = made.output_slots(id).filter(|slots| slots.len() > 1)?;
+        let kind = made.kind(id);
+        let public = |&id: &Id| !crate::scriptlog::is_internal(made, id);
+        // Random numbers are other ones in the replay.
+        let defined = geo_kernel::script::initial_output_slots(&self.construction, line)
+            .unwrap_or_else(|| slots.iter().map(public).collect());
+        // At a point of the circle the command makes one line of the two.
+        let defined = |&at: &usize| defined.get(at) == Some(&true);
+        let mut defined: Vec<_> = (0..slots.len()).filter(defined).collect();
+        // `AlgoDirectrix` labels its second line first.
+        if matches!(made.def(id), Def::ConicPart(ConicPartDef::Directrix { .. })) {
+            defined.reverse();
+        }
+        // The kernel names a line that waits as soon as it is defined.
+        if kind == Kind::Line {
+            defined.truncate(1);
+        }
+        let mut names = vec!["\"\"".to_owned(); slots.len()];
+        for at in defined {
+            names[at] = next_label(kind, |label| {
+                self.construction.id(label).is_some() || names.iter().any(|name| name == label)
+            });
+        }
+        Some(names.join(", "))
     }
 
     /// `with_label` for a call of a tool with several outputs.
@@ -2941,6 +2984,8 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+#[cfg(test)]
+mod bare_group_tests;
 #[cfg(test)]
 mod chart_argument_tests;
 #[cfg(test)]

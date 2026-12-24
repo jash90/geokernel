@@ -153,6 +153,29 @@ fn a_reader_of_an_undefined_group_keeps_its_output() {
     assert!(failed.is_empty(), "{failed:#?}");
 }
 
+/// `LabelManager.setLabels` gives every line of a command without a name a
+/// default one, and one name while none is defined.
+#[test]
+fn the_lines_of_an_undefined_group_typed_without_a_name_get_default_ones() {
+    for (lines, command, define) in GROUPS {
+        for mut wb in documents(&format!("A = (0, 0)\n{lines}\nZ = (9, 9)")) {
+            wb.run_line(command).unwrap();
+            let before = slots(&wb, "f");
+            assert_eq!(before[0], "f", "{command}");
+            assert!(before[1..].iter().all(String::is_empty), "{command}");
+            define(&mut wb);
+            let named = slots(&wb, "f");
+            let mut defined = named.iter().filter(|name| !name.is_empty());
+            let free = ["f", "g", "h", "i", "j"].into_iter();
+            let mut free = free.filter(|name| !lines.contains(&format!("{name} =")));
+            assert!(defined.clone().count() > 1, "{command}: {named:?}");
+            assert!(defined.all(|name| free.next() == Some(name)), "{named:?}");
+            assert_rebuilds_alike(&mut wb, command);
+            assert_eq!(slots(&reopen(&wb), "f"), named, "{command}");
+        }
+    }
+}
+
 fn show(step: &Do) -> String {
     match step {
         Line(line) => (*line).to_owned(),

@@ -17,6 +17,7 @@ mod angle_slider;
 mod angle_slider_window;
 mod chrome;
 mod clipboard;
+mod common_tangents;
 mod context_menu;
 mod custom_tools;
 mod files;

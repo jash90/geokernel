@@ -30,11 +30,14 @@ mod lines;
 mod loaded;
 
 /// The line of `entry` with every output of its command in a slot of its
-/// own. A line without a label has the name that it waits for in quotes, any
-/// other output without one leaves its slot empty.
+/// own. A line without a label has the name that it waits for in quotes, and
+/// so has a point of a command without a name (its line says it already). Any
+/// other output without a label leaves its slot empty.
 fn slot_entry(c: &Construction, entry: &Entry, slots: &[Id]) -> Entry {
+    let head = entry.line.split_once('=').map_or("", |(head, _)| head);
+    let says = |id: &Id| c.kind(*id) == Kind::Line || head.contains('"');
     let label = |&id: &Id| public_label(c, id);
-    let slot = |id: &Id| match c.awaited_label(*id).filter(|_| c.kind(*id) == Kind::Line) {
+    let slot = |id: &Id| match c.awaited_label(*id).filter(|_| says(id)) {
         _ if label(id).is_some() => label(id).unwrap_or_default().into(),
         Some(LateLabel::Wanted(name)) => format!("\"{name}\"").into(),
         Some(LateLabel::Default) => "\"\"".into(),

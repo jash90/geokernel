@@ -4932,15 +4932,13 @@ fn add_named_retained_outputs(
 /// one (see [`add_retained_outputs`]). The list does not have that label (the
 /// journal has it in quotes for a line), it follows from the ones that are
 /// there: the journal refuses a rename after which it would be another one.
-/// Without an index there it is a default one.
+/// Without an index there it is a default one, and so it is with a default
+/// name (`f_1`): the index of a command has braces.
 fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {
-        let (prefix, index) = slot.split_once('_')?;
-        let index = index
-            .strip_prefix('{')
-            .and_then(|index| index.strip_suffix('}'))
-            .unwrap_or(index);
+        let (prefix, index) = slot.split_once("_{")?;
+        let index = index.strip_suffix('}')?;
         Some((prefix.to_owned(), index.parse::<usize>().ok()?))
     };
     if stated < 2 || stated == slots.len() {

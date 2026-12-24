@@ -269,10 +269,23 @@ fn label_each_output(
     let Some(Ok(count)) = geo_kernel::script::multi_output_count(c, rhs) else {
         return;
     };
-    let mut names = vec![label.to_owned()];
-    while names.len() < count {
-        let next = crate::labels::next_label(kind, |l| is_taken(l) || names.iter().any(|n| n == l));
-        names.push(next);
+    // Two circles that cross: the tangents that are not defined get their
+    // names later.
+    let defined = (kind == Kind::Line)
+        .then(|| geo_kernel::script::initial_output_slots(c, rhs))
+        .flatten()
+        .filter(|slots| slots.iter().filter(|&&defined| defined).count() > 1);
+    let mut next = Some(label.to_owned());
+    let mut names: Vec<String> = Vec::new();
+    for at in 0..count {
+        if defined.as_ref().is_some_and(|slots| !slots[at]) {
+            names.push(String::new());
+            continue;
+        }
+        let name = next.take().unwrap_or_else(|| {
+            crate::labels::next_label(kind, |l| is_taken(l) || names.iter().any(|n| n == l))
+        });
+        names.push(name);
     }
     if names.len() > 1 {
         *last = format!("{{{}}} = {rhs}", names.join(", "));
