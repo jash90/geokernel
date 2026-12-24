@@ -6,7 +6,7 @@ use super::late_line_tests::play;
 use super::late_reader_tests::{
     assert_rebuilds_alike, assert_same, content, run, state, value, without, Do,
 };
-use super::late_tests::{documents, labels, set};
+use super::late_tests::{assert_replays, documents, labels, set};
 use super::waiting_group_tests::{place, reopen, slots};
 use super::Workbench;
 use crate::properties::Field;
@@ -1474,19 +1474,81 @@ fn a_new_definition_names_the_lines_of_the_document() {
     });
 }
 
+/// Ways to read a document again with the names forgotten that its outputs
+/// wait for.
+const REOPENED: [(&str, Change); 2] = [
+    ("undone", |wb| assert!(wb.undo() && wb.redo())),
+    ("opened", |wb| *wb = reopen(wb)),
+];
+
+/// A document that was read again forgets the names that its outputs wait for,
+/// not those of a later definition (`waitinggroups-reopened`).
+#[test]
+fn a_new_definition_names_its_outputs_in_a_reopened_document() {
+    for (way, again) in REOPENED {
+        let mut wb = Workbench::default();
+        for line in [
+            "A = (0, 0)",
+            "P = (3, 0)",
+            "R = (0, 3)",
+            "c = Circle(A, 1)",
+            "s = Vertex(x^2 - y^2 = 1)",
+            "t = Tangent(P, c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        again(&mut wb);
+        wb.run_line("t_{1} = Tangent(R, c)").unwrap();
+        assert_eq!(slots(&wb, "t_{1}"), ["t_{1}", "t_{2}"], "{way}");
+        assert_replays(&wb, way);
+    }
+}
+
+/// What a document forgot stays forgotten when its lines run again.
+#[test]
+fn a_rebuild_does_not_bring_forgotten_names_back() {
+    for (way, again) in REOPENED {
+        let named = |rebuilt: bool| {
+            let mut wb = Workbench::default();
+            for line in ["Z = (9, 9)", "k = 1", "t = Line((0, 0), (1, 1))"] {
+                wb.run_line(line).unwrap();
+            }
+            wb.run_line("t = Vertex(x^2 - k y^2 = 1)").unwrap();
+            again(&mut wb);
+            if rebuilt {
+                let unrelated = wb.construction().id("Z").unwrap();
+                assert!(wb.delete(unrelated), "{way}");
+            }
+            set(&mut wb, "k", -2.0);
+            slots(&wb, "t")
+        };
+        let names = named(false);
+        assert!(
+            names.iter().all(|name| !name.is_empty()),
+            "{way}: {names:?}"
+        );
+        assert_eq!(named(true), names, "{way}");
+    }
+}
+
 /// The second line takes no name that another line has, also in a document that
-/// was undone and redone while the lines of a command were not there.
+/// was undone and redone while the lines of a command were not there
+/// (`waitinggroups-reopened`).
 #[test]
 fn a_new_definition_takes_no_name_of_another_line() {
     const START: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nd = Circle(A, 2)\n\
                          e: x^2 / 9 + y^2 / 4 = 1\nl: x = 0\nm: y = x";
-    for mut wb in documents(START) {
-        wb.run_line("t = Tangent(P, c)").unwrap();
-        assert!(wb.undo() && wb.redo());
-        wb.run_line("{f, g} = AngularBisector(l, m)").unwrap();
-        wb.run_line("d = Directrix(e)").unwrap();
-        assert_eq!(slots(&wb, "f"), ["f", "g"]);
-        assert_lines(&mut wb, "d", &["d", "f_{1}"], &[], "typed");
+    for (reader, name) in [(None, "d_{2}"), (Some("q = Distance(P, d)"), "h")] {
+        for mut wb in documents(START) {
+            wb.run_line("t = Tangent(P, c)").unwrap();
+            assert!(wb.undo() && wb.redo());
+            wb.run_line("{f, g} = AngularBisector(l, m)").unwrap();
+            for line in reader.into_iter().chain(["d = Directrix(e)"]) {
+                wb.run_line(line).unwrap();
+            }
+            assert_eq!(slots(&wb, "f"), ["f", "g"]);
+            assert_lines(&mut wb, "d", &["d", name], &[], name);
+        }
     }
 }
 

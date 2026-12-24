@@ -205,6 +205,17 @@ impl Construction {
         true
     }
 
+    /// The entry of the journal for [`Self::restore_empty_output_labels`]. The
+    /// lines before it say no name in quotes that was forgotten then: one that
+    /// they do say is of a later definition in the place of an old line.
+    pub(crate) fn replay_empty_output_labels(&mut self) {
+        let held = self.held_outputs.iter().flatten();
+        let stated = held.filter_map(|id| Some((*id, self.output_labels.get(id)?.clone())));
+        let stated: Vec<_> = stated.collect();
+        self.restore_empty_output_labels();
+        self.output_labels.extend(stated);
+    }
+
     fn publish_reopened(&mut self, visible: &BTreeSet<Id>) {
         if visible.is_empty() {
             return;

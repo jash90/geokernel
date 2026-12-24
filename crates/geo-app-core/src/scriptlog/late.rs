@@ -571,6 +571,16 @@ impl Log {
         self.with_lines(|entry| released_line(&entry.line))
     }
 
+    /// The journal after its outputs forgot the names that they waited for. A
+    /// name with a `~` stays: an update before the end of the lines gives it.
+    pub(super) fn with_forgotten_names(&self) -> Log {
+        self.with_lines(|entry| {
+            let (head, _) = entry.line.split_once('=')?;
+            let line = unnamed_line(&entry.line).filter(|_| !head.contains('~'))?;
+            (line != entry.line).then_some(line)
+        })
+    }
+
     /// The journal with the lines that `written` has another text for.
     fn with_lines(&self, written: impl Fn(&Entry) -> Option<String>) -> Log {
         let written = |op: &Op| match op {

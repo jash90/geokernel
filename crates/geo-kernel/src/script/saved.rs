@@ -246,7 +246,7 @@ impl Property {
             }
             Self::ResetTransformOutputs => c.apply_saved_transform_reset().map(|_| ()),
             Self::RestoreEmptyOutputLabels => {
-                c.restore_empty_output_labels();
+                c.replay_empty_output_labels();
                 Ok(())
             }
             Self::ResetDistributionCaches => {

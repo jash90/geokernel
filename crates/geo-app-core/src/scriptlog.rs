@@ -1591,10 +1591,12 @@ impl Log {
     /// Returns the outputs that got a label: a file has no name for an
     /// output without one, which then takes a default name once it shows.
     pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) -> Vec<Id> {
-        if c.restore_empty_output_labels()
-            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
-        {
-            self.record_saved_property(Property::RestoreEmptyOutputLabels);
+        if c.restore_empty_output_labels() {
+            *self = self.with_forgotten_names();
+            if !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
+            {
+                self.record_saved_property(Property::RestoreEmptyOutputLabels);
+            }
         }
         let published = self.settle_output_labels(c).published;
         if c.reset_circle_records() {
