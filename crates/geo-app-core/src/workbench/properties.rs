@@ -183,8 +183,9 @@ impl Workbench {
             Caption => a
                 .caption
                 .as_deref()
-                .or_else(|| saved.map(|s| s.caption.as_str()))
+                // the caption a file gives a control is part of its line
                 .or_else(|| c.control(id).map(|s| s.caption.as_str()))
+                .or_else(|| saved.map(|s| s.caption.as_str()))
                 .unwrap_or_default()
                 .to_owned(),
             UseDynamicCaption => crate::style::uses_dynamic_caption(c, saved_style, id).to_string(),

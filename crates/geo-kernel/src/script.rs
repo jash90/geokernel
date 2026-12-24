@@ -326,7 +326,7 @@ pub(crate) fn define_prepared_cell(
     c.release_definition_sources(rhs.len());
     let result = result?;
     if let Some(id) = result {
-        c.remember_construction_source(id, rhs);
+        c.remember_construction_source(id, saved_definition(rhs).unwrap_or(rhs));
     }
     Ok(result)
 }
@@ -1165,8 +1165,9 @@ pub(crate) fn define_after_label(
                 });
         // a complex number made by an expression (`sqrt(-64) + i`), typed
         // or saved with its exact value: the free point keeps the expression
-        // as its definition
-        let saved = saved_definition(rhs).filter(|_| c.kind(*id) == Kind::Point);
+        // as its definition, and so does a number (`1 / 2`)
+        let saved =
+            saved_definition(rhs).filter(|_| matches!(c.kind(*id), Kind::Point | Kind::Number));
         let complex_expression = c.kind(*id) == Kind::Point
             && !rhs.trim_start().starts_with(['(', '$'])
             && crate::expr::plain_number(rhs).is_none();

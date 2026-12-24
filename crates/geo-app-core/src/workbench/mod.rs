@@ -3090,6 +3090,8 @@ pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]
 mod random_tests;
 #[cfg(test)]
+mod reopened_tests;
+#[cfg(test)]
 mod save_refusal_tests;
 #[cfg(test)]
 mod single_slot_tests;
