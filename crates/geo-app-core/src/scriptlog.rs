@@ -2155,7 +2155,7 @@ impl Log {
         self
     }
 
-    fn drop_labels(&mut self, labels: &BTreeSet<String>) {
+    pub(crate) fn drop_labels(&mut self, labels: &BTreeSet<String>) {
         self.ops.retain(|op| match op {
             Op::Define(e) => !e.labels.iter().any(|label| labels.contains(label)),
             Op::Set { label, .. } | Op::EquationStyle { label, .. } => !labels.contains(label),

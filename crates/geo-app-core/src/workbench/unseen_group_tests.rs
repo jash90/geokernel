@@ -212,6 +212,130 @@ fn a_command_that_is_not_listed_goes_with_its_input() {
     }
 }
 
+/// GeoGebra builds the construction again from its file when an object that
+/// others read gets a new definition, unless only constants in it change.
+#[test]
+fn a_new_definition_of_an_object_that_is_read_loses_the_command() {
+    let start = INSIDE
+        .replace("c = ", "B = (3, 3)\nc = ")
+        .replace("Z = ", "C = (4, 4)\nl = Line(B, C)\nZ = ");
+    let lines = [
+        ("C = B + (1, 0)", false),
+        ("C = Midpoint(A, B)", false),
+        // Only the command reads the point.
+        ("P = A + (0.5, 0)", false),
+        ("c = Circle(B, 1)", false),
+        ("C = (5, 5)", true),
+        ("c = Circle(A, 1.2)", true),
+        // No object reads the line.
+        ("l = Line(A, B)", true),
+    ];
+    for (line, kept) in lines {
+        let mut wb = opened(&start);
+        wb.run_line(line).unwrap();
+        let inputs = ["A", "B", "C", "P", "Z", "c", "l"];
+        assert_eq!(listed(&mut wb), inputs, "{line}");
+        assert_eq!(wb.construction().id("t").is_some(), kept, "{line}");
+        assert_replays(&wb, line);
+        assert!(wb.undo());
+        assert_eq!(listed(&mut wb), inputs, "{line}");
+        assert_eq!(wb.construction().id("t"), None, "{line}");
+        assert!(wb.redo());
+        assert_eq!(listed(&mut wb), inputs, "{line}");
+        assert_eq!(wb.construction().id("t"), None, "{line}");
+        assert_replays(&wb, line);
+    }
+}
+
+/// Another constant is no new definition there: a free object takes the value
+/// of one of its class, and so do the arguments of a command.
+#[test]
+fn another_constant_keeps_the_command() {
+    let function = "r = 2\nf(x) = x^2\ny1 = f(2)";
+    let number = "r = 2\nk = r + 1";
+    let circle = "B = (3, 3)\nd = Circle(B, 1)\nX = Point(d)";
+    let cases = [
+        (function, "f(x) = x^3", true),
+        (function, "f(x) = If(x > 0, x)", true),
+        // The variable, not the number.
+        (function, "f(r) = r^3", true),
+        (function, "f(x) = 3", true),
+        (function, "f = 3", false),
+        (function, "f(x) = x + r", false),
+        (function, "f(x) = Derivative(x^3)", false),
+        (number, "r = 2 + 3", true),
+        (number, "r = 1 / 0", true),
+        (number, "r = random()", false),
+        (number, "r = If(1 < 2, 3, 4)", false),
+        (number, "r = (1, 1)", false),
+        ("s = Slider(1, 5)\nk = s + 1", "s = 2", true),
+        ("α = 30°\nβ = 2 α", "α = 2", true),
+        ("g: y = 0\nX = Point(g)", "g: x^2 + y^2 = 4", false),
+        ("e: x^2 + y^2 = 4\nX = Point(e)", "e: y = x^2", true),
+        ("C = (4, 4)\nn = x(C)", "C = (1, 1) + (2, 3)", true),
+        (circle, "d = Circle(B, sqrt(2))", true),
+        (circle, "d = Circle(B, 1 / 0)", true),
+        (circle, "d = Circle(B, 30°)", false),
+        (circle, "d = Circle(B, (3, 5))", false),
+        ("n = Mean({1, 2, 3})\nk = n + 1", "n = Mean({1, 2})", true),
+        (
+            "q = Sequence(k^2, k, 1, 3)\nn = Length(q)",
+            "q = Sequence(k^2, k, 1, 4)",
+            false,
+        ),
+    ];
+    for (script, line, kept) in cases {
+        let mut wb = opened(&INSIDE.replace("Z = ", &format!("{script}\nZ = ")));
+        wb.run_line(line).unwrap();
+        assert_eq!(wb.construction().id("t").is_some(), kept, "{line}");
+        assert_replays(&wb, line);
+        place(&mut wb, "P", 2.0, 0.0);
+        let lines = labels(&wb)
+            .iter()
+            .filter(|label| label.starts_with('t'))
+            .count();
+        assert_eq!(lines, if kept { 2 } else { 0 }, "{line}");
+        assert_replays(&wb, line);
+    }
+}
+
+/// What the new definition reads is listed from then on, so it stays.
+#[test]
+fn a_new_definition_that_reads_the_command_keeps_it() {
+    let start = format!("{INSIDE}\nl = Line(A, Z)\nm: x + y = 1\nD = Point(l)\nE = Point(m)");
+    for line in ["l = PerpendicularLine(A, t)", "m: Slope(t) x + y = 1"] {
+        let mut wb = opened(&start);
+        wb.run_line(line).unwrap();
+        let all = ["A", "D", "E", "P", "Z", "c", "l", "m", "t"];
+        assert_eq!(listed(&mut wb), all, "{line}");
+        assert_replays(&wb, line);
+        assert_eq!(listed(&mut reopen(&wb)), all, "{line}");
+        wb.run_line("u = 1").unwrap();
+        assert!(wb.undo());
+        assert_eq!(listed(&mut wb), all, "{line}");
+    }
+}
+
+/// `Construction.replace` again: a point that something reads.
+#[test]
+fn a_point_that_goes_into_another_one_loses_the_command_when_it_is_read() {
+    let start = INSIDE.replace("Z = ", "B = (3, 3)\nC = B + (1, 0)\nQ = (0, 0.3)\nZ = ");
+    let all = ["A", "B", "C", "P", "Q", "Z", "c"];
+    for (from, into, kept) in [("Z", "Q", true), ("B", "Q", false), ("P", "Q", false)] {
+        let mut wb = opened(&start);
+        let id = |label| wb.construction().id(label).unwrap();
+        let (from_id, into_id) = (id(from), id(into));
+        assert!(wb.merge_point(from_id, into_id), "{from}: {:?}", wb.notice);
+        let rest: Vec<_> = all.into_iter().filter(|&label| label != from).collect();
+        assert_eq!(listed(&mut wb), rest, "{from}");
+        assert_eq!(wb.construction().id("t").is_some(), kept, "{from}");
+        assert_replays(&wb, from);
+        assert!(wb.undo());
+        assert_eq!(listed(&mut wb), all, "{from}");
+        assert_eq!(wb.construction().id("t"), None, "{from}");
+    }
+}
+
 /// A script finds the command by its name. Only its first line has it.
 #[test]
 fn a_command_that_is_not_listed_can_be_renamed_and_styled() {

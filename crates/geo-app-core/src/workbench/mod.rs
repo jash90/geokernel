@@ -775,20 +775,23 @@ impl Workbench {
     /// `clearConstruction` of a redefinition that rebuilt the reference's
     /// construction: not a free object given another free value (set in
     /// place), nor the same definition again (updated in place). It stops
-    /// the playing objects without a label.
-    fn after_replace(&mut self, replaced: Option<(String, Option<Kind>, String)>) {
+    /// the playing objects without a label. Returns whether the reference
+    /// rebuilt its construction.
+    fn after_replace(&mut self, replaced: Option<(String, Option<Kind>, String)>) -> bool {
         let Some((label, was_free, definition)) = replaced else {
-            return;
+            return false;
         };
         let Some(id) = self.construction.id(&label) else {
-            return;
+            return false;
         };
         // `AlgebraProcessor`: both independent and of compatible types
         let c = &self.construction;
         let in_place = was_free.is_some_and(|kind| c.def(id).is_free() && c.kind(id) == kind);
-        if !in_place && self.definition(&label) != Some(definition.as_str()) {
+        let rebuilt = !in_place && self.definition(&label) != Some(definition.as_str());
+        if rebuilt {
             self.construction.clear_unlabelled_animations();
         }
+        rebuilt
     }
 
     /// Adds `label = ` to a bare definition such as `Midpoint(A, B)` or
@@ -1124,6 +1127,7 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            let lost = target.map(|target| self.lost_commands(target, &line));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
@@ -1224,8 +1228,8 @@ impl Workbench {
                     }
                     updated |= mutated;
                     redefined |= replaced;
-                    if replaced {
-                        self.after_replace(rebuilds);
+                    if replaced && self.after_replace(rebuilds) {
+                        self.lose_commands(&lost.unwrap_or_default());
                     }
                 }
                 Err(e) => {
@@ -1729,11 +1733,15 @@ impl Workbench {
             ancestors.insert(c.label(id).to_owned());
             stack.extend(c.reads(id));
         }
+        let is_read = c.direct_dependents(from).next().is_some();
         let (from, into) = (c.label(from).to_owned(), c.label(into).to_owned());
         let snapshot = self.copy(&self.log);
         let Some(next) = snapshot.merged(&from, &into, &ancestors) else {
             return false;
         };
+        // As in `lost_commands`.
+        let seen = next.without_unseen(&self.construction);
+        let next = seen.filter(|_| is_read).unwrap_or(next);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
