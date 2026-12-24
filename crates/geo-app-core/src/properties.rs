@@ -75,6 +75,9 @@ pub struct Dialog {
     pub fill_image_path: Option<String>,
     pub fields: Vec<Field>,
     pub error: Option<EditError>,
+    /// The bar or slice chosen in the Color and in the Style tab, from 1; 0
+    /// is all of them.
+    chart_parts: [usize; 2],
     targets: Vec<String>,
 }
 
@@ -117,6 +120,7 @@ impl Dialog {
             fill_image_path: None,
             fields,
             error,
+            chart_parts: [0; 2],
             targets: ids.into_iter().map(|id| c.label(id).to_owned()).collect(),
         })
     }
@@ -134,6 +138,7 @@ impl Dialog {
     pub fn refresh_with(&mut self, c: &Construction, saved: &crate::style::ImportedStyles) {
         if self.targets.len() <= MAX_EDIT_TARGETS {
             let single = self.targets.len() == 1;
+            let part = self.chart_part(c, Tab::Style).map_or(0, |(part, _)| part);
             let offered = |field: Field| {
                 (!field.is_location() || self.fields.contains(&field))
                     && (single
@@ -146,7 +151,8 @@ impl Dialog {
                 .filter(|&field| {
                     self.targets.iter().all(|label| {
                         c.id(label).is_some_and(|id| {
-                            field.supports_with(c, saved.get(label.as_str()).map(AsRef::as_ref), id)
+                            let saved = saved.get(label.as_str()).map(AsRef::as_ref);
+                            field.supports_part(c, saved, id, part)
                         })
                     })
                 })
@@ -158,11 +164,38 @@ impl Dialog {
         &self.targets
     }
 
+    /// The bar or slice chosen in `tab`, from 1, or 0 for all of them, and how
+    /// many each chart of the window has. `None` where there is no such choice.
+    pub fn chart_part(&self, c: &Construction, tab: Tab) -> Option<(usize, usize)> {
+        let part = self.chart_parts[chart_part_tab(tab)?];
+        let count = self.targets.iter().try_fold(usize::MAX, |least, label| {
+            let id = c.id(label).filter(|&id| c.has_chart_parts(id))?;
+            Some(least.min(c.chart(id).map_or(0, |chart| chart.parts())))
+        })?;
+        Some((if part > count { 0 } else { part }, count))
+    }
+
+    /// Chooses a bar or slice for the open tab.
+    pub fn choose_chart_part(&mut self, part: usize) {
+        if let Some(tab) = chart_part_tab(self.tab) {
+            self.chart_parts[tab] = part;
+        }
+    }
+
     /// The name field gave the one object of the window the name `label`.
     pub fn retarget(&mut self, label: &str) {
         if let [target] = self.targets.as_mut_slice() {
             label.clone_into(target);
         }
+    }
+}
+
+/// Where `Dialog::chart_parts` has the choice of `tab`.
+fn chart_part_tab(tab: Tab) -> Option<usize> {
+    match tab {
+        Tab::Color => Some(0),
+        Tab::Style => Some(1),
+        _ => None,
     }
 }
 
@@ -504,6 +537,39 @@ impl Field {
     /// The views the object belongs to (`ViewLocationModel`).
     pub fn is_location(self) -> bool {
         matches!(self, Self::InFirstView | Self::InSecondView)
+    }
+
+    /// What a single bar or slice of a chart can have of its own.
+    pub fn is_of_chart_parts(self) -> bool {
+        use Field::*;
+        matches!(
+            self,
+            Color | FillOpacity | FillType | HatchAngle | HatchDistance | FillSymbol
+        )
+    }
+
+    /// As `supports_with`, with the bar or slice `part` chosen in the Style
+    /// tab: the fields of a pattern are there for the one this part has.
+    fn supports_part(
+        self,
+        c: &Construction,
+        saved: Option<&geo_import::export::ObjectStyle>,
+        id: Id,
+        part: usize,
+    ) -> bool {
+        use crate::hatching::Pattern;
+        let pattern = || {
+            let parts = crate::chart_parts::Parts::of(c, saved, id);
+            let code = parts.get(part).and_then(|part| part.style.fill);
+            code.and_then(Pattern::from_code)
+                .unwrap_or(Pattern::Standard)
+        };
+        match self {
+            Self::HatchAngle if part > 0 => pattern().has_angle(),
+            Self::HatchDistance if part > 0 => pattern().is_hatch(),
+            Self::FillSymbol if part > 0 => pattern() == Pattern::Symbols,
+            _ => self.supports_with(c, saved, id),
+        }
     }
 
     pub fn tab_for(self, c: &Construction, id: Id) -> Tab {

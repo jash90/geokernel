@@ -3000,6 +3000,8 @@ mod chart_argument_tests;
 mod chart_copy_tests;
 #[cfg(test)]
 mod chart_fill_tests;
+#[cfg(test)]
+mod chart_part_edits_tests;
 mod chart_parts;
 #[cfg(test)]
 mod chart_parts_tests;

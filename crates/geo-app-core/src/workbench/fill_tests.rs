@@ -691,13 +691,13 @@ fn picture_fill_embeds_one_asset_for_the_selection_and_undo_restores_both_styles
     let before = w.snapshot_text();
     let depth = w.undo_depth().0;
     let count = w.construction().len();
-    assert!(w.set_fill_image(&targets, vec![1, 2, 3]).is_err());
+    assert!(w.set_fill_image(&targets, 0, vec![1, 2, 3]).is_err());
     assert!(w
-        .set_fill_image(&["q".into(), "s".into()], PNG.to_vec())
+        .set_fill_image(&["q".into(), "s".into()], 0, PNG.to_vec())
         .is_err());
     assert_eq!(w.snapshot_text(), before);
     assert_eq!(w.construction().image_asset_count(), 0);
-    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets, 0, PNG.to_vec()).unwrap();
     assert_eq!(w.construction().len(), count);
     assert_eq!(w.construction().image_asset_count(), 1);
     assert_eq!(w.undo_depth().0, depth + 1);
@@ -741,7 +741,7 @@ fn replacing_a_picture_fill_reuses_the_existing_asset_across_edits() {
         include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
     let mut w = script();
     for label in ["k", "k", "q", "k"] {
-        w.set_fill_image(&[label.into()], PNG.to_vec()).unwrap();
+        w.set_fill_image(&[label.into()], 0, PNG.to_vec()).unwrap();
         assert_eq!(w.construction().image_asset_count(), 1);
     }
     let mut restored = Workbench::default();
@@ -762,16 +762,16 @@ fn reselecting_a_picture_skips_unchanged_targets_but_restores_opacity() {
     let mut w = script();
     let plain = value(&w, "q", FillType);
     let targets = ["k".to_string(), "q".to_string()];
-    w.set_fill_image(&targets[..1], PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets[..1], 0, PNG.to_vec()).unwrap();
     let depth = w.undo_depth();
     let before = w.snapshot_text();
-    w.set_fill_image(&targets[..1], PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets[..1], 0, PNG.to_vec()).unwrap();
     assert_eq!(w.undo_depth(), depth);
     assert_eq!(w.snapshot_text(), before);
-    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets, 0, PNG.to_vec()).unwrap();
     assert_eq!(value(&w, "q", FillType), "9");
     edit(&mut w, "q", FillOpacity, "30").unwrap();
-    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets, 0, PNG.to_vec()).unwrap();
     assert_eq!(value(&w, "q", FillOpacity), "100");
     assert!(w.undo());
     assert_eq!(value(&w, "q", FillOpacity), "30");
@@ -801,7 +801,7 @@ fn a_button_shares_a_picture_with_a_circle_through_undo_and_both_file_formats() 
     );
     assert_eq!(w.snapshot_text(), before);
     let depth = w.undo_depth().0;
-    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    w.set_fill_image(&targets, 0, PNG.to_vec()).unwrap();
     assert_eq!(w.undo_depth().0, depth + 1);
     assert_eq!(w.construction().image_asset_count(), 1);
     assert!(w.undo());
@@ -894,7 +894,7 @@ fn a_file_only_button_icon_sizes_the_hit_box_after_a_snapshot() {
 fn fixing_a_picture_button_keeps_its_fitted_bounds() {
     let mut w = Workbench::from_script(r#"btn = Button("")"#).unwrap();
     let png = geo_kernel::kernel::image::encode_png(96, 48, &[140; 96 * 48 * 3]).unwrap();
-    w.set_fill_image(&["btn".into()], png).unwrap();
+    w.set_fill_image(&["btn".into()], 0, png).unwrap();
     let bounds = |w: &Workbench| {
         let c = w.construction();
         let id = c.id("btn").unwrap();

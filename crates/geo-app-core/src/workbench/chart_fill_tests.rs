@@ -106,7 +106,7 @@ fn an_edit_of_a_chart_is_one_step_and_is_saved() {
         assert_eq!(looks[5], ["#0000FF", "50", "1", "30", "20"], "{line}");
         assert_eq!(look(&reopened(&wb), name), looks[5], "{line}");
         assert_eq!(look(&restored(&wb), name), looks[5], "{line}");
-        wb.set_fill_image(&labels, png.to_vec()).unwrap();
+        wb.set_fill_image(&labels, 0, png.to_vec()).unwrap();
         looks.push(look(&wb, name));
         for back in [reopened(&wb), restored(&wb)] {
             let id = back.construction().id(name).unwrap();

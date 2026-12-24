@@ -17,6 +17,8 @@ use crate::style::DYNAMIC_CAPTION;
 const MAX_PROPAGATION: usize = 8192;
 const LINE_TYPES: [i32; 5] = [0, 10, 15, 20, 30];
 
+mod chart_parts;
+
 /// The fill in effect as the record a dialog edit keeps
 /// (`GeoElement.appendObjectColorXML` decides what is written): the angle
 /// and the distance of a pattern only. Inverse filling is kept when it is
@@ -776,8 +778,14 @@ enum Change<'a> {
 
 impl Workbench {
     /// FillingModel.applyImage sets the same picture and full opacity on
-    /// the selection. Journal the asset before its users in one undo step.
-    pub fn set_fill_image(&mut self, labels: &[String], bytes: Vec<u8>) -> Result<(), EditError> {
+    /// the selection, or the picture alone on one bar or slice of its charts
+    /// (`part`, from 1). Journal the asset before its users in one undo step.
+    pub fn set_fill_image(
+        &mut self,
+        labels: &[String],
+        part: usize,
+        bytes: Vec<u8>,
+    ) -> Result<(), EditError> {
         use EditError::*;
         if labels.len() > MAX_EDIT_TARGETS {
             return Err(SelectionTooLarge);
@@ -808,33 +816,37 @@ impl Workbench {
                 return Err(InvalidValue);
             }
             let mut style = Box::new(c.appearance(id).clone());
-            style.fill = Some(if c.kind(id) == Kind::Button {
-                FillStyle {
-                    pattern: FillStyle::IMAGE,
-                    image: Some(name.clone()),
-                    ..Default::default()
+            self.edit_parts(id, &mut style, part, |style| {
+                *style = chart_parts::without_fill(style);
+                if part != 0 {
+                    style.fill = Some(FillStyle::IMAGE);
+                    style.image = Some(name.clone());
                 }
-            } else {
-                let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
-                fill.pattern = crate::hatching::Pattern::Image;
-                fill.image_name = Some(name.clone());
-                fill_record(&fill)
-            });
-            style.fill_opacity = Some(1.0);
-            if existing.is_some()
-                && c.appearance(id).fill_opacity == style.fill_opacity
-                && c.appearance(id).fill == style.fill
-            {
+                Ok(())
+            })?;
+            if part == 0 {
+                style.fill = Some(if c.kind(id) == Kind::Button {
+                    FillStyle {
+                        pattern: FillStyle::IMAGE,
+                        image: Some(name.clone()),
+                        ..Default::default()
+                    }
+                } else {
+                    let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
+                    fill.pattern = crate::hatching::Pattern::Image;
+                    fill.image_name = Some(name.clone());
+                    fill_record(&fill)
+                });
+                style.fill_opacity = Some(1.0);
+            }
+            if *style == *c.appearance(id) {
                 continue;
             }
-            changes.push((
-                id,
-                label,
-                Property::Appearance {
-                    label: label.clone(),
-                    style,
-                },
-            ));
+            let change = Change::Saved(Property::Appearance {
+                label: label.clone(),
+                style,
+            });
+            changes.push((id, label.as_str(), change));
         }
         if changes.is_empty() {
             return Ok(());
@@ -853,13 +865,20 @@ impl Workbench {
             self.log
                 .record_saved_property(Property::ImageAsset { name, asset });
         }
-        for (id, label, property) in changes {
-            if self
-                .apply_property(id, label, Field::FillType, Change::Saved(property))
-                .is_err()
-            {
+        self.apply_changes(before, Field::FillType, changes)
+    }
+
+    /// Applies all of `changes` or none, as one undo step back to `before`.
+    fn apply_changes(
+        &mut self,
+        before: UndoState,
+        field: Field,
+        changes: Vec<(Id, &str, Change<'_>)>,
+    ) -> Result<(), EditError> {
+        for (id, label, change) in changes {
+            if self.apply_property(id, label, field, change).is_err() {
                 let _ = self.restore(before.log);
-                return Err(InvalidValue);
+                return Err(EditError::InvalidValue);
             }
         }
         self.version += 1;
