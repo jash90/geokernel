@@ -605,6 +605,16 @@ impl Workbench {
         pasted
     }
 
+    /// Inserts a file as the window does (`AppD.insertFile`): like a paste
+    /// it stores no checkpoint.
+    pub fn insert_without_checkpoint(
+        &mut self,
+        clipboard: &mut Clipboard,
+        overwrite: bool,
+    ) -> Result<Vec<String>, String> {
+        self.without_checkpoint(|w| w.insert_objects(clipboard, overwrite))
+    }
+
     /// The labels of the copies a paste makes, the copies in the order
     /// of the copy, and the originals that move to another label.
     fn paste_names(

@@ -2,9 +2,11 @@
 //! `harness.sh clipboard` recorded from the reference's `CopyPasteD` and
 //! `SelectionManager` (tools/ggb-harness/cases/clipboard).
 
-use geo_app_core::app::App;
+use geo_app_core::app::{App, Decor};
 use geo_app_core::options::Opt;
 use geo_app_core::properties::Field;
+use geo_app_core::toolbar::{item, Item, TOOLS};
+use geo_app_core::view::Camera;
 use geo_app_core::workbench::{Workbench, SCRIPT_EVENTS};
 use geo_kernel::Value;
 use serde::Deserialize;
@@ -29,6 +31,14 @@ struct Case {
 struct State {
     objects: Vec<Object>,
     selected: Vec<String>,
+    /// The number of the active tool.
+    mode: i32,
+    /// The pixel column of the origin and whether the axis is shown, where a
+    /// step changes the view.
+    x_zero: Option<f64>,
+    axes: Option<bool>,
+    /// Whether closing asks nothing, from the step `opened` on.
+    saved: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -68,7 +78,21 @@ fn open(script: &[String], start: &State) -> App {
             wb.toggle_visible(id);
         }
     }
-    App::new(wb, None)
+    shown(wb)
+}
+
+/// The window's app of `wb`, whose camera the window reports in every frame.
+fn shown(wb: Workbench) -> App {
+    let mut app = App::new(wb, None);
+    app.wb.set_camera(Camera::STANDARD);
+    app
+}
+
+/// The window takes over the view of an undo or redo step.
+fn take_view(app: &mut App) {
+    if let Some(camera) = app.take_script_view() {
+        app.wb.set_camera(camera);
+    }
 }
 
 /// `label` as the document spells it.
@@ -98,9 +122,7 @@ fn insert(app: &mut App, source: &Workbench, choice: &str) {
     file.load_bytes(&source.export_ggb(None).unwrap(), "a.ggb")
         .unwrap();
     let mut copy = file.copy_for_insert().unwrap().unwrap();
-    app.wb
-        .insert_objects(&mut copy, choice == "overwrite")
-        .unwrap();
+    app.insert_copy(&mut copy, choice == "overwrite").unwrap();
     app.wb.set_scripts_allowed(true);
 }
 
@@ -140,8 +162,49 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
         "click" => {
             app.wb.click(step[1].as_str().unwrap(), None).unwrap();
         }
-        "undo" => drop(app.wb.undo()),
-        "redo" => drop(app.wb.redo()),
+        "undo" => {
+            app.wb.undo();
+            take_view(app);
+        }
+        "redo" => {
+            app.wb.redo();
+            take_view(app);
+        }
+        "mode" => {
+            let mode = step[1].as_i64().unwrap() as i32;
+            let Some(Item::Tool(tool)) = item(mode, &Default::default()) else {
+                panic!("no tool {mode}");
+            };
+            app.select_tool(tool);
+        }
+        "tool-click" => {
+            let id = app.wb.construction().id(step[1].as_str().unwrap()).unwrap();
+            let view = app.wb.camera().unwrap().transform(800.0, 600.0);
+            if !app.editor_click(Some(id), &view, (0.0, 0.0)) {
+                let c = app.wb.construction();
+                let hit = (c.label(id).to_owned(), c.kind(id));
+                let outcome = app.tool.click(Some((&hit.0, hit.1)), (0.0, 0.0), &|_| true);
+                app.apply_outcome(outcome);
+            }
+        }
+        "opened" => {
+            let mut file = Workbench::default();
+            file.load_bytes(&app.wb.export_ggb(None).unwrap(), "a.ggb")
+                .unwrap();
+            *app = shown(file);
+        }
+        "pan" => {
+            let before = app.wb.camera().unwrap();
+            app.wb.set_camera(Camera {
+                cx: before.cx - 50.0 / before.xscale,
+                ..before
+            });
+            app.wb.record_view_step(before);
+        }
+        "axes" => app.set_decor_as_step(Decor {
+            axes: false,
+            ..app.decor
+        }),
         "all" => app.select_all(None),
         "layer-of-selection" => app.select_current_layer(),
         "invert" => app.invert_selection(),
@@ -194,11 +257,18 @@ fn describe(state: &State, ordered: bool) -> Vec<String> {
         lines.sort();
     }
     lines.push(format!("selected {}", selected.join(" ")));
+    lines.push(format!("mode {}", state.mode));
+    lines.push(format!("view {:?} axes {:?}", state.x_zero, state.axes));
+    lines.push(format!("saved {:?}", state.saved));
     lines
 }
 
-fn current(app: &App, recorded: &State) -> State {
+/// The document as it is, with the view if `recorded` has it: the camera
+/// counts from the column of the origin in the state `start`.
+fn current(app: &App, recorded: &State, start: &State) -> State {
     let c = app.wb.construction();
+    let tool = app.tool.tool();
+    let moved = app.wb.camera().map(|camera| camera.cx * camera.xscale);
     let kinds: BTreeMap<String, &str> = recorded
         .objects
         .iter()
@@ -242,6 +312,14 @@ fn current(app: &App, recorded: &State) -> State {
     State {
         objects,
         selected: app.selected_labels(),
+        mode: TOOLS.iter().find(|(_, own)| *own == tool).unwrap().0,
+        x_zero: recorded
+            .x_zero
+            .and(start.x_zero)
+            .zip(moved)
+            .map(|(from, by)| from - by),
+        axes: recorded.axes.and(Some(app.decor.axes)),
+        saved: recorded.saved.and(Some(app.is_saved())),
     }
 }
 
@@ -249,13 +327,14 @@ fn current(app: &App, recorded: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 98);
+    assert_eq!(recording.cases.len(), 124);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);
         let mut elsewhere = None;
         // A few lines order their own outputs differently.
-        let ordered = order(&case.states[0]) == order(&current(&app, &case.states[0]));
+        let start = &case.states[0];
+        let ordered = order(start) == order(&current(&app, start, start));
         for (index, state) in case.states.iter().enumerate() {
             if index > 0 {
                 let step = &case.steps[index - 1];
@@ -273,9 +352,10 @@ fn the_clipboard_and_the_selection_agree_with_the_recording() {
                     ),
                     _ => run(&mut app, step),
                 }
+                app.track_changes();
             }
             let expected = describe(state, ordered);
-            let actual = describe(&current(&app, state), ordered);
+            let actual = describe(&current(&app, state, start), ordered);
             if expected != actual {
                 report += &format!("{} after step {index}\n", case.id);
                 for line in expected.iter().filter(|line| !actual.contains(line)) {

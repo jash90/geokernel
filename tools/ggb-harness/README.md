@@ -710,6 +710,11 @@ compares the workbench with it. The step `insert` runs `CopyPasteD.insertFrom` w
 duplicate labels `AppD.insertFile` collects; the question and the message of the window
 are not part of it. The steps `scripts` and `click` set and run the scripts of an object.
 
+The step `mode` sets a tool, `tool-click` clicks an object with it. `opened` starts the undo list and marks the document saved, as
+after opening a file. `pan` and `axes` each store one undo step that changes no object: `pan`
+moves the view by 50 pixels, `axes` hides the axes. Cases with `pan` or `axes` record the view
+too, and from `opened` on every state records whether the document counts as saved.
+
 ### Classic editor tools
 
 ```sh

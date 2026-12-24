@@ -15,6 +15,22 @@ BISECTORS = [
     "t=AngularBisector(c,h)", "SetCoords(P,2,3)", "q=Slope(t)",
 ]
 
+# What the window can do before and after an insert or a paste, taken back and done again.
+UNDONE = {
+    "alone": ([], [["undo"], ["redo"]]),
+    "run": ([], [["run", "C=(5,5)"], ["undo"], ["redo"]]),
+    "pan": ([], [["pan"], ["pan"], ["undo"], ["undo"], ["redo"], ["redo"]]),
+    "axes": ([], [["axes"], ["undo"], ["undo"], ["redo"], ["redo"]]),
+    "after-pan": ([["pan"]], [["undo"], ["redo"]]),
+    "after-undone-pan": ([["pan"], ["undo"]], [["redo"], ["undo"]]),
+    # The label tool and the show/hide tool store their step when they are left.
+    "label-tool": ([], [["mode", 28], ["tool-click", "B"], ["mode", 0], ["undo"], ["redo"], ["undo"], ["undo"]]),
+    "show-hide-tool": ([], [["mode", 27], ["tool-click", "B"], ["mode", 0], ["undo"], ["redo"], ["undo"], ["undo"]]),
+    # Both tools take the objects that are selected when they are chosen.
+    "label-selection": ([], [["select", "B"], ["mode", 28], ["mode", 0], ["undo"], ["redo"], ["undo"]]),
+    "show-hide-selection": ([], [["select", "B"], ["mode", 27], ["mode", 0], ["run", "C=(3,3)"], ["undo"], ["redo"], ["undo"], ["undo"]]),
+}
+
 
 def copied(name, script, *selected):
     """Copies, pastes twice."""
@@ -35,13 +51,13 @@ def into(name, script, other, *selected):
     }
 
 
-def inserted(name, script, other, choice, *steps, scripts=()):
+def inserted(name, script, other, choice, *steps, scripts=(), before=()):
     """Inserts another document, as the desktop's Insert File does."""
     return {
         "id": f"insert-{name}",
         "script": script,
         "other": other,
-        "steps": [["other"], *([["scripts", *scripts]] if scripts else []), ["back"], ["insert", choice], *steps],
+        "steps": [["other"], *([["scripts", *scripts]] if scripts else []), ["back"], *before, ["insert", choice], *steps],
     }
 
 
@@ -258,6 +274,40 @@ CASES = [
         ["insert", "rename"],
     ),
     inserted("overwrite", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "overwrite"),
+    inserted(
+        "overwrite-dependent", ["A=(1,1)", "B=(2,2)", "p=Segment(A,B)"],
+        ["A=(3,3)", "B=(4,4)", "p=Segment(A,B)"], "overwrite",
+    ),
+    # The tool and the selection of the window after an insert.
+    inserted("selection", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)"], "rename", before=[["select", "B"]]),
+    inserted("mode", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)"], "rename", before=[["mode", 1]]),
+    # Neither an insert nor a paste stores a checkpoint.
+    inserted(
+        "undo-first", ["A=(1,1)"], ["A=(3,3)"], "rename",
+        ["undo"], ["redo"], ["run", "B=(2,2)"], before=[["opened"]],
+    ),
+    {
+        "id": "clipboard-undo-first",
+        "script": ["A=(1,1)"],
+        "steps": [["opened"], ["select", "A"], ["copy"], ["paste"], ["undo"], ["redo"], ["run", "B=(2,2)"]],
+    },
+    {
+        "id": "clipboard-label-selection",
+        "script": ["A=(1,1)"],
+        "steps": [["opened"], ["select", "A"], ["mode", 28], ["mode", 0], ["run", "B=(2,2)"], ["undo"], ["redo"]],
+    },
+    *(
+        inserted(f"undo-{name}", ["A=(1,1)"], ["A=(3,3)"], "rename", *after, before=[["run", "B=(2,2)"], *before])
+        for name, (before, after) in UNDONE.items()
+    ),
+    *(
+        {
+            "id": f"clipboard-undo-{name}",
+            "script": ["A=(1,1)"],
+            "steps": [["run", "B=(2,2)"], ["select", "A"], ["copy"], *before, ["paste"], *after],
+        }
+        for name, (before, after) in UNDONE.items()
+    ),
     inserted("late-lines", ["t=7"], BISECTORS, "rename", ["run", "SetCoords(M,3,1)"]),
     # The scripts of an inserted object name the labels the insert gives.
     inserted(

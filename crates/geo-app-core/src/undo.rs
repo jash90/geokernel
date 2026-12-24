@@ -21,6 +21,15 @@ struct Positions {
     future: Vec<u64>,
 }
 
+/// The redo steps, out of the history for a while, and the state they
+/// follow.
+#[derive(Debug)]
+pub struct Redo<T> {
+    position: u64,
+    future: Vec<T>,
+    positions: Vec<u64>,
+}
+
 impl Positions {
     /// An identity no other state has, in this history or another one.
     fn fresh() -> u64 {
@@ -163,6 +172,24 @@ impl<T> Undo<T> {
             self.positions.current = before;
         }
         last
+    }
+
+    /// Takes the redo steps out, for `put_redo`.
+    pub fn take_redo(&mut self) -> Redo<T> {
+        Redo {
+            position: self.positions.current,
+            future: std::mem::take(&mut self.future),
+            positions: std::mem::take(&mut self.positions.future),
+        }
+    }
+
+    /// Puts the redo steps back when the history is at the state they
+    /// follow.
+    pub fn put_redo(&mut self, redo: Redo<T>) {
+        if redo.position == self.positions.current {
+            self.future = redo.future;
+            self.positions.future = redo.positions;
+        }
     }
 
     /// The newest undo step.

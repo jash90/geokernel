@@ -417,24 +417,39 @@ pub(crate) fn confirm_overwrite(
 }
 
 fn open_dialog(app: &mut App, ctx: &egui::Context) {
-    if app.files.open_paths.is_some() {
-        match choose(Chooser::Open(
-            app.files.folder(),
-            app.source_path.as_deref(),
-        )) {
-            Chosen::NotAsked => {}
-            Chosen::Cancelled => app.files.open_paths = None,
-            Chosen::Files(files) => {
-                app.files.open_paths = None;
-                app.files.due = Some(Next::Open(files));
-            }
+    if app.files.open_paths.is_none() {
+        return;
+    }
+    let chosen = choose(Chooser::Open(
+        app.files.folder(),
+        app.source_path.as_deref(),
+    ));
+    let files = match chosen {
+        Chosen::Files(files) => Some(files),
+        Chosen::Cancelled => Some(Vec::new()),
+        Chosen::NotAsked => {
+            let paths = app.files.open_paths.as_mut().expect("pending chooser");
+            paths_dialog(ctx, "open-files", "Otwórz", paths)
+        }
+    };
+    if let Some(files) = files {
+        app.files.open_paths = None;
+        if !files.is_empty() {
+            app.files.due = Some(Next::Open(files));
         }
     }
-    let Some(paths) = &mut app.files.open_paths else {
-        return;
-    };
-    let modal = egui::Modal::new(egui::Id::unique("open-files")).show(ctx, |ui| {
-        ui.heading("Otwórz");
+}
+
+/// Asks for paths, each in a line of its own. The answer has no file when
+/// the user cancels.
+fn paths_dialog(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    paths: &mut String,
+) -> Option<Vec<PathBuf>> {
+    let modal = egui::Modal::new(egui::Id::unique(id)).show(ctx, |ui| {
+        ui.heading(title);
         let caption = ui.label("Ścieżki do plików, każda w osobnym wierszu");
         let field = ui
             .add(
@@ -457,11 +472,9 @@ fn open_dialog(app: &mut App, ctx: &egui::Context) {
     let (open, cancel) = modal.inner;
     if open {
         let lines = paths.lines().map(str::trim).filter(|line| !line.is_empty());
-        let files = lines.map(PathBuf::from).collect();
-        app.files.open_paths = None;
-        app.files.due = Some(Next::Open(files));
-    } else if cancel || modal.should_close() {
-        app.files.open_paths = None;
+        Some(lines.map(PathBuf::from).collect())
+    } else {
+        (cancel || modal.should_close()).then(Vec::new)
     }
 }
 

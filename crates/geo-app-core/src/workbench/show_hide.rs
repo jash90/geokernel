@@ -112,7 +112,7 @@ impl Workbench {
             Some(before) if open.clicked => Some(before),
             Some(before) => {
                 if open.entry_changed {
-                    self.unstored_before = Some(before);
+                    self.unstored_before.get_or_insert(before);
                 }
                 None
             }
@@ -129,12 +129,9 @@ impl Workbench {
                 self.log.hidden.insert(label);
             }
         }
-        if let Some(mut before) = before {
-            self.unstored_before = None;
+        if let Some(before) = before {
             self.undo.clear_redo();
-            self.stamp_decor(&mut before);
-            self.undo.record(before);
-            self.step_decor = Some(self.decors_now());
+            self.store_step(before);
         }
         self.version += 1;
     }
@@ -149,7 +146,7 @@ impl Workbench {
         let entry_changed = open.entry_changed;
         if let Some(before) = open.before.take() {
             if entry_changed {
-                self.unstored_before = Some(before);
+                self.unstored_before.get_or_insert(before);
             }
         }
     }

@@ -444,9 +444,7 @@ impl Workbench {
                 self.stamp_decor(&mut before);
                 self.undo.record(before);
             } else {
-                before.view_only = true;
-                self.stamp_decor(&mut before);
-                self.undo.record_view(before, |s| s.view_only);
+                self.record_view_undo(before);
             }
             self.record_script_checkpoints(checkpoints, changed);
             self.step_decor = Some(self.decors_now());
