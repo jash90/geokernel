@@ -1380,6 +1380,12 @@ impl Workbench {
                     kept = journal;
                 }
             }
+            if let Some(seen) = kept.without_unseen(&c) {
+                if let Ok((replayed, journal)) = self.replay(&seen) {
+                    c = replayed;
+                    kept = journal;
+                }
+            }
             for trace in Arc::make_mut(&mut kept.traces).values_mut() {
                 trace.needs_reset = false;
             }
@@ -1871,12 +1877,15 @@ impl Workbench {
 
     /// Goes to the state `next` of a step: the journal is replayed — a
     /// `view_only` step changed no object and holds the very journal the
-    /// document has, so it needs none unless `whole` — and the camera it
-    /// names is handed to the window. On error the document stays as it was.
+    /// document has, so it needs none unless `whole`, or a command that is not
+    /// listed is lost — and the camera it names is handed to the window. On
+    /// error the document stays as it was.
     fn step_back(&mut self, next: UndoState, whole: bool) -> Result<(), String> {
         // the step of a playing animation may be the one taken back
         self.forget_frame_step();
-        let same_objects = !whole && (next.view_only || next.cas_only);
+        let same_objects = !whole
+            && (next.view_only || next.cas_only)
+            && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
         } else {

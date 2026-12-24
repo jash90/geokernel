@@ -653,6 +653,32 @@ impl Log {
         log
     }
 
+    /// The labels of the commands that `c` does not list.
+    pub(crate) fn unseen_labels(&self, c: &Construction) -> BTreeSet<String> {
+        let labels = c.unseen_commands().map(|id| c.label(id));
+        let mut labels: BTreeSet<&str> = labels.collect();
+        if !labels.is_empty() {
+            let lines = self.entries().filter_map(|entry| unseen_label(&entry.line));
+            let lines: BTreeSet<&str> = lines.collect();
+            labels.retain(|label| lines.contains(label));
+        }
+        labels.into_iter().map(str::to_owned).collect()
+    }
+
+    /// The journal without the commands that `c` does not list: a file and a
+    /// stored undo state of the reference do not have them (`MyXMLHandler`
+    /// leaves out a command without a label). `None` when there is none.
+    pub(crate) fn without_unseen(&self, c: &Construction) -> Option<Log> {
+        let labels = self.unseen_labels(c);
+        (!labels.is_empty()).then(|| {
+            let mut log = self.clone();
+            log.drop_labels(&labels);
+            log.keep_labels(|label| !labels.contains(label));
+            log.forget_tool_conditions(&labels);
+            log
+        })
+    }
+
     /// The journal ready for renames: the line of a command with outputs that
     /// wait for their label lists all of them.
     pub(crate) fn ready_for_renames(&self, c: &Construction, pairs: &[(String, String)]) -> Log {

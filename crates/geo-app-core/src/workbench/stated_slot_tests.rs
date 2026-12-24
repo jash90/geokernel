@@ -338,6 +338,8 @@ fn a_line_that_the_window_does_not_define_gets_no_label() {
             "Z = (9, 9)",
             "c = Circle(A, 1)",
             "t = Tangent(P, c)",
+            // Without a reader the command is lost.
+            "p = PerpendicularLine(A, t)",
         ] {
             wb.run_line(line).unwrap();
         }

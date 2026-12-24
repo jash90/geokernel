@@ -3,10 +3,11 @@
 //! again before that has the command no longer.
 
 use super::late_reader_tests::{assert_same, content, state, value, without};
-use super::late_tests::{assert_replays, labels, opened, typed};
+use super::late_tests::{assert_replays, labels, opened, set, typed};
 use super::waiting_group_tests::{assert_defined, place, reopen, slots};
 use super::Workbench;
 use crate::protocol::ProtocolRows;
+use crate::view::Camera;
 
 /// `P` is inside the circle.
 const INSIDE: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nZ = (9, 9)\nt = Tangent(P, c)";
@@ -128,6 +129,39 @@ fn a_drag_out_and_in_again_lists_both_lines() {
     assert_eq!(listed(&mut wb), LISTED);
 }
 
+/// Whatever makes the document again as a file does has no such command.
+#[test]
+fn a_command_that_is_not_listed_is_lost_when_the_document_is_made_again() {
+    let ways: [Way; 5] = [
+        ("undo", |wb| {
+            wb.run_line("u = 1").unwrap();
+            assert!(wb.undo());
+        }),
+        ("undo of a drag", |wb| {
+            place(wb, "A", 0.1, 0.0);
+            assert!(wb.undo());
+        }),
+        ("redo", |wb| assert!(wb.undo() && wb.redo())),
+        ("reopened", |wb| *wb = reopen(wb)),
+        ("snapshot", |wb| {
+            let text = wb.snapshot_text();
+            wb.restore_text(&text).unwrap();
+        }),
+    ];
+    for (what, make_again) in ways {
+        let mut wb = opened(INSIDE);
+        make_again(&mut wb);
+        assert_eq!(listed(&mut wb), INPUTS, "{what}");
+        assert_eq!(wb.construction().id("t"), None, "{what}");
+        assert_replays(&wb, what);
+        place(&mut wb, "P", 2.0, 0.0);
+        assert_eq!(listed(&mut wb), INPUTS, "{what}");
+        // The name is free again.
+        wb.run_line("t = 5").unwrap();
+        assert_eq!(listed(&mut wb), ["A", "P", "Z", "c", "t"], "{what}");
+    }
+}
+
 /// Edits rebuild the document too, and keep the command.
 #[test]
 fn an_edit_keeps_a_command_that_is_not_listed() {
@@ -161,6 +195,129 @@ fn an_edit_keeps_a_command_that_is_not_listed() {
         assert_waits(&mut wb, what);
         assert_eq!(listed(&mut wb), names, "{what}");
     }
+}
+
+#[test]
+fn a_command_that_is_not_listed_goes_with_its_input() {
+    for label in ["P", "c", "A"] {
+        let mut wb = opened(INSIDE);
+        let id = wb.construction().id(label).unwrap();
+        assert!(wb.delete(id), "{label}: {:?}", wb.notice);
+        assert_eq!(wb.construction().id("t"), None, "{label}");
+        assert_replays(&wb, label);
+        assert!(wb.undo());
+        assert_eq!(listed(&mut wb), INPUTS, "{label}");
+        place(&mut wb, "P", 2.0, 0.0);
+        assert_eq!(listed(&mut wb), INPUTS, "{label}");
+    }
+}
+
+/// A script finds the command by its name. Only its first line has it.
+#[test]
+fn a_command_that_is_not_listed_can_be_renamed_and_styled() {
+    let mut wb = opened(INSIDE);
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetColor(t, \"Red\")").unwrap();
+    wb.rename_object("t", "s").unwrap();
+    assert_eq!(listed(&mut wb), INPUTS);
+    assert_replays(&wb, "renamed");
+    assert_eq!(listed(&mut reopen(&wb)), INPUTS);
+    place(&mut wb, "P", 2.0, 0.0);
+    assert_eq!(slots(&wb, "s"), ["s", "t"]);
+    let c = wb.construction();
+    let color = c.drawing_style(c.id("s").unwrap()).color;
+    assert_eq!(color, Some([255, 0, 0]));
+    assert_replays(&wb, "renamed, outside");
+    assert!(wb.undo());
+    assert_eq!(listed(&mut wb), INPUTS);
+    assert_eq!(wb.construction().id("s"), None);
+    assert_replays(&wb, "undone");
+}
+
+/// What a script set for the command goes with it, also what the text of the
+/// document has after its lines.
+#[test]
+fn the_styles_of_a_command_that_is_not_listed_are_not_saved() {
+    for set in [
+        "SetColor(t, \"Red\")",
+        "SetLayer(t, 3)",
+        "SetCaption(t, \"line\")",
+        "SetTrace(t, true)",
+        "SetVisibleInView(t, 1, false)",
+        "SetVisibleInView(t, 2, true)",
+        "SetConditionToShowObject(t, x(Z) > 10)",
+    ] {
+        let mut wb = opened(INSIDE);
+        wb.set_scripts_allowed(true);
+        wb.run_command(set).unwrap();
+        assert_eq!(listed(&mut wb), INPUTS, "{set}");
+        let mut read = Workbench::default();
+        let rejected = read.restore_text(&wb.snapshot_text()).unwrap();
+        assert_eq!(rejected, [], "{set}");
+        for (what, wb) in [("snapshot", &mut read), ("reopened", &mut reopen(&wb))] {
+            assert_eq!(listed(wb), INPUTS, "{what}: {set}");
+            assert_eq!(wb.construction().id("t"), None, "{what}: {set}");
+        }
+        // A new object of the name starts without them.
+        wb.run_line("u = 1").unwrap();
+        assert!(wb.undo());
+        wb.run_line("t = Line(A, Z)").unwrap();
+        let t = wb.construction().id("t").unwrap();
+        let style = wb.construction().drawing_style(t);
+        assert!(
+            wb.is_visible(t) && style.color.is_none() && style.layer == 0,
+            "{set}"
+        );
+        assert_replays(&wb, set);
+    }
+}
+
+/// The lines are defined in a window of no size, where a replay begins.
+#[test]
+fn a_command_that_the_window_does_not_define_is_lost_too() {
+    let ways: [Way; 2] = [
+        ("undo", |wb| {
+            place(wb, "Z", 8.0, 8.0);
+            assert!(wb.undo());
+        }),
+        ("snapshot", |wb| {
+            let text = wb.snapshot_text();
+            wb.restore_text(&text).unwrap();
+        }),
+    ];
+    for (what, make_again) in ways {
+        let mut wb = Workbench::default();
+        wb.set_window_size([200, 200]);
+        for line in [
+            "W = Corner(6)",
+            "P = (2 - x(W) / 100, 0)",
+            "A = (0, 0)",
+            "Z = (9, 9)",
+            "c = Circle(A, 1)",
+            "t = Tangent(P, c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        assert_eq!(listed(&mut wb), ["A", "P", "W", "Z", "c"], "{what}: typed");
+        make_again(&mut wb);
+        assert_eq!(listed(&mut wb), ["A", "P", "W", "Z", "c"], "{what}");
+        assert_eq!(wb.construction().id("t"), None, "{what}");
+    }
+}
+
+/// The undo of a step that changed only the view reads a file too.
+#[test]
+fn the_undo_of_a_view_step_loses_the_command() {
+    let mut wb = opened(INSIDE);
+    wb.set_camera(Camera::uniform(1.0, 0.0, 50.0));
+    wb.record_view_step(Camera::uniform(0.0, 0.0, 50.0));
+    assert!(wb.construction().id("t").is_some());
+    assert!(wb.undo());
+    assert_eq!(wb.construction().id("t"), None);
+    assert_eq!(listed(&mut wb), INPUTS);
+    assert!(wb.redo());
+    place(&mut wb, "P", 2.0, 0.0);
+    assert_eq!(listed(&mut wb), INPUTS);
 }
 
 /// The name of the command is typed again.
@@ -299,6 +456,61 @@ fn a_loaded_command_without_a_defined_line_is_listed() {
     assert_eq!(listed(&mut wb), one);
     assert_eq!(listed(&mut reopen(&wb)), one);
     assert_replays(&wb, "loaded");
+}
+
+/// The commands with a fixed number of lines, each with a step that defines
+/// its lines.
+#[test]
+fn every_command_of_lines_waits_for_its_first_line() {
+    type Step = fn(&mut Workbench);
+    let conic = "k = 1\nc: x^2 + k y^2 = 4\nZ = (9, 9)";
+    let lines = "D = (1, 3)\ng: y = 0\nh = Line((0, 2), D)\nZ = (9, 9)\nD = (0, 2)";
+    let circles = "A = (0, 0)\nB = (0.5, 0)\nc = Circle(A, 3)\nd = Circle(B, 1)\nZ = (9, 9)";
+    let commands: [(&str, &str, Step, &[&str]); 5] = [
+        (
+            conic,
+            "Asymptote(c)",
+            |wb| set(wb, "k", -1.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            conic,
+            "Directrix(c)",
+            |wb| set(wb, "k", -1.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            lines,
+            "AngularBisector(g, h)",
+            |wb| place(wb, "D", 1.0, 3.0),
+            &["t_{1}", "t"],
+        ),
+        (
+            circles,
+            "Tangent(c, d)",
+            |wb| place(wb, "B", 3.5, 0.0),
+            &["t_{1}", "t", "", ""],
+        ),
+        (
+            circles,
+            "Tangent(c, d)",
+            |wb| place(wb, "B", 6.0, 0.0),
+            &["t_{1}", "t_{2}", "t_{3}", "t"],
+        ),
+    ];
+    for (start, command, define, names) in commands {
+        let mut wb = opened(start);
+        let before = labels(&wb);
+        wb.run_line(&format!("t = {command}")).unwrap();
+        assert_eq!(listed(&mut wb), before, "{command}");
+        assert_replays(&wb, command);
+        define(&mut wb);
+        assert_eq!(slots(&wb, "t"), names, "{command}");
+        assert_replays(&wb, command);
+        assert!(wb.undo());
+        assert_eq!(listed(&mut wb), before, "{command}");
+        assert_eq!(wb.construction().id("t"), None, "{command}");
+    }
 }
 
 /// What the document says of its other objects does not depend on the command.
