@@ -8,6 +8,8 @@ use quick_xml::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+const OTHER_ROOT: &str = "the saved XML changed document type";
+
 type Attributes = BTreeMap<String, String>;
 
 struct Node<'a> {
@@ -161,6 +163,15 @@ pub(super) fn check(original: &str) -> Result<(), ExportError> {
     Ok(())
 }
 
+/// Refuses an original metadata entry that [`merge`] cannot read, or whose
+/// root is not the one of `empty`.
+pub(super) fn check_root(original: &str, empty: &str) -> Result<(), ExportError> {
+    if parse(original)?.name != parse(empty)?.name {
+        return Err(failure(OTHER_ROOT));
+    }
+    Ok(())
+}
+
 pub(super) fn merge(
     original: &str,
     baseline: &str,
@@ -183,7 +194,7 @@ pub(super) fn merge(
     }
     let original = source.xml;
     if source.name != base.name || base.name != changed.name {
-        return Err(failure("the saved XML changed document type"));
+        return Err(failure(OTHER_ROOT));
     }
     let mut result = String::new();
     push(&mut result, &original[..source.start])?;

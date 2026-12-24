@@ -51,7 +51,14 @@ pub type Origins = BTreeMap<String, Origin>;
 /// change from [`preserve_native_file`].
 pub fn check_native_file(original: &[u8]) -> Result<(), ExportError> {
     if archive::is_zip(original) {
-        entries(&mut ZipArchive::new(Cursor::new(original)).map_err(error)?)?;
+        let mut source = ZipArchive::new(Cursor::new(original)).map_err(error)?;
+        for (name, entry) in entries(&mut source)? {
+            if is_xml_metadata(&name) {
+                metadata_xml(&mut source, entry)
+                    .and_then(|xml| xml::check_root(&xml, empty_metadata(&name)))
+                    .map_err(|e| failure(format!("{name}: {e}")))?;
+            }
+        }
     }
     xml::check(&archive::extract_xml(original).map_err(error)?)
 }
@@ -133,10 +140,7 @@ pub fn preserve_native_file(
                     .then(|| xml::rename_assets(&edited, &remapped))
                     .transpose()?
                     .flatten();
-                let baseline = baseline.as_deref().unwrap_or(match name {
-                    crate::spreadsheet::METADATA_FILE => "<spreadsheetView/>",
-                    _ => "<geogebra/>",
-                });
+                let baseline = baseline.as_deref().unwrap_or(empty_metadata(name));
                 let merged = xml::merge(
                     &original,
                     baseline,
@@ -239,6 +243,14 @@ fn is_xml_metadata(name: &str) -> bool {
         name,
         crate::defaults::FILE | crate::spreadsheet::METADATA_FILE | crate::tools::FILE
     )
+}
+
+/// The metadata entry `name` with nothing in it.
+fn empty_metadata(name: &str) -> &'static str {
+    match name {
+        crate::spreadsheet::METADATA_FILE => "<spreadsheetView/>",
+        _ => "<geogebra/>",
+    }
 }
 
 fn metadata_xml(source: &mut Archive<'_>, entry: Entry) -> Result<String, ExportError> {

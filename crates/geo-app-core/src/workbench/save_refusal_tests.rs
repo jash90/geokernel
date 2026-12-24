@@ -24,10 +24,23 @@ fn opened(bytes: &[u8]) -> Workbench {
 
 /// An archive with two pictures; the second one gets the name `second`.
 fn archive(xml: &str, second: &[u8; 7]) -> Vec<u8> {
+    archive_with(xml, second, ("more.xml", TWICE))
+}
+
+const TWICE: &str = r#"<geogebra format="5.0" format="5.0"></geogebra>"#;
+
+/// The same with one more entry.
+fn archive_with(xml: &str, second: &[u8; 7], more: (&str, &str)) -> Vec<u8> {
     let mut output = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    for (name, data) in [("geogebra.xml", xml), ("one.png", "1"), ("two.png", "2")] {
+    let entries = [
+        ("geogebra.xml", xml),
+        more,
+        ("one.png", "1"),
+        ("two.png", "2"),
+    ];
+    for (name, data) in entries {
         output.start_file(name, options).unwrap();
         output.write_all(data.as_bytes()).unwrap();
     }
@@ -98,7 +111,28 @@ fn a_file_that_takes_no_changes_is_not_saved_over() {
                 )
                 .into_bytes(),
         ),
+        (
+            "default styles with one attribute twice",
+            archive_with(&whole, b"two.png", ("geogebra_defaults2d.xml", TWICE)),
+        ),
+        (
+            "default styles with a root of another name",
+            archive_with(
+                &whole,
+                b"two.png",
+                ("geogebra_defaults2d.xml", "<defaults/>"),
+            ),
+        ),
+        (
+            "tools with one attribute twice",
+            archive_with(&whole, b"two.png", ("geogebra_macro.xml", TWICE)),
+        ),
+        (
+            "a spreadsheet view with one attribute twice",
+            archive_with(&whole, b"two.png", ("geokernel_spreadsheet.xml", TWICE)),
+        ),
     ];
+    assert!(opened(&archive(&whole, b"two.png")).can_save_native());
     for (name, bytes) in files {
         let mut w = opened(&bytes);
         assert!(!w.can_save_native(), "{name}");
