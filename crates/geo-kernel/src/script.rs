@@ -4438,12 +4438,15 @@ pub fn reserve_macro_cell_assignment(c: &mut Construction, line: &str) -> Result
     let Some(rhs) = line[close + 1..].trim_start().strip_prefix('=') else {
         return Ok(false);
     };
+    let slots = split_slots(&line[1..close]);
+    // Only the journal says in quotes what an output waits for.
+    let quoted = slots.iter().find(|slot| slot.contains('"'));
+    quoted.map_or(Ok(()), |s| Err(format!("`{s}` is not a valid object name")))?;
     let rhs = rhs.trim();
     let normalized = normalize_calls(c, rhs);
     if !tools::is_call(c, normalized.as_deref().unwrap_or(rhs)) {
         return Ok(false);
     }
-    let slots = split_slots(&line[1..close]);
     if !(2..=crate::spreadsheet::MAX_CELLS_PER_OPERATION).contains(&slots.len()) {
         return Ok(false);
     }

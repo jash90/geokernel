@@ -2,7 +2,7 @@
 //! was typed. The journal says which line has the label and what the others
 //! wait for, so that no replay decides it again from what is defined there.
 
-use super::late_reader_tests::{assert_same, run, state, value, without, Do};
+use super::late_reader_tests::{assert_same, content, run, state, value, without, Do};
 use super::late_tests::documents;
 use super::waiting_group_tests::{place, reopen, slots};
 use super::Workbench;
@@ -806,6 +806,25 @@ fn a_cell_shows_its_new_definition_in_the_editor() {
             }
         },
     );
+}
+
+/// The journal says in quotes what an output waits for, the user does not: an
+/// empty place is an output without a label.
+#[test]
+fn a_typed_list_of_names_has_no_quotes() {
+    for mut wb in documents("P = (3, 0)\nc = Circle((0, 0), 1)\nh: x^2 + 4 y^2 = 4") {
+        let before = content(&wb);
+        for line in [
+            "{A, \"\", , } = Vertex(h)",
+            "{t, \"u\"} = Tangent(P, c)",
+            "{t, ~\"u\"} = Tangent(P, c)",
+        ] {
+            assert!(wb.run_line(line).is_err(), "{line}");
+            assert_eq!(content(&wb), before, "{line}");
+        }
+        wb.run_line("{t, } = Tangent(P, c)").unwrap();
+        assert_eq!(slots(&wb, "t"), ["t", ""]);
+    }
 }
 
 /// A name in a string is no object.
