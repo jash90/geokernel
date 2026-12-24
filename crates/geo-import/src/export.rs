@@ -534,20 +534,25 @@ pub fn ggb<'a>(
 ) -> Result<Vec<u8>, ExportError> {
     let slotted = slotted_roots(construction)?;
     let saved_slot = |id| saved_slot_index(construction, &slotted, id);
-    // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
-    if construction.ids().any(|id| {
-        construction.is_freed_output(id)
-            && !construction.is_deleted_point_row_owner(id)
-            && saved_slot(id).is_none()
-    }) {
-        return Err(failure(
-            "a command has an output whose label it freed, \
-             which the export cannot save as an empty output slot",
-        ));
+    let mut lost_output = false;
+    for id in construction.ids() {
+        if !construction.is_freed_output(id) {
+            continue;
+        }
+        // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
+        if saved_slot(id).is_some() {
+            lost_output = true;
+        } else if !construction.is_deleted_point_row_owner(id) {
+            return Err(failure(
+                "a command has an output whose label it freed, \
+                 which the export cannot save as an empty output slot",
+            ));
+        }
     }
     let mut writer = Writer {
         c: construction,
         slotted: &slotted,
+        lost_output,
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
@@ -789,6 +794,8 @@ struct Writer<'a> {
     c: &'a Construction,
     /// The root commands to save slot by slot ([`slotted_roots`]).
     slotted: &'a HashSet<Id>,
+    /// A command is saved with the empty slot of an output that lost its label.
+    lost_output: bool,
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,

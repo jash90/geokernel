@@ -4383,6 +4383,13 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
 
 mod point_anchor;
 
+/// Whether the parser misses an object that `text` names; `B(2)` of a missing `B` reads as a command.
+pub fn names_missing_object(c: &Construction, text: &str) -> bool {
+    parse::parse_argument(c, text).is_err_and(|error| {
+        error.starts_with("unknown object `") || error.starts_with("unknown command `")
+    })
+}
+
 fn anchor_argument(c: &Construction, text: &str) -> Option<Parsed> {
     let parsed = parse::parse_argument(c, text).ok()?;
     if parsed.uses_var

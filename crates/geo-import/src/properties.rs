@@ -703,7 +703,7 @@ impl Tag {
         }
     }
 
-    fn start_point_label(&self) -> Option<&str> {
+    pub(crate) fn start_point_label(&self) -> Option<&str> {
         self.attr("exp").or_else(|| self.attr("label"))
     }
 
