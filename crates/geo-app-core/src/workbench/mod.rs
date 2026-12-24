@@ -2995,6 +2995,8 @@ pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]
 mod random_tests;
 #[cfg(test)]
+mod tangent_pair_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod text_rounding_tests;
