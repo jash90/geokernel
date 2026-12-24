@@ -157,3 +157,66 @@ fn local_variables_are_compared_by_their_names() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// Most commands keep a number that is typed plainly in their definition, and
+/// any other one is an input of it. A plus sign changes nothing
+/// (`waitinggroups-redefined-044`, `-045`), and another number makes another
+/// definition (`-046`, `-047`).
+#[test]
+fn numbers_in_written_inputs_are_compared_by_their_values() {
+    let script = "A = (0, 0)\nB = (3, 0)\nC = (1, 2)\nf(x) = x^2\ng: y = x + 1\nn = 1";
+    let commands = [
+        "Center(Circle(A, N))",
+        "Vertex(Polygon(A, B, C), N)",
+        "TriangleCenter(A, B, C, N)",
+        "Rotate(C, N, B)",
+        "Intersect(Tangent(N, f), g)",
+        "Corner(N)",
+    ];
+    let numbers = [
+        ("3", true),
+        ("+3", true),
+        ("(3)", true),
+        ("4", false),
+        ("+4", false),
+        ("2 + 1", false),
+    ];
+    let pie = |input: &str| format!("PieChart({{1, 2}}, $arg({input}))");
+    let bar = |input: &str| format!("BarChart({{2, 3}}, {{4, 5}}, $arg({input}))");
+    let mut cases = Vec::new();
+    for command in commands {
+        let typed = |(n, same)| (["3", n].map(|n| pie(&command.replace('N', n))), same);
+        cases.extend(numbers.map(typed));
+    }
+    // The numbers have an order, also beside a label, and zero has no sign.
+    for (inputs, same) in [
+        (["Length(f, 1, 3)", "Length(f, 3, 1)"], false),
+        (["Length(f, 1, +3)", "Length(f, 3, +1)"], false),
+        (["Length(f, 1, +3)", "Length(f, +1, 3)"], true),
+    ] {
+        cases.push((inputs.map(bar), same));
+    }
+    for (inputs, same) in [
+        (["Corner(1, n)", "Corner(n, 1)"], false),
+        (
+            [
+                "Intersect(Tangent(0, f), g)",
+                "Intersect(Tangent(-0, f), g)",
+            ],
+            true,
+        ),
+    ] {
+        cases.push((inputs.map(pie), same));
+    }
+    let mut wrong = Vec::new();
+    for ([old, new], same) in cases {
+        let mut c = crate::script::load(&format!("{script}\nchart = {old}")).unwrap();
+        let id = c.id("chart").unwrap();
+        assert!(crate::script::exec(&mut c, &format!("chart = {new}")).is_err());
+        let parts = c.redefined_parts(id);
+        if same != (parts == Some(Redefined::Values)) {
+            wrong.push(format!("{new} for {old}: {parts:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

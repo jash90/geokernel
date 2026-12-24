@@ -1103,15 +1103,52 @@ fn the_same_definition_in_another_order_keeps_the_readers() {
     }
 }
 
+/// A plus sign before a number changes nothing, whether the line names the
+/// command of the number or not (`waitinggroups-redefined-044`, `-045`).
+#[test]
+fn a_plus_sign_in_a_written_input_keeps_the_readers() {
+    let cases = [
+        (
+            "Tangent((x(B), 1), Circle((0, 0), 1))",
+            "1))",
+            "+1))",
+            [0.0, 0.75],
+        ),
+        (
+            "AngularBisector(Tangent(1, f), y = 1)",
+            "(1,",
+            "(+1,",
+            [0.618, -1.618],
+        ),
+    ];
+    for (text, plain, signed, [q, r]) in cases {
+        let start =
+            format!("B = (3, 1)\nf(x) = x^2\nt = {text}\nq = Slope(t_{{1}})\nr = Slope(t_{{2}})");
+        let signed = text.replace(plain, signed);
+        assert_ne!(signed, text);
+        for (way, again) in AGAIN {
+            for mut wb in documents(&start) {
+                again(&mut wb, "t_{1}", &signed);
+                let readers = [("q", q), ("r", r)];
+                assert_lines(&mut wb, "t_{1}", &["t_{1}", "t_{2}"], &readers, way);
+            }
+        }
+    }
+}
+
 /// One input is written as before, but it is no constant, and the other one is
 /// new: a new command, whose second line gets a name of its own
-/// (`waitinggroups-redefined-041` to `-043`).
+/// (`waitinggroups-redefined-041` to `-043`). A number in a written input is
+/// as good as the input itself (`-046`, `-047`).
 #[test]
 fn a_new_input_beside_one_that_is_written_as_before_makes_a_new_command() {
     const CIRCLE: &str = "Circle((0, 0), sqrt(y(B) + 1))";
     const ONE: &str = "Circle((0, 0), 1)";
     const TWO: &str = "Circle((0, 0), 2)";
+    const FIRST: &str = "Vertex(Polygon((x(B), 0), (0, 5), (4, 5)), 1)";
+    const SECOND: &str = "Vertex(Polygon((x(B), 0), (0, 5), (4, 5)), 2)";
     let cases = [
+        (ONE, FIRST, SECOND, 4.899),
         ("(x(B), 5)", "x^2 + y^2 = 1", "x^2 + y^2 = 2", 1.0),
         ("(x(B), 2)", ONE, TWO, 0.0),
         (CIRCLE, "(0, 5)", "(3, 5)", 1.0),
