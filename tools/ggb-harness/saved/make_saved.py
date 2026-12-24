@@ -1368,6 +1368,48 @@ case("chart-parts", ["L = {2, 3, 4}"] + of_locals, rerun(of_locals, [
 # A name that has got an object since is another input.
 euler = ["pie = PieChart({1, e, 3})"]
 case("chart-parts", euler, rerun(euler, ["e = 5", *euler]))
+# Copy Visual Style between charts: each part the source has gives the colour
+# it is drawn in, or none, and nothing else of its style.
+def copy_styles(*pairs):
+    return [{"action": "copy_style", "label": target, "from": source} for target, source in pairs]
+
+
+case("chart-parts", [
+    "pie = PieChart({1, 2, 3, 4})", "bars = BarChart({1, 2, 3}, {2, 3, 4})",
+    "plain = BarChart({1, 2, 3, 4, 5}, {1, 1, 1, 1, 1})", "slices = PieChart({1, 1, 1, 1, 1})",
+    "columns = BarChart({1, 2, 3, 4, 5}, {1, 2, 3, 2, 1})", "cleared = PieChart({3, 2, 1})",
+    "stick = StickGraph({1, 2, 3}, {2, 3, 1})",
+], [
+    part("pie", 2, bar_color=[200, 10, 20], bar_alpha="0.3"),
+    part("pie", 3, bar_hatch=[45, 10], bar_fill_type="HATCH"),
+    part("bars", 1, bar_color=[10, 20, 30]),
+    part("bars", 2, bar_alpha="0.5"),
+    part("slices", 2, bar_alpha="0.7", bar_hatch=[0, 20], bar_fill_type="BRICK"),
+    part("slices", 5, bar_color=[1, 2, 3]),
+    part("columns", 1, bar_color=[4, 5, 6]),
+    part("columns", 5, bar_color=[1, 2, 3]),
+    part("cleared", 1, bar_color=[7, 8, 9]),
+    part("cleared", 3, bar_color=[7, 8, 9], bar_alpha="0.2"),
+    *(part("stick", bar, bar_color=[7, 8, 9]) for bar in (1, 2, 3)),
+    *copy_styles(("slices", "pie"), ("columns", "pie"), ("cleared", "plain"), ("stick", "bars")),
+])
+# The count is the one of the last computation of the source, and a target gets
+# the colours of parts it does not have yet.
+case("chart-parts", [
+    "k = 1", "n = 2", "gone = BarChart({1, 2, 3}, {2, 3, 4}, k)", "pie = PieChart({k, 2, 3})",
+    "bars = BarChart({1, 2, 3}, {2, 3, 4})", "first = BarChart({1, 2, 3}, {1, 1, 1})",
+    "second = BarChart({1, 2, 3}, {1, 2, 1})",
+    "few = BarChart(Sequence(i, i, 1, n), Sequence(i, i, 1, n))",
+], [
+    part("gone", 3, bar_color=[200, 10, 20]),
+    part("bars", 1, bar_color=[10, 20, 30]),
+    part("bars", 3, bar_color=[40, 50, 60]),
+    part("first", 1, bar_color=[7, 8, 9]),
+    part("second", 1, bar_color=[7, 8, 9]),
+    {"action": "set_number", "label": "k", "value": -1},
+    *copy_styles(("first", "gone"), ("second", "pie"), ("few", "bars")),
+    {"action": "set_number", "label": "n", "value": 3},
+])
 
 # What the canvas paints of the parts of charts, at 50 pixels a unit; the points
 # whose colours are recorded are in cases/chart_pixels/inputs.json.

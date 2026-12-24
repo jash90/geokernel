@@ -3,13 +3,14 @@
 //! `FillingModel.updateBarsFillType`). Part 0 stands for all of them.
 
 use super::{hatch_angle_max, hex, rgb, Change};
-use crate::chart_parts::Parts;
+use crate::chart_parts::{replacement, Parts};
 use crate::hatching::Pattern;
 use crate::properties::{EditError, Field, MAX_EDIT_TARGETS};
 use crate::workbench::Workbench;
+use geo_import::export::element_class;
 use geo_kernel::algo::charts::Pie;
 use geo_kernel::kernel::appearance::Appearance;
-use geo_kernel::kernel::chart_parts::PartStyle;
+use geo_kernel::kernel::chart_parts::{ChartParts, PartStyle};
 use geo_kernel::script::saved::Property;
 use geo_kernel::Id;
 use EditError::{InvalidValue, MissingTarget, SelectionTooLarge};
@@ -21,6 +22,10 @@ pub(super) fn without_fill(style: &PartStyle) -> PartStyle {
         alpha: style.alpha,
         ..PartStyle::default()
     }
+}
+
+fn number(part: usize) -> u32 {
+    u32::try_from(part).unwrap_or(u32::MAX)
 }
 
 impl Workbench {
@@ -123,15 +128,12 @@ impl Workbench {
         change: impl Fn(&mut PartStyle) -> Result<(), EditError>,
     ) -> Result<(), EditError> {
         let c = &self.construction;
-        let label = c.label(id);
         let chart = c.chart(id).filter(|_| c.has_chart_parts(id));
         let count = chart.map_or(0, |chart| chart.parts());
         if part > count {
             return Err(InvalidValue);
         }
-        let number = |part: usize| u32::try_from(part).unwrap_or(u32::MAX);
-        let old = Parts::of(c, self.saved_style(label), id).record();
-        let mut parts = old.clone();
+        let mut parts = Parts::of(c, self.saved_style(c.label(id)), id).record();
         if part == 0 {
             for (_, style) in parts.range_mut(..=number(count)) {
                 change(style)?;
@@ -139,8 +141,45 @@ impl Workbench {
         } else {
             change(parts.entry(number(part)).or_default())?;
         }
+        self.set_parts(id, style, parts)
+    }
+
+    /// `GeoElement.setColorVisualStyle` between charts: every part the source
+    /// has gives its colour to the one of the target, or none, and nothing
+    /// else. `None` when nothing changes or the journal has no room.
+    pub(in crate::workbench) fn with_chart_colors(
+        &self,
+        source: Id,
+        target: Id,
+    ) -> Option<Box<Appearance>> {
+        let c = &self.construction;
+        let charts = c.has_chart_parts(source) && c.has_chart_parts(target);
+        let last = number(c.chart(source).filter(|_| charts)?.parts());
+        let class = element_class(c.kind(target));
+        let copied = replacement(c, self.saved_style(c.label(source)), source, class);
+        let mut copied = copied.unwrap_or_default();
+        let mut parts = Parts::of(c, self.saved_style(c.label(target)), target).record();
+        for (part, style) in parts.range_mut(..=last) {
+            style.color = copied.remove(part).and_then(|part| part.color);
+        }
+        parts.extend(copied);
+        let mut style = Box::new(c.appearance(target).clone());
+        self.set_parts(target, &mut style, parts).ok()?;
+        (*style != *c.appearance(target)).then_some(style)
+    }
+
+    /// Writes `parts` into `style`, which is to become the one of the chart
+    /// `id`, unless they are the ones it has.
+    fn set_parts(
+        &self,
+        id: Id,
+        style: &mut Appearance,
+        mut parts: ChartParts,
+    ) -> Result<(), EditError> {
+        let c = &self.construction;
+        let label = c.label(id);
         parts.retain(|_, style| *style != PartStyle::default());
-        if parts == old {
+        if parts == Parts::of(c, self.saved_style(label), id).record() {
             return Ok(());
         }
         let lost = |style: &PartStyle| style.image.as_deref() == Some("");
