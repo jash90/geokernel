@@ -736,7 +736,9 @@ impl Construction {
             words
         });
         let readers = names.iter().filter_map(|&name| words.remove(name));
-        let readers: Vec<_> = readers.flatten().collect();
+        let mut readers: Vec<_> = readers.flatten().collect();
+        readers.sort_unstable();
+        readers.dedup();
         for (id, i) in &readers {
             let style = self.appearances.get_mut(id).expect("style with channels");
             if let Some(channel) = &mut style.dynamic.channels[*i] {

@@ -8519,6 +8519,21 @@ impl Construction {
 
 #[cfg(test)]
 mod tests {
+    /// However often a channel has the names of the object.
+    #[test]
+    fn a_rename_writes_a_color_channel_once() {
+        let mut c = crate::script::load("t_{1} = 0.1\nZ = (9, 9)").unwrap();
+        let z = c.id("Z").unwrap();
+        let mut style = c.appearance(z).clone();
+        style.dynamic.channels[0] = Some("t_1 + t_{1} + t_1".into());
+        c.set_appearance(z, style).unwrap();
+        c.rename_in_channels(&["t_{1}", "t_1"], "u");
+        let channel = c.appearance(z).dynamic.channels[0].as_deref();
+        assert_eq!(channel, Some("u + u + u"));
+        // One entry for each write.
+        assert_eq!(c.channel_words.unwrap()["u"], [(z, 0)]);
+    }
+
     #[test]
     fn a_fixed_length_segment_endpoint_moves_on_its_circle() {
         let mut c = crate::script::load(
