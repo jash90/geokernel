@@ -117,6 +117,55 @@ cases.case("changed", touching(1), [run("c = Circle(A, 1.5)"), *READERS, mv("P",
 cases.case("changed", INSIDE, [TANGENT, run("c = Circle(A, 0.2)"), mv("P", 2, 0), reload])
 cases.case("changed", INSIDE, [TANGENT, run("P = (2, 0)"), reload])
 
+# The name of the command gets a definition with several lines: the first line
+# takes it with its readers, the others get names of their own.
+AGAIN = [run("r = Slope(t)"), run("u = 1"), undo, reload]
+READ_LINE = INSIDE + ["t = Line(A, P)", "q = Slope(t)"]
+cases.case("changed", READ_LINE, [mv("P", 2, 0), TANGENT, *AGAIN, mv("P", 5.5, 0)])
+cases.case("changed", NESTED + ["t = Line(A, B)", "q = Slope(t)"], [mv("B", 6, 0), COMMON, *AGAIN])
+cases.case("changed", ["A = (0, 0)", "P = (0, 0)", "G = (1, 1)", "g = Line(A, G)"], [
+    run("h = Line(A, P)"), run("t = Line(G, (3, 0))"), run("q = Slope(t)"),
+    mv("P", 2, 0), run("t = AngularBisector(g, h)"), *AGAIN,
+])
+cases.case("changed", READ_LINE, [
+    TANGENT, run("r = Slope(t)"), mv("P", 2, 0), run("u = 1"), undo, reload,
+])
+cases.case("changed", INSIDE, [
+    TANGENT, mv("P", 2, 0), run("r = Slope(t)"), run("t = Tangent(P, Circle(A, 1.2))"), reload,
+])
+# The same definition again changes nothing. The harness stores no undo step
+# for it, the desktop program does: an undo needs another edit before it.
+cases.case("changed", INSIDE, [
+    TANGENT, mv("P", 2, 0), *READERS, run("s = Slope(t_{1})"), TANGENT, run("u = 1"), undo, reload,
+])
+cases.case("changed", INSIDE, [
+    TANGENT, mv("P", 2, 0), run("q = Slope(t_{1})"), run("r = Slope(t)"),
+    run("t_{1} = Tangent(P, c)"), run("u = 1"), undo, reload,
+])
+# Nothing reads the old line, so the command labels its lines itself: the last
+# one that waits for the name keeps it. A line that is defined has it alone.
+FREE = "t = Line(A, P)"
+cases.case("changed", INSIDE + [FREE], [TANGENT, mv("P", 2, 0), *AGAIN])
+cases.case("changed", touching(1)[:3] + [FREE], [
+    mv("P", 0.5, 0), TANGENT, mv("P", 2, 0), *AGAIN,
+])
+cases.case("changed", INSIDE + [FREE], [mv("P", 1, 0), TANGENT, mv("P", 2, 0), *AGAIN])
+# The second line of Directrix takes the name from the first in any case.
+cases.case("changed", PARABOLA + ["t = Line((0, 0), (1, 1))", "q = Slope(t)"], [
+    run("t = Directrix(c)"), setn("k", 2), *AGAIN,
+])
+# Another definition of one line removes the other lines with their readers, in
+# either spelling of a name, also when it reads a point that was made later.
+READ = ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)", "t = Tangent(P, c)",
+        "q = Slope(t_1)", "r = Slope(t_2)"]
+for line in ("t_1 = Tangent(Z, c)", "t_2 = Tangent(Z, c)", "t_1 = Line(Z, A)"):
+    cases.case("changed", READ + ["Z = (0, 2)"], [run(line), undo, redo, reload])
+cases.case("changed", ["Z = (0, 2)", *READ], [run("t_1 = Line(Z, A)"), undo, redo, reload])
+cases.case("changed", ["A = (0, 0)", "B = (6, 0)", "Z = (0, 5)", "c = Circle(A, 3)", "d = Circle(B, 1)",
+                       "t = Tangent(c, d)", "q = Slope(t_1)", "r = Slope(t_2)", "s = Slope(t_4)"], [
+    run("t_1 = Tangent(Z, c)"), undo, redo, reload,
+])
+
 # The command has no name.
 cases.case("bare", INSIDE, [run("Tangent(P, c)"), mv("P", 2, 0), run("q = Slope(f)")])
 cases.case("bare", NESTED, [run("Tangent(c, d)"), mv("B", 3.5, 0), run("q = Slope(f)")])

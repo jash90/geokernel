@@ -2,17 +2,21 @@
 //! was typed. The journal says which line has the label and what the others
 //! wait for, so that no replay decides it again from what is defined there.
 
-use super::late_reader_tests::{assert_same, content, run, state, value, without, Do};
-use super::late_tests::documents;
+use super::late_line_tests::play;
+use super::late_reader_tests::{
+    assert_rebuilds_alike, assert_same, content, run, state, value, without, Do,
+};
+use super::late_tests::{documents, set};
 use super::waiting_group_tests::{place, reopen, slots};
 use super::Workbench;
 use crate::properties::Field;
 use crate::scriptlog::Log;
-use crate::spreadsheet::{Insert, Selection};
+use crate::spreadsheet::{copy_cells, Insert, Selection};
 use geo_kernel::spreadsheet::Address;
 use geo_kernel::Value;
 
 type Change = fn(&mut Workbench);
+type Again = fn(&mut Workbench, &str, &str);
 
 fn number(wb: &Workbench, label: &str) -> f64 {
     match value(wb, label) {
@@ -884,4 +888,374 @@ fn a_copy_of_two_common_tangents_has_its_own_readers() {
             );
         }
     }
+}
+
+/// A user has these ways to give a name a definition again.
+const AGAIN: [(&str, Again); 4] = [
+    ("typed", |wb, label, text| {
+        wb.run_line(&format!("{label} = {text}")).unwrap();
+    }),
+    ("dialog", |wb, label, text| {
+        let head = wb.redefinition_head(label).unwrap();
+        wb.run_input_line(&format!("{head} {text}")).unwrap();
+    }),
+    ("property", |wb, label, text| {
+        wb.edit_property(&[label.to_owned()], Field::Definition, text, None)
+            .unwrap();
+    }),
+    ("script", |wb, label, text| {
+        wb.set_scripts_allowed(true);
+        wb.run_command(&format!("{label} = {text}")).unwrap();
+    }),
+];
+
+/// The names of the lines of the command that made `label` and the values of
+/// its readers, now, after an undo with a redo and in the saved file.
+fn assert_lines(
+    wb: &mut Workbench,
+    label: &str,
+    names: &[&str],
+    readers: &[(&str, f64)],
+    what: &str,
+) {
+    let check = |wb: &Workbench, when: &str| {
+        assert_eq!(slots(wb, label), names, "{what}: {when}");
+        for &(reader, slope) in readers {
+            let found = number(wb, reader);
+            assert!(close(found, slope), "{what}: {when}: {reader} = {found}");
+        }
+    };
+    check(wb, "at once");
+    check(&reopen(wb), "reopened");
+    let before = state(wb);
+    assert!(wb.undo() && wb.redo(), "{what}");
+    check(wb, "undone and redone");
+    assert_eq!(state(wb), before, "{what}");
+}
+
+/// The place of the old definition is not the one where the points are now:
+/// there no line is defined and all of them would wait for the one name. The
+/// first line has it and its readers, `Construction.replace` gives the others
+/// names of their own (`waitinggroups-changed`).
+#[test]
+fn a_new_definition_gives_its_name_to_the_first_line() {
+    const POINT: &str = "P = (0.5, 0)\nc = Circle(A, 1)\nt = Line(A, P)";
+    const GROUP: &str = "P = (0.5, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    const CIRCLES: &str = "P = (0.5, 0)\nc = Circle(A, 3)\nd = Circle(P, 1)\nt = Line(A, P)";
+    const BISECTOR: &str = "P = (0, 0)\nG = (1, 1)\ng = Line(A, G)\nh = Line(A, P)\n\
+                            t = Line(G, (3, 0))";
+    let starts = [
+        (POINT, 2.0, "Tangent(P, c)", vec!["t", "f"], -0.577),
+        (
+            GROUP,
+            2.0,
+            "Tangent(P, Circle(A, 1.2))",
+            vec!["t", "f"],
+            -0.75,
+        ),
+        (
+            CIRCLES,
+            6.0,
+            "Tangent(c, d)",
+            vec!["t", "f", "g", "h"],
+            0.354,
+        ),
+        (
+            BISECTOR,
+            2.0,
+            "AngularBisector(g, h)",
+            vec!["t", "f"],
+            0.414,
+        ),
+    ];
+    let mut cases = Vec::new();
+    for (start, x, text, names, slope) in starts {
+        for (way, again) in AGAIN {
+            let case = (start, x, again, text, names.clone(), slope);
+            cases.push((format!("{text}, {way}"), case));
+        }
+    }
+    check_all(cases, |what, (start, x, again, text, names, slope)| {
+        for mut wb in documents(&format!("A = (0, 0)\nZ = (9, 9)\n{start}")) {
+            place(&mut wb, "P", x, 0.0);
+            wb.run_line("q = Slope(t)").unwrap();
+            again(&mut wb, "t", text);
+            wb.run_line("r = Slope(t)").unwrap();
+            assert_lines(&mut wb, "t", &names, &[("q", slope), ("r", slope)], what);
+            assert_rebuilds_alike(&mut wb, what);
+            // The name can have another definition after this one.
+            again(&mut wb, "t", "Line(Z, (0, 0))");
+            assert!(close(number(&wb, "q"), 1.0), "{what}");
+            again(&mut wb, "t", text);
+            assert_lines(&mut wb, "t", &names, &[("q", slope), ("r", slope)], what);
+        }
+    });
+}
+
+/// The same with a later drag, one new definition after the other, and with a
+/// definition that is typed while nothing is defined.
+#[test]
+fn a_name_that_was_defined_again_stays_on_the_first_line() {
+    const START: &str = "A = (0, 0)\nP = (0.5, 0)\nZ = (9, 9)\nc = Circle(A, 1)\n\
+                         t = Line(A, P)\nq = Slope(t)";
+    check_all(
+        AGAIN.map(|(way, again)| (way.to_owned(), again)),
+        |what, again| {
+            for mut wb in documents(START) {
+                again(&mut wb, "t", "Tangent(P, c)");
+                assert!(!wb
+                    .construction()
+                    .value(wb.construction().id("q").unwrap())
+                    .is_defined());
+                place(&mut wb, "P", 2.0, 0.0);
+                assert_lines(&mut wb, "t", &["t", "f"], &[("q", -0.577)], what);
+                again(&mut wb, "t", "Tangent(P, Circle(A, 1.2))");
+                assert_lines(&mut wb, "t", &["t", "f"], &[("q", -0.75)], what);
+                place(&mut wb, "P", 3.0, 0.0);
+                assert_lines(&mut wb, "t", &["t", "f"], &[("q", -0.436)], what);
+                place(&mut wb, "P", 5.5, 0.0);
+                again(&mut wb, "t", "Tangent(P, c)");
+                assert_lines(&mut wb, "t", &["t", "f"], &[("q", -0.185)], what);
+            }
+        },
+    );
+}
+
+/// `Construction.replace` updates an object that has the definition already,
+/// whatever its spaces, and does nothing else: the lines, their readers and
+/// the journal stay.
+#[test]
+fn the_same_definition_of_a_line_changes_nothing() {
+    const POINT: &str = "A = (0, 0)\nP = (0.5, 0)\nZ = (9, 9)\nc = Circle(A, 1)\n\
+                         t = Tangent(P, c)";
+    const CIRCLES: &str = "A = (0, 0)\nP = (0.5, 0)\nZ = (9, 9)\nc = Circle(A, 3)\n\
+                           d = Circle(P, 1)\nt = Tangent(c, d)";
+    const PAIR: [&str; 2] = ["t_{1}", "t"];
+    const FOUR: [&str; 4] = ["t_{1}", "t_{2}", "t_{3}", "t"];
+    let starts = [
+        (POINT, 2.0, "Tangent(P,c)", &PAIR[..], [-0.577, 0.577]),
+        (CIRCLES, 6.0, "Tangent(c,d)", &FOUR[..], [0.354, -0.894]),
+    ];
+    let mut cases = Vec::new();
+    for (start, x, text, names, slopes) in starts {
+        for (way, again) in AGAIN {
+            for label in names {
+                let case = (start, x, again, *label, text, names, slopes);
+                cases.push((format!("{label} = {text}, {way}"), case));
+            }
+        }
+    }
+    check_all(
+        cases,
+        |what, (start, x, again, label, text, names, slopes)| {
+            for mut wb in documents(start) {
+                place(&mut wb, "P", x, 0.0);
+                wb.run_line("q = Slope(t_{1})").unwrap();
+                wb.run_line("r = Slope(t)").unwrap();
+                let readers = [("q", slopes[0]), ("r", slopes[1])];
+                assert_lines(&mut wb, "t", names, &readers, what);
+                let all = |wb: &Workbench| {
+                    format!("{:?} {}", state(wb), wb.log.to_script()).replace(' ', "")
+                };
+                let (before, steps) = (all(&wb), wb.stored_steps());
+                again(&mut wb, label, text);
+                assert_eq!(all(&wb), before, "{what}");
+                assert_eq!(wb.stored_steps(), steps + 1, "{what}");
+                assert_lines(&mut wb, "t", names, &readers, what);
+            }
+        },
+    );
+}
+
+/// Nothing reads the old object: the new command labels its lines itself, and
+/// the last one that waits for the name keeps it. The second line of
+/// `Directrix` waits for the name in any case (`waitinggroups-changed`).
+#[test]
+fn a_new_definition_can_leave_its_name_to_the_last_line() {
+    const LINE: &str = "c = Circle(A, 1)\nt = Line(A, P)";
+    const CONIC: &str = "k = 0\nc: x^2 + k y^2 - y = 0\nt = Line(A, (1, 1))\nq = Slope(t)";
+    let starts: [(&str, String, &str, Change, [&str; 2]); 4] = [
+        (
+            "typed inside",
+            format!("P = (0.5, 0)\n{LINE}"),
+            "Tangent(P, c)",
+            |_| (),
+            ["t_{1}", "t"],
+        ),
+        (
+            "dragged inside",
+            format!("P = (1, 0)\n{LINE}"),
+            "Tangent(P, c)",
+            |wb| place(wb, "P", 0.5, 0.0),
+            ["t_{1}", "t"],
+        ),
+        (
+            "dragged onto the circle",
+            format!("P = (0.5, 0)\n{LINE}"),
+            "Tangent(P, c)",
+            |wb| place(wb, "P", 1.0, 0.0),
+            ["t", ""],
+        ),
+        (
+            "a directrix",
+            format!("P = (0.5, 0)\n{CONIC}"),
+            "Directrix(c)",
+            |_| (),
+            ["t_{1}", "t"],
+        ),
+    ];
+    let mut cases = Vec::new();
+    for (what, start, text, before, names) in starts {
+        for (way, again) in AGAIN {
+            let case = (start.clone(), text, before, names, again);
+            cases.push((format!("{what}, {way}"), case));
+        }
+    }
+    check_all(cases, |what, (start, text, before, names, again)| {
+        for mut wb in documents(&format!("A = (0, 0)\nZ = (9, 9)\n{start}")) {
+            before(&mut wb);
+            again(&mut wb, "t", text);
+            place(&mut wb, "P", 2.0, 0.0);
+            if text == "Directrix(c)" {
+                set(&mut wb, "k", 2.0);
+            }
+            assert_eq!(slots(&wb, "t"), names, "{what}");
+            assert!(wb.undo() && wb.redo(), "{what}");
+            let line = |wb: &Workbench| slots(wb, "t").iter().position(|name| name == "t");
+            let at = names.iter().position(|name| *name == "t");
+            assert_eq!(line(&wb), at, "{what}: undone and redone");
+            assert_eq!(line(&reopen(&wb)), at, "{what}: reopened");
+        }
+    });
+}
+
+/// The document says which lines are defined: a replay begins in a window of
+/// no size and plays no frame of an animation again.
+#[test]
+fn a_new_definition_names_the_lines_of_the_document() {
+    let starts: [(&str, &[&str], Change); 2] = [
+        ("window", &["W = Corner(6)", "P = (x(W) / 100, 0)"], |_| ()),
+        (
+            "animation",
+            &["k = Slider(-1, 1, 0.5)", "k = -1", "P = (k + 1.5, 0)"],
+            play,
+        ),
+    ];
+    let mut cases = Vec::new();
+    for (what, start, change) in starts {
+        for (way, again) in AGAIN {
+            cases.push((format!("{what}, {way}"), (start, change, again)));
+        }
+    }
+    check_all(cases, |what, (start, change, again)| {
+        let mut wb = Workbench::default();
+        wb.set_window_size([200, 200]);
+        let lines = ["A = (0, 0)", "c = Circle(A, 1)", "t = Line(A, (1, 1))"];
+        for line in start.iter().chain(&lines) {
+            wb.run_line(line).unwrap();
+        }
+        change(&mut wb);
+        again(&mut wb, "t", "Tangent(P, c)");
+        assert_eq!(slots(&wb, "t"), ["t", "t_{2}"], "{what}");
+    });
+}
+
+/// The other lines go with their readers, also with those that read `t_{2}` as
+/// `t_2`, wherever the new input is (`waitinggroups-changed-026` to `-029`).
+#[test]
+fn a_new_definition_takes_the_readers_of_the_other_lines() {
+    let cases = [
+        ("t_1 = Tangent(Z, c)", "r: "),
+        ("t_2 = Tangent(Z, c)", "q: "),
+        ("t_1 = Line(Z, A)", "r: "),
+    ];
+    let cases = cases.map(|case| (case.0.to_owned(), case));
+    check_all(cases, |what, (again, gone)| {
+        let after = |readers: [&str; 2], input: usize| {
+            let mut lines = vec!["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)"];
+            lines.push("t = Tangent(P, c)");
+            lines.extend(readers);
+            lines.insert(input, "Z = (0, 2)");
+            lines.push(again);
+            let mut wb = Workbench::default();
+            for line in lines {
+                wb.run_line(line)
+                    .unwrap_or_else(|e| panic!("{what} {line}: {e}"));
+            }
+            let mut content = content(&wb);
+            content.sort();
+            content
+        };
+        let (short, long) = (
+            ["q = Slope(t_1)", "r = Slope(t_2)"],
+            ["q = Slope(t_{1})", "r = Slope(t_{2})"],
+        );
+        let first = after(long, 0);
+        assert!(!first.iter().any(|line| line.starts_with(gone)), "{what}");
+        for (readers, input) in [(short, 0), (long, 6), (short, 6)] {
+            assert_eq!(after(readers, input), first, "{what} {readers:?} {input}");
+        }
+    });
+}
+
+/// A copy of a cell is its command, whichever line has the name of the cell
+/// and whether the user or the journal wrote the command.
+#[test]
+fn a_copy_of_a_cell_is_its_command() {
+    fn block(cell: &str) -> Selection {
+        let at = Address::parse(cell).unwrap();
+        Selection::cells(at, at)
+    }
+    let copies: [(&str, Change); 3] = [
+        ("paste", |wb| {
+            let clip = copy_cells(wb, block("E1")).unwrap().unwrap();
+            let text = clip.text.clone();
+            wb.paste_cells(Some(&clip), &text, block("E3")).unwrap();
+        }),
+        ("drag", |wb| {
+            wb.fill_cells(block("E1"), block("E3").bounds()).unwrap();
+        }),
+        ("command", |wb| wb.run_line("FillCells(E3:E3, E1)").unwrap()),
+    ];
+    let states: [(&str, Change); 4] = [
+        ("inside", |_| ()),
+        ("dragged", |wb| place(wb, "P", 2.0, 0.0)),
+        ("redone", |wb| {
+            place(wb, "P", 2.0, 0.0);
+            assert!(wb.undo() && wb.redo());
+        }),
+        ("reopened", |wb| {
+            place(wb, "P", 2.0, 0.0);
+            *wb = reopen(wb);
+        }),
+    ];
+    let mut cases = Vec::new();
+    for (kind, lines) in [
+        ("new", ""),
+        ("unread", "E1 = Line(A, P)"),
+        ("read", "E1 = Line(A, P)\nq = Slope(E1)"),
+    ] {
+        for (copied, copy) in copies {
+            for (when, change) in states {
+                for conic in ["c", "Circle(A, 1)"] {
+                    let what = format!("{copied}: {kind}, {when}, {conic}");
+                    cases.push((what, (lines, change, copy, conic)));
+                }
+            }
+        }
+    }
+    check_all(cases, |what, (lines, change, copy, conic)| {
+        let mut wb = Workbench::default();
+        let lines = format!("A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n{lines}");
+        for line in lines.lines().filter(|line| !line.is_empty()) {
+            wb.run_line(line).unwrap();
+        }
+        cell(&mut wb, "E1", &format!("=Tangent(P, {conic})"));
+        change(&mut wb);
+        copy(&mut wb);
+        place(&mut wb, "P", 5.5, 0.0);
+        wb.run_line("s = Slope(E3)").unwrap();
+        let slope = number(&wb, "s");
+        assert!(close(slope, -0.185), "{what}: {slope}");
+    });
 }

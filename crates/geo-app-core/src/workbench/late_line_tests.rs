@@ -173,7 +173,7 @@ fn a_rebuild_gives_default_names_again() {
 const NAMES: [&str; 2] = ["V_{3}", "V_{4}"];
 
 /// Plays the slider `k` until the conic is an ellipse with four vertices.
-fn play(wb: &mut Workbench) {
+pub(super) fn play(wb: &mut Workbench) {
     wb.set_scripts_allowed(true);
     wb.run_command("StartAnimation(k)").unwrap();
     for _ in 0..1000 {

@@ -800,11 +800,13 @@ struct NewLabel<'a> {
 }
 
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    Bound::new(&entry.line)
-        .free_tokens()
-        .any(|token| gone.contains(token))
+    // As `Construction::resolve_label` reads a name.
+    let named = |token: &str| {
+        gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
+    };
+    Bound::new(&entry.line).free_tokens().any(named)
         || geo_kernel::script::image::corner_sources(entry.rhs())
-            .any(|source| tokens(&source).any(|token| gone.contains(token)))
+            .any(|source| tokens(&source).any(named))
 }
 
 /// Whether `entry` reads a removed object whose name the kernel would
@@ -2679,6 +2681,9 @@ impl Log {
     /// entry defines `label`, or `line` cannot run in its place (it reads an
     /// object made after it) or does not make `label` there.
     pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
+        // At that place the other spelling of the name makes another object.
+        let own = brace_twin(label).and_then(|twin| line.strip_prefix(&*twin));
+        let line = &own.map_or_else(|| line.to_owned(), |rest| format!("{label}{rest}"));
         // At that place such a name can be another object.
         if self.line_labels.contains(label) || self.line_labels.named_in(line) {
             return None;
@@ -4180,11 +4185,13 @@ impl Log {
 }
 
 /// Whether `line` names `word` as a whole word, also inside a text (the
-/// input of a cell edit) and as `$A$1`.
+/// input of a cell edit), as `$A$1` and in either spelling of an index.
 fn names_word(line: &str, word: &str) -> bool {
-    line.replace('$', "")
+    let short = |text: &str| text.replace('$', "").replace("_{", "_");
+    let word = short(word);
+    short(line)
         .split(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
-        .any(|part| part == word)
+        .any(|part| part == word.trim_end_matches('}'))
 }
 
 #[cfg(test)]
