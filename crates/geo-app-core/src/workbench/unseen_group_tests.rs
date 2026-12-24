@@ -110,6 +110,23 @@ fn a_command_with_one_defined_line_stays_listed() {
     }
 }
 
+/// Every line then gets a default name.
+#[test]
+fn a_command_without_a_name_waits_too() {
+    let mut wb = opened(INSIDE.rsplit_once('\n').unwrap().0);
+    wb.run_line("Tangent(P, c)").unwrap();
+    assert_eq!(listed(&mut wb), INPUTS);
+    assert_replays(&wb, "without a name");
+    place(&mut wb, "P", 2.0, 0.0);
+    assert_eq!(slots(&wb, "f"), ["f", "g"]);
+    assert_defined(&wb, &["f", "g"]);
+    assert_replays(&wb, "without a name, outside");
+    place(&mut wb, "P", 0.5, 0.0);
+    assert_eq!(listed(&mut wb), ["A", "P", "Z", "c", "f", "g"]);
+    assert!(wb.undo() && wb.undo());
+    assert_eq!(listed(&mut wb), INPUTS);
+}
+
 #[test]
 fn a_drag_out_and_in_again_lists_both_lines() {
     let mut wb = opened(INSIDE);

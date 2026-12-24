@@ -1297,7 +1297,11 @@ impl App {
             Outcome::Run(lines) => match self.wb.run_tool_lines(&lines) {
                 Ok(()) => {
                     self.tool_error = None;
-                    let id = self.wb.construction().ids().last();
+                    let c = self.wb.construction();
+                    // The lines of a command that is not listed cannot be selected.
+                    let listed =
+                        |id: &Id| !c.awaits_first_label(c.output_owner(*id).unwrap_or(*id));
+                    let id = c.ids().last().filter(listed);
                     self.select_only(if self.tool.tool() == Tool::Segment {
                         None
                     } else {

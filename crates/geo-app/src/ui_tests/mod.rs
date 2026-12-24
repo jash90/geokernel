@@ -39,6 +39,7 @@ mod spreadsheet;
 mod tangents;
 mod tools;
 mod undo_after_drag;
+mod unseen_tangents;
 mod upstream_tools;
 mod views;
 mod window;

@@ -76,7 +76,7 @@ fn default_names_with_an_index_do_not_ask_for_the_next_one() {
 #[test]
 fn a_command_without_a_name_says_which_output_has_it() {
     for (command, line) in [
-        ("Tangent(O, c)", "{f, \"\"} = Tangent(O, c)"),
+        ("Tangent(O, c)", "{\"f\", \"\"} = Tangent(O, c)"),
         ("Tangent((3, 0), c)", "{f, \"\"} = Tangent((3, 0), c)"),
         ("Tangent(Q, c)", "{f, \"\"} = Tangent(Q, c)"),
         ("Vertex(e)", "{A, B, \"\", \"\"} = Vertex(e)"),
@@ -90,7 +90,7 @@ fn a_command_without_a_name_says_which_output_has_it() {
             for mut wb in documents(OBJECTS) {
                 set(&mut wb, "k", 3.0);
                 run(&mut wb, command).unwrap();
-                let text = wb.snapshot_text();
+                let text = wb.log.to_script();
                 assert!(text.contains(line), "{command}: {text}");
             }
         }

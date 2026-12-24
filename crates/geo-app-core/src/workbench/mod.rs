@@ -838,8 +838,9 @@ impl Workbench {
     /// `made`: `LabelManager.setLabels` gives them default ones when the
     /// command has no name. An output that is not defined waits for its name,
     /// and so does a line after the first defined one: the kernel gives it as
-    /// soon as the output is defined. `None` when the command has no fixed
-    /// number of outputs.
+    /// soon as the output is defined. Without a defined line all names are in
+    /// quotes, and the command is not listed. `None` when the command has no
+    /// fixed number of outputs.
     fn output_names(&self, made: &Construction, id: Id, line: &str) -> Option<String> {
         geo_kernel::script::retained_output_index(made.def(id))?;
         let slots = made.output_slots(id).filter(|slots| slots.len() > 1)?;
@@ -864,6 +865,9 @@ impl Workbench {
             names[at] = next_label(kind, |label| {
                 self.construction.id(label).is_some() || names.iter().any(|name| name == label)
             });
+        }
+        if geo_kernel::script::has_no_defined_line(&self.construction, line) {
+            names[0] = format!("\"{}\"", names[0]);
         }
         Some(names.join(", "))
     }
