@@ -343,6 +343,43 @@ fn a_line_that_the_window_does_not_define_gets_no_label() {
     });
 }
 
+/// A file has its own window size until the window tells its size again, with a
+/// line that waits too.
+#[test]
+fn an_opened_file_keeps_its_window_size() {
+    let waiting = late_bisector(Workbench::from_script(BISECTOR).unwrap());
+    for mut wb in [Workbench::default(), waiting] {
+        wb.set_window_size([1200, 800]);
+        let bytes = wb.export_ggb(None).unwrap();
+        let mut opened = Workbench::default();
+        opened.set_window_size([800, 600]);
+        opened.load_bytes(&bytes, "saved.ggb").unwrap();
+        let size = reopen(&opened).document_window_size();
+        assert_eq!(size, Some([1200.0, 800.0]));
+    }
+}
+
+/// The text says where the random point is: no other size of the window may
+/// draw it again.
+#[test]
+fn a_restored_text_draws_no_random_point_again() {
+    let mut wb = Workbench::default();
+    wb.set_window_size([800, 600]);
+    for line in [
+        "W = Corner(6)",
+        "a = 0",
+        "b = 2 - x(W) / 800",
+        "u = 1",
+        "P = RandomPointIn(a, b, a, u)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let point = value(&wb, "P");
+    let text = wb.snapshot_text();
+    wb.restore_text(&text).unwrap();
+    assert_eq!(value(&wb, "P"), point);
+}
+
 /// Commands without a name, at the window of the document.
 #[test]
 fn a_command_without_a_name_names_the_lines_of_the_document() {

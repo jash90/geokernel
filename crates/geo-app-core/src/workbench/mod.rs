@@ -533,7 +533,9 @@ impl Workbench {
     /// Makes `c` and `log` the whole document.
     fn replace(&mut self, mut c: Construction, log: Log) {
         // A line that waits must not be named by a window of no size.
-        c.set_window_size(self.construction.window_size());
+        if c.holds_outputs() {
+            c.set_window_size(self.construction.window_size());
+        }
         self.document_generation += 1;
         self.used_by_removed_tools.clear();
         self.fresh_in_first_view.clear();
