@@ -51,29 +51,54 @@ fn earlier_definition(c: &Construction, command: Cow<'_, str>, input: &str) -> S
     geo_kernel::script::text::literal(input.trim())
 }
 
+/// The text that the edit `entry` left in its cell, when it could not be
+/// evaluated: a new cell has it without the `=`. What a cell keeps of an input
+/// with quotes also depends on what was in it.
+fn failed_edit(entry: &Entry, new_cell: bool) -> Option<String> {
+    let input = stored_input(entry.line.split_once('=')?.1)?;
+    let typed = input.trim();
+    let body = typed.strip_prefix('=').filter(|_| new_cell);
+    let text = body.map_or(typed, str::trim);
+    (!text.contains('"')).then(|| geo_kernel::script::text::literal(text))
+}
+
 impl Log {
     /// Outputs of `c` got their labels after all lines, so a formula with one
     /// of these names left a text in its cell. A text stays one
     /// (`spreadsheet-textname-003`): its line says it now, because a replay
     /// with the label in the line of its command would read the formula. A text
-    /// with a random number stays a formula: it draws again. `every_edit` also
-    /// takes the edits of the cell before the last one.
-    pub(super) fn keep_texts(&mut self, c: &Construction, every_edit: bool) {
-        // The text in a cell is what its last edit made.
-        let edits = self.entries();
-        let edits = edits.filter_map(|entry| Some((entry.labels.first()?, entry)));
-        let last: HashMap<&String, &Entry> = edits.collect();
+    /// with a random number stays a formula: it draws again. An edit before the
+    /// last one left a text of its own when it names a label from `changes`.
+    pub(super) fn keep_texts(&mut self, c: &Construction, changes: &OutputLabelChanges) {
+        // The first and the last line with each label. The text in a cell is
+        // what its last edit made.
+        let mut edits: HashMap<&String, (&Entry, &Entry)> = HashMap::new();
+        for entry in self.entries() {
+            for label in &entry.labels {
+                edits.entry(label).or_insert((entry, entry)).1 = entry;
+            }
+        }
+        let had = |label: &str| changes.renames.iter().any(|(from, _)| from == label);
+        let published = changes.published.iter().map(|&id| c.label(id));
+        let new: HashSet<&str> = published.filter(|label| !had(label)).collect();
         let kept = self.with_lines(|entry| {
             let label = entry.labels.first()?;
-            let text = |&id: &Id| c.is_independent_text(id) && !c.has_own_random_draws(id);
-            let id = c.id(label).filter(text)?;
-            if !every_edit && !std::ptr::eq(*last.get(label)?, entry) {
-                return None;
-            }
             let Cow::Owned(typed) = definition(entry) else {
                 return None;
             };
-            Some(format!("{label} = {}", c.typed_definition(id, &typed)))
+            let &(first, last) = edits.get(label)?;
+            let text = if std::ptr::eq(last, entry) {
+                let text = |&id: &Id| c.is_independent_text(id) && !c.has_own_random_draws(id);
+                c.typed_definition(c.id(label).filter(text)?, &typed)
+            } else if Bound::new(&typed)
+                .free_tokens()
+                .any(|word| new.contains(word))
+            {
+                failed_edit(entry, std::ptr::eq(first, entry))?
+            } else {
+                return None;
+            };
+            Some(format!("{label} = {text}"))
         });
         *self = kept;
     }

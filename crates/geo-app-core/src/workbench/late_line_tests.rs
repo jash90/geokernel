@@ -574,6 +574,7 @@ fn a_frame_names_the_lines_beside_a_text_with_one_of_the_names() {
             // The first replay without the frames keeps one step more: the one
             // that fixes the order of the two lines there.
             assert!(wb.undo() && wb.redo(), "{what}");
+            assert_same(&without(&state(&wb), "N"), &before, what);
             assert_rebuilds_alike(&mut wb, what);
         }
     }

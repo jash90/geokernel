@@ -6,7 +6,7 @@ use super::late_line_tests::play;
 use super::late_reader_tests::{
     assert_rebuilds_alike, assert_same, content, run, state, value, without, Do,
 };
-use super::late_tests::{documents, set};
+use super::late_tests::{documents, labels, set};
 use super::waiting_group_tests::{place, reopen, slots};
 use super::Workbench;
 use crate::properties::Field;
@@ -1606,5 +1606,32 @@ fn a_copied_row_of_points_keeps_its_first_point() {
         .unwrap();
     for name in ["E3", "F3"] {
         assert!(wb.construction().id(name).is_some(), "{name}");
+    }
+}
+
+/// So does a text that the cell had before another edit: the bound of the
+/// slider comes from it. A cell that had a value keeps the `=` in its text.
+#[test]
+fn an_earlier_text_of_a_cell_stays_when_a_line_gets_the_name_in_it() {
+    const START: &str = "A = (0, 0)\nP = (1, 0)\nZ = (9, 9)\nc = Circle(A, 1)\n\
+                         t = Tangent(P, c)";
+    for (edits, length) in [(&["=Slope(f)"][..], 8.0), (&["5", "=Slope(f)"][..], 9.0)] {
+        for mut wb in documents(START) {
+            place(&mut wb, "P", 3.0, 0.5);
+            for input in edits {
+                cell(&mut wb, "C2", input);
+            }
+            wb.run_line("n = Length(C2)").unwrap();
+            wb.run_line("a = Slider(0, n)").unwrap();
+            set(&mut wb, "a", 15.0);
+            assert_eq!(number(&wb, "a"), length);
+            cell(&mut wb, "C2", "abcdefghijklmnopqrst");
+            place(&mut wb, "P", 0.2, 0.0);
+            assert!(wb.undo() && wb.redo());
+            place(&mut wb, "P", 1.1, 0.1);
+            assert!(labels(&wb).contains(&"f".to_owned()), "{:?}", labels(&wb));
+            assert_rebuilds_alike(&mut wb, "an earlier text");
+            assert_eq!(number(&wb, "a"), length);
+        }
     }
 }

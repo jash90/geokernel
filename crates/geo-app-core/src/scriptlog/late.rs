@@ -343,7 +343,7 @@ impl Log {
     /// labels.
     pub(crate) fn release_outputs(&mut self, c: &mut Construction) -> OutputLabelChanges {
         if c.release_outputs() {
-            self.keep_texts(c, false);
+            self.keep_texts(c, &OutputLabelChanges::default());
         }
         self.settle_output_labels(c)
     }
@@ -383,7 +383,7 @@ impl Log {
             let log = log.publishing(c, &changes);
             let mut named = made_room.then(|| log.clone());
             checked(log).or_else(|| {
-                named.as_mut()?.keep_texts(c, false);
+                named.as_mut()?.keep_texts(c, &changes);
                 checked(named?)
             })
         });
@@ -400,25 +400,24 @@ impl Log {
                         log
                     }
                     None => {
-                        let released = |texts: Option<bool>| {
+                        let released = |texts: bool| {
                             let mut log = self.without_holds();
-                            if let Some(every_edit) = texts {
-                                log.keep_texts(c, every_edit);
+                            if texts {
+                                log.keep_texts(c, &changes);
                             }
                             let mut log = log.renamed_beside_lines(c, &changes.renames);
                             log.line_labels.note(c, &changes);
                             log
                         };
-                        if let Some(log) = checked(released(None)) {
+                        if let Some(log) = checked(released(false)) {
                             return log;
                         }
                         // The replay gives a label where the update is, so it can
                         // read a formula that left a text before the last line.
-                        let kept = |every_edit| checked(released(Some(every_edit)));
-                        if let Some(log) = [false, true].into_iter().find_map(kept) {
+                        if let Some(log) = checked(released(true)) {
                             return log.published(c, &changes).unwrap_or(log);
                         }
-                        released(None)
+                        released(false)
                     }
                 };
                 born(&mut log, c);
