@@ -26,17 +26,18 @@ const COMMANDS: [(&str, &[&str]); 10] = [
     ("Vertex(e)", &["A", "B", "", ""]),
 ];
 
+type Run = fn(&mut Workbench, &str) -> Result<(), String>;
+
+/// The input bar and a line of a script.
+const RUNS: [Run; 2] = [Workbench::run_line, |wb, command| {
+    wb.set_scripts_allowed(true);
+    wb.run_command(command)
+}];
+
 #[test]
 fn a_command_without_a_name_gives_each_output_a_default_one() {
-    fn typed(wb: &mut Workbench, command: &str) -> Result<(), String> {
-        wb.run_line(command)
-    }
-    fn script(wb: &mut Workbench, command: &str) -> Result<(), String> {
-        wb.set_scripts_allowed(true);
-        wb.run_command(command)
-    }
     for (command, names) in COMMANDS {
-        for run in [typed, script] {
+        for run in RUNS {
             for mut wb in documents(OBJECTS) {
                 let before = labels(&wb);
                 run(&mut wb, command).unwrap_or_else(|e| panic!("{command}: {e}"));
@@ -85,11 +86,13 @@ fn a_command_without_a_name_says_which_output_has_it() {
         ("Intersect(g, c)", "A = Intersect(g, c)"),
         ("Polygon(O, P, Z)", "a = Polygon(O, P, Z)"),
     ] {
-        for mut wb in documents(OBJECTS) {
-            set(&mut wb, "k", 3.0);
-            wb.run_line(command).unwrap();
-            let text = wb.snapshot_text();
-            assert!(text.contains(line), "{command}: {text}");
+        for run in RUNS {
+            for mut wb in documents(OBJECTS) {
+                set(&mut wb, "k", 3.0);
+                run(&mut wb, command).unwrap();
+                let text = wb.snapshot_text();
+                assert!(text.contains(line), "{command}: {text}");
+            }
         }
     }
 }
