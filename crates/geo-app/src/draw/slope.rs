@@ -83,7 +83,7 @@ fn screen_point_on_line(c: &Construction, line: Id) -> Option<(f64, f64)> {
         Value::Segment { x1, y1, .. } => Some((x1, y1)),
         Value::Ray { x, y, .. } => Some((x, y)),
         Value::Line { b, c: z, .. } if c.kind(line) == Kind::Line => {
-            c.line_start_point(line).or_else(|| Some((0.0, -z / b)))
+            c.line_start_point(line).or(Some((0.0, -z / b)))
         }
         _ if c.kind(line) == Kind::Function => Some((0.0, c.function_value(line, 0.0)?)),
         _ => None,

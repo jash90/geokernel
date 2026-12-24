@@ -105,7 +105,7 @@ fn infinite_lines_agree(want: [f64; 3], got: [f64; 3]) -> Result<Sign, String> {
 /// Scales `(a, b, c)` so that `(a, b)` has length 1. `None` for a zero `(a, b)`.
 fn normalise(a: f64, b: f64, c: f64) -> Option<(f64, f64, f64)> {
     let n = a.hypot(b);
-    (n > 0.0 && n.is_finite()).then(|| (a / n, b / n, c / n))
+    (n > 0.0 && n.is_finite()).then_some((a / n, b / n, c / n))
 }
 
 /// Whether a defined line or ray holds GeoGebra's raw coefficients, scale
