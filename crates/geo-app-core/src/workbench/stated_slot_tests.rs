@@ -1170,6 +1170,32 @@ fn a_drag_around_the_circle_leaves_the_names_on_their_lines() {
     }
 }
 
+/// A text of a cell that names a line that is not there stays a text when a
+/// later drag gives a line this name and the document is built again.
+#[test]
+fn a_text_of_a_cell_stays_a_text_when_a_line_gets_the_name_in_it() {
+    const START: &str = "A = (0, 0)\nP = (1, 0)\nZ = (9, 9)\nc = Circle(A, 1)\n\
+                         t = Tangent(P, c)";
+    let drag = |wb: &mut Workbench, spots: [(f64, f64); 3]| {
+        wb.begin_gesture();
+        for (x, y) in spots {
+            place(wb, "P", x, y);
+        }
+        wb.end_gesture();
+    };
+    for mut wb in documents(START) {
+        drag(&mut wb, [(1.5, 0.1), (2.2, 0.3), (3.0, 0.5)]);
+        cell(&mut wb, "C2", "=Slope(f)");
+        assert_eq!(value(&wb, "C2"), Value::Text);
+        drag(&mut wb, [(1.8, 0.3), (0.9, 0.1), (0.2, 0.0)]);
+        assert!(wb.undo() && wb.redo());
+        drag(&mut wb, [(0.6, 0.0), (0.9, 0.05), (1.1, 0.1)]);
+        assert_eq!(value(&wb, "C2"), Value::Text);
+        assert_rebuilds_alike(&mut wb, "a text in a cell");
+        assert_eq!(value(&wb, "C2"), Value::Text);
+    }
+}
+
 /// `Construction.replace` updates an object that has the definition already,
 /// whatever its spaces, and does nothing else: the lines, their readers and
 /// the journal stay.

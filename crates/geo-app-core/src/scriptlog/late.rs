@@ -343,7 +343,7 @@ impl Log {
     /// labels.
     pub(crate) fn release_outputs(&mut self, c: &mut Construction) -> OutputLabelChanges {
         if c.release_outputs() {
-            self.keep_texts(c);
+            self.keep_texts(c, false);
         }
         self.settle_output_labels(c)
     }
@@ -383,7 +383,7 @@ impl Log {
             let log = log.publishing(c, &changes);
             let mut named = made_room.then(|| log.clone());
             checked(log).or_else(|| {
-                named.as_mut()?.keep_texts(c);
+                named.as_mut()?.keep_texts(c, false);
                 checked(named?)
             })
         });
@@ -400,10 +400,25 @@ impl Log {
                         log
                     }
                     None => {
-                        let log = self.without_holds();
-                        let mut log = log.renamed_beside_lines(c, &changes.renames);
-                        log.line_labels.note(c, &changes);
-                        log
+                        let released = |texts: Option<bool>| {
+                            let mut log = self.without_holds();
+                            if let Some(every_edit) = texts {
+                                log.keep_texts(c, every_edit);
+                            }
+                            let mut log = log.renamed_beside_lines(c, &changes.renames);
+                            log.line_labels.note(c, &changes);
+                            log
+                        };
+                        if let Some(log) = checked(released(None)) {
+                            return log;
+                        }
+                        // The replay gives a label where the update is, so it can
+                        // read a formula that left a text before the last line.
+                        let kept = |every_edit| checked(released(Some(every_edit)));
+                        if let Some(log) = [false, true].into_iter().find_map(kept) {
+                            return log.published(c, &changes).unwrap_or(log);
+                        }
+                        released(None)
                     }
                 };
                 born(&mut log, c);
@@ -426,14 +441,18 @@ impl Log {
         if changes.published.is_empty() && changes.renames.is_empty() {
             return;
         }
-        let mut displaced = changes.displaced.iter();
-        if displaced.all(|id| changes.published.contains(id)) {
-            if let Some(written) = self.publishing(c, &changes).replaying(c) {
-                *self = written;
-                return;
-            }
+        match self.published(c, &changes) {
+            Some(written) => *self = written,
+            None => self.line_labels.note(c, &changes),
         }
-        self.line_labels.note(c, &changes);
+    }
+
+    /// The journal with the new labels in its lines, if a replay makes `c`
+    /// again.
+    fn published(&self, c: &Construction, changes: &OutputLabelChanges) -> Option<Log> {
+        let mut displaced = changes.displaced.iter();
+        let written = displaced.all(|id| changes.published.contains(id));
+        written.then(|| self.publishing(c, changes).replaying(c))?
     }
 
     fn note_published(&mut self, c: &Construction, changes: &OutputLabelChanges) {

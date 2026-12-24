@@ -56,8 +56,9 @@ impl Log {
     /// of these names left a text in its cell. A text stays one
     /// (`spreadsheet-textname-003`): its line says it now, because a replay
     /// with the label in the line of its command would read the formula. A text
-    /// with a random number stays a formula: it draws again.
-    pub(super) fn keep_texts(&mut self, c: &Construction) {
+    /// with a random number stays a formula: it draws again. `every_edit` also
+    /// takes the edits of the cell before the last one.
+    pub(super) fn keep_texts(&mut self, c: &Construction, every_edit: bool) {
         // The text in a cell is what its last edit made.
         let edits = self.entries();
         let edits = edits.filter_map(|entry| Some((entry.labels.first()?, entry)));
@@ -66,7 +67,7 @@ impl Log {
             let label = entry.labels.first()?;
             let text = |&id: &Id| c.is_independent_text(id) && !c.has_own_random_draws(id);
             let id = c.id(label).filter(text)?;
-            if !std::ptr::eq(*last.get(label)?, entry) {
+            if !every_edit && !std::ptr::eq(*last.get(label)?, entry) {
                 return None;
             }
             let Cow::Owned(typed) = definition(entry) else {
