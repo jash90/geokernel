@@ -3,6 +3,7 @@ use crate::chooser::{choose, Chooser, Chosen};
 use eframe::egui;
 use geo_app_core::files::ConstructionAction;
 use geo_app_core::text::{self, Label};
+use geo_app_core::tools::Tool;
 use geo_app_core::workbench::{clipboard::Clipboard, Workbench};
 use std::path::{Path, PathBuf};
 
@@ -17,64 +18,69 @@ pub(super) fn dialogs(app: &mut App, ctx: &egui::Context) {
     if let Some((action, _)) = app.files.construction_path.as_ref() {
         let action = *action;
         let chosen = choose(Chooser::Construction(app.files.folder(), caption(action)));
-        let (_, path) = app
+        let (_, paths) = app
             .files
             .construction_path
             .as_mut()
             .expect("pending chooser");
-        let file = match chosen {
-            Chosen::Files(files) => Some(files.into_iter().next()),
-            Chosen::Cancelled => Some(None),
-            Chosen::NotAsked => path_dialog(ctx, action, path),
-        };
-        if let Some(file) = file {
-            app.files.construction_path = None;
-            if let Some(path) = file {
-                if let Err(error) = open(app, action, &path) {
-                    app.load_error = Some(format!("{}: {error}", path.display()));
-                }
+        let files = match chosen {
+            Chosen::Files(files) => Some(files),
+            Chosen::Cancelled => Some(Vec::new()),
+            Chosen::NotAsked => {
+                super::paths_dialog(ctx, "construction-files", caption(action), paths)
             }
+        };
+        if let Some(files) = files {
+            app.files.construction_path = None;
+            take_files(app, action, files);
         }
     }
-    if app.files.insert_clipboard.is_some() {
-        conflict_dialog(app, ctx);
+    conflict_dialog(app, ctx);
+    result_dialog(app, ctx);
+    open_waiting(app, ctx);
+}
+
+/// Takes the chosen files. For Insert the Move tool comes first; a change
+/// from another tool clears the selection (`GuiManagerD.openFile`,
+/// `EuclidianController.setMode`).
+fn take_files(app: &mut App, action: ConstructionAction, files: Vec<PathBuf>) {
+    if files.is_empty() {
+        return;
+    }
+    app.load_error = None;
+    app.wb.notice = None;
+    if matches!(action, ConstructionAction::Insert) && app.tool.tool() != Tool::Move {
+        app.select_tool(Tool::Move);
+        app.select_only(None);
+    }
+    app.files.constructions = files.into_iter().map(|file| (action, file)).collect();
+}
+
+/// Opens the files that wait, up to one with a question or a message, which
+/// the next frame shows.
+fn open_waiting(app: &mut App, ctx: &egui::Context) {
+    while !app.files.asking() {
+        let Some((action, path)) = app.files.constructions.pop_front() else {
+            return;
+        };
+        if let Err(error) = open(app, action, &path) {
+            failed(app, &path, &error);
+        }
+        ctx.request_repaint();
     }
 }
 
-fn path_dialog(
-    ctx: &egui::Context,
-    action: ConstructionAction,
-    path: &mut String,
-) -> Option<Option<PathBuf>> {
-    let modal = egui::Modal::new(egui::Id::unique("construction-file")).show(ctx, |ui| {
-        ui.heading(caption(action));
-        let label = ui.label("Ścieżka do konstrukcji GeoGebry");
-        let field = ui
-            .add(
-                egui::TextEdit::singleline(path)
-                    .desired_width(360.0)
-                    .char_limit(4096),
-            )
-            .labelled_by(label.id);
-        let enter = field.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-        if !enter && !ui.memory(|memory| memory.focused().is_some()) {
-            field.request_focus();
-        }
-        let ready = !path.trim().is_empty();
-        ui.horizontal(|ui| {
-            let open = ui.add_enabled(ready, egui::Button::new("Otwórz")).clicked();
-            if ready && (open || enter) {
-                Some(Some(PathBuf::from(path.trim())))
-            } else {
-                ui.button(text::label(Label::Cancel))
-                    .clicked()
-                    .then_some(None)
-            }
-        })
-        .inner
-    });
-    let closed = modal.should_close();
-    modal.inner.or(closed.then_some(None))
+fn failed(app: &mut App, path: &Path, error: &str) {
+    app.load_error = lines([app.load_error.take(), Some(named(path, error))]);
+}
+
+fn named(path: &Path, text: &str) -> String {
+    format!("{}: {text}", path.display())
+}
+
+fn lines<const N: usize>(texts: [Option<String>; N]) -> Option<String> {
+    let lines: Vec<_> = texts.into_iter().flatten().collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 fn open(app: &mut App, action: ConstructionAction, path: &Path) -> Result<(), String> {
@@ -87,15 +93,16 @@ fn open(app: &mut App, action: ConstructionAction, path: &Path) -> Result<(), St
         }
         ConstructionAction::Insert => {
             source.load_bytes(&bytes, "Konstrukcja")?;
-            let notice = source.notice.take();
+            let notice = source.notice.take().map(|notice| named(path, &notice));
             if let Some(clipboard) = source.copy_for_insert()? {
                 if conflicts(app, &clipboard).next().is_some() {
-                    app.files.insert_clipboard = Some((clipboard, notice));
+                    app.files.insert_clipboard = Some((clipboard, notice, path.to_path_buf()));
                 } else {
                     insert(app, clipboard, false, notice)?;
                 }
-            } else if let Some(notice) = notice {
-                app.wb.notice = Some(notice);
+            } else {
+                app.wb.notice = lines([app.wb.notice.take(), notice]);
+                app.files.insert_result = Some(result("", false));
             }
         }
     }
@@ -112,17 +119,12 @@ fn conflicts<'a>(app: &'a App, clipboard: &'a Clipboard) -> impl Iterator<Item =
 }
 
 fn conflict_dialog(app: &mut App, ctx: &egui::Context) {
-    let Some((clipboard, _)) = app.files.insert_clipboard.as_ref() else {
+    let Some((clipboard, ..)) = app.files.insert_clipboard.as_ref() else {
         return;
     };
     let modal = egui::Modal::new(egui::Id::unique("insert-file-conflicts")).show(ctx, |ui| {
         ui.heading("Powtarzające się nazwy obiektów");
-        let mut labels = conflicts(app, clipboard);
-        let mut preview = labels.by_ref().take(12).collect::<Vec<_>>().join(", ");
-        if labels.next().is_some() {
-            preview.push_str(", …");
-        }
-        ui.label(preview);
+        long_text(ui, conflicts(app, clipboard).collect::<Vec<_>>().join(", "));
         ui.horizontal(|ui| {
             if ui.button("Zmień nazwy wstawianych").clicked() {
                 Some(Some(false))
@@ -137,12 +139,43 @@ fn conflict_dialog(app: &mut App, ctx: &egui::Context) {
         .inner
     });
     if let Some(choice) = modal.inner.or_else(|| modal.should_close().then_some(None)) {
-        let (clipboard, notice) = app.files.insert_clipboard.take().expect("pending insert");
+        let (clipboard, notice, path) = app.files.insert_clipboard.take().expect("pending insert");
         if let Some(overwrite) = choice {
             if let Err(error) = insert(app, clipboard, overwrite, notice) {
-                app.load_error = Some(error);
+                failed(app, &path, &error);
             }
         }
+    }
+}
+
+/// The message after every insert (`App.showRenamedObjectsDialog`).
+fn result_dialog(app: &mut App, ctx: &egui::Context) {
+    let Some(result) = app.files.insert_result.as_deref() else {
+        return;
+    };
+    let modal = egui::Modal::new(egui::Id::unique("insert-file-result")).show(ctx, |ui| {
+        ui.heading("Wstawiono plik");
+        long_text(ui, result);
+        ui.button("OK").clicked()
+    });
+    if modal.inner || modal.should_close() {
+        app.files.insert_result = None;
+    }
+}
+
+fn long_text(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>) {
+    ui.set_max_width(440.0);
+    egui::ScrollArea::vertical()
+        .max_height(240.0)
+        .show(ui, |ui| ui.label(text));
+}
+
+/// The names are the ones the objects had before.
+fn result(repeated: &str, overwrite: bool) -> String {
+    match (repeated, overwrite) {
+        ("", _) => "Nie zmieniono żadnej nazwy.".into(),
+        (_, false) => format!("Zmieniono nazwy obiektów: {repeated}"),
+        (_, true) => format!("Zastąpiono obiekty: {repeated}"),
     }
 }
 
@@ -152,15 +185,13 @@ fn insert(
     overwrite: bool,
     notice: Option<String>,
 ) -> Result<(), String> {
-    let labels = app.wb.insert_objects(&mut clipboard, overwrite)?;
-    app.select_only(
-        labels
-            .last()
-            .and_then(|label| app.wb.construction().id(label)),
-    );
-    app.property_selection = labels.into_iter().collect();
-    if notice.is_some() {
-        app.wb.notice = notice;
-    }
+    let repeated = conflicts(app, &clipboard).collect::<Vec<_>>().join(", ");
+    // the insert clears what an earlier file left to tell
+    let earlier = app.wb.notice.take();
+    let inserted = app.insert_copy(&mut clipboard, overwrite);
+    let notice = notice.filter(|_| inserted.is_ok());
+    app.wb.notice = lines([earlier, app.wb.notice.take(), notice]);
+    inserted?;
+    app.files.insert_result = Some(result(&repeated, overwrite));
     Ok(())
 }

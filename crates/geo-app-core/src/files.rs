@@ -16,6 +16,7 @@
 use crate::app::App;
 use crate::recent::Recent;
 use geo_import::options::{Options, Section};
+use std::collections::VecDeque;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -104,10 +105,18 @@ pub struct Files {
     pub due: Option<Next>,
     /// The question whether to replace this file is open.
     pub overwrite: Option<PathBuf>,
-    /// The path in the Insert File or Apply Template chooser.
+    /// The lines of the Insert File or Apply Template chooser.
     pub construction_path: Option<(ConstructionAction, String)>,
-    /// Insert File is waiting for a duplicate-label decision.
-    pub insert_clipboard: Option<(crate::workbench::clipboard::Clipboard, Option<String>)>,
+    /// The files chosen there that wait for their turn.
+    pub constructions: VecDeque<(ConstructionAction, PathBuf)>,
+    /// Insert File is waiting for a duplicate-label decision on this file.
+    pub insert_clipboard: Option<(
+        crate::workbench::clipboard::Clipboard,
+        Option<String>,
+        PathBuf,
+    )>,
+    /// What the window tells after a file was inserted.
+    pub insert_result: Option<String>,
     /// The lines of the dialog that asks for files.
     pub open_paths: Option<String>,
     /// The file chooser of the system; without it the dialog of paths asks.
@@ -156,6 +165,7 @@ impl Files {
             || self.open_paths.is_some()
             || self.construction_path.is_some()
             || self.insert_clipboard.is_some()
+            || self.insert_result.is_some()
             || self.image_path.is_some()
             || self.data_path.is_some()
     }
@@ -206,11 +216,14 @@ pub fn is_construction(bytes: &[u8]) -> bool {
     geo_import::looks_like_construction(bytes)
 }
 
-/// Reads a native document for insertion or use as a style template.
+/// Reads a native document for insertion or use as a style template. A name
+/// that is not there is tried with its extension (`GuiManagerD.openFile`).
 pub fn read_construction(path: &Path) -> Result<Vec<u8>, String> {
     use std::io::Read as _;
     let mut bytes = Vec::new();
     let limit = geo_import::archive::MAX_XML_BYTES;
+    let added = with_added_extension(path, "ggb");
+    let path = if path.exists() { path } else { &added };
     std::fs::File::open(path)
         .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
         .map_err(|error| error.to_string())?;
@@ -425,6 +438,10 @@ impl App {
         self.cancel_save();
         self.files.question = None;
         self.files.open_paths = None;
+        self.files.construction_path = None;
+        self.files.constructions.clear();
+        self.files.insert_clipboard = None;
+        self.files.insert_result = None;
         self.files.data_path = None;
         self.files.image_path = None;
     }

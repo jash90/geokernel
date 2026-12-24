@@ -518,3 +518,17 @@ fn dropped_images_go_before_documents() {
     assert_eq!(app.files.images, [image]);
     assert!(app.files.question().is_none() && app.files.due.is_none());
 }
+
+#[test]
+fn another_document_drops_the_files_that_wait_to_be_inserted() {
+    let mut app = app("A = (1, 1)");
+    app.files.construction_path = Some((ConstructionAction::Insert, "a.ggb".into()));
+    let copied = app.wb.copy_objects(&["A".into()]).unwrap().unwrap();
+    app.files.insert_clipboard = Some((copied, None, "a.ggb".into()));
+    let waiting = (ConstructionAction::Insert, "b.ggb".into());
+    app.files.constructions.push_back(waiting);
+    app.files.insert_result = Some(String::new());
+    app.cancel_questions();
+    assert!(!app.files.asking());
+    assert!(app.files.constructions.is_empty());
+}
