@@ -135,7 +135,7 @@ fn circles(pictures: &[(&str, &[u8])]) -> Workbench {
         .collect();
     let mut w = wb(&lines.join("\n"));
     for (label, bytes) in pictures {
-        w.set_fill_image(&[(*label).to_owned()], bytes.to_vec())
+        w.set_fill_image(&[(*label).to_owned()], 0, bytes.to_vec())
             .unwrap();
     }
     w
@@ -206,7 +206,7 @@ fn numbered_pictures_of_two_documents_stay_apart() {
         match shown[0] {
             "T" => w.run_command("SetImage(T, pic1)").unwrap(),
             "k" | "b" => w
-                .set_fill_image(&[shown[0].to_owned()], bytes.to_vec())
+                .set_fill_image(&[shown[0].to_owned()], 0, bytes.to_vec())
                 .unwrap(),
             _ => {}
         }

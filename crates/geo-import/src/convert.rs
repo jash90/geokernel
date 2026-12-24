@@ -470,7 +470,8 @@ pub(crate) fn convert_tool(
                 true
             });
             if let Some(chart) = c.kernel.chart(id) {
-                properties.read_chart_parts(chart.parts());
+                let value = el.value.as_deref().map(str::trim);
+                properties.read_chart_parts(chart.parts(), value == Some("NaN"));
             }
         }
         saved_style.saved_angle_style = c.kernel.angle_style(id);

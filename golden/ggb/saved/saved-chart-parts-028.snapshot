@@ -1,0 +1,24 @@
+{
+  "schema": 2,
+  "id": "saved-chart-parts-028",
+  "script": [
+    "k = 1",
+    "n = 2",
+    "gone = BarChart({1, 2, 3}, {2, 3, 4}, k)",
+    "pie = PieChart({k, 2, 3})",
+    "bars = BarChart({1, 2, 3}, {2, 3, 4})",
+    "first = BarChart({1, 2, 3}, {1, 1, 1})",
+    "second = BarChart({1, 2, 3}, {1, 2, 1})",
+    "few = BarChart(Sequence(i, i, 1, n), Sequence(i, i, 1, n))"
+  ],
+  "objects": {
+    "k": { "type": "number", "defined": true, "value": -1.0 },
+    "n": { "type": "number", "defined": true, "value": 3.0 },
+    "gone": { "type": "number", "defined": false },
+    "pie": { "type": "piechart", "defined": false },
+    "bars": { "type": "number", "defined": true, "value": 9.0 },
+    "first": { "type": "number", "defined": true, "value": 3.0 },
+    "second": { "type": "number", "defined": true, "value": 4.0 },
+    "few": { "type": "number", "defined": true, "value": 6.0 }
+  }
+}

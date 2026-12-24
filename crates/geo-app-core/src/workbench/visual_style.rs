@@ -98,11 +98,16 @@ impl Workbench {
             if self.property_value(target, field) == value && field != Field::Color {
                 continue;
             }
-            if self.style_before.is_none() {
-                self.style_before = Some(self.state(self.copy(&self.log)));
-                self.undo.clear_redo();
-            }
+            self.begin_style_edits();
             self.style_property(target, field, &value);
+        }
+        if let Some(style) = self.with_chart_colors(source, target) {
+            self.begin_style_edits();
+            let label = self.construction.label(target).to_owned();
+            let property = Property::Appearance { label, style };
+            if property.apply(&mut self.construction).is_ok() {
+                self.log.record_saved_property(property);
+            }
         }
         // `setLineThickness` also where the window offers no thickness
         let c = &self.construction;

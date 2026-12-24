@@ -1420,7 +1420,7 @@ mod tests {
             let labels = ["p".to_string()];
             let png =
                 include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
-            wb.set_fill_image(&labels, png.to_vec()).unwrap();
+            wb.set_fill_image(&labels, 0, png.to_vec()).unwrap();
             wb.edit_property(&labels, Field::FillOpacity, "40", None)
                 .unwrap();
             let mut reopened = Workbench::default();

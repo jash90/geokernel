@@ -91,6 +91,10 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             let ids = dialog.targets().iter().filter_map(|label| c.id(label));
             ConicForms::for_selection(c, ids)
         });
+        // What this frame edits is for the part chosen before it.
+        let parts = dialog.chart_part(app.wb.construction(), dialog.tab);
+        let part = parts.map_or(0, |(part, _)| part);
+        let mut next_part = part;
         // each object's window starts at the top of its tabs
         egui::ScrollArea::vertical()
             .id_salt((dialog.tab as u8, id))
@@ -116,7 +120,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                         picture = fill_image_picker(ui, choose, false, &mut dialog.fill_image_path);
                         continue;
                     }
-                    let mut value = app.wb.property_value(id, field);
+                    let mut value = app.wb.chart_part_value(id, field, part);
                     let condition_controls_visibility = field == Field::Visible
                         && !app.wb.property_value(id, Field::Condition).is_empty();
                     let caption_is_read_only = field == Field::Caption && uses_dynamic_caption;
@@ -189,6 +193,10 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                         }
                     }
                 }
+                if let Some((_, count)) = parts {
+                    let pie = app.wb.construction().kind(id) == geo_kernel::Kind::PieChart;
+                    next_part = crate::part_chooser::show(ui, pie, count, part);
+                }
                 if dialog.tab == Tab::Scripting && dialog.targets().len() == 1 {
                     crate::script_editor::show(app, ui, dialog.primary());
                 }
@@ -198,15 +206,16 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             dialog.error = None;
         }
         for (field, value) in edits {
-            let error = app
-                .wb
-                .edit_property(
-                    dialog.targets(),
-                    field,
-                    &value,
-                    app.view.as_ref().map(|(_, view)| view),
-                )
-                .err();
+            let error = if parts.is_some() && field.is_of_chart_parts() {
+                app.wb
+                    .edit_chart_part(dialog.targets(), field, &value, part)
+                    .err()
+            } else {
+                let view = app.view.as_ref().map(|(_, view)| view);
+                app.wb
+                    .edit_property(dialog.targets(), field, &value, view)
+                    .err()
+            };
             if error.is_none() && field == Field::Name {
                 if let Some(name) = value.split_whitespace().next() {
                     dialog.retarget(name);
@@ -238,13 +247,19 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         if let Some(path) = picture {
             let result = crate::app::read_image(&path)
                 .map_err(|_| EditError::InvalidValue)
-                .and_then(|bytes| app.wb.set_fill_image(dialog.targets(), bytes));
+                .and_then(|bytes| app.wb.set_fill_image(dialog.targets(), part, bytes));
             if result.is_ok() {
                 dialog.fill_image_path = None;
                 app.wb.refresh_properties(&mut dialog);
             }
             dialog.error = result.err();
             ctx.request_repaint();
+        }
+        if next_part != part {
+            dialog.choose_chart_part(next_part);
+            dialog.fill_image_path = None;
+            dialog.draft = None;
+            app.wb.refresh_properties(&mut dialog);
         }
         if next_tab != dialog.tab {
             dialog.fill_image_path = None;

@@ -2349,15 +2349,21 @@ impl Workbench {
         if style == self.construction.drawing_style(id) {
             return;
         }
-        if self.style_before.is_none() {
-            self.style_before = Some(self.state(self.copy(&self.log)));
-            self.undo.clear_redo();
-        }
+        self.begin_style_edits();
         let label = self.construction.label(id).to_owned();
         self.construction.set_drawing_style(id, style);
         self.log
             .record_saved_property(Property::DrawingStyle { label, style });
         self.version += 1;
+    }
+
+    /// Keeps the state before the first of the edits that
+    /// `finish_style_edits` stores as one step.
+    fn begin_style_edits(&mut self) {
+        if self.style_before.is_none() {
+            self.style_before = Some(self.state(self.copy(&self.log)));
+            self.undo.clear_redo();
+        }
     }
 
     pub(crate) fn finish_style_edits(&mut self) {
@@ -3000,6 +3006,8 @@ mod chart_argument_tests;
 mod chart_copy_tests;
 #[cfg(test)]
 mod chart_fill_tests;
+#[cfg(test)]
+mod chart_part_edits_tests;
 mod chart_parts;
 #[cfg(test)]
 mod chart_parts_tests;
@@ -3007,6 +3015,8 @@ mod chart_parts_tests;
 mod chart_redefinition_tests;
 #[cfg(test)]
 mod chart_size_tests;
+#[cfg(test)]
+mod chart_style_copy_tests;
 pub mod clipboard;
 #[cfg(test)]
 mod command_name_tests;

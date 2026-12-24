@@ -753,7 +753,7 @@ fn insert_file_brings_its_pictures_beside_those_of_the_document() {
     let mut h = harness("m = Circle((0, 0), 1)");
     h.state_mut()
         .wb
-        .set_fill_image(&["m".to_owned()], png.clone())
+        .set_fill_image(&["m".to_owned()], 0, png.clone())
         .unwrap();
     file_row(&mut h, "Wstaw plik…");
     h.state_mut().files.construction_path.as_mut().unwrap().1 = recorded.into();

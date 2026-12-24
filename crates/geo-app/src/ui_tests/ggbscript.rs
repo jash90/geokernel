@@ -469,7 +469,7 @@ fn a_picture_only_button_paints_and_clicks_across_the_enlarged_box() {
     let png = geo_kernel::kernel::image::encode_png(96, 48, &[140; 96 * 48 * 3]).unwrap();
     h.state_mut()
         .wb
-        .set_fill_image(&["btn".into()], png)
+        .set_fill_image(&["btn".into()], 0, png)
         .unwrap();
     h.run();
     allow_scripts(&mut h);

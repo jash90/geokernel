@@ -35,6 +35,7 @@ mod move_keys;
 #[cfg(any(windows, test))]
 mod office_equations;
 mod options;
+mod part_chooser;
 mod picture_export;
 mod play_button;
 mod properties;

@@ -76,6 +76,27 @@ impl<'a> Parts<'a> {
         self.c.image_asset(style.image.as_deref()?)
     }
 
+    /// The parts as the journal keeps them. A picture that only the file holds
+    /// has an empty name.
+    pub(crate) fn record(&self) -> ChartParts {
+        let name = |image: &Arc<RasterAsset>| {
+            let name = self.c.image_asset_name_for_bytes(image.bytes());
+            name.unwrap_or_default().to_owned()
+        };
+        match &self.source {
+            Source::None => ChartParts::new(),
+            Source::Record(parts) => (*parts).clone(),
+            Source::File(parts) => {
+                let style = |part: &SavedPart| PartStyle {
+                    image: part.image.as_ref().map(name),
+                    ..part.style.clone()
+                };
+                let parts = parts.iter().map(|(&number, part)| (number, style(part)));
+                parts.collect()
+            }
+        }
+    }
+
     /// The parts with their pictures, as a file holds them.
     fn with_pictures(self) -> Cow<'a, SavedParts> {
         match &self.source {
