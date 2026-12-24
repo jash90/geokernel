@@ -2378,11 +2378,22 @@ impl Workbench {
     }
 
     pub(crate) fn finish_style_edits(&mut self) {
-        if let Some(mut before) = self.style_before.take() {
-            self.stamp_decor(&mut before);
-            self.undo.record(before);
-            self.step_decor = Some(self.decors_now());
+        if let Some(before) = self.style_before.take() {
+            self.store_step(before);
         }
+    }
+
+    /// Stores the step that starts at `before`, or where the changes before
+    /// it that stored no checkpoint start.
+    fn store_step(&mut self, mut before: UndoState) {
+        self.unstored_step = false;
+        if let Some(unstored) = self.unstored_before.take() {
+            before = unstored;
+            self.unstored_step = true;
+        }
+        self.stamp_decor(&mut before);
+        self.undo.record(before);
+        self.step_decor = Some(self.decors_now());
     }
 
     /// Runs `change` as the reference runs a change that stores no
@@ -2432,14 +2443,7 @@ impl Workbench {
         if let Some(base) = self.take_trace_base() {
             before.log = base;
         }
-        self.unstored_step = false;
-        if let Some(unstored) = self.unstored_before.take() {
-            before = unstored;
-            self.unstored_step = true;
-        }
-        self.stamp_decor(&mut before);
-        self.undo.record(before);
-        self.step_decor = Some(self.decors_now());
+        self.store_step(before);
     }
 
     pub fn move_point(&mut self, id: Id, x: f64, y: f64) -> bool {

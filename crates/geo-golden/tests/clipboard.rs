@@ -177,6 +177,16 @@ fn run(app: &mut App, step: &[serde_json::Value]) {
             };
             app.select_tool(tool);
         }
+        "tool-click" => {
+            let id = app.wb.construction().id(step[1].as_str().unwrap()).unwrap();
+            let view = app.wb.camera().unwrap().transform(800.0, 600.0);
+            if !app.editor_click(Some(id), &view, (0.0, 0.0)) {
+                let c = app.wb.construction();
+                let hit = (c.label(id).to_owned(), c.kind(id));
+                let outcome = app.tool.click(Some((&hit.0, hit.1)), (0.0, 0.0), &|_| true);
+                app.apply_outcome(outcome);
+            }
+        }
         "opened" => {
             let mut file = Workbench::default();
             file.load_bytes(&app.wb.export_ggb(None).unwrap(), "a.ggb")
@@ -317,7 +327,7 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 115);
+    assert_eq!(recording.cases.len(), 124);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);

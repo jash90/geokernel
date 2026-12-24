@@ -23,6 +23,12 @@ UNDONE = {
     "axes": ([], [["axes"], ["undo"], ["undo"], ["redo"], ["redo"]]),
     "after-pan": ([["pan"]], [["undo"], ["redo"]]),
     "after-undone-pan": ([["pan"], ["undo"]], [["redo"], ["undo"]]),
+    # The label tool and the show/hide tool store their step when they are left.
+    "label-tool": ([], [["mode", 28], ["tool-click", "B"], ["mode", 0], ["undo"], ["redo"], ["undo"], ["undo"]]),
+    "show-hide-tool": ([], [["mode", 27], ["tool-click", "B"], ["mode", 0], ["undo"], ["redo"], ["undo"], ["undo"]]),
+    # Both tools take the objects that are selected when they are chosen.
+    "label-selection": ([], [["select", "B"], ["mode", 28], ["mode", 0], ["undo"], ["redo"], ["undo"]]),
+    "show-hide-selection": ([], [["select", "B"], ["mode", 27], ["mode", 0], ["run", "C=(3,3)"], ["undo"], ["redo"], ["undo"], ["undo"]]),
 }
 
 
@@ -284,6 +290,11 @@ CASES = [
         "id": "clipboard-undo-first",
         "script": ["A=(1,1)"],
         "steps": [["opened"], ["select", "A"], ["copy"], ["paste"], ["undo"], ["redo"], ["run", "B=(2,2)"]],
+    },
+    {
+        "id": "clipboard-label-selection",
+        "script": ["A=(1,1)"],
+        "steps": [["opened"], ["select", "A"], ["mode", 28], ["mode", 0], ["run", "B=(2,2)"], ["undo"], ["redo"]],
     },
     *(
         inserted(f"undo-{name}", ["A=(1,1)"], ["A=(3,3)"], "rename", *after, before=[["run", "B=(2,2)"], *before])

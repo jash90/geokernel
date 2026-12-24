@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.geogebra.common.euclidian.Hits;
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.LocalizationCommon;
@@ -143,6 +144,13 @@ public final class ClipboardProbe {
                 case "undo" -> app.getKernel().undo();
                 case "redo" -> app.getKernel().redo();
                 case "mode" -> app.setMode(((Number) step.get(1)).intValue());
+                case "tool-click" -> {
+                    // a click on an object with the active tool
+                    var hits = new Hits();
+                    hits.add(geo(app, step.get(1)));
+                    app.getActiveEuclidianView().getEuclidianController()
+                            .processMode(hits, false, false, null);
+                }
                 case "pan" -> {
                     // `EuclidianController` at the press and the release of a drag of the view
                     var view = app.getActiveEuclidianView();

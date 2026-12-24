@@ -993,7 +993,7 @@ impl App {
         }
         if tool == Tool::ShowHideLabel {
             if let Some(id) = self.wb.selected.take() {
-                self.wb.toggle_label_in_mode(id);
+                self.wb.without_checkpoint(|wb| wb.toggle_label(id));
             }
         }
         if tool == Tool::ShowHide {

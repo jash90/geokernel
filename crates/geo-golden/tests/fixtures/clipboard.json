@@ -8153,6 +8153,108 @@
       ]
     },
     {
+      "id": "clipboard-label-selection",
+      "script": [
+        "A=(1,1)"
+      ],
+      "steps": [
+        [
+          "opened"
+        ],
+        [
+          "select",
+          "A"
+        ],
+        [
+          "mode",
+          28
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 28,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": true
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0,
+          "saved": false
+        }
+      ]
+    },
+    {
       "id": "insert-undo-alone",
       "script": [
         "A=(1,1)"
@@ -8878,6 +8980,608 @@
           "mode": 0,
           "x_zero": 215.0,
           "axes": true
+        }
+      ]
+    },
+    {
+      "id": "insert-undo-label-tool",
+      "script": [
+        "A=(1,1)"
+      ],
+      "other": [
+        "A=(3,3)"
+      ],
+      "steps": [
+        [
+          "other"
+        ],
+        [
+          "back"
+        ],
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "insert",
+          "rename"
+        ],
+        [
+          "mode",
+          28
+        ],
+        [
+          "tool-click",
+          "B"
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "insert-undo-show-hide-tool",
+      "script": [
+        "A=(1,1)"
+      ],
+      "other": [
+        "A=(3,3)"
+      ],
+      "steps": [
+        [
+          "other"
+        ],
+        [
+          "back"
+        ],
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "insert",
+          "rename"
+        ],
+        [
+          "mode",
+          27
+        ],
+        [
+          "tool-click",
+          "B"
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "insert-undo-label-selection",
+      "script": [
+        "A=(1,1)"
+      ],
+      "other": [
+        "A=(3,3)"
+      ],
+      "steps": [
+        [
+          "other"
+        ],
+        [
+          "back"
+        ],
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "insert",
+          "rename"
+        ],
+        [
+          "select",
+          "B"
+        ],
+        [
+          "mode",
+          28
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "insert-undo-show-hide-selection",
+      "script": [
+        "A=(1,1)"
+      ],
+      "other": [
+        "A=(3,3)"
+      ],
+      "steps": [
+        [
+          "other"
+        ],
+        [
+          "back"
+        ],
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "insert",
+          "rename"
+        ],
+        [
+          "select",
+          "B"
+        ],
+        [
+          "mode",
+          27
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "run",
+          "C=(3,3)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
         }
       ]
     },
@@ -9631,6 +10335,620 @@
           "mode": 0,
           "x_zero": 215.0,
           "axes": true
+        }
+      ]
+    },
+    {
+      "id": "clipboard-undo-label-tool",
+      "script": [
+        "A=(1,1)"
+      ],
+      "steps": [
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "select",
+          "A"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "mode",
+          28
+        ],
+        [
+          "tool-click",
+          "B"
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-undo-show-hide-tool",
+      "script": [
+        "A=(1,1)"
+      ],
+      "steps": [
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "select",
+          "A"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "mode",
+          27
+        ],
+        [
+          "tool-click",
+          "B"
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-undo-label-selection",
+      "script": [
+        "A=(1,1)"
+      ],
+      "steps": [
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "select",
+          "A"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "select",
+          "B"
+        ],
+        [
+          "mode",
+          28
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 28
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": false, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-undo-show-hide-selection",
+      "script": [
+        "A=(1,1)"
+      ],
+      "steps": [
+        [
+          "run",
+          "B=(2,2)"
+        ],
+        [
+          "select",
+          "A"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "select",
+          "B"
+        ],
+        [
+          "mode",
+          27
+        ],
+        [
+          "mode",
+          0
+        ],
+        [
+          "run",
+          "C=(3,3)"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [
+            "A"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [
+            "B"
+          ],
+          "mode": 27
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": false, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 },
+            { "label": "A_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "C", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.0, "y": 3.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.0, "y": 2.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
         }
       ]
     },
