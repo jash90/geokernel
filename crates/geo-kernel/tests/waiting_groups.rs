@@ -1,6 +1,7 @@
 //! Commands with a fixed number of outputs of which some are not defined
 //! when the command runs: which label each output has or waits for.
 
+use geo_kernel::bound::Bound;
 use geo_kernel::script::{exec, load};
 use geo_kernel::Construction;
 
@@ -135,18 +136,118 @@ fn every_line_of_an_undefined_command_waits_for_its_name() {
         define(&mut c);
         assert_eq!(slots(&c, "t"), names, "{command}");
     }
-    // The list of a journal line says the same.
-    for (line, inner) in [
-        ("{t_{1}, t, , }", ["t_{3}", "t"]),
-        ("{t_{1}, w, , }", ["t_{2}", "t_{3}"]),
-    ] {
-        let mut c = load(&format!("{CIRCLES}{line} = Tangent(c, d)\n")).unwrap();
-        place(&mut c, "B", 6.0, 0.0);
-        assert_eq!(slots(&c, "t_{1}")[2..], inner, "{line}");
-    }
     // A cell stays with its one output, and points label the first at once.
     let circle = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n";
     let mut c = load(&format!("{circle}A1 = Tangent(P, c)\n")).unwrap();
     place(&mut c, "P", 2.0, 0.0);
     assert_eq!(slots(&c, "A1"), ["A1", ""]);
+}
+
+/// A name in quotes is the one that an output of the list waits for.
+#[test]
+fn a_list_can_state_the_names_that_outputs_wait_for() {
+    let two = [
+        (r#"{t, "t"}"#, ["t_{1}", "t"]),
+        (r#"{t, "s"}"#, ["t", "s"]),
+        (r#"{t, ""}"#, ["t", "f"]),
+        (r#"{"t", t}"#, ["t", "t_{1}"]),
+        (r#"{t, ~"t"}"#, ["t_{1}", "t"]),
+        ("{t, }", ["t", ""]),
+    ];
+    let lines = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n";
+    for (list, names) in two {
+        let mut c = load(&format!("{lines}{list} = Tangent(P, c)\n")).unwrap();
+        place(&mut c, "P", 2.0, 0.0);
+        assert_eq!(slots(&c, names[0]), names, "{list}");
+    }
+    let four = [
+        (r#"{v, w, "t_{3}", "t_{3}"}"#, ["v", "w", "t_{1}", "t_{3}"]),
+        (r#"{v, w, "", ""}"#, ["v", "w", "f", "g"]),
+        (r#"{v, w, "", }"#, ["v", "w", "f", "g"]),
+    ];
+    for (list, names) in four {
+        let mut c = load(&format!("{CIRCLES}{list} = Tangent(c, d)\n")).unwrap();
+        place(&mut c, "B", 6.0, 0.0);
+        assert_eq!(slots(&c, "v"), names, "{list}");
+    }
+    let mut c = load(lines).unwrap();
+    let before = c.len();
+    for list in [
+        r#"{"t", "t"}"#,
+        r#"{t, "1"}"#,
+        r#"{t, "x y"}"#,
+        r#"{t, "s}"#,
+    ] {
+        assert!(
+            exec(&mut c, &format!("{list} = Tangent(P, c)")).is_err(),
+            "{list}"
+        );
+        assert_eq!(c.len(), before, "{list}");
+    }
+    // It names no object of the line.
+    let bound = Bound::new(r#"{t, "t_{3}"} = Tangent(P, c)"#);
+    let named: Vec<_> = bound.free_tokens().collect();
+    assert_eq!(named, ["t", "Tangent", "P", "c"]);
+}
+
+/// In a replay the name in quotes is that of an output without a label at the
+/// end of the lines.
+#[test]
+fn an_output_that_waits_at_the_end_of_the_lines_takes_no_label_in_between() {
+    let lines = "A = (0, 0)\nP = (2, 0)\nc = Circle(A, 1)\n";
+    let load = |lines: &str| {
+        let mut c = Construction::new();
+        c.hold_outputs();
+        for line in lines.lines() {
+            exec(&mut c, line).unwrap();
+        }
+        c
+    };
+    let mut c = load(&format!("{lines}{{t, \"t\"}} = Tangent(P, c)\n"));
+    assert_eq!(slots(&c, "t"), ["t", ""]);
+    place(&mut c, "P", 0.5, 0.0);
+    c.release_outputs();
+    assert_eq!(slots(&c, "t"), ["t", ""]);
+    place(&mut c, "P", 2.0, 0.0);
+    assert_eq!(slots(&c, "t"), ["t_{1}", "t"]);
+    // One that is defined at the end takes it then, and a default name as in
+    // a file: `f` is that of a later object.
+    let later = "f = Line(A, (1, 1))\n";
+    for (list, names) in [
+        ("{t, \"t\"}", ["t_{1}", "t"]),
+        ("{t, \"\"}", ["t", "f_{1}"]),
+    ] {
+        let mut c = load(&format!("{lines}{list} = Tangent(P, c)\n{later}"));
+        assert_eq!(slots(&c, "t"), ["t", ""], "{list}");
+        c.release_outputs();
+        assert_eq!(slots(&c, names[0]), names, "{list}");
+        assert!(!c.holds_outputs());
+    }
+    // `~` does not leave it waiting.
+    let c = load(&format!("{lines}{{t, ~\"t\"}} = Tangent(P, c)\n"));
+    assert_eq!(slots(&c, "t_{1}"), ["t_{1}", "t"]);
+}
+
+/// The text of a reader can have the other spelling of a label. In a file the
+/// two spellings can also be two objects.
+#[test]
+fn the_text_of_a_reader_follows_the_line_that_makes_room() {
+    for (number, before, after) in [
+        ("n = 8", "R = {t_{5}, (n, 0)}", "R = {t_{1}, (n, 0)}"),
+        (
+            "t_{5} = 8",
+            "R = {t_5, (t_{5}, 0)}",
+            "R = {t_{1}, (t_{5}, 0)}",
+        ),
+    ] {
+        let lines = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nt_5 = Tangent(P, c)\n";
+        let mut c = load(lines).unwrap();
+        c.with_explicit_labels(|c| exec(c, number)).unwrap();
+        exec(&mut c, before).unwrap();
+        let reader = c.id("R").unwrap();
+        c.retain_file_definition(reader, before);
+        place(&mut c, "P", 2.0, 0.0);
+        assert_eq!(slots(&c, "t_5"), ["t_{1}", "t_5"], "{before}");
+        assert_eq!(c.file_definition(reader), Some(after));
+    }
 }

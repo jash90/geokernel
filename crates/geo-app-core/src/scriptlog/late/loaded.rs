@@ -66,14 +66,16 @@ impl LoadedLabels {
         // No line has the label that an unwritten output gives up.
         let pending: BTreeSet<Id> = self.pending.iter().copied().collect();
         let mut written = OutputLabelChanges::default();
+        let mut unwritten = Vec::new();
         for (rename, id) in changes.renames.iter().zip(&changes.displaced) {
             if self.written == Written::Nothing || pending.contains(id) {
-                *log = log.renamed_beside_lines(c, std::slice::from_ref(rename));
+                unwritten.push(rename.clone());
             } else {
                 written.renames.push(rename.clone());
                 written.displaced.push(*id);
             }
         }
+        *log = log.renamed_beside_lines(c, &unwritten);
         if !written.displaced.is_empty() {
             written.published = std::mem::take(&mut self.pending);
             self.write(log, c, &written);

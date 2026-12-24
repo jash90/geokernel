@@ -2,9 +2,9 @@
 
 use super::chart_parts::ChartParts;
 use super::{AngleStyle, Construction, Def, Id, Kind, Value};
-use crate::expr;
+use crate::{bound, expr};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -578,6 +578,7 @@ impl Construction {
             self.edit_tool_color(id);
         }
         if changed.iter().any(Option::is_some) {
+            self.channel_words = None;
             let channels = self.appearance_channels.entry(id).or_default();
             for (channel, update) in channels.iter_mut().zip(changed) {
                 if let Some(mut update) = update {
@@ -718,6 +719,33 @@ impl Construction {
             return (kind.is_number() || kind == Kind::Boolean).then_some(Channel::Object(id));
         }
         expr::presentation_number(self, source).map(Channel::Expression)
+    }
+
+    /// The texts of the channels call the object with these `names` `to`.
+    pub(super) fn rename_in_channels(&mut self, names: &[&str], to: &str) {
+        let mut words = self.channel_words.take().unwrap_or_else(|| {
+            let mut words: HashMap<String, Vec<_>> = HashMap::new();
+            for &id in self.appearance_channels.keys() {
+                let channels = &self.appearance(id).dynamic.channels;
+                for (i, channel) in channels.iter().enumerate() {
+                    for (_, word) in bound::words(channel.as_deref().unwrap_or_default()) {
+                        words.entry(word.to_owned()).or_default().push((id, i));
+                    }
+                }
+            }
+            words
+        });
+        let readers = names.iter().filter_map(|&name| words.remove(name));
+        let readers: Vec<_> = readers.flatten().collect();
+        for (id, i) in &readers {
+            let style = self.appearances.get_mut(id).expect("style with channels");
+            if let Some(channel) = &mut style.dynamic.channels[*i] {
+                *channel =
+                    bound::rename_words(channel, &|name| names.contains(&name).then_some(to));
+            }
+        }
+        words.entry(to.to_owned()).or_default().extend(readers);
+        self.channel_words = Some(words);
     }
 
     pub(super) fn channel_value(&self, channel: &Channel) -> Option<f64> {

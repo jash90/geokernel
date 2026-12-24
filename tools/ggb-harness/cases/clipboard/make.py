@@ -9,6 +9,11 @@ import pathlib
 
 TRIANGLE = ["A=(0,0)", "B=(4,0)", "C=(0,3)", "p=Polygon(A,B,C)"]
 SEGMENT = ["A=(1,2)", "B=(3,4)", "s=Segment(A,B)", "C=(9,9)"]
+# Two bisectors, of which the first one is defined.
+BISECTORS = [
+    "O=(0,0)", "M=(2,1)", "C=(0,2)", "P=(2,3)", "c=Line(O,M)", "h=Line(C,P)", "SetCoords(P,0,2)",
+    "t=AngularBisector(c,h)", "SetCoords(P,2,3)", "q=Slope(t)",
+]
 
 
 def copied(name, script, *selected):
@@ -222,6 +227,24 @@ CASES = [
             ["run", "SetValue(n_{1},-1)"], ["select", "a_{1}"], ["delete"],
         ],
     },
+    # The line that waits for its label in the copy takes no name of the document.
+    {
+        "id": "late-copy-lines",
+        "script": BISECTORS,
+        "steps": [
+            ["select", "O", "M", "C", "P", "c", "h", "t", "q"], ["copy"], ["paste"],
+            ["run", "SetCoords(M_{1},3,1)"], ["run", "SetCoords(M,3,1)"],
+        ],
+    },
+    {
+        "id": "late-copy-lines-into",
+        "script": BISECTORS,
+        "other": ["t=7"],
+        "steps": [
+            ["select", "O", "M", "C", "P", "c", "h", "t", "q"], ["copy"], ["other"], ["paste"],
+            ["run", "SetCoords(M,3,1)"],
+        ],
+    },
     # A paste stores no undo step: undo takes the step before it back too.
     {
         "id": "clipboard-undo",
@@ -235,6 +258,7 @@ CASES = [
         ["insert", "rename"],
     ),
     inserted("overwrite", ["A=(1,1)", "B=(2,2)"], ["A=(3,3)", "C=(4,4)", "s=Segment(A,C)"], "overwrite"),
+    inserted("late-lines", ["t=7"], BISECTORS, "rename", ["run", "SetCoords(M,3,1)"]),
     # The scripts of an inserted object name the labels the insert gives.
     inserted(
         "button", ["a=1"], BUTTON, "rename", ["click", "b"],

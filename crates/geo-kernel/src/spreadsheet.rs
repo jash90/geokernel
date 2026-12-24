@@ -575,11 +575,11 @@ pub fn input_formula(input: &str, text: bool) -> Option<(&str, &str)> {
     }
 }
 
-/// The input of a cell after the rename of an object. A `text` without an
+/// The input of a cell after the rename of objects. A `text` without an
 /// equals sign does not follow it.
-pub fn renamed_input(input: &str, from: &str, to: &str, text: bool) -> String {
+pub fn renamed_input(input: &str, name: &crate::bound::NewName, text: bool) -> String {
     match input_formula(input, text) {
-        Some(_) => crate::bound::rename_words(input, from, to),
+        Some(_) => crate::bound::rename_words(input, name),
         None => input.to_owned(),
     }
 }

@@ -133,7 +133,7 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
     };
     let new = names.get(label).ok_or("missing label of a property")?;
     let words = |text: &str| rename_labels(text, names, &|word| word == PLACEHOLDER);
-    let mut renamed = property_renamed(property, label, PLACEHOLDER, true)?;
+    let mut renamed = property_renamed(property, &renaming(label, PLACEHOLDER), true)?;
     match &mut renamed {
         Property::Appearance { style, .. } => {
             for channel in style.dynamic.channels.iter_mut().flatten() {
@@ -164,7 +164,7 @@ fn rename_property(property: &Property, names: &Names, text: bool) -> Result<Pro
         }
         _ => {}
     }
-    property_renamed(&renamed, PLACEHOLDER, new, true)
+    property_renamed(&renamed, &renaming(PLACEHOLDER, new), true)
 }
 
 /// The line of `entry` under the labels `labels`. A command with several
@@ -388,6 +388,12 @@ impl Log {
                 _ => None,
             }
             .unwrap_or_else(|| op.clone());
+            // A copy of the reference has no name for an output without a label.
+            if let Op::Define(entry) = &mut op {
+                if let Some(line) = late::unnamed_line(&entry.line) {
+                    entry.line = line;
+                }
+            }
             if !scripts && !scripts::take_from(&mut op, c)? {
                 continue;
             }

@@ -52,35 +52,67 @@ fn earlier_definition(c: &Construction, command: Cow<'_, str>, input: &str) -> S
 }
 
 impl Log {
-    /// The journal ready for the new name `to` of the object `id`, which its
-    /// lines call `from`: an edit of a cell becomes a plain definition where
-    /// the name is no cell address or the line has to list its outputs.
-    pub(super) fn without_cell_edits(&self, c: &Construction, id: Id, from: &str, to: &str) -> Log {
-        let leaves = Address::parse(to).is_none();
-        let ops = self.ops.items();
+    /// Outputs of `c` got their labels after all lines, so a formula with one
+    /// of these names left a text in its cell. A text stays one
+    /// (`spreadsheet-textname-003`): its line says it now, because a replay
+    /// with the label in the line of its command would read the formula.
+    pub(super) fn keep_texts(&mut self, c: &Construction) {
+        *self = self.with_lines(|entry| {
+            let label = entry.labels.first()?;
+            let id = c.id(label).filter(|&id| c.is_independent_text(id))?;
+            let Cow::Owned(typed) = definition(entry) else {
+                return None;
+            };
+            Some(format!("{label} = {}", c.typed_definition(id, &typed)))
+        });
+    }
+
+    /// The journal ready for new names of objects (each with the name that its
+    /// lines have and the new one): an edit of a cell becomes a plain
+    /// definition where the name is no cell address or the line has to list
+    /// its outputs.
+    pub(super) fn without_cell_edits(&self, c: &Construction, renames: &[(Id, &str, &str)]) -> Log {
+        let ids: HashMap<&str, Id> = renames.iter().map(|&(id, from, _)| (from, id)).collect();
+        let leaving = renames
+            .iter()
+            .filter(|(.., to)| Address::parse(to).is_none());
+        let leaving: HashSet<&str> = leaving.map(|&(_, from, _)| from).collect();
+        let leaves = |label: &str| leaving.contains(label);
         let edits = |op: &Op| match op {
             Op::Define(entry) => {
-                entry.labels.iter().any(|label| label == from)
-                    && (entry.labels.len() > 1 || leaves)
-                    && matches!(definition(entry), Cow::Owned(_))
+                let listed = entry.labels.len() > 1;
+                let renamed = |label: &String| ids.contains_key(&label[..]);
+                let named = |label: &String| {
+                    if listed {
+                        renamed(label)
+                    } else {
+                        leaves(label)
+                    }
+                };
+                entry.labels.iter().any(named) && matches!(definition(entry), Cow::Owned(_))
             }
             Op::SavedProperty(property) => {
-                leaves && matches!(&**property, Property::CellInput { label, .. } if label == from)
+                matches!(&**property, Property::CellInput { label, .. } if leaves(label))
             }
             _ => false,
         };
-        let Some(start) = ops.iter().position(|op| edits(op)) else {
+        let ops = self.ops.items();
+        let edited: BTreeSet<usize> = (0..ops.len()).filter(|&at| edits(ops[at])).collect();
+        let Some(&start) = edited.first() else {
             return self.clone();
         };
-        let last = ops
-            .iter()
-            .rposition(|op| matches!(op, Op::Define(_)) && edits(op));
+        let mut last = HashMap::new();
+        for &at in &edited {
+            if let Op::Define(entry) = ops[at] {
+                last.insert(entry.labels[0].as_str(), at);
+            }
+        }
         let mut log = self.clone();
         log.ops = self.ops.prefix(start);
         for (at, &op) in ops.iter().enumerate().skip(start) {
             let entry = match op {
-                Op::Define(entry) if edits(op) => entry,
-                _ if edits(op) => continue,
+                Op::Define(entry) if edited.contains(&at) => entry,
+                _ if edited.contains(&at) => continue,
                 _ => {
                     log.ops.push(op.clone());
                     continue;
@@ -89,21 +121,22 @@ impl Log {
             let line = if entry.labels.len() > 1 {
                 stated_line(entry, &BTreeSet::new())
             } else {
+                let label = entry.labels[0].as_str();
                 let input = entry.line.split_once('=').map(|(_, rhs)| stored_input(rhs));
                 input.flatten().map(|input| {
-                    let definition = if Some(at) == last {
-                        c.typed_definition(id, &input)
+                    let definition = if last[label] == at {
+                        c.typed_definition(ids[label], &input)
                     } else {
                         earlier_definition(c, definition(entry), &input)
                     };
-                    format!("{from} = {}", mark_inline_arguments(definition))
+                    format!("{label} = {}", mark_inline_arguments(definition))
                 })
             };
             log.ops.push(Op::Define(Entry {
                 line: line.unwrap_or_else(|| entry.line.clone()),
                 labels: entry.labels.clone(),
             }));
-            let kept = |property: &Property| !(leaves && property.label() == Some(from));
+            let kept = |property: &Property| !property.label().is_some_and(leaves);
             if let Some(input) = cell_input(entry).filter(kept) {
                 log.ops.push(Op::SavedProperty(Box::new(input)));
             }

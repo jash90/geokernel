@@ -123,16 +123,16 @@ impl Properties {
         self.tags.iter().any(|tag| tag.missing_start_point(c))
     }
 
-    /// Whether a saved start point names `label`.
-    pub fn names_start_point(&self, label: &str) -> bool {
+    /// Whether the text of a saved start point names an object.
+    pub fn names_start_point(&self, names: impl Fn(&str) -> bool) -> bool {
         self.tags.iter().any(|tag| {
             tag.name == "startPoint"
                 && (tag
                     .attributes
                     .iter()
-                    .any(|(key, value)| matches!(*key, "exp" | "label") && value.contains(label))
+                    .any(|(key, value)| matches!(*key, "exp" | "label") && names(value))
                     || matches!(tag.extra.as_deref(), Some(TagExtra::PointInputs(inputs))
-                    if inputs.iter().any(|(input, _)| input == label)))
+                    if inputs.iter().any(|(input, _)| names(input))))
         })
     }
 

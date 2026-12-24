@@ -1,7 +1,5 @@
-use super::{Construction, Def, Error, Id, Kind};
-use crate::algo::conic_parts::ConicPartDef;
+use super::{brace_twin, Construction, Def, Error, Id, Kind};
 use crate::algo::polygon::{self, PolygonDef};
-use crate::bound::Bound;
 use crate::script;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -88,15 +86,51 @@ impl Construction {
         self.output_labels.remove(&id);
     }
 
+    /// From here the lines say in quotes which outputs have no label at their
+    /// end (`{t, "t"} = ...`): what the lines define in between decides nothing.
+    pub fn hold_outputs(&mut self) {
+        self.held_outputs = Some(BTreeSet::new());
+    }
+
+    /// The lines are at their end: an output that is defined takes its label, a
+    /// default one as when a file is opened. Returns whether one did.
+    pub fn release_outputs(&mut self) -> bool {
+        let published = self.output_label_changes.published.len();
+        let held = self.held_outputs.take().unwrap_or_default();
+        let (unnamed, named): (BTreeSet<Id>, BTreeSet<Id>) = held.into_iter().partition(|id| {
+            self.output_labels.get(id) == Some(&LateLabel::Default)
+                && script::is_finite(&self.value(*id))
+        });
+        for id in named {
+            self.publish_output_label(id);
+        }
+        self.publish_reopened(&unnamed);
+        self.output_label_changes.published.len() > published
+    }
+
+    pub fn holds_outputs(&self) -> bool {
+        self.held_outputs
+            .as_ref()
+            .is_some_and(|held| !held.is_empty())
+    }
+
+    pub(crate) fn hold_output(&mut self, id: Id) {
+        if let Some(held) = &mut self.held_outputs {
+            held.insert(id);
+        }
+    }
+
+    fn is_held(&self, id: Id) -> bool {
+        self.held_outputs
+            .as_ref()
+            .is_some_and(|held| held.contains(&id))
+    }
+
     pub(crate) fn publish_output_label(&mut self, id: Id) {
-        let Some(pending) = self.output_labels.get(&id) else {
+        let Some(pending) = self.output_labels.get(&id).filter(|_| !self.is_held(id)) else {
             return;
         };
         if matches!(pending, LateLabel::Dormant) || !script::is_finite(&self.value(id)) {
-            return;
-        }
-        if self.is_named_by_a_text(id, pending) {
-            self.set_output_label(id, LateLabel::Dormant);
             return;
         }
         let label = match self.output_labels.remove(&id).expect("pending label") {
@@ -112,23 +146,6 @@ impl Construction {
         self.reclaim_output_label(id, &label);
         self.mark_labelled_saved_slot(id);
         self.output_label_changes.published.push(id);
-    }
-
-    /// Whether the line `id` would take the only label of its undefined
-    /// command while a formula with that label left a text in a cell (`=t`).
-    /// The next rebuild would write the new name of the first line there.
-    fn is_named_by_a_text(&self, id: Id, pending: &LateLabel) -> bool {
-        let (LateLabel::Wanted(label), Some(owner)) = (pending, self.output_owner(id)) else {
-            return false;
-        };
-        let directrix = matches!(self.def(id), Def::ConicPart(ConicPartDef::Directrix { .. }));
-        let line = self.kind(id) == Kind::Line && !directrix;
-        let formula = |(&cell, input): (&Id, &String)| {
-            input.starts_with('=')
-                && Bound::new(input).free_tokens().any(|name| name == label)
-                && self.is_independent_text(cell)
-        };
-        line && self.id(label) == Some(owner) && self.cell_inputs.iter().any(formula)
     }
 
     /// The outputs of the command that made `id` in the order of its
@@ -180,17 +197,22 @@ impl Construction {
         let mut visible = BTreeSet::new();
         for id in slots {
             self.set_output_label(id, LateLabel::Default);
-            if script::is_finite(&self.value(id)) {
+            if script::is_finite(&self.value(id)) && !self.is_held(id) {
                 visible.insert(id);
             }
         }
-        if !visible.is_empty() {
-            for (label, id) in self.reopened_labels(&visible) {
-                self.set_output_label(id, LateLabel::Wanted(label));
-                self.publish_output_label(id);
-            }
-        }
+        self.publish_reopened(&visible);
         true
+    }
+
+    fn publish_reopened(&mut self, visible: &BTreeSet<Id>) {
+        if visible.is_empty() {
+            return;
+        }
+        for (label, id) in self.reopened_labels(visible) {
+            self.set_output_label(id, LateLabel::Wanted(label));
+            self.publish_output_label(id);
+        }
     }
 
     /// The names of the outputs `visible` that a file lists without one.
@@ -273,19 +295,23 @@ impl Construction {
             let prefix = label.split('_').next().unwrap_or(label);
             let renamed = script::index_label(self, prefix);
             let old = self.label(previous).to_owned();
+            // A reader can have the other spelling of a label.
+            let other = brace_twin(&old).filter(|other| self.id(other).is_none());
             let scripts = self.object_scripts.remove(&old);
             if let Some(address) = crate::spreadsheet::Address::parse(&old) {
                 self.spreadsheet_slots.remove(&address);
             }
-            self.relabel_outputs(&[previous], &[&renamed]);
-            self.rename_in_sources(previous, &old, &renamed);
+            self.relabel_outputs(&[previous, id], &[&renamed, label]);
+            let names: Vec<&str> = std::iter::once(&*old).chain(other.as_deref()).collect();
+            self.rename_in_sources(previous, &names, &renamed);
             self.output_label_changes
                 .note_rename(previous, old, renamed.clone());
             if let Some(scripts) = scripts {
                 self.object_scripts.insert(renamed, scripts);
             }
+        } else {
+            self.relabel_outputs(&[id], &[label]);
         }
-        self.relabel_outputs(&[id], &[label]);
         self.output_label_changes.relabelled = true;
         self.last_update_requires_replay = true;
     }

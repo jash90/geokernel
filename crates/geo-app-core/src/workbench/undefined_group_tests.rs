@@ -2,9 +2,7 @@
 //! the first update that defines them labels the others too.
 
 use super::late_reader_tests::Do::*;
-use super::late_reader_tests::{
-    assert_rebuilds_alike, assert_same, run, state, value, without, Do,
-};
+use super::late_reader_tests::{assert_rebuilds_alike, assert_same, run, state, value, Do};
 use super::late_tests::{assert_replays, documents, labels, set};
 use super::waiting_group_tests::{assert_defined, place, reopen, slots};
 use super::Workbench;
@@ -65,7 +63,15 @@ fn every_line_of_an_undefined_group_gets_a_label_when_it_is_defined() {
             };
             assert_eq!(names, expected, "{what}");
             assert_defined(&wb, expected);
-            let written = format!("{{{}}} = {}", slots(&wb, "t").join(", "), group.1);
+            let slot = |name: String| {
+                if name.is_empty() {
+                    "\"t\"".to_owned()
+                } else {
+                    name
+                }
+            };
+            let written: Vec<_> = slots(&wb, "t").into_iter().map(slot).collect();
+            let written = format!("{{{}}} = {}", written.join(", "), group.1);
             assert!(
                 wb.snapshot_text().contains(&written),
                 "{}",
@@ -86,6 +92,7 @@ fn a_reader_of_an_undefined_group_keeps_its_output() {
         &[Cell("E1", "=Slope(t)")],
         &[Cell("E1", "Slope(t) + 1")],
         &[Cell("E1", "t")],
+        &[Cell("E1", "=t")],
         &[Cell("E1", "t is a line")],
         &[Line("R = \"at \" + t")],
         &[Line("R = Slope(t)"), Line("R_2 = R + Slope(t)")],
@@ -144,26 +151,6 @@ fn a_reader_of_an_undefined_group_keeps_its_output() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
-}
-
-/// The next rebuild would write the new name into the text that the formula
-/// left, so the group keeps its one label.
-#[test]
-fn a_text_that_names_an_undefined_group_leaves_it_as_it_is() {
-    for group in GROUPS {
-        for mut wb in undefined(group) {
-            run(&mut wb, &[Cell("E1", "=t")], group.1);
-            let hidden = slots(&wb, "t");
-            group.2(&mut wb);
-            assert_eq!(slots(&wb, "t"), hidden, "{}", group.1);
-            assert_defined(&wb, &["t"]);
-            assert_replays(&wb, group.1);
-            let rest = without(&state(&wb), "Z");
-            let z = wb.construction().id("Z").unwrap();
-            assert!(wb.delete(z), "{:?}", wb.notice);
-            assert_same(&state(&wb), &rest, group.1);
-        }
-    }
 }
 
 fn show(step: &Do) -> String {
@@ -229,9 +216,11 @@ fn an_undefined_group_can_be_edited_before_it_is_defined() {
         for mut wb in undefined(group) {
             wb.rename_object("t", "s").unwrap();
             group.2(&mut wb);
+            // The others keep the name that they wait for, as in GeoGebra
+            // once one of them is defined (`waitinggroups-changed-007`).
             let named = slots(&wb, "s");
             let last = named.iter().rfind(|name| !name.is_empty());
-            assert_eq!((&named[0][..], &last.unwrap()[..]), ("s_{1}", "s"));
+            assert_eq!((&named[0][..], &last.unwrap()[..]), ("s", "t"));
             assert_rebuilds_alike(&mut wb, "renamed and defined");
         }
         for mut wb in undefined(group) {
@@ -260,7 +249,7 @@ fn common_tangents_that_appear_in_two_stages_can_be_edited_at_each() {
                 wb.run_line("Z = (8, 8)").unwrap();
             }
             place(&mut wb, "B", 6.0, 0.0);
-            // As in GeoGebra (`waitinggroups-nested-001`).
+            // As in GeoGebra (`waitinggroups-common-001`).
             assert_eq!(slots(&wb, "t"), ["t_{1}", "t_{2}", "t_{3}", "t"]);
             assert_rebuilds_alike(&mut wb, "apart");
             place(&mut wb, "B", 0.5, 0.0);
@@ -281,21 +270,39 @@ fn common_tangents_that_appear_in_two_stages_can_be_edited_at_each() {
     }
 }
 
-/// The user's name must not go to another tangent with the next drag.
+/// Names that a user gives to the outer tangents of circles that cross, and
+/// the names of all once the circles are apart (`lateoutputs-latecommon-008`
+/// to `-013`).
 #[test]
-fn an_outer_tangent_cannot_take_the_name_that_the_inner_ones_would_then_want() {
-    let script = format!(
-        "A = (0, 0)\n{}\nZ = (9, 9)\nt = Tangent(c, d)",
-        NESTED.replace("0.5", "3.5")
-    );
-    for mut wb in documents(&script) {
-        let before = state(&wb);
-        assert!(wb.rename_object("t_{2}", "t").is_err());
-        assert_same(&state(&wb), &before, "refused");
-        wb.rename_object("t_{2}", "s").unwrap();
-        place(&mut wb, "B", 6.0, 0.0);
-        assert_eq!(slots(&wb, "s")[1], "s");
-        wb.rename_object("s", "t").unwrap();
-        assert_rebuilds_alike(&mut wb, "all have labels");
+fn an_outer_tangent_can_take_every_name_while_the_inner_ones_wait() {
+    type Rename = (&'static str, &'static str);
+    const RENAMES: [(&[Rename], [&str; 4]); 5] = [
+        (&[("t_{2}", "t")], ["t_{1}", "t", "t_{2}", "t_{3}"]),
+        (
+            &[("t_{2}", "s"), ("s", "t_{2}")],
+            ["t_{1}", "t_{2}", "t_{4}", "t_{3}"],
+        ),
+        (
+            &[("t_{1}", "v"), ("t_{2}", "w")],
+            ["v", "w", "t_{1}", "t_{3}"],
+        ),
+        (&[("t_{1}", "v")], ["v", "t_{2}", "t_{1}", "t_{3}"]),
+        (&[("t_{2}", "t_{3}")], ["t_{1}", "t_{2}", "t_{4}", "t_{3}"]),
+    ];
+    let crossing = NESTED.replace("0.5", "3.5");
+    let script = format!("A = (0, 0)\n{crossing}\nZ = (9, 9)\nt = Tangent(c, d)");
+    for (renames, expected) in RENAMES {
+        for mut wb in documents(&script) {
+            for (from, to) in renames {
+                wb.rename_object(from, to)
+                    .unwrap_or_else(|e| panic!("{from} to {to}: {e}"));
+            }
+            let z = wb.construction().id("Z").unwrap();
+            assert!(wb.delete(z));
+            wb.run_line("Z = (9, 9)").unwrap();
+            place(&mut wb, "B", 6.0, 0.0);
+            assert_eq!(slots(&wb, expected[0]), expected, "{renames:?}");
+            assert_rebuilds_alike(&mut wb, "apart");
+        }
     }
 }

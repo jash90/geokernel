@@ -530,7 +530,9 @@ impl Workbench {
     }
 
     /// Makes `c` and `log` the whole document.
-    fn replace(&mut self, c: Construction, log: Log) {
+    fn replace(&mut self, mut c: Construction, log: Log) {
+        // A line that waits must not be named by a window of no size.
+        c.set_window_size(self.construction.window_size());
         self.document_generation += 1;
         self.used_by_removed_tools.clear();
         self.fresh_in_first_view.clear();
@@ -573,6 +575,7 @@ impl Workbench {
         self.version += 1;
         self.rebuilds += 1;
         self.reset_undrawn_turtles();
+        self.release_outputs();
         if !self.construction.at_last_step() {
             self.note_protocol_order(true);
         }
@@ -1131,6 +1134,7 @@ impl Workbench {
                             first,
                             &line,
                         );
+                        self.log.state_last_line(&self.construction);
                         self.log.apply_hidden_requests(&mut self.construction);
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
@@ -1360,10 +1364,8 @@ impl Workbench {
                 doc.kind(id) == Kind::PenStroke && doc.attached_stroke_source(id).is_some()
             })
         };
-        if pinned(&c) || pinned(&self.construction) {
-            let [xmin, xmax, ymin, ymax, xs, ys] = self.construction.view();
-            c.set_view(xmin, xmax, ymin, ymax, xs, ys);
-            c.set_second_view(self.construction.second_view());
+        if c.holds_outputs() || pinned(&c) || pinned(&self.construction) {
+            self.carry_view(&mut c);
         }
         // A replay plays nothing again: the sliders keep where they were.
         c.carry_animations_from(&self.construction);
@@ -1403,6 +1405,15 @@ impl Workbench {
         self.notice = None;
         self.version += 1;
         self.rebuilds += 1;
+        self.release_outputs();
+    }
+
+    /// Gives `c`, which a replay made in the default view, the live one.
+    fn carry_view(&self, c: &mut Construction) {
+        let [xmin, xmax, ymin, ymax, xs, ys] = self.construction.view();
+        c.set_view(xmin, xmax, ymin, ymax, xs, ys);
+        c.set_second_view(self.construction.second_view());
+        c.set_window_size(self.construction.window_size());
     }
 
     fn prune_file_object_styles(styles: &mut FileObjectStyles, c: &Construction) {
@@ -1662,7 +1673,10 @@ impl Workbench {
         };
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if self.restore(next).is_err() {
+        let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
+            wb.check_released_labels(c, log)
+        });
+        if restored.is_err() {
             self.abandon_group(group);
             return false;
         }
@@ -2994,6 +3008,10 @@ pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTE
 pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]
 mod random_tests;
+#[cfg(test)]
+mod single_slot_tests;
+#[cfg(test)]
+mod stated_slot_tests;
 #[cfg(test)]
 mod tangent_pair_tests;
 #[cfg(test)]

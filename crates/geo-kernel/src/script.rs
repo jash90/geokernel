@@ -4315,6 +4315,14 @@ fn split_slots(s: &str) -> Vec<&str> {
     slots
 }
 
+/// The name that an output waits for, empty for a default name. The lines with
+/// `{t, "t"} = AngularBisector(g, h)` leave it waiting to their end, whatever
+/// they define in between; `~"t"` takes the name as soon as it can.
+fn awaited_name(slot: &str) -> Option<(&str, bool)> {
+    let (slot, held) = slot.strip_prefix('~').map_or((slot, true), |s| (s, false));
+    Some((slot.strip_prefix('"')?.strip_suffix('"')?, held))
+}
+
 /// A label for an output slot or a plain line: an identifier, or the indexed
 /// form `prefix_{inner}` where `inner` is one or more letters, digits, `_` or
 /// `'` (`t_{1}`, `v_{max}`).
@@ -4883,37 +4891,49 @@ fn add_named_retained_outputs(
     defs: Vec<Def>,
 ) -> Result<Option<Id>, String> {
     let start = c.checkpoint();
-    let owner = add_named_outputs(c, slots, defs.clone())?;
-    let next = if c.file_slots() {
+    let labels: Vec<&str> = slots
+        .iter()
+        .map(|slot| awaited_name(slot).map_or(*slot, |_| ""))
+        .collect();
+    let Some(owner) = add_named_outputs(c, &labels, defs.clone())? else {
+        return Ok(None);
+    };
+    let next = if !slots.contains(&"") || c.file_slots() {
         LateLabel::Default
     } else {
-        label_after_slots(c, slots, defs[0].kind() == Kind::Line)
+        label_after_slots(c, &labels)
     };
-    if let Some(owner) = owner {
-        for (&slot, def) in slots.iter().zip(defs) {
-            if slot.is_empty() {
-                let id = match c.retain_output(owner, def, next.clone()) {
-                    Ok(id) => id,
-                    Err(error) => {
-                        c.discard_since(start);
-                        return Err(error.to_string());
-                    }
-                };
-                c.publish_output_label(id);
-            }
+    let result = slots.iter().zip(defs).try_for_each(|(&slot, def)| {
+        let awaited = awaited_name(slot);
+        let pending = match awaited {
+            Some(("", _)) => LateLabel::Default,
+            Some((name, _)) if is_free_output_label(name) => LateLabel::Wanted(name.to_owned()),
+            Some((name, _)) => return Err(format!("`{name}` is not a valid object name")),
+            None if slot.is_empty() => next.clone(),
+            None => return Ok(()),
+        };
+        let id = c
+            .retain_output(owner, def, pending)
+            .map_err(|error| error.to_string())?;
+        if awaited.is_some_and(|(_, held)| held) {
+            c.hold_output(id);
         }
+        c.publish_output_label(id);
+        Ok(())
+    });
+    if result.is_err() {
+        c.discard_since(start);
     }
-    Ok(owner)
+    result.map(|()| Some(owner))
 }
 
 /// The label the empty slots of a list wait for: with two outputs labelled at
 /// creation `LabelManager.setLabels` asks for the next index for every other
-/// one (see [`add_retained_outputs`]). The list does not have that label, it
-/// follows from the ones that are there: the journal refuses a rename after
-/// which it would be another one. Without an index there it is a default one.
-/// Common tangents of which none was defined at first all ask for the name
-/// without an index: `{t_{1}, t, , }`.
-fn label_after_slots(c: &Construction, slots: &[&str], lines: bool) -> LateLabel {
+/// one (see [`add_retained_outputs`]). The list does not have that label (the
+/// journal has it in quotes for a line), it follows from the ones that are
+/// there: the journal refuses a rename after which it would be another one.
+/// Without an index there it is a default one.
+fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {
         let (prefix, index) = slot.split_once('_')?;
@@ -4929,9 +4949,6 @@ fn label_after_slots(c: &Construction, slots: &[&str], lines: bool) -> LateLabel
     // A renamed output has no index, the others still tell the first one.
     let next = slots.iter().filter_map(index).max_by_key(|(_, n)| *n);
     let next = next.and_then(|(prefix, last)| {
-        if lines && slots.contains(&&prefix[..]) {
-            return Some(prefix);
-        }
         (last.max(stated).checked_add(1)?..)
             .find(|n| {
                 c.id(&format!("{prefix}_{{{n}}}")).is_none()
