@@ -6,6 +6,7 @@ use super::late_reader_tests::{
 };
 use super::late_tests::{assert_replays, documents, labels, set, Document};
 use super::sheet::{SheetChange, SheetLine};
+use super::waiting_group_tests::slots;
 use super::{late_tests, Workbench};
 use crate::spreadsheet::{Insert, Selection};
 use geo_kernel::spreadsheet::Address;
@@ -572,6 +573,36 @@ fn a_frame_names_the_lines_beside_a_text_with_one_of_the_names() {
             assert_same(&without(&state(&wb), "N"), &before, what);
             assert_rebuilds_alike(&mut wb, what);
         }
+    }
+}
+
+/// A new circle right after the frame that named the lines, while the journal
+/// does not have the names: both lines keep them, and the cell stays a text.
+#[test]
+fn a_new_input_right_after_a_frame_keeps_the_names_of_the_lines() {
+    let script = "A = (0, 0)\nZ = (6, 6)\nk = Slider(0, 3, 0.5)\nk = 0\n\
+                  P = (k, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    for mut wb in documents(script) {
+        run(&mut wb, &[Cell("E5", "=Slope(t_{1})")], "a text");
+        let text = value(&wb, "E5");
+        let named = |wb: &Workbench| slots(wb, "t") == ["t_{1}", "t"];
+        play(&mut wb);
+        wb.set_animation_running(true);
+        for _ in 0..1000 {
+            if named(&wb) {
+                break;
+            }
+            wb.animate(30.0);
+        }
+        wb.set_animation_running(false);
+        wb.run_line("c = Circle(A, 1.5)").unwrap();
+        assert!(named(&wb), "typed");
+        assert_eq!(value(&wb, "E5"), text, "typed");
+        let saved = wb.snapshot_text();
+        wb.restore_text(&saved).unwrap();
+        assert!(named(&wb), "restored");
+        assert_eq!(value(&wb, "E5"), text, "restored");
+        assert_rebuilds_alike(&mut wb, "restored");
     }
 }
 

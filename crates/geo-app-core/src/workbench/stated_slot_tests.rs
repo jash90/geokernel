@@ -384,6 +384,21 @@ fn a_restored_text_draws_no_random_point_again() {
     assert_eq!(value(&wb, "P"), point);
 }
 
+/// The text starts with the point outside the circle, where both lines are
+/// there, and ends inside: it opens with the names of the saved document.
+#[test]
+fn a_loaded_text_names_no_line_on_the_way() {
+    for mut wb in documents("A = (0, 0)\nP = (3, 0)\nc = Circle(A, 1)\nt = Line(A, P)") {
+        place(&mut wb, "P", 0.5, 0.0);
+        wb.run_line("t = Tangent(P, c)").unwrap();
+        let before = state(&wb);
+        let text = wb.snapshot_text();
+        wb.load_script(&text).unwrap();
+        assert_eq!(slots(&wb, "t"), ["t", ""]);
+        assert_same(&state(&wb), &before, "loaded");
+    }
+}
+
 /// Commands without a name, at the window of the document.
 #[test]
 fn a_command_without_a_name_names_the_lines_of_the_document() {
@@ -854,6 +869,40 @@ fn a_cell_shows_its_new_definition_in_the_editor() {
     );
 }
 
+/// Only two of the four lines are there. The editor of the cell still has the
+/// text as it was typed, also without the equals sign or with square brackets.
+#[test]
+fn a_cell_with_lines_that_wait_shows_the_typed_text_in_the_editor() {
+    const START: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nd = Circle(P, 0.8)";
+    let b2 = Address::parse("B2").unwrap();
+    for input in ["Tangent(c, d)", "=Tangent[c, d]"] {
+        for mut wb in documents(START) {
+            let check = |wb: &Workbench, when: &str| {
+                assert_eq!(slots(wb, "B2"), ["B2", "C2", "", ""], "{input}: {when}");
+                let shown = wb.construction().spreadsheet_input(b2);
+                assert_eq!(shown.as_deref(), Some(input), "{when}");
+            };
+            cell(&mut wb, "B2", input);
+            check(&wb, "typed");
+            check(&reopen(&wb), "reopened");
+            assert!(wb.undo() && wb.redo());
+            check(&wb, "undone and redone");
+        }
+    }
+}
+
+/// A command in a cell fills the next cell as well. The line there can get the
+/// name of any other cell, and the first cell keeps its command.
+#[test]
+fn the_line_in_the_next_cell_can_get_the_name_of_another_cell() {
+    for mut wb in documents("A = (0, 0)\nP = (3, 0)") {
+        cell(&mut wb, "D2", "=Tangent(P, Circle(A, 1))");
+        assert_eq!(slots(&wb, "D2"), ["D2", "E2"]);
+        wb.rename_object("E2", "B3").unwrap();
+        assert_lines(&mut wb, "D2", &["D2", "B3"], &[], "renamed");
+    }
+}
+
 /// The journal says in quotes what an output waits for, the user does not: an
 /// empty place is an output without a label.
 #[test]
@@ -1063,6 +1112,31 @@ fn a_name_that_was_defined_again_stays_on_the_first_line() {
     );
 }
 
+/// The two lines do not trade their names after two drags, also with an undo
+/// and a redo between them, nor when the document is built again.
+#[test]
+fn a_drag_after_a_redo_leaves_the_names_on_their_lines() {
+    const START: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    let drag = |wb: &mut Workbench, spots: [(f64, f64); 2]| {
+        wb.begin_gesture();
+        for (x, y) in spots {
+            place(wb, "P", x, y);
+        }
+        wb.end_gesture();
+    };
+    for (redone, what) in [(false, "two drags"), (true, "a redo between two drags")] {
+        for mut wb in documents(START) {
+            drag(&mut wb, [(6.0, 1.0), (1.5, 0.5)]);
+            assert!(!redone || wb.undo() && wb.redo());
+            drag(&mut wb, [(1.0, 0.0), (0.0, 2.0)]);
+            wb.run_line("q = Slope(t_{1})").unwrap();
+            wb.run_line("r = Slope(t)").unwrap();
+            let readers = [("q", 1.732), ("r", -1.732)];
+            assert_lines(&mut wb, "t", &["t_{1}", "t"], &readers, what);
+        }
+    }
+}
+
 /// `Construction.replace` updates an object that has the definition already,
 /// whatever its spaces, and does nothing else: the lines, their readers and
 /// the journal stay.
@@ -1158,6 +1232,23 @@ fn a_plus_sign_in_a_written_input_keeps_the_readers() {
     }
 }
 
+/// The same text is the same definition, also when its number picks another
+/// conic now: the second line keeps its name and its reader.
+#[test]
+fn a_written_input_that_picks_another_conic_keeps_the_readers() {
+    const START: &str = "A = (0, 0)\nP = (5, 0)\nn = 1\nc = Circle(A, 1)\n\
+                         e: x^2 / 9 + y^2 / 4 = 1\nL = {c, e}\nt = Tangent(P, L(n))\n\
+                         q = Slope(t_{1})\nr = Slope(t_{2})";
+    let readers = [("q", -0.5), ("r", 0.5)];
+    for (way, again) in AGAIN {
+        for mut wb in documents(START) {
+            set(&mut wb, "n", 2.0);
+            again(&mut wb, "t_{1}", "Tangent(P, L(n))");
+            assert_lines(&mut wb, "t_{1}", &["t_{1}", "t_{2}"], &readers, way);
+        }
+    }
+}
+
 /// One input is written as before, but it is no constant, and the other one is
 /// new: a new command, whose second line gets a name of its own
 /// (`waitinggroups-redefined-041` to `-043`). A number in a written input is
@@ -1188,6 +1279,31 @@ fn a_new_input_beside_one_that_is_written_as_before_makes_a_new_command() {
                     assert!(wb.construction().id("r").is_none(), "{text}, {way}");
                     assert_lines(&mut wb, "t_{1}", &["t_{1}", "f"], &[("q", slope)], way);
                 }
+            }
+        }
+    }
+}
+
+/// Another command with the same input is a new command as well: what reads the
+/// second asymptote goes and does not read the second axis.
+#[test]
+fn another_command_with_the_same_input_is_a_new_command() {
+    const PAIR: [&str; 2] = ["t_{1}", "f"];
+    const FOUR: [&str; 4] = ["t_{1}", "A", "B", "C"];
+    let cases = [
+        ("Asymptote(h)", "Axes(h)", "Slope", &PAIR[..], 0.0),
+        ("Focus(e)", "Vertex(e)", "x", &FOUR[..], -3.0),
+    ];
+    for (old, new, read, names, first) in cases {
+        let start = format!(
+            "e: x^2 / 9 + y^2 / 4 = 1\nh: x^2 - y^2 = 1\nt = {old}\n\
+             q = {read}(t_{{1}})\nr = {read}(t_{{2}})"
+        );
+        for (way, again) in AGAIN {
+            for mut wb in documents(&start) {
+                again(&mut wb, "t_{1}", new);
+                assert!(wb.construction().id("r").is_none(), "{new}, {way}");
+                assert_lines(&mut wb, "t_{1}", names, &[("q", first)], way);
             }
         }
     }
@@ -1297,6 +1413,22 @@ fn a_new_definition_names_the_lines_of_the_document() {
         again(&mut wb, "t", "Tangent(P, c)");
         assert_eq!(slots(&wb, "t"), ["t", "t_{2}"], "{what}");
     });
+}
+
+/// The second line takes no name that another line has, also in a document that
+/// was undone and redone while the lines of a command were not there.
+#[test]
+fn a_new_definition_takes_no_name_of_another_line() {
+    const START: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nd = Circle(A, 2)\n\
+                         e: x^2 / 9 + y^2 / 4 = 1\nl: x = 0\nm: y = x";
+    for mut wb in documents(START) {
+        wb.run_line("t = Tangent(P, c)").unwrap();
+        assert!(wb.undo() && wb.redo());
+        wb.run_line("{f, g} = AngularBisector(l, m)").unwrap();
+        wb.run_line("d = Directrix(e)").unwrap();
+        assert_eq!(slots(&wb, "f"), ["f", "g"]);
+        assert_lines(&mut wb, "d", &["d", "f_{1}"], &[], "typed");
+    }
 }
 
 /// The other lines go with their readers, also with those that read `t_{2}` as
