@@ -4385,6 +4385,16 @@ pub fn initial_output_slots(c: &Construction, rhs: &str) -> Option<Vec<bool>> {
     Some(slots)
 }
 
+/// Whether `rhs` is a command of several lines of which none is defined: it is
+/// not listed until an update defines one ([`Construction::awaits_first_label`]).
+pub fn has_no_defined_line(c: &Construction, rhs: &str) -> bool {
+    let Some(Ok(defs)) = parse_multi(c, rhs.trim()) else {
+        return false;
+    };
+    let line = |def: &Def| def.kind() == Kind::Line && retained_output_index(*def).is_some();
+    defs.len() > 1 && line(&defs[0]) && defs.iter().all(|def| probe(c, def) == Ok(false))
+}
+
 fn segment_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::ClipDef> {
     let (func @ ("IntersectPath" | "IntersectionPaths" | "IntersectRegion"), args) =
         split_call(rhs)?
@@ -4899,6 +4909,9 @@ fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Res
         for (def, label) in deferred {
             c.retain_output(owner, def, label)?;
         }
+        if undefined_lines {
+            c.await_first_label(owner);
+        }
         Ok(owner)
     })();
     if result.is_err() {
@@ -4919,19 +4932,31 @@ fn add_named_retained_outputs(
         }
     }
     let start = c.checkpoint();
-    let labels: Vec<&str> = slots
+    let mut labels: Vec<&str> = slots
         .iter()
         .map(|slot| awaited_name(slot).map_or(*slot, |_| ""))
         .collect();
+    // All of them in quotes: the command has the first name, and it waits to
+    // be listed.
+    let unseen = slots.iter().all(|slot| awaited_name(slot).is_some());
+    if unseen {
+        labels[0] = awaited_name(slots[0]).map_or("", |(name, _)| name);
+    }
     let Some(owner) = add_named_outputs(c, &labels, defs.clone())? else {
         return Ok(None);
     };
+    if unseen {
+        c.set_output_label(owner, LateLabel::Unseen);
+        c.hold_output(owner);
+        c.publish_output_label(owner);
+    }
     let next = if !slots.contains(&"") || c.file_slots() {
         LateLabel::Default
     } else {
         label_after_slots(c, &labels)
     };
-    let result = slots.iter().zip(defs).try_for_each(|(&slot, def)| {
+    let mut waiting = slots.iter().zip(defs).skip(usize::from(unseen));
+    let result = waiting.try_for_each(|(&slot, def)| {
         let awaited = awaited_name(slot);
         let pending = match awaited {
             Some(("", _)) => LateLabel::Default,

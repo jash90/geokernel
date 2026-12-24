@@ -43,7 +43,7 @@ fn slot_entry(c: &Construction, entry: &Entry, slots: &[Id]) -> Entry {
         _ if label(id).is_some() => label(id).unwrap_or_default().into(),
         Some(LateLabel::Wanted(name)) => format!("\"{name}\"").into(),
         Some(LateLabel::Default) => "\"\"".into(),
-        Some(LateLabel::Dormant) | None => Cow::Borrowed(""),
+        Some(LateLabel::Dormant | LateLabel::Unseen) | None => Cow::Borrowed(""),
     };
     Entry {
         line: slot_line(entry, slots.iter().map(slot)),

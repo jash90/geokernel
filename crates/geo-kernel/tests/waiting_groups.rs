@@ -162,6 +162,8 @@ fn a_list_can_state_the_names_that_outputs_wait_for() {
         (r#"{t, "s"}"#, ["t", "s"]),
         (r#"{t, ""}"#, ["t", "f"]),
         (r#"{"t", t}"#, ["t", "t_{1}"]),
+        (r#"{"t", "t"}"#, ["t_{1}", "t"]),
+        (r#"{"t", ""}"#, ["t", "f"]),
         (r#"{t, ~"t"}"#, ["t_{1}", "t"]),
         ("{t, }", ["t", ""]),
     ];
@@ -184,7 +186,8 @@ fn a_list_can_state_the_names_that_outputs_wait_for() {
     let mut c = load(lines).unwrap();
     let before = c.len();
     for list in [
-        r#"{"t", "t"}"#,
+        r#"{"", "t"}"#,
+        r#"{"", ""}"#,
         r#"{t, "1"}"#,
         r#"{t, "x y"}"#,
         r#"{t, "s}"#,
