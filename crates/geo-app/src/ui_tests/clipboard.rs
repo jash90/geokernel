@@ -118,6 +118,9 @@ fn ctrl_shift_b_says_why_a_document_is_not_copied() {
         shown.is_some_and(|shown| shown.ends_with(&error)),
         "{shown:?}"
     );
+    assert!(h.state_mut().wb.set_number(b, 10.0));
+    press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::B);
+    assert_eq!(h.state().save_error, None, "the next copy succeeded");
 }
 
 #[test]

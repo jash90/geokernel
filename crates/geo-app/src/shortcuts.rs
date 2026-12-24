@@ -194,6 +194,7 @@ fn run_action(app: &mut App, ctx: &egui::Context, action: Action) -> bool {
     }
     if action == Action::CopyBase64 {
         // `getGgbApi().getBase64()`: the .ggb file the window would save
+        app.save_error = None;
         match crate::app::file_bytes(app) {
             Ok(bytes) => ctx.copy_text(geo_kernel::base64::encode(&bytes)),
             Err(error) => {
