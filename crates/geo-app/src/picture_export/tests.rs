@@ -482,24 +482,39 @@ fn a_pdf_file_has_the_hatches_and_pictures_that_the_reference_shows() {
     assert!(different.is_empty(), "{}", different.join("\n"));
 }
 
+/// A hatched histogram with a dynamic colour.
+fn hatched_histogram(space: &str, alpha: &str) -> Workbench {
+    let xml = format!(
+        r#"<geogebra format="5.0"><construction>
+        <command name="Histogram"><input a0="{{1, 2, 3}}" a1="{{3, 2}}"/><output a0="h"/></command>
+        <element type="numeric" label="h"><value val="5"/>
+          <lineStyle thickness="5" type="0" typeHidden="1"/><show object="true" label="false"/>
+          <objColor r="0" g="0" b="0" alpha="{alpha}" dynamicr="0.3" dynamicg="1" dynamicb="1"
+            colorSpace="{space}" fillType="1" hatchAngle="45" hatchDistance="10"/>
+        </element></construction></geogebra>"#
+    );
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "histogram.xml").unwrap();
+    wb
+}
+
 #[test]
 fn a_histogram_with_a_dynamic_hsv_colour_has_an_opaque_hatch_in_a_pdf_file() {
-    let opacity = |space: &str| {
-        let xml = format!(
-            r#"<geogebra format="5.0"><construction>
-            <command name="Histogram"><input a0="{{1, 2, 3}}" a1="{{3, 2}}"/><output a0="h"/></command>
-            <element type="numeric" label="h"><value val="5"/>
-              <lineStyle thickness="5" type="0" typeHidden="1"/><show object="true" label="false"/>
-              <objColor r="0" g="0" b="0" alpha="0.5" dynamicr="0.3" dynamicg="1" dynamicb="1"
-                colorSpace="{space}" fillType="1" hatchAngle="45" hatchDistance="10"/>
-            </element></construction></geogebra>"#
-        );
-        let mut wb = Workbench::default();
-        wb.load_bytes(xml.as_bytes(), "histogram.xml").unwrap();
-        hatch_opacities(wb)
-    };
+    let opacity = |space| hatch_opacities(hatched_histogram(space, "0.5"));
     assert_eq!(opacity("0"), [127.0 / 255.0]);
     assert_eq!(opacity("1"), [1.0]);
+}
+
+/// The reference cuts the opacity to whole steps before it paints the paper.
+#[test]
+fn a_hatch_below_one_step_of_opacity_has_black_paper_in_a_pdf_file() {
+    let black = |alpha| {
+        let (mut app, request) = chart_view(hatched_histogram("1", alpha));
+        let (_, content) = super::of_view(&mut app, &request, super::page).unwrap();
+        assert_eq!(content.patterns.len(), 1);
+        content.operators.matches(" 0 0 0 rg ").count()
+    };
+    assert_eq!(black("0.001"), black("0.5") + 1);
 }
 
 #[test]

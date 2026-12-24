@@ -2941,6 +2941,10 @@ mod chart_redefinition_tests;
 #[cfg(test)]
 mod chart_size_tests;
 pub mod clipboard;
+#[cfg(test)]
+mod command_name_tests;
+#[cfg(test)]
+mod control_character_tests;
 mod customtools;
 mod defaults;
 #[cfg(test)]
@@ -2953,6 +2957,8 @@ mod fill_lines;
 #[cfg(test)]
 mod fill_tests;
 mod fonts;
+#[cfg(test)]
+mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;

@@ -552,7 +552,7 @@ fn mesh<'t>(
         };
         // One picture for each colour. What repeats a tile in one mesh overlaps
         // by less than a hundredth of a point (`SHARED_EDGE` of the charts), so
-        // the order of the colours does not matter.
+        // the order of the colours is not kept.
         let mut tints: Vec<(Color32, Vec<[Pos2; 3]>)> = Vec::new();
         let mut places = HashMap::new();
         for (tint, triangles) in by_colour(mesh) {

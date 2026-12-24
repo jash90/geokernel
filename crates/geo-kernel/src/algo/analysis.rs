@@ -311,6 +311,23 @@ impl AnalysisDef {
             .collect()
     }
 
+    /// The slot of an output that its command removes while it has no root
+    /// for it (`AlgoRoots.initPoints`, `AlgoExtremumMulti.initPoints`).
+    pub fn removable_slot(self) -> Option<usize> {
+        match self {
+            Self::Root { input, slot } if input.removes_outputs => Some(slot as usize),
+            _ => None,
+        }
+    }
+
+    /// The number of outputs the command of a root has now.
+    pub fn output_count(self, c: &Construction) -> usize {
+        match self {
+            Self::Root { input, .. } => input.result_count(c).max(1),
+            _ => 1,
+        }
+    }
+
     pub(crate) fn uses_view(self) -> bool {
         matches!(
             self,

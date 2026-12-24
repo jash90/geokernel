@@ -4,10 +4,10 @@
 //! saving it.
 
 use super::Workbench;
-use crate::scriptlog::{Log, Rejected};
+use crate::scriptlog::{Entry, Log, Rejected};
 use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
-use geo_kernel::script::{boundary_slot_owner, growth_owner};
+use geo_kernel::script::{boundary_slot_owner, first_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -436,10 +436,37 @@ impl Workbench {
     }
 
     /// Whether the current native document can be saved over its source file.
+    /// What the import could not read may read a root that was lost: it would
+    /// go with the label of the root, or read the object that got the label.
     pub fn can_save_native(&self) -> bool {
-        self.partial_source
-            .as_ref()
-            .is_none_or(|source| source.baseline.is_some())
+        self.partial_source.as_ref().is_none_or(|source| {
+            source.baseline.is_some()
+                && !export::has_lost_root(self.construction())
+                && !self.has_returned_root()
+        })
+    }
+
+    /// Whether a root command has got a point for a root that it had lost. New
+    /// roots get the slots after those that the command has had, and an empty
+    /// slot of the file counts as lost. The first root of a command typed after
+    /// loading can return under another name, which this does not see: nothing
+    /// in the file reads it.
+    fn has_returned_root(&self) -> bool {
+        let c = self.construction();
+        let mut slots = BTreeMap::new();
+        self.log.entries().any(|entry| {
+            let Some(owner) = boundary_slot_owner(entry.rhs()) else {
+                if let Some(label) = entry.labels.first() {
+                    slots.insert(label.as_str(), entry.labels.len());
+                }
+                return false;
+            };
+            let last = slots.entry(owner).or_insert(0);
+            *last += 1;
+            slot_number(entry.rhs()) != Some(*last)
+                && growth_owner(c, owner)
+                    .is_some_and(|id| matches!(c.def(id), geo_kernel::Def::Analysis(_)))
+        })
     }
 
     /// A separately saved copy has its own complete source from now on.
@@ -458,6 +485,7 @@ impl Workbench {
         let baseline = source
             .baseline
             .as_deref()
+            .filter(|_| self.can_save_native())
             .ok_or("the imported construction has no lossless save baseline")?;
         export::preserve_native_file(&source.original, baseline, &edited, &self.log.origins)
             .map_err(|e| e.to_string())
@@ -736,9 +764,14 @@ impl Workbench {
             matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.interval_index().is_some())
                 .then(|| c.output_owner(id).unwrap_or(id))
         };
+        let root_owner = |id| {
+            matches!(c.def(id), geo_kernel::Def::Analysis(def) if def.removable_slot().is_some())
+                .then(|| c.output_owner(id).unwrap_or(id))
+        };
+        let slot_owner = |id| interval_owner(id).or_else(|| root_owner(id));
         let mut intervals = BTreeMap::<_, Vec<String>>::new();
         for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
-            if let Some(owner) = interval_owner(id) {
+            if let Some(owner) = slot_owner(id) {
                 intervals
                     .entry(owner)
                     .or_default()
@@ -791,8 +824,7 @@ impl Workbench {
             }) {
                 continue;
             }
-            let saved_slot = script::split_call(rhs)
-                .and_then(|(_, args)| args.get(1)?.parse::<usize>().ok())
+            let saved_slot = slot_number(rhs)
                 .and_then(|slot| slot.checked_sub(1))
                 .and_then(|slot| outputs.get(slot));
             if saved_slot != entry.labels.first() {
@@ -890,17 +922,60 @@ impl Workbench {
                 })
                 .collect();
         }
+        // A first output that got a label again after it was freed is named by
+        // the line that gave it.
+        let returned: BTreeMap<&str, &str> = log
+            .entries_rev()
+            .filter_map(|entry| {
+                let owner = first_slot_owner(entry.rhs())?;
+                Some((owner, entry.labels.first()?.as_str()))
+            })
+            .collect();
+        let first_output = |entry: &Entry| {
+            let mut label = entry.labels.first()?.as_str();
+            for _ in 0..returned.len() {
+                match returned.get(label) {
+                    Some(&next) if next != label => label = next,
+                    _ => break,
+                }
+            }
+            growth_owner(c, label)
+        };
+        // The outputs of a root command change their labels while its roots go
+        // and return: those it has now are saved, not those of the journal.
+        let root_command = |entry: &Entry| {
+            let (name, _) = script::split_call(entry.rhs())?;
+            if !matches!(name, "Root" | "Roots" | "Extremum") {
+                return None;
+            }
+            let owner = first_output(entry).and_then(root_owner)?;
+            Some((owner, intervals.get(&owner)?))
+        };
+        let root_lines: BTreeMap<_, _> = entries
+            .iter()
+            .enumerate()
+            .filter_map(|(index, entry)| Some((root_command(entry)?.0, index)))
+            .collect();
         let mut definitions: Vec<_> = entries
             .into_iter()
             .enumerate()
             .filter_map(|(index, entry)| {
+                let line = match &replaced {
+                    Some((changed, line)) if std::ptr::eq(*changed, entry) => line.as_str(),
+                    _ => entry.line.as_str(),
+                };
+                if let Some((owner, outputs)) = root_command(entry) {
+                    return (root_lines.get(&owner) == Some(&index))
+                        .then_some(Definition { line, outputs });
+                }
                 if script::split_call(entry.rhs())
                     .is_some_and(|(name, args)| name == "Intersect" && args.len() == 4)
                 {
-                    if let Some(owner) = entry
-                        .labels
-                        .iter()
-                        .find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                    let mut labels = entry.labels.iter();
+                    if let Some(owner) =
+                        first_output(entry).and_then(interval_owner).or_else(|| {
+                            labels.find_map(|label| growth_owner(c, label).and_then(interval_owner))
+                        })
                     {
                         return intervals.get(&owner).map(|outputs| Definition {
                             line: &entry.line,
@@ -912,7 +987,7 @@ impl Workbench {
                     && entry
                         .labels
                         .iter()
-                        .all(|label| c.id(label).is_none_or(|id| interval_owner(id).is_some()))
+                        .all(|label| c.id(label).is_none_or(|id| slot_owner(id).is_some()))
                 {
                     return None;
                 }
@@ -932,10 +1007,6 @@ impl Workbench {
                 if outputs.is_empty() {
                     return None;
                 }
-                let line = match &replaced {
-                    Some((changed, line)) if std::ptr::eq(*changed, entry) => line.as_str(),
-                    _ => entry.line.as_str(),
-                };
                 Some(Definition { line, outputs })
             })
             .collect();
@@ -1440,6 +1511,11 @@ pub fn rejected_notice(rejected: &[Rejected]) -> Option<String> {
         text.push_str(&format!(" i {} więcej", rejected.len() - QUOTED));
     }
     Some(text)
+}
+
+/// The slot that a line of the journal gives a point, counted from one.
+fn slot_number(rhs: &str) -> Option<usize> {
+    script::split_call(rhs)?.1.get(1)?.parse().ok()
 }
 
 fn import_error_text(error: geo_import::ImportError) -> String {

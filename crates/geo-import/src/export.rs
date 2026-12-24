@@ -395,11 +395,98 @@ fn failure(message: impl Into<String>) -> ExportError {
     ExportError(message.into())
 }
 
-fn saved_interval_index(def: Def) -> Option<usize> {
-    match def {
+/// The slot of an output that is saved at its place among the outputs of its
+/// command, whose other slots can be empty. `slotted` has the first outputs
+/// of the root commands to save that way ([`slotted_roots`]).
+fn saved_slot_index(c: &Construction, slotted: &HashSet<Id>, id: Id) -> Option<usize> {
+    match c.def(id) {
         Def::IntersectBoundary(def) => def.interval_index(),
+        Def::Analysis(def) if slotted.contains(&c.output_owner(id).unwrap_or(id)) => {
+            def.removable_slot()
+        }
         _ => None,
     }
+}
+
+/// Whether the journal wrote `source` for a point that a command got after a
+/// change: a new root, or one that came back.
+fn is_slot_line(source: &str) -> bool {
+    let call = source.split_once('=').map(|(_, call)| call.trim());
+    call.and_then(script::boundary_slot_owner).is_some()
+}
+
+/// The root commands to save slot by slot: a slot is empty, or the points are
+/// not in the order of the roots. The export fails when the reopened command
+/// would give a root a point that it does not get here.
+fn slotted_roots(c: &Construction) -> Result<HashSet<Id>, ExportError> {
+    struct Slots {
+        roots: usize,
+        labelled: Vec<usize>,
+        lost: Vec<usize>,
+        /// A point has a line of its own, so that the file did not have the
+        /// empty slot before it.
+        grown: bool,
+    }
+    let mut commands = BTreeMap::<Id, Slots>::new();
+    for id in c.ids() {
+        let Def::Analysis(def) = c.def(id) else {
+            continue;
+        };
+        let Some(slot) = def.removable_slot() else {
+            continue;
+        };
+        let lost = c.is_freed_output(id);
+        if !lost && c.label(id).starts_with('\0') {
+            continue;
+        }
+        let command = commands.entry(c.output_owner(id).unwrap_or(id));
+        let command = command.or_insert_with(|| Slots {
+            roots: def.output_count(c),
+            labelled: Vec::new(),
+            lost: Vec::new(),
+            grown: false,
+        });
+        if lost {
+            command.lost.push(slot);
+        } else {
+            command.labelled.push(slot);
+            command.grown |= c.file_definition(id).is_some_and(is_slot_line);
+        }
+    }
+    let gap = |slots: &[usize]| slots.iter().enumerate().any(|(at, &slot)| at != slot);
+    let mut slotted = HashSet::new();
+    for (owner, mut command) in commands {
+        let short = command.labelled.len() < command.roots;
+        let regular = command.lost.is_empty() && !short && !gap(&command.labelled);
+        command.labelled.sort_unstable();
+        let twice = command.labelled.windows(2).any(|two| two[0] == two[1]);
+        // Without its first point a command gives no root a new point.
+        let grows = command.labelled.first().is_none_or(|&slot| slot == 0);
+        let mut all = [&command.labelled[..], &command.lost[..]].concat();
+        all.sort_unstable();
+        all.dedup();
+        let differs = if command.lost.is_empty() {
+            command.grown && gap(&command.labelled)
+        } else {
+            gap(&command.labelled) || gap(&all)
+        };
+        if twice || grows && differs {
+            return Err(failure(
+                "the points of a root command do not match its roots, \
+                 which the export cannot save",
+            ));
+        }
+        if !regular {
+            slotted.insert(owner);
+        }
+    }
+    Ok(slotted)
+}
+
+/// Whether a root command has a point that lost its root and its label.
+pub fn has_lost_root(c: &Construction) -> bool {
+    c.ids()
+        .any(|id| c.is_freed_output(id) && matches!(c.def(id), Def::Analysis(_)))
 }
 
 /// The definitions in the order of the reference's construction list: an
@@ -445,19 +532,22 @@ pub fn ggb<'a>(
     definitions: impl IntoIterator<Item = Definition<'a>>,
     presentation: &Presentation<'_>,
 ) -> Result<Vec<u8>, ExportError> {
+    let slotted = slotted_roots(construction)?;
+    let saved_slot = |id| saved_slot_index(construction, &slotted, id);
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
     if construction.ids().any(|id| {
         construction.is_freed_output(id)
             && !construction.is_deleted_point_row_owner(id)
-            && saved_interval_index(construction.def(id)).is_none()
+            && saved_slot(id).is_none()
     }) {
         return Err(failure(
-            "an interval intersection has an output whose label it freed, \
+            "a command has an output whose label it freed, \
              which the export cannot save as an empty output slot",
         ));
     }
     let mut writer = Writer {
         c: construction,
+        slotted: &slotted,
         presentation,
         xml: Xml::default(),
         images: BTreeMap::new(),
@@ -488,8 +578,7 @@ pub fn ggb<'a>(
     let mut retained_groups = BTreeMap::<Id, Vec<Id>>::new();
     for id in construction.ids() {
         let owner = construction.output_owner(id);
-        if script::retained_output_index(construction.def(id)).is_some()
-            || saved_interval_index(construction.def(id)).is_some()
+        if script::retained_output_index(construction.def(id)).is_some() || saved_slot(id).is_some()
         {
             retained_groups
                 .entry(owner.unwrap_or(id))
@@ -519,7 +608,7 @@ pub fn ggb<'a>(
             })
             .collect::<Result<Vec<_>, _>>()?;
         if let Some(slots) = ids.first().and_then(|&id| {
-            let owner = if saved_interval_index(construction.def(id)).is_some() {
+            let owner = if saved_slot(id).is_some() {
                 construction.output_owner(id).unwrap_or(id)
             } else {
                 id
@@ -550,11 +639,13 @@ pub fn ggb<'a>(
         }
         ids.retain(|&id| !construction.is_blank_cell(id));
         if let Some(&first) = ids.first() {
-            // A returning interval root can carry the journal's slot
-            // definition. The group supplies the original Intersect call.
+            // A returning root can carry the journal's slot definition. The
+            // group supplies the original call.
+            let interval = matches!(construction.def(first),
+                Def::IntersectBoundary(def) if def.interval_index().is_some());
             let source = construction
                 .file_definition(first)
-                .filter(|_| saved_interval_index(construction.def(first)).is_none())
+                .filter(|source| !interval && !is_slot_line(source))
                 .unwrap_or(definition.line);
             if construction.rigid_vertices_need_definitions()
                 && ids
@@ -696,6 +787,8 @@ fn spreadsheet_metadata(c: &Construction, items: usize) -> Result<Option<String>
 
 struct Writer<'a> {
     c: &'a Construction,
+    /// The root commands to save slot by slot ([`slotted_roots`]).
+    slotted: &'a HashSet<Id>,
     presentation: &'a Presentation<'a>,
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
@@ -936,14 +1029,18 @@ impl Writer<'_> {
         Ok(())
     }
 
+    fn saved_slot(&self, id: Id) -> Option<usize> {
+        saved_slot_index(self.c, self.slotted, id)
+    }
+
     fn definition(&mut self, id: Id, outputs: &[Id], line: &str) -> Result<(), ExportError> {
         let c = self.c;
         let def = c.def(id);
         let regular_outputs;
-        let outputs = if saved_interval_index(def).is_some() {
+        let outputs = if self.saved_slot(id).is_some() {
             regular_outputs = {
                 let mut ordered = outputs.to_vec();
-                ordered.sort_by_key(|&id| saved_interval_index(c.def(id)));
+                ordered.sort_by_key(|&id| self.saved_slot(id));
                 ordered
             };
             regular_outputs.as_slice()
@@ -1207,9 +1304,11 @@ impl Writer<'_> {
             {
                 return Ok(());
             }
+            // An expression can multiply an object of that name.
+            let command = outputs.len() > 1 || !matches!(def, Def::Expr(_));
             if name.chars().next().is_some_and(char::is_uppercase)
                 && name.chars().all(char::is_alphanumeric)
-                && c.id(name).is_none()
+                && (command || c.id(name).is_none())
             {
                 let name = match name {
                     "PerpendicularLine" => "OrthogonalLine",
@@ -1344,11 +1443,23 @@ impl Writer<'_> {
                 &[("val", &format!("{polygons},{points},{edges}"))],
             )?;
         }
-        let mut slots: Vec<&str> = outputs
-            .iter()
-            .map(|&id| self.c.label(id))
-            .map(|label| if label.starts_with('\0') { "" } else { label })
-            .collect();
+        let mut slots = Vec::with_capacity(outputs.len());
+        for &id in outputs {
+            // An empty slot of the file this command came from has no object.
+            // After a rebuild a lost root and the one that returned share a slot.
+            let at = self.saved_slot(id).unwrap_or(slots.len());
+            slots.resize(slots.len().max(at + 1), "");
+            let label = self.c.label(id);
+            if !label.starts_with('\0') {
+                slots[at] = label;
+            }
+        }
+        // A reader refuses a command that makes more outputs than it names.
+        if let Some(&id) = outputs.first().filter(|&&id| self.saved_slot(id).is_some()) {
+            if let Def::Analysis(def) = self.c.def(id) {
+                slots.resize(slots.len().max(def.output_count(self.c)), "");
+            }
+        }
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
         if let Some(sizes) = sizes {
@@ -1645,10 +1756,15 @@ impl Xml {
                     '\n' => self.buffer.push_str("&#10;"),
                     '\r' => self.buffer.push_str("&#13;"),
                     '\t' => self.buffer.push_str("&#9;"),
-                    '\0'..='\u{1f}' | '\u{fffe}' | '\u{ffff}' => {
+                    '\0' => {
                         return Err(failure(
                             "a construction attribute contains an invalid XML character",
                         ));
+                    }
+                    // `XMLStringBuilder.appendEncoded` writes the null
+                    // character so too, which stays refused here.
+                    '\u{1}'..='\u{1f}' => {
+                        self.buffer.push_str(&format!("&#x{:x};", u32::from(ch)));
                     }
                     _ => self.buffer.push(ch),
                 }
