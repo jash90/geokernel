@@ -1248,6 +1248,8 @@ pub struct Construction {
     function_values: BTreeMap<Id, expr::Entry>,
     labels: Vec<String>,
     output_labels: BTreeMap<Id, output_labels::LateLabel>,
+    /// The outputs that still wait at the end of the lines that a replay runs.
+    held_outputs: Option<BTreeSet<Id>>,
     labelled_saved_slots: BTreeSet<Id>,
     output_label_changes: output_labels::OutputLabelChanges,
     regular_vertices: BTreeMap<(Id, u32), Id>,
@@ -1360,6 +1362,8 @@ pub struct Construction {
     number_rounding: control::NumberRounding,
     free_booleans: Vec<Id>,
     appearance_channels: std::collections::BTreeMap<Id, [Option<appearance::Channel>; 4]>,
+    /// The channels that have each word, kept from one rename to the next.
+    channel_words: Option<HashMap<String, Vec<(Id, usize)>>>,
     appearances: std::collections::BTreeMap<Id, appearance::Appearance>,
     /// The segments, rays, arcs and sectors that allow intersections
     /// outside themselves (`LimitedPath.allowOutlyingIntersections`).
@@ -1793,6 +1797,22 @@ fn redefinable(def: Def) -> bool {
     )
 }
 
+/// `A_12` as `A_{12}` and back.
+pub fn brace_twin(label: &str) -> Option<String> {
+    let (base, subscript) = label.rsplit_once('_')?;
+    let braced = subscript
+        .strip_prefix('{')
+        .and_then(|index| index.strip_suffix('}'));
+    let index = braced.unwrap_or(subscript);
+    if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some(match braced {
+        Some(_) => format!("{base}_{index}"),
+        None => format!("{base}_{{{index}}}"),
+    })
+}
+
 impl Construction {
     pub fn new() -> Self {
         Self::default()
@@ -1981,24 +2001,7 @@ impl Construction {
 
     /// Resolves an exact label first, then its alternate subscript spelling.
     pub fn resolve_label(&self, label: &str) -> Option<Id> {
-        self.id(label).or_else(|| {
-            let (base, subscript) = label.rsplit_once('_')?;
-            let alternate = if let Some(index) = subscript
-                .strip_prefix('{')
-                .and_then(|index| index.strip_suffix('}'))
-            {
-                if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
-                    return None;
-                }
-                format!("{base}_{index}")
-            } else {
-                if subscript.is_empty() || !subscript.bytes().all(|b| b.is_ascii_digit()) {
-                    return None;
-                }
-                format!("{base}_{{{subscript}}}")
-            };
-            self.id(&alternate)
-        })
+        self.id(label).or_else(|| self.id(&brace_twin(label)?))
     }
 
     pub(crate) fn definition_owner(&self, label: &str) -> Option<Id> {
@@ -3071,6 +3074,9 @@ impl Construction {
         self.proof_intersections.truncate(at.proof_intersections);
         self.segment_carriers.split_off(&Id(at.len));
         self.output_labels.split_off(&Id(at.len));
+        if let Some(held) = &mut self.held_outputs {
+            held.split_off(&Id(at.len));
+        }
         self.labelled_saved_slots.split_off(&Id(at.len));
         self.output_label_changes.discard_since(at.len);
         for (id, stroke) in self.strokes.split_off(&Id(at.len)) {
@@ -3114,6 +3120,7 @@ impl Construction {
         self.appearances.split_off(&Id(at.len));
         self.outlying_intersections.split_off(&Id(at.len));
         self.appearance_channels.split_off(&Id(at.len));
+        self.channel_words = None;
         self.equation_forms.retain(|id, _| id.0 < at.len);
         self.coordinate_styles.retain(|id, _| id.0 < at.len);
         self.symbolic.retain(|id, _| id.0 < at.len);
@@ -4400,9 +4407,11 @@ impl Construction {
 
     /// Gives new objects labels that are free.
     pub(crate) fn relabel_outputs(&mut self, ids: &[Id], labels: &[&str]) {
+        let mut given_up = Vec::with_capacity(ids.len());
         for &id in ids {
             let old = std::mem::take(&mut self.labels[id.0]);
             self.by_label.remove(&old);
+            given_up.push(old);
         }
         for (&id, &label) in ids.iter().zip(labels) {
             let label = label.to_owned();
@@ -4413,10 +4422,13 @@ impl Construction {
             self.by_label.insert(label, id);
         }
         // a label given up lies below the start of its family's search
-        self.label_hints
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clear();
+        let free = |label: &String| !label.starts_with('\0') && self.id(label).is_none();
+        if given_up.iter().any(free) {
+            self.label_hints
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clear();
+        }
     }
 
     fn free_label_as(&mut self, id: Id, freed: String) -> bool {
@@ -6992,7 +7004,11 @@ impl Construction {
         let slot = self.tangent_slot(i).expect("tangent output");
         let helper = self.tangent_outputs[slot].helper;
         let mut state = self.tangent_outputs[helper].state;
+        let before = state;
         state.refresh(self, d, self.continuous_conic_intersections);
+        // The order of the two tangents depends on the positions at the step
+        // that defines the pair and at the next one.
+        self.last_update_requires_replay |= state.settled_since(before);
         let new = state.value(d).unwrap_or(Value::Undefined);
         self.tangent_outputs[helper].state = state;
         let changed = !new.identical(&self.values[i]);
@@ -7741,15 +7757,12 @@ impl Construction {
     }
 
     /// The definitions and colour channels that the readers of `id` keep as
-    /// texts call it `to` from now on.
-    pub(crate) fn rename_in_sources(&mut self, id: Id, from: &str, to: &str) {
+    /// texts call it `to` instead of `names` from now on.
+    pub(crate) fn rename_in_sources(&mut self, id: Id, names: &[&str], to: &str) {
         use crate::{bound, spreadsheet};
 
-        for style in self.appearances.values_mut() {
-            for channel in style.dynamic.channels.iter_mut().flatten() {
-                *channel = bound::rename_words(channel, from, to);
-            }
-        }
+        let name: &bound::NewName = &|name| names.contains(&name).then_some(to);
+        self.rename_in_channels(names, to);
         let mut pending = vec![id];
         let mut seen = std::collections::BTreeSet::new();
         while let Some(parent) = pending.pop() {
@@ -7759,15 +7772,15 @@ impl Construction {
                     pending.push(id);
                 }
                 if let Some(source) = self.file_definition(id) {
-                    let source = bound::rename_line(source, from, to, false);
+                    let source = bound::rename_line(source, name, false);
                     self.retain_file_definition(id, &source);
                 }
                 if let Some(source) = self.construction_sources.get(&id) {
-                    let source = bound::rename_words(source, from, to);
+                    let source = bound::rename_words(source, name);
                     self.remember_construction_source(id, &source);
                 }
                 if let Some(input) = self.cell_inputs.get_mut(&id) {
-                    *input = spreadsheet::renamed_input(input, from, to, false);
+                    *input = spreadsheet::renamed_input(input, name, false);
                 }
             }
         }
@@ -8510,6 +8523,21 @@ impl Construction {
 
 #[cfg(test)]
 mod tests {
+    /// However often a channel has the names of the object.
+    #[test]
+    fn a_rename_writes_a_color_channel_once() {
+        let mut c = crate::script::load("t_{1} = 0.1\nZ = (9, 9)").unwrap();
+        let z = c.id("Z").unwrap();
+        let mut style = c.appearance(z).clone();
+        style.dynamic.channels[0] = Some("t_1 + t_{1} + t_1".into());
+        c.set_appearance(z, style).unwrap();
+        c.rename_in_channels(&["t_{1}", "t_1"], "u");
+        let channel = c.appearance(z).dynamic.channels[0].as_deref();
+        assert_eq!(channel, Some("u + u + u"));
+        // One entry for each write.
+        assert_eq!(c.channel_words.unwrap()["u"], [(z, 0)]);
+    }
+
     #[test]
     fn a_fixed_length_segment_endpoint_moves_on_its_circle() {
         let mut c = crate::script::load(

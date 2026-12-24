@@ -1788,10 +1788,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
                 .painter()
                 .with_clip_rect(rect.intersect(button_ui.clip_rect()));
             let center = if let Some(asset) = picture {
-                let text_height = formula.as_ref().map_or_else(
-                    || if label.is_empty() { 0.0 } else { font.size },
-                    |f| f.size.y,
-                );
+                let text_height = formula
+                    .as_ref()
+                    .map_or(if label.is_empty() { 0.0 } else { font.size }, |f| f.size.y);
                 let tint = (fill != Some(color)).then_some(color);
                 draw::paint_button_picture(&painter, bounds, &asset, text_height, tint)
             } else {

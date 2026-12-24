@@ -4,6 +4,7 @@
 use super::{Construction, Def, Id, Kind, Value};
 use crate::algo::charts::ChartDef;
 use crate::expr;
+use std::mem::discriminant;
 
 /// The change of a chart with parts that gets another definition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +84,23 @@ impl Construction {
         }
     }
 
-    /// Whether `AlgoElement.setFrom` can go from one input of a chart to the
+    /// Whether the command of `old` stays with the inputs of `new`: both are the
+    /// same command, and only constants change (`AlgoElement.setFrom`), or
+    /// nothing does.
+    pub fn sets_inputs(&self, old: Id, new: Id) -> bool {
+        let same = match (self.def(old), self.def(new)) {
+            (Def::Lines(old), Def::Lines(new)) => discriminant(&old) == discriminant(&new),
+            (Def::ConicPart(old), Def::ConicPart(new)) => discriminant(&old) == discriminant(&new),
+            _ => false,
+        };
+        let (old, new) = (self.reads(old), self.reads(new));
+        let mut inputs = old.iter().zip(&new);
+        let set = |(&old, &new): (&Id, &Id)| self.settable_input([Some(old), Some(new)]);
+        let other = |(&old, &new): (&Id, &Id)| expr::inline::differ(self, old, new);
+        same && (inputs.clone().all(set) || !inputs.any(other))
+    }
+
+    /// Whether `AlgoElement.setFrom` can go from one input of a command to the
     /// other: they are one object, or constants of one class.
     fn settable_input(&self, pair: [Option<Id>; 2]) -> bool {
         match pair {
@@ -106,6 +123,7 @@ impl Construction {
         self.is_inline(id)
             && match self.def(id) {
                 Def::Expr(def) => expr::inline::is_constant(self, def),
+                Def::Equation(_) => self.reads(id).is_empty(),
                 def => def.is_free(),
             }
     }

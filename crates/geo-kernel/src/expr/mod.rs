@@ -4383,6 +4383,25 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
 
 mod point_anchor;
 
+/// Whether the parser cannot read `text` and misses an object that it names. A list or a command
+/// hides which of its inputs is missing, so each name is asked for by itself.
+pub fn names_missing_object(c: &Construction, text: &str) -> bool {
+    let fails = |text: &str, error: &str| {
+        parse::parse_argument(c, text).is_err_and(|message| message.starts_with(error))
+    };
+    let bound = crate::bound::Bound::of_saved_text(text, false);
+    let missing = |token: lex::Token| match &token.tok {
+        lex::Tok::Name { text: name, .. } if bound.binds(name, token.start) => false,
+        lex::Tok::Name { text: name, call } if !call => fails(name, "unknown object `"),
+        // `B(2)` of a missing `B` reads as a command.
+        lex::Tok::Name { text: name, .. } => {
+            !is_expression_command(name) && fails(&format!("{name}(1)"), "unknown command `")
+        }
+        _ => false,
+    };
+    fails(text, "") && lex::tokens(text).is_ok_and(|tokens| tokens.into_iter().any(missing))
+}
+
 fn anchor_argument(c: &Construction, text: &str) -> Option<Parsed> {
     let parsed = parse::parse_argument(c, text).ok()?;
     if parsed.uses_var

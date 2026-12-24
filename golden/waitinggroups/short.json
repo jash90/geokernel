@@ -1,0 +1,49 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "waitinggroups-short-001",
+      "group": "waitinggroups",
+      "script": [
+        "A = (0, 0)",
+        "B = (3.5, 0)",
+        "c = Circle(A, 3)",
+        "d = Circle(B, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "{a, b} = Tangent(c, d)", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000aa " },
+        { "action": "move", "label": "B", "x": 6.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 }
+        }
+      ]
+    }
+  ]
+}

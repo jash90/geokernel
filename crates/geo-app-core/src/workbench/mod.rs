@@ -14,6 +14,7 @@ use crate::undo::Undo;
 use crate::view::Camera;
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
+use geo_kernel::algo::conic_parts::ConicPartDef;
 use geo_kernel::kernel::text::{TextOverrides, TextPosition};
 use geo_kernel::kernel::{ConicIntersectionOrder, Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
@@ -530,7 +531,11 @@ impl Workbench {
     }
 
     /// Makes `c` and `log` the whole document.
-    fn replace(&mut self, c: Construction, log: Log) {
+    fn replace(&mut self, mut c: Construction, log: Log) {
+        // A line that waits must not be named by a window of no size.
+        if c.holds_outputs() {
+            c.set_window_size(self.construction.window_size());
+        }
         self.document_generation += 1;
         self.used_by_removed_tools.clear();
         self.fresh_in_first_view.clear();
@@ -573,6 +578,7 @@ impl Workbench {
         self.version += 1;
         self.rebuilds += 1;
         self.reset_undrawn_turtles();
+        self.release_outputs();
         if !self.construction.at_last_step() {
             self.note_protocol_order(true);
         }
@@ -792,11 +798,21 @@ impl Workbench {
         if geo_kernel::script::tools::is_call(&self.construction, &line) {
             return self.with_tool_labels(line);
         }
-        let shape = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
+        let made = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
+            self.carry_view(&mut scratch);
+            // The journal has no frames of an animation.
+            scratch.carry_animations_from(&self.construction);
             let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
+            Some((scratch, id))
+        });
+        let names = |(c, id): &(Construction, Id)| self.output_names(c, *id, &line);
+        if let Some(names) = made.as_ref().and_then(names) {
+            return format!("{{{names}}} = {line}");
+        }
+        let shape = made.map(|(scratch, id)| {
             let id = scratch.id("Probe_").unwrap_or(id);
             let matrix = scratch.elements(id).is_some_and(|list| list.is_matrix());
-            Some((scratch.kind(id), matrix, scratch.turtle(id).is_some()))
+            (scratch.kind(id), matrix, scratch.turtle(id).is_some())
         });
         let is_taken = |label: &str| self.construction.id(label).is_some();
         let label = match shape {
@@ -806,6 +822,40 @@ impl Workbench {
             None => next_label(Kind::Line, is_taken),
         };
         format!("{label} = {line}")
+    }
+
+    /// The names of the outputs of `line`, the command that made `id` in
+    /// `made`: `LabelManager.setLabels` gives them default ones when the
+    /// command has no name. An output that is not defined waits for its name,
+    /// and so does a line after the first defined one: the kernel gives it as
+    /// soon as the output is defined. `None` when the command has no fixed
+    /// number of outputs.
+    fn output_names(&self, made: &Construction, id: Id, line: &str) -> Option<String> {
+        geo_kernel::script::retained_output_index(made.def(id))?;
+        let slots = made.output_slots(id).filter(|slots| slots.len() > 1)?;
+        let kind = made.kind(id);
+        let public = |&id: &Id| !crate::scriptlog::is_internal(made, id);
+        // Random numbers are other ones in the replay.
+        let defined = geo_kernel::script::initial_output_slots(&self.construction, line)
+            .unwrap_or_else(|| slots.iter().map(public).collect());
+        // At a point of the circle the command makes one line of the two.
+        let defined = |&at: &usize| defined.get(at) == Some(&true);
+        let mut defined: Vec<_> = (0..slots.len()).filter(defined).collect();
+        // `AlgoDirectrix` labels its second line first.
+        if matches!(made.def(id), Def::ConicPart(ConicPartDef::Directrix { .. })) {
+            defined.reverse();
+        }
+        // The kernel names a line that waits as soon as it is defined.
+        if kind == Kind::Line {
+            defined.truncate(1);
+        }
+        let mut names = vec!["\"\"".to_owned(); slots.len()];
+        for at in defined {
+            names[at] = next_label(kind, |label| {
+                self.construction.id(label).is_some() || names.iter().any(|name| name == label)
+            });
+        }
+        Some(names.join(", "))
     }
 
     /// `with_label` for a call of a tool with several outputs.
@@ -1131,6 +1181,7 @@ impl Workbench {
                             first,
                             &line,
                         );
+                        self.log.state_last_line(&self.construction);
                         self.log.apply_hidden_requests(&mut self.construction);
                         // The slider dialog writes the saved form of its
                         // angle and shows it (`setEuclidianVisible(true)`).
@@ -1360,10 +1411,8 @@ impl Workbench {
                 doc.kind(id) == Kind::PenStroke && doc.attached_stroke_source(id).is_some()
             })
         };
-        if pinned(&c) || pinned(&self.construction) {
-            let [xmin, xmax, ymin, ymax, xs, ys] = self.construction.view();
-            c.set_view(xmin, xmax, ymin, ymax, xs, ys);
-            c.set_second_view(self.construction.second_view());
+        if c.holds_outputs() || pinned(&c) || pinned(&self.construction) {
+            self.carry_view(&mut c);
         }
         // A replay plays nothing again: the sliders keep where they were.
         c.carry_animations_from(&self.construction);
@@ -1403,6 +1452,15 @@ impl Workbench {
         self.notice = None;
         self.version += 1;
         self.rebuilds += 1;
+        self.release_outputs();
+    }
+
+    /// Gives `c`, which a replay made in the default view, the live one.
+    fn carry_view(&self, c: &mut Construction) {
+        let [xmin, xmax, ymin, ymax, xs, ys] = self.construction.view();
+        c.set_view(xmin, xmax, ymin, ymax, xs, ys);
+        c.set_second_view(self.construction.second_view());
+        c.set_window_size(self.construction.window_size());
     }
 
     fn prune_file_object_styles(styles: &mut FileObjectStyles, c: &Construction) {
@@ -1574,6 +1632,10 @@ impl Workbench {
         let line = self
             .script_polygon_replacement(target, &line)?
             .unwrap_or(line);
+        let line = self
+            .log
+            .new_definition(&mut self.construction, target, &line)
+            .unwrap_or(line);
         let mut snapshot = self.copy(&self.log);
         // Construction.replace reloads the current values of random
         // commands that implement SetRandomValue.
@@ -1662,7 +1724,10 @@ impl Workbench {
         };
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        if self.restore(next).is_err() {
+        let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
+            wb.check_released_labels(c, log)
+        });
+        if restored.is_err() {
             self.abandon_group(group);
             return false;
         }
@@ -2928,6 +2993,8 @@ impl Workbench {
 #[cfg(test)]
 mod animation_tests;
 #[cfg(test)]
+mod bare_group_tests;
+#[cfg(test)]
 mod chart_argument_tests;
 #[cfg(test)]
 mod chart_copy_tests;
@@ -2995,6 +3062,10 @@ pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]
 mod random_tests;
 #[cfg(test)]
+mod single_slot_tests;
+#[cfg(test)]
+mod stated_slot_tests;
+#[cfg(test)]
 mod tangent_pair_tests;
 #[cfg(test)]
 mod tests;
@@ -3003,6 +3074,8 @@ mod text_rounding_tests;
 mod trace;
 #[cfg(test)]
 mod trace_tests;
+#[cfg(test)]
+mod undefined_group_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]
@@ -3010,6 +3083,8 @@ mod views_tests;
 mod visual_style;
 #[cfg(test)]
 mod visual_style_tests;
+#[cfg(test)]
+mod waiting_group_tests;
 mod window;
 
 /// `RelativeCopy.isNumber`: digits with a sign or point, an optional

@@ -228,6 +228,12 @@ impl Slots {
         self.order == other.order && self.first == other.first
     }
 
+    /// Whether the slots got their two points or the order of these after
+    /// `before`.
+    pub(crate) fn settled_since(self, before: Self) -> bool {
+        before.first && !self.first || before.needs_permutation && !self.needs_permutation
+    }
+
     pub(crate) fn before_restore(mut self) -> Self {
         self.needs_permutation = false;
         self

@@ -1,0 +1,1038 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "lateoutputs-latebare-001",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "P = (2, 0)",
+        "c = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Tangent(P, c)", "reported": false, "message": null },
+        { "action": "move", "label": "P", "x": 0.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "g": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": false },
+          "g": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "g": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "g": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-002",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "B = (3.5, 0)",
+        "c = Circle(A, 3)",
+        "d = Circle(B, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Tangent(c, d)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 6.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "move", "label": "B", "x": 6.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": -2.46195541994487, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": 2.46195541994487, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": -2.46195541994487, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": 2.46195541994487, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-003",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "B = (3.5, 0)",
+        "c = Circle(A, 3)",
+        "d = Circle(B, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Tangent(c, d)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 6.0, "y": 0.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": -2.46195541994487, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.7142857142857135, "b": 2.46195541994487, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": -2.8284271247461725, "c": -9.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0000000000000033, "b": 2.8284271247461725, "c": -9.0 },
+          "h": { "type": "line", "defined": true, "a": 1.999999999999998, "b": -2.2360679774997796, "c": -9.0 },
+          "i": { "type": "line", "defined": true, "a": 1.999999999999998, "b": 2.236067977499779, "c": -9.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-004",
+      "group": "lateoutputs",
+      "script": [
+        "k = -1",
+        "h: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Vertex(h)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "k", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": -1.4142135623730951 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-005",
+      "group": "lateoutputs",
+      "script": [
+        "k = 2",
+        "e: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Focus(e)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-006",
+      "group": "lateoutputs",
+      "script": [
+        "k = 2",
+        "e: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Vertex(e)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": -1.4142135623730951 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.4142135623730951 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": false },
+          "D": { "type": "point", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": -1.4142135623730951 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.4142135623730951 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": -1.4142135623730951 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.4142135623730951 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-007",
+      "group": "lateoutputs",
+      "script": [
+        "k = 2",
+        "e: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Directrix(e)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "f": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "g": { "type": "line", "defined": false },
+          "f": { "type": "line", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "f": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 2.82842712474619 },
+          "f": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": -2.82842712474619 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-008",
+      "group": "lateoutputs",
+      "script": [
+        "k = 2",
+        "e: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Axes(e)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.4142135623730951],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -0.0, "c": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-009",
+      "group": "lateoutputs",
+      "script": [
+        "k = -1",
+        "h: x^2 + k y^2 = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Asymptote(h)", "reported": false, "message": null },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": -0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": false },
+          "g": { "type": "line", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": -0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "f": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -2.0, "c": -0.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-010",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 0)",
+        "C = (0, 2)",
+        "D = (1, 3)",
+        "g = Line(A, B)",
+        "h = Line(C, D)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "AngularBisector(g, h)", "reported": false, "message": null },
+        { "action": "move", "label": "D", "x": 1.0, "y": 2.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": -2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -0.3826834323650897, "b": 0.9238795325112867, "c": -0.7653668647301795 },
+          "i": { "type": "line", "defined": true, "a": -0.9238795325112867, "b": -0.3826834323650897, "c": -1.8477590650225735 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+          "i": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -0.3826834323650897, "b": 0.9238795325112867, "c": -0.7653668647301795 },
+          "i": { "type": "line", "defined": true, "a": -0.9238795325112867, "b": -0.3826834323650897, "c": -1.8477590650225735 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -0.3826834323650897, "b": 0.9238795325112867, "c": -0.7653668647301795 },
+          "i": { "type": "line", "defined": true, "a": -0.9238795325112867, "b": -0.3826834323650897, "c": -1.8477590650225735 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-011",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "c = Circle(A, 1)",
+        "g = Line(A, B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Tangent(g, c)", "reported": false, "message": null },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "g": { "type": "line", "defined": false },
+          "f": { "type": "line", "defined": false },
+          "h": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "f": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-latebare-012",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "P = (2, 0)",
+        "c = Circle(A, 1)",
+        "f = 3",
+        "g_{1} = 4"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Tangent(P, c)", "reported": false, "message": null },
+        { "action": "run", "line": "Tangent(P, c)", "reported": false, "message": null },
+        { "action": "run", "line": "Vertex(c)", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 },
+          "g_{1}": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 },
+          "g_{1}": { "type": "number", "defined": true, "value": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "h": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 },
+          "g_{1}": { "type": "number", "defined": true, "value": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "h": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+          "i": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "j": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 },
+          "g_{1}": { "type": "number", "defined": true, "value": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "h": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+          "i": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "j": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+          "B": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 },
+          "g_{1}": { "type": "number", "defined": true, "value": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "h": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+          "i": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "j": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+          "B": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::{
     literal as text_literal, push_escaped_char, Properties as TextProperties,
 };
-use geo_kernel::script::{exec, is_vector_label, multi_output_count};
+use geo_kernel::script::{exec, initial_output_slots, is_vector_label, multi_output_count};
 use geo_kernel::{Construction, Id, Kind, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -2051,6 +2051,12 @@ impl Converter {
             .then(|| multi_output_count(&self.kernel, &call))
             .flatten()
         {
+            Some(Ok(4)) if name == "Tangent" && outputs.len() < 4 => {
+                format!(
+                    "{{{}}} = {call}",
+                    self.tangent_names(&call, outputs).join(", ")
+                )
+            }
             // A command that makes several objects: every output gets its label.
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
@@ -2067,6 +2073,24 @@ impl Converter {
             labels: labelled,
             auto: false,
         }])
+    }
+
+    /// The names of the common tangents of two conics with an empty one for
+    /// each that a short list leaves out. Files of version 1.4.0 and before
+    /// list only the tangents that were defined: with an arc they need not be
+    /// the first ones.
+    fn tangent_names(&self, call: &str, outputs: &[String]) -> Vec<String> {
+        let slots = initial_output_slots(&self.kernel, call).unwrap_or_default();
+        if slots.iter().filter(|&&defined| defined).count() != outputs.len() {
+            return outputs.to_vec();
+        }
+        let mut names = outputs.iter().cloned();
+        let name = |defined| if defined { names.next() } else { None };
+        slots
+            .into_iter()
+            .map(name)
+            .map(Option::unwrap_or_default)
+            .collect()
     }
 
     /// The numbers of polygons, points and edges the file names as outputs

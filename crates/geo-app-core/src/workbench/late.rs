@@ -5,6 +5,7 @@ use super::Workbench;
 use crate::scriptlog::late::{same_outputs, waiting_slots};
 use crate::scriptlog::Log;
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
+use geo_kernel::kernel::Construction;
 use geo_kernel::Id;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,10 +17,37 @@ impl Workbench {
         self.follow_output_labels(&changes);
     }
 
+    /// The lines of a replay or a text are at their end: an output that waits
+    /// takes its label now if the window of the document defines it.
+    pub(super) fn release_outputs(&mut self) {
+        let changes = self.log.release_outputs(&mut self.construction);
+        self.follow_output_labels(&changes);
+        self.log.state_waiting_lines(&self.construction);
+    }
+
+    /// Refuses the replay `c` of a new definition when an output would take its
+    /// label at the end of the lines and `log`, its journal, could not be
+    /// replayed with it: a line before that reads the name as an empty cell,
+    /// which has no line of its own.
+    pub(super) fn check_released_labels(&self, c: &Construction, log: &Log) -> Result<(), String> {
+        // A replay fails with an output that is defined between the lines.
+        let defined = |id| c.value(id).is_defined();
+        if !c.holds_outputs() || !c.unlabelled_outputs().any(defined) {
+            return Ok(());
+        }
+        let (mut made, mut log) = self.replay(log)?;
+        self.carry_view(&mut made);
+        log.release_outputs(&mut made);
+        if log.line_labels.is_empty() {
+            return Ok(());
+        }
+        self.replay(&log).map(|_| ())
+    }
+
     /// Refuses the rename `pairs` when `log`, the journal after it, would give
     /// an output of a renamed object's command another label than it has or
-    /// waits for now: the line lists the labels that are there, and the others
-    /// follow from them.
+    /// waits for now: the line lists the labels that are there, and what a
+    /// point waits for follows from them.
     pub(super) fn check_awaited_labels(
         &self,
         log: &Log,

@@ -2086,6 +2086,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         | Step::ReloadGgb
                         | Step::Move { .. }
                         | Step::SetNumber { .. }
+                        | Step::OutlyingIntersections { .. }
                 ) && runs_scripts(&case.steps) =>
             {
                 previous_keys = Some(keys);

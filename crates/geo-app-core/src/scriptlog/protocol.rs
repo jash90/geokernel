@@ -62,11 +62,6 @@ impl Protocol {
         }
     }
 
-    /// With the object `from` named `to`.
-    pub fn renamed(&self, from: &str, to: &str) -> Self {
-        self.relabelled(|label| if label == from { to } else { label }.to_owned())
-    }
-
     /// With every label replaced by its `name`.
     pub fn relabelled(&self, name: impl Fn(&str) -> String) -> Self {
         let mut breakpoints = Labels::default();

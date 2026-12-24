@@ -19,6 +19,7 @@ use super::clip::{grows_by_form, renamed_line};
 use super::*;
 use cells::{command, definition};
 use compare::same_document;
+use geo_kernel::kernel::output_labels::LateLabel;
 use geo_kernel::kernel::Checkpoint;
 pub(crate) use lines::LineLabels;
 pub(super) use loaded::{LoadedLabels, Written};
@@ -27,20 +28,59 @@ mod cells;
 mod compare;
 mod lines;
 mod loaded;
+mod redefined;
 
 /// The line of `entry` with every output of its command in a slot of its
-/// own: an output without a label leaves its slot empty.
+/// own. A line without a label has the name that it waits for in quotes, and
+/// so has a point of a command without a name (its line says it already). Any
+/// other output without a label leaves its slot empty.
 fn slot_entry(c: &Construction, entry: &Entry, slots: &[Id]) -> Entry {
+    let head = entry.line.split_once('=').map_or("", |(head, _)| head);
+    let says = |id: &Id| c.kind(*id) == Kind::Line || head.contains('"');
     let label = |&id: &Id| public_label(c, id);
+    let slot = |id: &Id| match c.awaited_label(*id).filter(|_| says(id)) {
+        _ if label(id).is_some() => label(id).unwrap_or_default().into(),
+        Some(LateLabel::Wanted(name)) => format!("\"{name}\"").into(),
+        Some(LateLabel::Default) => "\"\"".into(),
+        Some(LateLabel::Dormant) | None => Cow::Borrowed(""),
+    };
     Entry {
-        line: slot_line(entry, slots.iter().map(|id| label(id).unwrap_or_default())),
+        line: slot_line(entry, slots.iter().map(slot)),
         labels: slots.iter().filter_map(label).map(str::to_owned).collect(),
     }
 }
 
-fn slot_line<'a>(entry: &Entry, labels: impl Iterator<Item = &'a str>) -> String {
+fn slot_line<S: std::borrow::Borrow<str>>(
+    entry: &Entry,
+    labels: impl Iterator<Item = S>,
+) -> String {
     let labels = labels.collect::<Vec<_>>().join(", ");
     format!("{{{labels}}} = {}", definition(entry))
+}
+
+/// `line` with `awaited` in place of every name that its outputs wait for.
+fn with_awaited(line: &str, awaited: impl Fn(&str) -> String) -> Option<String> {
+    let (head, rhs) = line.split_once('=')?;
+    if !head.starts_with('{') || !head.contains('"') {
+        return None;
+    }
+    let slot = |(at, part): (usize, &str)| match at % 2 {
+        0 => part.trim_end_matches('~').to_owned(),
+        _ => awaited(part),
+    };
+    let head: String = head.split('"').enumerate().map(slot).collect();
+    Some(format!("{head}={rhs}"))
+}
+
+/// `line` with `~` before the names that its outputs wait for: a replay then
+/// gives the labels where an update defines the outputs, not at its end.
+fn released_line(line: &str) -> Option<String> {
+    with_awaited(line, |name| format!("~\"{name}\""))
+}
+
+/// `line` with a default name for every output that waits for its label.
+pub(super) fn unnamed_line(line: &str) -> Option<String> {
+    with_awaited(line, |_| "\"\"".to_owned())
 }
 
 fn public_label(c: &Construction, id: Id) -> Option<&str> {
@@ -61,6 +101,20 @@ pub(super) fn waiting_entry(c: &Construction, entry: &Entry) -> Option<Entry> {
     let slots = waiting_slots(c, c.id(entry.labels.first()?)?)?;
     let stated = slot_entry(c, entry, &slots);
     (stated.labels == entry.labels).then_some(stated)
+}
+
+/// `entry` with what the lines of its command wait for, if its own line does
+/// not say it: a replay must not find out again which line has the label.
+fn waiting_lines(c: &Construction, entry: &Entry) -> Option<Entry> {
+    let first = c.id(entry.labels.first()?)?;
+    let slots = c
+        .output_slots(first)
+        .filter(|_| c.kind(first) == Kind::Line)?;
+    if slots.iter().all(|&id| c.awaited_label(id).is_none()) {
+        return None;
+    }
+    let stated = slot_entry(c, entry, &slots);
+    (stated.labels == entry.labels && stated.line != entry.line).then_some(stated)
 }
 
 /// `entry` with the labels stated that its line leaves to the kernel;
@@ -204,6 +258,54 @@ fn defines(
         || (owner(id) == id && slots.unwrap_or_default().iter().all(alone))
 }
 
+/// The first of the `lines` with the label `label` that defines the object
+/// `id`: the later ones define it again. `None` for an output whose label is
+/// in no line yet.
+fn first_definition(
+    c: &Construction,
+    id: Id,
+    label: &str,
+    lines: &[(usize, &Entry)],
+    holder: &dyn Fn(&str) -> Option<Id>,
+) -> Option<usize> {
+    // A command that lost an output freed its label for another object.
+    let freed = growth_owner(c, label).is_some_and(|first| c.is_freed_output(first));
+    let mut start = None;
+    for &(at, entry) in lines.iter().rev() {
+        let slot = boundary_slot_owner(entry.rhs()).is_some();
+        let lost = slot || (freed && BoundaryOutputs::is_command(entry.rhs()));
+        let newest = start.is_none();
+        let defines = defines(c, entry, id, label, holder, newest);
+        if start.is_some() && (lost || !defines) {
+            break;
+        }
+        if defines {
+            start = Some(at);
+            if slot {
+                break;
+            }
+        }
+    }
+    start
+}
+
+/// The outputs of the commands that made `ids`, for every command once.
+fn groups(c: &Construction, ids: impl Iterator<Item = Id>) -> Vec<Vec<Id>> {
+    let owners: BTreeSet<Id> = ids.map(|id| c.output_owner(id).unwrap_or(id)).collect();
+    let slots = owners.into_iter().filter_map(|id| c.output_slots(id));
+    slots.collect()
+}
+
+/// What each name is after `renames`, one object after the other.
+pub(crate) fn last_names(renames: &[(String, String)]) -> HashMap<&str, &str> {
+    let mut names: HashMap<&str, &str> = HashMap::new();
+    for (from, to) in renames.iter().rev() {
+        let last = names.get(to.as_str()).copied().unwrap_or(to);
+        names.insert(from.as_str(), last);
+    }
+    names
+}
+
 /// Whether the command that made `id` has the same outputs in `made`, with
 /// the labels that `name` gives them, and the ones without a label wait for
 /// the same one.
@@ -237,6 +339,15 @@ impl Log {
         self.settle_with(c, &|_, _| ())
     }
 
+    /// The lines of the replay `c` are at their end: its outputs take their
+    /// labels.
+    pub(crate) fn release_outputs(&mut self, c: &mut Construction) -> OutputLabelChanges {
+        if c.release_outputs() {
+            self.keep_texts(c, &OutputLabelChanges::default());
+        }
+        self.settle_output_labels(c)
+    }
+
     /// `born` writes the lines of the outputs that the same updates made.
     pub(super) fn settle_with(
         &mut self,
@@ -258,29 +369,61 @@ impl Log {
         } else {
             self.displacing(c, &changes)
         };
-        let written = displaced.as_ref().and_then(|displaced| {
-            let stated = checked(displaced.publishing(c, &changes));
-            stated.or_else(|| (!changes.renames.is_empty()).then(|| checked(displaced.clone()))?)
+        // An output made room for another one of its command: the line cannot
+        // stay as it was typed, so a text with one of the names becomes its own
+        // definition when the formula in its cell would be read.
+        let published: HashSet<Id> = changes.published.iter().copied().collect();
+        let made_room = |&id: &Id| {
+            let published = |id: &Id| published.contains(id);
+            let slots = c.output_slots(id).unwrap_or_default();
+            !published(&id) && slots.iter().any(published)
+        };
+        let made_room = changes.displaced.iter().any(made_room);
+        let stated = displaced.as_ref().and_then(|log| {
+            let log = log.publishing(c, &changes);
+            let mut named = made_room.then(|| log.clone());
+            checked(log).or_else(|| {
+                named.as_mut()?.keep_texts(c, &changes);
+                checked(named?)
+            })
         });
-        *self = written.unwrap_or_else(|| {
-            let waits = changes
-                .displaced
-                .iter()
-                .any(|&id| waiting_slots(c, id).is_some());
-            let settled = !waits && !changes.published.is_empty();
-            let outside = displaced.filter(|log| settled && log.lacks(c, &changes.published));
-            let mut log = match outside {
-                Some(mut log) => {
-                    log.line_labels.note_published(c, &changes);
-                    log
-                }
-                None => {
-                    let mut log = self.renamed_beside_lines(c, &changes.renames);
-                    log.line_labels.note(c, &changes);
-                    log
-                }
-            };
-            born(&mut log, c);
+        *self = stated.unwrap_or_else(|| {
+            let displaced = displaced.map(|log| log.without_holds());
+            let renamed = displaced.clone().filter(|_| !changes.renames.is_empty());
+            let mut log = renamed.and_then(checked).unwrap_or_else(|| {
+                let waits = |&id: &Id| waiting_slots(c, id).is_some();
+                let settled = !changes.published.is_empty() && !changes.displaced.iter().any(waits);
+                let lacks = |log: &Log| settled && log.lacks(c, &changes.published);
+                let mut log = match displaced.filter(lacks) {
+                    Some(mut log) => {
+                        log.line_labels.note_published(c, &changes);
+                        log
+                    }
+                    None => {
+                        let released = |texts: bool| {
+                            let mut log = self.without_holds();
+                            if texts {
+                                log.keep_texts(c, &changes);
+                            }
+                            let mut log = log.renamed_beside_lines(c, &changes.renames);
+                            log.line_labels.note(c, &changes);
+                            log
+                        };
+                        if let Some(log) = checked(released(false)) {
+                            return log;
+                        }
+                        // The replay gives a label where the update is, so it can
+                        // read a formula that left a text before the last line.
+                        if let Some(log) = checked(released(true)) {
+                            return log.published(c, &changes).unwrap_or(log);
+                        }
+                        released(false)
+                    }
+                };
+                born(&mut log, c);
+                log
+            });
+            log.state_waiting_lines(c);
             log
         });
         self.note_published(c, &changes);
@@ -297,14 +440,18 @@ impl Log {
         if changes.published.is_empty() && changes.renames.is_empty() {
             return;
         }
-        let mut displaced = changes.displaced.iter();
-        if displaced.all(|id| changes.published.contains(id)) {
-            if let Some(written) = self.publishing(c, &changes).replaying(c) {
-                *self = written;
-                return;
-            }
+        match self.published(c, &changes) {
+            Some(written) => *self = written,
+            None => self.line_labels.note(c, &changes),
         }
-        self.line_labels.note(c, &changes);
+    }
+
+    /// The journal with the new labels in its lines, if a replay makes `c`
+    /// again.
+    fn published(&self, c: &Construction, changes: &OutputLabelChanges) -> Option<Log> {
+        let mut displaced = changes.displaced.iter();
+        let written = displaced.all(|id| changes.published.contains(id));
+        written.then(|| self.publishing(c, changes).replaying(c))?
     }
 
     fn note_published(&mut self, c: &Construction, changes: &OutputLabelChanges) {
@@ -333,31 +480,56 @@ impl Log {
     /// The journal with the new names of the objects that made room for a
     /// label in what it says beside its lines: that is about the end of them.
     fn renamed_beside_lines(&self, c: &Construction, renames: &[(String, String)]) -> Log {
-        let lines = self.ops.items().len();
-        renames.iter().fold(self.clone(), |log, (from, to)| {
-            log.renamed_exactly(c, from, to, lines).unwrap_or(log)
-        })
+        let label = |to| NewLabel {
+            to,
+            start: usize::MAX,
+            keep_texts: false,
+        };
+        let labels = last_names(renames);
+        let labels = labels.into_iter().map(|(from, to)| (from, label(to)));
+        self.renamed_all(c, &labels.collect())
+            .expect("no line changes")
     }
 
     /// The journal with the objects that made room for a label under their
     /// new one. `None` when a line cannot be written so.
     fn displacing(&self, c: &Construction, changes: &OutputLabelChanges) -> Option<Log> {
-        let mut log = self.clone();
-        let renames: Vec<_> = changes.renames.iter().zip(&changes.displaced).collect();
-        for (at, &((from, to), &id)) in renames.iter().enumerate() {
-            log = log.without_cell_edits(c, id, from, to);
-            // The lines have the labels before the renames that follow.
-            let holder = |label: &str| {
-                let later = renames[at..].iter().find(|((from, _), _)| from == label);
-                later
-                    .map(|(_, &id)| id)
-                    .or_else(|| c.id(label).filter(|id| !changes.published.contains(id)))
-            };
-            if let Some(start) = log.first_definition(c, id, from, &holder) {
-                log = log.renamed_exactly(c, from, to, start).ok()?;
+        // An output that got the label in the same updates is in no line.
+        let mut seen: BTreeSet<Id> = changes.published.iter().copied().collect();
+        let displaced = changes.renames.iter().zip(&changes.displaced);
+        let displaced: Vec<(Id, &str, &str)> = displaced
+            .filter(|(_, &id)| seen.insert(id))
+            .map(|((from, _), &id)| (id, from.as_str(), c.label(id)))
+            .collect();
+        let log = self.without_cell_edits(c, &displaced);
+        // The lines have the old labels.
+        let ids: HashMap<&str, Id> = displaced.iter().map(|&(id, from, _)| (from, id)).collect();
+        let holder = |label: &str| {
+            let id = ids.get(label).copied();
+            id.or_else(|| c.id(label).filter(|id| !seen.contains(id)))
+        };
+        let mut lines: HashMap<&str, Vec<(usize, &Entry)>> = HashMap::new();
+        for (at, op) in log.ops.items().into_iter().enumerate() {
+            let Op::Define(entry) = op else { continue };
+            for label in &entry.labels {
+                if ids.contains_key(label.as_str()) {
+                    lines.entry(label).or_default().push((at, entry));
+                }
             }
         }
-        Some(log)
+        let label = |&(id, from, to)| {
+            let start = first_definition(c, id, from, lines.get(from)?, &holder)?;
+            // An output of a command that made room for another one.
+            let keep_texts = c.output_slots(id).is_some();
+            let label = NewLabel {
+                to,
+                start,
+                keep_texts,
+            };
+            Some((from, label))
+        };
+        let labels = displaced.iter().filter_map(label).collect();
+        log.renamed_all(c, &labels).ok()
     }
 
     /// The journal with the labels of `changes` in the lines of their
@@ -366,61 +538,82 @@ impl Log {
     /// its labels.
     fn publishing(&self, c: &Construction, changes: &OutputLabelChanges) -> Log {
         let outputs = changes.published.iter().chain(&changes.displaced);
-        let groups = outputs.filter_map(|&id| c.output_slots(id)).collect();
-        self.stating(c, groups, &changes.published, true)
+        self.stating(c, groups(c, outputs.copied()), &changes.published, true)
     }
 
-    /// The first line that defines the object `id`, whose lines call it
-    /// `label`: the later ones define it again. `None` for an output whose
-    /// label is in no line yet.
-    fn first_definition(
-        &self,
-        c: &Construction,
-        id: Id,
-        label: &str,
-        holder: &dyn Fn(&str) -> Option<Id>,
-    ) -> Option<usize> {
+    /// The command of the last line just ran: see [`waiting_lines`].
+    pub(crate) fn state_last_line(&mut self, c: &Construction) {
+        let Some(Op::Define(entry)) = self.ops.last() else {
+            return;
+        };
+        if let Some(stated) = waiting_lines(c, entry) {
+            let typed = entry.clone();
+            self.ops.replace_last(Op::Define(stated));
+            self.record_cell_input(&typed);
+        }
+    }
+
+    /// The same for every line, at the end of a replay or of a text. A line
+    /// that does not have a label of its command stays as it is.
+    pub(crate) fn state_waiting_lines(&mut self, c: &Construction) {
+        let waiting = c
+            .unlabelled_outputs()
+            .filter(|&id| c.kind(id) == Kind::Line);
+        let groups = groups(c, waiting);
+        if !groups.is_empty() {
+            *self = self.stating(c, groups, &[], false);
+        }
+    }
+
+    /// The journal whose outputs take their labels where the updates give
+    /// them instead of at the end of its lines.
+    fn without_holds(&self) -> Log {
+        self.with_lines(|entry| released_line(&entry.line))
+    }
+
+    /// The journal after its outputs forgot the names that they waited for. A
+    /// name with a `~` stays: an update before the end of the lines gives it.
+    pub(super) fn with_forgotten_names(&self) -> Log {
+        self.with_lines(|entry| {
+            let (head, _) = entry.line.split_once('=')?;
+            let line = unnamed_line(&entry.line).filter(|_| !head.contains('~'))?;
+            (line != entry.line).then_some(line)
+        })
+    }
+
+    /// The journal with the lines that `written` has another text for.
+    fn with_lines(&self, written: impl Fn(&Entry) -> Option<String>) -> Log {
+        let written = |op: &Op| match op {
+            Op::Define(entry) => written(entry),
+            _ => None,
+        };
+        let mut log = self.clone();
         let ops = self.ops.items();
-        let named = ops
-            .iter()
-            .enumerate()
-            .rev()
-            .filter_map(|(at, op)| match op {
-                Op::Define(entry) if entry.labels.iter().any(|l| l == label) => Some((at, entry)),
-                _ => None,
-            });
-        // A command that lost an output freed its label for another object.
-        let freed = growth_owner(c, label).is_some_and(|first| c.is_freed_output(first));
-        let mut start = None;
-        for (at, entry) in named {
-            let slot = boundary_slot_owner(entry.rhs()).is_some();
-            let lost = slot || (freed && BoundaryOutputs::is_command(entry.rhs()));
-            let newest = start.is_none();
-            let defines = defines(c, entry, id, label, holder, newest);
-            if start.is_some() && (lost || !defines) {
-                break;
-            }
-            if defines {
-                start = Some(at);
-                if slot {
-                    break;
+        if let Some(start) = ops.iter().position(|op| written(op).is_some()) {
+            log.ops = self.ops.prefix(start);
+            for &op in &ops[start..] {
+                match (op, written(op)) {
+                    (Op::Define(entry), Some(line)) => {
+                        let labels = entry.labels.clone();
+                        log.ops.push(Op::Define(Entry { labels, line }));
+                        log.record_cell_input(entry);
+                    }
+                    _ => log.ops.push(op.clone()),
                 }
             }
         }
-        start
+        log
     }
 
     /// The journal ready for renames: the line of a command with outputs that
     /// wait for their label lists all of them.
     pub(crate) fn ready_for_renames(&self, c: &Construction, pairs: &[(String, String)]) -> Log {
-        let mut log = self.clone();
-        let mut groups = Vec::new();
-        for (from, to) in pairs {
-            let Some(id) = c.id(from) else { continue };
-            log = log.without_cell_edits(c, id, from, to);
-            groups.extend(waiting_slots(c, id));
-        }
-        log.stating(c, groups, &[], false)
+        let renames = pairs.iter();
+        let renames = renames.filter_map(|(from, to)| Some((c.id(from)?, from.as_str(), &to[..])));
+        let renames: Vec<_> = renames.collect();
+        let groups = renames.iter().filter_map(|&(id, ..)| waiting_slots(c, id));
+        self.without_cell_edits(c, &renames)
+            .stating(c, groups.collect(), &[], false)
     }
 
     /// The journal with a slot for every output in the lines of the commands
@@ -451,8 +644,13 @@ impl Log {
             };
             let old = labels.clone().flatten().any(|(_, new)| !new);
             if old && labels.all(|label| label.is_some_and(|(other, _)| *other == group)) {
-                if let Some(slots) = groups.remove(&group) {
-                    lines.insert(at, slot_entry(c, entry, &slots));
+                let Some(slots) = groups.remove(&group) else {
+                    continue;
+                };
+                let stated = slot_entry(c, entry, &slots);
+                // Without new labels one that is in no line stays outside.
+                if later || (stated.labels == entry.labels && stated.line != entry.line) {
+                    lines.insert(at, stated);
                 }
             }
         }

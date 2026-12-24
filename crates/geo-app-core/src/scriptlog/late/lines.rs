@@ -11,6 +11,10 @@ use super::*;
 pub(crate) struct LineLabels(BTreeMap<String, Option<String>>);
 
 impl LineLabels {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub(crate) fn contains(&self, label: &str) -> bool {
         self.0.contains_key(label)
     }
@@ -145,7 +149,7 @@ impl Log {
                 if labels.iter().any(|own| own == label)
                     || other.is_some_and(|other| reads(c, id, other))
                 {
-                    line = rename_line(&line, written, label, c.is_independent_text(id));
+                    line = rename_line(&line, &renaming(written, label), c.is_independent_text(id));
                 }
             }
             log.ops.push(Op::Define(Entry { labels, line }));

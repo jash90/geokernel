@@ -421,7 +421,7 @@ impl Construction {
         self.tool_instances.by_id.insert(invocation, instance);
     }
 
-    fn refresh_tool_instance(&self, instance: &mut Instance) -> bool {
+    fn refresh_tool_instance(&mut self, instance: &mut Instance) -> bool {
         if instance
             .inputs
             .iter()
@@ -450,7 +450,9 @@ impl Construction {
                     dirty.insert(local.evaluation_rank(Id(id)));
                 }
             }
+            local.last_update_requires_replay = false;
             local.propagate_dirty(dirty, 0);
+            self.last_update_requires_replay |= local.last_update_requires_replay;
             return true;
         }
 

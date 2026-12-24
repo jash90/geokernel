@@ -1,0 +1,1061 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-textname-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=t",
+          "cells": { "D1": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 2, 0)",
+          "observe": [
+            "t",
+            "t_{1}"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "p = PerpendicularLine(A, t)",
+          "observe": [
+            "p"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "q = Slope(t)",
+          "observe": [
+            "q"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "Rename(D1, \"u\")",
+          "observe": [],
+          "cells": {},
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "zz = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ],
+          "cells": {},
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": {},
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "zy = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ],
+          "cells": {},
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=t",
+          "cells": { "D1": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 2, 0)",
+          "observe": [
+            "t",
+            "t_{1}"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "p = PerpendicularLine(A, t)",
+          "observe": [
+            "p"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "q = Slope(t)",
+          "observe": [
+            "q"
+          ],
+          "cells": { "D1": "t" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7",
+          "cells": { "D1": "7" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "zz = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ],
+          "cells": { "D1": "7" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "reload",
+          "cells": { "D1": "7" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "zy = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ],
+          "cells": { "D1": "7" },
+          "outputs": {
+            "p": { "type": "line", "defined": true, "a": 1.5, "b": 0.8660254037844387, "c": -0.0 },
+            "q": { "type": "number", "defined": true, "value": 0.5773502691896258 },
+            "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=Slope(t_{1})",
+          "cells": { "E4": "Slope(t_{1})" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 0.2)",
+          "observe": [],
+          "cells": { "E4": "Slope(t_{1})" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "Slope(t_{1})" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "Slope(t_{1})", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t_{1}",
+          "cells": { "E4": "t_{1}" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 0.2)",
+          "observe": [],
+          "cells": { "E4": "t_{1}" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "clipboard": "",
+          "cells": { "E4": "t_{1}" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t"
+          ],
+          "definitions": { "c": "Circle(A, 0.2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(P, c)", "t": "Tangent(P, c)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t": true },
+          "cells": { "E4": "t_{1}", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.2 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": -0.18330302779823363, "b": -0.42, "c": 0.09165151389911681 },
+            "t": { "type": "line", "defined": true, "a": 0.1833030277982336, "b": -0.42, "c": -0.0916515138991168 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(c, d)",
+          "observe": [],
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=Slope(t_{3})",
+          "cells": { "E4": "Slope(t_{3})" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 2)",
+          "observe": [],
+          "cells": { "E4": "Slope(t_{3})" },
+          "outputs": {}
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "clipboard": "",
+          "cells": { "E4": "Slope(t_{3})" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1", "H2": "2" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3",
+          "labels": [
+            "A",
+            "B",
+            "P",
+            "c",
+            "d",
+            "t_{1}",
+            "t_{2}",
+            "t_{4}",
+            "t_{3}"
+          ],
+          "definitions": { "c": "Circle(A, 2)", "d": "Circle(B, 1)", "t_{1}": "Tangent(c, d)", "t_{2}": "Tangent(c, d)", "t_{4}": "Tangent(c, d)", "t_{3}": "Tangent(c, d)" },
+          "shown": { "A": true, "B": true, "P": true, "c": true, "d": true, "t_{1}": true, "t_{2}": true, "t_{4}": true, "t_{3}": true },
+          "cells": { "E4": "Slope(t_{3})", "H1": "1", "H2": "2", "H3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            "B": { "type": "point", "defined": true, "x": 3.5, "y": 0.0 },
+            "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "d": { "type": "circle", "defined": true, "cx": 3.5, "cy": 0.0, "r": 1.0 },
+            "t_{1}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": -1.9166296949998212, "c": -4.0 },
+            "t_{2}": { "type": "line", "defined": true, "a": 0.5714285714285706, "b": 1.9166296949998214, "c": -4.0 },
+            "t_{4}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": -1.0301575072754257, "c": -4.0 },
+            "t_{3}": { "type": "line", "defined": true, "a": 1.7142857142857149, "b": 1.0301575072754257, "c": -4.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ use super::late_reader_tests::{
 };
 use super::late_tests::{assert_replays, documents, labels, set, Document};
 use super::sheet::{SheetChange, SheetLine};
+use super::waiting_group_tests::slots;
 use super::{late_tests, Workbench};
 use crate::spreadsheet::{Insert, Selection};
 use geo_kernel::spreadsheet::Address;
@@ -173,7 +174,7 @@ fn a_rebuild_gives_default_names_again() {
 const NAMES: [&str; 2] = ["V_{3}", "V_{4}"];
 
 /// Plays the slider `k` until the conic is an ellipse with four vertices.
-fn play(wb: &mut Workbench) {
+pub(super) fn play(wb: &mut Workbench) {
     wb.set_scripts_allowed(true);
     wb.run_command("StartAnimation(k)").unwrap();
     for _ in 0..1000 {
@@ -534,5 +535,94 @@ fn the_command_beside_an_empty_cell_can_be_deleted() {
             assert!(wb.undo());
             assert!(labels(&wb).contains(&"D1".to_owned()), "{what}");
         }
+    }
+}
+
+/// A formula with a name that a line gets in a frame of an animation left a
+/// text in its cell. The command has to list both names all the same: no line
+/// has them, and no other step brings the update back.
+#[test]
+fn a_frame_names_the_lines_beside_a_text_with_one_of_the_names() {
+    let script = "A = (0, 0)\nN = (7, 7)\nZ = (6, 6)\nk = Slider(-1, 1, 0.5)\nk = -1\n\
+                  P = (k + 1.25, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    fn read(wb: &mut Workbench) {
+        run(wb, &[Line("q = Slope(t)")], "a reader");
+    }
+    let undone: Steps = |wb| {
+        read(wb);
+        assert!(wb.undo());
+    };
+    let deleted: Steps = |wb| assert!(delete(wb, "N"));
+    let both_deleted: Steps = |wb| {
+        read(wb);
+        assert!(delete(wb, "N") && delete(wb, "q"));
+    };
+    for (steps, what) in [
+        (undone, "undone"),
+        (deleted, "deleted"),
+        (both_deleted, "read"),
+    ] {
+        for mut wb in documents(script) {
+            run(&mut wb, &[Cell("E5", "=Slope(t_{1})")], "a text");
+            play(&mut wb);
+            let before = without(&state(&wb), "N");
+            steps(&mut wb);
+            // No line has the frames of an animation.
+            set(&mut wb, "k", 0.0);
+            set(&mut wb, "k", 0.5);
+            assert_same(&without(&state(&wb), "N"), &before, what);
+            // The first replay without the frames keeps one step more: the one
+            // that fixes the order of the two lines there.
+            assert!(wb.undo() && wb.redo(), "{what}");
+            assert_same(&without(&state(&wb), "N"), &before, what);
+            assert_rebuilds_alike(&mut wb, what);
+        }
+    }
+}
+
+/// A new circle right after the frame that named the lines, while the journal
+/// does not have the names: both lines keep them, and the cell stays a text.
+#[test]
+fn a_new_input_right_after_a_frame_keeps_the_names_of_the_lines() {
+    let script = "A = (0, 0)\nZ = (6, 6)\nk = Slider(0, 3, 0.5)\nk = 0\n\
+                  P = (k, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    for mut wb in documents(script) {
+        run(&mut wb, &[Cell("E5", "=Slope(t_{1})")], "a text");
+        let text = value(&wb, "E5");
+        let named = |wb: &Workbench| slots(wb, "t") == ["t_{1}", "t"];
+        play(&mut wb);
+        wb.set_animation_running(true);
+        for _ in 0..1000 {
+            if named(&wb) {
+                break;
+            }
+            wb.animate(30.0);
+        }
+        wb.set_animation_running(false);
+        wb.run_line("c = Circle(A, 1.5)").unwrap();
+        assert!(named(&wb), "typed");
+        assert_eq!(value(&wb, "E5"), text, "typed");
+        let saved = wb.snapshot_text();
+        wb.restore_text(&saved).unwrap();
+        assert!(named(&wb), "restored");
+        assert_eq!(value(&wb, "E5"), text, "restored");
+        assert_rebuilds_alike(&mut wb, "restored");
+    }
+}
+
+/// The definition that a text gets beside such a name is no longer a formula. A
+/// text with a random number has to stay one: it draws again.
+#[test]
+fn a_text_with_a_random_number_stays_a_formula_beside_a_new_name() {
+    let script = "A = (0, 0)\nN = (7, 7)\nk = Slider(-1, 1, 0.5)\nk = -1\n\
+                  P = (k + 1.25, 0)\nc = Circle(A, 1)\nt = Tangent(P, c)";
+    for mut wb in documents(script) {
+        let text = Cell("E5", "=Slope(t_{1})");
+        let random = Cell("E6", "=\"roll \" + RandomBetween(1, 1000000)");
+        run(&mut wb, &[text, random], "two texts");
+        set(&mut wb, "k", 0.5);
+        assert!(delete(&mut wb, "N"));
+        let c = wb.construction();
+        assert!(c.has_own_random_draws(c.id("E6").unwrap()));
     }
 }

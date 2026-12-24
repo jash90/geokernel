@@ -44,7 +44,8 @@ use crate::bound::Bound;
 use geo_import::export::{Origin, Origins};
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
-pub(crate) use geo_kernel::bound::{rename_line, rename_words};
+pub(crate) use geo_kernel::bound::{rename_line, rename_words, renaming, NewName};
+pub(crate) use geo_kernel::kernel::brace_twin;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::kernel::text::TextPosition;
@@ -57,6 +58,7 @@ use geo_kernel::script::{
     boundary_slot_owner, find_top_level, first_slot_owner, free_label_for, growth_owner,
     restore_boundary_labels, split_comment, BoundaryOutputs, EQUATION_VALUE,
 };
+pub(crate) use late::last_names;
 use late::{LineLabels, LoadedLabels, Written};
 use shared::Chain;
 pub use shared::Labels;
@@ -502,7 +504,8 @@ pub struct Rejected {
 }
 
 /// The labels a definition line names before its `:` or `=`: `A`, `f` of
-/// `f(x)`, or those of `{t_{1}, t_{2}}` (an empty slot names nothing).
+/// `f(x)`, or those of `{t_{1}, t_{2}}` (an empty slot names nothing, and
+/// `"t"` is a name that an output waits for).
 /// An equation line names its label before the `:` of `a: 2x + 3y = 6`.
 /// The index of the last `$keptLabels()` line of `src`, before which a
 /// replay frees no label of a command output (see `Op::KeptLabels`); 0 if
@@ -534,7 +537,9 @@ fn defined_labels(line: &str) -> impl Iterator<Item = &str> {
             None => lhs,
         },
     };
-    lhs.split(',').map(str::trim).filter(|l| !l.is_empty())
+    lhs.split(',')
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.contains('"'))
 }
 
 /// Refuses a definition that takes the name of a directive, as a label or
@@ -563,20 +568,9 @@ pub(crate) fn tokens(line: &str) -> impl Iterator<Item = &str> {
         .filter(|t| !t.is_empty())
 }
 
-/// `A_1` as `A_{1}` and back.
-pub(crate) fn brace_twin(label: &str) -> Option<String> {
-    let (prefix, index) = label.split_once('_')?;
-    let digit = |text: &str| text.len() == 1 && text.as_bytes()[0].is_ascii_digit();
-    if digit(index) {
-        return Some(format!("{prefix}_{{{index}}}"));
-    }
-    let index = index.strip_prefix('{')?.strip_suffix('}')?;
-    digit(index).then(|| format!("{prefix}_{index}"))
-}
-
 /// The definition of a multi-output entry whose labels must be written
 /// explicitly during a rename.
-fn named_output<'a>(line: &'a str, labels: &[String], label: &str) -> Option<&'a str> {
+fn named_output<'a>(line: &'a str, labels: &[String], name: &NewName) -> Option<&'a str> {
     if labels.len() < 2 || line.trim_start().starts_with('{') {
         return None;
     }
@@ -594,13 +588,9 @@ fn named_output<'a>(line: &'a str, labels: &[String], label: &str) -> Option<&'a
     }) {
         return Some(rhs);
     }
-    if !labels.iter().any(|l| l == label) {
-        return None;
-    }
-    match lhs {
-        Some((lhs, _)) if lhs == label => None,
-        _ => Some(rhs),
-    }
+    let own = |label: &str| lhs.is_some_and(|(lhs, _)| lhs == label);
+    let implicit = |label: &String| name(label).is_some() && !own(label);
+    labels.iter().any(implicit).then_some(rhs)
 }
 
 /// Attributes of window-set file tags that name another object.
@@ -609,16 +599,16 @@ pub(crate) const NAMED_FILE_TAGS: &[(&str, &str)] = &[
     ("startPoint", "exp"),
 ];
 
-/// A start point named `from` written as `to` (`<startPoint exp= label=>`
+/// The new names of objects in a start point (`<startPoint exp= label=>`
 /// prints the current label), in the window's edit and the file's tags.
-fn rename_start_point(
-    style: &mut geo_kernel::kernel::appearance::Appearance,
-    from: &str,
-    to: &str,
-) {
+fn rename_start_point(style: &mut geo_kernel::kernel::appearance::Appearance, new: &NewName) {
     let rename = |key: &str, value: &mut String| match key {
-        "exp" => *value = rename_words(value, from, to),
-        "label" if value == from => *value = to.to_owned(),
+        "exp" => *value = rename_words(value, new),
+        "label" => {
+            if let Some(name) = new(value) {
+                *value = name.to_owned();
+            }
+        }
         _ => {}
     };
     if let Some(edit) = style.file_tags.get_mut("startPoint") {
@@ -635,15 +625,10 @@ fn rename_start_point(
     }
 }
 
-/// The saved property with the object `from` named `to`. `text`: its object
-/// is a text.
-fn property_renamed(
-    property: &Property,
-    from: &str,
-    to: &str,
-    text: bool,
-) -> Result<Property, String> {
-    let name = |label: &str| if label == from { to } else { label }.to_owned();
+/// The saved property with the new names of objects. `text`: its object is a
+/// text.
+fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Property, String> {
+    let name = |label: &str| new(label).unwrap_or(label).to_owned();
     Ok(match property {
         Property::DrawingStyle { label, style } => Property::DrawingStyle {
             label: name(label),
@@ -654,7 +639,7 @@ fn property_renamed(
             style: {
                 let mut style = style.clone();
                 for channel in style.dynamic.channels.iter_mut().flatten() {
-                    *channel = rename_words(channel, from, to);
+                    *channel = rename_words(channel, new);
                 }
                 // the reference holds the caption text, the start point and
                 // the animation step as objects, so they follow a rename
@@ -665,30 +650,15 @@ fn property_renamed(
                 {
                     let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
                     for (_, value) in attributes.filter(|(name, _)| name == key) {
-                        *value = rename_words(value, from, to);
+                        *value = rename_words(value, new);
                     }
                 }
                 if let Some(saved) = style.saved_animation.as_mut() {
                     for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
-                        *source = rename_words(source, from, to);
+                        *source = rename_words(source, new);
                     }
                 }
-                rename_start_point(&mut style, from, to);
-                if let Some(animation) = &mut style.saved_animation {
-                    for source in [&mut animation.step, &mut animation.speed]
-                        .into_iter()
-                        .flatten()
-                    {
-                        *source = rename_words(source, from, to);
-                    }
-                }
-                if let Some(caption) = style.file_tags.get_mut(crate::style::DYNAMIC_CAPTION) {
-                    for (key, value) in caption {
-                        if key == "val" && value == from {
-                            *value = to.to_owned();
-                        }
-                    }
-                }
+                rename_start_point(&mut style, new);
                 style
             },
         },
@@ -727,13 +697,13 @@ fn property_renamed(
         },
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
-            input: geo_kernel::spreadsheet::renamed_input(input, from, to, text),
+            input: geo_kernel::spreadsheet::renamed_input(input, new, text),
         },
         Property::SliderBounds { label, bounds } => Property::SliderBounds {
             label: name(label),
             bounds: bounds
                 .each_ref()
-                .map(|bound| bound.as_deref().map(|bound| rename_words(bound, from, to))),
+                .map(|bound| bound.as_deref().map(|bound| rename_words(bound, new))),
         },
         Property::SliderLabel {
             label,
@@ -752,9 +722,7 @@ fn property_renamed(
         },
         Property::SliderOptions { label, options } => Property::SliderOptions {
             label: name(label),
-            options: options
-                .each_ref()
-                .map(|value| rename_words(value, from, to)),
+            options: options.each_ref().map(|value| rename_words(value, new)),
         },
         Property::SliderStyle { label, style } => Property::SliderStyle {
             label: name(label),
@@ -789,11 +757,8 @@ fn property_renamed(
             speed_source,
             step_source,
         } => {
-            let renamed = |source: &Option<String>| {
-                source
-                    .as_deref()
-                    .map(|source| rename_words(source, from, to))
-            };
+            let renamed =
+                |source: &Option<String>| source.as_deref().map(|source| rename_words(source, new));
             Property::SliderAnimation {
                 label: name(label),
                 step: *step,
@@ -819,22 +784,29 @@ fn property_renamed(
         } => Property::FunctionValue {
             label: name(label),
             variable: variable.clone(),
-            body: if from == variable {
-                body.clone()
-            } else {
-                rename_words(body, from, to)
-            },
+            body: rename_words(body, &|word| new(word).filter(|_| word != variable)),
         },
         other => other.clone(),
     })
 }
 
+/// The new label of an object in the journal.
+struct NewLabel<'a> {
+    to: &'a str,
+    /// The lines before this one stay.
+    start: usize,
+    /// A text that a formula with the old label left in a cell (`=t`) stays too.
+    keep_texts: bool,
+}
+
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    Bound::new(&entry.line)
-        .free_tokens()
-        .any(|token| gone.contains(token))
+    // As `Construction::resolve_label` reads a name.
+    let named = |token: &str| {
+        gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
+    };
+    Bound::new(&entry.line).free_tokens().any(named)
         || geo_kernel::script::image::corner_sources(entry.rhs())
-            .any(|source| tokens(&source).any(|token| gone.contains(token)))
+            .any(|source| tokens(&source).any(named))
 }
 
 /// Whether `entry` reads a removed object whose name the kernel would
@@ -1619,10 +1591,12 @@ impl Log {
     /// Returns the outputs that got a label: a file has no name for an
     /// output without one, which then takes a default name once it shows.
     pub(crate) fn reset_snapshot_records(&mut self, c: &mut Construction) -> Vec<Id> {
-        if c.restore_empty_output_labels()
-            && !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
-        {
-            self.record_saved_property(Property::RestoreEmptyOutputLabels);
+        if c.restore_empty_output_labels() {
+            *self = self.with_forgotten_names();
+            if !matches!(self.ops.last(), Some(Op::SavedProperty(p)) if **p == Property::RestoreEmptyOutputLabels)
+            {
+                self.record_saved_property(Property::RestoreEmptyOutputLabels);
+            }
         }
         let published = self.settle_output_labels(c).published;
         if c.reset_circle_records() {
@@ -1972,7 +1946,8 @@ impl Log {
         let end = body.find([':', '='])?;
         let own = |name: &str| name == label || brace_twin(label).as_deref() == Some(name);
         let mut names = defined_labels(body);
-        if !names.next().is_some_and(own) || names.next().is_some() {
+        let list = body.trim_start().starts_with('{');
+        if list || !names.next().is_some_and(own) || names.next().is_some() {
             return Some(format!("{label} ="));
         }
         body.get(..=end).map(|head| head.trim().to_owned())
@@ -2284,33 +2259,40 @@ impl Log {
     /// The journal with the object `from` named `to` (a rename): every
     /// operation that names it, every definition line that defines or
     /// reads it, the hidden labels, the visibility conditions, the
-    /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
-    /// they are; an encoded field that would have to change is refused.
+    /// construction protocol and the labels removed by a deletion. A line
+    /// keeps its quoted strings as they are; an encoded field that would have
+    /// to change is refused.
     /// `c` tells the texts among the cells, whose input stays.
     pub(crate) fn renamed(&self, c: &Construction, from: &str, to: &str) -> Result<Log, String> {
-        let log = self.renamed_exactly(c, from, to, 0)?;
-        // A definition can read the alternate spelling when it has no
-        // object of its own.
-        match brace_twin(from) {
-            Some(twin) if !self.entries().any(|entry| entry.labels.contains(&twin)) => {
-                let origins = log.origins.clone();
-                // `to` is the object itself by now.
-                log.renamed_exactly(c, &twin, to, 0)
-                    .map(|log| Log { origins, ..log })
-            }
-            _ => Ok(log),
-        }
+        let label = NewLabel {
+            to,
+            start: 0,
+            keep_texts: false,
+        };
+        self.renamed_all(c, &HashMap::from([(from, label)]))
     }
 
-    fn renamed_exactly(
+    /// The same for all objects that get a new label at once, by the old ones.
+    fn renamed_all(
         &self,
         c: &Construction,
-        from: &str,
-        to: &str,
-        start: usize,
+        labels: &HashMap<&str, NewLabel>,
     ) -> Result<Log, String> {
-        let name = |label: &str| if label == from { to } else { label }.to_owned();
+        // A definition can read the alternate spelling when it has no
+        // object of its own.
+        let mut twins: HashMap<String, &NewLabel> = labels
+            .iter()
+            .filter_map(|(from, label)| Some((brace_twin(from)?, label)))
+            .collect();
+        if !twins.is_empty() {
+            for label in self.entries().flat_map(|entry| &entry.labels) {
+                twins.remove(label);
+            }
+        }
+        let find = |name: &str| labels.get(name).or_else(|| twins.get(name).copied());
         let lines = self.ops.items();
+        let start = labels.values().map(|label| label.start).min();
+        let start = start.map_or(lines.len(), |start| start.min(lines.len()));
         // The object says only what the last line with its label made.
         let mut last = HashMap::new();
         for (at, op) in lines.iter().enumerate().skip(start) {
@@ -2323,24 +2305,40 @@ impl Log {
             let id = label.and_then(|label| c.id(label));
             id.is_some_and(|id| c.is_independent_text(id))
         };
+        let keep_texts = labels.values().any(|label| label.keep_texts);
         let mut ops = self.ops.prefix(start);
         for (at, &op) in lines.iter().enumerate().skip(start) {
+            let kept = keep_texts
+                && match op {
+                    Op::Define(entry) => {
+                        geo_kernel::spreadsheet::stored_input(entry.rhs()).is_some()
+                            && text(entry.labels.first().map(String::as_str), at)
+                    }
+                    Op::SavedProperty(property) => {
+                        matches!(**property, Property::CellInput { .. })
+                            && text(property.label(), at)
+                    }
+                    _ => false,
+                };
+            let new = |name: &str| {
+                let label = find(name)?;
+                (label.start <= at && !(kept && label.keep_texts)).then_some(label.to)
+            };
+            let name = |label: &str| new(label).unwrap_or(label).to_owned();
             ops.push(match op {
-                Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
-                    return Err(format!("`{to}` is a variable in `{}`", entry.line));
-                }
                 Op::Define(entry) => {
+                    if let Some(to) = Bound::new(&entry.line).captures(&new) {
+                        return Err(format!("`{to}` is a variable in `{}`", entry.line));
+                    }
                     let labels: Vec<String> = entry.labels.iter().map(|l| name(l)).collect();
-                    let line = match named_output(&entry.line, &entry.labels, from) {
+                    let line = match named_output(&entry.line, &entry.labels, &new) {
                         // Keep the labels of outputs the line names implicitly.
-                        Some(rhs) => format!(
-                            "{{{}}} = {}",
-                            labels.join(", "),
-                            rename_words(rhs, from, to)
-                        ),
+                        Some(rhs) => {
+                            format!("{{{}}} = {}", labels.join(", "), rename_words(rhs, &new))
+                        }
                         None => {
                             let text = text(entry.labels.first().map(String::as_str), at);
-                            rename_line(&entry.line, from, to, text)
+                            rename_line(&entry.line, &new, text)
                         }
                     };
                     Op::Define(Entry { labels, line })
@@ -2367,10 +2365,10 @@ impl Log {
                         .map(|(label, x, y)| (name(label), *x, *y))
                         .collect(),
                 ),
-                Op::TextProperties(line) => Op::TextProperties(rename_words(line, from, to).into()),
+                Op::TextProperties(line) => Op::TextProperties(rename_words(line, &new).into()),
                 Op::SavedProperty(property) => {
                     let text = text(property.label(), at);
-                    Op::SavedProperty(Box::new(property_renamed(property, from, to, text)?))
+                    Op::SavedProperty(Box::new(property_renamed(property, &new, text)?))
                 }
                 Op::EquationStyle { label, form } => Op::EquationStyle {
                     label: name(label),
@@ -2380,6 +2378,8 @@ impl Log {
                 Op::ResetInequalityHelpers(reset) => Op::ResetInequalityHelpers(*reset),
             });
         }
+        let new = |name: &str| find(name).map(|label| label.to);
+        let name = |label: &str| new(label).unwrap_or(label).to_owned();
         let mut hidden = Labels::default();
         for label in self.hidden.iter() {
             hidden.insert(name(label));
@@ -2389,16 +2389,18 @@ impl Log {
             conditions.insert(
                 name(target),
                 VisibilityCondition {
-                    source: rename_words(&condition.source, from, to),
+                    source: rename_words(&condition.source, &new),
                     boolean: name(&condition.boolean),
                 },
             );
         }
-        // `to` was free: an output of the file that had it has no label now.
-        let origins = self.origins_with(|label| match label {
-            _ if label == from => Origin::Kept(to.to_owned()),
-            _ if label == to => Origin::Freed(to.to_owned()),
-            _ => Origin::Kept(label.to_owned()),
+        // The new label was free: an output of the file that had it has no
+        // label now.
+        let taken: HashSet<&str> = labels.values().map(|label| label.to).collect();
+        let origins = self.origins_with(|label| match labels.get(label) {
+            Some(label) => Origin::Kept(label.to.to_owned()),
+            None if taken.contains(label) => Origin::Freed(label.to_owned()),
+            None => Origin::Kept(label.to_owned()),
         });
         Ok(Log {
             ops,
@@ -2406,7 +2408,7 @@ impl Log {
             origins,
             views: self.views.renamed(name),
             conditions: Arc::new(conditions),
-            protocol: self.protocol.renamed(from, to),
+            protocol: self.protocol.relabelled(name),
             removed: self.removed.iter().map(|l| name(l)).collect(),
             tools: self.tools.clone(),
             file_labels: self.file_labels,
@@ -2525,10 +2527,10 @@ impl Log {
                 }
                 Op::Define(e) if rename => Op::Define(Entry {
                     labels: e.labels.clone(),
-                    line: rename_line(&e.line, from, into, false),
+                    line: rename_line(&e.line, &renaming(from, into), false),
                 }),
                 Op::TextProperties(line) if rename => {
-                    Op::TextProperties(rename_words(line, from, into).into())
+                    Op::TextProperties(rename_words(line, &renaming(from, into)).into())
                 }
                 other => (*other).clone(),
             })
@@ -2681,6 +2683,9 @@ impl Log {
     /// entry defines `label`, or `line` cannot run in its place (it reads an
     /// object made after it) or does not make `label` there.
     pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
+        // At that place the other spelling of the name makes another object.
+        let own = brace_twin(label).and_then(|twin| line.strip_prefix(&*twin));
+        let line = &own.map_or_else(|| line.to_owned(), |rest| format!("{label}{rest}"));
         // At that place such a name can be another object.
         if self.line_labels.contains(label) || self.line_labels.named_in(line) {
             return None;
@@ -2751,6 +2756,7 @@ impl Log {
                     if matches!(property.as_ref(),
                         Property::RandomValues { label: owner, .. }
                         | Property::FunctionValue { label: owner, .. }
+                        | Property::CellInput { label: owner, .. }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();
@@ -2834,6 +2840,7 @@ impl Log {
     /// whole rebuild fails and the caller keeps its previous state. The
     /// start points a deleted locus froze (`Op::Freeze`) are installed
     /// where their entries are, before the operations that follow them.
+    /// The caller releases the outputs that the construction still holds.
     pub fn rebuild(&self) -> Result<(Construction, Log), String> {
         self.rebuild_with_text_anchors(None)
     }
@@ -2856,6 +2863,7 @@ impl Log {
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
         c.set_tools(self.tools.clone());
+        c.hold_outputs();
         self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
@@ -3202,6 +3210,7 @@ impl Log {
     ) -> Result<(Construction, Log), String> {
         let mut c = previous.empty_with_same_random();
         c.set_tools(self.tools.clone());
+        c.hold_outputs();
         self.file_labels.apply(&mut c);
         let mut kept = Log {
             tools: self.tools.clone(),
@@ -3811,6 +3820,7 @@ impl Log {
         late: &mut LoadedLabels,
     ) -> Result<(Construction, Log, Vec<Rejected>), String> {
         let mut c = Construction::new();
+        c.hold_outputs();
         let mut log = Log::default();
         let mut groups = BoundaryOutputs::for_script(src);
         let mut reset_budget = ResetBudget::new();
@@ -3870,7 +3880,9 @@ impl Log {
                 Some(Ok(Directive::SavedProperty(property))) => property.label(),
                 _ => None,
             };
-            let taken = tokens(&line)
+            // A name that an output waits for is not read.
+            let unnamed = late::unnamed_line(&line);
+            let taken = tokens(unnamed.as_ref().unwrap_or(&line))
                 .chain(named.iter().copied())
                 .chain(property_label)
                 .find(|t| gone.contains(*t))
@@ -4028,7 +4040,8 @@ impl Log {
     }
 
     /// Builds a log and construction from a whole script. The error carries
-    /// the 1-based line number like `script::load`.
+    /// the 1-based line number like `script::load`. The caller releases the
+    /// outputs that the construction still holds.
     pub fn load(src: &str) -> Result<(Construction, Log), String> {
         Self::load_with_assets(Construction::new(), src, &[], false)
     }
@@ -4060,6 +4073,7 @@ impl Log {
         file: bool,
         late: &mut LoadedLabels,
     ) -> Result<(Construction, Log), String> {
+        c.hold_outputs();
         c.set_file_labels(file);
         let mut log = Log {
             file_labels: FileLabels { file, slots: false },
@@ -4175,11 +4189,13 @@ impl Log {
 }
 
 /// Whether `line` names `word` as a whole word, also inside a text (the
-/// input of a cell edit) and as `$A$1`.
+/// input of a cell edit), as `$A$1` and in either spelling of an index.
 fn names_word(line: &str, word: &str) -> bool {
-    line.replace('$', "")
+    let short = |text: &str| text.replace('$', "").replace("_{", "_");
+    let word = short(word);
+    short(line)
         .split(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
-        .any(|part| part == word)
+        .any(|part| part == word.trim_end_matches('}'))
 }
 
 #[cfg(test)]

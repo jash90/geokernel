@@ -1368,6 +1368,7 @@ impl Workbench {
         styles: &mut super::FileObjectStyles,
     ) {
         let presentation = std::sync::Arc::make_mut(&mut self.label_presentation);
+        let styles = std::sync::Arc::make_mut(styles);
         let mut moved = false;
         for (label, new) in pairs {
             let (label, new) = (label.as_str(), new.as_str());
@@ -1384,22 +1385,19 @@ impl Workbench {
             if self.fresh_in_first_view.remove(label) {
                 self.fresh_in_first_view.insert(new.to_owned());
             }
-            let styles = std::sync::Arc::make_mut(styles);
             if let Some(style) = styles.remove(label) {
                 styles.insert(std::sync::Arc::from(new), style);
             }
-            // a start point the file saved names the object by its new label
-            for style in styles.values_mut() {
-                if style
-                    .preserved
-                    .as_ref()
-                    .is_some_and(|tags| tags.names_start_point(label))
-                {
-                    if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
-                        tags.rename_start_points(|text| {
-                            Some(crate::scriptlog::rename_words(text, label, new))
-                        });
-                    }
+        }
+        // a start point the file saved names the object by its new label
+        let names = crate::scriptlog::last_names(pairs);
+        let renamed =
+            |text: &str| crate::scriptlog::rename_words(text, &|name| names.get(name).copied());
+        for style in styles.values_mut() {
+            let tags = style.preserved.as_ref();
+            if tags.is_some_and(|tags| tags.names_start_point(|text| renamed(text) != text)) {
+                if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
+                    tags.rename_start_points(|text| Some(renamed(text)));
                 }
             }
         }

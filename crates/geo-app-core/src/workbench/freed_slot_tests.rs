@@ -1,6 +1,7 @@
 //! Saving a root command whose algorithm removed some of its outputs.
 
 use super::*;
+use crate::properties::Field;
 
 const ROOTS: &str = "b = 10\nf(x) = sin(x)\nR = Roots(f, 1, b)";
 const GROWN: &str = "b = 4\nf(x) = sin(x)\nR = Roots(f, 1, b)";
@@ -76,7 +77,8 @@ const MISMATCH: &str = "the points of a root command do not match its roots, \
 
 /// Why the document is not saved.
 fn refusal(w: &Workbench) -> String {
-    w.export_ggb(None).unwrap_err().to_string()
+    w.export_ggb(None)
+        .map_or_else(|error| error.to_string(), |_| "saved".into())
 }
 
 #[test]
@@ -497,6 +499,39 @@ fn a_partly_read_file_is_not_saved_over_after_a_root_was_lost() {
     }
 }
 
+/// A file names a lost root that something reads, here a command we cannot
+/// read. A rename, a deletion or an undo builds the document again from the
+/// lines of the file, and the root gets its label back.
+#[test]
+fn a_partly_read_file_opened_with_a_lost_root_is_never_saved_over() {
+    let mut wrong = Vec::new();
+    for (script, few) in &LOSING[..3] {
+        let file = xml(&edited(script, &["M = Midpoint(A, B)", few]));
+        let file = file.replace("Midpoint", "NoSuchCommand");
+        for edits in [
+            &[][..],
+            &["10"],
+            &["Rename(P, \"Z\")"],
+            &["Rename(P, \"Z\")", "10"],
+            &["delete P"],
+            &["delete P", "10"],
+            &["k = 1", "undo"],
+            &["k = 1", "undo", "redo"],
+            &["10", "undo", "10"],
+            &["P = Point(f)"],
+        ] {
+            let mut w = Workbench::default();
+            w.load_bytes(file.as_bytes(), "native.ggb").unwrap();
+            assert_eq!(w.file_import_losses(), (1, 0));
+            edit(&mut w, edits);
+            if w.can_save_native() || saved_over(&w).is_ok() {
+                wrong.push(format!("{script:?} {edits:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "saved over:\n{}", wrong.join("\n"));
+}
+
 #[test]
 fn a_partly_read_file_is_saved_over_after_a_root_command_got_new_roots() {
     let empty = r#"<geogebra format="5.0"><construction>
@@ -530,5 +565,440 @@ fn a_partly_read_file_is_saved_over_after_a_root_command_got_new_roots() {
         assert!(xml.contains(saved), "{edits:?} {xml}");
         let native = r#"<command name="NoSuchCommand"><input a0="R"/>"#;
         assert!(xml.contains(native), "{xml}");
+    }
+}
+
+fn xml(w: &Workbench) -> String {
+    let bytes = w.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    xml.into_owned()
+}
+
+fn set(w: &mut Workbench, object: &str, field: Field, text: &str) {
+    let set = w.edit_property(&[object.into()], field, text, None);
+    assert!(set.is_ok(), "{object} {text}: {set:?}");
+}
+
+/// What the file of `w` says in the element `label`.
+fn element(w: &Workbench, label: &str) -> String {
+    let xml = xml(w);
+    let (_, rest) = xml.split_once(&format!("label=\"{label}\">")).unwrap();
+    rest.split_once("</element>").unwrap().0.to_owned()
+}
+
+/// Opens the file of `w` with other tags in the element `label`.
+fn with_tags(w: &Workbench, label: &str, tags: &str) -> Workbench {
+    let start = format!("label=\"{label}\">");
+    let old = start.clone() + &element(w, label);
+    let xml = xml(w).replace(&old, &(start + tags));
+    let mut opened = Workbench::default();
+    opened.load_for_export(xml.as_bytes(), "tags.ggb").unwrap();
+    opened
+}
+
+/// Root commands, and the `b` that takes `B` and `C` from them.
+const LOSING: [(&str, &str); 4] = [
+    (PARTLY, "4"),
+    (
+        "P = (1, 1)\nb = 10\nf(x) = sin(x)\n{A, B, C} = Extremum(f, 1, b)",
+        "4",
+    ),
+    (
+        "P = (1, 1)\nb = 10\nf(x) = (x - 1) ((x - 4)^2 - b / 5) + sin(x) / 10\n{A, B, C} = Root(f)",
+        "-1",
+    ),
+    (
+        "P = (1, 1)\nb = 10\nf(x) = sin(x)\nh(x) = 0\n{A, B, C} = Intersect(f, h, 1, b)",
+        "4",
+    ),
+];
+
+/// A property that is kept as a text: its object, the line or the field of
+/// the window that sets it, the text and the attribute that saves it.
+type Reader = (
+    &'static str,
+    &'static str,
+    Option<Field>,
+    &'static str,
+    &'static str,
+);
+
+const READERS: [Reader; 20] = [
+    (
+        "P",
+        "SetDynamicColor(P, x(B) / 10, 0, 0)",
+        None,
+        "x(B) / 10",
+        "dynamicr",
+    ),
+    ("P", "", Some(Field::DynamicGreen), "x(B) / 10", "dynamicg"),
+    ("P", "", Some(Field::DynamicBlue), "x(B) / 10", "dynamicb"),
+    (
+        "c",
+        "SetDynamicColor(c, 0, 0, 0, x(B) / 10)",
+        None,
+        "x(B) / 10",
+        "dynamica",
+    ),
+    ("A", "", Some(Field::DynamicRed), "x(B) / 10", "dynamicr"),
+    (
+        "A1",
+        "SetDynamicColor(A1, x(B) / 10, 0, 0)",
+        None,
+        "x(B) / 10",
+        "dynamicr",
+    ),
+    ("P", "", Some(Field::VerticalIncrement), "x(B)", "val"),
+    ("P", "", Some(Field::VerticalIncrement), "x(B(2))", "val"),
+    ("P", "", Some(Field::AnimationStep), "x(B)", "step"),
+    ("Q", "", Some(Field::AnimationStep), "x(B)", "step"),
+    ("s", "s = Slider(0, 5, x(B))", None, "x(B)", "step"),
+    ("s", "s = Slider(0, 5, 0.1, x(B))", None, "x(B)", "speed"),
+    ("v", "", Some(Field::StartPoint), "B + (1, 1)", "exp"),
+    ("v", "", Some(Field::StartPoint), "B", "exp"),
+    ("v", "", Some(Field::StartPoint), "B(1)", "exp"),
+    ("l", "", Some(Field::StartPoint), "B + (1, 1)", "exp"),
+    ("l", "", Some(Field::StartPoint), "B", "exp"),
+    (
+        "P",
+        "",
+        Some(Field::AnimationStep),
+        "Sum(k x(B), k, 1, 3)",
+        "step",
+    ),
+    // The parser does not say which input of these is missing.
+    (
+        "P",
+        "",
+        Some(Field::DynamicRed),
+        "Mean({x(B), 1})",
+        "dynamicr",
+    ),
+    (
+        "v",
+        "",
+        Some(Field::StartPoint),
+        "Translate(B, (1, 1))",
+        "exp",
+    ),
+];
+
+/// The document of `script` with such a property that reads `point` in place
+/// of `B`, its text and what the file has of it.
+fn reading(script: &str, reader: Reader, point: &str) -> (Workbench, String, String) {
+    let (object, line, field, text, attribute) = reader;
+    let text = text.replace('B', point);
+    let mut w = edited(script, &["c = Circle((0, 0), 1)", "Q = Point(c)"]);
+    edit(&mut w, &["v = Vector((1, 1))", "l = {1, 2}", "A1 = 3"]);
+    match field {
+        Some(field) => set(&mut w, object, field, &text),
+        None => edit(&mut w, &[&line.replace('B', point)]),
+    }
+    let saved = format!("{attribute}=\"{text}\"");
+    (w, text, saved)
+}
+
+/// Why a document is not saved with the property `text` of `object`.
+fn unsaved(object: &str, text: &str) -> String {
+    format!(
+        "a property of `{object}` names an object that is gone (`{text}`), \
+         which the export cannot save while a command has a lost root"
+    )
+}
+
+/// The open document gets the property back with the root, an opened file
+/// would not.
+#[test]
+fn a_property_that_reads_a_lost_root_is_not_saved() {
+    let mut wrong = Vec::new();
+    for (script, few) in LOSING {
+        for reader in READERS {
+            let (mut w, text, saved) = reading(script, reader, "B");
+            for opened in [false, true] {
+                edit(&mut w, &[few]);
+                if opened && reader.4 == "speed" {
+                    // The kernel has the speed of an opened slider and keeps its root.
+                    assert!(xml(&w).contains(&saved), "{script}: {saved}");
+                } else if refusal(&w) != unsaved(reader.0, &text) {
+                    let refusal = refusal(&w);
+                    wrong.push(format!("{script:?} {} {saved}: {refusal}", reader.0));
+                }
+                edit(&mut w, &["10", "reopen"]);
+                assert!(xml(&w).contains(&saved), "{script}: {saved}");
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // A file can have square brackets. The message names the first property.
+    let lengths = "<incrementY val=\"Length[{A, B}]\"/>";
+    let w = edited(PARTLY, &["SetDynamicColor(A, x(B) / 10, 0, 0)"]);
+    let mut w = with_tags(&w, "P", &(element(&w, "P") + lengths));
+    for _ in 0..2 {
+        assert!(element(&w, "P").contains(lengths));
+        edit(&mut w, &["4"]);
+        assert_eq!(refusal(&w), unsaved("P", "Length[{A, B}]"));
+        edit(&mut w, &["10", "reopen"]);
+    }
+}
+
+/// The kernel keeps the root that a speed of the window reads, but an opened
+/// file frees the root before it sets the speed.
+#[test]
+fn a_speed_that_reads_a_lost_root_is_not_saved_from_an_opened_file() {
+    let mut w = edited(PARTLY, &["s = Slider(0, 5)"]);
+    set(&mut w, "s", Field::AnimationSpeed, "x(B)");
+    edit(&mut w, &["4"]);
+    let mut opened = reopened(&w);
+    assert_eq!(refusal(&opened), unsaved("s", "x(B)"));
+    edit(&mut opened, &["10", "reopen"]);
+    assert!(element(&opened, "s").contains("speed=\"x(B)\""));
+}
+
+/// Only a file would lose the property.
+#[test]
+fn a_tool_is_made_beside_a_property_that_reads_a_lost_root() {
+    let texts = geo_import::tools::draft::Texts {
+        command: "Own".into(),
+        ..Default::default()
+    };
+    let inputs = ["D".to_owned(), "E".to_owned()];
+    let made = |w: &Workbench| {
+        let made = w
+            .tool_draft()?
+            .create(&inputs, &["M".into()], &texts, w.custom_tools());
+        made.map_err(|error| format!("{error:?}"))
+    };
+    let mut wrong = Vec::new();
+    for (script, few) in LOSING {
+        for reader in READERS {
+            let (mut w, text, _) = reading(script, reader, "B");
+            edit(&mut w, &["D = (2, 2)", "E = (5, 3)", "M = Midpoint(D, E)"]);
+            let tool = made(&w).unwrap();
+            edit(&mut w, &[few]);
+            assert_eq!(refusal(&w), unsaved(reader.0, &text));
+            if made(&w).as_ref() != Ok(&tool) {
+                wrong.push(format!("{script:?} {} {text}: {:?}", reader.0, made(&w)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The parts of a chart are counted although the file is refused now.
+#[test]
+fn a_chart_needs_room_beside_a_property_that_reads_a_lost_root_too() {
+    let numbers = "Sequence(k, k, 1, 250000)";
+    let pie = format!("p = PieChart({numbers})");
+    let color = "SetDynamicColor(P, x(B) / 10, 0, 0)";
+    let mut w = edited(PARTLY, &[&pie, color, "4"]);
+    let sticks = w.run_line(&format!("p = StickGraph({numbers}, {numbers})"));
+    assert_eq!(sticks, Err("object appearance is too large".into()));
+    assert_eq!(refusal(&w), unsaved("P", "x(B) / 10"));
+    edit(&mut w, &["p = StickGraph({1, 2}, {1, 2})", "10"]);
+    assert_eq!(refusal(&w), "saved");
+}
+
+/// A slider whose file had no such tag and the slider of a slow plot save the
+/// typed texts as they are. The reader drops them with a notice, and it does
+/// not open the file of a slow plot with such a text at all.
+#[test]
+fn a_typed_slider_without_a_saved_animation_is_not_saved_either() {
+    let w = edited(PARTLY, &["s = Slider(0, 5)"]);
+    let tags = element(&w, "s");
+    let bare = tags.lines().filter(|tag| !tag.starts_with("<animation"));
+    let bare = with_tags(&w, "s", &bare.collect::<String>());
+    assert!(!element(&bare, "s").contains("<animation"));
+    let plot = edited(PARTLY, &["SlowPlot(f)"]);
+    for (mut w, slider) in [(bare, "s"), (plot, "a")] {
+        for (options, saved) in [("x(B)", "step=\"x(B)\""), ("0.1, x(B)", "speed=\"x(B)\"")] {
+            let line = format!("{slider} = Slider(0, 5, {options})");
+            edit(&mut w, &[&line, "4"]);
+            assert_eq!(refusal(&w), unsaved(slider, "x(B)"));
+            edit(&mut w, &["10"]);
+            assert!(element(&w, slider).contains(saved), "{saved}");
+        }
+    }
+}
+
+#[test]
+fn a_property_that_reads_a_kept_root_is_saved_beside_a_lost_one() {
+    // The parser reads this text, but not the name of its command by itself.
+    let command = (
+        "P",
+        "",
+        Some(Field::DynamicRed),
+        "LinearEccentricity(c) + x(B)",
+        "dynamicr",
+    );
+    for (script, few) in LOSING {
+        for reader in READERS.into_iter().chain([command]) {
+            let (mut w, _, saved) = reading(script, reader, "A");
+            edit(&mut w, &[few]);
+            assert_eq!(outputs(&w), r#"<output a0="A" a1="" a2=""/>"#);
+            for edits in [&["reopen"][..], &["10", "reopen"]] {
+                assert!(xml(&w).contains(&saved), "{script}: {saved}");
+                edit(&mut w, edits);
+            }
+            assert!(xml(&w).contains(&saved), "{script}: {saved}");
+        }
+    }
+    // The file has the speed of the window in place of the typed one.
+    let mut w = edited(PARTLY, &["s = Slider(0, 5, 0.1, x(B))"]);
+    set(&mut w, "s", Field::AnimationSpeed, "x(A)");
+    edit(&mut w, &["4"]);
+    assert!(element(&w, "s").contains("speed=\"x(A)\""));
+}
+
+/// Without a lost root such a property is left out, but the step of a point on
+/// a path is written as typed if it was not read from a file. A lost root has
+/// no name that would tell it from the deleted object, which can come back too.
+#[test]
+fn a_property_that_reads_a_deleted_object_is_refused_only_beside_a_lost_root() {
+    for (script, few) in LOSING {
+        let script = script.to_owned() + "\nD = (2, 2)";
+        for (opened, reader) in [false, true].iter().flat_map(|o| READERS.map(|r| (*o, r))) {
+            let (mut w, text, saved) = reading(&script, reader, "D");
+            if opened {
+                edit(&mut w, &["reopen"]);
+            }
+            assert!(xml(&w).contains(&saved), "{saved}");
+            edit(&mut w, &["delete D"]);
+            let written = xml(&w).contains(&saved);
+            assert_eq!(written, reader.0 == "Q" && !opened, "{saved}");
+            edit(&mut w, &[few]);
+            let refusal = refusal(&w);
+            edit(&mut w, &["10", "D = (2, 2)"]);
+            // A deletion takes some properties from the open document as well.
+            let expected = match xml(&w).contains(&saved) {
+                true => unsaved(reader.0, &text),
+                false => "saved".into(),
+            };
+            assert_eq!(refusal, expected, "{saved}");
+            assert!(refusal != "saved" || reader.4 != "val", "{saved}");
+        }
+    }
+}
+
+/// `Point(list)` keeps a deleted first point without a label too.
+#[test]
+fn a_deleted_point_of_a_list_is_no_lost_root() {
+    let list = "L = If(b == 1, {{1, 2}}, {{1, 2}, {3, 4}})";
+    let mut w = edited("P = (1, 1)\nb = 1", &[list, "D = Point(L)", "2"]);
+    set(&mut w, "P", Field::VerticalIncrement, "x(D)");
+    assert!(element(&w, "P").contains("val=\"x(D)\""));
+    edit(&mut w, &["delete D"]);
+    let c = w.construction();
+    assert!(c.ids().any(|id| c.is_freed_output(id)));
+    assert!(!element(&w, "P").contains("x(D)"));
+}
+
+/// The object is there, so its name is no lost root.
+#[test]
+fn a_property_that_reads_an_object_of_another_kind_is_left_out_as_before() {
+    let script = PARTLY.to_owned() + "\nD = (2, 2)";
+    // The parser has other words for these, or for one of their names.
+    let kinds = ["e^x(B)", "x(B) pi", "sin x(B)"]
+        .map(|text| ("P", "", Some(Field::VerticalIncrement), text, "val"));
+    for reader in READERS.into_iter().chain(kinds) {
+        let (mut w, _, saved) = reading(&script, reader, "D");
+        edit(&mut w, &["D = 5"]);
+        let written = xml(&w).contains(&saved);
+        edit(&mut w, &["4"]);
+        assert_eq!(xml(&w).contains(&saved), written, "{saved}");
+    }
+}
+
+/// The writer leaves these texts out of every document, or its reader drops
+/// them, although no object is gone.
+#[test]
+fn a_text_that_is_never_saved_does_not_stop_a_file_with_a_lost_root() {
+    for (object, field, text) in [
+        ("P", Field::DynamicRed, "random()"),
+        ("P", Field::DynamicRed, "t == \"hi\""),
+        ("P", Field::VerticalIncrement, "Length(t)"),
+        ("P", Field::VerticalIncrement, "Sum(k, k, 1, 3)"),
+        ("P", Field::AnimationStep, "random()"),
+        ("Q", Field::AnimationStep, "random()"),
+    ] {
+        let lines = ["t = \"hi\"", "c = Circle((0, 0), 1)", "Q = Point(c)"];
+        let mut w = edited(PARTLY, &lines);
+        set(&mut w, object, field, text);
+        for b in ["10", "4"] {
+            edit(&mut w, &[b]);
+            assert_eq!(refusal(&w), "saved", "{text}");
+        }
+    }
+}
+
+/// An object can have the name of a command.
+#[test]
+fn an_object_named_like_a_command_does_not_stop_a_file_with_a_lost_root() {
+    let mut w = edited(PARTLY, &["Length = 7"]);
+    set(&mut w, "P", Field::DynamicRed, "Length / 10");
+    edit(&mut w, &["4"]);
+    assert_eq!(refusal(&w), "saved");
+    assert!(xml(&w).contains("dynamicr=\"Length / 10\""));
+}
+
+/// The kernel keeps a root that is read here, or the file has the text.
+#[test]
+fn what_else_reads_a_lost_root_is_saved_and_returns_with_it() {
+    // A slider can go to another place of the file when a root returns.
+    let sorted = |w: &Workbench| {
+        let mut lines: Vec<_> = xml(w).lines().map(str::to_owned).collect();
+        lines.sort();
+        lines
+    };
+    let check = |mut w: Workbench, saved: &str| {
+        for b in ["10", "4"] {
+            edit(&mut w, &[b]);
+            assert!(xml(&w).contains(saved), "{saved}");
+        }
+        let mut opened = reopened(&reopened(&w));
+        edit(&mut w, &["10", "reopen"]);
+        edit(&mut opened, &["10", "reopen"]);
+        assert!(xml(&w).contains(saved), "{saved}");
+        assert_eq!(sorted(&w), sorted(&opened), "{saved}");
+    };
+    let png = include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    for (object, field, text, saved) in [
+        ("P", Field::Condition, "x(B) > 3", "\"x(B) &gt; 3\""),
+        ("s", Field::SliderMin, "x(B)", "min=\"x(B)\""),
+        ("s", Field::SliderMax, "x(B)", "max=\"x(B)\""),
+        ("t", Field::Anchor, "B", "<startPoint exp=\"B\""),
+        ("pic1", Field::ImageCorner1, "B", "number=\"0\" exp=\"B\""),
+        ("pic1", Field::ImageCorner2, "B", "number=\"1\" exp=\"B\""),
+        ("pic1", Field::ImageCorner4, "B", "number=\"2\" exp=\"B\""),
+        ("pic1", Field::ImageCenter, "B", "number=\"3\" exp=\"B\""),
+    ] {
+        let mut w = edited(PARTLY, &["s = Slider(0, 5)", "t = \"hi\""]);
+        w.insert_images(vec![png.to_vec()], [(0., 0.), (2., 0.)]);
+        if field == Field::ImageCenter {
+            set(&mut w, object, Field::CenterImage, "true");
+        }
+        set(&mut w, object, field, text);
+        check(w, saved);
+    }
+    for (line, saved) in [
+        ("t = Text(\"hi\", B + (1, 1))", "a1=\"B + (1, 1)\""),
+        ("A1 = x(B)", "label=\"A1\" exp=\"x(B)\""),
+    ] {
+        check(edited(PARTLY, &[line]), saved);
+    }
+    let mut w = edited(PARTLY, &["t = \"hi\" + x(B)"]);
+    set(&mut w, "P", Field::DynamicCaption, "t");
+    check(w, "<dynamicCaption val=\"t\"/>");
+    let mut w = edited(PARTLY, &[]);
+    assert!(w.submit_cas(0, "x(B) + 1"));
+    check(w, "<expression value=\"x(B) + 1\"/>");
+    let mut w = edited(PARTLY, &[]);
+    w.add_trace("B", None).unwrap();
+    check(w, "<spreadsheetTrace val=\"true\"");
+    let w = edited(PARTLY, &["g(x) = x(B) x"]);
+    for (object, tag) in [
+        ("g", "<tableview column=\"1\" points=\"true\"/>"),
+        ("P", "<ggbscript val=\"SetValue[P, B]\"/>"),
+    ] {
+        check(with_tags(&w, object, &(element(&w, object) + tag)), tag);
     }
 }

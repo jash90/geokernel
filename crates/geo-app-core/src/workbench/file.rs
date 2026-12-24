@@ -145,7 +145,9 @@ impl Workbench {
                     original: bytes.to_vec(),
                     baseline: None,
                 });
-                let baseline = self.export_ggb(None).ok();
+                // An undo builds the document again from its lines and would forget a lost root.
+                let lost_root = export::has_lost_root(self.construction());
+                let baseline = self.export_ggb(None).ok().filter(|_| !lost_root);
                 self.partial_source
                     .as_mut()
                     .expect("original document")

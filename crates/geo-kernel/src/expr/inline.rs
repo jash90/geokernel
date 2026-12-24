@@ -1,9 +1,11 @@
 //! Inputs written in the place of an argument, which have no label: whether
 //! two of them print other definitions, and whether one is a constant.
 
+use super::fraction::{FreeFraction, Shape};
 use super::{entry, free_decimal, free_fraction, map_children, CallOp, Entry, ExprDef, IfMode};
 use super::{ListOp, Node};
-use crate::kernel::{Construction, Def, Id};
+use crate::algo::conic::ConicDef;
+use crate::kernel::{angle::AngleStyle, Construction, Def, Id, Kind};
 
 /// The most nodes a comparison looks at.
 const MAX_COMPARED: u64 = super::parse::MAX_COST;
@@ -67,7 +69,8 @@ fn node_term(c: &Construction, d: ExprDef, i: u32) -> Term {
 /// In doubt they do not differ. That is so where the construction keeps more
 /// beside a command than its inputs (the expression of a `Sequence` of points,
 /// the run of a tool, the branch of an intersection), and where it has one
-/// form for two spellings.
+/// form for two spellings. A number that is a part of one definition and an
+/// input of the other one is compared by its value.
 pub(crate) fn differ(c: &Construction, a: Id, b: Id) -> bool {
     let mut pending = vec![(term(c, a), term(c, b))];
     for _ in 0..MAX_COMPARED {
@@ -109,6 +112,20 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
     if a.is_free() || b.is_free() {
         return a != b;
     }
+    if let (Def::Equation(a), Def::Equation(b)) = (a, b) {
+        let tree = |index| {
+            let d = ExprDef {
+                kind: Kind::Number,
+                angle_style: AngleStyle::Unbounded,
+                allows_infinite_point: false,
+                index,
+            };
+            node_term(c, d, entry(c, d).root)
+        };
+        let (old, new) = (super::equation::trees(c, a), super::equation::trees(c, b));
+        pending.extend(old.iter().zip(&new).map(|(&a, &b)| (tree(a), tree(b))));
+        return a.is_conic() != b.is_conic();
+    }
     let pair = |(&a, &b): (&Id, &Id)| (term(c, a), term(c, b));
     if let (Some(old), Some(new)) = (conic_pair(a), conic_pair(b)) {
         // Which form it is and in which order depends on the other points of
@@ -125,10 +142,41 @@ fn other_rule(c: &Construction, a: Def, b: Def, pending: &mut Vec<(Term, Term)>)
         }
         pending.extend(old.iter().zip(new).map(pair));
     }
-    let (old, new) = (a.parents(), b.parents());
-    let (old, new) = (old.as_slice(), new.as_slice());
-    pending.extend(old.iter().zip(new).map(pair));
-    old.len() != new.len() || command_name(&a) != command_name(&b)
+    let [old, new] = [a, b].map(|def| arguments(c, def));
+    pending.extend(old.0.iter().zip(&new.0).map(pair));
+    old.0.len() != new.0.len() || old.1 != new.1 || command_name(&a) != command_name(&b)
+}
+
+/// The inputs of a command, and the numbers among its arguments in their order,
+/// with `None` in the place of an input. `+1` is an object where `1` is a part
+/// of the definition, but it counts as a number too.
+fn arguments(c: &Construction, def: Def) -> (Vec<Id>, Vec<Option<u64>>) {
+    let text = match def {
+        Def::Conic(ConicDef::LiteralRadius { radius, .. }) => format!("Literal({radius:?})"),
+        Def::CircleRadius { radius, .. } => format!("Object({radius:?})"),
+        _ => format!("{def:?}"),
+    };
+    let written = |id: Id| {
+        let leaf = |f: FreeFraction| matches!(f.shape, Shape::Leaf { .. });
+        c.is_inline(id) && free_fraction(c, id).is_some_and(leaf)
+    };
+    // Zero has no sign in a printed definition.
+    let bits = |number: f64| (number + 0.0).to_bits();
+    let first = |text: &str| text.split(')').next().map(str::to_owned);
+    let mut inputs = def.parents().as_slice().to_vec();
+    let mut numbers = Vec::new();
+    for (i, part) in text.split("Literal(").enumerate() {
+        if i > 0 {
+            numbers.push(first(part).and_then(|n| n.parse().ok()).map(bits));
+        }
+        for object in part.split("Object(Id(").skip(1) {
+            let id = first(object).and_then(|n| n.parse().ok()).map(Id);
+            let id = id.filter(|&id| written(id));
+            inputs.retain(|&input| Some(input) != id);
+            numbers.push(id.and_then(|id| c.number(id)).map(bits));
+        }
+    }
+    (inputs, numbers)
 }
 
 /// The two conics of an intersection of them.
@@ -144,12 +192,18 @@ fn conic_pair(def: Def) -> Option<[Id; 2]> {
 /// tell the commands of a group apart. Later fields can be a state that is
 /// not printed, but those of an integral say which command it is.
 fn command_name(def: &Def) -> String {
-    if matches!(def, Def::Calculus(_)) {
-        return letters(def);
+    match *def {
+        Def::Calculus(_) => return letters(def),
+        Def::CircleRadius { center, .. } => {
+            let radius = 0.0;
+            return command_name(&Def::Conic(ConicDef::LiteralRadius { center, radius }));
+        }
+        _ => {}
     }
     let mut text = format!("{def:?}");
-    let end = text.find(|c: char| c.is_ascii_digit());
-    text.truncate(end.unwrap_or(text.len()));
+    let digit = text.find(|c: char| c.is_ascii_digit());
+    let ends = [digit, text.find("Literal("), text.find("Object(")];
+    text.truncate(ends.into_iter().flatten().min().unwrap_or(text.len()));
     text
 }
 

@@ -77,8 +77,8 @@ fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
     assert_eq!(loci(&w), touching);
 }
 
-/// Two moves of a slider become one entry, so after a replay the pair of
-/// tangents has had two points only once when the locus is made.
+/// The first move defines the pair of tangents and the second one fixes its
+/// order: both stay entries of their own, and all later moves become one.
 #[test]
 fn a_locus_keeps_its_tangent_when_moves_of_the_slider_are_merged() {
     let mut w = Workbench::from_script(
@@ -97,9 +97,10 @@ fn a_locus_keeps_its_tangent_when_moves_of_the_slider_are_merged() {
     let mut w = Workbench::default();
     w.load_bytes(&bytes, "inside.ggb").unwrap();
     let entries = w.log.len();
-    assert!(set(&mut w, 0.0));
-    assert!(set(&mut w, 1.0));
-    assert_eq!(w.log.len(), entries + 1, "the moves are one entry");
+    for a in [0.0, 1.0, 1.5, 2.0, 1.0] {
+        assert!(set(&mut w, a));
+    }
+    assert_eq!(w.log.len(), entries + 3, "the later moves are one entry");
     w.run_line("L = Locus(R, a)").unwrap();
     let live = points(&w);
     assert!(w.delete(w.construction().id("Z").unwrap()));

@@ -4,6 +4,7 @@
 use eframe::egui::{self, Event, Modifiers};
 use geo_app_core::app::App;
 use geo_app_core::shortcuts::{self, Action, Chord, Key};
+use geo_app_core::text::{self, Label};
 
 /// The chord of a key event, as the table writes it.
 fn chord(event: &Event) -> Option<Chord> {
@@ -193,10 +194,13 @@ fn run_action(app: &mut App, ctx: &egui::Context, action: Action) -> bool {
     }
     if action == Action::CopyBase64 {
         // `getGgbApi().getBase64()`: the .ggb file the window would save
-        let Ok(bytes) = crate::app::file_bytes(app) else {
-            return false;
-        };
-        ctx.copy_text(geo_kernel::base64::encode(&bytes));
+        app.save_error = None;
+        match crate::app::file_bytes(app) {
+            Ok(bytes) => ctx.copy_text(geo_kernel::base64::encode(&bytes)),
+            Err(error) => {
+                app.save_error = Some(format!("{}\n{error}", text::label(Label::SaveFailed)));
+            }
+        }
         return true;
     }
     let done = app.run_action(action);

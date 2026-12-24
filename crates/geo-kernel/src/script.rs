@@ -53,7 +53,7 @@ use crate::algo::conic::ConicDef;
 use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
 use crate::algo::intersect;
-use crate::algo::lines::LineDef;
+use crate::algo::lines::{CommonTangentDef, LineDef};
 use crate::algo::measure::MeasureDef;
 use crate::algo::optimize::OptimizeDef;
 use crate::algo::path::PathState;
@@ -65,6 +65,7 @@ use crate::algo::vector::VectorDef;
 use crate::algo::Group;
 use crate::kernel::angle::{self, AngleDef, AngleSource, AngleStyle};
 use crate::kernel::locus::LocusDef;
+use crate::kernel::output_labels::LateLabel;
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 use std::fmt;
 
@@ -4314,6 +4315,14 @@ fn split_slots(s: &str) -> Vec<&str> {
     slots
 }
 
+/// The name that an output waits for, empty for a default name. The lines with
+/// `{t, "t"} = AngularBisector(g, h)` leave it waiting to their end, whatever
+/// they define in between; `~"t"` takes the name as soon as it can.
+fn awaited_name(slot: &str) -> Option<(&str, bool)> {
+    let (slot, held) = slot.strip_prefix('~').map_or((slot, true), |s| (s, false));
+    Some((slot.strip_prefix('"')?.strip_suffix('"')?, held))
+}
+
 /// A label for an output slot or a plain line: an identifier, or the indexed
 /// form `prefix_{inner}` where `inner` is one or more letters, digits, `_` or
 /// `'` (`t_{1}`, `v_{max}`).
@@ -4429,12 +4438,15 @@ pub fn reserve_macro_cell_assignment(c: &mut Construction, line: &str) -> Result
     let Some(rhs) = line[close + 1..].trim_start().strip_prefix('=') else {
         return Ok(false);
     };
+    let slots = split_slots(&line[1..close]);
+    // Only the journal says in quotes what an output waits for.
+    let quoted = slots.iter().find(|slot| slot.contains('"'));
+    quoted.map_or(Ok(()), |s| Err(format!("`{s}` is not a valid object name")))?;
     let rhs = rhs.trim();
     let normalized = normalize_calls(c, rhs);
     if !tools::is_call(c, normalized.as_deref().unwrap_or(rhs)) {
         return Ok(false);
     }
-    let slots = split_slots(&line[1..close]);
     if !(2..=crate::spreadsheet::MAX_CELLS_PER_OPERATION).contains(&slots.len()) {
         return Ok(false);
     }
@@ -4473,13 +4485,32 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
     if let Some(result) = tools::define_slots(c, &slots, rhs) {
         return result;
     }
-    let work_start = crate::expr::work_done();
+    let made = define_labelled(c, &slots, rhs)?;
+    // The first of several lines is the cell of the typed line: a copy of it
+    // is that line, as after `define_prepared_cell`. Only lines: a copied row
+    // of points would lose its first point after a reopening.
+    let name = awaited_name(slots[0]).map_or(slots[0], |(name, _)| name);
+    let first = made
+        .filter(|_| crate::spreadsheet::Address::parse(name).is_some())
+        .and_then(|id| c.output_slots(id)?.first().copied())
+        // `with_saved_arguments` has kept the text with the saved arguments.
+        .filter(|&id| c.kind(id) == Kind::Line && c.construction_source(id).is_none());
+    if let Some(first) = first {
+        c.remember_construction_source(first, rhs);
+    }
+    Ok(made)
+}
+
+fn define_labelled(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
-    if let Some(result) = with_saved_arguments(c, rhs, |c, call| exec_slots(c, &slots, call)) {
-        return result;
-    }
-    let result = exec_slots(c, &slots, rhs);
+    with_saved_arguments(c, rhs, |c, call| define_outputs(c, slots, call))
+        .unwrap_or_else(|| define_outputs(c, slots, rhs))
+}
+
+fn define_outputs(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
+    let work_start = crate::expr::work_done();
+    let result = exec_slots(c, slots, rhs);
     if result.is_err() {
         // as in `define_from_arguments`: the operands are evaluated first
         let from = c.len();
@@ -4489,7 +4520,7 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
                 Ok(Some(evaluated)) => evaluated,
                 failed => return nested_error(c, failed, rhs).map(Err),
             };
-            Some(match exec_geometry_slots(c, &slots, &call) {
+            Some(match exec_geometry_slots(c, slots, &call) {
                 Ok(output) => Ok(output),
                 Err(error) if unknown_command(&error) => Ok(None),
                 Err(error) => Err(name_operands(&error, &operands)),
@@ -4685,7 +4716,10 @@ fn exec_geometry_slots(
         .first()
         .is_some_and(|&def| retained_output_index(def).is_some())
     {
-        if slots.len() < defs.len() {
+        // Two crossing circles have two of the four common tangents.
+        // A file may name only those.
+        let common = matches!(defs[0], Def::Lines(LineDef::CommonTangent(_)));
+        if slots.len() < defs.len() && !(common && c.file_slots()) {
             return add_named_outputs(c, slots, defs);
         }
         let defs = with_second_tangent(defs);
@@ -4793,7 +4827,8 @@ pub fn retained_output_index(def: Def) -> Option<u8> {
         Def::Lines(
             LineDef::AngleBisectorLines { which, .. }
             | LineDef::TangentPoint { which, .. }
-            | LineDef::TangentLine { which, .. },
+            | LineDef::TangentLine { which, .. }
+            | LineDef::CommonTangent(CommonTangentDef { which, .. }),
         )
         | Def::ConicPart(
             ConicPartDef::Focus { which, .. }
@@ -4809,14 +4844,18 @@ pub fn retained_output_index(def: Def) -> Option<u8> {
 }
 
 fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Result<Id, String> {
-    use crate::kernel::output_labels::LateLabel;
-
     let defined = defs
         .iter()
         .map(|def| probe(c, def))
         .collect::<Result<Vec<_>, _>>()?;
     let count = defined.iter().filter(|&&visible| visible).count();
     let directrix = matches!(defs[0], Def::ConicPart(ConicPartDef::Directrix { .. }));
+    // `LabelManager.setLabels`: when none is defined, every output asks for
+    // `name`. The first one has it here from the start and gives it up. A
+    // cell keeps its one output.
+    let undefined_lines = count == 0
+        && defs[0].kind() == Kind::Line
+        && crate::spreadsheet::Address::parse(name).is_none();
     let first = defined.iter().position(|&visible| visible).unwrap_or(0);
     let prefix = name
         .split('_')
@@ -4848,7 +4887,7 @@ fn add_retained_outputs(c: &mut Construction, name: &str, defs: Vec<Def>) -> Res
                     None => owner = Some(c.add(&label, def)?),
                 }
             } else {
-                let pending = if count > 1 || directrix {
+                let pending = if count > 1 || directrix || undefined_lines {
                     LateLabel::Wanted(label)
                 } else {
                     LateLabel::Dormant
@@ -4873,59 +4912,76 @@ fn add_named_retained_outputs(
     slots: &[&str],
     defs: Vec<Def>,
 ) -> Result<Option<Id>, String> {
-    use crate::kernel::output_labels::LateLabel;
-
-    let start = c.checkpoint();
-    let owner = add_named_outputs(c, slots, defs.clone())?;
-    let next = label_after_slots(c, slots);
-    if let Some(owner) = owner {
-        for (&slot, def) in slots.iter().zip(defs) {
-            if slot.is_empty() {
-                let pending = if c.file_slots() {
-                    LateLabel::Default
-                } else {
-                    next.clone().map_or(LateLabel::Dormant, LateLabel::Wanted)
-                };
-                let id = match c.retain_output(owner, def, pending) {
-                    Ok(id) => id,
-                    Err(error) => {
-                        c.discard_since(start);
-                        return Err(error.to_string());
-                    }
-                };
-                c.publish_output_label(id);
-            }
+    // Before the first name is given: it can displace the object that has it.
+    for (name, _) in slots.iter().filter_map(|slot| awaited_name(slot)) {
+        if !name.is_empty() && !is_free_output_label(name) {
+            return Err(format!("`{name}` is not a valid object name"));
         }
     }
-    Ok(owner)
+    let start = c.checkpoint();
+    let labels: Vec<&str> = slots
+        .iter()
+        .map(|slot| awaited_name(slot).map_or(*slot, |_| ""))
+        .collect();
+    let Some(owner) = add_named_outputs(c, &labels, defs.clone())? else {
+        return Ok(None);
+    };
+    let next = if !slots.contains(&"") || c.file_slots() {
+        LateLabel::Default
+    } else {
+        label_after_slots(c, &labels)
+    };
+    let result = slots.iter().zip(defs).try_for_each(|(&slot, def)| {
+        let awaited = awaited_name(slot);
+        let pending = match awaited {
+            Some(("", _)) => LateLabel::Default,
+            Some((name, _)) => LateLabel::Wanted(name.to_owned()),
+            None if slot.is_empty() => next.clone(),
+            None => return Ok(()),
+        };
+        let id = c
+            .retain_output(owner, def, pending)
+            .map_err(|error| error.to_string())?;
+        if awaited.is_some_and(|(_, held)| held) {
+            c.hold_output(id);
+        }
+        c.publish_output_label(id);
+        Ok(())
+    });
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    result.map(|()| Some(owner))
 }
 
 /// The label the empty slots of a list wait for: with two outputs labelled at
 /// creation `LabelManager.setLabels` asks for the next index for every other
-/// one (see [`add_retained_outputs`]). The list does not have that label, it
-/// follows from the ones that are there: the journal refuses a rename after
-/// which it would be another one.
-fn label_after_slots(c: &Construction, slots: &[&str]) -> Option<String> {
+/// one (see [`add_retained_outputs`]). The list does not have that label (the
+/// journal has it in quotes for a line), it follows from the ones that are
+/// there: the journal refuses a rename after which it would be another one.
+/// Without an index there it is a default one, and so it is with a default
+/// name (`f_1`): the index of a command has braces.
+fn label_after_slots(c: &Construction, slots: &[&str]) -> LateLabel {
     let stated = slots.iter().filter(|slot| !slot.is_empty()).count();
     let index = |slot: &&str| {
-        let (prefix, index) = slot.split_once('_')?;
-        let index = index
-            .strip_prefix('{')
-            .and_then(|index| index.strip_suffix('}'))
-            .unwrap_or(index);
+        let (prefix, index) = slot.split_once("_{")?;
+        let index = index.strip_suffix('}')?;
         Some((prefix.to_owned(), index.parse::<usize>().ok()?))
     };
     if stated < 2 || stated == slots.len() {
-        return None;
+        return LateLabel::Dormant;
     }
     // A renamed output has no index, the others still tell the first one.
-    let (prefix, last) = slots.iter().filter_map(index).max_by_key(|(_, n)| *n)?;
-    (last.max(stated).checked_add(1)?..)
-        .find(|n| {
-            c.id(&format!("{prefix}_{{{n}}}")).is_none()
-                && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
-        })
-        .map(|n| format!("{prefix}_{{{n}}}"))
+    let next = slots.iter().filter_map(index).max_by_key(|(_, n)| *n);
+    let next = next.and_then(|(prefix, last)| {
+        (last.max(stated).checked_add(1)?..)
+            .find(|n| {
+                c.id(&format!("{prefix}_{{{n}}}")).is_none()
+                    && (*n >= 10 || c.id(&format!("{prefix}_{n}")).is_none())
+            })
+            .map(|n| format!("{prefix}_{{{n}}}"))
+    });
+    next.map_or(LateLabel::Default, LateLabel::Wanted)
 }
 
 /// Whether an output may be given the label in a list of output labels.

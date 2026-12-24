@@ -3,7 +3,7 @@
 //! (`Sequence(k^2, k, 1, 5)`). Where a name is bound it names no object, so a
 //! rename, a deletion and the construction step leave it alone.
 
-use crate::script::split_comment;
+use crate::script::{split_comment, unquoted};
 use crate::spreadsheet;
 use std::ops::Range;
 
@@ -28,6 +28,7 @@ pub struct Bound<'a> {
 impl<'a> Bound<'a> {
     pub fn new(line: &'a str) -> Self {
         let mut scopes: Vec<_> = function_scope(line).into_iter().collect();
+        scopes.extend(awaited_scope(line));
         command_scopes(line, &mut scopes, usize::MAX, usize::MAX);
         Bound { line, scopes }
     }
@@ -51,11 +52,15 @@ impl<'a> Bound<'a> {
         })
     }
 
-    /// Whether a variable of the line would hide the object `from` from it
-    /// under the name `to`.
-    pub fn captures(&self, from: &str, to: &str) -> bool {
-        words(split_comment(self.line).0)
-            .any(|(at, word)| word == from && !self.binds(from, at) && self.binds(to, at))
+    /// The new name of an object that a variable of the line would hide from it
+    /// under that name. A rename leaves the strings alone.
+    pub fn captures<'n>(&self, name: &NewName<'n>) -> Option<&'n str> {
+        let mut outside = unquoted(self.line).map(|(at, _)| at).peekable();
+        words(split_comment(self.line).0).find_map(|(at, word)| {
+            while outside.next_if(|&next| next < at).is_some() {}
+            let hides = |to: &&str| !self.binds(word, at) && self.binds(to, at);
+            name(word).filter(|to| outside.peek() == Some(&at) && hides(to))
+        })
     }
 
     /// The names that can name objects, outside the comment.
@@ -66,52 +71,55 @@ impl<'a> Bound<'a> {
     }
 }
 
-/// A journal line with `from` written as `to`, in the typed input of a
+/// The new names of objects, by the old ones.
+pub type NewName<'a> = dyn Fn(&str) -> Option<&'a str> + 'a;
+
+/// The one object `from` gets the name `to`.
+pub fn renaming<'a>(from: &'a str, to: &'a str) -> impl Fn(&str) -> Option<&'a str> + 'a {
+    move |name| (name == from).then_some(to)
+}
+
+/// A journal line with the new names of objects, in the typed input of a
 /// cell edit too: the reference renames the object in the definitions.
 /// `text`: the line makes a text cell, whose input names no object.
-pub fn rename_line(line: &str, from: &str, to: &str, text: bool) -> String {
-    let renamed = rename_words(line, from, to);
+pub fn rename_line(line: &str, name: &NewName, text: bool) -> String {
+    let renamed = rename_words(line, name);
     let edit = renamed.split_once(" = ").and_then(|(label, source)| {
         let address = spreadsheet::Address::parse(label.trim())?;
         let input = spreadsheet::stored_input(source)?;
-        let input = spreadsheet::renamed_input(&input, from, to, text);
+        let input = spreadsheet::renamed_input(&input, name, text);
         Some(spreadsheet::edit_line(address, &input))
     });
     edit.unwrap_or(renamed)
 }
 
-/// `text` with every whole word `from` replaced by `to`, outside the quoted
-/// strings and journal comments such as `# equation value`.
-pub fn rename_words(text: &str, from: &str, to: &str) -> String {
-    if from == to || !text.contains(from) {
-        return text.to_owned();
-    }
+/// `text` with the new names of objects in the place of whole words, outside
+/// the quoted strings and journal comments such as `# equation value`.
+pub fn rename_words(text: &str, name: &NewName) -> String {
     let (text, comment) = split_comment(text);
-    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
-    let bound = Bound::new(text);
+    let mut bound = None;
     let mut out = String::with_capacity(text.len());
     let (mut quoted, mut escaped) = (false, false);
     let mut at = 0;
-    while at < text.len() {
-        let ch = text[at..].chars().next().expect("a character boundary");
+    while let Some(ch) = text[at..].chars().next() {
+        let end = if quoted { at } else { word_end(text, at) };
+        if end > at {
+            let word = &text[at..end];
+            let new = name(word).filter(|_| {
+                !bound
+                    .get_or_insert_with(|| Bound::new(text))
+                    .binds(word, at)
+            });
+            out.push_str(new.unwrap_or(word));
+            at = end;
+            continue;
+        }
         if escaped {
             escaped = false;
         } else if quoted && ch == '\\' {
             escaped = true;
         } else if ch == '"' {
             quoted = !quoted;
-        }
-        let after = at + from.len();
-        let boundary = |c: char| !word(c);
-        if !quoted
-            && text[at..].starts_with(from)
-            && text[..at].chars().next_back().is_none_or(boundary)
-            && text[after..].chars().next().is_none_or(boundary)
-            && !bound.binds(from, at)
-        {
-            out.push_str(to);
-            at = after;
-            continue;
         }
         out.push(ch);
         at += ch.len_utf8();
@@ -122,25 +130,34 @@ pub fn rename_words(text: &str, from: &str, to: &str) -> String {
     out
 }
 
-/// The words of a line and where they start. The index of `t_{12}` is part
-/// of its word, the brackets of `{t}` are not.
-fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
+/// The words of a line and where they start.
+pub(crate) fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut at = 0;
     std::iter::from_fn(move || {
         let start = at + text[at..].find(|c: char| c.is_alphanumeric() || c == '_')?;
-        let mut end = start;
-        while let Some(ch) = text[end..].chars().next() {
-            if ch == '{' && text[start..end].ends_with('_') {
-                end += text[end..].find('}')? + 1;
-            } else if ch.is_alphanumeric() || matches!(ch, '_' | '\'') {
-                end += ch.len_utf8();
-            } else {
-                break;
-            }
-        }
-        at = end;
-        Some((start, &text[start..end]))
+        at = word_end(text, start);
+        Some((start, &text[start..at]))
     })
+}
+
+/// Where the word at `start` ends. The index of `t_{12}` is part of its word,
+/// the brackets of `{t}` are not, nor are those of `"t_{" + n + "}"`.
+fn word_end(text: &str, start: usize) -> usize {
+    let mut end = start;
+    while let Some(ch) = text[end..].chars().next() {
+        if ch == '{' && text[start..end].ends_with('_') {
+            let index = &text[end..];
+            match index.find(['}', '"']) {
+                Some(close) if index[close..].starts_with('}') => end += close + 1,
+                _ => break,
+            }
+        } else if ch.is_alphanumeric() || ch == '_' || (ch == '\'' && end > start) {
+            end += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    end
 }
 
 fn is_word(text: &str) -> bool {
@@ -154,6 +171,26 @@ fn function_scope(line: &str) -> Option<Scope<'_>> {
     let (names, start) = parameters(line)?;
     let ranges = std::iter::once(start..line.len()).collect();
     Some(Scope { names, ranges })
+}
+
+/// The names in quotes that outputs wait for (`{t, "t"} = ...`): they name no
+/// object.
+fn awaited_scope(line: &str) -> Option<Scope<'_>> {
+    let head = line.trim_start().starts_with('{').then_some(line)?;
+    let (head, _) = head.split_once('=')?;
+    let mut at = 0;
+    let mut scope = Scope {
+        names: Vec::new(),
+        ranges: Vec::new(),
+    };
+    for (part, text) in head.split('"').enumerate() {
+        if part % 2 == 1 {
+            scope.names.push(text);
+            scope.ranges.push(at..at + text.len());
+        }
+        at += text.len() + 1;
+    }
+    Some(scope).filter(|scope| !scope.names.is_empty())
 }
 
 /// The variables of a function definition (`f(s, t) = ...`), and where

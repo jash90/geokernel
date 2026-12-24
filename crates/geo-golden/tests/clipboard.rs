@@ -3,6 +3,7 @@
 //! `SelectionManager` (tools/ggb-harness/cases/clipboard).
 
 use geo_app_core::app::App;
+use geo_app_core::options::Opt;
 use geo_app_core::properties::Field;
 use geo_app_core::workbench::{Workbench, SCRIPT_EVENTS};
 use geo_kernel::Value;
@@ -56,6 +57,7 @@ fn open(script: &[String], start: &State) -> App {
     for line in typed {
         wb.run_line(line).unwrap();
     }
+    wb.set_option(Opt::Labeling, "3").unwrap();
     for object in &start.objects {
         let labels = [spelled(&wb, &object.label)];
         let id = wb.construction().id(&labels[0]).unwrap();
@@ -247,7 +249,7 @@ fn current(app: &App, recorded: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 95);
+    assert_eq!(recording.cases.len(), 98);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);

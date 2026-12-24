@@ -1,0 +1,421 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-textname-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 2, 0)",
+          "observe": [
+            "t",
+            "t_{1}"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "p = PerpendicularLine(A, t)",
+          "observe": [
+            "p"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "q = Slope(t)",
+          "observe": [
+            "q"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "Rename(D1, \"u\")",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "zz = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "command",
+          "input": "zy = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 2, 0)",
+          "observe": [
+            "t",
+            "t_{1}"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "p = PerpendicularLine(A, t)",
+          "observe": [
+            "p"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "q = Slope(t)",
+          "observe": [
+            "q"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "7"
+        },
+        {
+          "action": "command",
+          "input": "zz = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "command",
+          "input": "zy = 1",
+          "observe": [
+            "t",
+            "t_{1}",
+            "p",
+            "q"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=Slope(t_{1})"
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 0.2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t_{1}"
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 0.2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(c, d)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=Slope(t_{3})"
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    }
+  ]
+}
