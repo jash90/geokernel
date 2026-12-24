@@ -1,0 +1,197 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "lateoutputs-waitingtangent-001",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "P = (0.5, 0)",
+        "c = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent(P, c)", "reported": false, "message": null },
+        { "action": "move", "label": "P", "x": 2.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "move", "label": "P", "x": 2.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-waitingtangent-002",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "P = (0.5, 0)",
+        "c = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent(P, c)", "reported": false, "message": null },
+        { "action": "move", "label": "P", "x": 2.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "lateoutputs-waitingtangent-003",
+      "group": "lateoutputs",
+      "script": [
+        "A = (0, 0)",
+        "P = (0.5, 0)",
+        "c = Circle(A, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t = Tangent(P, c)", "reported": false, "message": null },
+        { "action": "move", "label": "P", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "P", "x": 0.5, "y": 0.0 },
+        { "action": "run", "line": "u = 1", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -1.0 },
+          "t": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t": { "type": "line", "defined": false },
+          "u": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": -0.8660254037844386, "b": -1.5, "c": 1.7320508075688772 },
+          "t": { "type": "line", "defined": true, "a": 0.8660254037844387, "b": -1.5, "c": -1.7320508075688774 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 """Commands of lines of which no output is defined until something moves.
 
-GeoGebra shows none of them up to then. The port lists the first one at once,
-so the replay lets an undefined object pass that GeoGebra does not have (in
-`lateoutputs` it lets none pass).
+Neither GeoGebra nor the port lists them up to then. A single line that is not
+defined is listed here at once, so the replay lets such a line pass that
+GeoGebra does not have (in `lateoutputs` it lets none pass).
 """
 
 from caselib import Cases, mv, setn
