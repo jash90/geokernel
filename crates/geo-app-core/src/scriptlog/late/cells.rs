@@ -57,14 +57,22 @@ impl Log {
     /// (`spreadsheet-textname-003`): its line says it now, because a replay
     /// with the label in the line of its command would read the formula.
     pub(super) fn keep_texts(&mut self, c: &Construction) {
-        *self = self.with_lines(|entry| {
+        // The text in a cell is what its last edit made.
+        let edits = self.entries();
+        let edits = edits.filter_map(|entry| Some((entry.labels.first()?, entry)));
+        let last: HashMap<&String, &Entry> = edits.collect();
+        let kept = self.with_lines(|entry| {
             let label = entry.labels.first()?;
             let id = c.id(label).filter(|&id| c.is_independent_text(id))?;
+            if last.get(label) != Some(&entry) {
+                return None;
+            }
             let Cow::Owned(typed) = definition(entry) else {
                 return None;
             };
             Some(format!("{label} = {}", c.typed_definition(id, &typed)))
         });
+        *self = kept;
     }
 
     /// The journal ready for new names of objects (each with the name that its

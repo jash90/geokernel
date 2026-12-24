@@ -572,6 +572,26 @@ fn a_text_in_a_cell_with_the_name_of_an_output_stays() {
     });
 }
 
+/// The text in a cell is what its last edit made: what read the cell before
+/// that edit read a number.
+#[test]
+fn a_label_after_the_lines_leaves_the_earlier_edits_of_a_cell() {
+    for mut wb in documents(TWO_CIRCLES) {
+        wb.run_line("t = Tangent(P, c)").unwrap();
+        cell(&mut wb, "A1", "2");
+        wb.run_line("r = Cell(1, 1)").unwrap();
+        cell(&mut wb, "A1", "hi");
+        wb.run_line("c = Circle(A, 0.2)").unwrap();
+        let before = state(&wb);
+        wb.rename_object("Z", "w").unwrap();
+        assert_same(
+            &without(&state(&wb), "w"),
+            &without(&before, "Z"),
+            "renamed",
+        );
+    }
+}
+
 /// A formula stays an edit of its cell: the cell is there without what the
 /// formula reads.
 #[test]
