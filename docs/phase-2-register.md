@@ -17,8 +17,8 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Phase 1 open | Phase 2 deferred |
 | --- | ---: | ---: |
-| DIFFERENCES.md (prose) | 64 | 78 |
-| DIFFERENCES.md (Golden corpus gap families) | 12 | 27 |
+| DIFFERENCES.md (prose) | 77 | 78 |
+| DIFFERENCES.md (Golden corpus gap families) | 13 | 27 |
 | DIFFERENCES.md (Verified t-pairs gap families) | 5 | 156 |
 | docs/command-matrix.csv | 0 | 101 |
 | docs/script-commands.csv | 0 | 27 |
@@ -27,7 +27,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/property-matrix.csv | 4 | 11 |
 | docs/animation-matrix.csv | 0 | 0 |
 | docs/kinds.csv | 7 | 0 |
-| crates/geo-golden/known-gaps.toml | 12 | 535 |
+| crates/geo-golden/known-gaps.toml | 13 | 535 |
 | crates/geo-golden/t-pairs-gaps.toml | 5 | 255 |
 | DIFFERENCES.md (Import gap families) | 0 | 0 |
 | crates/geo-import/known-import-gaps.toml | 0 | 0 |
@@ -38,13 +38,13 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2294](../DIFFERENCES.md?plain=1#L695) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2299 (+12)](../DIFFERENCES.md?plain=1#L696) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2346](../DIFFERENCES.md?plain=1#L697) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2366](../DIFFERENCES.md?plain=1#L698) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2371](../DIFFERENCES.md?plain=1#L699) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2386](../DIFFERENCES.md?plain=1#L700) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:793 (+1)](../DIFFERENCES.md?plain=1#L740) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2294](../DIFFERENCES.md?plain=1#L714) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2299 (+12)](../DIFFERENCES.md?plain=1#L715) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2346](../DIFFERENCES.md?plain=1#L716) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2366](../DIFFERENCES.md?plain=1#L717) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2371](../DIFFERENCES.md?plain=1#L718) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2386](../DIFFERENCES.md?plain=1#L719) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:793 (+1)](../DIFFERENCES.md?plain=1#L759) |
 | docs/command-matrix.csv | [BinomialDist](command-matrix.csv#L295) |
 | docs/command-matrix.csv | [Bernoulli](command-matrix.csv#L296) |
 | docs/command-matrix.csv | [InverseBinomial](command-matrix.csv#L297) |
@@ -86,42 +86,42 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (prose) | [Spreadsheet one-variable analysis](../DIFFERENCES.md?plain=1#L349) |
-| DIFFERENCES.md (prose) | [Data analysis preferences](../DIFFERENCES.md?plain=1#L430) |
-| DIFFERENCES.md (prose) | [Unknown statistics tools](../DIFFERENCES.md?plain=1#L460) |
-| DIFFERENCES.md (prose) | [Data analysis toolbar](../DIFFERENCES.md?plain=1#L463) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1711](../DIFFERENCES.md?plain=1#L630) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1775 (+4)](../DIFFERENCES.md?plain=1#L667) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1716](../DIFFERENCES.md?plain=1#L688) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1723](../DIFFERENCES.md?plain=1#L689) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1753](../DIFFERENCES.md?plain=1#L690) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1789 (+1)](../DIFFERENCES.md?plain=1#L691) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1834 (+6)](../DIFFERENCES.md?plain=1#L692) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2729](../DIFFERENCES.md?plain=1#L701) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2734](../DIFFERENCES.md?plain=1#L702) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3781](../DIFFERENCES.md?plain=1#L714) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3810](../DIFFERENCES.md?plain=1#L715) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3815](../DIFFERENCES.md?plain=1#L716) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3838](../DIFFERENCES.md?plain=1#L717) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3843](../DIFFERENCES.md?plain=1#L718) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4301 (+1)](../DIFFERENCES.md?plain=1#L719) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4364](../DIFFERENCES.md?plain=1#L721) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4543 (+1)](../DIFFERENCES.md?plain=1#L723) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4549 (+1)](../DIFFERENCES.md?plain=1#L724) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4642 (+1)](../DIFFERENCES.md?plain=1#L726) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4648](../DIFFERENCES.md?plain=1#L727) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4653 (+1)](../DIFFERENCES.md?plain=1#L728) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4911](../DIFFERENCES.md?plain=1#L730) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4916 (+1)](../DIFFERENCES.md?plain=1#L731) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4922 (+1)](../DIFFERENCES.md?plain=1#L732) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4928](../DIFFERENCES.md?plain=1#L733) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4933](../DIFFERENCES.md?plain=1#L734) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4938](../DIFFERENCES.md?plain=1#L735) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4943 (+1)](../DIFFERENCES.md?plain=1#L736) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4949 (+1)](../DIFFERENCES.md?plain=1#L737) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:669](../DIFFERENCES.md?plain=1#L739) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1184](../DIFFERENCES.md?plain=1#L749) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1784](../DIFFERENCES.md?plain=1#L751) |
+| DIFFERENCES.md (prose) | [Spreadsheet one-variable analysis](../DIFFERENCES.md?plain=1#L351) |
+| DIFFERENCES.md (prose) | [Data analysis preferences](../DIFFERENCES.md?plain=1#L447) |
+| DIFFERENCES.md (prose) | [Unknown statistics tools](../DIFFERENCES.md?plain=1#L477) |
+| DIFFERENCES.md (prose) | [Data analysis toolbar](../DIFFERENCES.md?plain=1#L480) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1711](../DIFFERENCES.md?plain=1#L649) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1775 (+4)](../DIFFERENCES.md?plain=1#L686) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1716](../DIFFERENCES.md?plain=1#L707) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1723](../DIFFERENCES.md?plain=1#L708) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1753](../DIFFERENCES.md?plain=1#L709) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1789 (+1)](../DIFFERENCES.md?plain=1#L710) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1834 (+6)](../DIFFERENCES.md?plain=1#L711) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2729](../DIFFERENCES.md?plain=1#L720) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2734](../DIFFERENCES.md?plain=1#L721) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3781](../DIFFERENCES.md?plain=1#L733) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3810](../DIFFERENCES.md?plain=1#L734) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3815](../DIFFERENCES.md?plain=1#L735) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3838](../DIFFERENCES.md?plain=1#L736) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3843](../DIFFERENCES.md?plain=1#L737) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4301 (+1)](../DIFFERENCES.md?plain=1#L738) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4364](../DIFFERENCES.md?plain=1#L740) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4543 (+1)](../DIFFERENCES.md?plain=1#L742) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4549 (+1)](../DIFFERENCES.md?plain=1#L743) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4642 (+1)](../DIFFERENCES.md?plain=1#L745) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4648](../DIFFERENCES.md?plain=1#L746) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4653 (+1)](../DIFFERENCES.md?plain=1#L747) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4911](../DIFFERENCES.md?plain=1#L749) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4916 (+1)](../DIFFERENCES.md?plain=1#L750) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4922 (+1)](../DIFFERENCES.md?plain=1#L751) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4928](../DIFFERENCES.md?plain=1#L752) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4933](../DIFFERENCES.md?plain=1#L753) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4938](../DIFFERENCES.md?plain=1#L754) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4943 (+1)](../DIFFERENCES.md?plain=1#L755) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4949 (+1)](../DIFFERENCES.md?plain=1#L756) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:669](../DIFFERENCES.md?plain=1#L758) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1184](../DIFFERENCES.md?plain=1#L768) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1784](../DIFFERENCES.md?plain=1#L770) |
 | docs/command-matrix.csv | [StemPlot](command-matrix.csv#L208) |
 | docs/command-matrix.csv | [FrequencyTable](command-matrix.csv#L212) |
 | docs/command-matrix.csv | [ContingencyTable](command-matrix.csv#L217) |
@@ -217,10 +217,10 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (prose) | [Probability calculator preferences](../DIFFERENCES.md?plain=1#L431) |
-| DIFFERENCES.md (prose) | [Sidebar Probability perspective](../DIFFERENCES.md?plain=1#L433) |
-| DIFFERENCES.md (prose) | [Probability calculator toolbar](../DIFFERENCES.md?plain=1#L462) |
-| DIFFERENCES.md (prose) | [Ctrl+Shift+P](../DIFFERENCES.md?plain=1#L491) |
+| DIFFERENCES.md (prose) | [Probability calculator preferences](../DIFFERENCES.md?plain=1#L448) |
+| DIFFERENCES.md (prose) | [Sidebar Probability perspective](../DIFFERENCES.md?plain=1#L450) |
+| DIFFERENCES.md (prose) | [Probability calculator toolbar](../DIFFERENCES.md?plain=1#L479) |
+| DIFFERENCES.md (prose) | [Ctrl+Shift+P](../DIFFERENCES.md?plain=1#L509) |
 | docs/mode-matrix.csv | [MODE_PROBABILITY_CALCULATOR / 66](mode-matrix.csv#L66) |
 | docs/options-matrix.csv | [Probability calculator](options-matrix.csv#L129) |
 
@@ -229,104 +229,104 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | Ledger | Entry |
 | --- | --- |
 | DIFFERENCES.md (prose) | [Function equality in set operators](../DIFFERENCES.md?plain=1#L22) |
-| DIFFERENCES.md (prose) | [`AreEqual(any, any)`](../DIFFERENCES.md?plain=1#L124) |
-| DIFFERENCES.md (prose) | [`Intersect(curve, curve)` without seeds](../DIFFERENCES.md?plain=1#L146) |
-| DIFFERENCES.md (prose) | [`LocusEquation(boolean, point)`](../DIFFERENCES.md?plain=1#L158) |
-| DIFFERENCES.md (prose) | [`Derivative` of anything that is no polynomial](../DIFFERENCES.md?plain=1#L168) |
-| DIFFERENCES.md (prose) | [`Integral(function)` of anything that is no polynomial, and the definite `Integral`, `IntegralBetween` and `NIntegral` with an infinite bound or an endpoint where the function is undefined or infinite](../DIFFERENCES.md?plain=1#L169) |
-| DIFFERENCES.md (prose) | [`SolveODE(function)` and `SolveODE(function, point)`](../DIFFERENCES.md?plain=1#L170) |
-| DIFFERENCES.md (prose) | [`Normal(mean, deviation, x)` and its cumulative flag](../DIFFERENCES.md?plain=1#L181) |
-| DIFFERENCES.md (prose) | [`Exponential` and `InverseExponential`](../DIFFERENCES.md?plain=1#L182) |
-| DIFFERENCES.md (prose) | [`Cauchy` and `InverseCauchy`](../DIFFERENCES.md?plain=1#L183) |
-| DIFFERENCES.md (prose) | [`Logistic` and `InverseLogistic`](../DIFFERENCES.md?plain=1#L184) |
-| DIFFERENCES.md (prose) | [`LogNormal` and `InverseLogNormal`](../DIFFERENCES.md?plain=1#L186) |
-| DIFFERENCES.md (prose) | [`Weibull` and `InverseWeibull`](../DIFFERENCES.md?plain=1#L187) |
-| DIFFERENCES.md (prose) | [`Gamma` and `InverseGamma`](../DIFFERENCES.md?plain=1#L188) |
-| DIFFERENCES.md (prose) | [`ChiSquared` and `InverseChiSquared`](../DIFFERENCES.md?plain=1#L189) |
-| DIFFERENCES.md (prose) | [`Erlang`](../DIFFERENCES.md?plain=1#L190) |
-| DIFFERENCES.md (prose) | [`TDistribution` and `InverseTDistribution`](../DIFFERENCES.md?plain=1#L191) |
-| DIFFERENCES.md (prose) | [`FDistribution` and `InverseFDistribution`](../DIFFERENCES.md?plain=1#L192) |
-| DIFFERENCES.md (prose) | [`SurdText(number, list)`](../DIFFERENCES.md?plain=1#L203) |
-| DIFFERENCES.md (prose) | [`CurvatureVector(point, function)`, polynomial `Factors`, and rational-function `CommonDenominator`](../DIFFERENCES.md?plain=1#L210) |
-| DIFFERENCES.md (prose) | [`Expand(function)`, `Simplify(function)`, `Simplify(number)`, `Factor(function)`](../DIFFERENCES.md?plain=1#L234) |
-| DIFFERENCES.md (prose) | [`IFactor(function)`](../DIFFERENCES.md?plain=1#L235) |
-| DIFFERENCES.md (prose) | [CAS-view rows requiring Giac](../DIFFERENCES.md?plain=1#L236) |
-| DIFFERENCES.md (prose) | [Failed CAS calls with the `giac` feature (docs/cas-giac.md, "Backends and failures")](../DIFFERENCES.md?plain=1#L237) |
-| DIFFERENCES.md (prose) | [`Solve(function, any)`, `Solutions(function, any)`, `NSolve(function, any)`, `NSolutions(function, any)`, `NSolve(line, any)`, `NSolutions(line, any)`, `NSolve(conic, any)`, `NSolutions(conic, any)`, `NSolutions(implicit, any)`, `NSolutions(list, any)`, `NSolve(implicit, any)`, `NSolve(list, any)`, `Solutions(line, any)`, `Solutions(conic, any)`, `Solutions(implicit, any)`, `Solutions(list, any)`, `Solve(line, any)`, `Solve(conic, any)`, `Solve(implicit, any)`, `Solve(list, any)` with the `giac` feature](../DIFFERENCES.md?plain=1#L238) |
-| DIFFERENCES.md (prose) | [`CompleteSquare(function)`, `IsFactored(function)`, `IsFactored(number)`](../DIFFERENCES.md?plain=1#L239) |
-| DIFFERENCES.md (prose) | [`Solve(list, any)`](../DIFFERENCES.md?plain=1#L240) |
-| DIFFERENCES.md (prose) | [`Solutions(list, any)`](../DIFFERENCES.md?plain=1#L241) |
-| DIFFERENCES.md (prose) | [`NSolve(list, any)`](../DIFFERENCES.md?plain=1#L242) |
-| DIFFERENCES.md (prose) | [`NSolutions(list, any)`](../DIFFERENCES.md?plain=1#L243) |
-| DIFFERENCES.md (prose) | [Solve result form](../DIFFERENCES.md?plain=1#L244) |
-| DIFFERENCES.md (prose) | [Other symbolic argument types](../DIFFERENCES.md?plain=1#L245) |
-| DIFFERENCES.md (prose) | [CAS arithmetic and work limits](../DIFFERENCES.md?plain=1#L246) |
-| DIFFERENCES.md (prose) | [CAS assignments (`casview-closing-001`)](../DIFFERENCES.md?plain=1#L259) |
-| DIFFERENCES.md (prose) | [CAS whitespace (`casview-closing-007`, `-008`, `-009`)](../DIFFERENCES.md?plain=1#L260) |
-| DIFFERENCES.md (prose) | [CAS work limits (`casview-closing-008`, `-009`, `-011`)](../DIFFERENCES.md?plain=1#L261) |
-| DIFFERENCES.md (prose) | [CAS file presentation](../DIFFERENCES.md?plain=1#L262) |
-| DIFFERENCES.md (prose) | [`ComplexRoot(function)` with CAS-dependent expansion](../DIFFERENCES.md?plain=1#L268) |
-| DIFFERENCES.md (prose) | [`Asymptote(function)`](../DIFFERENCES.md?plain=1#L270) |
-| DIFFERENCES.md (prose) | [`RemovableDiscontinuity(function)`](../DIFFERENCES.md?plain=1#L271) |
-| DIFFERENCES.md (prose) | [`CommonDenominator(function, function)`](../DIFFERENCES.md?plain=1#L332) |
-| DIFFERENCES.md (prose) | [Ancillary CAS properties](../DIFFERENCES.md?plain=1#L346) |
-| DIFFERENCES.md (prose) | [Rows of CAS cells](../DIFFERENCES.md?plain=1#L378) |
-| DIFFERENCES.md (prose) | [Unknown CAS tools](../DIFFERENCES.md?plain=1#L458) |
-| DIFFERENCES.md (prose) | [CAS toolbar](../DIFFERENCES.md?plain=1#L461) |
-| DIFFERENCES.md (Golden corpus gap families) | [setops-cas-001](../DIFFERENCES.md?plain=1#L582) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-assume-001 (+66)](../DIFFERENCES.md?plain=1#L584) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-coefficient-001 (+111)](../DIFFERENCES.md?plain=1#L585) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-conic-009 (+122)](../DIFFERENCES.md?plain=1#L586) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-conic-058 (+79)](../DIFFERENCES.md?plain=1#L587) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-curve-001 (+52)](../DIFFERENCES.md?plain=1#L588) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-degree-001 (+5)](../DIFFERENCES.md?plain=1#L589) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-implicit-001 (+35)](../DIFFERENCES.md?plain=1#L590) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-literal-001](../DIFFERENCES.md?plain=1#L591) |
-| DIFFERENCES.md (Golden corpus gap families) | [cas-numeric-003](../DIFFERENCES.md?plain=1#L592) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-closing-004](../DIFFERENCES.md?plain=1#L593) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-lastcommands-001](../DIFFERENCES.md?plain=1#L594) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-lastround-006](../DIFFERENCES.md?plain=1#L595) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-001](../DIFFERENCES.md?plain=1#L596) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-002](../DIFFERENCES.md?plain=1#L597) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-003](../DIFFERENCES.md?plain=1#L598) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-004](../DIFFERENCES.md?plain=1#L599) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-005](../DIFFERENCES.md?plain=1#L600) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-006](../DIFFERENCES.md?plain=1#L601) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-007](../DIFFERENCES.md?plain=1#L602) |
-| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-008](../DIFFERENCES.md?plain=1#L603) |
-| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-001](../DIFFERENCES.md?plain=1#L604) |
-| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-007](../DIFFERENCES.md?plain=1#L605) |
-| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-008](../DIFFERENCES.md?plain=1#L606) |
-| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-009](../DIFFERENCES.md?plain=1#L607) |
-| DIFFERENCES.md (Golden corpus gap families) | [curvepairs-bounded-001 (+12)](../DIFFERENCES.md?plain=1#L608) |
-| DIFFERENCES.md (Golden corpus gap families) | [odesymbolic-cas-001 (+26)](../DIFFERENCES.md?plain=1#L618) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:105](../DIFFERENCES.md?plain=1#L637) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:117](../DIFFERENCES.md?plain=1#L638) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:142](../DIFFERENCES.md?plain=1#L639) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:148](../DIFFERENCES.md?plain=1#L640) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:194](../DIFFERENCES.md?plain=1#L641) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:99](../DIFFERENCES.md?plain=1#L642) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1643](../DIFFERENCES.md?plain=1#L643) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:154 (+3)](../DIFFERENCES.md?plain=1#L656) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:211](../DIFFERENCES.md?plain=1#L657) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:216](../DIFFERENCES.md?plain=1#L658) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:63](../DIFFERENCES.md?plain=1#L659) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:69](../DIFFERENCES.md?plain=1#L660) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:111](../DIFFERENCES.md?plain=1#L668) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:130](../DIFFERENCES.md?plain=1#L669) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:187 (+1)](../DIFFERENCES.md?plain=1#L670) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:200 (+1)](../DIFFERENCES.md?plain=1#L671) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:75](../DIFFERENCES.md?plain=1#L672) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1281](../DIFFERENCES.md?plain=1#L675) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1649](../DIFFERENCES.md?plain=1#L676) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:136](../DIFFERENCES.md?plain=1#L742) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:178](../DIFFERENCES.md?plain=1#L743) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:206](../DIFFERENCES.md?plain=1#L744) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:230](../DIFFERENCES.md?plain=1#L773) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2059](../DIFFERENCES.md?plain=1#L777) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:223](../DIFFERENCES.md?plain=1#L780) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:222](../DIFFERENCES.md?plain=1#L781) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:224](../DIFFERENCES.md?plain=1#L782) |
+| DIFFERENCES.md (prose) | [`AreEqual(any, any)`](../DIFFERENCES.md?plain=1#L125) |
+| DIFFERENCES.md (prose) | [`Intersect(curve, curve)` without seeds](../DIFFERENCES.md?plain=1#L147) |
+| DIFFERENCES.md (prose) | [`LocusEquation(boolean, point)`](../DIFFERENCES.md?plain=1#L159) |
+| DIFFERENCES.md (prose) | [`Derivative` of anything that is no polynomial](../DIFFERENCES.md?plain=1#L169) |
+| DIFFERENCES.md (prose) | [`Integral(function)` of anything that is no polynomial, and the definite `Integral`, `IntegralBetween` and `NIntegral` with an infinite bound or an endpoint where the function is undefined or infinite](../DIFFERENCES.md?plain=1#L170) |
+| DIFFERENCES.md (prose) | [`SolveODE(function)` and `SolveODE(function, point)`](../DIFFERENCES.md?plain=1#L171) |
+| DIFFERENCES.md (prose) | [`Normal(mean, deviation, x)` and its cumulative flag](../DIFFERENCES.md?plain=1#L182) |
+| DIFFERENCES.md (prose) | [`Exponential` and `InverseExponential`](../DIFFERENCES.md?plain=1#L183) |
+| DIFFERENCES.md (prose) | [`Cauchy` and `InverseCauchy`](../DIFFERENCES.md?plain=1#L184) |
+| DIFFERENCES.md (prose) | [`Logistic` and `InverseLogistic`](../DIFFERENCES.md?plain=1#L185) |
+| DIFFERENCES.md (prose) | [`LogNormal` and `InverseLogNormal`](../DIFFERENCES.md?plain=1#L187) |
+| DIFFERENCES.md (prose) | [`Weibull` and `InverseWeibull`](../DIFFERENCES.md?plain=1#L188) |
+| DIFFERENCES.md (prose) | [`Gamma` and `InverseGamma`](../DIFFERENCES.md?plain=1#L189) |
+| DIFFERENCES.md (prose) | [`ChiSquared` and `InverseChiSquared`](../DIFFERENCES.md?plain=1#L190) |
+| DIFFERENCES.md (prose) | [`Erlang`](../DIFFERENCES.md?plain=1#L191) |
+| DIFFERENCES.md (prose) | [`TDistribution` and `InverseTDistribution`](../DIFFERENCES.md?plain=1#L192) |
+| DIFFERENCES.md (prose) | [`FDistribution` and `InverseFDistribution`](../DIFFERENCES.md?plain=1#L193) |
+| DIFFERENCES.md (prose) | [`SurdText(number, list)`](../DIFFERENCES.md?plain=1#L204) |
+| DIFFERENCES.md (prose) | [`CurvatureVector(point, function)`, polynomial `Factors`, and rational-function `CommonDenominator`](../DIFFERENCES.md?plain=1#L211) |
+| DIFFERENCES.md (prose) | [`Expand(function)`, `Simplify(function)`, `Simplify(number)`, `Factor(function)`](../DIFFERENCES.md?plain=1#L235) |
+| DIFFERENCES.md (prose) | [`IFactor(function)`](../DIFFERENCES.md?plain=1#L236) |
+| DIFFERENCES.md (prose) | [CAS-view rows requiring Giac](../DIFFERENCES.md?plain=1#L237) |
+| DIFFERENCES.md (prose) | [Failed CAS calls with the `giac` feature (docs/cas-giac.md, "Backends and failures")](../DIFFERENCES.md?plain=1#L238) |
+| DIFFERENCES.md (prose) | [`Solve(function, any)`, `Solutions(function, any)`, `NSolve(function, any)`, `NSolutions(function, any)`, `NSolve(line, any)`, `NSolutions(line, any)`, `NSolve(conic, any)`, `NSolutions(conic, any)`, `NSolutions(implicit, any)`, `NSolutions(list, any)`, `NSolve(implicit, any)`, `NSolve(list, any)`, `Solutions(line, any)`, `Solutions(conic, any)`, `Solutions(implicit, any)`, `Solutions(list, any)`, `Solve(line, any)`, `Solve(conic, any)`, `Solve(implicit, any)`, `Solve(list, any)` with the `giac` feature](../DIFFERENCES.md?plain=1#L239) |
+| DIFFERENCES.md (prose) | [`CompleteSquare(function)`, `IsFactored(function)`, `IsFactored(number)`](../DIFFERENCES.md?plain=1#L240) |
+| DIFFERENCES.md (prose) | [`Solve(list, any)`](../DIFFERENCES.md?plain=1#L241) |
+| DIFFERENCES.md (prose) | [`Solutions(list, any)`](../DIFFERENCES.md?plain=1#L242) |
+| DIFFERENCES.md (prose) | [`NSolve(list, any)`](../DIFFERENCES.md?plain=1#L243) |
+| DIFFERENCES.md (prose) | [`NSolutions(list, any)`](../DIFFERENCES.md?plain=1#L244) |
+| DIFFERENCES.md (prose) | [Solve result form](../DIFFERENCES.md?plain=1#L245) |
+| DIFFERENCES.md (prose) | [Other symbolic argument types](../DIFFERENCES.md?plain=1#L246) |
+| DIFFERENCES.md (prose) | [CAS arithmetic and work limits](../DIFFERENCES.md?plain=1#L247) |
+| DIFFERENCES.md (prose) | [CAS assignments (`casview-closing-001`)](../DIFFERENCES.md?plain=1#L260) |
+| DIFFERENCES.md (prose) | [CAS whitespace (`casview-closing-007`, `-008`, `-009`)](../DIFFERENCES.md?plain=1#L261) |
+| DIFFERENCES.md (prose) | [CAS work limits (`casview-closing-008`, `-009`, `-011`)](../DIFFERENCES.md?plain=1#L262) |
+| DIFFERENCES.md (prose) | [CAS file presentation](../DIFFERENCES.md?plain=1#L263) |
+| DIFFERENCES.md (prose) | [`ComplexRoot(function)` with CAS-dependent expansion](../DIFFERENCES.md?plain=1#L269) |
+| DIFFERENCES.md (prose) | [`Asymptote(function)`](../DIFFERENCES.md?plain=1#L271) |
+| DIFFERENCES.md (prose) | [`RemovableDiscontinuity(function)`](../DIFFERENCES.md?plain=1#L272) |
+| DIFFERENCES.md (prose) | [`CommonDenominator(function, function)`](../DIFFERENCES.md?plain=1#L334) |
+| DIFFERENCES.md (prose) | [Ancillary CAS properties](../DIFFERENCES.md?plain=1#L348) |
+| DIFFERENCES.md (prose) | [Rows of CAS cells](../DIFFERENCES.md?plain=1#L381) |
+| DIFFERENCES.md (prose) | [Unknown CAS tools](../DIFFERENCES.md?plain=1#L475) |
+| DIFFERENCES.md (prose) | [CAS toolbar](../DIFFERENCES.md?plain=1#L478) |
+| DIFFERENCES.md (Golden corpus gap families) | [setops-cas-001](../DIFFERENCES.md?plain=1#L600) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-assume-001 (+66)](../DIFFERENCES.md?plain=1#L602) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-coefficient-001 (+111)](../DIFFERENCES.md?plain=1#L603) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-conic-009 (+122)](../DIFFERENCES.md?plain=1#L604) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-conic-058 (+79)](../DIFFERENCES.md?plain=1#L605) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-curve-001 (+52)](../DIFFERENCES.md?plain=1#L606) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-degree-001 (+5)](../DIFFERENCES.md?plain=1#L607) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-implicit-001 (+35)](../DIFFERENCES.md?plain=1#L608) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-literal-001](../DIFFERENCES.md?plain=1#L609) |
+| DIFFERENCES.md (Golden corpus gap families) | [cas-numeric-003](../DIFFERENCES.md?plain=1#L610) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-closing-004](../DIFFERENCES.md?plain=1#L611) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-lastcommands-001](../DIFFERENCES.md?plain=1#L612) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-lastround-006](../DIFFERENCES.md?plain=1#L613) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-001](../DIFFERENCES.md?plain=1#L614) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-002](../DIFFERENCES.md?plain=1#L615) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-003](../DIFFERENCES.md?plain=1#L616) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-004](../DIFFERENCES.md?plain=1#L617) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-005](../DIFFERENCES.md?plain=1#L618) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-006](../DIFFERENCES.md?plain=1#L619) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-007](../DIFFERENCES.md?plain=1#L620) |
+| DIFFERENCES.md (Golden corpus gap families) | [cascell-stackclose-008](../DIFFERENCES.md?plain=1#L621) |
+| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-001](../DIFFERENCES.md?plain=1#L622) |
+| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-007](../DIFFERENCES.md?plain=1#L623) |
+| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-008](../DIFFERENCES.md?plain=1#L624) |
+| DIFFERENCES.md (Golden corpus gap families) | [casview-closing-009](../DIFFERENCES.md?plain=1#L625) |
+| DIFFERENCES.md (Golden corpus gap families) | [curvepairs-bounded-001 (+12)](../DIFFERENCES.md?plain=1#L626) |
+| DIFFERENCES.md (Golden corpus gap families) | [odesymbolic-cas-001 (+26)](../DIFFERENCES.md?plain=1#L636) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:105](../DIFFERENCES.md?plain=1#L656) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:117](../DIFFERENCES.md?plain=1#L657) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:142](../DIFFERENCES.md?plain=1#L658) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:148](../DIFFERENCES.md?plain=1#L659) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:194](../DIFFERENCES.md?plain=1#L660) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:99](../DIFFERENCES.md?plain=1#L661) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1643](../DIFFERENCES.md?plain=1#L662) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:154 (+3)](../DIFFERENCES.md?plain=1#L675) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:211](../DIFFERENCES.md?plain=1#L676) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:216](../DIFFERENCES.md?plain=1#L677) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:63](../DIFFERENCES.md?plain=1#L678) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:69](../DIFFERENCES.md?plain=1#L679) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:111](../DIFFERENCES.md?plain=1#L687) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:130](../DIFFERENCES.md?plain=1#L688) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:187 (+1)](../DIFFERENCES.md?plain=1#L689) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:200 (+1)](../DIFFERENCES.md?plain=1#L690) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:75](../DIFFERENCES.md?plain=1#L691) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1281](../DIFFERENCES.md?plain=1#L694) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1649](../DIFFERENCES.md?plain=1#L695) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:136](../DIFFERENCES.md?plain=1#L761) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:178](../DIFFERENCES.md?plain=1#L762) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:206](../DIFFERENCES.md?plain=1#L763) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:230](../DIFFERENCES.md?plain=1#L792) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2059](../DIFFERENCES.md?plain=1#L796) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:223](../DIFFERENCES.md?plain=1#L799) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:222](../DIFFERENCES.md?plain=1#L800) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:224](../DIFFERENCES.md?plain=1#L801) |
 | docs/command-matrix.csv | [TaylorSeries](command-matrix.csv#L125) |
 | docs/command-matrix.csv | [Limit](command-matrix.csv#L128) |
 | docs/command-matrix.csv | [LimitBelow](command-matrix.csv#L129) |
@@ -803,90 +803,90 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | crates/geo-golden/known-gaps.toml | [odesymbolic-constant-009](../crates/geo-golden/known-gaps.toml#L3533) |
 | crates/geo-golden/known-gaps.toml | [odesymbolic-constant-010](../crates/geo-golden/known-gaps.toml#L3540) |
 | crates/geo-golden/known-gaps.toml | [cas-literal-001](../crates/geo-golden/known-gaps.toml#L3567) |
-| crates/geo-golden/known-gaps.toml | [cas-assume-001](../crates/geo-golden/known-gaps.toml#L3586) |
-| crates/geo-golden/known-gaps.toml | [cas-assume-002](../crates/geo-golden/known-gaps.toml#L3593) |
-| crates/geo-golden/known-gaps.toml | [cas-cfactor-001](../crates/geo-golden/known-gaps.toml#L3600) |
-| crates/geo-golden/known-gaps.toml | [cas-cfactor-002](../crates/geo-golden/known-gaps.toml#L3607) |
-| crates/geo-golden/known-gaps.toml | [cas-cfactor-003](../crates/geo-golden/known-gaps.toml#L3614) |
-| crates/geo-golden/known-gaps.toml | [cas-cifactor-001](../crates/geo-golden/known-gaps.toml#L3621) |
-| crates/geo-golden/known-gaps.toml | [cas-cifactor-002](../crates/geo-golden/known-gaps.toml#L3628) |
-| crates/geo-golden/known-gaps.toml | [cas-cifactor-003](../crates/geo-golden/known-gaps.toml#L3635) |
-| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-001](../crates/geo-golden/known-gaps.toml#L3642) |
-| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-002](../crates/geo-golden/known-gaps.toml#L3649) |
-| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-003](../crates/geo-golden/known-gaps.toml#L3656) |
-| crates/geo-golden/known-gaps.toml | [cas-eliminate-001](../crates/geo-golden/known-gaps.toml#L3663) |
-| crates/geo-golden/known-gaps.toml | [cas-eliminate-002](../crates/geo-golden/known-gaps.toml#L3670) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-001](../crates/geo-golden/known-gaps.toml#L3677) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-002](../crates/geo-golden/known-gaps.toml#L3684) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-003](../crates/geo-golden/known-gaps.toml#L3691) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-001](../crates/geo-golden/known-gaps.toml#L3698) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-002](../crates/geo-golden/known-gaps.toml#L3705) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-003](../crates/geo-golden/known-gaps.toml#L3712) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-001](../crates/geo-golden/known-gaps.toml#L3719) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-002](../crates/geo-golden/known-gaps.toml#L3726) |
-| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-003](../crates/geo-golden/known-gaps.toml#L3733) |
-| crates/geo-golden/known-gaps.toml | [cas-numeric-001](../crates/geo-golden/known-gaps.toml#L3740) |
-| crates/geo-golden/known-gaps.toml | [cas-numeric-002](../crates/geo-golden/known-gaps.toml#L3747) |
-| crates/geo-golden/known-gaps.toml | [cas-numeric-003](../crates/geo-golden/known-gaps.toml#L3754) |
-| crates/geo-golden/known-gaps.toml | [cas-mixednumber-001](../crates/geo-golden/known-gaps.toml#L3761) |
-| crates/geo-golden/known-gaps.toml | [cas-mixednumber-002](../crates/geo-golden/known-gaps.toml#L3768) |
-| crates/geo-golden/known-gaps.toml | [cas-rationalize-001](../crates/geo-golden/known-gaps.toml#L3775) |
-| crates/geo-golden/known-gaps.toml | [cas-rationalize-002](../crates/geo-golden/known-gaps.toml#L3782) |
-| crates/geo-golden/known-gaps.toml | [cas-solvecubic-001](../crates/geo-golden/known-gaps.toml#L3789) |
-| crates/geo-golden/known-gaps.toml | [cas-solvecubic-002](../crates/geo-golden/known-gaps.toml#L3796) |
-| crates/geo-golden/known-gaps.toml | [cas-solvecubic-003](../crates/geo-golden/known-gaps.toml#L3803) |
-| crates/geo-golden/known-gaps.toml | [cas-solvequartic-001](../crates/geo-golden/known-gaps.toml#L3810) |
-| crates/geo-golden/known-gaps.toml | [cas-solvequartic-002](../crates/geo-golden/known-gaps.toml#L3817) |
-| crates/geo-golden/known-gaps.toml | [cas-jordandiagonalization-001](../crates/geo-golden/known-gaps.toml#L3824) |
-| crates/geo-golden/known-gaps.toml | [cas-jordandiagonalization-002](../crates/geo-golden/known-gaps.toml#L3831) |
-| crates/geo-golden/known-gaps.toml | [cas-eigenvectors-001](../crates/geo-golden/known-gaps.toml#L3838) |
-| crates/geo-golden/known-gaps.toml | [cas-eigenvectors-002](../crates/geo-golden/known-gaps.toml#L3845) |
-| crates/geo-golden/known-gaps.toml | [cas-eigenvalues-001](../crates/geo-golden/known-gaps.toml#L3852) |
-| crates/geo-golden/known-gaps.toml | [cas-eigenvalues-002](../crates/geo-golden/known-gaps.toml#L3859) |
-| crates/geo-golden/known-gaps.toml | [cas-laplace-001](../crates/geo-golden/known-gaps.toml#L3866) |
-| crates/geo-golden/known-gaps.toml | [cas-laplace-002](../crates/geo-golden/known-gaps.toml#L3873) |
-| crates/geo-golden/known-gaps.toml | [cas-laplace-003](../crates/geo-golden/known-gaps.toml#L3880) |
-| crates/geo-golden/known-gaps.toml | [cas-laplace-004](../crates/geo-golden/known-gaps.toml#L3887) |
-| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-001](../crates/geo-golden/known-gaps.toml#L3894) |
-| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-002](../crates/geo-golden/known-gaps.toml#L3901) |
-| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-003](../crates/geo-golden/known-gaps.toml#L3908) |
-| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-004](../crates/geo-golden/known-gaps.toml#L3915) |
-| crates/geo-golden/known-gaps.toml | [cas-substitute-001](../crates/geo-golden/known-gaps.toml#L3922) |
-| crates/geo-golden/known-gaps.toml | [cas-substitute-002](../crates/geo-golden/known-gaps.toml#L3929) |
-| crates/geo-golden/known-gaps.toml | [cas-substitute-003](../crates/geo-golden/known-gaps.toml#L3936) |
-| crates/geo-golden/known-gaps.toml | [cas-substitute-004](../crates/geo-golden/known-gaps.toml#L3943) |
-| crates/geo-golden/known-gaps.toml | [cas-substitute-005](../crates/geo-golden/known-gaps.toml#L3950) |
-| crates/geo-golden/known-gaps.toml | [cas-toexponential-001](../crates/geo-golden/known-gaps.toml#L3957) |
-| crates/geo-golden/known-gaps.toml | [cas-toexponential-002](../crates/geo-golden/known-gaps.toml#L3964) |
-| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-001](../crates/geo-golden/known-gaps.toml#L3971) |
-| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-002](../crates/geo-golden/known-gaps.toml#L3978) |
-| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-003](../crates/geo-golden/known-gaps.toml#L3985) |
-| crates/geo-golden/known-gaps.toml | [cas-modularexponent-001](../crates/geo-golden/known-gaps.toml#L3992) |
-| crates/geo-golden/known-gaps.toml | [cas-modularexponent-002](../crates/geo-golden/known-gaps.toml#L3999) |
-| crates/geo-golden/known-gaps.toml | [cas-characteristicpolynomial-001](../crates/geo-golden/known-gaps.toml#L4006) |
-| crates/geo-golden/known-gaps.toml | [cas-characteristicpolynomial-002](../crates/geo-golden/known-gaps.toml#L4013) |
-| crates/geo-golden/known-gaps.toml | [cas-minimalpolynomial-001](../crates/geo-golden/known-gaps.toml#L4020) |
-| crates/geo-golden/known-gaps.toml | [cas-minimalpolynomial-002](../crates/geo-golden/known-gaps.toml#L4027) |
-| crates/geo-golden/known-gaps.toml | [cas-ludecomposition-001](../crates/geo-golden/known-gaps.toml#L4034) |
-| crates/geo-golden/known-gaps.toml | [cas-ludecomposition-002](../crates/geo-golden/known-gaps.toml#L4041) |
-| crates/geo-golden/known-gaps.toml | [cas-qrdecomposition-001](../crates/geo-golden/known-gaps.toml#L4048) |
-| crates/geo-golden/known-gaps.toml | [cas-qrdecomposition-002](../crates/geo-golden/known-gaps.toml#L4055) |
-| crates/geo-golden/known-gaps.toml | [cascell-closing-004](../crates/geo-golden/known-gaps.toml#L4062) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-001](../crates/geo-golden/known-gaps.toml#L4069) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-002](../crates/geo-golden/known-gaps.toml#L4076) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-003](../crates/geo-golden/known-gaps.toml#L4083) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-004](../crates/geo-golden/known-gaps.toml#L4090) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-005](../crates/geo-golden/known-gaps.toml#L4097) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-006](../crates/geo-golden/known-gaps.toml#L4104) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-007](../crates/geo-golden/known-gaps.toml#L4111) |
-| crates/geo-golden/known-gaps.toml | [cascell-stackclose-008](../crates/geo-golden/known-gaps.toml#L4118) |
-| crates/geo-golden/known-gaps.toml | [casview-closing-001](../crates/geo-golden/known-gaps.toml#L4125) |
-| crates/geo-golden/known-gaps.toml | [casview-closing-007](../crates/geo-golden/known-gaps.toml#L4132) |
-| crates/geo-golden/known-gaps.toml | [casview-closing-008](../crates/geo-golden/known-gaps.toml#L4139) |
-| crates/geo-golden/known-gaps.toml | [casview-closing-009](../crates/geo-golden/known-gaps.toml#L4146) |
-| crates/geo-golden/known-gaps.toml | [cascell-lastround-006](../crates/geo-golden/known-gaps.toml#L4153) |
-| crates/geo-golden/known-gaps.toml | [cascell-lastcommands-001](../crates/geo-golden/known-gaps.toml#L4160) |
-| crates/geo-golden/known-gaps.toml | [setops-cas-001](../crates/geo-golden/known-gaps.toml#L4174) |
+| crates/geo-golden/known-gaps.toml | [cas-assume-001](../crates/geo-golden/known-gaps.toml#L3591) |
+| crates/geo-golden/known-gaps.toml | [cas-assume-002](../crates/geo-golden/known-gaps.toml#L3598) |
+| crates/geo-golden/known-gaps.toml | [cas-cfactor-001](../crates/geo-golden/known-gaps.toml#L3605) |
+| crates/geo-golden/known-gaps.toml | [cas-cfactor-002](../crates/geo-golden/known-gaps.toml#L3612) |
+| crates/geo-golden/known-gaps.toml | [cas-cfactor-003](../crates/geo-golden/known-gaps.toml#L3619) |
+| crates/geo-golden/known-gaps.toml | [cas-cifactor-001](../crates/geo-golden/known-gaps.toml#L3626) |
+| crates/geo-golden/known-gaps.toml | [cas-cifactor-002](../crates/geo-golden/known-gaps.toml#L3633) |
+| crates/geo-golden/known-gaps.toml | [cas-cifactor-003](../crates/geo-golden/known-gaps.toml#L3640) |
+| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-001](../crates/geo-golden/known-gaps.toml#L3647) |
+| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-002](../crates/geo-golden/known-gaps.toml#L3654) |
+| crates/geo-golden/known-gaps.toml | [cas-integralsymbolic-003](../crates/geo-golden/known-gaps.toml#L3661) |
+| crates/geo-golden/known-gaps.toml | [cas-eliminate-001](../crates/geo-golden/known-gaps.toml#L3668) |
+| crates/geo-golden/known-gaps.toml | [cas-eliminate-002](../crates/geo-golden/known-gaps.toml#L3675) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-001](../crates/geo-golden/known-gaps.toml#L3682) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-002](../crates/geo-golden/known-gaps.toml#L3689) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlex-003](../crates/geo-golden/known-gaps.toml#L3696) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-001](../crates/geo-golden/known-gaps.toml#L3703) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-002](../crates/geo-golden/known-gaps.toml#L3710) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerdegrevlex-003](../crates/geo-golden/known-gaps.toml#L3717) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-001](../crates/geo-golden/known-gaps.toml#L3724) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-002](../crates/geo-golden/known-gaps.toml#L3731) |
+| crates/geo-golden/known-gaps.toml | [cas-groebnerlexdeg-003](../crates/geo-golden/known-gaps.toml#L3738) |
+| crates/geo-golden/known-gaps.toml | [cas-numeric-001](../crates/geo-golden/known-gaps.toml#L3745) |
+| crates/geo-golden/known-gaps.toml | [cas-numeric-002](../crates/geo-golden/known-gaps.toml#L3752) |
+| crates/geo-golden/known-gaps.toml | [cas-numeric-003](../crates/geo-golden/known-gaps.toml#L3759) |
+| crates/geo-golden/known-gaps.toml | [cas-mixednumber-001](../crates/geo-golden/known-gaps.toml#L3766) |
+| crates/geo-golden/known-gaps.toml | [cas-mixednumber-002](../crates/geo-golden/known-gaps.toml#L3773) |
+| crates/geo-golden/known-gaps.toml | [cas-rationalize-001](../crates/geo-golden/known-gaps.toml#L3780) |
+| crates/geo-golden/known-gaps.toml | [cas-rationalize-002](../crates/geo-golden/known-gaps.toml#L3787) |
+| crates/geo-golden/known-gaps.toml | [cas-solvecubic-001](../crates/geo-golden/known-gaps.toml#L3794) |
+| crates/geo-golden/known-gaps.toml | [cas-solvecubic-002](../crates/geo-golden/known-gaps.toml#L3801) |
+| crates/geo-golden/known-gaps.toml | [cas-solvecubic-003](../crates/geo-golden/known-gaps.toml#L3808) |
+| crates/geo-golden/known-gaps.toml | [cas-solvequartic-001](../crates/geo-golden/known-gaps.toml#L3815) |
+| crates/geo-golden/known-gaps.toml | [cas-solvequartic-002](../crates/geo-golden/known-gaps.toml#L3822) |
+| crates/geo-golden/known-gaps.toml | [cas-jordandiagonalization-001](../crates/geo-golden/known-gaps.toml#L3829) |
+| crates/geo-golden/known-gaps.toml | [cas-jordandiagonalization-002](../crates/geo-golden/known-gaps.toml#L3836) |
+| crates/geo-golden/known-gaps.toml | [cas-eigenvectors-001](../crates/geo-golden/known-gaps.toml#L3843) |
+| crates/geo-golden/known-gaps.toml | [cas-eigenvectors-002](../crates/geo-golden/known-gaps.toml#L3850) |
+| crates/geo-golden/known-gaps.toml | [cas-eigenvalues-001](../crates/geo-golden/known-gaps.toml#L3857) |
+| crates/geo-golden/known-gaps.toml | [cas-eigenvalues-002](../crates/geo-golden/known-gaps.toml#L3864) |
+| crates/geo-golden/known-gaps.toml | [cas-laplace-001](../crates/geo-golden/known-gaps.toml#L3871) |
+| crates/geo-golden/known-gaps.toml | [cas-laplace-002](../crates/geo-golden/known-gaps.toml#L3878) |
+| crates/geo-golden/known-gaps.toml | [cas-laplace-003](../crates/geo-golden/known-gaps.toml#L3885) |
+| crates/geo-golden/known-gaps.toml | [cas-laplace-004](../crates/geo-golden/known-gaps.toml#L3892) |
+| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-001](../crates/geo-golden/known-gaps.toml#L3899) |
+| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-002](../crates/geo-golden/known-gaps.toml#L3906) |
+| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-003](../crates/geo-golden/known-gaps.toml#L3913) |
+| crates/geo-golden/known-gaps.toml | [cas-inverselaplace-004](../crates/geo-golden/known-gaps.toml#L3920) |
+| crates/geo-golden/known-gaps.toml | [cas-substitute-001](../crates/geo-golden/known-gaps.toml#L3927) |
+| crates/geo-golden/known-gaps.toml | [cas-substitute-002](../crates/geo-golden/known-gaps.toml#L3934) |
+| crates/geo-golden/known-gaps.toml | [cas-substitute-003](../crates/geo-golden/known-gaps.toml#L3941) |
+| crates/geo-golden/known-gaps.toml | [cas-substitute-004](../crates/geo-golden/known-gaps.toml#L3948) |
+| crates/geo-golden/known-gaps.toml | [cas-substitute-005](../crates/geo-golden/known-gaps.toml#L3955) |
+| crates/geo-golden/known-gaps.toml | [cas-toexponential-001](../crates/geo-golden/known-gaps.toml#L3962) |
+| crates/geo-golden/known-gaps.toml | [cas-toexponential-002](../crates/geo-golden/known-gaps.toml#L3969) |
+| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-001](../crates/geo-golden/known-gaps.toml#L3976) |
+| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-002](../crates/geo-golden/known-gaps.toml#L3983) |
+| crates/geo-golden/known-gaps.toml | [cas-extendedgcd-003](../crates/geo-golden/known-gaps.toml#L3990) |
+| crates/geo-golden/known-gaps.toml | [cas-modularexponent-001](../crates/geo-golden/known-gaps.toml#L3997) |
+| crates/geo-golden/known-gaps.toml | [cas-modularexponent-002](../crates/geo-golden/known-gaps.toml#L4004) |
+| crates/geo-golden/known-gaps.toml | [cas-characteristicpolynomial-001](../crates/geo-golden/known-gaps.toml#L4011) |
+| crates/geo-golden/known-gaps.toml | [cas-characteristicpolynomial-002](../crates/geo-golden/known-gaps.toml#L4018) |
+| crates/geo-golden/known-gaps.toml | [cas-minimalpolynomial-001](../crates/geo-golden/known-gaps.toml#L4025) |
+| crates/geo-golden/known-gaps.toml | [cas-minimalpolynomial-002](../crates/geo-golden/known-gaps.toml#L4032) |
+| crates/geo-golden/known-gaps.toml | [cas-ludecomposition-001](../crates/geo-golden/known-gaps.toml#L4039) |
+| crates/geo-golden/known-gaps.toml | [cas-ludecomposition-002](../crates/geo-golden/known-gaps.toml#L4046) |
+| crates/geo-golden/known-gaps.toml | [cas-qrdecomposition-001](../crates/geo-golden/known-gaps.toml#L4053) |
+| crates/geo-golden/known-gaps.toml | [cas-qrdecomposition-002](../crates/geo-golden/known-gaps.toml#L4060) |
+| crates/geo-golden/known-gaps.toml | [cascell-closing-004](../crates/geo-golden/known-gaps.toml#L4067) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-001](../crates/geo-golden/known-gaps.toml#L4074) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-002](../crates/geo-golden/known-gaps.toml#L4081) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-003](../crates/geo-golden/known-gaps.toml#L4088) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-004](../crates/geo-golden/known-gaps.toml#L4095) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-005](../crates/geo-golden/known-gaps.toml#L4102) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-006](../crates/geo-golden/known-gaps.toml#L4109) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-007](../crates/geo-golden/known-gaps.toml#L4116) |
+| crates/geo-golden/known-gaps.toml | [cascell-stackclose-008](../crates/geo-golden/known-gaps.toml#L4123) |
+| crates/geo-golden/known-gaps.toml | [casview-closing-001](../crates/geo-golden/known-gaps.toml#L4130) |
+| crates/geo-golden/known-gaps.toml | [casview-closing-007](../crates/geo-golden/known-gaps.toml#L4137) |
+| crates/geo-golden/known-gaps.toml | [casview-closing-008](../crates/geo-golden/known-gaps.toml#L4144) |
+| crates/geo-golden/known-gaps.toml | [casview-closing-009](../crates/geo-golden/known-gaps.toml#L4151) |
+| crates/geo-golden/known-gaps.toml | [cascell-lastround-006](../crates/geo-golden/known-gaps.toml#L4158) |
+| crates/geo-golden/known-gaps.toml | [cascell-lastcommands-001](../crates/geo-golden/known-gaps.toml#L4165) |
+| crates/geo-golden/known-gaps.toml | [setops-cas-001](../crates/geo-golden/known-gaps.toml#L4179) |
 | crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1281](../crates/geo-golden/t-pairs-gaps.toml#L159) |
 | crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1643](../crates/geo-golden/t-pairs-gaps.toml#L231) |
 | crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1649](../crates/geo-golden/t-pairs-gaps.toml#L239) |
@@ -930,104 +930,104 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | --- | --- |
 | DIFFERENCES.md (prose) | [Line operators (`∥`, `⟂`, `⊗`) with 3D operands](../DIFFERENCES.md?plain=1#L23) |
 | DIFFERENCES.md (prose) | [3D view commands of scripts](../DIFFERENCES.md?plain=1#L39) |
-| DIFFERENCES.md (prose) | [`ClosestPointRegion(region, point)`, `ClosestPointRegion(point, region)`](../DIFFERENCES.md?plain=1#L123) |
-| DIFFERENCES.md (prose) | [`SurdText(point)` with 3D coordinates](../DIFFERENCES.md?plain=1#L204) |
-| DIFFERENCES.md (prose) | [3D lines and surfaces](../DIFFERENCES.md?plain=1#L211) |
-| DIFFERENCES.md (prose) | [Other definition attributes](../DIFFERENCES.md?plain=1#L352) |
-| DIFFERENCES.md (prose) | [Views](../DIFFERENCES.md?plain=1#L353) |
-| DIFFERENCES.md (prose) | [Sidebar 3D Graphics perspective](../DIFFERENCES.md?plain=1#L432) |
-| DIFFERENCES.md (prose) | [Unknown 3D tools](../DIFFERENCES.md?plain=1#L459) |
-| DIFFERENCES.md (prose) | [Ctrl+Shift+3](../DIFFERENCES.md?plain=1#L487) |
-| DIFFERENCES.md (prose) | [Open `.off`](../DIFFERENCES.md?plain=1#L499) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2834](../DIFFERENCES.md?plain=1#L631) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4030 (+1)](../DIFFERENCES.md?plain=1#L632) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3892](../DIFFERENCES.md?plain=1#L633) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4093 (+1)](../DIFFERENCES.md?plain=1#L634) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3986](../DIFFERENCES.md?plain=1#L635) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3912 (+2)](../DIFFERENCES.md?plain=1#L636) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:178](../DIFFERENCES.md?plain=1#L644) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4046](../DIFFERENCES.md?plain=1#L645) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4048](../DIFFERENCES.md?plain=1#L646) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:187](../DIFFERENCES.md?plain=1#L648) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:175](../DIFFERENCES.md?plain=1#L649) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4045 (+1)](../DIFFERENCES.md?plain=1#L650) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:538](../DIFFERENCES.md?plain=1#L651) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:548](../DIFFERENCES.md?plain=1#L652) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4025 (+3)](../DIFFERENCES.md?plain=1#L653) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4072 (+1)](../DIFFERENCES.md?plain=1#L654) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:184](../DIFFERENCES.md?plain=1#L661) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:190](../DIFFERENCES.md?plain=1#L662) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3147](../DIFFERENCES.md?plain=1#L663) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:183](../DIFFERENCES.md?plain=1#L664) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:188 (+1)](../DIFFERENCES.md?plain=1#L665) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:739 (+4)](../DIFFERENCES.md?plain=1#L666) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:339](../DIFFERENCES.md?plain=1#L677) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1029 (+2)](../DIFFERENCES.md?plain=1#L678) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3363](../DIFFERENCES.md?plain=1#L679) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1183](../DIFFERENCES.md?plain=1#L680) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CmdImplicitSurfaceTest.java:38](../DIFFERENCES.md?plain=1#L681) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsIn2DAppTest.java:45](../DIFFERENCES.md?plain=1#L682) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1038 (+2)](../DIFFERENCES.md?plain=1#L683) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1378 (+1)](../DIFFERENCES.md?plain=1#L684) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1380](../DIFFERENCES.md?plain=1#L685) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1531 (+1)](../DIFFERENCES.md?plain=1#L686) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1580](../DIFFERENCES.md?plain=1#L687) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1928 (+1)](../DIFFERENCES.md?plain=1#L693) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2214 (+1)](../DIFFERENCES.md?plain=1#L694) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2814](../DIFFERENCES.md?plain=1#L703) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2822](../DIFFERENCES.md?plain=1#L704) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2795](../DIFFERENCES.md?plain=1#L705) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2881 (+1)](../DIFFERENCES.md?plain=1#L706) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3118 (+1)](../DIFFERENCES.md?plain=1#L707) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3119](../DIFFERENCES.md?plain=1#L708) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3122 (+2)](../DIFFERENCES.md?plain=1#L709) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3137 (+1)](../DIFFERENCES.md?plain=1#L710) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3213 (+6)](../DIFFERENCES.md?plain=1#L711) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3224 (+1)](../DIFFERENCES.md?plain=1#L712) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3282 (+1)](../DIFFERENCES.md?plain=1#L713) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4352](../DIFFERENCES.md?plain=1#L720) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4369 (+4)](../DIFFERENCES.md?plain=1#L722) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4555](../DIFFERENCES.md?plain=1#L725) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4752](../DIFFERENCES.md?plain=1#L729) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:815](../DIFFERENCES.md?plain=1#L741) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:337](../DIFFERENCES.md?plain=1#L745) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:338](../DIFFERENCES.md?plain=1#L746) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:489](../DIFFERENCES.md?plain=1#L747) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:779](../DIFFERENCES.md?plain=1#L748) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1376](../DIFFERENCES.md?plain=1#L750) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2583](../DIFFERENCES.md?plain=1#L752) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2810](../DIFFERENCES.md?plain=1#L753) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2816](../DIFFERENCES.md?plain=1#L754) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2818](../DIFFERENCES.md?plain=1#L755) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2836](../DIFFERENCES.md?plain=1#L756) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3132](../DIFFERENCES.md?plain=1#L757) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3662](../DIFFERENCES.md?plain=1#L758) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4024 (+1)](../DIFFERENCES.md?plain=1#L759) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4042](../DIFFERENCES.md?plain=1#L760) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:417](../DIFFERENCES.md?plain=1#L761) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2828 (+4)](../DIFFERENCES.md?plain=1#L762) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:907 (+1)](../DIFFERENCES.md?plain=1#L763) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:226](../DIFFERENCES.md?plain=1#L764) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2228](../DIFFERENCES.md?plain=1#L765) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2832](../DIFFERENCES.md?plain=1#L766) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2267](../DIFFERENCES.md?plain=1#L767) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2827 (+4)](../DIFFERENCES.md?plain=1#L768) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4742](../DIFFERENCES.md?plain=1#L769) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4751](../DIFFERENCES.md?plain=1#L770) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4753](../DIFFERENCES.md?plain=1#L771) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4665](../DIFFERENCES.md?plain=1#L772) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:684](../DIFFERENCES.md?plain=1#L774) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1548](../DIFFERENCES.md?plain=1#L775) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2603 (+5)](../DIFFERENCES.md?plain=1#L776) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2483 (+4)](../DIFFERENCES.md?plain=1#L778) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4872](../DIFFERENCES.md?plain=1#L779) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4769](../DIFFERENCES.md?plain=1#L783) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:681](../DIFFERENCES.md?plain=1#L784) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [kernelND/GeoSurfaceCartesian3DTest.java:55](../DIFFERENCES.md?plain=1#L785) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2223](../DIFFERENCES.md?plain=1#L786) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2224](../DIFFERENCES.md?plain=1#L787) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:419 (+3)](../DIFFERENCES.md?plain=1#L788) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:418](../DIFFERENCES.md?plain=1#L789) |
+| DIFFERENCES.md (prose) | [`ClosestPointRegion(region, point)`, `ClosestPointRegion(point, region)`](../DIFFERENCES.md?plain=1#L124) |
+| DIFFERENCES.md (prose) | [`SurdText(point)` with 3D coordinates](../DIFFERENCES.md?plain=1#L205) |
+| DIFFERENCES.md (prose) | [3D lines and surfaces](../DIFFERENCES.md?plain=1#L212) |
+| DIFFERENCES.md (prose) | [Other definition attributes](../DIFFERENCES.md?plain=1#L354) |
+| DIFFERENCES.md (prose) | [Views](../DIFFERENCES.md?plain=1#L355) |
+| DIFFERENCES.md (prose) | [Sidebar 3D Graphics perspective](../DIFFERENCES.md?plain=1#L449) |
+| DIFFERENCES.md (prose) | [Unknown 3D tools](../DIFFERENCES.md?plain=1#L476) |
+| DIFFERENCES.md (prose) | [Ctrl+Shift+3](../DIFFERENCES.md?plain=1#L505) |
+| DIFFERENCES.md (prose) | [Open `.off`](../DIFFERENCES.md?plain=1#L517) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2834](../DIFFERENCES.md?plain=1#L650) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4030 (+1)](../DIFFERENCES.md?plain=1#L651) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3892](../DIFFERENCES.md?plain=1#L652) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4093 (+1)](../DIFFERENCES.md?plain=1#L653) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3986](../DIFFERENCES.md?plain=1#L654) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3912 (+2)](../DIFFERENCES.md?plain=1#L655) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:178](../DIFFERENCES.md?plain=1#L663) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4046](../DIFFERENCES.md?plain=1#L664) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4048](../DIFFERENCES.md?plain=1#L665) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:187](../DIFFERENCES.md?plain=1#L667) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:175](../DIFFERENCES.md?plain=1#L668) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4045 (+1)](../DIFFERENCES.md?plain=1#L669) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:538](../DIFFERENCES.md?plain=1#L670) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:548](../DIFFERENCES.md?plain=1#L671) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4025 (+3)](../DIFFERENCES.md?plain=1#L672) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4072 (+1)](../DIFFERENCES.md?plain=1#L673) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:184](../DIFFERENCES.md?plain=1#L680) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:190](../DIFFERENCES.md?plain=1#L681) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3147](../DIFFERENCES.md?plain=1#L682) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:183](../DIFFERENCES.md?plain=1#L683) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:188 (+1)](../DIFFERENCES.md?plain=1#L684) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:739 (+4)](../DIFFERENCES.md?plain=1#L685) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:339](../DIFFERENCES.md?plain=1#L696) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1029 (+2)](../DIFFERENCES.md?plain=1#L697) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3363](../DIFFERENCES.md?plain=1#L698) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1183](../DIFFERENCES.md?plain=1#L699) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CmdImplicitSurfaceTest.java:38](../DIFFERENCES.md?plain=1#L700) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsIn2DAppTest.java:45](../DIFFERENCES.md?plain=1#L701) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1038 (+2)](../DIFFERENCES.md?plain=1#L702) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1378 (+1)](../DIFFERENCES.md?plain=1#L703) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1380](../DIFFERENCES.md?plain=1#L704) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1531 (+1)](../DIFFERENCES.md?plain=1#L705) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1580](../DIFFERENCES.md?plain=1#L706) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1928 (+1)](../DIFFERENCES.md?plain=1#L712) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2214 (+1)](../DIFFERENCES.md?plain=1#L713) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2814](../DIFFERENCES.md?plain=1#L722) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2822](../DIFFERENCES.md?plain=1#L723) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2795](../DIFFERENCES.md?plain=1#L724) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2881 (+1)](../DIFFERENCES.md?plain=1#L725) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3118 (+1)](../DIFFERENCES.md?plain=1#L726) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3119](../DIFFERENCES.md?plain=1#L727) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3122 (+2)](../DIFFERENCES.md?plain=1#L728) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3137 (+1)](../DIFFERENCES.md?plain=1#L729) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3213 (+6)](../DIFFERENCES.md?plain=1#L730) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3224 (+1)](../DIFFERENCES.md?plain=1#L731) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3282 (+1)](../DIFFERENCES.md?plain=1#L732) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4352](../DIFFERENCES.md?plain=1#L739) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4369 (+4)](../DIFFERENCES.md?plain=1#L741) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4555](../DIFFERENCES.md?plain=1#L744) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4752](../DIFFERENCES.md?plain=1#L748) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:815](../DIFFERENCES.md?plain=1#L760) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:337](../DIFFERENCES.md?plain=1#L764) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:338](../DIFFERENCES.md?plain=1#L765) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:489](../DIFFERENCES.md?plain=1#L766) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:779](../DIFFERENCES.md?plain=1#L767) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1376](../DIFFERENCES.md?plain=1#L769) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2583](../DIFFERENCES.md?plain=1#L771) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2810](../DIFFERENCES.md?plain=1#L772) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2816](../DIFFERENCES.md?plain=1#L773) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2818](../DIFFERENCES.md?plain=1#L774) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2836](../DIFFERENCES.md?plain=1#L775) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3132](../DIFFERENCES.md?plain=1#L776) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3662](../DIFFERENCES.md?plain=1#L777) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4024 (+1)](../DIFFERENCES.md?plain=1#L778) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4042](../DIFFERENCES.md?plain=1#L779) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:417](../DIFFERENCES.md?plain=1#L780) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2828 (+4)](../DIFFERENCES.md?plain=1#L781) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:907 (+1)](../DIFFERENCES.md?plain=1#L782) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:226](../DIFFERENCES.md?plain=1#L783) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2228](../DIFFERENCES.md?plain=1#L784) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2832](../DIFFERENCES.md?plain=1#L785) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2267](../DIFFERENCES.md?plain=1#L786) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2827 (+4)](../DIFFERENCES.md?plain=1#L787) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4742](../DIFFERENCES.md?plain=1#L788) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4751](../DIFFERENCES.md?plain=1#L789) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4753](../DIFFERENCES.md?plain=1#L790) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4665](../DIFFERENCES.md?plain=1#L791) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:684](../DIFFERENCES.md?plain=1#L793) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1548](../DIFFERENCES.md?plain=1#L794) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2603 (+5)](../DIFFERENCES.md?plain=1#L795) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2483 (+4)](../DIFFERENCES.md?plain=1#L797) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4872](../DIFFERENCES.md?plain=1#L798) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4769](../DIFFERENCES.md?plain=1#L802) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:681](../DIFFERENCES.md?plain=1#L803) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [kernelND/GeoSurfaceCartesian3DTest.java:55](../DIFFERENCES.md?plain=1#L804) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2223](../DIFFERENCES.md?plain=1#L805) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2224](../DIFFERENCES.md?plain=1#L806) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:419 (+3)](../DIFFERENCES.md?plain=1#L807) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:418](../DIFFERENCES.md?plain=1#L808) |
 | docs/command-matrix.csv | [Volume](command-matrix.csv#L84) |
 | docs/command-matrix.csv | [ImplicitSurface](command-matrix.csv#L153) |
 | docs/command-matrix.csv | [Side](command-matrix.csv#L465) |
@@ -1260,9 +1260,9 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | Ledger | Entry |
 | --- | --- |
 | DIFFERENCES.md (prose) | [`ExportImage` in scripts](../DIFFERENCES.md?plain=1#L47) |
-| DIFFERENCES.md (prose) | [Ctrl+Shift+M, Ctrl+Shift+T, Ctrl+Shift+W](../DIFFERENCES.md?plain=1#L488) |
-| DIFFERENCES.md (prose) | [Ctrl+Shift+U](../DIFFERENCES.md?plain=1#L489) |
-| DIFFERENCES.md (prose) | [Ctrl+P](../DIFFERENCES.md?plain=1#L490) |
+| DIFFERENCES.md (prose) | [Ctrl+Shift+M, Ctrl+Shift+T, Ctrl+Shift+W](../DIFFERENCES.md?plain=1#L506) |
+| DIFFERENCES.md (prose) | [Ctrl+Shift+U](../DIFFERENCES.md?plain=1#L507) |
+| DIFFERENCES.md (prose) | [Ctrl+P](../DIFFERENCES.md?plain=1#L508) |
 | docs/script-commands.csv | [ExportImage / 1 (type png; the default)](script-commands.csv#L135) |
 | docs/script-commands.csv | [ExportImage / 2 (type svg)](script-commands.csv#L136) |
 | docs/script-commands.csv | [ExportImage / 3 (type pdf)](script-commands.csv#L137) |
@@ -1274,9 +1274,9 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | Ledger | Entry |
 | --- | --- |
 | DIFFERENCES.md (prose) | [Digits other than `0`-`9`](../DIFFERENCES.md?plain=1#L17) |
-| DIFFERENCES.md (prose) | [Names and descriptions](../DIFFERENCES.md?plain=1#L377) |
-| DIFFERENCES.md (prose) | [Kept only (languages)](../DIFFERENCES.md?plain=1#L429) |
-| DIFFERENCES.md (prose) | [Tooltips of objects](../DIFFERENCES.md?plain=1#L434) |
+| DIFFERENCES.md (prose) | [Names and descriptions](../DIFFERENCES.md?plain=1#L380) |
+| DIFFERENCES.md (prose) | [Kept only (languages)](../DIFFERENCES.md?plain=1#L446) |
+| DIFFERENCES.md (prose) | [Tooltips of objects](../DIFFERENCES.md?plain=1#L451) |
 | docs/options-matrix.csv | [Language](options-matrix.csv#L5) |
 | docs/options-matrix.csv | [Tooltip language](options-matrix.csv#L15) |
 | docs/options-matrix.csv | [Localized digits](options-matrix.csv#L19) |
@@ -1288,8 +1288,8 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (prose) | [JavaScript listeners](../DIFFERENCES.md?plain=1#L347) |
-| DIFFERENCES.md (prose) | [Running an object's JavaScript event](../DIFFERENCES.md?plain=1#L407) |
+| DIFFERENCES.md (prose) | [JavaScript listeners](../DIFFERENCES.md?plain=1#L349) |
+| DIFFERENCES.md (prose) | [Running an object's JavaScript event](../DIFFERENCES.md?plain=1#L424) |
 | docs/property-matrix.csv | [script_click / all](property-matrix.csv#L158) |
 | docs/property-matrix.csv | [script_update / all](property-matrix.csv#L159) |
 | docs/property-matrix.csv | [script_drag_end / all](property-matrix.csv#L160) |
@@ -1300,10 +1300,10 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (prose) | [Object kinds](../DIFFERENCES.md?plain=1#L338) |
-| DIFFERENCES.md (prose) | [Inline text, mind maps and media](../DIFFERENCES.md?plain=1#L345) |
-| DIFFERENCES.md (prose) | [Open an online material’s HTML file](../DIFFERENCES.md?plain=1#L500) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4980](../DIFFERENCES.md?plain=1#L738) |
+| DIFFERENCES.md (prose) | [Object kinds](../DIFFERENCES.md?plain=1#L340) |
+| DIFFERENCES.md (prose) | [Inline text, mind maps and media](../DIFFERENCES.md?plain=1#L347) |
+| DIFFERENCES.md (prose) | [Open an online material’s HTML file](../DIFFERENCES.md?plain=1#L518) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4980](../DIFFERENCES.md?plain=1#L757) |
 | docs/command-matrix.csv | [TableToChart](command-matrix.csv#L555) |
 | docs/command-matrix.csv | [Stadium](command-matrix.csv#L562) |
 | docs/script-commands.csv | [SetPerspective / 4 (undocumented)](script-commands.csv#L99) |
