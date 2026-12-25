@@ -287,3 +287,33 @@ fn a_button_pressed_with_the_point_tool_runs_its_script_once() {
         assert_eq!(labels(&h), ["a", "k"]);
     }
 }
+
+#[test]
+fn the_right_button_and_the_tool_of_a_control_move_it_when_it_is_locked() {
+    replay(15, |name| name.contains("drag"));
+}
+
+/// The Text tool drags a text as the Move tool does (`wrapMouseDraggedND`).
+#[test]
+fn the_text_tool_drags_a_text() {
+    let mut h = harness("t = \"hello\"\n$textProperties(t, -, -, -, -, -, screen, 300, 200)");
+    h.state_mut().select_tool(Tool::Text);
+    h.run();
+    let from = h.state().view.unwrap().0.min.egui() + egui::vec2(305.0, 195.0);
+    let to = from + egui::vec2(40.0, 24.0);
+    moved(&mut h, from);
+    press(&mut h, from, true, PointerButton::Primary);
+    for step in 1..=6 {
+        moved(&mut h, from + (to - from) * step as f32 / 6.0);
+    }
+    press(&mut h, to, false, PointerButton::Primary);
+    h.run();
+    let app = h.state();
+    let c = app.wb.construction();
+    let style = c.text_presentation(c.id("t").unwrap()).unwrap();
+    let place = geo_kernel::kernel::text::TextPosition::Screen { x: 340.0, y: 224.0 };
+    assert_eq!(style.position, place);
+    assert_eq!(app.tool.tool(), Tool::Text);
+    assert_eq!(app.selected_ids().len(), 1);
+    assert_eq!(labels(&h), ["t"]);
+}

@@ -598,19 +598,23 @@ impl Drag {
         }
     }
 
-    /// A knob or a locked track changes value; an unlocked track moves.
+    /// A knob or a locked track changes value; an unlocked track moves. With
+    /// the secondary button or the tool of the object (`temporary`, the move
+    /// tool for one drag: `tempRightClick`) a locked one moves too, like the
+    /// other controls.
     pub fn slider(
         c: &Construction,
         id: Id,
         t: &ViewTransform,
         press: (f64, f64),
         reach: &crate::hit::Reach,
+        temporary: bool,
     ) -> Option<Drag> {
         let slider = c.slider_geometry(id, (t.xscale(), t.yscale()), |(x, y)| {
             t.world_to_screen(x, y)
         })?;
         let style = c.slider_style(id);
-        let hold = if style.fixed
+        let hold = if style.fixed && !temporary
             || !crate::hit::slider_track_grab(c, id, slider, press, reach.threshold)
         {
             Hold::Slider
@@ -628,18 +632,25 @@ impl Drag {
         Some(Drag { id, hold })
     }
 
-    /// Keeps the pointer's offset from an unlocked checkbox's screen position.
-    pub fn checkbox(c: &Construction, id: Id, start: (f64, f64)) -> Option<Drag> {
+    /// Keeps the pointer's offset from the checkbox's screen position.
+    pub fn checkbox(c: &Construction, id: Id, start: (f64, f64), temporary: bool) -> Option<Drag> {
         let old = c.checkbox_position(id)?;
-        (!c.checkbox_style(id).fixed).then_some(Drag {
+        (temporary || !c.checkbox_style(id).fixed).then_some(Drag {
             id,
             hold: Hold::Checkbox { old, start },
         })
     }
 
-    pub fn button(c: &Construction, id: Id, t: &ViewTransform, at: (f64, f64)) -> Option<Drag> {
+    /// Starts dragging a button or an input box.
+    pub fn button(
+        c: &Construction,
+        id: Id,
+        t: &ViewTransform,
+        at: (f64, f64),
+        temporary: bool,
+    ) -> Option<Drag> {
         let tags = crate::properties::file_tags(c, None, id);
-        if locked(c, id)
+        if locked(c, id) && !temporary
             || tags.attr("startPoint", "exp").is_some()
             || tags.attr("startPoint", "label").is_some()
         {

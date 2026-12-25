@@ -712,7 +712,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 if !modifiers_pan {
                     let c = app.wb.construction();
                     if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
-                        app.press_slider = Drag::slider(c, id, &pt, local, &press_reach);
+                        app.press_slider =
+                            Drag::slider(c, id, &pt, local, &press_reach, owned.is_none());
                     } else if owned.is_some()
                         && c.checkbox_style(id).fixed
                         && c.checkbox_position(id).is_some()
@@ -782,6 +783,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     };
     let mut grabbed = None;
     let mut refused = None;
+    let mut selects = None;
     let mut erase = false;
     let mut axis = None;
     let mut rectangle = None;
@@ -821,7 +823,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     let press = app
                         .snap(pt.xscale(), pt.yscale())
                         .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
-                    grabbed = grab_object(c, id, &pt, (sx, sy), press, &press_reach);
+                    grabbed = grab_object(c, id, &pt, (sx, sy), press, &press_reach, true);
                     if grabbed.is_some() {
                         Grab::Point
                     } else {
@@ -927,7 +929,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             grabbed = if multiple {
                 Some(Drag::selection(id, press))
             } else {
-                grab_object(c, id, &pt, (sx, sy), press, &press_reach)
+                let temporary = app.press_secondary;
+                grab_object(c, id, &pt, (sx, sy), press, &press_reach, temporary)
             };
             if grabbed.is_some() {
                 return Grab::Point;
@@ -938,6 +941,27 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         if tool == Tool::Delete {
             erase = true;
             return Grab::Point;
+        }
+        // The tool of a control drags its kind, the Text tool a text, as the
+        // move tool does (`wrapMouseDraggedND`).
+        if let Target::Object(id) = target(app, &pt, (sx, sy)) {
+            let own = match c.kind(id) {
+                Kind::Boolean => tool == Tool::Checkbox,
+                Kind::Button => tool == Tool::Button,
+                Kind::InputBox => tool == Tool::InputBox,
+                Kind::Text => tool == Tool::Text,
+                _ => tool == Tool::Slider && hit::is_slider(c, id),
+            };
+            if own {
+                let press = app
+                    .snap(pt.xscale(), pt.yscale())
+                    .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
+                grabbed = grab_object(c, id, &pt, (sx, sy), press, &press_reach, true);
+                if grabbed.is_some() {
+                    selects = Some(id);
+                    return Grab::Point;
+                }
+            }
         }
         if let (true, Some(press)) = (press_tool, app.tool_press) {
             if let Some(id) = press.point {
@@ -992,6 +1016,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             app.erasing = true;
             app.wb.begin_rub();
         }
+        if selects.is_some() {
+            app.select_only(selects);
+        }
         app.drag = grabbed;
         if let Some(drag) = grabbed {
             let new = app.tool_press.filter(|press| press.made);
@@ -1045,9 +1072,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             Step::Label { x, y } => app.wb.set_label_offset(drag.id(), (x, y)),
             Step::Text(movement) => app.wb.move_text(drag.id(), movement),
             Step::Slider { x, y } => slider_pointer(app, drag.id(), &now, (x, y), false),
-            Step::SliderPosition { x, y } => app.wb.move_slider(drag.id(), (x, y)),
-            Step::CheckboxPosition { x, y } => app.wb.move_checkbox(drag.id(), [x, y]),
-            Step::ButtonPosition { x, y, screen } => app.wb.move_button(drag.id(), x, y, screen),
+            Step::SliderPosition { x, y } => app.wb.drag_track(drag.id(), (x, y)),
+            Step::CheckboxPosition { x, y } => app.wb.place_checkbox(drag.id(), [x, y]),
+            Step::ButtonPosition { x, y, screen } => app.wb.drag_widget(drag.id(), x, y, screen),
         }
         app.drag = Some(drag);
     }
@@ -2201,7 +2228,8 @@ fn allows_selection_rectangle(app: &App) -> bool {
 }
 
 /// What a drag that starts on `id` takes hold of: a text, a checkbox, a
-/// slider, or the object (`handleMousePressedForMoveMode`).
+/// slider, or the object (`handleMousePressedForMoveMode`); in a `temporary`
+/// move mode also a control that is locked.
 fn grab_object(
     c: &geo_kernel::kernel::Construction,
     id: Id,
@@ -2209,13 +2237,14 @@ fn grab_object(
     at: (f64, f64),
     press: (f64, f64),
     reach: &hit::Reach,
+    temporary: bool,
 ) -> Option<Drag> {
     match c.kind(id) {
         Kind::Text => Drag::text(c, id, at, press),
-        Kind::Boolean => Drag::checkbox(c, id, at),
-        Kind::Button => Drag::button(c, id, pt, at),
+        Kind::Boolean => Drag::checkbox(c, id, at, temporary),
+        Kind::Button | Kind::InputBox => Drag::button(c, id, pt, at, temporary),
         _ if c.kind(id) == Kind::Number || hit::is_slider(c, id) => {
-            Drag::slider(c, id, pt, at, reach)
+            Drag::slider(c, id, pt, at, reach, temporary)
         }
         _ => Drag::begin(c, id, press),
     }

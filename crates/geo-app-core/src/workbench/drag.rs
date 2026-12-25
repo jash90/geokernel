@@ -13,7 +13,7 @@ use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
-use geo_kernel::kernel::control::CheckboxStyle;
+use geo_kernel::kernel::control::{CheckboxStyle, InputBoxStyle};
 use geo_kernel::kernel::DrawingStyle;
 use geo_kernel::script::is_vector_label;
 use geo_kernel::script::saved::Property;
@@ -36,6 +36,8 @@ pub(super) enum Place {
     Look(Box<Appearance>),
     /// A check box.
     CheckBox([i32; 2]),
+    /// An input box.
+    Field([i32; 2]),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
     /// A pen stroke; `None` is no stroke.
@@ -316,6 +318,7 @@ impl Workbench {
             Place::Track(position) => self.place_slider(id, *position),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
+            Place::Field(position) => self.place_field(id, *position),
             Place::CheckBox(position) => self.place_checkbox(id, *position),
             Place::Defined(_) => self.update_twice(label),
             Place::Stroke(_) => {}
@@ -470,6 +473,51 @@ impl Workbench {
             style: CheckboxStyle {
                 position: Some(position),
                 ..self.construction.checkbox_style(id)
+            },
+        });
+    }
+
+    /// Moves a slider by its track, also one that is locked in its place.
+    pub fn drag_track(&mut self, id: Id, (x, y): (f64, f64)) {
+        let style = self.construction.slider_style(id);
+        if !style.fixed {
+            return self.move_slider(id, (x, y));
+        }
+        let position = if style.absolute {
+            (x.round().max(0.0), y.round().max(0.0))
+        } else {
+            (x, y)
+        };
+        let known = self.construction.slider_interval(id).is_some();
+        if known && position != self.construction.slider_position(id, style) {
+            self.keep_place(id, Self::track_place);
+            self.place_slider(id, Some(position));
+        }
+    }
+
+    /// Moves a button or an input box.
+    pub fn drag_widget(&mut self, id: Id, x: f64, y: f64, screen: bool) {
+        let c = &self.construction;
+        if c.kind(id) != Kind::InputBox || crate::start_point::tag(c, id).is_some() {
+            return self.move_button(id, x, y, screen);
+        }
+        let position = [x, y].map(|side| side.round() as i32);
+        if position != c.input_box_style(id).position {
+            self.keep_place(id, Self::field_place);
+            self.place_field(id, position);
+        }
+    }
+
+    fn field_place(&self, id: Id) -> Option<Place> {
+        Some(Place::Field(self.construction.input_box_style(id).position))
+    }
+
+    fn place_field(&mut self, id: Id, position: [i32; 2]) {
+        self.set_control(Property::InputBoxStyle {
+            label: self.construction.label(id).to_owned(),
+            style: InputBoxStyle {
+                position,
+                ..self.construction.input_box_style(id)
             },
         });
     }
