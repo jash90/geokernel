@@ -1839,7 +1839,7 @@ impl Workbench {
         // what stored no checkpoint goes with the step, whatever it changed
         let whole = unstored.is_some();
         let mut current = unstored.unwrap_or_else(|| self.state(self.copy(&self.log)));
-        if let Some(base) = self.take_trace_base() {
+        if let Some(base) = self.take_trace_base().filter(|_| !whole) {
             current.log = base;
         }
         // A view-only step holds the very journal the document has, so the

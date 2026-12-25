@@ -287,3 +287,67 @@ fn a_traced_copy_takes_the_look_of_its_object() {
     assert_eq!(wb.property_value(copy, Field::ShowLabel), "false");
     assert_eq!(wb.property_value(copy, Field::Auxiliary), "true");
 }
+
+/// What the frames of an animation write belongs to no step, and the drag
+/// before them is taken back by itself.
+#[test]
+fn a_step_before_a_drag_and_traced_frames_comes_back_without_the_drag() {
+    let mut wb = Workbench::from_script("n = Slider(0, 100, 1)\nA = (0, 0)").unwrap();
+    wb.add_trace("n", None).unwrap();
+    wb.run_line("B = (2, 0)").unwrap();
+    let id = |wb: &Workbench, label| wb.construction().id(label).unwrap();
+    let a = id(&wb, "A");
+    wb.begin_drag(Some(a));
+    assert!(wb.move_point(a, 1.0, 1.0));
+    wb.end_gesture();
+    let n = id(&wb, "n");
+    assert!(wb.trace_test_frame(n, 3.0));
+    assert!(wb.undo() && wb.undo());
+    assert!(wb.redo());
+    let at = |label| wb.construction().point(id(&wb, label));
+    assert_eq!((at("A"), at("B")), (Some((0.0, 0.0)), Some((2.0, 0.0))));
+    assert_eq!(cells(&wb), ["A1=n"]);
+}
+
+/// The undo of a drag updates the object at its former place, and every
+/// update writes a row: one for a point, three for a number, and for a
+/// segment one per end and two.
+#[test]
+fn the_undo_and_the_redo_of_a_traced_drag_write_rows() {
+    let play = |script: &str, label: &str, steps: &[&str]| -> Vec<String> {
+        let mut wb = Workbench::from_script(script).unwrap();
+        wb.add_trace(label, None).unwrap();
+        let shown = |step: &&str| {
+            let id = wb.construction().id(label).unwrap();
+            match *step {
+                "undo" => assert!(wb.undo()),
+                "redo" => assert!(wb.redo()),
+                "drag" => {
+                    wb.begin_drag(Some(id));
+                    let ends = ["B", "C"].map(|end| wb.construction().id(end));
+                    if let [Some(b), Some(c)] = ends {
+                        assert!(wb.translate(&[b, c], (0.0, 1.0)));
+                    } else {
+                        assert!(wb.move_point(id, 1.0, 1.0) || wb.set_number(id, 1.0));
+                    }
+                    wb.end_drag(Some(id), true);
+                }
+                line => _ = wb.run_line(line).unwrap(),
+            }
+            let rows = cells(&wb).into_iter().filter(|cell| cell.starts_with('A'));
+            rows.skip(1).map(|cell| cell[3..].to_owned()).collect()
+        };
+        steps.iter().map(shown).collect()
+    };
+    let own = ["drag", "undo", "redo"];
+    let number = play("a = Slider(0, 5, 0.1)", "a", &own);
+    assert_eq!(number, ["1", "1000", "1000111"]);
+    let segment = play("B = (0, 0)\nC = (2, 0)\ns = Segment(B, C)", "s", &own[..2]);
+    assert_eq!(segment, ["2", "22.24222"]);
+    let step = ["drag", "Z = (-4, 3)", "undo", "undo", "redo", "redo"];
+    for point in ["A = (0, 0)", "A = (0 / 2, 0)"] {
+        assert_eq!(play(point, "A", &own), ["1", "10", "101"]);
+        let rows = play(point, "A", &step);
+        assert_eq!(rows, ["1", "1", "", "0", "01", "1"]);
+    }
+}

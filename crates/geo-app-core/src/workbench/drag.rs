@@ -292,13 +292,14 @@ impl Workbench {
         match place {
             Place::Point(x, y, typed) => {
                 if typed.is_none() || !self.type_again(label, place) {
-                    self.drag_point(id, *x, *y);
+                    self.drag_again(id, *x, *y);
                 }
             }
-            Place::OnPath(x, y) => _ = self.drag_point(id, *x, *y),
+            Place::OnPath(x, y) => self.drag_again(id, *x, *y),
             Place::Number(v, typed) => {
                 let typed = typed.is_some() && self.type_again(label, place);
                 if !typed && !self.set_number(id, *v) {
+                    self.trace_updates(&[id]);
                     self.update_unchanged(id);
                 }
                 self.update_twice(label);
@@ -372,14 +373,28 @@ impl Workbench {
             Place::Defined(Some(line)) => line.clone(),
             _ => return false,
         };
-        self.run_lines(&[line]).is_ok()
+        let typed = self.run_lines(&[line]).is_ok();
+        if let Some(id) = self.construction.id(label).filter(|_| typed) {
+            self.trace_updates(&[id]);
+        }
+        typed
+    }
+
+    /// An update that moves nothing writes the rows of the traces too.
+    fn drag_again(&mut self, id: Id, x: f64, y: f64) {
+        if !self.drag_point(id, x, y) {
+            self.trace_updates(&[id]);
+        }
     }
 
     /// The reference updates a number and an object with inputs twice more:
     /// it reads the definition again.
     fn update_twice(&mut self, label: &str) {
-        if self.scripts_run() {
-            for _ in 0..2 {
+        for _ in 0..2 {
+            if let Some(id) = self.construction.id(label) {
+                self.trace_update(id);
+            }
+            if self.scripts_run() {
                 self.run_root_update(label);
             }
         }

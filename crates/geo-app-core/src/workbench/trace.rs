@@ -200,12 +200,17 @@ impl Workbench {
         }
         let updated = self.updated_by(changed);
         for id in self.traced_ids() {
-            let running = self
-                .trace(self.construction.label(id))
-                .is_some_and(|trace| !trace.pause);
-            if running && updated.contains(&id) {
-                self.trace_row(id);
+            if updated.contains(&id) {
+                self.trace_update(id);
             }
+        }
+    }
+
+    /// Writes the row of one update of the object itself.
+    pub(super) fn trace_update(&mut self, id: Id) {
+        let trace = self.trace(self.construction.label(id));
+        if trace.is_some_and(|trace| !trace.pause) {
+            self.trace_row(id);
         }
     }
 
