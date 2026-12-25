@@ -1,7 +1,7 @@
 {
   "upstream": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "generator": "ggb-harness",
-  "harness_revision_sha256": "3443947f7fca320f684d3eb733468895116e64d18e16c61d36b0ec30eb3e4bfb",
+  "harness_revision_sha256": "579b14c3ace16b214723f47597bafa1a2908dfd9d37ee3b3d1fd9241f09b7863",
   "command": "GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden parity-scenarios",
   "scenarios": [
     {
@@ -17162,6 +17162,2251 @@
       },
       "undo_views": [],
       "undo": []
+    },
+    {
+      "name": "unselectable_input_box",
+      "tool_mode": 1,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)",
+        "SetFixed(n, true, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [-4.86, -0.73]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [-4.86, -0.73]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "c": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "n": {
+          "type": "input_box",
+          "defined": true,
+          "text": "1",
+          "screen_position": [
+            200,
+            400
+          ],
+          "place": [
+            200,
+            400
+          ],
+          "locked": true
+        }
+      },
+      "frames": [
+        {
+          "t": 300,
+          "objects": {
+            "c": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "n": {
+              "type": "input_box",
+              "defined": true,
+              "text": "1",
+              "screen_position": [
+                200,
+                400
+              ],
+              "place": [
+                200,
+                400
+              ],
+              "locked": true
+            },
+            "A": { "type": "point", "defined": true, "x": -4.86, "y": -0.73, "locked": false, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "c": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "n": {
+          "type": "input_box",
+          "defined": true,
+          "text": "1",
+          "screen_position": [
+            200,
+            400
+          ],
+          "place": [
+            200,
+            400
+          ],
+          "locked": true
+        },
+        "A": { "type": "point", "defined": true, "x": -4.86, "y": -0.73, "locked": false, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "c": {
+            "type": "number",
+            "defined": true,
+            "value": 1.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "n": {
+            "type": "input_box",
+            "defined": true,
+            "text": "1",
+            "screen_position": [
+              200,
+              400
+            ],
+            "place": [
+              200,
+              400
+            ],
+            "locked": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "drop_down_move_tool",
+      "tool_mode": 0,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": true,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": true,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_point_tool",
+      "tool_mode": 1,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": true,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": true,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_segment_tool",
+      "tool_mode": 15,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": true,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 15,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 15,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": true,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_delete_tool",
+      "tool_mode": 6,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": true,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 6,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": true,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_right_point_tool",
+      "tool_mode": 1,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2],
+          "right_click": true
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2],
+          "right_click": true
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": false,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": false,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_unselectable",
+      "tool_mode": 0,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><selectionAllowed val=\"false\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": false,
+              "chosen": 0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": false,
+          "chosen": 0
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "drop_down_unselectable_point_tool",
+      "tool_mode": 1,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><selectionAllowed val=\"false\"/><comboBox val=\"true\"/><labelOffset x=\"100\" y=\"200\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [-6.22, 3.2]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [-6.22, 3.2]
+        }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [
+        {
+          "t": 900,
+          "objects": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 4.0 },
+                { "type": "number", "defined": true, "value": 5.0 },
+                { "type": "number", "defined": true, "value": 6.0 }
+              ],
+              "place": [
+                100,
+                200
+              ],
+              "locked": false,
+              "open": false,
+              "chosen": 0
+            },
+            "A": { "type": "point", "defined": true, "x": -6.22, "y": 3.19, "locked": false, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 1,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": false,
+          "chosen": 0
+        },
+        "A": { "type": "point", "defined": true, "x": -6.22, "y": 3.19, "locked": false, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "keys_right_on_drop_down",
+      "tool_mode": 0,
+      "initial_script": [],
+      "events": [
+        { "t": 0, "type": "element", "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>" },
+        { "t": 300, "type": "save" },
+        {
+          "t": 600,
+          "type": "select",
+          "labels": [
+            "L"
+          ]
+        },
+        { "t": 900, "type": "canvas_key", "key": "RIGHT" },
+        { "t": 1200, "type": "state", "name": "00 RIGHT" },
+        { "t": 1500, "type": "canvas_key", "key": "ENTER" },
+        { "t": 1800, "type": "state", "name": "01 ENTER" },
+        { "t": 2100, "type": "canvas_key", "key": "RIGHT" },
+        { "t": 2400, "type": "state", "name": "02 RIGHT" },
+        { "t": 2700, "type": "canvas_key", "key": "RIGHT" },
+        { "t": 3000, "type": "state", "name": "03 RIGHT" },
+        { "t": 3300, "type": "canvas_key", "key": "ENTER" },
+        { "t": 3600, "type": "state", "name": "04 ENTER" },
+        { "t": 3900, "type": "canvas_key", "key": "LEFT" },
+        { "t": 4200, "type": "state", "name": "05 LEFT" },
+        { "t": 4500, "type": "canvas_key", "key": "ENTER" },
+        { "t": 4800, "type": "state", "name": "06 ENTER" },
+        { "t": 5100, "type": "canvas_key", "key": "DOWN" },
+        { "t": 5400, "type": "state", "name": "07 DOWN" },
+        { "t": 5700, "type": "canvas_key", "key": "ESCAPE" },
+        { "t": 6000, "type": "state", "name": "08 ESCAPE" }
+      ],
+      "controls": true,
+      "initial": {},
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 2100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 2400,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 2700,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 3000,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 3300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 3600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 3900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 4200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 4500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 4800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 5100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 5400,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 5700,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 6000,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "L"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {
+        "00 RIGHT": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": true,
+            "chosen": 0
+          }
+        },
+        "01 ENTER": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 1
+          }
+        },
+        "02 RIGHT": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": true,
+            "chosen": 1
+          }
+        },
+        "03 RIGHT": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": true,
+            "chosen": 1
+          }
+        },
+        "04 ENTER": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 2
+          }
+        },
+        "05 LEFT": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": true,
+            "chosen": 2
+          }
+        },
+        "06 ENTER": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 2
+          }
+        },
+        "07 DOWN": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": true,
+            "chosen": 2
+          }
+        },
+        "08 ESCAPE": {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 2
+          }
+        }
+      },
+      "settled": {
+        "L": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ],
+          "place": [
+            100,
+            200
+          ],
+          "locked": false,
+          "open": false,
+          "chosen": 2
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 1
+          }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ],
+            "place": [
+              100,
+              200
+            ],
+            "locked": false,
+            "open": false,
+            "chosen": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "text_tool_alone",
+      "tool_mode": 17,
+      "initial_script": [
+        "t = \"hello\"",
+        "SetCoords(t, 1, 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.04, 1.04]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [1.24, 1.1400000000000001]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [1.44, 1.24]
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [1.6400000000000001, 1.34]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [1.84, 1.44]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [2.04, 1.54]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [2.04, 1.54]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [1.0, 1.0],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1800,
+          "objects": {
+            "t": {
+              "type": "text",
+              "defined": true,
+              "text": "hello",
+              "world_position": [2.04, 1.53],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [
+            "t"
+          ],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [2.04, 1.53],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "t": {
+            "type": "text",
+            "defined": true,
+            "text": "hello",
+            "world_position": [1.0, 1.0],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "text_tool_on_axis",
+      "tool_mode": 17,
+      "initial_script": [
+        "t = \"hello\"",
+        "SetCoords(t, 1, 0)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.04, 0.04]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [1.24, 0.14]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [1.44, 0.24000000000000002]
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [1.6400000000000001, 0.34]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [1.84, 0.44]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [2.04, 0.54]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [2.04, 0.54]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [1.0, 0.0],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 1800,
+          "objects": {
+            "t": {
+              "type": "text",
+              "defined": true,
+              "text": "hello",
+              "world_position": [1.0, 0.0],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [
+        { "kind": "text" }
+      ],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [1.0, 0.0],
+          "locked": false
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "text_tool_over_polygon",
+      "tool_mode": 17,
+      "initial_script": [
+        "t = \"hello\"",
+        "SetCoords(t, 1, 1)",
+        "q = Polygon((0, 0), (5, 0), (5, 5), (0, 5))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.04, 1.04]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [1.24, 1.1400000000000001]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [1.44, 1.24]
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [1.6400000000000001, 1.34]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [1.84, 1.44]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_move",
+          "pos": [2.04, 1.54]
+        },
+        {
+          "t": 1800,
+          "type": "mouse_up",
+          "pos": [2.04, 1.54]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [1.0, 1.0],
+          "locked": false
+        },
+        "q": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [0.0, 0.0],
+            [5.0, 0.0],
+            [5.0, 5.0],
+            [0.0, 5.0]
+          ],
+          "area": 25.0,
+          "signed_area": 25.0,
+          "locked": false
+        },
+        "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0, "locked": false },
+        "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 5.0, "y2": 5.0, "locked": false },
+        "h": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 0.0, "y2": 5.0, "locked": false },
+        "i": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 0.0, "y2": 0.0, "locked": false }
+      },
+      "frames": [
+        {
+          "t": 1800,
+          "objects": {
+            "t": {
+              "type": "text",
+              "defined": true,
+              "text": "hello",
+              "world_position": [1.0, 1.0],
+              "locked": false
+            },
+            "q": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.0, 0.0],
+                [5.0, 0.0],
+                [5.0, 5.0],
+                [0.0, 5.0]
+              ],
+              "area": 25.0,
+              "signed_area": 25.0,
+              "locked": false
+            },
+            "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0, "locked": false },
+            "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 5.0, "y2": 5.0, "locked": false },
+            "h": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 0.0, "y2": 5.0, "locked": false },
+            "i": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 0.0, "y2": 0.0, "locked": false }
+          }
+        }
+      ],
+      "dialogs": [
+        { "kind": "text" }
+      ],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1500,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 1800,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "t": {
+          "type": "text",
+          "defined": true,
+          "text": "hello",
+          "world_position": [1.0, 1.0],
+          "locked": false
+        },
+        "q": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [0.0, 0.0],
+            [5.0, 0.0],
+            [5.0, 5.0],
+            [0.0, 5.0]
+          ],
+          "area": 25.0,
+          "signed_area": 25.0,
+          "locked": false
+        },
+        "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0, "locked": false },
+        "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 5.0, "y2": 5.0, "locked": false },
+        "h": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 0.0, "y2": 5.0, "locked": false },
+        "i": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 0.0, "y2": 0.0, "locked": false }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "script_move_tool",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 0",
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "events": [
+        { "t": 0, "type": "set_script", "label": "k", "script": "SetValue(a, a + 1)", "on": "CLICK" },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [-6.82, 1.37]
+        },
+        {
+          "t": 600,
+          "type": "mouse_up",
+          "pos": [-6.82, 1.37]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 0.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "frames": [
+        {
+          "t": 600,
+          "objects": {
+            "a": {
+              "type": "number",
+              "defined": true,
+              "value": 1.0,
+              "place": [
+                0,
+                0
+              ],
+              "locked": false
+            },
+            "k": {
+              "type": "button",
+              "defined": true,
+              "place": [
+                100,
+                300
+              ],
+              "locked": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "k"
+          ],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "a": {
+          "type": "number",
+          "defined": true,
+          "value": 1.0,
+          "place": [
+            0,
+            0
+          ],
+          "locked": false
+        },
+        "k": {
+          "type": "button",
+          "defined": true,
+          "place": [
+            100,
+            300
+          ],
+          "locked": false
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        },
+        {
+          "a": {
+            "type": "number",
+            "defined": true,
+            "value": 0.0,
+            "place": [
+              0,
+              0
+            ],
+            "locked": false
+          },
+          "k": {
+            "type": "button",
+            "defined": true,
+            "place": [
+              100,
+              300
+            ],
+            "locked": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "lock_two_check_boxes",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "c = Checkbox()"
+      ],
+      "events": [
+        { "t": 0, "type": "lock", "label": "c" },
+        { "t": 300, "type": "lock", "label": "b", "also": "c" }
+      ],
+      "controls": true,
+      "initial": {
+        "b": {
+          "type": "boolean",
+          "defined": true,
+          "value": true,
+          "place": [
+            5,
+            5
+          ],
+          "locked": true
+        },
+        "c": {
+          "type": "boolean",
+          "defined": true,
+          "value": true,
+          "place": [
+            5,
+            35
+          ],
+          "locked": true
+        }
+      },
+      "frames": [],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "b": {
+          "type": "boolean",
+          "defined": true,
+          "value": true,
+          "place": [
+            5,
+            5
+          ],
+          "locked": false
+        },
+        "c": {
+          "type": "boolean",
+          "defined": true,
+          "value": true,
+          "place": [
+            5,
+            35
+          ],
+          "locked": true
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "b": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              5
+            ],
+            "locked": true
+          },
+          "c": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              35
+            ],
+            "locked": true
+          }
+        },
+        {
+          "b": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              5
+            ],
+            "locked": true
+          },
+          "c": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              35
+            ],
+            "locked": true
+          }
+        }
+      ]
     }
   ]
 }

@@ -294,6 +294,7 @@ public final class ToolPointer {
                 }
                 case "undo" -> app.getKernel().undo();
                 case "set_script" -> {
+                    app.startGeoScriptRunner();
                     var geo = app.getKernel().lookupLabel((String) event.get("label"));
                     geo.setScript(new org.geogebra.common.plugin.script.GgbScript(app, (String) event.get("script")),
                             event.get("on") == null ? org.geogebra.common.plugin.EventType.UPDATE
@@ -320,10 +321,14 @@ public final class ToolPointer {
                 }
                 case "lock" -> {
                     var chosen = app.getKernel().lookupLabel((String) event.get("label"));
+                    var all = new ArrayList<>(List.of(chosen));
+                    if (event.get("also") instanceof String also) {
+                        all.add(app.getKernel().lookupLabel(also));
+                    }
                     new org.geogebra.common.gui.ContextMenuGeoElement(app) {
                         void lock() {
                             setGeo(chosen);
-                            setGeos(new ArrayList<>(List.of(chosen)));
+                            setGeos(all);
                             if (chosen instanceof org.geogebra.common.kernel.geos.GeoNumeric number) {
                                 fixObjectNumericCmd(number);
                             } else if (chosen instanceof org.geogebra.common.kernel.geos.GeoBoolean) {
@@ -737,6 +742,12 @@ public final class ToolPointer {
                     dialogs.add(dialog("kind", "radius", "point", point.getLabelSimple()));
                 }
             });
+        }
+
+        /** As `AppD.runScripts`, at once. */
+        @Override
+        public void runScripts(GeoElement geo, String argument) {
+            geo.runClickScripts(argument);
         }
 
         /** An input box that gets the focus is recorded: its editor belongs to the platform. */

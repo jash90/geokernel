@@ -7,10 +7,11 @@ use super::*;
 use crate::geom::ToEgui;
 use geo_app_core::context_menu::{lock_field, MenuItem};
 use geo_app_core::properties::Field;
+use geo_kernel::kernel::control::CLICK;
 use geo_kernel::kernel::text::TextPosition;
 use serde_json::Value as Json;
 
-const KEYS: [(&str, egui::Key); 9] = [
+const KEYS: [(&str, egui::Key); 10] = [
     ("UP", egui::Key::ArrowUp),
     ("DOWN", egui::Key::ArrowDown),
     ("LEFT", egui::Key::ArrowLeft),
@@ -20,6 +21,7 @@ const KEYS: [(&str, egui::Key); 9] = [
     ("END", egui::Key::End),
     ("SPACE", egui::Key::Space),
     ("ENTER", egui::Key::Enter),
+    ("ESCAPE", egui::Key::Escape),
 ];
 
 fn root(path: &str) -> std::path::PathBuf {
@@ -35,6 +37,12 @@ fn window(case: &Json) -> Harness<'static, App> {
         let bytes = std::fs::read(root(path)).unwrap();
         h.state_mut().wb.load_bytes(&bytes, path).unwrap();
     }
+    let mut events = case["events"].as_array().unwrap().iter();
+    if let Some(xml) = events.find_map(|event| event["xml"].as_str()) {
+        let xml = format!("<geogebra format=\"5.0\"><construction>{xml}</construction></geogebra>");
+        let wb = &mut h.state_mut().wb;
+        wb.load_bytes(xml.as_bytes(), "list.xml").unwrap();
+    }
     let run = |h: &mut Harness<'_, App>, line: &str| {
         h.state_mut().wb.run_input_line(line).unwrap();
     };
@@ -42,12 +50,10 @@ fn window(case: &Json) -> Harness<'static, App> {
         run(&mut h, line.as_str().unwrap());
     }
     // a new check box is locked in the reference
-    if case["initial"]["b"]["locked"] == true {
-        lock(&mut h, "b", Field::CheckboxFixed, "true");
-    }
-    if case["settled"]["L"].is_object() {
-        run(&mut h, "L = {4, 5, 6}");
-        lock(&mut h, "L", Field::ListAsCombo, "true");
+    for label in ["b", "c"] {
+        if case["initial"][label]["locked"] == true {
+            lock(&mut h, label, Field::CheckboxFixed, "true");
+        }
     }
     h.run();
     // the drawing of the recording, which some drags leave
@@ -73,6 +79,10 @@ fn saved(h: &mut Harness<'_, App>) {
 fn perform(h: &mut Harness<'_, App>, event: &Json) {
     let origin = h.state().view.unwrap().0.min.egui();
     let at = || origin + pixel(&event["pos"]);
+    let button = match event["right_click"] == true {
+        true => PointerButton::Secondary,
+        false => PointerButton::Primary,
+    };
     match event["type"].as_str().unwrap() {
         "save" => return saved(h),
         "redo" => drop(h.state_mut().redo()),
@@ -95,21 +105,31 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
         }
         "lock" => {
             let label = event["label"].as_str().unwrap();
-            let id = h.state().wb.construction().id(label).unwrap();
+            let c = h.state().wb.construction();
+            let id = c.id(label).unwrap();
+            let also = event["also"].as_str().and_then(|label| c.id(label));
+            let ids: Vec<_> = [id].into_iter().chain(also).collect();
+            h.state_mut().select_objects(&ids);
             h.state_mut().open_context_menu_at(Some(id), (0.0, 0.0));
             let rows = h.state().context_menu_items();
             let mut rows = rows.into_iter().map(|(item, _)| item);
             let row = rows.find(|row| matches!(row, MenuItem::Fixed | MenuItem::CheckboxFixed));
             h.state_mut().run_context_item(row.unwrap());
         }
+        "set_script" => {
+            let [label, script] = ["label", "script"].map(|key| event[key].as_str().unwrap());
+            let wb = &mut h.state_mut().wb;
+            wb.edit_script(label, CLICK, script).unwrap();
+            wb.set_scripts_allowed(true);
+        }
         // the next place is outside the drawing
         "mouse_exit" => return,
         "mouse_move" => return moved(h, at()),
         "mouse_down" => {
             moved(h, at());
-            return press(h, at(), true, PointerButton::Primary);
+            return press(h, at(), true, button);
         }
-        "mouse_up" => return press(h, at(), false, PointerButton::Primary),
+        "mouse_up" => return press(h, at(), false, button),
         "element" | "state" | "algebra_visibility" => {}
         other => panic!("{other}"),
     }
@@ -212,6 +232,13 @@ fn differences(case: &Json) -> Vec<String> {
         if compared && recorded["saved"] != is_saved {
             found.push(format!("{n}: saved is {is_saved}"));
         }
+        let tool = mode(h.state().tool.tool());
+        if !h.state().gesture.pressed() && recorded["mode"] != tool {
+            found.push(format!(
+                "{n}: the tool is {tool}, recorded {}",
+                recorded["mode"]
+            ));
+        }
         if event["type"] == "state" {
             let name = event["name"].as_str().unwrap();
             compare(&h, &case["metadata"][name], name, &mut found);
@@ -281,13 +308,20 @@ fn a_drag_without_a_step_does_not_ask_for_saving() {
 
 #[test]
 fn the_lock_row_of_the_menu_is_one_step() {
-    replay(6, |name| name.starts_with("lock_"));
+    replay(6, |name| name.starts_with("lock_") && !name.contains("two"));
     replay(1, |name| name == "keys_arrow_on_check_box");
 }
 
 #[test]
 fn keys_open_a_drop_down_list_and_choose_its_items() {
-    replay(2, |name| name.ends_with("_drop_down"));
+    replay(2, |name| {
+        name.ends_with("_drop_down") && !name.contains("right")
+    });
+}
+
+#[test]
+fn the_script_of_a_button_runs_once_and_is_one_step() {
+    replay(1, |name| name == "script_move_tool");
 }
 
 fn scenario(name: &str) -> Json {
