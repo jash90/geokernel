@@ -86,3 +86,89 @@ fn a_dragged_label_goes_back_with_the_undo_of_the_next_step() {
     redo(&mut h);
     assert_eq!((offset(&h), labels(&h).len()), (Some((40.0, 30.0)), 2));
 }
+
+/// Where A is, and the number of lines of every pen stroke.
+fn drawing(h: &Harness<'_, App>) -> ((f64, f64), Vec<usize>) {
+    let c = h.state().wb.construction();
+    let strokes = c.ids().filter_map(|id| c.stroke(id));
+    let lines = strokes.map(|stroke| stroke.runs(8).len()).collect();
+    (point(h, "A"), lines)
+}
+
+/// Draws a stroke of the pen at the height `y`.
+fn draw(h: &mut Harness<'_, App>, y: f64) {
+    h.state_mut().select_tool(Tool::PenStroke);
+    drag(h, world(-3.0, y), world(-1.0, y));
+}
+
+#[test]
+fn a_drag_and_a_stroke_of_the_pen_are_undone_one_by_one() {
+    let mut h = harness("A = (0, 0)");
+    drag(&mut h, world(0.0, 0.0), world(1.0, 1.0));
+    draw(&mut h, 2.0);
+    let (from, to) = ((0.0, 0.0), (1.0, 1.0));
+    assert_eq!(drawing(&h), (to, vec![1]));
+    let steps: [(fn(&mut Harness<'_, App>), _, Vec<usize>); 4] = [
+        (undo, to, vec![]),
+        (undo, from, vec![]),
+        (redo, to, vec![]),
+        (redo, to, vec![1]),
+    ];
+    for (n, (step, a, lines)) in steps.into_iter().enumerate() {
+        step(&mut h);
+        assert_eq!(drawing(&h), (a, lines), "{n}");
+    }
+}
+
+#[test]
+fn the_undo_of_the_eraser_draws_the_stroke_again_and_takes_a_drag_back() {
+    let mut h = harness("A = (0, 0)");
+    draw(&mut h, 2.0);
+    h.state_mut().select_tool(Tool::Move);
+    drag(&mut h, world(0.0, 0.0), world(1.0, 1.0));
+    h.state_mut().select_tool(Tool::Delete);
+    drag(&mut h, world(-2.0, 1.0), world(-2.0, 3.0));
+    let (from, to) = ((0.0, 0.0), (1.0, 1.0));
+    assert_eq!(drawing(&h), (to, vec![]));
+    assert_eq!(h.state().wb.undo_depth(), (3, 0));
+    let steps: [(fn(&mut Harness<'_, App>), _, Vec<usize>); 6] = [
+        (undo, from, vec![1]),
+        (undo, from, vec![1]),
+        (undo, from, vec![]),
+        (redo, from, vec![1]),
+        (redo, to, vec![1]),
+        (redo, to, vec![]),
+    ];
+    for (n, (step, a, lines)) in steps.into_iter().enumerate() {
+        step(&mut h);
+        assert_eq!(drawing(&h), (a, lines), "{n}");
+    }
+}
+
+/// The pen adds a stroke that follows at once to the one before it, also when
+/// an undo between them took a line off that stroke. An undo that took the
+/// whole stroke ends that.
+#[test]
+fn a_stroke_at_once_after_an_undo_goes_on_with_the_stroke_that_is_left() {
+    let mut h = harness("A = (0, 0)");
+    let next = |h: &mut Harness<'_, App>, released: f64| {
+        let line = vec![(-3.0, 1.0), (-1.0, 1.0)];
+        crate::canvas::finish_pen_stroke(h.state_mut(), line, released + 0.5, released + 0.6);
+    };
+    draw(&mut h, 2.0);
+    let (.., released) = h.state().pen_group.unwrap();
+    undo(&mut h);
+    assert!(drawing(&h).1.is_empty());
+    next(&mut h, released);
+    assert_eq!(drawing(&h).1, [1], "a new stroke");
+    next(&mut h, released + 0.6);
+    assert_eq!(drawing(&h).1, [2]);
+    undo(&mut h);
+    assert_eq!(drawing(&h).1, [1]);
+    next(&mut h, released + 1.2);
+    assert_eq!(drawing(&h).1, [2], "added to the stroke that is left");
+    undo(&mut h);
+    assert_eq!(drawing(&h).1, [1]);
+    redo(&mut h);
+    assert_eq!(drawing(&h).1, [2]);
+}

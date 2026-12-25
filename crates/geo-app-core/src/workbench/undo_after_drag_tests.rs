@@ -7,7 +7,7 @@
 use super::Workbench;
 use geo_kernel::Value;
 
-enum Step {
+pub(super) enum Step {
     /// Drags a point to a place.
     Point(&'static str, f64, f64),
     /// Drags an object by its body.
@@ -20,14 +20,20 @@ enum Step {
     Turn(&'static str, &'static str),
     /// Presses and releases a point within the threshold of a drag.
     Short(&'static str),
+    /// Draws a stroke with the pen.
+    Pen,
+    /// Draws another one at once, which the pen adds to the first.
+    More,
+    /// Rubs objects out in one drag of the eraser.
+    Rub(&'static [&'static str]),
     Line(&'static str),
     Undo,
     Redo,
 }
-use Step::{Body, Label, Line, Number, Point, Redo, Short, Turn, Undo};
+use Step::{Body, Label, Line, More, Number, Pen, Point, Redo, Rub, Short, Turn, Undo};
 
 /// The lines typed between the drags of the recordings.
-const Z: Step = Line("Z = (-4, 3)");
+pub(super) const Z: Step = Line("Z = (-4, 3)");
 const W: Step = Line("W = (-4, 0)");
 
 const POINTS: &str = "A = (0, 0)\nB = (2, 0)";
@@ -37,7 +43,7 @@ const COUNTED_SLIDER: &str = "k = 0\na = Slider(-5, 5, 0.1)";
 /// Counts the runs of a script.
 const COUNT: &str = "SetValue(k, k + 1)";
 
-fn find(wb: &Workbench, label: &str) -> geo_kernel::Id {
+pub(super) fn find(wb: &Workbench, label: &str) -> geo_kernel::Id {
     wb.construction().id(label).unwrap()
 }
 
@@ -48,8 +54,9 @@ fn place(wb: &Workbench, label: &str) -> (f64, f64) {
     }
 }
 
-/// The labelled objects: points, vectors and numbers with their values, and
-/// the offset of a label that was moved.
+/// The labelled objects: points, vectors and numbers with their values, pen
+/// strokes with the number of their lines, and the offset of a label that was
+/// moved.
 fn shown(wb: &Workbench) -> String {
     let c = wb.construction();
     let short = |value: f64| (value * 1e9).round() / 1e9 + 0.0;
@@ -59,7 +66,10 @@ fn shown(wb: &Workbench) -> String {
             Value::Point { x, y } => format!("{label}({}, {})", short(x), short(y)),
             Value::Vector { x, y } => format!("{label}<{}, {}>", short(x), short(y)),
             Value::Number(value) => format!("{label}={}", short(value)),
-            _ => label.to_owned(),
+            _ => match c.stroke(id) {
+                Some(stroke) => format!("{label}:{}", stroke.runs(1).len()),
+                None => label.to_owned(),
+            },
         };
         match wb.label_offset(id) {
             Some((x, y)) => format!("{value}[{x}, {y}]"),
@@ -110,7 +120,7 @@ fn drag(
     }
 }
 
-fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
+pub(super) fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
     match *step {
         Point(label, x, y) => {
             let (x0, y0) = place(wb, label);
@@ -153,13 +163,34 @@ fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
             wb.begin_drag(id);
             wb.end_drag(id, false);
         }),
+        Pen => {
+            let c = wb.construction();
+            let new = crate::labels::next_label(geo_kernel::Kind::PenStroke, |label| {
+                c.id(label).is_some()
+            });
+            let line = format!("{new} = PenStroke((-2.1, 2), (-2, 2), (-1.9, 2))");
+            wb.run_tool_lines(&[line]).unwrap();
+            wb.end_tool_use();
+            wb.store_new_stroke(find(wb, &new));
+        }
+        More => {
+            let id = find(wb, "stroke1");
+            assert!(wb.extend_pen_stroke(id, &[(-2.1, 1.6), (-2.0, 1.6), (-1.9, 1.6)]));
+        }
+        Rub(labels) => frame(wb, window, |wb| {
+            wb.begin_rub();
+            for label in labels {
+                assert!(wb.delete_or_set_undefined(find(wb, label)));
+            }
+            wb.end_gesture();
+        }),
         Line(line) => frame(wb, window, |wb| wb.run_line(line).unwrap()),
         Undo => frame(wb, window, |wb| _ = wb.undo()),
         Redo => frame(wb, window, |wb| _ = wb.redo()),
     }
 }
 
-fn opened(script: &str, attached: &[(&str, &str, &str)]) -> Workbench {
+pub(super) fn opened(script: &str, attached: &[(&str, &str, &str)]) -> Workbench {
     let mut wb = Workbench::from_script(script).unwrap();
     wb.set_scripts_allowed(true);
     for (label, event, text) in attached {
@@ -170,7 +201,12 @@ fn opened(script: &str, attached: &[(&str, &str, &str)]) -> Workbench {
 
 /// Plays the steps and compares the document after each of them, once with
 /// scripts that run at once and once with the frames of the window.
-fn check(script: &str, attached: &[(&str, &str, &str)], moves: u32, steps: &[(Step, &str)]) {
+pub(super) fn check(
+    script: &str,
+    attached: &[(&str, &str, &str)],
+    moves: u32,
+    steps: &[(Step, &str)],
+) {
     for window in [false, true] {
         let mut wb = opened(script, attached);
         for (index, (step, expected)) in steps.iter().enumerate() {

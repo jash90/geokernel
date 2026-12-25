@@ -1573,6 +1573,8 @@ impl Workbench {
             return false;
         }
         let label = self.construction.label(id).to_owned();
+        // the eraser gives a pen stroke back at undo
+        self.keep_place(id, Self::stroke_place);
         // An object the open tool use placed goes with the use.
         self.outside_tool_use(|w| match w.construction.id(&label) {
             Some(_) if w.delete_label(&label) => Ok(()),
@@ -1824,8 +1826,8 @@ impl Workbench {
             // a change that stored no checkpoint stays for the next step
             return false;
         }
-        let drag = self.undo.next_undo().filter(|s| s.drag.is_some());
-        if let Some(step) = drag.cloned() {
+        let action = self.undo.next_undo().filter(|s| s.is_action());
+        if let Some(step) = action.cloned() {
             self.undo.undo(step.clone());
             self.set_places(&step, true);
             return true;
@@ -1849,6 +1851,7 @@ impl Workbench {
         }
         self.keep_decor(&mut current, |undo, has| undo.undo_is_view_only(has));
         self.stamp_decor(&mut current);
+        current.drag = self.undo.next_undo().and_then(|s| s.drag.clone());
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
@@ -1857,6 +1860,10 @@ impl Workbench {
             // above goes back as the redo state it was taken for.
             self.undo.redo(prev);
             return false;
+        }
+        if prev.drag.is_some() {
+            // the pen strokes that the eraser took
+            self.set_places(&prev, true);
         }
         true
     }
@@ -1908,8 +1915,8 @@ impl Workbench {
             return false;
         }
         self.cancel_tool_use();
-        let drag = self.undo.next_redo().filter(|s| s.drag.is_some());
-        if let Some(step) = drag.cloned() {
+        let action = self.undo.next_redo().filter(|s| s.is_action());
+        if let Some(step) = action.cloned() {
             self.undo.redo(step.clone());
             self.set_places(&step, false);
             return true;
@@ -1926,6 +1933,7 @@ impl Workbench {
         }
         self.keep_decor(&mut current, |undo, has| undo.redo_is_view_only(has));
         self.stamp_decor(&mut current);
+        current.drag = self.undo.next_redo().and_then(|s| s.drag.clone());
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
@@ -3180,6 +3188,8 @@ mod trace_tests;
 mod undefined_group_tests;
 #[cfg(test)]
 mod undo_after_drag_tests;
+#[cfg(test)]
+mod undo_of_strokes_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

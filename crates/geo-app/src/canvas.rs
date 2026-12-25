@@ -966,7 +966,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if intents.started.is_some() {
         if erase {
             app.erasing = true;
-            app.wb.begin_gesture();
+            app.wb.begin_rub();
         }
         app.drag = grabbed;
         if let Some(drag) = grabbed {
@@ -2438,6 +2438,7 @@ pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64
     line.push(')');
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
     if let Some(id) = app.wb.construction().id(&label) {
+        app.wb.store_new_stroke(id);
         app.pen_group = Some((id, view, app.wb.rebuilds(), released));
     }
 }

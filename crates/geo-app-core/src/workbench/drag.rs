@@ -1,14 +1,16 @@
-//! The undo step of a drag with the mouse.
+//! The undo step of a drag with the mouse, and of a stroke of the pen.
 //!
 //! The reference stores no document for it but the places of what was dragged,
-//! before and after (`UpdateActionStore`). Undo and redo set them on the
+//! before and after (`UpdateActionStore`), or the stroke (`EuclidianPen`). Undo and redo set them on the
 //! document as it is (`ConstructionActionExecutor`), with the scripts that
 //! this runs, and the undo of a later step goes back to the last whole
 //! document: before the drag.
 
 use super::{Arc, Def, Id, TextPosition, UndoState, Value, Workbench};
 use geo_kernel::algo::point::CoordMode;
+use geo_kernel::algo::stroke::{saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
+use geo_kernel::kernel::DrawingStyle;
 use geo_kernel::script::is_vector_label;
 
 /// The place of a dragged object.
@@ -28,7 +30,12 @@ pub(super) enum Place {
     Widget(Box<Appearance>),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
+    /// A pen stroke; `None` is no stroke.
+    Stroke(Option<Box<Stroke>>),
 }
+
+/// The lines of a stroke, its look and the views it is in.
+type Stroke = (StrokeData, Appearance, DrawingStyle, u8);
 
 type Reading = fn(&Workbench, Id) -> Option<Place>;
 
@@ -44,12 +51,21 @@ struct Moved {
     to: Place,
 }
 
-/// A drag with the mouse.
+/// A drag with the mouse, or a stroke of the pen.
 #[derive(Clone, Debug)]
 pub(super) struct Drag {
     /// The name of what the pointer holds.
     held: Option<String>,
     moved: Vec<Moved>,
+    /// The step holds the document too: undo loads it, then sets the places.
+    whole: bool,
+}
+
+impl UndoState {
+    /// Undo and redo of the step only set its places.
+    pub(super) fn is_action(&self) -> bool {
+        self.drag.as_ref().is_some_and(|drag| !drag.whole)
+    }
 }
 
 impl Workbench {
@@ -62,8 +78,40 @@ impl Workbench {
             gesture.drag = Some(Drag {
                 held: held.filter(|label| !label.is_empty()),
                 moved: Vec::new(),
+                whole: false,
             });
         }
+    }
+
+    /// Starts a drag of the eraser. The reference stores the document for it
+    /// and the pen strokes it takes (`ModeDeleteLocus`).
+    pub fn begin_rub(&mut self) {
+        self.begin_drag(None);
+        if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
+            drag.whole = true;
+        }
+    }
+
+    /// The last step drew the new object `id` with the pen: it holds the
+    /// stroke alone (`EuclidianPen.finishStrokePart`).
+    pub fn store_new_stroke(&mut self, id: Id) {
+        self.store_stroke(id, Place::Stroke(None));
+    }
+
+    /// The last step made the pen stroke `id` of what was `from`.
+    pub(super) fn store_stroke(&mut self, id: Id, from: Place) {
+        let label = self.construction.label(id).to_owned();
+        self.store_drag(Drag {
+            held: None,
+            moved: vec![Moved {
+                now: label.clone(),
+                label,
+                read: Self::stroke_place,
+                to: from.clone(),
+                from,
+            }],
+            whole: false,
+        });
     }
 
     /// Whether a script deleted what the pointer holds: the reference stores
@@ -135,18 +183,22 @@ impl Workbench {
     /// The step of the drag that ends holds only places, when they are known.
     pub(super) fn store_places(&mut self) {
         let gesture = self.gesture.as_mut().filter(|g| g.committed);
-        let Some(drag) = gesture
-            .and_then(|g| g.drag.take())
-            .filter(|drag| !drag.moved.is_empty())
-        else {
-            return;
-        };
+        let drag = gesture.and_then(|g| g.drag.take());
+        if let Some(drag) = drag.filter(|drag| !drag.moved.is_empty()) {
+            self.store_drag(drag);
+        }
+    }
+
+    fn store_drag(&mut self, drag: Drag) {
         let Some(step) = self.undo.last_mut() else {
             return;
         };
-        // still a whole document: the undo of the next step goes back to it
-        self.unstored_before = Some(step.clone());
-        self.unstored_step = false;
+        if !drag.whole {
+            // still a whole document: the undo of the next step goes back to
+            // it
+            self.unstored_before = Some(step.clone());
+            self.unstored_step = false;
+        }
         step.drag = Some(Arc::new(drag));
         self.keep_later_places();
     }
@@ -200,6 +252,9 @@ impl Workbench {
     }
 
     fn set_place(&mut self, label: &str, place: &Place) {
+        if let Place::Stroke(stroke) = place {
+            return self.set_stroke(label, stroke.as_deref());
+        }
         let Some(id) = self.construction.id(label) else {
             // the line of an object that is gone makes a new one
             self.type_again(label, place);
@@ -236,7 +291,41 @@ impl Workbench {
                 });
             }
             Place::Defined(_) => self.update_twice(label),
+            Place::Stroke(_) => {}
         }
+    }
+
+    fn set_stroke(&mut self, label: &str, stroke: Option<&Stroke>) {
+        let id = self.construction.id(label);
+        let Some((lines, look, drawing, views)) = stroke else {
+            if let Some(id) = id {
+                self.delete(id);
+            }
+            return;
+        };
+        let definition = saved_definition(lines);
+        let line = format!("{label} = {definition}");
+        // the lines are kept apart by points that equal nothing
+        let same = |now: &StrokeData| saved_definition(now) == definition;
+        match id {
+            None => _ = self.run_lines(&[line]),
+            Some(id) if !self.construction.stroke(id).is_some_and(same) => {
+                if let Some(next) = self.log.replaced(label, &line) {
+                    self.log = next;
+                    self.construction.set_pen_stroke(id, lines.clone());
+                    self.version += 1;
+                }
+            }
+            Some(_) => {}
+        }
+        let Some(id) = self.construction.id(label) else {
+            return;
+        };
+        // a new object has the default look and is in the active view
+        let _ = self.edit_appearance(id, |style| style.clone_from(look));
+        let _ = self.edit_drawing(id, |style| *style = *drawing);
+        self.fresh_in_first_view.remove(label);
+        self.log.views.set(label, *views);
     }
 
     fn type_again(&mut self, label: &str, place: &Place) -> bool {
@@ -311,6 +400,15 @@ impl Workbench {
             _ => return None,
         };
         Some(Place::Text(Some(position), None))
+    }
+
+    pub(super) fn stroke_place(&self, id: Id) -> Option<Place> {
+        let c = &self.construction;
+        let lines = c.stroke(id)?.clone();
+        let views = self.log.views.get(c.label(id));
+        let look = c.appearance(id).clone();
+        let stroke = (lines, look, c.drawing_style(id), views);
+        Some(Place::Stroke(Some(Box::new(stroke))))
     }
 
     pub(super) fn widget_place(&self, id: Id) -> Option<Place> {
