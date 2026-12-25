@@ -2573,6 +2573,11 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
                     _ => Err("invalid saved stroke".into()),
                 }
             }
+            ("$saved", ["NaN rad", _]) => {
+                let id = c.add(name, Def::Angle(0.0)).map_err(|e| e.to_string())?;
+                c.set_free_number(id, f64::NAN);
+                Ok(id)
+            }
             ("$saved", [literal, definition]) => {
                 let def = if let Some(def) = parse_forced(literal) {
                     def?

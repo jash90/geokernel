@@ -247,6 +247,25 @@ fn an_undefined_end_leaves_the_slider_open() {
     }
 }
 
+/// A slider whose ends are reversed has no value, and a file keeps it so.
+#[test]
+fn a_reversed_slider_stays_in_a_file() {
+    for zero in ZEROS {
+        for greatest in ["q", zero] {
+            let case = format!("{zero} at {greatest}");
+            let typed = format!("w = Slider(3, {greatest}, 0.1)");
+            let w = document(&[&format!("q = {zero}"), &typed, "d = 2 w"]);
+            let kind = |w: &Workbench| w.construction().kind(w.construction().id("w").unwrap());
+            let mut again = reopened(&reopened(&w));
+            let ends = [Some(3.0), Some(0.0)];
+            assert_eq!(slider(&again), (None, ends, None), "{case}");
+            assert_eq!(kind(&again), kind(&w), "{case}");
+            run(&mut again, &["SetValue(w, 1)"]);
+            assert_eq!(slider(&again), (Some(3.0), ends, Some(6.0)), "{case}");
+        }
+    }
+}
+
 #[test]
 fn a_cell_at_an_end_goes_alone() {
     let cell = |label: &str| Address::parse(label).unwrap();

@@ -3473,6 +3473,10 @@ impl Converter {
                     "{label} = $saved({radians} rad, {}°)",
                     radians.to_degrees()
                 )),
+                // the value of a slider whose ends are reversed
+                _ if el.value.as_deref() == Some("NaN") => {
+                    Ok(format!("{label} = $saved(NaN rad, ?)"))
+                }
                 _ => Err("the angle has no finite value".into()),
             },
             "boolean" => Ok(control_line(
