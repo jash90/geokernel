@@ -3058,9 +3058,18 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
         // `Algo*DF` builds
         Node::Probability(..) => match expr::derivative::distribution_tree(c, b, i) {
             Some(root) => differentiate_node(c, b, root, depth + 1),
-            None => b.push(Node::Num(0.0)),
+            None => b.push(Node::Num(f64::NAN)),
         },
-        // MyDouble.derivative and every object leaf: the constant 0
+        // the function that `Sum` or `Product` makes is that of its terms
+        Node::Call(..) | Node::ListOp(..) if b.is_function_fold(c, i) => {
+            match b.unroll_fold(c, i) {
+                Some(terms) => differentiate_node(c, b, terms, depth + 1),
+                None => b.push(Node::Num(f64::NAN)),
+            }
+        }
+        // MyDouble.derivative and every object leaf: the constant 0; no
+        // rule for anything else that reads the variable
+        _ if b.contains_var(i) => b.push(Node::Num(f64::NAN)),
         _ => b.push(Node::Num(0.0)),
     }
 }
@@ -3320,6 +3329,11 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         // the derivative tree is `Dirac(u, fv)`: the delta of `u`, not
         // times `u'`
         Un::Dirac | Un::Heaviside => b.push(Node::Un(Un::Dirac, u)),
+        Un::LambertW => {
+            let function = b.push(Node::Un(op, u));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
+        }
         // everything else is outside these rules
         _ => nan(b),
     }
@@ -3329,11 +3343,16 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
 fn u_squared(b: &mut Builder, u: u32) -> u32 {
     let two = b.push(Node::Num(2.0));
     b.push(Node::Bin(Bin::Pow, u, two))
-        Un::LambertW => {
-            let function = b.push(Node::Un(op, u));
-            let d = du(b);
-            lambert_rule(b, function, u, d)
-        }
+}
+
+/// `(exp(W) + u)^(-1) u'` for the node `w` of `LambertW(u)` or
+/// `LambertW(u, branch)`.
+fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
+    let exponential = b.push(Node::Un(Un::Exp, w));
+    let sum = rule_plus(b, exponential, u);
+    let minus_one = b.push(Node::Num(-1.0));
+    let reciprocal = b.push(Node::Bin(Bin::Pow, sum, minus_one));
+    rule_multiply(b, du, reciprocal)
 }
 
 /// `Derivative.get` of a binary operation; `u` and `v` are the operands.
@@ -3345,16 +3364,6 @@ fn differentiate_binary(
     v: u32,
     depth: u32,
 ) -> u32 {
-/// `(exp(W) + u)^(-1) u'` for the node `w` of `LambertW(u)` or
-/// `LambertW(u, branch)`.
-fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
-    let exponential = b.push(Node::Un(Un::Exp, w));
-    let sum = rule_plus(b, exponential, u);
-    let minus_one = b.push(Node::Num(-1.0));
-    let reciprocal = b.push(Node::Bin(Bin::Pow, sum, minus_one));
-    rule_multiply(b, du, reciprocal)
-}
-
     let nan = |b: &mut Builder| b.push(Node::Num(f64::NAN));
     let du = |b: &mut Builder| differentiate_node(c, b, u, depth + 1);
     let dv = |b: &mut Builder| differentiate_node(c, b, v, depth + 1);
@@ -3462,6 +3471,11 @@ fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
                 nan(b)
             }
         }
+        Bin::LambertW => {
+            let function = b.push(Node::Bin(op, u, v));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
+        }
         // comparisons and the boolean operations derive to 0
         Bin::Less | Bin::Greater | Bin::LessEqual | Bin::GreaterEqual => b.push(Node::Num(0.0)),
         _ => nan(b),
@@ -3471,11 +3485,6 @@ fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
 /// The quotient rule `(u' v - v' u) / v^2` of `Derivative.get`:
 /// `wrap(left').multiply(right).subtract(wrap(right').multiply(left)).divide(wrap(right).square())`.
 fn quotient(b: &mut Builder, d_u: u32, d_v: u32, u: u32, v: u32) -> u32 {
-        Bin::LambertW => {
-            let function = b.push(Node::Bin(op, u, v));
-            let d = du(b);
-            lambert_rule(b, function, u, d)
-        }
     let left = rule_multiply(b, v, d_u);
     let right = rule_multiply(b, u, d_v);
     let num = rule_subtract(b, left, right);
@@ -3655,12 +3664,13 @@ fn derivative_constant_power(
 }
 
 /// Whether the subtree at `i` is a literal (`ExpressionNode.isConstant`):
-/// no object and no function application inside.
+/// no object, no function application and no variable of a fold inside.
 fn is_literal(b: &Builder, i: u32) -> bool {
     let mut stack = vec![i];
     while let Some(i) = stack.pop() {
         match b.node(i) {
             Node::Obj(_) | Node::Apply(..) | Node::FnName(_) | Node::Cmd(..) => return false,
+            Node::Num(_) if b.is_fold_number(i) => return false,
             node => stack.extend(crate::expr::children(&node)),
         }
     }
@@ -3686,34 +3696,14 @@ fn clone_with_subst(
             return s;
         }
     }
-    let node = src.node(i);
-    let child = |dst: &mut Builder, j: u32| clone_with_subst(dst, src, j, subst, depth + 1);
-    let node = match node {
-        Node::Un(op, a) => {
-            let a = child(dst, a);
-            Node::Un(op, a)
-        }
-        Node::Bin(op, a, d) => {
-            let a = child(dst, a);
-            let d = child(dst, d);
-            Node::Bin(op, a, d)
-        }
-        Node::If(mode, cond, then, rest) => {
-            let cond = child(dst, cond);
-            let then = child(dst, then);
-            let rest = if rest == u32::MAX {
-                u32::MAX
-            } else {
-                child(dst, rest)
-            };
-            Node::If(mode, cond, then, rest)
-        }
-        Node::Apply(f, a) => {
-            let a = child(dst, a);
-            Node::Apply(f, a)
-        }
-        other => other,
-    };
+    let node = dst.with_children(
+        src.node(i),
+        &|_, slot| src.node(slot),
+        &mut |dst: &mut Builder, child| {
+            Ok::<_, std::convert::Infallible>(clone_with_subst(dst, src, child, subst, depth + 1))
+        },
+    );
+    let Ok(node) = node;
     dst.push(node)
 }
 

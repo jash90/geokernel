@@ -582,6 +582,20 @@ impl Lists {
     }
 }
 
+/// The values that `Sum` and `Product` give their variable
+/// (`AlgoFoldExpression`): the exact lower bound, then a Java int counter.
+/// `None` for a bound that is not finite.
+pub(super) fn fold_values(from: f64, to: f64) -> Option<impl Iterator<Item = f64>> {
+    if !from.is_finite() || !to.is_finite() {
+        return None;
+    }
+    let next = (from as i32).wrapping_add(1);
+    let remaining = std::iter::successors(Some(next), |i| Some(i.wrapping_add(1)))
+        .map(f64::from)
+        .take_while(move |&i| i <= to);
+    Some(std::iter::once(from).chain(remaining))
+}
+
 /// The element the variable of a `Sequence` or `Zip` holds, inside those
 /// around it.
 pub(super) struct Local<'a> {

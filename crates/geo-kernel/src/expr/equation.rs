@@ -64,7 +64,8 @@ pub(crate) mod implicit;
 
 use super::parse;
 use super::{
-    children, eval, math, shift_children, types, Bin, Entry, Lit, Node, Raw, Ty, Un, NONE,
+    children, eval, math, shift_children, types, Bin, CallOp, Elem, Entry, ListOp, Lit, Node, Raw,
+    Slot, Ty, Un, NONE,
 };
 use crate::algo;
 use crate::algo::conic_nd::ConicData;
@@ -143,6 +144,14 @@ const MAX_COEFFICIENT_DEPTH: u32 = 2 * MAX_TERMS as u32;
 /// end.
 const MAX_FUNCTION_NODES: usize = 4096;
 
+/// Upper bound on the nodes that the terms of `Sum` and `Product` add to a
+/// tree that needs them one by one.
+const MAX_FOLD_NODES: usize = 1 << 16;
+
+/// The terms of a fold up to this many make a chain, as GeoGebra adds them;
+/// more of them make a balanced tree, whose depth stays small.
+const MAX_FOLD_CHAIN: usize = 64;
+
 /// Defines `name: lhs = rhs` as the line, conic, function or implicit curve the equation
 /// makes, as GeoGebra's algebra processor does. The equation must have one
 /// top-level `=`; inequalities are refused.
@@ -193,6 +202,9 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         max_degree: u32::MAX,
         keep_fractions: false,
         kept: None,
+        command_values: false,
+        fold_nodes: MAX_FOLD_NODES,
+        fold_numbers: Vec::new(),
     };
 
     let expanded = build_normal(c, &mut builder, lhs.root, rhs_root);
@@ -619,41 +631,6 @@ fn equation_separator(text: &str) -> Result<(Option<usize>, bool), String> {
 
 // The polynomial expansion.
 
-/// Rewrites every child index of `node` with `map` ([`shift_children`]'s
-/// shape, for copying a tree into the builder's arena).
-fn map_children(
-    node: &mut Node,
-    mut map: impl FnMut(u32) -> Result<u32, NotPolynomial>,
-) -> Result<(), NotPolynomial> {
-    let mut visit = |c: &mut u32| -> Result<(), NotPolynomial> {
-        if *c != NONE {
-            *c = map(*c)?;
-        }
-        Ok(())
-    };
-    match node {
-        Node::Tuple(a, b) | Node::Polar(a, b) | Node::Bin(_, a, b) | Node::ListOp(_, a, b) => {
-            visit(a)?;
-            visit(b)?;
-        }
-        Node::Un(_, a) | Node::Apply(_, a) | Node::Item(a) | Node::Vector(a) => visit(a)?,
-        Node::If(_, a, b, c) | Node::Range(a, b, c) => {
-            visit(a)?;
-            visit(b)?;
-            visit(c)?;
-        }
-        Node::Seq(a, b, c, d, _) => {
-            visit(a)?;
-            visit(b)?;
-            visit(c)?;
-            visit(d)?;
-        }
-        Node::List(first, _) => visit(first)?,
-        _ => {}
-    }
-    Ok(())
-}
-
 /// One monomial: the degrees of `x` and `y` and the root of its
 /// coefficient tree, an index into the builder's arena.
 #[derive(Clone, Copy)]
@@ -730,6 +707,16 @@ pub(crate) struct Builder {
     /// ([`KeptArena`]): the arena is a DAG, and `isConstant` of a shared
     /// subtree would otherwise walk it once per reference.
     kept: Option<KeptArena>,
+    /// Whether a command has a value as a number: in the function that a
+    /// calculus command reads, not in the fraction of a number.
+    command_values: bool,
+    /// How many more nodes the terms of folds may add
+    /// ([`MAX_FOLD_NODES`]).
+    fold_nodes: usize,
+    /// The numbers that stand for the variable of a fold, in ascending
+    /// order: GeoGebra computes with them but does not take them for typed
+    /// constants.
+    fold_numbers: Vec<u32>,
 }
 
 impl Builder {
@@ -811,6 +798,9 @@ impl Builder {
             coefficient_locals: None,
             keep_fractions: false,
             kept: None,
+            command_values: e.vars != 0,
+            fold_nodes: MAX_FOLD_NODES,
+            fold_numbers: Vec::new(),
         }
     }
 
@@ -832,6 +822,9 @@ impl Builder {
             coefficient_locals: None,
             keep_fractions: false,
             kept: None,
+            command_values: false,
+            fold_nodes: MAX_FOLD_NODES,
+            fold_numbers: Vec::new(),
         }
     }
 
@@ -942,6 +935,12 @@ impl Builder {
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
+            Node::Call(..) | Node::ListOp(..)
+                if matches!(self.powers, Powers::Evaluate) && self.is_function_fold(c, i) =>
+            {
+                let terms = self.unroll_fold(c, i).ok_or(NotPolynomial::ImplicitCurve)?;
+                self.expand(c, terms)
+            }
             _ if self.contains_var(i) => Err(NotPolynomial::ImplicitCurve),
             _ => Ok(Poly(vec![Term {
                 x: 0,
@@ -949,6 +948,170 @@ impl Builder {
                 coeff: i,
             }])),
         }
+    }
+
+    /// Whether the node is a `Sum` or `Product` over a range whose terms
+    /// read the variable, or the `Sum` of a list of functions.
+    pub(crate) fn is_function_fold(&self, c: &Construction, i: u32) -> bool {
+        match self.node(i) {
+            Node::Call(CallOp::Fold | CallOp::SumFold, ..) => self.contains_var(i),
+            Node::ListOp(ListOp::Sum, list, _) => self.function_list(c, list).is_some(),
+            _ => false,
+        }
+    }
+
+    fn function_list<'c>(&self, c: &'c Construction, list: u32) -> Option<&'c [Slot]> {
+        let Node::Obj(id) = self.node(list) else {
+            return None;
+        };
+        let slots = super::list_slots(c, id)?;
+        (slots.first()?.kind == Kind::Function).then_some(slots)
+    }
+
+    /// The tree of the terms of [`Self::is_function_fold`], one by one:
+    /// `AlgoFoldFunctions` and `AlgoFoldExpression` make such a function of
+    /// them, which the derivative and the polynomials read. `None` for
+    /// bounds without a value and for more terms than [`MAX_FOLD_NODES`]
+    /// hold.
+    pub(crate) fn unroll_fold(&mut self, c: &Construction, i: u32) -> Option<u32> {
+        let mut terms = Vec::new();
+        let mut join = Bin::Add;
+        match self.node(i) {
+            Node::Call(op @ (CallOp::Fold | CallOp::SumFold), first, 4) => {
+                if op == CallOp::Fold {
+                    join = Bin::Mul;
+                }
+                let (Node::Item(body), Node::Local(variable, _)) =
+                    (self.node(first), self.node(first + 1))
+                else {
+                    return None;
+                };
+                let from = self.evaluated(c, first + 2)?;
+                let to = self.evaluated(c, first + 3)?;
+                for value in eval::fold_values(from, to)? {
+                    terms.push(self.fold_term(body, variable, value, 0)?);
+                }
+            }
+            Node::ListOp(ListOp::Sum, list, limit) => {
+                let slots = self.function_list(c, list)?;
+                let count = match limit {
+                    NONE => slots.len(),
+                    limit => usize::try_from(self.evaluated(c, limit)? as i32).ok()?,
+                };
+                for slot in slots.get(..count)? {
+                    terms.push(match slot.object_id() {
+                        Some(function) => {
+                            self.charge_fold_node()?;
+                            let x = self.push(Node::Var);
+                            self.push(Node::Apply(function, x))
+                        }
+                        None => {
+                            let tree = slot.function_tree()?;
+                            for _ in &tree.nodes {
+                                self.charge_fold_node()?;
+                            }
+                            self.append_tree(tree)
+                        }
+                    });
+                }
+            }
+            _ => return None,
+        }
+        while terms.len() > MAX_FOLD_CHAIN {
+            terms = terms
+                .chunks(2)
+                .map(|pair| match *pair {
+                    [a, b] => self.push(Node::Bin(join, a, b)),
+                    _ => pair[0],
+                })
+                .collect();
+        }
+        terms
+            .into_iter()
+            .reduce(|sum, term| self.push(Node::Bin(join, sum, term)))
+    }
+
+    fn charge_fold_node(&mut self) -> Option<()> {
+        super::charge(1);
+        if super::work_done() > self.abort_at {
+            self.exhausted = true;
+            return None;
+        }
+        self.fold_nodes = self.fold_nodes.checked_sub(1)?;
+        Some(())
+    }
+
+    /// The value of a number of a fold: a bound or a count.
+    fn evaluated(&self, c: &Construction, i: u32) -> Option<f64> {
+        let i = match self.node(i) {
+            Node::Item(number) => number,
+            _ => i,
+        };
+        self.number_value(c, i)
+    }
+
+    /// The tree `i` with `value` for the variable of the fold.
+    fn fold_term(&mut self, i: u32, variable: u32, value: f64, depth: u32) -> Option<u32> {
+        if depth > super::MAX_DEPTH {
+            return None;
+        }
+        self.charge_fold_node()?;
+        let node = self.node(i);
+        if matches!(node, Node::Local(index, _) if index == variable) {
+            let number = self.push(Node::Num(value));
+            self.fold_numbers.push(number);
+            return Some(number);
+        }
+        let lit = self.lits[i as usize].clone();
+        let node = self.with_children(
+            node,
+            &|b: &Self, slot| b.node(slot),
+            &mut |b: &mut Self, child| b.fold_term(child, variable, value, depth + 1).ok_or(()),
+        );
+        Some(self.push_lit(node.ok()?, lit))
+    }
+
+    /// Whether the subtree at `i` holds a value of the variable of a fold.
+    pub(crate) fn is_fold_number(&self, i: u32) -> bool {
+        self.fold_numbers.binary_search(&i).is_ok()
+    }
+
+    /// `node` with the children that `copy` makes of its own. The slots of
+    /// a list or a command, which `slot` reads, follow each other in the
+    /// copy too.
+    pub(crate) fn with_children<E>(
+        &mut self,
+        mut node: Node,
+        slot: &dyn Fn(&Self, u32) -> Node,
+        copy: &mut dyn FnMut(&mut Self, u32) -> Result<u32, E>,
+    ) -> Result<Node, E> {
+        if let Node::List(first, len)
+        | Node::CellRange(first, len, _)
+        | Node::TextCmd(_, first, len)
+        | Node::Call(_, first, len) = &mut node
+        {
+            let mut slots = Vec::with_capacity(*len as usize);
+            for i in *first..first.saturating_add(*len) {
+                let inner = slot(self, i);
+                slots.push(self.with_children(inner, slot, copy)?);
+            }
+            *first = self.nodes.len() as u32;
+            for slot in slots {
+                self.push(slot);
+            }
+            return Ok(node);
+        }
+        let mut copies = Vec::new();
+        for child in children(&node) {
+            copies.push((child, copy(self, child)?));
+        }
+        super::map_children(&mut node, |child| {
+            copies
+                .iter()
+                .find(|(old, _)| *old == child)
+                .map_or(child, |(_, new)| *new)
+        });
+        Ok(node)
     }
 
     /// The body of the function `f`, copied into this arena with its
@@ -981,16 +1144,30 @@ impl Builder {
             return Err(NotPolynomial::ImplicitCurve);
         }
         self.function_nodes -= 1;
-        let mut node = match (body.nodes[i as usize], arg_y) {
+        let node = match (body.nodes[i as usize], arg_y) {
             (Node::Var, _) | (Node::Local(0, _), Some(_)) => return Ok(arg),
             (Node::VarY | Node::Local(1, _), Some(y)) => return Ok(y),
             (Node::Local(depth, element), Some(_)) => Node::Local(depth - 2, element),
             (node, _) => node,
         };
+        // the members of a list of functions read the variable unseen
+        if matches!(node, Node::ListOp(ListOp::Sum, list, _)
+            if body.tys[list as usize] == Ty::List(Elem::Function))
+        {
+            return Err(NotPolynomial::ImplicitCurve);
+        }
         let deeper = depth + 1;
-        map_children(&mut node, |child| {
-            self.copy_body(body, child, arg, arg_y, deeper)
-        })?;
+        let shift = if arg_y.is_some() { 2 } else { 0 };
+        let node = self.with_children(
+            node,
+            &|_, slot| match body.nodes[slot as usize] {
+                Node::Local(depth, element) if depth >= shift => {
+                    Node::Local(depth - shift, element)
+                }
+                node => node,
+            },
+            &mut |b: &mut Self, child| b.copy_body(body, child, arg, arg_y, deeper),
+        )?;
         let copy = self.push(node);
         self.lits[copy as usize] = body.lits[i as usize].clone();
         Ok(copy)
@@ -1086,6 +1263,23 @@ impl Builder {
         }
     }
 
+    /// Whether a random command stands in the subtree at `i`.
+    fn draws_numbers(&self, i: u32) -> bool {
+        let mut seen = vec![false; self.nodes.len()];
+        let mut stack = vec![i];
+        while let Some(i) = stack.pop() {
+            if std::mem::replace(&mut seen[i as usize], true) {
+                continue;
+            }
+            let node = self.node(i);
+            if matches!(node, Node::Random(..) | Node::RandomList(..)) {
+                return true;
+            }
+            stack.extend(children(&node));
+        }
+        false
+    }
+
     /// Whether the subtree at `i` reads an object (`isDynamicGeoElement`):
     /// the coefficient of such a term is recomputed when the object
     /// changes, and it survives `simplify` even at the value 0. The walk
@@ -1106,11 +1300,18 @@ impl Builder {
                 | Node::Apply2(..)
                 | Node::Cmd(..)
                 | Node::If(..) => return true,
+                node if self.is_command_object(&node) => return true,
                 Node::Local(index, _) if self.coefficient_local(index).is_some() => return true,
                 node => stack.extend(children(&node)),
             }
         }
         false
+    }
+
+    /// Whether the node is a command that a calculus command finds in a
+    /// coefficient: its result is an object, like that of [`Node::Cmd`].
+    fn is_command_object(&self, node: &Node) -> bool {
+        matches!(self.powers, Powers::Evaluate) && matches!(node, Node::Call(..) | Node::ListOp(..))
     }
 
     /// The value of a subtree that reads no object (`isConstant` with
@@ -1177,6 +1378,11 @@ impl Builder {
             // object. Evaluate the original operand as geometry, including
             // vector expressions and Cartesian coordinates of points.
             Node::Un(Un::Length, _) => self.length_coefficient(c, i, limit - depth)?,
+            // the numbers a random command drew belong to its object: its tree
+            // here would draw new ones
+            Node::Call(..) | Node::ListOp(..) if self.command_values && !self.draws_numbers(i) => {
+                self.length_coefficient(c, i, limit - depth)?
+            }
             Node::Un(op, a) => eval::scalar(op, value(a, memo)?, false),
             Node::Bin(op, a, b) => {
                 let (x, y) = (value(a, memo)?, value(b, memo)?);
@@ -1308,6 +1514,7 @@ impl Builder {
             Node::Obj(_) | Node::Apply(..) | Node::Apply2(..) | Node::Cmd(..) | Node::If(..) => {
                 return Kept::Object
             }
+            node if self.is_command_object(&node) => return Kept::Object,
             Node::Local(index, _) if self.coefficient_local(index).is_some() => {
                 return Kept::Object
             }

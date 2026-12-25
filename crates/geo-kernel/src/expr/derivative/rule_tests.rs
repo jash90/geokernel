@@ -2,6 +2,7 @@
 //! `NDerivative` builds and the slope that tangents and distances read.
 
 use super::FunctionDerivative;
+use crate::kernel::text::ValueTemplate;
 use crate::kernel::Construction;
 
 /// The value of the derivative tree and the slope of `f(x) = body` at `x`.
@@ -91,4 +92,70 @@ fn a_branch_of_lambert_w_has_a_rule() {
         assert!((tree - expected).abs() < 1e-12, "{body}: {tree}");
         assert!((slope - expected).abs() < 1e-12, "{body}: {slope}");
     }
+}
+
+#[test]
+fn sums_and_products_derive_term_by_term() {
+    for (body, x, expected) in [
+        ("Sum(x^k, k, 0, 3)", 2.0, 17.0),
+        ("Sum(x^k, k, 0, 3)", 0.0, 1.0),
+        ("Product(x - k, k, 1, 3)", 0.5, 5.75),
+        // the variable of the inner sum bounds nothing outside of it
+        ("Sum(Sum(x^(k j), k, 1, j), j, 1, 2)", 2.0, 1.0 + 4.0 + 32.0),
+        ("x Sum(x^k, k, 0, 1) + Sum(k, k, 1, 3) x", 2.0, 11.0),
+        // more terms than one chain holds
+        ("Sum(x^k, k, 0, 200)", 0.5, 4.0),
+    ] {
+        let (_, tree, slope) = both(body, x);
+        assert!((tree - expected).abs() < 1e-9, "{body}: {tree}");
+        assert!((slope - expected).abs() < 1e-9, "{body}: {slope}");
+    }
+}
+
+#[test]
+fn a_node_without_a_rule_has_no_derivative() {
+    // the incomplete beta function and `zeta` have no rule in `Derivative`
+    for body in ["beta(2, 3, x)", "x + zeta(x)"] {
+        let (_, tree, slope) = both(body, 0.5);
+        assert!(tree.is_nan(), "{body}: {tree}");
+        assert!(slope.is_nan(), "{body}: {slope}");
+    }
+    // a command that does not read the variable is a constant
+    let (_, tree, slope) = both("x + Sum(k, k, 1, 3)", 0.5);
+    assert_eq!((tree, slope), (1.0, 1.0));
+}
+
+#[test]
+fn a_fold_of_too_many_terms_stops() {
+    for body in [
+        "Sum(x^k, k, 0, 1000000000)",
+        "Sum(Sum(x^(k j), k, 1, 9999), j, 1, 9999)",
+    ] {
+        let (c, tree, slope) = both(body, 0.5);
+        assert!(tree.is_nan() && slope.is_nan(), "{body}: {tree} {slope}");
+        drop(c);
+    }
+}
+
+/// Writing a random number as a fraction must not draw it again: the draws
+/// of the whole construction come from one generator.
+#[test]
+fn a_fraction_leaves_the_random_numbers_alone() {
+    let next = |written: bool| {
+        let mut c = Construction::new();
+        c.set_random_seed(1);
+        let mut run = |line: &str| {
+            crate::script::exec(&mut c, line).unwrap_or_else(|e| panic!("{line}: {e}"));
+        };
+        run("L = Sequence(10 i, i, 3, 90)");
+        run("b = RandomElement(L)");
+        run("$symbolic(b, true)");
+        if written {
+            let b = c.id("b").unwrap();
+            c.symbolic_value_string(b, ValueTemplate::Algebra);
+        }
+        crate::script::exec(&mut c, "r = RandomBetween(1, 1000000)").unwrap();
+        c.value(c.id("r").unwrap())
+    };
+    assert_eq!(next(true), next(false));
 }
