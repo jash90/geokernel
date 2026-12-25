@@ -266,6 +266,20 @@ fn a_reversed_slider_stays_in_a_file() {
     }
 }
 
+/// A value set between reversed ends is lost in a file, as in GeoGebra; the
+/// port tells which values differ.
+#[test]
+fn a_value_between_reversed_ends_is_lost_in_a_file() {
+    let mut w = document(&["k = 2", "w = Slider(7, 4, 0.1)", "d = 2 w"]);
+    run(&mut w, &["SetValue(w, 1)"]);
+    let ends = [Some(7.0), Some(4.0)];
+    assert_eq!(slider(&w), (Some(7.0), ends, Some(14.0)));
+    let bytes = w.export_ggb(None).unwrap();
+    assert_eq!(w.load_bytes(&bytes, "slider.ggb"), Ok(()));
+    assert_eq!(slider(&w), (None, ends, None));
+    assert_eq!(w.file_import_losses(), (0, 2));
+}
+
 #[test]
 fn a_cell_at_an_end_goes_alone() {
     let cell = |label: &str| Address::parse(label).unwrap();

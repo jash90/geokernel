@@ -141,4 +141,24 @@ for zero, unit in (("0", ""), ("0°", "°")):
     cases.case("sliderend", ["s = 0.5"],
                [run(f"w = Slider({zero}, 5, s, 6 s)"), run("d = 2 w"), setn("w", 1),
                 act("delete", "s"), INTERVAL, *PUSHED])
+
+# Without the object its name reads otherwise: `s12` as `s1 2`, `e` as Euler's
+# number. What was typed before the object did not read it and stays.
+cases.case("deletion", ["s1 = 5"],
+           [run("P = (s12, 4)"), run("s12 = 7"), run("Q = (s12, 4)"), run("n = 2s12 + s12²"),
+            run('t = "s12"'), act("delete", "s12"), UNDO, REDO, run("s1 = 1"), REOPEN])
+cases.case("deletion", ["A = (1, 1)"],
+           [run("f(x) = e^x"), run("e = 5"), run("P = (e, 1)"), run("g(x) = e^x + 1"),
+            act("delete", "e"), UNDO, REDO, REOPEN])
+INTERVALS = [INTERVAL, {**INTERVAL, "label": "v"}]
+cases.case("sliderend", ["s1 = 5"],
+           [run("w = Slider(0, s12, 0.1)"), run("s12 = 7"), run("v = Slider(0, s12, 0.1)"),
+            act("delete", "s12"), *INTERVALS, run("s1 = 1"), *INTERVALS, REOPEN, *INTERVALS])
+# A file keeps a slider whose ends are reversed, without a value: also one that
+# was set, so the second case cannot end with a reopening (the values differ).
+cases.case("sliderend", ["q = 0°"],
+           [run("w = Slider(3, q, 0.1)"), run("d = 2 w"), INTERVAL, REOPEN, INTERVAL,
+            run("q = 200°"), INTERVAL])
+cases.case("sliderend", ["k = 2"],
+           [run("w = Slider(7, 4, 0.1)"), run("d = 2 w"), run("SetValue(w, 1)"), INTERVAL])
 cases.write()

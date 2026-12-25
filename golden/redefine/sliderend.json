@@ -2308,6 +2308,277 @@
           "d": { "type": "angle", "defined": true, "value": 0.0 }
         }
       ]
+    },
+    {
+      "id": "redefine-sliderend-029",
+      "group": "redefine",
+      "script": [
+        "s1 = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, s12, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "s12 = 7", "reported": false, "message": null },
+        { "action": "run", "line": "v = Slider(0, s12, 0.1)", "reported": false, "message": null },
+        { "action": "delete", "label": "s12" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "s1 = 1", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-030",
+      "group": "redefine",
+      "script": [
+        "q = 0°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(3, q, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 0.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 0.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "q = 200°", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 3.490658503988659, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 3.490658503988659 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 3.490658503988659 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-031",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(7, 4, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [7.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 14.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 14.0 }
+        }
+      ]
     }
   ]
 }
