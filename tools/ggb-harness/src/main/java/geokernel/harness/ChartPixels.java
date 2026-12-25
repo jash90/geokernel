@@ -142,7 +142,7 @@ public final class ChartPixels {
         @Override
         public void render(Graphics2D graphics, int sx, int sy, int sw, int sh, int dx, int dy,
                 int dw, int dh) {
-            throw new UnsupportedOperationException();
+            graphics.drawImage(bitmap, dx, dy, dx + dw, dy + dh, sx, sy, sx + sw, sy + sh, null);
         }
 
         @Override

@@ -2786,6 +2786,1824 @@
           ]
         }
       ]
+    },
+    {
+      "name": "control_click_locked_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_right_click_locked_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_slider",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_check_box",
+      "tool_mode": 1,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_button",
+      "tool_mode": 1,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_input_box",
+      "tool_mode": 1,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4.86,
+            -0.73
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4.86,
+            -0.73
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_right_point_tool_on_slider",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_slider_tool_on_slider",
+      "tool_mode": 25,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_locus_tool_on_slider",
+      "tool_mode": 47,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_pen_on_slider",
+      "tool_mode": 62,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_move_view_on_check_box",
+      "tool_mode": 40,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_check_box_tool_on_check_box",
+      "tool_mode": 52,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_delete_tool_on_slider",
+      "tool_mode": 6,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_delete_tool_on_check_box",
+      "tool_mode": 6,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_half_made_segment",
+      "tool_mode": 15,
+      "initial_script": [
+        "A = (6, 3)",
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6.0,
+            3.0
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6.0,
+            3.0
+          ]
+        },
+        {
+          "t": 1120,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 1180,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 2240,
+          "type": "mouse_down",
+          "pos": [
+            2.0,
+            1.0
+          ]
+        },
+        {
+          "t": 2300,
+          "type": "mouse_up",
+          "pos": [
+            2.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_polygon_over_button",
+      "tool_mode": 1,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)",
+        "q = Polygon((-8, 7), (0, 7), (0, -2), (-8, -2))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_polygon_over_slider",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)",
+        "q = Polygon((-8, 7), (0, 7), (0, -2), (-8, -2))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_on_line_over_slider",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)",
+        "g = Line((-5.72, 5.47), (20, 20))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_right_drag_locked_slider",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "a"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -5.62,
+            5.55
+          ],
+          "right_click": true
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -5.52,
+            5.63
+          ],
+          "right_click": true
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -5.42,
+            5.71
+          ],
+          "right_click": true
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -5.32,
+            5.79
+          ],
+          "right_click": true
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -5.22,
+            5.87
+          ],
+          "right_click": true
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -5.12,
+            5.95
+          ],
+          "right_click": true
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -5.12,
+            5.95
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_right_drag_locked_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            3.45
+          ],
+          "right_click": true
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            3.53
+          ],
+          "right_click": true
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            3.61
+          ],
+          "right_click": true
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            3.69
+          ],
+          "right_click": true
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            3.77
+          ],
+          "right_click": true
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            3.85
+          ],
+          "right_click": true
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            3.85
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_right_drag_locked_button",
+      "tool_mode": 0,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "k"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            1.45
+          ],
+          "right_click": true
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            1.53
+          ],
+          "right_click": true
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            1.61
+          ],
+          "right_click": true
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            1.69
+          ],
+          "right_click": true
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            1.77
+          ],
+          "right_click": true
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            1.85
+          ],
+          "right_click": true
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            1.85
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_right_drag_locked_input_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "n"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4.86,
+            -0.73
+          ],
+          "right_click": true
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -4.76,
+            -0.65
+          ],
+          "right_click": true
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -4.66,
+            -0.57
+          ],
+          "right_click": true
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -4.56,
+            -0.49
+          ],
+          "right_click": true
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -4.46,
+            -0.41
+          ],
+          "right_click": true
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -4.36,
+            -0.33
+          ],
+          "right_click": true
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -4.26,
+            -0.25
+          ],
+          "right_click": true
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -4.26,
+            -0.25
+          ],
+          "right_click": true
+        }
+      ]
+    },
+    {
+      "name": "control_drag_locked_slider",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "a"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -5.62,
+            5.55
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -5.52,
+            5.63
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -5.42,
+            5.71
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -5.32,
+            5.79
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -5.22,
+            5.87
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_drag_locked_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            3.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            3.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            3.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            3.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            3.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_drag_free_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "b"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            3.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            3.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            3.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            3.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            3.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_drag_locked_button",
+      "tool_mode": 0,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "k"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            1.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            1.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            1.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            1.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            1.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            1.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            1.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_drag_locked_input_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "n"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4.86,
+            -0.73
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -4.76,
+            -0.65
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -4.66,
+            -0.57
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -4.56,
+            -0.49
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -4.46,
+            -0.41
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -4.36,
+            -0.33
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_drag_free_input_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4.86,
+            -0.73
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -4.76,
+            -0.65
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -4.66,
+            -0.57
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -4.56,
+            -0.49
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -4.46,
+            -0.41
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -4.36,
+            -0.33
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_slider_tool_drags_locked_slider",
+      "tool_mode": 25,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "a"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -5.62,
+            5.55
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -5.52,
+            5.63
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -5.42,
+            5.71
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -5.32,
+            5.79
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -5.22,
+            5.87
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_check_box_tool_drags_locked_check_box",
+      "tool_mode": 52,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            3.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            3.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            3.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            3.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            3.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_button_tool_drags_locked_button",
+      "tool_mode": 60,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "k"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            1.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            1.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            1.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            1.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            1.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            1.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            1.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            1.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_input_box_tool_drags_locked_input_box",
+      "tool_mode": 61,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "ShowLabel(n, true)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "n"
+        },
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4.86,
+            -0.73
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -4.76,
+            -0.65
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -4.66,
+            -0.57
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -4.56,
+            -0.49
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -4.46,
+            -0.41
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -4.36,
+            -0.33
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -4.26,
+            -0.25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_point_tool_drags_slider",
+      "tool_mode": 1,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.72,
+            5.47
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -5.62,
+            5.55
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -5.52,
+            5.63
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -5.42,
+            5.71
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -5.32,
+            5.79
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -5.22,
+            5.87
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -5.12,
+            5.95
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control_slider_tool_on_check_box",
+      "tool_mode": 25,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6.82,
+            3.37
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_move",
+          "pos": [
+            -6.72,
+            3.45
+          ]
+        },
+        {
+          "t": 120,
+          "type": "mouse_move",
+          "pos": [
+            -6.62,
+            3.53
+          ]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [
+            -6.52,
+            3.61
+          ]
+        },
+        {
+          "t": 240,
+          "type": "mouse_move",
+          "pos": [
+            -6.42,
+            3.69
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            -6.32,
+            3.77
+          ]
+        },
+        {
+          "t": 360,
+          "type": "mouse_move",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        },
+        {
+          "t": 420,
+          "type": "mouse_up",
+          "pos": [
+            -6.22,
+            3.85
+          ]
+        }
+      ]
     }
   ]
 }

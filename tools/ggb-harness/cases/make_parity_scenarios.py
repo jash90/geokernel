@@ -223,6 +223,90 @@ cases += [
              [[2, 0.99], [1.42, 1.83], [-1, 2.01]]),
 ]
 
+# Presses and drags on the controls of a drawing, at places of the screen: the
+# press switches to the Move tool, the secondary button and the tool of a
+# control move it whatever its lock.
+CONTROLS = {
+    "slider": ("a", ["a = Slider(0, 5, 0.1)", "SetCoords(a, 100, 100)"], (160, 100)),
+    "check_box": ("b", ["b = Checkbox()", "SetCoords(b, 100, 200)"], (105, 205)),
+    "button": ("k", ['k = Button("Go")', "SetCoords(k, 100, 300)"], (105, 305)),
+    "input_box": ("n", ["c = 1", "n = InputBox(c)", "ShowLabel(n, true)", "SetCoords(n, 200, 400)"],
+                  (203, 410)),
+}
+
+
+def control(name, mode, objects, *gestures, lock=None):
+    """Gestures are (x, y) for a click or (x, y, dx, dy) for a drag, with True at the end for the
+    secondary button."""
+    events, t = [], 0
+    if lock:
+        events.append({"t": 0, "type": "lock", "label": lock})
+    for gesture in gestures:
+        right = gesture[-1] is True
+        x, y, *by = gesture[:-1] if right else gesture
+        steps = [(x, y)] if not by else [(x + by[0] * i // 6, y + by[1] * i // 6) for i in range(7)]
+        kinds = ["mouse_down"] + ["mouse_move"] * (len(steps) - 1) + ["mouse_up"]
+        for kind, (px, py) in zip(kinds, steps + steps[-1:]):
+            event = {"t": t, "type": kind,
+                     "pos": [round((px - 446) / 50, 4), round((373.5 - py) / 50, 4)]}
+            events.append(event | ({"right_click": True} if right else {}))
+            t += 60
+        t += 1000
+    return {"name": f"control_{name}", "tool_mode": mode, "initial_script": objects,
+            "controls": True, "events": events}
+
+
+def press(name, mode, kind, right=False, **more):
+    _, objects, at = CONTROLS[kind]
+    return control(name, mode, objects, (*at, True) if right else at, **more)
+
+
+def pull(name, mode, kind, right=False, **more):
+    _, objects, at = CONTROLS[kind]
+    return control(name, mode, objects, (*at, 30, -24, True) if right else (*at, 30, -24), **more)
+
+
+FREE_BOX = {"lock": "b"}  # a new check box is locked
+POLYGON = "q = Polygon((-8, 7), (0, 7), (0, -2), (-8, -2))"
+cases += [
+    press("click_locked_check_box", 0, "check_box"),
+    press("right_click_locked_check_box", 0, "check_box", right=True),
+    press("point_tool_on_slider", 1, "slider"),
+    press("point_tool_on_check_box", 1, "check_box"),
+    press("point_tool_on_button", 1, "button"),
+    press("point_tool_on_input_box", 1, "input_box"),
+    press("right_point_tool_on_slider", 1, "slider", right=True),
+    press("slider_tool_on_slider", 25, "slider"),
+    press("locus_tool_on_slider", 47, "slider"),
+    press("pen_on_slider", 62, "slider"),
+    press("move_view_on_check_box", 40, "check_box"),
+    press("check_box_tool_on_check_box", 52, "check_box"),
+    press("delete_tool_on_slider", 6, "slider"),
+    press("delete_tool_on_check_box", 6, "check_box"),
+    control("half_made_segment", 15, ["A = (6, 3)", *CONTROLS["slider"][1]],
+            (746, 223.5), (160, 100), (546, 323.5)),
+    control("point_tool_on_polygon_over_button", 1, [*CONTROLS["button"][1], POLYGON], (105, 305)),
+    control("point_tool_on_polygon_over_slider", 1, [*CONTROLS["slider"][1], POLYGON], (160, 100)),
+    control("point_tool_on_line_over_slider", 1,
+            [*CONTROLS["slider"][1], "g = Line((-5.72, 5.47), (20, 20))"], (160, 100)),
+    pull("right_drag_locked_slider", 0, "slider", right=True, lock="a"),
+    pull("right_drag_locked_check_box", 0, "check_box", right=True),
+    pull("right_drag_locked_button", 0, "button", right=True, lock="k"),
+    pull("right_drag_locked_input_box", 0, "input_box", right=True, lock="n"),
+    pull("drag_locked_slider", 0, "slider", lock="a"),
+    pull("drag_locked_check_box", 0, "check_box"),
+    pull("drag_free_check_box", 0, "check_box", **FREE_BOX),
+    pull("drag_locked_button", 0, "button", lock="k"),
+    pull("drag_locked_input_box", 0, "input_box", lock="n"),
+    pull("drag_free_input_box", 0, "input_box"),
+    pull("slider_tool_drags_locked_slider", 25, "slider", lock="a"),
+    pull("check_box_tool_drags_locked_check_box", 52, "check_box"),
+    pull("button_tool_drags_locked_button", 60, "button", lock="k"),
+    pull("input_box_tool_drags_locked_input_box", 61, "input_box", lock="n"),
+    pull("point_tool_drags_slider", 1, "slider"),
+    control("slider_tool_on_check_box", 25, CONTROLS["check_box"][1], (105, 205, 30, -24)),
+]
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

@@ -14,9 +14,12 @@ import org.geogebra.common.euclidian.EuclidianController;
 import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.euclidian.GetViewId;
 import org.geogebra.common.euclidian.controller.MouseTouchGestureController;
+import org.geogebra.common.euclidian.ViewTextField;
+import org.geogebra.common.euclidian.draw.DrawInputBox;
 import org.geogebra.common.euclidian.draw.DrawSegment;
 import org.geogebra.common.euclidian.event.PointerEventType;
 import org.geogebra.common.awt.GPoint;
+import org.geogebra.common.awt.GRectangle;
 import org.geogebra.common.awt.AwtFactory;
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.gui.Layout;
@@ -24,10 +27,12 @@ import org.geogebra.common.gui.dialog.ButtonDialogModel;
 import org.geogebra.common.gui.dialog.TextInputDialog;
 import org.geogebra.common.gui.dialog.handler.RedefineInputHandler;
 import org.geogebra.common.gui.dialog.handler.TextBuilder;
+import org.geogebra.common.gui.inputfield.AutoCompleteTextField;
 import org.geogebra.common.gui.inputfield.DynamicTextElement;
 import org.geogebra.common.gui.inputfield.DynamicTextProcessor;
 import org.geogebra.common.jre.headless.AppCommon;
 import org.geogebra.common.jre.headless.DialogManagerNoGui;
+import org.geogebra.common.jre.headless.EuclidianViewNoGui;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.headless.Utf8Control;
 import org.geogebra.common.gui.layout.DockManager;
@@ -35,15 +40,20 @@ import org.geogebra.common.gui.layout.DockPanel;
 import org.geogebra.common.io.layout.Perspective;
 import org.geogebra.common.kernel.ModeSetter;
 import org.geogebra.common.kernel.geos.GeoElement;
+import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
+import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoText;
 import org.geogebra.common.kernel.kernelND.GeoPointND;
 import org.geogebra.common.kernel.kernelND.GeoSegmentND;
+import org.geogebra.common.main.App;
 import org.geogebra.common.main.DialogManager;
+import org.geogebra.common.main.GlobalKeyDispatcher;
 import org.geogebra.common.main.GuiManagerInterface;
 import org.geogebra.common.main.settings.LabelVisibility;
 import org.geogebra.common.main.settings.LayoutSettings;
 import org.geogebra.common.main.settings.config.AppConfigDefault;
+import org.geogebra.editor.share.util.KeyCodes;
 import org.geogebra.test.TestErrorHandler;
 import org.geogebra.test.TestEvent;
 
@@ -172,6 +182,7 @@ public final class ToolPointer {
         if (!parity) {
             controller.setDraggingDelay(0);
         }
+        app.controls = Boolean.TRUE.equals(input.get("controls"));
         app.setMode(((Number) input.get("tool_mode")).intValue());
         for (Object line : (List<?>) input.get("initial_script")) {
             if (app.getKernel().getAlgebraProcessor().processAlgebraCommand((String) line, false)
@@ -182,10 +193,18 @@ public final class ToolPointer {
         app.getKernel().setUndoActive(true);
         app.getKernel().initUndoInfo();
         int baseline = app.getUndoManager().getHistorySize();
+        if (app.controls) {
+            view.setViewTextField(new NoTextField());
+            view.updateAllDrawables(true);
+            app.setSaved();
+        }
 
         var result = new LinkedHashMap<String, Object>();
         for (String key : List.of("name", "tool_mode", "initial_script", "events")) {
             result.put(key, input.get(key));
+        }
+        if (app.controls) {
+            result.put("controls", true);
         }
         var observe = (List<?>) input.get("observe");
         boolean area = parity && app.getMode() == EuclidianConstants.MODE_AREA;
@@ -248,6 +267,41 @@ public final class ToolPointer {
                         throw new IllegalArgumentException("Could not run " + event.get("input"));
                     }
                 }
+                case "undo" -> app.getKernel().undo();
+                case "set_script" -> {
+                    var geo = app.getKernel().lookupLabel((String) event.get("label"));
+                    geo.setScript(new org.geogebra.common.plugin.script.GgbScript(app, (String) event.get("script")),
+                            event.get("on") == null ? org.geogebra.common.plugin.EventType.UPDATE
+                                    : org.geogebra.common.plugin.EventType.valueOf((String) event.get("on")));
+                    app.storeUndoInfo();
+                }
+                case "state" -> metadata.put((String) event.get("name"), snapshot(app, observe, area));
+                case "element" -> {
+                    app.getXMLio().processXMLString("<?xml version=\"1.0\" encoding=\"utf-8\"?><geogebra format=\"5.0\">"
+                            + "<construction>" + event.get("xml") + "</construction></geogebra>", false, false);
+                    app.setXML(app.getXML(), true);
+                    app.getKernel().initUndoInfo();
+                }
+                case "history" -> {
+                    metadata.put((String) event.get("name"), app.getUndoManager().getHistorySize());
+                }
+                case "redo" -> app.getKernel().redo();
+                case "lock" -> {
+                    var chosen = app.getKernel().lookupLabel((String) event.get("label"));
+                    new org.geogebra.common.gui.ContextMenuGeoElement(app) {
+                        void lock() {
+                            setGeo(chosen);
+                            setGeos(new ArrayList<>(List.of(chosen)));
+                            if (chosen instanceof org.geogebra.common.kernel.geos.GeoNumeric number) {
+                                fixObjectNumericCmd(number);
+                            } else if (chosen instanceof org.geogebra.common.kernel.geos.GeoBoolean) {
+                                fixCheckboxCmd();
+                            } else {
+                                fixObjectCmd(!chosen.isLocked());
+                            }
+                        }
+                    }.lock();
+                }
                 case "snapshot" -> {
                     var objects = app.getKernel().getConstruction().getGeoSetConstructionOrder();
                     observationWork -= Math.max(1, objects.size());
@@ -285,6 +339,8 @@ public final class ToolPointer {
                         throw new IllegalArgumentException("Unsupported dialog key " + event);
                     }
                 }
+                case "canvas_key" -> app.keys.press((String) event.get("key"),
+                        Boolean.TRUE.equals(event.get("shift")), Boolean.TRUE.equals(event.get("alt")));
                 case "button" -> {
                     if (!"dialog_ok".equals(event.get("button"))) {
                         throw new IllegalArgumentException("Unsupported button " + event);
@@ -340,7 +396,7 @@ public final class ToolPointer {
             }
             if (parity) {
                 int depth = app.getUndoManager().getHistorySize() - baseline;
-                if (depth > MAX_UNDO_SNAPSHOTS) {
+                if (depth > (observe == null ? MAX_UNDO_SNAPSHOTS : 12)) {
                     throw new IllegalArgumentException(input.get("name") + ": undo recording exceeds "
                             + MAX_UNDO_SNAPSHOTS + " checkpoints");
                 }
@@ -352,6 +408,9 @@ public final class ToolPointer {
                         "selection", selection.stream()
                                 .map(GeoElement::getLabelSimple).toList(),
                         "undo_steps_added", depth);
+                if (app.controls) {
+                    state.put("saved", app.isSaved());
+                }
                 if (timeGate) {
                     var point = (GeoPointND) app.getKernel().lookupLabel("A");
                     state.put("point", List.of(point.getInhomX(), point.getInhomY()));
@@ -400,7 +459,7 @@ public final class ToolPointer {
             while (app.getUndoManager().getHistorySize() > baseline) {
                 int depth = app.getUndoManager().getHistorySize();
                 app.getKernel().undo();
-                if (app.getUndoManager().getHistorySize() != depth - 1) {
+                if (app.getUndoManager().getHistorySize() >= depth) {
                     throw new IllegalStateException("Undo did not remove exactly one checkpoint");
                 }
                 undo.add(snapshot(app, observe, area));
@@ -460,6 +519,14 @@ public final class ToolPointer {
                     state.put("screen_position", List.of(box.getAbsoluteScreenLocX(), box.getAbsoluteScreenLocY()));
                 }
             }
+            if (app.controls) {
+                if (geo instanceof GeoNumeric slider && slider.isSlider()) {
+                    state.put("place", List.of(slider.getSliderX(), slider.getSliderY()));
+                } else if (geo instanceof AbsoluteScreenLocateable place && place.isAbsoluteScreenLocActive()) {
+                    state.put("place", List.of(place.getAbsoluteScreenLocX(), place.getAbsoluteScreenLocY()));
+                }
+                state.put("locked", geo.isLockedPosition());
+            }
             if (geo instanceof GeoPointND point) {
                 if (area) {
                     state.put("visible", geo.isEuclidianVisible());
@@ -468,6 +535,9 @@ public final class ToolPointer {
                 }
                 state.put("on_path", point.isPointOnPath());
                 state.put("in_region", point.isPointInRegion());
+            }
+            if (observe != null && observe.contains("$xml")) {
+                state.put("xml", geo.getXML());
             }
             result.put(geo.getLabelSimple(), state);
         }
@@ -527,10 +597,41 @@ public final class ToolPointer {
         @Override public void settingsChanged(LayoutSettings settings) { }
     }
 
+    /** The keys of the drawing, in the order of `GlobalKeyDispatcherD.handleKeyPressed`. */
+    private static final class CanvasKeys extends GlobalKeyDispatcher {
+        CanvasKeys(AppCommon app) {
+            super(app);
+        }
+
+        void press(String key, boolean shift, boolean alt) {
+            var code = KeyCodes.valueOf(key);
+            if (!handleGeneralKeys(code, shift, false, alt, false, true)) {
+                handleSelectedGeosKeys(code, selection.getSelectedGeos(), shift, false, alt, false);
+            }
+        }
+
+        @Override protected void createNewWindow() { }
+        @Override protected void showPrintPreview(App printed) { }
+        @Override protected boolean handleCtrlShiftN(boolean alt) { return false; }
+        @Override protected void copyDefinitionsToInputBarAsList(List<GeoElement> geos) { }
+    }
+
+    /** The view asks for the text field of its input boxes; without a window there is none. */
+    private static final class NoTextField extends ViewTextField {
+        @Override public AutoCompleteTextField getTextField() { return null; }
+        @Override public void setBoxVisible(boolean visible) { }
+        @Override public void setBoxBounds(GRectangle bounds) { }
+        @Override protected AutoCompleteTextField getTextField(int length, DrawInputBox box) { return null; }
+        @Override public void remove() { }
+    }
+
     private static final class PointerApp extends AppCommon {
         private final List<Object> dialogs = new ArrayList<>();
         private GuiManagerInterface guiProbe;
         private boolean algebraVisible;
+        /** The scenario records places, locks and the need to save, and sends keys to the objects. */
+        private boolean controls;
+        private final CanvasKeys keys = new CanvasKeys(this);
         private GeoPointND start;
         private GeoPointND[] points;
         private GeoSegmentND[] segments;
@@ -595,6 +696,23 @@ public final class ToolPointer {
                     dialogs.add(dialog("kind", "radius", "point", point.getLabelSimple()));
                 }
             });
+        }
+
+        /** An input box that gets the focus is recorded: its editor belongs to the platform. */
+        @Override
+        protected EuclidianView newEuclidianView(boolean[] axes, boolean grid) {
+            getSettings().getEuclidian(1).setPreferredSize(AwtFactory.getPrototype().newDimension(800, 600));
+            return new EuclidianViewNoGui(getEuclidianController(), 1, getSettings().getEuclidian(1),
+                    createGraphics()) {
+                @Override
+                public void focusTextField(GeoInputBox box, GPoint caret) {
+                    if (controls) {
+                        dialogs.add(dialog("kind", "input_box_focus", "object", box.getLabelSimple()));
+                    } else {
+                        super.focusTextField(box, caret);
+                    }
+                }
+            };
         }
 
         void enableGuiProbe() {
