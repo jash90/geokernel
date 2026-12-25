@@ -1,7 +1,7 @@
 {
   "upstream": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "generator": "ggb-harness",
-  "harness_revision_sha256": "1e7a7e4e0373092578c0d12e5d152876559d9669ede9e1987c6141921d9b24a2",
+  "harness_revision_sha256": "fea3360118b36ad657b5bd75c80c29a8c8f3c8ddfb4cc414200cee56d66bca4b",
   "command": "GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden parity-scenarios",
   "scenarios": [
     {
@@ -7446,6 +7446,297 @@
         "d": { "type": "segment", "defined": true, "x1": 0.46916355259201414, "y1": 1.3341235178645343, "x2": 2.2724506230485626, "y2": 2.1990834831370543 },
         "b": { "type": "segment", "defined": true, "x1": 2.2724506230485626, "y1": 2.1990834831370543, "x2": 2.0, "y2": 3.0 },
         "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 0.46916355259201414, "y2": 1.3341235178645343 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "tangents_circle_of_points_dragged",
+      "tool_mode": 0,
+      "initial_script": [
+        "O = (0, 0)",
+        "A = (0.5, 0)",
+        "c = Circle(O, A)",
+        "P = (0.4, 0)",
+        "g = Tangent(P, c)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            0.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            1,
+            0.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            0.51
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            0.51
+          ]
+        }
+      ],
+      "initial": {
+        "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "A": { "type": "point", "defined": true, "x": 0.5, "y": 0.0, "on_path": false, "in_region": false },
+        "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+        "P": { "type": "point", "defined": true, "x": 0.4, "y": 0.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 300,
+          "objects": {
+            "O": { "type": "point", "defined": true, "x": 2.0, "y": 0.0, "on_path": false, "in_region": false },
+            "A": { "type": "point", "defined": true, "x": 2.5, "y": 0.0, "on_path": false, "in_region": false },
+            "c": { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 0.5 },
+            "P": { "type": "point", "defined": true, "x": 0.4, "y": 0.0, "on_path": false, "in_region": false },
+            "g_{1}": { "type": "line", "defined": true, "a": -0.4749588797990832, "b": 1.44375, "c": 0.1899835519196333 },
+            "g": { "type": "line", "defined": true, "a": 0.4749588797990832, "b": 1.44375, "c": -0.1899835519196333 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 260,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 1
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "O": { "type": "point", "defined": true, "x": 2.0, "y": 0.0, "on_path": false, "in_region": false },
+        "A": { "type": "point", "defined": true, "x": 2.5, "y": 0.0, "on_path": false, "in_region": false },
+        "c": { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 0.5 },
+        "P": { "type": "point", "defined": true, "x": 0.4, "y": 0.0, "on_path": false, "in_region": false },
+        "g_{1}": { "type": "line", "defined": true, "a": -0.4749588797990832, "b": 1.44375, "c": 0.1899835519196333 },
+        "g": { "type": "line", "defined": true, "a": 0.4749588797990832, "b": 1.44375, "c": -0.1899835519196333 }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+          "A": { "type": "point", "defined": true, "x": 0.5, "y": 0.0, "on_path": false, "in_region": false },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.5 },
+          "P": { "type": "point", "defined": true, "x": 0.4, "y": 0.0, "on_path": false, "in_region": false },
+          "g_{1}": { "type": "line", "defined": false },
+          "g": { "type": "line", "defined": false }
+        }
+      ]
+    },
+    {
+      "name": "tangents_circle_dragged_with_the_order_open",
+      "tool_mode": 0,
+      "initial_script": [
+        "O = (0, 0)",
+        "A = (1, 0)",
+        "c = Circle(O, A)",
+        "P = (0.5, 0.01)",
+        "g = Tangent(P, c)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [0.5, 0.01]
+        },
+        {
+          "t": 100,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            3.01
+          ]
+        },
+        {
+          "t": 150,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            3.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.99
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            -0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -0.99
+          ]
+        }
+      ],
+      "initial": {
+        "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+        "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+        "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.01, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 150,
+          "objects": {
+            "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+            "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+            "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0, "on_path": false, "in_region": false },
+            "g_{1}": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": -0.9428090415820635, "c": 2.8284271247461903 },
+            "g": { "type": "line", "defined": true, "a": 2.6666666666666665, "b": 0.9428090415820634, "c": -2.82842712474619 }
+          }
+        },
+        {
+          "t": 450,
+          "objects": {
+            "O": { "type": "point", "defined": true, "x": 2.0, "y": 0.0, "on_path": false, "in_region": false },
+            "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0, "on_path": false, "in_region": false },
+            "c": { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 1.0 },
+            "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0, "on_path": false, "in_region": false },
+            "g_{1}": { "type": "line", "defined": true, "a": 2.2362920592095765, "b": 2.6455619111856357, "c": -7.9366857335569065 },
+            "g": { "type": "line", "defined": true, "a": 3.3021694792519622, "b": 1.0467457811220569, "c": -3.1402373433661706 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "P"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 100,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "P"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 150,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "P"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 400,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [
+            "c"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "O": { "type": "point", "defined": true, "x": 2.0, "y": 0.0, "on_path": false, "in_region": false },
+        "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0, "on_path": false, "in_region": false },
+        "c": { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 1.0 },
+        "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0, "on_path": false, "in_region": false },
+        "g_{1}": { "type": "line", "defined": true, "a": 2.2362920592095765, "b": 2.6455619111856357, "c": -7.9366857335569065 },
+        "g": { "type": "line", "defined": true, "a": 3.3021694792519622, "b": 1.0467457811220569, "c": -3.1402373433661706 }
       },
       "undo_views": [],
       "undo": []
