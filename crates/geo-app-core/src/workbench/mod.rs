@@ -2927,7 +2927,7 @@ impl Workbench {
 
     /// Updates both axes of a button placement in the current drag's undo step.
     pub fn move_button(&mut self, id: Id, x: f64, y: f64, screen: bool) {
-        self.keep_place(id, Self::widget_place);
+        self.keep_place(id, Self::look_place);
         let anchored = crate::start_point::tag(&self.construction, id).is_some();
         let (x, y) = if screen {
             (x.round(), y.round())
@@ -3196,6 +3196,8 @@ mod trace_tests;
 mod undefined_group_tests;
 #[cfg(test)]
 mod undo_after_drag_tests;
+#[cfg(test)]
+mod undo_of_dragged_kinds_tests;
 #[cfg(test)]
 mod undo_of_strokes_tests;
 mod vector_polygon;

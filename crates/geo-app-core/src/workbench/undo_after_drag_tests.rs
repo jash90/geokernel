@@ -12,6 +12,8 @@ pub(super) enum Step {
     Point(&'static str, f64, f64),
     /// Drags an object by its body.
     Body(&'static str, f64, f64),
+    /// Drags selected points together.
+    Points(&'static [&'static str], f64, f64),
     /// Drags the knob of a slider to a value.
     Number(&'static str, f64),
     /// Drags the label of an object to an offset.
@@ -38,18 +40,18 @@ use Step::{Body, Frame, Label, Line, More, Number, Pen, Point, Redo, Rub, Short,
 pub(super) const Z: Step = Line("Z = (-4, 3)");
 const W: Step = Line("W = (-4, 0)");
 
-const POINTS: &str = "A = (0, 0)\nB = (2, 0)";
+pub(super) const POINTS: &str = "A = (0, 0)\nB = (2, 0)";
 const COUNTED: &str = "k = 0\nA = (0, 0)";
 const SLIDER: &str = "a = Slider(-5, 5, 0.1)";
 const COUNTED_SLIDER: &str = "k = 0\na = Slider(-5, 5, 0.1)";
 /// Counts the runs of a script.
-const COUNT: &str = "SetValue(k, k + 1)";
+pub(super) const COUNT: &str = "SetValue(k, k + 1)";
 
 pub(super) fn find(wb: &Workbench, label: &str) -> geo_kernel::Id {
     wb.construction().id(label).unwrap()
 }
 
-fn place(wb: &Workbench, label: &str) -> (f64, f64) {
+pub(super) fn place(wb: &Workbench, label: &str) -> (f64, f64) {
     match wb.construction().value(find(wb, label)) {
         Value::Point { x, y } => (x, y),
         value => panic!("{label} is no point: {value:?}"),
@@ -59,7 +61,7 @@ fn place(wb: &Workbench, label: &str) -> (f64, f64) {
 /// The labelled objects: points, vectors and numbers with their values, pen
 /// strokes with the number of their lines, and the offset of a label that was
 /// moved.
-fn shown(wb: &Workbench) -> String {
+pub(super) fn shown(wb: &Workbench) -> String {
     let c = wb.construction();
     let short = |value: f64| (value * 1e9).round() / 1e9 + 0.0;
     let object = |id| {
@@ -135,6 +137,13 @@ pub(super) fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
             let step = (dx / f64::from(moves), dy / f64::from(moves));
             drag(wb, label, moves, window, |wb, _| {
                 let points = crate::interact::free_input_points(wb.construction(), find(wb, label));
+                wb.translate(&points, step);
+            });
+        }
+        Step::Points(labels, dx, dy) => {
+            let step = (dx / f64::from(moves), dy / f64::from(moves));
+            drag(wb, labels[0], moves, window, |wb, _| {
+                let points: Vec<_> = labels.iter().map(|label| find(wb, label)).collect();
                 wb.translate(&points, step);
             });
         }

@@ -8,7 +8,7 @@
 //! the undo of a later step goes back to the last whole document: before the
 //! drag.
 
-use super::{Arc, Def, Id, Kind, TextPosition, UndoState, Value, Workbench};
+use super::{Arc, BTreeSet, Def, Id, Kind, TextPosition, UndoState, Value, Workbench};
 use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
@@ -29,14 +29,13 @@ pub(super) enum Place {
     Track(Option<(f64, f64)>),
     /// A text: its own position, or its offset from its point.
     Text(Option<TextPosition<&'static str>>, Option<[i32; 2]>),
-    /// A button or an input box.
-    Widget(Box<Appearance>),
+    /// The whole look of a button, an input box or an object that is locked
+    /// (`getStyleXML`).
+    Look(Box<Appearance>),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
     /// A pen stroke; `None` is no stroke.
     Stroke(Option<Box<Stroke>>),
-    /// Whether the object is locked, when it was said.
-    Lock(Option<bool>),
 }
 
 /// The lines of a stroke, its look and the views it is in.
@@ -62,6 +61,8 @@ pub(super) struct Drag {
     /// The name of what the pointer holds.
     held: Option<String>,
     moved: Vec<Moved>,
+    /// The names in `moved` while the drag goes on: a selection can be large.
+    names: BTreeSet<String>,
     /// The step holds the document too: undo loads it, then sets the places.
     whole: bool,
 }
@@ -71,6 +72,7 @@ impl Drag {
         Drag {
             held: None,
             moved,
+            names: BTreeSet::new(),
             whole: false,
         }
     }
@@ -129,7 +131,7 @@ impl Workbench {
         let kind = ids.first().map(|&id| c.kind(id));
         let objects = ids
             .iter()
-            .filter_map(|&id| self.moved(id, Self::lock_place));
+            .filter_map(|&id| self.moved(id, Self::look_place));
         let locks = Drag::of(objects.collect());
         let steps = self.stored_steps();
         self.edit_property(labels, Field::Fixed, value, None)?;
@@ -165,6 +167,7 @@ impl Workbench {
                 name.clone_from(new);
             }
         }
+        drag.names = drag.moved.iter().map(|object| object.now.clone()).collect();
     }
 
     /// Remembers from where the drag in progress takes `id`.
@@ -178,12 +181,13 @@ impl Workbench {
         };
         let label = self.construction.label(id);
         // the reference puts back labelled objects only
-        if label.is_empty() || label.starts_with('\0') || drag.moved.iter().any(|m| m.now == label)
-        {
+        if label.is_empty() || label.starts_with('\0') || drag.names.contains(label) {
             return;
         }
         let object = self.moved(id, read);
         if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
+            drag.names
+                .extend(object.iter().map(|object| object.now.clone()));
             drag.moved.extend(object);
         }
     }
@@ -266,6 +270,7 @@ impl Workbench {
     /// Undo (`back`) or redo of a drag.
     pub(super) fn set_places(&mut self, step: &UndoState, back: bool) {
         self.gesture = None;
+        self.notice = None;
         self.forget_frame_step();
         self.leave_out_of_steps();
         let drag = step.drag.clone();
@@ -306,22 +311,8 @@ impl Workbench {
             }
             Place::Track(position) => self.place_slider(id, *position),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
-            Place::Widget(from) => {
-                let start = from.file_tags.get("startPoint").cloned();
-                let _ = self.edit_appearance(id, |style| {
-                    style.label_offset = from.label_offset;
-                    match start {
-                        Some(tag) => {
-                            style.file_tags.insert("startPoint".into(), tag);
-                        }
-                        None => {
-                            style.file_tags.remove("startPoint");
-                        }
-                    }
-                });
-            }
+            Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
             Place::Defined(_) => self.update_twice(label),
-            Place::Lock(on) => _ = self.edit_appearance(id, |style| style.fixed = *on),
             Place::Stroke(_) => {}
         }
     }
@@ -456,12 +447,8 @@ impl Workbench {
         Some(Place::Stroke(Some(Box::new(stroke))))
     }
 
-    fn lock_place(&self, id: Id) -> Option<Place> {
-        Some(Place::Lock(self.construction.appearance(id).fixed))
-    }
-
-    pub(super) fn widget_place(&self, id: Id) -> Option<Place> {
-        let appearance = self.construction.appearance(id).clone();
-        Some(Place::Widget(Box::new(appearance)))
+    pub(super) fn look_place(&self, id: Id) -> Option<Place> {
+        let look = self.construction.appearance(id).clone();
+        Some(Place::Look(Box::new(look)))
     }
 }
