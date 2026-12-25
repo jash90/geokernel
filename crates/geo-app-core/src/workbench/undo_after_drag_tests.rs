@@ -91,14 +91,22 @@ fn drag(
     window: bool,
     to: impl Fn(&mut Workbench, f64),
 ) {
-    wb.begin_drag();
+    wb.begin_drag(wb.construction().id(label));
     for move_ in 1..=moves {
+        let rebuilds = wb.rebuilds();
         frame(wb, window, |wb| {
-            to(wb, f64::from(move_) / f64::from(moves));
+            if wb.construction().id(label).is_some() {
+                to(wb, f64::from(move_) / f64::from(moves));
+            }
             if move_ == moves {
-                wb.end_drag(Some(find(wb, label)), true);
+                wb.end_drag(wb.construction().id(label), true);
             }
         });
+        // the window lets go of the object when a script rebuilt the document
+        if window && move_ < moves && wb.rebuilds() != rebuilds {
+            wb.end_gesture();
+            return;
+        }
     }
 }
 
@@ -128,21 +136,22 @@ fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
             });
         }
         Label(label, x, y) => {
-            wb.begin_drag();
             let id = find(wb, label);
+            wb.begin_drag(Some(id));
             wb.set_label_offset(id, (x, y));
             wb.end_drag(None, true);
         }
         Turn(center, label) => {
             let center = place(wb, center);
-            wb.begin_drag();
             let id = find(wb, label);
+            wb.begin_drag(Some(id));
             wb.rotate(id, center, std::f64::consts::FRAC_PI_2);
             wb.end_drag(None, false);
         }
         Short(label) => frame(wb, window, |wb| {
-            wb.begin_drag();
-            wb.end_drag(Some(find(wb, label)), false);
+            let id = wb.construction().id(label);
+            wb.begin_drag(id);
+            wb.end_drag(id, false);
         }),
         Line(line) => frame(wb, window, |wb| wb.run_line(line).unwrap()),
         Undo => frame(wb, window, |wb| _ = wb.undo()),
@@ -646,4 +655,231 @@ fn a_point_on_a_path_goes_back_on_its_path() {
         play(&mut wb, step, 4, false);
         assert_eq!(shown(&wb), *expected, "after step {}", index + 1);
     }
+}
+
+/// What a script of a drag deletes or renames elsewhere stays so at the undo
+/// of the drag, and comes back with the undo of the next step.
+#[test]
+fn undoing_a_drag_leaves_deleted_and_renamed_what_its_script_did() {
+    let script = "A = (0, 0)\nB = (2, 0)\nq = 5";
+    for event in ["update", "dragEnd"] {
+        let delete = [("A", event, "Delete(q)")];
+        let alone = [
+            (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0)"),
+            (Undo, "A(0, 0) B(2, 0)"),
+            (Redo, "A(1, 1) B(2, 0)"),
+        ];
+        check(script, &delete, 1, &alone);
+    }
+    let of_moves = [
+        (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0)"),
+        (Z, "A(1, 1) B(2, 0) Z(-4, 3)"),
+        (Undo, "A(0, 0) B(2, 0) q=5"),
+        // the script runs again
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Redo, "A(1, 1) B(2, 0)"),
+        (Redo, "A(1, 1) B(2, 0) Z(-4, 3)"),
+    ];
+    check(script, &[("A", "update", "Delete(q)")], 1, &of_moves);
+    let at_the_end = [
+        (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0)"),
+        (Z, "A(1, 1) B(2, 0) Z(-4, 3)"),
+        (Undo, "A(0, 0) B(2, 0) q=5"),
+        (Undo, "A(0, 0) B(2, 0) q=5"),
+        (Redo, "A(1, 1) B(2, 0) q=5"),
+        (Redo, "A(1, 1) B(2, 0) Z(-4, 3)"),
+    ];
+    check(script, &[("A", "dragEnd", "Delete(q)")], 1, &at_the_end);
+    let renamed = [
+        (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0) longer=5"),
+        (Undo, "A(0, 0) B(2, 0) longer=5"),
+        (Redo, "A(1, 1) B(2, 0) longer=5"),
+    ];
+    let rename = [("A", "update", "Rename(q, \"longer\")")];
+    check(script, &rename, 1, &renamed);
+}
+
+/// A drag whose own object a script deleted stores nothing: the next undo
+/// takes back the step before it, which is here the one of the script.
+#[test]
+fn a_drag_that_loses_its_object_is_no_step() {
+    let alone = [
+        (Point("A", 1.0, 1.0), "B(2, 0)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Redo, "A(0, 0) B(2, 0)"),
+    ];
+    for event in ["update", "dragEnd"] {
+        for moves in [1, 3] {
+            check(POINTS, &[("A", event, "Delete(A)")], moves, &alone);
+        }
+    }
+    let before_a_step = [
+        (Point("A", 1.0, 1.0), "B(2, 0)"),
+        (Z, "B(2, 0) Z(-4, 3)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Redo, "A(0, 0) B(2, 0)"),
+        (Redo, "B(2, 0) Z(-4, 3)"),
+    ];
+    check(POINTS, &[("A", "dragEnd", "Delete(A)")], 1, &before_a_step);
+    // the drag before it is a step, and its undo brings nothing back
+    let after_a_drag = [
+        (Point("B", 3.0, 1.0), "A(0, 0) B(3, 1)"),
+        (Point("A", 1.0, 1.0), "B(3, 1)"),
+        (Undo, "B(2, 0)"),
+        (Redo, "B(3, 1)"),
+    ];
+    for moves in [1, 3] {
+        check(
+            POINTS,
+            &[("A", "update", "Delete(A)")],
+            moves,
+            &after_a_drag,
+        );
+    }
+    let after_a_drag = [
+        (Point("B", 3.0, 1.0), "A(0, 0) B(3, 1)"),
+        (Point("A", 1.0, 1.0), "B(3, 1)"),
+        (Undo, "B(2, 0)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Redo, "A(0, 0) B(2, 0)"),
+        (Redo, "A(0, 0) B(3, 1)"),
+    ];
+    check(POINTS, &[("A", "dragEnd", "Delete(A)")], 1, &after_a_drag);
+    // the circle is what the pointer holds, whatever became of its point
+    let circle = "A = (0, 0)\nc = Circle(A, 2)\nq = 5";
+    for (label, event, line, left) in [
+        ("c", "update", "Delete(c)", "A(1, 1) q=5"),
+        ("c", "dragEnd", "Delete(c)", "A(1, 1) q=5"),
+        ("A", "update", "Delete(A)", "q=5"),
+    ] {
+        let steps = [
+            (Body("c", 1.0, 1.0), left),
+            (Undo, "A(0, 0) c q=5"),
+            (Redo, "A(0, 0) c q=5"),
+        ];
+        check(circle, &[(label, event, line)], 1, &steps);
+    }
+}
+
+/// Undo and redo of a drag type the line of its object again: under a name
+/// that no object has any more, it makes a new one.
+#[test]
+fn undoing_a_drag_makes_an_object_that_is_gone_again() {
+    let deleted = [
+        (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0)"),
+        (Point("B", 3.0, 1.0), "B(3, 1)"),
+        (Undo, "B(2, 0)"),
+        (Undo, "B(2, 0) A(0, 0)"),
+        (Redo, "B(2, 0) A(1, 1)"),
+        (Redo, "B(3, 1)"),
+    ];
+    check(POINTS, &[("B", "update", "Delete(A)")], 1, &deleted);
+    let slider = [
+        (Number("a", 2.0), "a=2 B(2, 0)"),
+        (Point("B", 3.0, 1.0), "B(3, 1)"),
+        (Undo, "B(2, 0)"),
+        (Undo, "B(2, 0) a=0"),
+        (Redo, "B(2, 0) a=2"),
+        (Redo, "B(3, 1)"),
+    ];
+    let script = "a = Slider(-5, 5, 0.1)\nB = (2, 0)";
+    check(script, &[("B", "update", "Delete(a)")], 1, &slider);
+    let circle = [
+        (Body("c", 1.0, 1.0), "A(1, -3) c B(2, 0)"),
+        (Point("B", 3.0, 1.0), "A(1, -3) B(3, 1)"),
+        (Undo, "A(1, -3) B(2, 0)"),
+        (Undo, "A(0, -4) B(2, 0) c"),
+        (Redo, "A(1, -3) B(2, 0) c"),
+        (Redo, "A(1, -3) B(3, 1)"),
+    ];
+    let script = "A = (0, -4)\nc = Circle(A, 2)\nB = (2, 0)";
+    check(script, &[("B", "update", "Delete(c)")], 1, &circle);
+    // only its value is set, which needs a point on the path
+    let on_a_path = [
+        (Point("P", 2.0, -4.0), "c P(2, -4) B(2, 0)"),
+        (Point("B", 3.0, 1.0), "c B(3, 1)"),
+        (Undo, "c B(2, 0)"),
+        (Undo, "c B(2, 0)"),
+        (Redo, "c B(2, 0)"),
+        (Redo, "c B(3, 1)"),
+    ];
+    let script = "c = Circle((0, -4), 2)\nP = Point(c)\nB = (2, 0)";
+    check(script, &[("B", "update", "Delete(P)")], 1, &on_a_path);
+}
+
+/// A drag keeps the name its object had at the start for undo and the one it
+/// had at the end for redo.
+#[test]
+fn undo_and_redo_of_a_drag_know_the_names_of_its_own_time() {
+    for event in ["update", "dragEnd"] {
+        let rename = [("A", event, "Rename(A, \"Q\")")];
+        let alone = [
+            (Point("A", 1.0, 1.0), "Q(1, 1) B(2, 0)"),
+            (Undo, "Q(1, 1) B(2, 0) A(0, 0)"),
+            (Redo, "Q(1, 1) B(2, 0) A(0, 0)"),
+        ];
+        check(POINTS, &rename, 1, &alone);
+        let before_a_step = [
+            (Point("A", 1.0, 1.0), "Q(1, 1) B(2, 0)"),
+            (Z, "Q(1, 1) B(2, 0) Z(-4, 3)"),
+            (Undo, "A(0, 0) B(2, 0)"),
+            (Undo, "A(0, 0) B(2, 0)"),
+            (Redo, "A(0, 0) B(2, 0) Q(1, 1)"),
+            (Redo, "Q(1, 1) B(2, 0) Z(-4, 3)"),
+        ];
+        // the script of an update runs at the undo too
+        if event == "dragEnd" {
+            check(POINTS, &rename, 1, &before_a_step);
+        }
+    }
+    let by_a_later_drag = [
+        (Point("A", 1.0, 1.0), "A(1, 1) B(2, 0)"),
+        (Point("B", 3.0, 1.0), "Q(1, 1) B(3, 1)"),
+        (Undo, "Q(1, 1) B(2, 0)"),
+        (Undo, "Q(1, 1) B(2, 0) A(0, 0)"),
+        (Redo, "Q(1, 1) B(2, 0) A(1, 1)"),
+        (Redo, "Q(1, 1) B(3, 1) A(1, 1)"),
+    ];
+    check(
+        POINTS,
+        &[("B", "update", "Rename(A, \"Q\")")],
+        1,
+        &by_a_later_drag,
+    );
+}
+
+/// The reference types `p: (1 / 2, 0)` again, which makes a vector of the
+/// point; here the point only goes back.
+#[test]
+fn a_point_with_a_lower_case_name_stays_a_point_at_the_undo_of_its_drag() {
+    let file = r#"<geogebra format="5.0"><construction>
+<expression label="p" exp="(1 / 2, 0)" type="point"/>
+<element type="point" label="p"><coords x="0.5" y="0" z="1"/></element>
+</construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(file.as_bytes(), "point.xml").unwrap();
+    let steps = [
+        (Point("p", 1.0, 1.0), "p(1, 1)"),
+        (Undo, "p(0.5, 0)"),
+        (Redo, "p(1, 1)"),
+        (Z, "p(1, 1) Z(-4, 3)"),
+        (Undo, "p(0.5, 0)"),
+        (Undo, "p(0.5, 0)"),
+        (Redo, "p(1, 1)"),
+        (Redo, "p(1, 1) Z(-4, 3)"),
+    ];
+    let source = |wb: &Workbench| {
+        let c = wb.construction();
+        c.construction_source(find(wb, "p")).map(str::to_owned)
+    };
+    let typed = source(&wb);
+    for (index, (step, expected)) in steps.iter().enumerate() {
+        play(&mut wb, step, 1, false);
+        assert_eq!(shown(&wb), *expected, "after step {}", index + 1);
+        if matches!(step, Undo) {
+            assert_eq!(source(&wb), typed, "after step {}", index + 1);
+        }
+    }
+    assert!(typed.is_some());
 }

@@ -6,15 +6,18 @@
 //! this runs, and the undo of a later step goes back to the last whole
 //! document: before the drag.
 
-use super::{Def, Id, TextPosition, UndoState, Value, Workbench};
+use super::{Arc, Def, Id, TextPosition, UndoState, Value, Workbench};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::kernel::appearance::Appearance;
+use geo_kernel::script::is_vector_label;
 
 /// The place of a dragged object.
 #[derive(Clone, Debug)]
 pub(super) enum Place {
     /// A point, with the right side it was typed with.
     Point(f64, f64, Option<String>),
+    /// A point on a path or in a region: only its value is set.
+    OnPath(f64, f64),
     /// A number, with the right side it was typed with.
     Number(f64, Option<String>),
     /// The track of a slider; `None` is its automatic place.
@@ -23,28 +26,71 @@ pub(super) enum Place {
     Text(Option<TextPosition<&'static str>>, Option<[i32; 2]>),
     /// A button or an input box.
     Widget(Box<Appearance>),
-    /// An object whose definition holds no place.
-    Defined,
+    /// An object whose definition holds no place, with its line.
+    Defined(Option<String>),
 }
 
 type Reading = fn(&Workbench, Id) -> Option<Place>;
 
 /// What a drag moved, from where to where.
 #[derive(Clone, Debug)]
-pub(super) struct Moved {
+struct Moved {
+    /// Its name when the drag began, for undo.
     label: String,
+    /// Its name now, or when the drag was over, for redo.
+    now: String,
     read: Reading,
     from: Place,
     to: Place,
 }
 
+/// A drag with the mouse.
+#[derive(Clone, Debug)]
+pub(super) struct Drag {
+    /// The name of what the pointer holds.
+    held: Option<String>,
+    moved: Vec<Moved>,
+}
+
 impl Workbench {
-    /// Starts a drag with the mouse. Its step holds the places of what it
-    /// moves, where they are known, and no document.
-    pub fn begin_drag(&mut self) {
+    /// Starts a drag with the mouse, of the object `held`. Its step holds the
+    /// places of what it moves, where they are known, and no document.
+    pub fn begin_drag(&mut self, held: Option<Id>) {
+        let held = held.map(|id| self.construction.label(id).to_owned());
         self.begin_gesture();
         if let Some(gesture) = &mut self.gesture {
-            gesture.moved = Some(Vec::new());
+            gesture.drag = Some(Drag {
+                held: held.filter(|label| !label.is_empty()),
+                moved: Vec::new(),
+            });
+        }
+    }
+
+    /// Whether a script deleted what the pointer holds: the reference stores
+    /// no such drag.
+    pub(super) fn lost(&self, drag: Option<&Drag>) -> bool {
+        let held = drag.and_then(|drag| drag.held.as_deref());
+        held.is_some_and(|label| self.construction.id(label).is_none())
+    }
+
+    /// A script renamed objects: the drag goes on with their new names.
+    pub(super) fn follow_renames(&mut self, pairs: &[(String, String)]) {
+        let drag = match &mut self.gesture {
+            Some(gesture) => gesture.drag.as_mut(),
+            None if self.scripting.release => {
+                let step = self.undo.last_mut();
+                step.and_then(|s| s.drag.as_mut()).map(Arc::make_mut)
+            }
+            None => None,
+        };
+        let Some(drag) = drag else {
+            return;
+        };
+        let moved = drag.moved.iter_mut().map(|object| &mut object.now);
+        for name in moved.chain(&mut drag.held) {
+            if let Some((_, new)) = pairs.iter().find(|(label, _)| label == name) {
+                name.clone_from(new);
+            }
         }
     }
 
@@ -54,12 +100,13 @@ impl Workbench {
         if self.in_script_group || id.index() >= self.construction.len() {
             return;
         }
-        let Some(moved) = self.gesture.as_ref().and_then(|g| g.moved.as_ref()) else {
+        let Some(drag) = self.gesture.as_ref().and_then(|g| g.drag.as_ref()) else {
             return;
         };
         let label = self.construction.label(id);
         // the reference puts back labelled objects only
-        if label.is_empty() || label.starts_with('\0') || moved.iter().any(|m| m.label == label) {
+        if label.is_empty() || label.starts_with('\0') || drag.moved.iter().any(|m| m.now == label)
+        {
             return;
         }
         let Some(from) = read(self, id) else {
@@ -67,29 +114,30 @@ impl Workbench {
         };
         let object = Moved {
             label: label.to_owned(),
+            now: label.to_owned(),
             read,
             to: from.clone(),
             from,
         };
-        if let Some(moved) = self.gesture.as_mut().and_then(|g| g.moved.as_mut()) {
-            moved.push(object);
+        if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
+            drag.moved.push(object);
         }
     }
 
     /// The dragged object itself, when others gave it its place.
     pub(super) fn keep_dragged(&mut self, id: Id) {
-        let moved = self.gesture.as_ref().and_then(|g| g.moved.as_ref());
-        if moved.is_some_and(|moved| !moved.is_empty()) {
-            self.keep_place(id, |_, _| Some(Place::Defined));
+        let drag = self.gesture.as_ref().and_then(|g| g.drag.as_ref());
+        if drag.is_some_and(|drag| !drag.moved.is_empty()) {
+            self.keep_place(id, Self::definition_place);
         }
     }
 
     /// The step of the drag that ends holds only places, when they are known.
     pub(super) fn store_places(&mut self) {
         let gesture = self.gesture.as_mut().filter(|g| g.committed);
-        let Some(moved) = gesture
-            .and_then(|g| g.moved.take())
-            .filter(|moved| !moved.is_empty())
+        let Some(drag) = gesture
+            .and_then(|g| g.drag.take())
+            .filter(|drag| !drag.moved.is_empty())
         else {
             return;
         };
@@ -99,28 +147,30 @@ impl Workbench {
         // still a whole document: the undo of the next step goes back to it
         self.unstored_before = Some(step.clone());
         self.unstored_step = false;
-        step.moved = Some(moved.into());
+        step.drag = Some(Arc::new(drag));
         self.keep_later_places();
     }
 
     /// Reads again where the last drag took its objects.
     pub(super) fn keep_later_places(&mut self) {
-        let Some(moved) = self.undo.next_undo().and_then(|s| s.moved.clone()) else {
+        let Some(mut drag) = self.undo.next_undo().and_then(|s| s.drag.clone()) else {
             return;
         };
-        let later = moved
-            .iter()
-            .map(|object| {
-                let id = self.construction.id(&object.label);
-                let to = id.and_then(|id| (object.read)(self, id));
-                Moved {
-                    to: to.unwrap_or_else(|| object.to.clone()),
-                    ..object.clone()
-                }
-            })
-            .collect();
+        if self.lost(Some(&drag)) {
+            // shortcut: the redo steps from before this drag are gone, keep
+            // them with the step if a script at the end of a drag may do this
+            // after an undo
+            self.undo.discard_last();
+            return;
+        }
+        for object in &mut Arc::make_mut(&mut drag).moved {
+            let id = self.construction.id(&object.now);
+            if let Some(to) = id.and_then(|id| (object.read)(self, id)) {
+                object.to = to;
+            }
+        }
         if let Some(step) = self.undo.last_mut() {
-            step.moved = Some(later);
+            step.drag = Some(drag);
         }
     }
 
@@ -137,26 +187,34 @@ impl Workbench {
         self.gesture = None;
         self.forget_frame_step();
         self.leave_out_of_steps();
-        let moved = step.moved.clone();
+        let drag = step.drag.clone();
         self.with_scripts_at_once(|wb| {
-            for object in moved.iter().flat_map(|moved| moved.iter()) {
-                wb.set_place(&object.label, if back { &object.from } else { &object.to });
+            for object in drag.iter().flat_map(|drag| &drag.moved) {
+                if back {
+                    wb.set_place(&object.label, &object.from);
+                } else {
+                    wb.set_place(&object.now, &object.to);
+                }
             }
         });
     }
 
     fn set_place(&mut self, label: &str, place: &Place) {
         let Some(id) = self.construction.id(label) else {
+            // the line of an object that is gone makes a new one
+            self.type_again(label, place);
             return;
         };
         match place {
             Place::Point(x, y, typed) => {
-                if !self.type_again(label, typed.as_deref()) {
+                if typed.is_none() || !self.type_again(label, place) {
                     self.drag_point(id, *x, *y);
                 }
             }
+            Place::OnPath(x, y) => _ = self.drag_point(id, *x, *y),
             Place::Number(v, typed) => {
-                if !self.type_again(label, typed.as_deref()) && !self.set_number(id, *v) {
+                let typed = typed.is_some() && self.type_again(label, place);
+                if !typed && !self.set_number(id, *v) {
                     self.update_unchanged(id);
                 }
                 self.update_twice(label);
@@ -177,12 +235,25 @@ impl Workbench {
                     }
                 });
             }
-            Place::Defined => self.update_twice(label),
+            Place::Defined(_) => self.update_twice(label),
         }
     }
 
-    fn type_again(&mut self, label: &str, typed: Option<&str>) -> bool {
-        typed.is_some_and(|typed| self.run_lines(&[format!("{label} = {typed}")]).is_ok())
+    fn type_again(&mut self, label: &str, place: &Place) -> bool {
+        let line = match place {
+            // the plain line of a lower-case name makes a vector
+            Place::Point(x, y, Some(typed)) if is_vector_label(label) => {
+                format!("{label} = $saved($point({x}, {y}), {typed})")
+            }
+            Place::Point(.., Some(typed)) | Place::Number(_, Some(typed)) => {
+                format!("{label} = {typed}")
+            }
+            Place::Point(x, y, None) => format!("{label} = $point({x}, {y})"),
+            Place::Number(v, None) => format!("{label} = {v}"),
+            Place::Defined(Some(line)) => line.clone(),
+            _ => return false,
+        };
+        self.run_lines(&[line]).is_ok()
     }
 
     /// The reference updates a number and an object with inputs twice more:
@@ -209,12 +280,20 @@ impl Workbench {
                     Place::Point(x, y, typed)
                 }
             }
-            // never the source of a point on a path
-            Value::Point { x, y } => Place::Point(x, y, None),
+            Value::Point { x, y } => Place::OnPath(x, y),
             Value::Number(v) => Place::Number(v, typed),
             // such as a free vector
-            _ => Place::Defined,
+            _ => return self.definition_place(id),
         })
+    }
+
+    fn definition_place(&self, id: Id) -> Option<Place> {
+        let label = self.construction.label(id);
+        let line = self
+            .redefinition_head(label)
+            .zip(self.definition(label))
+            .map(|(head, definition)| format!("{head} {definition}"));
+        Some(Place::Defined(line))
     }
 
     pub(super) fn track_place(&self, id: Id) -> Option<Place> {

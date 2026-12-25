@@ -171,6 +171,8 @@ pub(crate) struct Scripting {
     in_frame: bool,
     /// The step of the animation run is recorded.
     frame_step: bool,
+    /// The scripts of the release of a drag run.
+    pub(super) release: bool,
 }
 
 /// An event that waits for the end of the frame.
@@ -656,8 +658,10 @@ impl Workbench {
             .filter(|_| self.scripts_run())
             .map(|id| self.construction.label(id).to_owned())
             .filter(|label| self.construction.ggbscript(label, DRAG_END).is_some());
-        let stepped = keep_step && self.gesture.as_ref().is_some_and(|g| g.committed);
-        if keep_step {
+        let gesture = self.gesture.as_ref();
+        let kept = keep_step && !self.lost(gesture.and_then(|g| g.drag.as_ref()));
+        let stepped = kept && gesture.is_some_and(|g| g.committed);
+        if kept {
             if let Some(id) = dragged {
                 self.keep_dragged(id);
             }
@@ -665,7 +669,7 @@ impl Workbench {
         } else {
             self.end_gesture_without_step();
         }
-        let places = stepped && self.undo.next_undo().is_some_and(|s| s.moved.is_some());
+        let places = stepped && self.undo.next_undo().is_some_and(|s| s.drag.is_some());
         if scripted.is_none() && !(places && self.scripts_run()) {
             return;
         }
@@ -678,7 +682,9 @@ impl Workbench {
             }
             return;
         }
+        self.scripting.release = places;
         self.in_last_step(true, |wb| wb.finish_drag(scripted.as_deref(), places));
+        self.scripting.release = false;
     }
 
     fn finish_drag(&mut self, label: Option<&str>, places: bool) {
@@ -806,6 +812,7 @@ impl Workbench {
             } else {
                 self.begin_group()
             };
+            self.scripting.release = has(|e| matches!(e, Deferred::DragEnd(_, true)));
             let top = self.start();
             let before = (self.version, self.rebuilds);
             for event in events {
@@ -824,6 +831,7 @@ impl Workbench {
                 }
             }
             self.finish(top);
+            self.scripting.release = false;
             if stepped {
                 self.keep_view_in_last_step();
                 let checkpoints = std::mem::take(&mut self.scripting.checkpoints);
@@ -1465,6 +1473,7 @@ impl Workbench {
             (self.label_presentation, self.fresh_in_first_view) = kept;
             return Err(error);
         }
+        self.follow_renames(pairs);
         self.construction.go_to_step(step);
         if let Some(selected) = selected {
             let name = pairs

@@ -65,8 +65,8 @@ struct Gesture {
     file_object_styles: FileObjectStyles,
     label_presentation: Arc<LabelPresentation>,
     committed: bool,
-    /// What a drag with the mouse has moved.
-    moved: Option<Vec<drag::Moved>>,
+    /// What a drag with the mouse holds and has moved.
+    drag: Option<drag::Drag>,
     /// The redo steps from before the first change.
     redo: Option<Redo<UndoState>>,
 }
@@ -111,7 +111,7 @@ struct UndoState {
     defaults: Option<Arc<geo_import::defaults::Defaults>>,
     /// What a drag moved, when the step is one: undo and redo set these
     /// places on the document as it is and load nothing.
-    moved: Option<Arc<[drag::Moved]>>,
+    drag: Option<Arc<drag::Drag>>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -412,7 +412,7 @@ impl Workbench {
             other: (self.other_camera(), None),
             options: self.options.clone(),
             defaults: None,
-            moved: None,
+            drag: None,
         }
     }
 
@@ -1824,7 +1824,7 @@ impl Workbench {
             // a change that stored no checkpoint stays for the next step
             return false;
         }
-        let drag = self.undo.next_undo().filter(|s| s.moved.is_some());
+        let drag = self.undo.next_undo().filter(|s| s.drag.is_some());
         if let Some(step) = drag.cloned() {
             self.undo.undo(step.clone());
             self.set_places(&step, true);
@@ -1908,7 +1908,7 @@ impl Workbench {
             return false;
         }
         self.cancel_tool_use();
-        let drag = self.undo.next_redo().filter(|s| s.moved.is_some());
+        let drag = self.undo.next_redo().filter(|s| s.drag.is_some());
         if let Some(step) = drag.cloned() {
             self.undo.redo(step.clone());
             self.set_places(&step, false);
@@ -1954,12 +1954,15 @@ impl Workbench {
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
             committed: false,
-            moved: None,
+            drag: None,
             redo: None,
         });
     }
 
     pub fn end_gesture(&mut self) {
+        if self.lost(self.gesture.as_ref().and_then(|g| g.drag.as_ref())) {
+            return self.end_gesture_without_step();
+        }
         self.store_places();
         self.gesture = None;
         self.forget_view_before_drag();
@@ -2760,7 +2763,7 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return;
         }
-        if !self.in_script_group && self.gesture.as_ref().is_some_and(|g| g.moved.is_some()) {
+        if !self.in_script_group && self.gesture.as_ref().is_some_and(|g| g.drag.is_some()) {
             self.leave_out_of_steps();
         }
         let label = self.construction.label(id).to_owned();
