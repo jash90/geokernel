@@ -456,6 +456,27 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         zoomed = false;
     }
 
+    // A press on a control is one of the Move tool
+    // (`wrapMousePressed`: `setMoveModeForFurnitures`).
+    if let Some(pos) = fed.owned.or(fed.secondary) {
+        let seen = app.view.filter(|(r, _)| r.contains(pos.core()));
+        let (r, pt) = seen.unwrap_or_else(|| (rect.core(), cam.transform(w, h)));
+        let at = pos - r.min.egui();
+        let at = (f64::from(at.x), f64::from(at.y));
+        let reach = hit::Reach::of(&app.metrics, gesture.touch_press());
+        let tool = app.tool.tool();
+        let c = app.wb.construction();
+        let shown = |id| app.wb.is_drawn(id);
+        if tool != Tool::Move
+            && interact::pressed_control(c, &pt, at, &reach, shown, |accept| {
+                [app.label_at(at), app.text_at(at, None, accept)]
+            })
+            .is_some_and(|id| interact::leaves_tool(c, id, tool))
+        {
+            app.select_tool(Tool::Move);
+        }
+    }
+
     // a zoom tool left by any way stores its clicks
     app.settle_zoom_clicks();
     app.settle_show_hide();
@@ -1672,7 +1693,10 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
     }
 
     let active = live && app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
-    if live {
+    // The buttons stand over the drawing as the press found them: the click of
+    // a press that took the Move tool runs the script too.
+    let settled = live && !app.gesture.pressed();
+    if settled {
         app.button_overlays.clear();
     }
     let mut buttons = Vec::new();
@@ -1796,7 +1820,7 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             pressed |= response.is_pointer_button_down_on();
             highlighted |= response.has_focus() || active && response.hovered();
             // without its script a button is an object like the others
-            if active {
+            if active && settled {
                 app.button_overlays.add(rect.core());
             }
             if response.clicked() {

@@ -265,3 +265,25 @@ fn every_button_of_a_page_with_twenty_is_there_and_runs_its_script() {
 fn a_right_click_leaves_a_locked_check_box_alone() {
     replay(2, |name| name.ends_with("click_locked_check_box"));
 }
+
+#[test]
+fn a_press_on_a_control_switches_to_the_move_tool() {
+    replay(17, |name| !name.contains("click") && !name.contains("drag"));
+}
+
+/// The first press on a button runs its script, whatever the tool was.
+#[test]
+fn a_button_pressed_with_the_point_tool_runs_its_script_once() {
+    let line = button_line("k", "Go", "SetValue(a, a + 1)");
+    let mut h = harness(&format!("a = 0\n{line}"));
+    allow_scripts(&mut h);
+    h.state_mut().select_tool(Tool::Point);
+    h.run();
+    let at = on_button(&h, "k");
+    for n in 1..=2 {
+        click(&mut h, at);
+        assert_eq!(numbers(&h, ["a"]), [f64::from(n)]);
+        assert_eq!(h.state().tool.tool(), Tool::Move);
+        assert_eq!(labels(&h), ["a", "k"]);
+    }
+}
