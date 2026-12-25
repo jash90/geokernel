@@ -1,12 +1,15 @@
-//! The undo step of a drag with the mouse, and of a stroke of the pen.
+//! The undo step of a drag with the mouse, of a stroke of the pen and of the
+//! lock in the menu of a text.
 //!
 //! The reference stores no document for it but the places of what was dragged,
-//! before and after (`UpdateActionStore`), or the stroke (`EuclidianPen`). Undo and redo set them on the
-//! document as it is (`ConstructionActionExecutor`), with the scripts that
-//! this runs, and the undo of a later step goes back to the last whole
-//! document: before the drag.
+//! before and after (`UpdateActionStore`), the stroke (`EuclidianPen`) or the
+//! look (`UpdateStyleActionStore`). Undo and redo set them on the document as
+//! it is (`ConstructionActionExecutor`), with the scripts that this runs, and
+//! the undo of a later step goes back to the last whole document: before the
+//! drag.
 
-use super::{Arc, Def, Id, TextPosition, UndoState, Value, Workbench};
+use super::{Arc, Def, Id, Kind, TextPosition, UndoState, Value, Workbench};
+use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
@@ -32,6 +35,8 @@ pub(super) enum Place {
     Defined(Option<String>),
     /// A pen stroke; `None` is no stroke.
     Stroke(Option<Box<Stroke>>),
+    /// Whether the object is locked, when it was said.
+    Lock(Option<bool>),
 }
 
 /// The lines of a stroke, its look and the views it is in.
@@ -61,6 +66,16 @@ pub(super) struct Drag {
     whole: bool,
 }
 
+impl Drag {
+    fn of(moved: Vec<Moved>) -> Self {
+        Drag {
+            held: None,
+            moved,
+            whole: false,
+        }
+    }
+}
+
 impl UndoState {
     /// Undo and redo of the step only set its places.
     pub(super) fn is_action(&self) -> bool {
@@ -77,8 +92,7 @@ impl Workbench {
         if let Some(gesture) = &mut self.gesture {
             gesture.drag = Some(Drag {
                 held: held.filter(|label| !label.is_empty()),
-                moved: Vec::new(),
-                whole: false,
+                ..Drag::of(Vec::new())
             });
         }
     }
@@ -100,18 +114,29 @@ impl Workbench {
 
     /// The last step made the pen stroke `id` of what was `from`.
     pub(super) fn store_stroke(&mut self, id: Id, from: Place) {
-        let label = self.construction.label(id).to_owned();
-        self.store_drag(Drag {
-            held: None,
-            moved: vec![Moved {
-                now: label.clone(),
-                label,
-                read: Self::stroke_place,
-                to: from.clone(),
-                from,
-            }],
-            whole: false,
-        });
+        if let Some(mut stroke) = self.moved(id, Self::stroke_place) {
+            stroke.from = from;
+            self.store_drag(Drag::of(vec![stroke]));
+        }
+    }
+
+    /// Locks or frees objects from their menu. For a text, a picture or a
+    /// button the reference stores no document (`fixObjectCmd`).
+    pub(crate) fn lock(&mut self, labels: &[String], value: &str) -> Result<(), EditError> {
+        use Kind::{Button, Image, InputBox, Text};
+        let c = &self.construction;
+        let ids: Vec<Id> = labels.iter().filter_map(|label| c.id(label)).collect();
+        let kind = ids.first().map(|&id| c.kind(id));
+        let objects = ids
+            .iter()
+            .filter_map(|&id| self.moved(id, Self::lock_place));
+        let locks = Drag::of(objects.collect());
+        let steps = self.stored_steps();
+        self.edit_property(labels, Field::Fixed, value, None)?;
+        if matches!(kind, Some(Button | Image | InputBox | Text)) && self.stored_steps() > steps {
+            self.store_drag(locks);
+        }
+        Ok(())
     }
 
     /// Whether a script deleted what the pointer holds: the reference stores
@@ -157,19 +182,23 @@ impl Workbench {
         {
             return;
         }
-        let Some(from) = read(self, id) else {
-            return;
-        };
-        let object = Moved {
-            label: label.to_owned(),
-            now: label.to_owned(),
+        let object = self.moved(id, read);
+        if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
+            drag.moved.extend(object);
+        }
+    }
+
+    /// The object `id` where it is now.
+    fn moved(&self, id: Id, read: Reading) -> Option<Moved> {
+        let label = self.construction.label(id).to_owned();
+        let from = read(self, id)?;
+        Some(Moved {
+            now: label.clone(),
+            label,
             read,
             to: from.clone(),
             from,
-        };
-        if let Some(drag) = self.gesture.as_mut().and_then(|g| g.drag.as_mut()) {
-            drag.moved.push(object);
-        }
+        })
     }
 
     /// The dragged object itself, when others gave it its place.
@@ -291,6 +320,7 @@ impl Workbench {
                 });
             }
             Place::Defined(_) => self.update_twice(label),
+            Place::Lock(on) => _ = self.edit_appearance(id, |style| style.fixed = *on),
             Place::Stroke(_) => {}
         }
     }
@@ -409,6 +439,10 @@ impl Workbench {
         let look = c.appearance(id).clone();
         let stroke = (lines, look, c.drawing_style(id), views);
         Some(Place::Stroke(Some(Box::new(stroke))))
+    }
+
+    fn lock_place(&self, id: Id) -> Option<Place> {
+        Some(Place::Lock(self.construction.appearance(id).fixed))
     }
 
     pub(super) fn widget_place(&self, id: Id) -> Option<Place> {
