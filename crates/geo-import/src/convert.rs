@@ -2168,7 +2168,9 @@ impl Converter {
     fn tangent_names(&self, call: &str, outputs: &[String]) -> Vec<String> {
         let slots = initial_output_slots(&self.kernel, call).unwrap_or_default();
         if slots.iter().filter(|&&defined| defined).count() != outputs.len() {
-            return outputs.to_vec();
+            let mut names = outputs.to_vec();
+            names.resize(outputs.len().max(4), String::new());
+            return names;
         }
         let mut names = outputs.iter().cloned();
         let name = |defined| if defined { names.next() } else { None };
@@ -2690,6 +2692,11 @@ impl Converter {
             return Ok(());
         }
         match self.free_object(el)? {
+            // Without a square term the equation would make a line.
+            Ok(line) if el.kind == "conic" => {
+                let made = Ok((line, Some(Kind::Conic)));
+                return self.accept_expression(&el.label, &el.kind, made, None);
+            }
             Ok(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
                 Ok(()) => self.out.script.push(line),
                 Err(e) => self.skip(&el.label, &el.kind, e),
@@ -3618,7 +3625,11 @@ impl Converter {
                 .as_ref()
                 .map(|s| format!("{label} = {}", text_literal(s)))
                 .ok_or_else(|| "the text has no saved expression or value".into()),
-            "conic" => Err("a conic that no command made: the kernel only has circles".into()),
+            // Dragging a conic leaves only its matrix (`GeoConicND.translate`).
+            "conic" => matrix6(el)
+                .filter(|matrix| matrix.iter().any(|v| v.abs() > 1e-8))
+                .map(|matrix| crate::tools::conic_line(label, matrix))
+                .ok_or_else(|| "the matrix of the conic is not finite or 0".into()),
             other => Err(unsupported_element(other)),
         })
     }

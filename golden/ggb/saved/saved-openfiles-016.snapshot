@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "id": "saved-openfiles-016",
+  "script": [
+    "c: y = x^2",
+    "P = Point(c)",
+    "t = Tangent(P, c)",
+    "C = Center(c)"
+  ],
+  "objects": {
+    "c": {
+      "type": "conic",
+      "defined": true,
+      "conic_type": "parabola",
+      "matrix": [-1.0, 0.0, -4.0, 0.0, 1.0, 0.5],
+      "vertex": [1.0, 3.0],
+      "p": 0.5,
+      "eigenvectors": [
+        [0.0, 1.0],
+        [-1.0, 0.0]
+      ]
+    },
+    "P": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+    "t": { "type": "line", "defined": true, "a": 0.0, "b": 0.5, "c": -1.5 },
+    "C": { "type": "point", "defined": false }
+  }
+}

@@ -309,6 +309,10 @@
     {"id": "saved-openfiles-009", "script": ["c: x^2 + y^2 = 4", "A = (3, 0)", "B = (5, 1)", "s = Segment(A, B)", "P = Intersect(s, c)", "M = Midpoint(P, A)"], "steps": [{"action": "reopen"}]},
     {"id": "saved-openfiles-010", "script": ["c: x^2 + y^2 = 4", "A = (0, 0)", "B = (5, 0)", "s = Segment(A, B)", "P = Intersect(s, c)", "M = Midpoint(P, A)"], "steps": [{"action": "move", "label": "A", "x": -5.0, "y": 0.0}, {"action": "move", "label": "B", "x": 5.0, "y": 1.0}, {"action": "move", "label": "A", "x": 0.0, "y": 0.0}, {"action": "reopen"}]},
     {"id": "saved-openfiles-011", "script": ["c: x^2 + y^2 = 4", "A = (0, 0)", "B = (5, 0)", "s = Segment(A, B)", "P = Intersect(s, c)", "M = Midpoint(P, A)"], "steps": [{"action": "reopen"}, {"action": "move", "label": "A", "x": -5.0, "y": 0.0}, {"action": "move", "label": "B", "x": 5.0, "y": 1.0}]},
-    {"id": "saved-openfiles-012", "script": ["c: x^2 + y^2 = 4", "A = (3, 0)", "B = (5, 1)", "s = Segment(A, B)", "P = Intersect(s, c)", "M = Midpoint(P, A)"], "steps": [{"action": "reopen"}, {"action": "move", "label": "A", "x": -5.0, "y": 0.0}, {"action": "move", "label": "B", "x": 5.0, "y": 1.0}]}
+    {"id": "saved-openfiles-012", "script": ["c: x^2 + y^2 = 4", "A = (3, 0)", "B = (5, 1)", "s = Segment(A, B)", "P = Intersect(s, c)", "M = Midpoint(P, A)"], "steps": [{"action": "reopen"}, {"action": "move", "label": "A", "x": -5.0, "y": 0.0}, {"action": "move", "label": "B", "x": 5.0, "y": 1.0}]},
+    {"id": "saved-openfiles-013", "script": ["c: x^2 + 2 y^2 = 4", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"], "steps": [{"action": "translate", "label": "c", "x": 1, "y": -2}, {"action": "reopen"}]},
+    {"id": "saved-openfiles-014", "script": ["c: x^2 - y^2 = 1", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"], "steps": [{"action": "translate", "label": "c", "x": -1, "y": 0.5}, {"action": "reopen"}]},
+    {"id": "saved-openfiles-015", "script": ["c: (x - 1)^2 + y^2 = 4", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"], "steps": [{"action": "translate", "label": "c", "x": 2, "y": 1}, {"action": "reopen"}]},
+    {"id": "saved-openfiles-016", "script": ["c: y = x^2", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"], "steps": [{"action": "translate", "label": "c", "x": 1, "y": 3}, {"action": "reopen"}]}
   ]
 }

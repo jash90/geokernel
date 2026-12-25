@@ -1728,6 +1728,12 @@ for start, end, steps in (
     case("openfiles", ["c: x^2 + y^2 = 4", pt("A", *start), pt("B", *end), "s = Segment(A, B)",
                        "P = Intersect(s, c)", "M = Midpoint(P, A)"], steps)
 
+# Conics that were dragged: the file has only their matrix.
+for equation, x, y in (("x^2 + 2 y^2 = 4", 1, -2), ("x^2 - y^2 = 1", -1, 0.5),
+                       ("(x - 1)^2 + y^2 = 4", 2, 1), ("y = x^2", 1, 3)):
+    case("openfiles", [f"c: {equation}", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"],
+         [{"action": "translate", "label": "c", "x": x, "y": y}] + reopen)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

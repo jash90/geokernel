@@ -495,3 +495,41 @@ fn a_single_saved_point_of_an_intersection_keeps_its_name() {
         assert!(c.id("P_{1}").is_none() && c.id("P_{2}").is_none());
     }
 }
+
+/// 50d: a drag leaves a conic with its matrix alone.
+#[test]
+fn a_conic_without_an_expression_is_made_from_its_matrix() {
+    let conic = |matrix: [&str; 6]| {
+        let values = matrix.iter().enumerate();
+        let values: String = values.map(|(n, v)| format!(" A{n}=\"{v}\"")).collect();
+        ok(&format!(
+            "<element type=\"conic\" label=\"c\"><matrix{values}/></element>
+             <command name=\"Center\"><input a0=\"c\"/><output a0=\"C\"/></command>"
+        ))
+    };
+    for (matrix, center) in [
+        (["1", "2", "5", "0", "-1", "4"], [1.0, -2.0]),
+        (["1", "-1", "-0.25", "0", "1", "0.5"], [-1.0, 0.5]),
+        (["1", "1", "6", "0", "-3", "-1"], [3.0, 1.0]),
+        (["1.0E-3", "1.0E-3", "0", "0", "-1.0E-3", "0"], [1.0, 0.0]),
+    ] {
+        let imported = conic(matrix);
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        let geo_kernel::Value::Point { x, y } = c.value(c.id("C").unwrap()) else {
+            panic!("{matrix:?} has no center");
+        };
+        assert!((x - center[0]).abs() < 1e-9 && (y - center[1]).abs() < 1e-9);
+    }
+    // No conic: a line, and a number that is none.
+    for matrix in [
+        ["0", "0", "1", "0", "1", "1"],
+        ["1", "x", "1", "0", "1", "1"],
+    ] {
+        let skipped = conic(matrix).skipped;
+        assert_eq!(skipped.len(), 2, "{skipped:?}");
+        assert_eq!(skipped[0].label, "c");
+        assert_eq!(skipped[1].reason, "depends on the skipped object `c`");
+    }
+}
