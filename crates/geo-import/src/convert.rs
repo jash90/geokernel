@@ -2075,9 +2075,13 @@ impl Converter {
             }
             // This program names the first of the points and leaves out the
             // others.
-            Some(Ok(count @ 2..))
-                if outputs.len() == 1 && matches!(name, "Intersect" | "Root" | "Roots") =>
+            count
+                if outputs.len() == 1
+                    && matches!(name, "Intersect" | "Root" | "Roots")
+                    && (count.is_some() || lowered)
+                    && !matches!(count, Some(Ok(0 | 1))) =>
             {
+                let count = count.and_then(Result::ok).unwrap_or(1);
                 self.single_point_line(&call, count, &outputs[0], elements)?
             }
             // A command that makes several objects: every output gets its label.
@@ -2134,9 +2138,9 @@ impl Converter {
         })
     }
 
-    /// The line of an intersection or of roots with one name for `count`
-    /// points. The name goes to a point that is there, wherever the file has
-    /// it. Several points would each get an index: then it goes to the one
+    /// The line of an intersection or of roots with one name for `count` or
+    /// more points. The name goes to a point that is there, wherever the file
+    /// has it. Several points would each get a name: then it goes to the one
     /// where the file has it.
     fn single_point_line(
         &mut self,
@@ -2146,28 +2150,34 @@ impl Converter {
         elements: &BTreeMap<&str, &Element>,
     ) -> Result<String, String> {
         let line = format!("{label} = {call}");
-        let mut slot = 0;
+        let (mut slot, mut count) = (0, count);
         // A blank cell that is filled cannot be emptied again.
         if self.kernel.id(label).is_none() {
-            let start = self.kernel.checkpoint();
+            let (before, start) = (self.kernel.len(), self.kernel.checkpoint());
             let made = self
                 .kernel
                 .with_explicit_labels(|kernel| exec(kernel, &line));
-            let named = self.kernel.id(label).is_some();
+            let mut points: Vec<_> = self.kernel.ids_from(before).collect();
+            points.retain(|&id| !self.kernel.label(id).starts_with('\0'));
             let saved = elements.get(label).and_then(|el| coords3(el));
-            let is_there = |id| match (self.kernel.value(id), saved) {
+            let is_there = |&id: &Id| match (self.kernel.value(id), saved) {
                 (Value::Point { x, y }, Some([u, v, w])) => {
                     same_coordinate(u, x * w) && same_coordinate(v, y * w)
                 }
                 _ => false,
             };
-            let first = self.kernel.len().saturating_sub(count);
-            slot = self.kernel.ids_from(first).position(is_there).unwrap_or(0);
+            let at = points.iter().position(is_there).unwrap_or(0);
+            let alone = matches!(points[..], [id] if self.kernel.label(id) == label);
             self.kernel.rollback(start).map_err(|e| e.to_string())?;
             made?;
-            if named {
+            if alone {
                 return Ok(line);
             }
+            // Only the points that are there now were made.
+            let slots = initial_output_slots(&self.kernel, call).unwrap_or_default();
+            let mut there = (0..slots.len()).filter(|&n| slots[n]);
+            slot = there.nth(at).unwrap_or(at);
+            count = count.max(points.len()).max(slot + 1);
         }
         let (skipped, rest) = (", ".repeat(slot), ", ".repeat(count - 1 - slot));
         Ok(format!("{{{skipped}{label}{rest}}} = {call}"))

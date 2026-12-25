@@ -501,6 +501,84 @@ fn a_single_saved_point_of_an_intersection_keeps_its_name() {
     }
 }
 
+/// The name of the one saved point can have an index or be that of a cell,
+/// which the kernel gives to all of several points, and points that are not
+/// there still have their places.
+#[test]
+fn a_single_saved_point_keeps_its_name_beside_other_points() {
+    let conic = |label: &str, exp: &str| {
+        format!(
+            "<expression label=\"{label}\" exp=\"{exp}\"/><element type=\"conic\" label=\"{label}\"/>"
+        )
+    };
+    let function =
+        "<expression label=\"f\" exp=\"f(x) = x^2 - 1\"/><element type=\"function\" label=\"f\"/>";
+    let curve = "<expression label=\"g\" exp=\"y = 1\"/><element type=\"line\" label=\"g\"/>
+         <command name=\"CurveCartesian\"><input a0=\"t\" a1=\"t^2\" a2=\"t\" a3=\"-2\" a4=\"2\"/><output a0=\"q\"/></command>";
+    let circle = conic("c", "x^2 + y^2 = 4");
+    let parabola = conic("d", "y = x^2");
+    let (x, y) = (1.2496210676876531, 1.5615528128088303);
+    for (before, command, places) in [
+        (&circle, "Intersect|c|y = 0", [[-2.0, 0.0], [2.0, 0.0]]),
+        // Two of the four points are there.
+        (
+            &(circle.clone() + &parabola),
+            "Intersect|c|d",
+            [[-x, y], [x, y]],
+        ),
+        (&function.to_owned(), "Root|f", [[-1.0, 0.0], [1.0, 0.0]]),
+        (
+            &function.to_owned(),
+            "Roots|f|-3|3",
+            [[-1.0, 0.0], [1.0, 0.0]],
+        ),
+        (
+            &curve.to_owned(),
+            "Intersect|g|q",
+            [[-1.0, 1.0], [1.0, 1.0]],
+        ),
+    ] {
+        for (name, [x, y]) in ["P", "P_1", "P_{1}", "A1"]
+            .into_iter()
+            .flat_map(|name| places.map(|place| (name, place)))
+        {
+            let mut parts = command.split('|');
+            let command_name = parts.next().unwrap();
+            let inputs: String = parts
+                .enumerate()
+                .map(|(n, input)| format!(" a{n}=\"{input}\""))
+                .collect();
+            let imported = ok(&format!(
+                "{before}<command name=\"{command_name}\"><input{inputs}/><output a0=\"{name}\"/></command>
+                 <element type=\"point\" label=\"{name}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+            ));
+            let case = format!("{command} {name} ({x}, {y})");
+            assert!(
+                imported.skipped.is_empty(),
+                "{case}: {:?}",
+                imported.skipped
+            );
+            assert!(
+                imported.mismatched.is_empty(),
+                "{case}: {:?}",
+                imported.mismatched
+            );
+            let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+            let geo_kernel::Value::Point { x: u, y: v } = c.value(c.id(name).unwrap()) else {
+                panic!("{case} is undefined");
+            };
+            assert!(
+                (u - x).abs() < 1e-6 && (v - y).abs() < 1e-6,
+                "{case}: ({u}, {v})"
+            );
+            let points = c.ids().filter(|&id| {
+                c.kind(id) == geo_kernel::kernel::Kind::Point && !c.label(id).starts_with('\0')
+            });
+            assert_eq!(points.count(), 1, "{case}");
+        }
+    }
+}
+
 /// 50d: a drag leaves a conic with its matrix alone.
 #[test]
 fn a_conic_without_an_expression_is_made_from_its_matrix() {
