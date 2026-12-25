@@ -813,13 +813,33 @@ fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
             .any(|source| tokens(&source).any(named))
 }
 
-/// Whether `entry` reads a removed object whose name the kernel would
-/// read otherwise: as free function variables (`t`, `x`, `y`, `z`, also
-/// within a name such as `xt`) or as an empty cell, other than the ones it
-/// defines.
-fn reads_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    let variables = |token: &str| {
-        token.chars().all(|ch| "txyzei".contains(ch)) && token.chars().any(|ch| "txyz".contains(ch))
+/// Whether `entry` names an object of `gone` that it read `before` the
+/// deletion. The kernel would read the name otherwise `now`: `s12` as `s1 2`,
+/// `e` as Euler's number, `t` as a variable, `A1` as an empty cell. A line
+/// typed before the object did not read it.
+fn reads_removed_object(
+    entry: &Entry,
+    gone: &BTreeSet<String>,
+    before: Option<&Construction>,
+    now: &Construction,
+) -> bool {
+    let Some(before) = before.filter(|_| !gone.is_empty()) else {
+        return false;
+    };
+    let made = entry.labels.iter().filter_map(|label| before.id(label));
+    let read: BTreeSet<Id> = made.flat_map(|id| late::inputs(before, id)).collect();
+    let missing = |id| {
+        now.id(before.label(id))
+            .is_none_or(|id| now.is_blank_cell(id))
+    };
+    // A command typed again can give an output its label back at the end: a
+    // cell shows the name as a text until then.
+    let left_out = |id| {
+        let owner = |id| before.output_owner(id).unwrap_or(id);
+        entry.rhs().starts_with("$cell(")
+            && before
+                .ids()
+                .any(|other| owner(other) == owner(id) && !missing(other))
     };
     // A cell outside a range would come back as an empty cell
     // (`lookupLabel` with `autoCreate`); a range leaves it out.
@@ -834,11 +854,14 @@ fn reads_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
                 !word(before) && !word(after) && before != Some(':') && after != Some(':')
             })
     };
-    Bound::new(&entry.line).free_tokens().any(|token| {
-        gone.contains(token)
-            && (variables(token) || lone_cell(token))
-            && !entry.labels.iter().any(|label| label == token)
-    })
+    let named = |word: &str| {
+        let id = before.resolve_label(word).filter(|id| read.contains(id))?;
+        let label = before.label(id);
+        let cell = geo_kernel::spreadsheet::Address::parse(label).is_some();
+        let lost = gone.contains(label) && missing(id) && !left_out(id);
+        (lost && (!cell || lone_cell(word))).then_some("")
+    };
+    rename_line(&entry.line, &named, false) != entry.line
 }
 
 /// An identity to use until the active definition's later inputs exist.
@@ -2954,12 +2977,14 @@ impl Log {
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);
-                    // A line that read a removed object now reads its name as
-                    // a free variable (`b = t + 1` as a function of `t`): it
-                    // goes with the object, as its dependent does in the
-                    // reference.
+                    // A line that read a removed object now reads its name
+                    // otherwise (`b = t + 1` as a function of `t`): it goes
+                    // with the object, as its dependent does in the reference.
                     let mut stated = None;
-                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                    if replayed.is_ok()
+                        && c.len() > before
+                        && reads_removed_object(e, &gone, previous, &c)
+                    {
                         if c.rollback(checkpoint).is_ok() {
                             replayed = Err("reads a removed object".into());
                         }
@@ -3279,12 +3304,14 @@ impl Log {
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);
-                    // A line that read a removed object now reads its name as
-                    // a free variable (`b = t + 1` as a function of `t`): it
-                    // goes with the object, as its dependent does in the
-                    // reference.
+                    // A line that read a removed object now reads its name
+                    // otherwise (`b = t + 1` as a function of `t`): it goes
+                    // with the object, as its dependent does in the reference.
                     let mut stated = None;
-                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                    if replayed.is_ok()
+                        && c.len() > before
+                        && reads_removed_object(e, &gone, Some(previous), &c)
+                    {
                         if c.rollback(checkpoint).is_ok() {
                             replayed = Err("reads a removed object".into());
                         }
