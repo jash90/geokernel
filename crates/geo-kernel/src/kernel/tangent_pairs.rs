@@ -194,7 +194,7 @@ impl Construction {
             before.lines.insert(label, line);
             let d = TangentDef::of(self.defs[output.owner]);
             if let Some(d) = d.filter(|_| output.helper == slot) {
-                let labels = [d.input, d.conic].map(|id| self.labels[id.0].clone());
+                let labels = [d.input, d.conic].map(|id| self.label(id).to_owned());
                 let inputs = TangentInputs::kept(self, d);
                 before.pairs.insert(slot, (output.state, labels, inputs));
             }
@@ -235,9 +235,10 @@ impl Construction {
             } else if old.own == Some(saved) {
                 state = TangentState::read(self, d, [None; 2], Value::Undefined, continuous);
             } else {
+                // An axis is no object of the document and stays.
                 let made = labels.each_ref().map(|label| {
                     self.id(label)
-                        .is_some_and(|id| !made_anew[id.0])
+                        .is_some_and(|id| made_anew.get(id.0) != Some(&true))
                         .then_some(*inputs)
                 });
                 state = TangentState::read(self, d, made, line, continuous);

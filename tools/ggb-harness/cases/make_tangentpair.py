@@ -176,4 +176,9 @@ case("again", free, inside + [mv("P", 2, 0.5), run("SetCoords(P, 2, 0.5)"), mv("
 case("again", free, inside + [mv("P", 2, 0.5), run("UpdateConstruction()"), mv("P", -2, 0.5)])
 case("again", free, inside + [mv("P", 2, 0.5), run('Rename(P, "W")'), mv("W", -2, 0.5)])
 
+# an axis is no object of the document
+case("axis", [num("n", 1), pt("O", 0, 0), "c = Circle(O, 1 n)", "g = Tangent(xAxis, c)", pt("Q", 2, 1),
+              "R = Reflect(Q, g_1)", "S = Reflect(Q, g_2)"],
+     [reload, redefine("c = Circle(O, 1.1 n)"), mv("O", 1, 1), setn("n", 1.5)])
+
 cases.write()
