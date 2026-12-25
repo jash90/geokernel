@@ -6,6 +6,10 @@ use super::ggbscript::{allow_scripts, numbers};
 use super::*;
 use geo_kernel::kernel::control::{encode_text, DRAG_END, GGBSCRIPT, UPDATE};
 
+type Step = fn(&mut Harness<'_, App>);
+/// A label with the coordinates of its point.
+type Place = (&'static str, f64, f64);
+
 /// Counts in `k` the runs of the script that the end of a drag of B starts.
 fn counted(script: &str) -> Harness<'static, App> {
     let fields = ["B", GGBSCRIPT, DRAG_END, "SetValue(k, k + 1)"]
@@ -29,7 +33,7 @@ fn the_undo_of_a_typed_line_takes_the_drag_before_it_back_too() {
     drag(&mut h, world(0.0, 0.0), world(1.0, 1.0));
     typed(&mut h, 2.0, "Z = (-4, 3)");
     assert_eq!(h.state().wb.undo_depth(), (2, 0));
-    let steps: [(fn(&mut Harness<'_, App>), _, usize); 4] = [
+    let steps: [(Step, _, usize); 4] = [
         (undo, (0.0, 0.0), 2),
         (undo, (0.0, 0.0), 2),
         (redo, (1.0, 1.0), 2),
@@ -161,7 +165,7 @@ fn a_drag_and_a_stroke_of_the_pen_are_undone_one_by_one() {
     draw(&mut h, 2.0);
     let (from, to) = ((0.0, 0.0), (1.0, 1.0));
     assert_eq!(drawing(&h), (to, vec![1]));
-    let steps: [(fn(&mut Harness<'_, App>), _, Vec<usize>); 4] = [
+    let steps: [(Step, _, Vec<usize>); 4] = [
         (undo, to, vec![]),
         (undo, from, vec![]),
         (redo, to, vec![]),
@@ -184,7 +188,7 @@ fn the_undo_of_the_eraser_draws_the_stroke_again_and_takes_a_drag_back() {
     let (from, to) = ((0.0, 0.0), (1.0, 1.0));
     assert_eq!(drawing(&h), (to, vec![]));
     assert_eq!(h.state().wb.undo_depth(), (3, 0));
-    let steps: [(fn(&mut Harness<'_, App>), _, Vec<usize>); 6] = [
+    let steps: [(Step, _, Vec<usize>); 6] = [
         (undo, from, vec![1]),
         (undo, from, vec![1]),
         (undo, from, vec![]),
@@ -226,11 +230,9 @@ fn a_stroke_at_once_after_an_undo_goes_on_with_the_stroke_that_is_left() {
     assert_eq!(drawing(&h).1, [2]);
 }
 
-type Step = fn(&mut Harness<'_, App>);
-
-const A: (&str, f64, f64) = ("A", 0.0, 0.0);
-const DRAGGED: (&str, f64, f64) = ("A", 1.0, 1.0);
-const Z: (&str, f64, f64) = ("Z", -4.0, 3.0);
+const A: Place = ("A", 0.0, 0.0);
+const DRAGGED: Place = ("A", 1.0, 1.0);
+const Z: Place = ("Z", -4.0, 3.0);
 
 fn drag_a(h: &mut Harness<'_, App>) {
     drag(h, world(0.0, 0.0), world(1.0, 1.0));
@@ -249,7 +251,7 @@ fn use_point_tool(h: &mut Harness<'_, App>, from: Pos2, by: egui::Vec2) {
 }
 
 /// Plays the steps on the point A and compares the points after each one.
-fn check(steps: &[(Step, &[(&str, f64, f64)])]) {
+fn check(steps: &[(Step, &[Place])]) {
     let mut h = harness("A = (0, 0)");
     for (n, (step, expected)) in steps.iter().enumerate() {
         step(&mut h);
@@ -262,7 +264,7 @@ fn check(steps: &[(Step, &[(&str, f64, f64)])]) {
 
 #[test]
 fn a_new_point_and_its_drag_with_the_point_tool_are_one_step() {
-    const B: (&str, f64, f64) = ("B", -2.0, 2.0);
+    const B: Place = ("B", -2.0, 2.0);
     let new: Step = |h| use_point_tool(h, world(-3.0, 1.0), egui::vec2(50.0, -50.0));
     check(&[
         (new, &[A, B]),
@@ -284,7 +286,7 @@ fn a_new_point_and_its_drag_with_the_point_tool_are_one_step() {
 
 #[test]
 fn a_point_that_the_point_tool_finds_is_dragged_as_with_the_move_tool() {
-    const FURTHER: (&str, f64, f64) = ("A", 2.0, 2.0);
+    const FURTHER: Place = ("A", 2.0, 2.0);
     let found: Step = |h| use_point_tool(h, world(1.0, 1.0), egui::vec2(50.0, -50.0));
     check(&[
         (drag_a, &[DRAGGED]),
@@ -300,7 +302,7 @@ fn a_point_that_the_point_tool_finds_is_dragged_as_with_the_move_tool() {
 /// moves by a pixel or more.
 #[test]
 fn a_shaky_click_of_the_point_tool_is_no_step() {
-    const B: (&str, f64, f64) = ("B", -3.0, 1.0);
+    const B: Place = ("B", -3.0, 1.0);
     let shaky: Step = |h| use_point_tool(h, world(-3.0, 1.0), egui::vec2(4.0, -2.0));
     check(&[
         (shaky, &[A, B]),
@@ -351,7 +353,7 @@ fn escape_in_the_drag_of_a_new_point_leaves_the_point_and_its_step() {
 /// any other drag.
 #[test]
 fn a_drag_that_ends_outside_the_drawing_is_a_step() {
-    const EDGE: (&str, f64, f64) = ("A", -10.0, 0.0);
+    const EDGE: Place = ("A", -10.0, 0.0);
     let out: Step = |h| {
         let from = world(0.0, 0.0);
         drag(h, from, egui::pos2(ALGEBRA_WIDTH / 2.0, from.y));

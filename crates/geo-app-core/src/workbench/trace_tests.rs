@@ -332,7 +332,7 @@ fn the_undo_and_the_redo_of_a_traced_drag_write_rows() {
                     }
                     wb.end_drag(Some(id), true);
                 }
-                line => _ = wb.run_line(line).unwrap(),
+                line => wb.run_line(line).unwrap(),
             }
             let rows = cells(&wb).into_iter().filter(|cell| cell.starts_with('A'));
             rows.skip(1).map(|cell| cell[3..].to_owned()).collect()

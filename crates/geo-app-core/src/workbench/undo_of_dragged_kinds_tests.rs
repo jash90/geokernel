@@ -165,6 +165,7 @@ fn a_point_in_a_region_goes_back_in_its_region() {
 /// The reference writes the later place of a polar point by its distance and
 /// angle, and reads it again.
 #[test]
+#[allow(clippy::approx_constant)]
 fn a_polar_point_comes_back_from_its_distance_and_angle() {
     let mut wb = opened("P = (2; 45°)", &[]);
     let start = (1.4142135623730951, 1.414213562373095);

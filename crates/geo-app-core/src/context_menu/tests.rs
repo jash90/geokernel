@@ -79,9 +79,11 @@ fn rename_takes_a_free_name_and_refuses_a_taken_one() {
     assert!(app.wb.construction().id("P").is_some());
 }
 
-/// Plays steps on the point A and the object `label`: whether A is at (1, 1)
-/// and not at the origin, whether `label` is locked, and whether Z is there.
-fn check_lock(object: &str, steps: &[(fn(&mut App), (bool, bool, bool))]) {
+type Step = fn(&mut App);
+
+/// Plays steps on the point A and the object b: whether A is at (1, 1) and
+/// not at the origin, whether b is locked, and whether Z is there.
+fn check_lock(object: &str, steps: &[(Step, (bool, bool, bool))]) {
     let mut app = app(&format!("A = (0, 0)\n{object}"));
     for (n, (step, expected)) in steps.iter().enumerate() {
         step(&mut app);
@@ -96,20 +98,20 @@ fn check_lock(object: &str, steps: &[(fn(&mut App), (bool, bool, bool))]) {
     }
 }
 
-const DRAG: fn(&mut App) = |app| {
+const DRAG: Step = |app| {
     let a = id(app, "A");
     app.wb.begin_drag(Some(a));
     app.wb.drag_point(a, 1.0, 1.0);
     app.wb.end_drag(Some(a), true);
 };
-const LOCK: fn(&mut App) = |app| {
+const LOCK: Step = |app| {
     let object = id(app, "b");
     app.open_context_menu_at(Some(object), (0.0, 0.0));
     app.run_context_item(MenuItem::Fixed);
 };
-const TYPE: fn(&mut App) = |app| app.wb.run_line("Z = (-4, 3)").unwrap();
-const UNDO: fn(&mut App) = |app| assert!(app.wb.undo());
-const REDO: fn(&mut App) = |app| assert!(app.wb.redo());
+const TYPE: Step = |app| app.wb.run_line("Z = (-4, 3)").unwrap();
+const UNDO: Step = |app| assert!(app.wb.undo());
+const REDO: Step = |app| assert!(app.wb.redo());
 
 /// The reference stores the lock of a text or a button alone, and undoes it
 /// alone. The chains are recorded from it.
