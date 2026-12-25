@@ -1358,15 +1358,12 @@ fn paint_layer<'c>(
                     if let Some(contour) = geo_kernel::plot::area::integral(c, id, &frame) {
                         draw_area(&contour);
                     }
-                    let mid = a.max(xmin).midpoint(b.min(xmax));
-                    if a != b && c.drawing_style(id).show_label {
-                        let front = c.function_value(f, mid).filter(|v| v.is_finite());
-                        let back = g.map_or(0.0, |g| geo_kernel::plot::area::value(c, g, mid));
-                        if let Some(front) = front {
+                    if c.drawing_style(id).show_label {
+                        if let Some(at) = integral_label(c, ([a, b], f, g), t, (w, h)) {
                             labels.push(label(
                                 id,
                                 Cow::Borrowed(c.label(id)),
-                                screen(mid, front.midpoint(back)),
+                                at,
                                 color(id),
                                 Align2::LEFT_BOTTOM,
                             ));
@@ -2279,6 +2276,40 @@ fn curve_regions(
         Value::Curve { .. } => closed(paths),
         _ => Vec::new(),
     }
+}
+
+/// Where the label of an integral goes: below the middle of the area on the
+/// screen, or inside it when it lies between two functions
+/// (`DrawIntegral.update`, `DrawIntegralFunctions.update`).
+fn integral_label(
+    c: &Construction,
+    ([a, b], f, g): ([f64; 2], Id, Option<Id>),
+    t: &ViewTransform,
+    (w, h): (f64, f64),
+) -> Option<(f64, f64)> {
+    let (left, _) = t.screen_to_world(0.0, 0.0);
+    let (right, _) = t.screen_to_world(w, 0.0);
+    // five units of the world, and five pixels between two functions
+    let pad = g.map_or(5.0, |_| 5.0 / t.xscale());
+    let (a, b) = (a.max(left - pad), b.min(right + pad));
+    let round = |v: f64| (v + 0.5).floor();
+    let screen = |x, y| t.world_to_screen(x, y);
+    let Some(g) = g else {
+        let x = round(screen(a, 0.0).0.midpoint(screen(b, 0.0).0)) - 6.0;
+        let y = screen(0.0, 0.0).1.trunc() - f64::from(label_font());
+        return ((b - a).abs() > 1e-8).then_some((x, y));
+    };
+    // `toClippedScreenCoordX`, `toClippedScreenCoordY`
+    let clip = |v: f64, size: f64| match round(v) {
+        _ if v < 0.0 => -1.0,
+        _ if v > size => size + 1.0,
+        pixel => pixel,
+    };
+    let x = round(clip(screen(a, 0.0).0, w).midpoint(clip(screen(b, 0.0).0, w)));
+    let at = t.screen_to_world(x, 0.0).0;
+    let [front, back] = [f, g].map(|side| geo_kernel::plot::area::value(c, side, at));
+    let y = clip(screen(0.0, front.midpoint(back)).1, h);
+    y.is_finite().then_some((x, y))
 }
 
 fn object_label<'a>(

@@ -142,3 +142,8 @@ fn every_chart_is_labelled_at_the_last_point_of_its_path() {
             .any(|command| line.contains(command))
     });
 }
+
+#[test]
+fn an_integral_is_labelled_under_the_axis_and_the_area_between_two_functions_inside() {
+    compare(4, |line| line.contains("Integral("));
+}
