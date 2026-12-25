@@ -85,29 +85,29 @@ funcrest-slowplot-012: g u
 funcrest-slowplot-013: g u
 funcrest-slowplot-014: g u
 funcrest-slowplot-015: g h k
-geomclip-carrier-001: (not opened)
-geomclip-carrier-002: (not opened)
-geomclip-carrier-003: (not opened)
-geomclip-carrier-004: (not opened)
+geomclip-carrier-001: s_{1} t_{1}
+geomclip-carrier-002: s_{1} t_{1}
+geomclip-carrier-003: s_{1} t_{1}
+geomclip-carrier-004: s_{1} t_{1}
 geomextras-rigidpolygon-001: D E F d e f p
 geomextras-rigidpolygon-002: D E F d e f p
 geomforms-rigidpolygon-002: D E F d e f q
 geomforms-rigidpolygon-003: D E F d e f q
-georestclip-homogeneous-001: (not opened)
-georestclip-longcarrier-001: (not opened)
+georestclip-homogeneous-001: s_{1}
+georestclip-longcarrier-001: s_{1}
 georestclip-longpath-001: (not saved)
-georestclip-paths-001: (not opened)
-georestclip-region-001: (not opened)
+georestclip-paths-001: q_{1}
+georestclip-region-001: q_{1}
 implicit-barycentric-002: c
 implicit-trianglecurve-001: c
 implicit-trianglecurve-002: c
 implicit-trianglecurve-003: c
-inlineargs-equations-024: (not opened)
+inlineargs-equations-024: s_{1}
 keptvalues-pointgrowth-002: +B
 logic-defined-008: d
 logic-definedreview-004: b
-misc-alias-004: (not opened)
-misc-alias-005: (not opened)
+misc-alias-004: q_{1}
+misc-alias-005: q_{1}
 outlying-relation-001: (not saved)
 relationreview-arcs-001: (not saved)
 relationreview-asymptotes-001: (not saved)

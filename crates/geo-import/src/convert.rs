@@ -1390,12 +1390,13 @@ impl Converter {
     }
 
     /// Runs a line on the scratch construction. The line is accepted only when
-    /// it creates exactly the objects the file has for it. The outer error is
-    /// a bug: a line the kernel refused that nevertheless changed it, or
-    /// created other objects than it was told to (the forms the importer
-    /// writes cannot, and are checked before the run).
+    /// it creates exactly the objects the file has for it. A line that makes
+    /// other ones is taken back: how many a command gives can depend on more
+    /// than the file tells. The outer error is a bug: a line the kernel
+    /// refused that nevertheless changed it.
     fn run(&mut self, line: &str, expected: &[String]) -> Result<Result<(), String>, ImportError> {
         let before = self.kernel.len();
+        let start = self.kernel.checkpoint();
         let vacancies: BTreeSet<_> = expected
             .iter()
             .filter(|label| {
@@ -1443,9 +1444,17 @@ impl Converter {
                 );
                 Ok(Ok(()))
             }
-            Ok(_) => Err(ImportError::Internal(format!(
-                "`{line}` created {created} objects, expected {expected:?}"
-            ))),
+            Ok(_) => {
+                let reason = format!("`{line}` created {created} objects, expected {expected:?}");
+                // A cell that was filled cannot be emptied again.
+                if !vacancies.is_empty() || self.kernel.rollback(start).is_err() {
+                    return Err(ImportError::Internal(reason));
+                }
+                let kernel = &self.kernel;
+                self.constants_made
+                    .retain(|label| kernel.id(label).is_some());
+                Ok(Err(reason))
+            }
             Err(e) if self.kernel.len() == before => Ok(Err(e)),
             Err(e) => Err(ImportError::Internal(format!(
                 "`{line}` failed ({e}) after it had created objects"

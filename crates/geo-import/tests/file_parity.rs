@@ -424,6 +424,53 @@ fn a_function_typed_as_an_equation_stays_a_function() {
     }
 }
 
+/// A square p and a line l that crosses it, with the command after them.
+fn crossed_square(command: &str) -> Imported {
+    let points = [
+        ("A", 0, 0),
+        ("B", 6, 0),
+        ("C", 6, 5),
+        ("D", 0, 5),
+        ("U", -2, 2),
+        ("V", 9, 2),
+    ]
+    .map(|(label, x, y)| {
+        format!(
+            "<element type=\"point\" label=\"{label}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+        )
+    })
+    .concat();
+    ok(&format!(
+        "{points}<command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\" a3=\"D\"/><output a0=\"p\"/></command>
+         <command name=\"Line\"><input a0=\"U\" a1=\"V\"/><output a0=\"l\"/></command>
+         {command}
+         <command name=\"Midpoint\"><input a0=\"A\" a1=\"C\"/><output a0=\"M\"/></command>"
+    ))
+}
+
+#[test]
+fn a_command_that_gives_other_objects_is_left_out_alone() {
+    let imported = crossed_square(
+        "<command name=\"IntersectPath\"><input a0=\"l\" a1=\"p\"/><output a0=\"s\"/></command>
+         <command name=\"Length\"><input a0=\"s\"/><output a0=\"n\"/></command>",
+    );
+    let reasons: Vec<_> = imported
+        .skipped
+        .iter()
+        .map(|s| (s.label.as_str(), s.reason.as_str()))
+        .collect();
+    assert_eq!(reasons.len(), 2, "{reasons:?}");
+    assert_eq!(reasons[0].0, "s");
+    assert!(reasons[0].1.contains("objects, expected"), "{reasons:?}");
+    assert_eq!(reasons[1], ("n", "depends on the skipped object `s`"));
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    assert!(c.value(c.id("M").unwrap()).is_defined());
+    // Nothing of the refused command stays.
+    assert!(c
+        .ids()
+        .all(|id| c.label(id) != "s" && !c.label(id).starts_with("s_")));
+}
+
 /// The one output that this program writes of the intersection of a path with
 /// a circle about the origin through (4, 0).
 #[test]
