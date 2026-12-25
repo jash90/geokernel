@@ -348,8 +348,8 @@ fn misplaced_lists_are_errors() {
     for line in [
         "b = {1, 2",
         "b = {1, , 2}",
-        "b = l < 3",
-        "b = {true} && true",
+        "b = l < A",
+        "b = l && true",
         "f(x) = {x, 1}",
         "f(x) = x + l(1)",
         "f(x) = Sum({x})",
@@ -363,6 +363,10 @@ fn misplaced_lists_are_errors() {
         assert!(exec(&mut c, line).is_err(), "`{line}` was accepted");
         assert_eq!(c.len(), 3, "`{line}` left an object behind");
     }
+    // The other comparisons and logic go member by member (`MyList.apply`).
+    let c = load(&format!("{base}\nb = l < a\nd = {{true, false}} && true")).unwrap();
+    assert_eq!(elems(&c, "b"), "{1, 0}");
+    assert_eq!(elems(&c, "d"), "{true, false}");
     // Lists compare by their elements (`ExpressionNode.isEqual`).
     let c = load(&format!(
         "{base}\nb = l == l\nd = l != {{1, 3}}\ne = l == a"

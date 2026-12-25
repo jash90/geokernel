@@ -86,6 +86,72 @@ fn is_arc(c: &Construction, nodes: &[Node], i: usize) -> bool {
     matches!(nodes[i], Node::Obj(id) if matches!(c.kind(id), Kind::Arc | Kind::Sector))
 }
 
+/// Whether node `i` is a comparison, a logic operator or `!`. With a list it
+/// gives a list, which keeps numbers in place of its booleans when an object
+/// is read (see [`member_test_type`]), and is still an operand of logic.
+pub(super) fn is_member_test(nodes: &[Node], i: usize) -> bool {
+    match nodes[i] {
+        Node::Bin(op, ..) => op.is_comparison() || op.is_logic(),
+        Node::Un(op, _) => op == Un::Not,
+        _ => false,
+    }
+}
+
+/// Whether the tree at `i` is made of constants only, so that the list it
+/// gives is no `AlgoDependentListExpression`.
+pub(super) fn is_independent(nodes: &[Node], i: u32) -> bool {
+    let node = nodes[i as usize];
+    let constant = matches!(
+        node,
+        Node::Num(_)
+            | Node::MinusOne
+            | Node::Degree
+            | Node::AngleLiteral(_)
+            | Node::Bool(_)
+            | Node::List(..)
+            | Node::Item(_)
+            | Node::Un(..)
+            | Node::Bin(..)
+    ) && !matches!(node, Node::Bin(op, ..) if op.is_command());
+    constant && super::children(&node).all(|child| is_independent(nodes, child))
+}
+
+/// `MyList.apply` for `<`, `<=`, `>`, `>=` and the logic operators: member by
+/// member, or every member with the other operand. The members are booleans
+/// in a constant list, and the numbers 1 and 0 in a list that depends on an
+/// object (`MyBoolean` is a `NumberValue`).
+fn member_test_type(nodes: &[Node], op: Bin, operands: [(usize, Ty); 2]) -> Result<Ty, String> {
+    let logic = op.is_logic();
+    let mut nested = false;
+    let mut members = [Ty::Bool; 2];
+    for (member, (i, ty)) in members.iter_mut().zip(operands) {
+        *member = match ty {
+            Ty::List(Elem::Empty) if logic => Ty::Bool,
+            Ty::List(Elem::Num) if logic && is_member_test(nodes, i) => Ty::Bool,
+            Ty::List(Elem::List) if !logic => {
+                nested = true;
+                Ty::Num(0)
+            }
+            Ty::List(elem) => ty_of(elem)?,
+            ty => ty,
+        };
+        if !logic && !matches!(member, Ty::Num(_) | Ty::Bool) {
+            return Err("only numbers can be ordered".into());
+        }
+    }
+    scalar_binary_type(op, members[0], members[1])?;
+    Ok(Ty::List(if nested {
+        Elem::List
+    } else if operands
+        .iter()
+        .all(|&(i, _)| is_independent(nodes, i as u32))
+    {
+        Elem::Bool
+    } else {
+        Elem::Num
+    }))
+}
+
 /// What `check` returns: the type, depth, cost and variable count of every
 /// node, in the order of the arena.
 pub(crate) type Checked = (Vec<Ty>, Vec<u32>, Vec<u64>, Vec<u64>);
@@ -488,10 +554,17 @@ fn type_node(
                 {
                     Ty::Vec
                 }
+                Ty::List(Elem::Num) if op == Un::Not && is_member_test(nodes, a) => {
+                    Ty::List(Elem::Bool)
+                }
                 t => operand_type(c, nodes, a, t),
             };
+            let ty = match unary_type(op, ta)? {
+                Ty::List(Elem::Bool) if !is_independent(nodes, a as u32) => Ty::List(Elem::Num),
+                ty => ty,
+            };
             (
-                unary_type(op, ta)?,
+                ty,
                 1 + state.depth[a],
                 state.cost[a].saturating_add(1),
                 state.vars[a],
@@ -551,6 +624,11 @@ fn type_node(
             } else if equality && (ta == Ty::Object || tb == Ty::Object) && simple(ta) && simple(tb)
             {
                 Ty::Bool
+            } else if !equality
+                && (op.is_comparison() || op.is_logic())
+                && [ta, tb].iter().any(|t| matches!(t, Ty::List(_)))
+            {
+                member_test_type(nodes, op, [(a, ta), (b, tb)])?
             } else {
                 binary_type(op, ta, tb)?
             };
@@ -1832,7 +1910,6 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         // `ExpressionNode.isEqual`: two lists by their elements
         // (`MyList.isEqual`), a list and another value are not equal
         _ if matches!(op, Bin::Equal | Bin::NotEqual) => Ok(Ty::Bool),
-        _ if op.is_comparison() || op.is_logic() => Err("comparing lists is not supported".into()),
         // `MyList.apply`: element by element, or every element with the
         // other operand
         _ if matches!(a, Ty::List(Elem::List)) || matches!(b, Ty::List(Elem::List)) => {

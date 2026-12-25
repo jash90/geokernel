@@ -2767,6 +2767,15 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op @ (Bin::Parallel | Bin::Perpendicular), a, b) => {
                 self.line_test_list(op, a, b)
             }
+            Node::Bin(..) | Node::Un(..)
+                if super::types::is_member_test(&self.e.nodes, i as usize) =>
+            {
+                let run = self.member_tests(i)?;
+                if !super::types::is_independent(&self.e.nodes, i) {
+                    self.booleans_to_numbers(run, super::MAX_DEPTH)?;
+                }
+                Some(run)
+            }
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
             Node::RootList(a) => self.root_list(a),
@@ -3249,6 +3258,35 @@ impl<const M: bool> Ctx<'_, M> {
         Some((start, len))
     }
 
+    /// The list node `i` gives with the booleans of a comparison or of logic:
+    /// what a text shows.
+    pub(super) fn member_tests(&self, i: u32) -> Option<(u32, u32)> {
+        match self.node(i) {
+            Node::Bin(op, a, b) if super::types::is_member_test(&self.e.nodes, i as usize) => {
+                self.list_binary(op, a, b)
+            }
+            Node::Un(Un::Not, a) => self.list_unary(Un::Not, a),
+            _ => self.list(i),
+        }
+    }
+
+    /// `MyList.addResult` in a dependent list: `toGeoElement` of a boolean,
+    /// which is a `NumberValue`, is the number 1 or 0.
+    fn booleans_to_numbers(&self, (start, len): (u32, u32), depth: u32) -> Option<()> {
+        let lists = self.lists?;
+        let depth = depth.checked_sub(1)?;
+        lists.charge(u64::from(len)).then_some(())?;
+        for i in start..start + len {
+            let slot = lists.read(self.c, i);
+            if let Some(run) = slot.run() {
+                self.booleans_to_numbers(run, depth)?;
+            } else if let Value::Bool(value) = slot.value {
+                lists.set(i, Slot::number(bool_number(value)));
+            }
+        }
+        Some(())
+    }
+
     /// `MyList.apply` of a two-operand operation: element by element, or
     /// every element with the other operand. Lists of unequal length give
     /// an empty list; a point or vector result is a point.
@@ -3439,6 +3477,7 @@ impl<const M: bool> Ctx<'_, M> {
         for k in 0..n {
             let slot = match slot_val(&lists.read(self.c, s + k)) {
                 Val::B(b, _) if op == Un::Not => Slot::boolean(!b),
+                Val::N(x) if op == Un::Not => Slot::boolean(x == 0.0),
                 Val::B(b, _) => Slot::number(scalar(op, bool_number(b), false)),
                 Val::N(x) => Slot::number(scalar(op, x, false)),
                 // the element is a `GeoVec2D`: a complex number for the
@@ -4050,6 +4089,17 @@ pub(super) fn combine(op: Bin, x: Val, y: Val, complex_scalar: bool) -> Slot {
         Val::B(b, _) => Val::N(bool_number(b)),
         v => v,
     };
+    if op.is_comparison() || op.is_logic() {
+        // a member of a dependent list of booleans is the number 1 or 0
+        let boolean = |v: Val| match v {
+            Val::N(v) if op.is_logic() => Val::B(v != 0.0, true),
+            v => v,
+        };
+        return match logic(op, boolean(x), boolean(y)) {
+            Val::B(value, _) => Slot::boolean(value),
+            _ => Slot::undefined(Kind::Boolean),
+        };
+    }
     let (x, y) = (number(x), number(y));
     let r = match (op, x, y) {
         (Bin::Pow | Bin::RootPow, Val::N(a), Val::N(e)) => Val::N(math::my_pow(a, e)),

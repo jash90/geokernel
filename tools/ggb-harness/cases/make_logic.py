@@ -243,4 +243,23 @@ case("definedproducts", ["a = -1.001", "b = -1", "f(x) = a*(b*?)", "d = Defined(
 case("definedproducts", ["f(x) = ?+0*If(true, 2, 3)", "d = Defined(f)"], [])
 case("definedproducts", ["r(x) = x", "f(x) = ?+0*r(x)", "d = Defined(f)"], [])
 
+# Comparisons and logic with a list go member by member.
+member = "memberwise"
+numbers = ["a = 2", "l = {1, 2, 3}", "m = {3, 2, 1}"]
+case(member, numbers + ["b = l < a", "c = l <= 2", "d = a > l", "e = l >= m", "f = l < {1, 2}", "g = l < {}", "h = {} < 2",
+                        "i = {1, 2} < 2", "j = (l < a) == {true, false, false}", "k = l > (a - 1)", "n = 2 < l"],
+     [setn("a", 3), setn("a", 0), {"action": "reload_ggb"}])
+case(member, ["t = true", "l = {true, false}", "m = {true, true}", "b = l && t", "c = l || false", "d = t && l",
+              "e = l && m", "f = l || m", "g = l && {true}", "h = {true, false} && true", "i = l ⊕ m", "j = l -> m",
+              "k = !l"], [{"action": "reload_ggb"}])
+case(member, ["l = {{1, 2}, {3, 4}}", "b = l < 3", "c = l < {{2, 2}, {2, 2}}",
+              "e = l < {2, 4}"], [])
+case(member, numbers + ["b = Sum(l < 3)", "d = CountIf(x == true, l < a)", "e = Element(l < a, 1)", "g = Length(l < a)", "h = (l < a) + 1", "i = 2 (l < a)"], [setn("a", 4), setn("a", 1)])
+case(member, ['l = {"a", "b"}', 'c = l == "a"', 'd = {"a"} == {"a"}'], [])
+case(member, ["A = (1, 2)", "l = {A, (3, 4)}"], [])
+case(member, ["l = {1, ?, inf}", "b = l < 2", "c = l > ?", "d = {30°, 90°} < 45°"], [])
+case(member, numbers + ["b = Text(l < a)", 'c = "" + (l < a)', "d = (l < a) && (l > 0)", "e = l < a && true",
+                        "f = 1 < l < 3", "g = 1 < l <= m", "h = !(l < a)", "i = !(!(l < a) && l > 0)"], [setn("a", 3)])
+case(member, numbers + ["f(x) = x^2", "b = Sequence(k, k, 1, 4) < 3", "c = Zip(p < 2, p, l)", "d = {f(1), f(2)} < 2", "h = {true} == true"], [])
+
 cases.write()
