@@ -136,7 +136,15 @@ impl Construction {
         let mut restored = [None; 2];
         for (slot, source) in restored.iter_mut().zip(bounds) {
             if let Some(source) = source {
-                match self.slider_bound(Some(id), source) {
+                let mut bound = self.slider_bound(Some(id), source);
+                if bound.is_err() {
+                    // `a12` was `a1 * 2` when the slider `a` was typed
+                    let own = self.labels[id.0].clone();
+                    self.by_label.remove(&own);
+                    bound = self.slider_bound(Some(id), source);
+                    self.by_label.insert(own, id);
+                }
+                match bound {
                     Ok(bound) => *slot = Some(bound),
                     Err(error) => {
                         self.discard_since(checkpoint);

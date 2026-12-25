@@ -274,6 +274,21 @@ fn a_command_on_geometry_in_place_stays_an_end() {
     }
 }
 
+/// `w12` is `w1 * 2` where the slider `w` is typed. A file sets the ends when
+/// `w` is there as well.
+#[test]
+fn an_end_that_starts_with_the_name_of_the_slider_survives_a_file() {
+    for zero in ZEROS {
+        let mut w = at_one(&["w1 = 8"], zero, "w12");
+        let mut again = reopened(&w);
+        for w in [&mut reopened(&again), &mut again, &mut w] {
+            assert_eq!(slider(w), stays(16.0), "{zero}");
+            run(w, &["w1 = 3"]);
+            assert_eq!(slider(w), stays(6.0), "{zero}");
+        }
+    }
+}
+
 /// A slider without a value stays without one when an undefined end goes, and
 /// the next number is cut at the end that is left.
 #[test]
