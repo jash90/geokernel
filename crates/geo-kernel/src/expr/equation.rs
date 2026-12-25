@@ -940,7 +940,9 @@ impl Builder {
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
             Node::Call(..) | Node::ListOp(..)
-                if matches!(self.powers, Powers::Evaluate) && self.is_function_fold(c, i) =>
+                if matches!(self.powers, Powers::Evaluate)
+                    && self.is_function_fold(c, i)
+                    && !self.draws_numbers(i) =>
             {
                 self.expansion_work.get_or_insert(MAX_FOLD_EXPANSION);
                 let terms = self.unroll_fold(c, i).ok_or(NotPolynomial::ImplicitCurve)?;

@@ -154,6 +154,22 @@ fn a_derivative_of_too_many_terms_keeps_no_tree() {
     }
 }
 
+#[test]
+fn the_integral_of_a_sum_draws_its_random_numbers() {
+    let mut c = Construction::new();
+    c.set_random_seed(1);
+    for line in [
+        "f(x) = Sum(1 + random() x, k, 1, 3)",
+        "i = Integral(f, 0, 1)",
+    ] {
+        crate::script::exec(&mut c, line).unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+    let crate::Value::Number(area) = c.value(c.id("i").unwrap()) else {
+        panic!("no number")
+    };
+    assert!(area > 3.0 && area < 4.5, "{area}");
+}
+
 /// Writing a random number as a fraction must not draw it again: the draws
 /// of the whole construction come from one generator.
 #[test]
