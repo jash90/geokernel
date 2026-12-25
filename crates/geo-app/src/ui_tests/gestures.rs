@@ -529,19 +529,15 @@ fn a_second_finger_suspends_the_drag_and_pinches_the_view() {
         h.state().camera.unwrap().xscale > scale * 1.05,
         "the view zoomed in"
     );
-    // The drag and the pinch are steps of their own (the owner's rule,
-    // `OwnerRules::view_changes_are_steps`): undo takes the pinch back first,
-    // then the drag.
+    // The drag and the pinch are steps of their own. The step of the view
+    // holds the whole document, so its undo takes the drag before it back
+    // too, as recorded with a pan.
     assert_eq!(h.state().wb.undo_depth(), (2, 0));
     undo(&mut h);
-    assert_eq!(
-        point_x(&h, "A"),
-        dragged_to,
-        "the view step keeps the point"
-    );
+    assert_eq!(point_x(&h, "A"), 0.0);
     assert!((h.state().camera.unwrap().xscale - scale).abs() < 1e-9);
     undo(&mut h);
-    assert_eq!(point_x(&h, "A"), 0.0, "the drag step puts A back");
+    assert_eq!(point_x(&h, "A"), 0.0);
     assert!(!h.state().wb.can_undo());
 }
 
@@ -599,14 +595,18 @@ fn a_release_and_a_press_in_one_frame_end_the_drag_and_start_a_new_press() {
     h.run();
     assert_ne!(camera(&h).0, cam.0, "the second press panned the view");
     assert_eq!(point(&h, "A").0, 2.0);
-    // The drag of A is one undo step of its own, and the pan after it one
-    // of its own too (the owner's rule,
-    // `OwnerRules::view_changes_are_steps`).
+    // The drag of A is a step, and the pan after it one of its own. Undo of
+    // the pan takes the drag back too; redo sets A first, then pans.
     undo(&mut h);
-    assert_eq!(point(&h, "A").0, 2.0, "the pan's step keeps the point");
+    assert_eq!((point(&h, "A").0, camera(&h)), (0.0, cam));
     undo(&mut h);
-    assert_eq!(point(&h, "A").0, 0.0);
+    assert_eq!((point(&h, "A").0, camera(&h)), (0.0, cam));
     assert!(!h.state().wb.can_undo());
+    redo(&mut h);
+    assert_eq!((point(&h, "A").0, camera(&h)), (2.0, cam));
+    redo(&mut h);
+    assert_eq!(point(&h, "A").0, 2.0);
+    assert_ne!(camera(&h).0, cam.0);
 }
 
 /// With the earlier code (the release decided at the frame's end, at the

@@ -2,7 +2,9 @@
 //! that runs its click script, a slider whose update script follows and an
 //! input box whose submitted text reaches its script.
 
-use super::{at, click, drag, harness, redo, undo, ALGEBRA_WIDTH, SPLITTER, TOOLBAR_HEIGHT};
+use super::{
+    at, click, drag, harness, labels, redo, undo, ALGEBRA_WIDTH, SPLITTER, TOOLBAR_HEIGHT,
+};
 use crate::geom::ToEgui;
 use eframe::egui;
 use egui_kittest::kittest::Queryable;
@@ -27,7 +29,7 @@ fn object_script(label: &str, script: &str) -> String {
     format!("$objectScripts({fields})")
 }
 
-fn numbers<const N: usize>(
+pub(super) fn numbers<const N: usize>(
     h: &egui_kittest::Harness<'_, crate::app::App>,
     labels: [&str; N],
 ) -> [f64; N] {
@@ -38,7 +40,7 @@ fn numbers<const N: usize>(
     })
 }
 
-fn allow_scripts(h: &mut egui_kittest::Harness<'_, crate::app::App>) {
+pub(super) fn allow_scripts(h: &mut egui_kittest::Harness<'_, crate::app::App>) {
     h.get_by_label(text::label(Label::ScriptsRun)).click();
     h.run();
 }
@@ -216,14 +218,16 @@ fn enter_in_an_unchanged_input_box_runs_the_update_scripts_of_its_object() {
 }
 
 /// A script may delete what the pointer holds, or objects before it: the
-/// drag and the click end without touching what is gone.
+/// drag and the click end without touching what is gone. What a script does
+/// in a drag stays when the drag is undone, and a drag that loses its object
+/// is no step (recorded for `Delete` and `Rename`).
 #[test]
 fn a_script_may_delete_the_object_under_the_pointer() {
-    for script in [
-        "Delete(a)",
-        "Delete(P)",
-        "Delete(c)",
-        "Rename(c, \"longer\")",
+    for (script, steps, left) in [
+        ("Delete(a)", 1, &["c", "P"][..]),
+        ("Delete(P)", 0, &["c", "a"]),
+        ("Delete(c)", 1, &["a", "P"]),
+        ("Rename(c, \"longer\")", 1, &["longer", "a", "P"]),
     ] {
         // the point and the slider each delete or rename objects in a drag
         let source = format!(
@@ -238,24 +242,27 @@ fn a_script_may_delete_the_object_under_the_pointer() {
         let on_point = rect.min.egui() + egui::vec2(x as f32, y as f32);
         drag(&mut h, on_point, on_point + egui::vec2(60.0, 30.0));
         assert!(!h.state().wb.gesture_open(), "{script}");
-        assert_eq!(h.state().wb.undo_depth(), (1, 0), "{script}");
+        assert_eq!(h.state().wb.undo_depth(), (steps, 0), "{script}");
         let from = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
         drag(&mut h, from, from + egui::vec2(94.0, 0.0));
         assert!(!h.state().wb.gesture_open(), "{script}");
-        // The second drag can address an object deleted by the first.
-        // Acknowledge the script error before sending keyboard shortcuts.
-        if h.state().wb.script_error().is_some() {
-            h.get_by_label("OK").click();
-            h.run();
-        }
+        // The second drag can address an object deleted by the first, and so
+        // can the scripts that an undo runs. Acknowledge the script error
+        // before sending keyboard shortcuts.
+        let acknowledge = |h: &mut egui_kittest::Harness<'_, crate::app::App>| {
+            if h.state().wb.script_error().is_some() {
+                h.get_by_label("OK").click();
+                h.run();
+            }
+        };
+        acknowledge(&mut h);
         while h.state().wb.can_undo() {
             let before = h.state().wb.undo_depth().0;
             undo(&mut h);
+            acknowledge(&mut h);
             assert!(h.state().wb.undo_depth().0 < before, "{script}");
         }
-        for label in ["a", "c", "P"] {
-            assert!(h.state().wb.construction().id(label).is_some(), "{script}");
-        }
+        assert_eq!(labels(&h), left, "{script}");
     }
     let source = format!(
         "P = (1, 1)\n{}",

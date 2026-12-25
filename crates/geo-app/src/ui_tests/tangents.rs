@@ -82,15 +82,17 @@ fn dragging_into_the_circle_undefines_both_tangents_and_they_come_back() {
     assert!((x - 1.0).abs() < 1e-6 && y.abs() < 1e-6, "{x} {y}");
     assert!(is_undefined(&h, "t_{1}") && is_undefined(&h, "t_{2}"));
     let state = snapshot(&h);
-    // An unrelated delete, then undo and redo, reproduce exactly that state.
+    // The undo of an unrelated delete takes the drag back too, and the redo
+    // of the drag reproduces exactly that state.
     let q = h.state().wb.construction().id("Q").unwrap();
     assert!(h.state_mut().wb.delete(q));
     assert!(is_undefined(&h, "t_{1}"));
-    undo(&mut h);
-    assert_eq!(snapshot(&h), state);
-    undo(&mut h);
-    assert_eq!(p_at(&h), (5.0, 0.0));
-    assert!(!is_undefined(&h, "t_{1}"));
+    for _ in 0..2 {
+        undo(&mut h);
+        assert_eq!(labels(&h), all);
+        assert_eq!(p_at(&h), (5.0, 0.0));
+        assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t_{2}"));
+    }
     redo(&mut h);
     assert_eq!(snapshot(&h), state);
     assert!(h.state().wb.notice.is_none());
@@ -114,27 +116,31 @@ fn both_tangents_of_an_undefined_command_appear_with_the_drag() {
     assert_eq!(labels(&h), all);
     assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t"));
     let state = snapshot(&h);
-    let q = h.state().wb.construction().id("Q").unwrap();
-    assert!(h.state_mut().wb.delete(q));
+    // The undo of the drag leaves both lines in the document.
     undo(&mut h);
     assert_eq!(labels(&h), all);
-    assert!(!is_undefined(&h, "t_{1}") && !is_undefined(&h, "t"));
-    undo(&mut h);
-    assert_eq!(labels(&h), hidden);
-    assert!(is_undefined(&h, "t"));
+    assert!(is_undefined(&h, "t_{1}") && is_undefined(&h, "t"));
     redo(&mut h);
     assert_eq!(snapshot(&h), state);
+    // The step of a delete holds the document from before the drag, and does
+    // not say what the second line waits for.
+    let q = h.state().wb.construction().id("Q").unwrap();
+    assert!(h.state_mut().wb.delete(q));
+    for _ in 0..2 {
+        undo(&mut h);
+        assert_eq!(labels(&h), hidden);
+        assert!(is_undefined(&h, "t"));
+    }
+    redo(&mut h);
+    assert!(!is_undefined(&h, "t") && !is_undefined(&h, "f"));
+    assert_eq!(labels(&h).len(), all.len());
+    redo(&mut h);
+    let all = &all[..6];
+    assert_eq!(labels(&h), all);
     drag(&mut h, world(5.0, 0.0), world(1.0, 0.0));
     assert_eq!(labels(&h), all);
     assert!(is_undefined(&h, "t_{1}") && is_undefined(&h, "t"));
     assert!(h.state().wb.notice.is_none());
-    // An undo step does not say what the second line waits for.
-    undo(&mut h);
-    undo(&mut h);
-    assert_eq!(labels(&h), hidden);
-    drag(&mut h, world(1.0, 0.0), world(5.0, 0.0));
-    assert!(!is_undefined(&h, "t") && !is_undefined(&h, "f"));
-    assert_eq!(labels(&h).len(), all.len());
 }
 
 #[test]
