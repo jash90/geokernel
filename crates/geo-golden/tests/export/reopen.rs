@@ -106,6 +106,7 @@ fn saved_case(case: &Value) -> Workbench {
                 .rename_object(label, step["name"].as_str().unwrap())
                 .unwrap(),
             "move" => assert!(wb.move_point(id.unwrap(), number("x"), number("y"))),
+            "set_number" => assert!(wb.set_number(id.unwrap(), number("value"))),
             other => panic!("{name}: unexpected step {other}"),
         }
     }

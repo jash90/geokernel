@@ -1709,6 +1709,13 @@ case("openfiles", points + inputs + [
      [{"action": "rename", "label": "B'", "name": "Z"}, {"action": "reopen"},
       mv("C", 2, 4)])
 
+# Functions typed as an equation, and a line and a parabola typed alike.
+case("openfiles", ["a = 2", "h(x) = a x^2"] + [
+    line for n, body in enumerate(("sin(x)", "1 / (x + 0.3)", "x^3 - x", "x^2", "a x", "a x + sin(x)", "h(x)",
+                                   "x^a"), 1)
+    for line in (f"f_{n}: y = {body}", f"P_{n} = Point(f_{n})")],
+     [{"action": "reopen"}, {"action": "set_number", "label": "a", "value": 3}])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

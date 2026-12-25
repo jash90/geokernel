@@ -386,3 +386,40 @@ fn a_saved_image_of_a_polygon_keeps_its_names_or_is_left_out_whole() {
         assert!(imported.script.iter().all(|line| !line.contains("A'")));
     }
 }
+
+#[test]
+fn a_function_typed_as_an_equation_stays_a_function() {
+    let function = |exp: &str, kind: &str| {
+        ok(&format!(
+            "<expression label=\"n\" exp=\"1\"/><element type=\"numeric\" label=\"n\"><value val=\"1\"/></element>
+             <expression label=\"f\" exp=\"{exp}\" type=\"{kind}\"/><element type=\"{kind}\" label=\"f\"/>"
+        ))
+    };
+    for (exp, kind, line) in [
+        ("f: y = sin(x)", "function", "f: y = sin(x)"),
+        ("y = sin(x)", "function", "f: y = sin(x)"),
+        // Alone these would be a line and two conics.
+        ("f: y = 2 x", "function", "f(x) = 2 x"),
+        ("y = x²", "function", "f(x) = x²"),
+        ("f: y = n x²", "function", "f(x) = n x²"),
+        ("f: z = x y", "functionnvar", "f(x, y) = x y"),
+        // Other left sides are no typed function.
+        ("f(x) = 2 x", "function", "f(x) = 2 x"),
+        ("y &gt; 2", "function", "f(y) = y > 2"),
+        ("y = 2 x", "line", "f: y = 2 x"),
+        ("y = x²", "conic", "f: y = x²"),
+    ] {
+        let imported = function(exp, kind);
+        assert!(imported.skipped.is_empty(), "{exp}: {:?}", imported.skipped);
+        assert!(
+            imported.script.iter().any(|made| made == line),
+            "{exp}: {:?}",
+            imported.script
+        );
+        geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    }
+    for (exp, kind) in [("g: y = sin(x)", "function"), ("f: y = $", "function")] {
+        let imported = function(exp, kind);
+        assert_eq!(imported.skipped.len(), 1, "{exp}");
+    }
+}

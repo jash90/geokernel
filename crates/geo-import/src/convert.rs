@@ -2623,7 +2623,11 @@ impl Converter {
         }
         if let Some(exp) = expression.filter(|exp| !has_saved_literal(el, exp)) {
             let result = expression_kind(&el.kind).and_then(|kind| {
-                object_expression(&self.kernel, &el.label, kind, exp).map(|line| (line, Some(kind)))
+                let line = match self.typed_function_line(&el.label, kind, exp) {
+                    Some(line) => line,
+                    None => object_expression(&self.kernel, &el.label, kind, exp)?,
+                };
+                Ok((line, Some(kind)))
             });
             return self.accept_expression(&el.label, &el.kind, result, Some((el, exp)));
         }
@@ -2651,6 +2655,37 @@ impl Converter {
             }
         }
         Ok(())
+    }
+
+    /// The line of a function that the file holds as the equation the user
+    /// typed, `f: y = sin(x)` or `f: z = x y`. The file says that it is a
+    /// function (`setForceFunction`): an equation that alone would make
+    /// another object, as `y = x^2`, is written with a signature.
+    fn typed_function_line(&mut self, label: &str, kind: Kind, exp: &str) -> Option<String> {
+        let at = defining_equals(exp).filter(|_| is_label(label))?;
+        let side = exp[..at].trim();
+        let side = side
+            .strip_prefix(label)
+            .and_then(|side| side.trim_start().strip_prefix(':'))
+            .map_or(side, str::trim);
+        let body = expression_line(&exp[at + 1..]).ok()?;
+        match (kind, side) {
+            (Kind::Function, "y") => {}
+            (Kind::FunctionNVar, "z") => return Some(format!("{label}(x, y) = {body}")),
+            _ => return None,
+        }
+        let typed = format!("{label}: y = {body}");
+        let (before, start) = (self.kernel.len(), self.kernel.checkpoint());
+        let function = matches!(exec(&mut self.kernel, &typed),
+            Ok(Some(id)) if self.kernel.kind(id) == Kind::Function);
+        if self.kernel.len() != before {
+            self.kernel.rollback(start).ok()?;
+        }
+        Some(if function {
+            typed
+        } else {
+            format!("{label}(x) = {body}")
+        })
     }
 
     /// `handleUserInput`: an independent implicit curve is defined by the
