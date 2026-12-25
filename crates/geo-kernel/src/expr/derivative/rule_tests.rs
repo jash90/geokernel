@@ -15,6 +15,73 @@ fn both(body: &str, x: f64) -> (Construction, f64, f64) {
 }
 
 #[test]
+fn every_function_rule_agrees_with_a_difference_quotient() {
+    let near_zero = [0.35, 0.6];
+    let past_one = [1.3, 2.6];
+    let mut table: Vec<(&str, [f64; 2])> = Vec::new();
+    for name in [
+        "sin",
+        "cos",
+        "tan",
+        "csc",
+        "sec",
+        "cot",
+        "sinh",
+        "cosh",
+        "tanh",
+        "csch",
+        "sech",
+        "coth",
+        "asin",
+        "asind",
+        "acos",
+        "acosd",
+        "atan",
+        "atand",
+        "asinh",
+        "atanh",
+        "sqrt",
+        "cbrt",
+        "abs",
+        "sgn",
+        "floor",
+        "ceil",
+        "round",
+        "exp",
+        "ln",
+        "log",
+        "ld",
+        "gamma",
+        "erf",
+        "psi",
+        "LambertW",
+        "cosIntegral",
+        "sinIntegral",
+        "expIntegral",
+    ] {
+        table.push((name, near_zero));
+    }
+    for name in ["acosh", "cosh", "sec", "atan", "LambertW", "ln", "gamma"] {
+        table.push((name, past_one));
+    }
+    for (name, points) in table {
+        for x in points {
+            let (c, tree, slope) = both(&format!("{name}(x)"), x);
+            let f = c.id("f").unwrap();
+            let h = 1e-5;
+            let at = |x: f64| c.function_value(f, x).unwrap();
+            let quotient = (at(x + h) - at(x - h)) / (2.0 * h);
+            let near = |v: f64| (v - quotient).abs() < 1e-7 * quotient.abs().max(1.0);
+            assert!(near(tree), "{name}'({x}) = {tree}, not {quotient}");
+            assert!(
+                near(slope),
+                "slope of {name} at {x} is {slope}, not {quotient}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_branch_of_lambert_w_has_a_rule() {
     for (body, x, expected) in [
         ("LambertW(x, -1)", -0.25, -7.468331296102528),
