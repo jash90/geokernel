@@ -7,6 +7,7 @@ use super::*;
 use crate::defaults;
 use crate::properties::Dialog;
 use crate::properties::Field::{self, *};
+use geo_kernel::kernel::appearance::FillStyle;
 
 /// One number for every drawing the reference has for one.
 const DRAWN: [&str; 9] = [
@@ -225,8 +226,9 @@ fn copy_visual_style_takes_colour_and_fill_to_a_chart_and_from_it() {
     ] {
         wb.edit_property(&styled, field, raw, None).unwrap();
     }
-    wb.edit_property(&["s".to_owned()], Color, "#008000", None)
-        .unwrap();
+    let s = ["s".to_owned()];
+    wb.edit_property(&s, Color, "#008000", None).unwrap();
+    wb.edit_property(&s, ShowLabel, "false", None).unwrap();
     let copies = [
         ("bars", "q"),
         ("area", "q"),
@@ -241,6 +243,13 @@ fn copy_visual_style_takes_colour_and_fill_to_a_chart_and_from_it() {
     }
     for (target, _) in copies {
         assert_eq!(look(&wb, target), look(&recorded, target), "{target}");
+        for field in [ShowLabel, LabelMode, LineType, LineOpacity, Layer, Tooltip] {
+            assert_eq!(
+                value(&wb, target, field),
+                value(&recorded, target, field),
+                "{target} {field:?}"
+            );
+        }
     }
     assert_eq!(look(&recorded, "plain")[..3], ["#C80A14", "50", "1"]);
     assert_eq!(look(&recorded, "hist")[..3], ["#008000", "10", "0"]);
@@ -333,6 +342,12 @@ fn a_script_gives_a_chart_a_hatch_and_a_picture() {
     assert!(wb.undo());
     assert!(wb.undo());
     assert_eq!(value(&wb, "bars", FillType), "0");
+}
+
+fn copy(wb: &mut Workbench, target: &str, source: &str) {
+    let ids = [source, target].map(|name| wb.construction().id(name).unwrap());
+    wb.copy_visual_style(ids[0], ids[1]);
+    wb.finish_style_edits();
 }
 
 /// What `different` finds of the objects named.
@@ -513,6 +528,102 @@ fn a_new_chart_takes_the_lines_of_the_default_numbers() {
             value(&there, "u2", field),
             "{field:?}"
         );
+    }
+}
+
+fn picture(wb: &Workbench, label: &str) -> Option<String> {
+    let c = wb.construction();
+    let image = crate::fill::image(c, wb.saved_style(label), c.id(label).unwrap())?;
+    Some(format!("{image:?}"))
+}
+
+/// Whether the recorded file names a picture as the fill of `label`.
+fn names_a_picture(file: &str, label: &str) -> bool {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
+    let xml = std::fs::read_to_string(format!("{dir}/{file}.xml")).unwrap();
+    let element = format!("label=\"{label}\">");
+    let of = |part: &str| part.contains(&element) && part.contains(" image=\"");
+    xml.split("<element ").skip(1).any(of)
+}
+
+/// The objects of `saved-copy-look-*` before a style was copied.
+fn copy_look() -> Workbench {
+    let mut wb = Workbench::default();
+    run(&mut wb, &["A = (0, 0)", "B = (4, 0)", "C = (0, 4)"]);
+    for name in ["q", "r", "s", "t", "u", "v"] {
+        run(&mut wb, &[&format!("{name} = Polygon(A, B, C)")]);
+    }
+    let tile = include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    wb.set_fill_image(&["q".to_owned()], 0, tile.to_vec())
+        .unwrap();
+    wb
+}
+
+#[test]
+fn copy_visual_style_takes_a_picture_along() {
+    let there = opened("saved-copy-look-001");
+    let mut wb = copy_look();
+    run(&mut wb, &["bars = BarChart({1, 2}, {2, 4}, 1)"]);
+    let q = ["q".to_owned()];
+    wb.edit_property(&q, FillOpacity, "50", None).unwrap();
+    wb.edit_property(&q, Layer, "4", None).unwrap();
+    let before = picture(&wb, "q");
+    assert!(before.is_some());
+    let image = FillStyle::IMAGE.to_string();
+    for target in ["r", "bars"] {
+        let depth = wb.undo_depth().0;
+        copy(&mut wb, target, "q");
+        assert_eq!(wb.undo_depth().0, depth + 1, "{target}");
+        for wb in [&wb, &reopened(&wb), &restored(&wb)] {
+            assert!(picture(wb, target).is_some(), "{target}");
+            assert_eq!(value(wb, target, FillType), image, "{target}");
+            for field in [FillOpacity, Layer, Color] {
+                let recorded = value(&there, target, field);
+                assert_eq!(value(wb, target, field), recorded, "{target} {field:?}");
+            }
+        }
+        assert_eq!(picture(&wb, target), before, "{target}");
+        assert!(names_a_picture("saved-copy-look-001", target), "{target}");
+        assert!(wb.undo());
+        assert_eq!(picture(&wb, target), None, "{target}");
+        assert!(wb.redo());
+        assert_eq!(picture(&wb, target), before, "{target}");
+    }
+    // the copy does not depend on its source
+    run(&mut wb, &["Delete(q)"]);
+    assert!(wb.construction().id("q").is_none());
+    for wb in [&reopened(&wb), &restored(&wb), &wb] {
+        assert!(picture(wb, "r").is_some());
+        assert!(picture(wb, "bars").is_some());
+    }
+}
+
+/// The picture takes the place of another one and of a symbol, and goes with
+/// the style of an object that has none.
+#[test]
+fn copy_visual_style_replaces_the_picture_of_a_file() {
+    let mut made = copy_look();
+    let other = include_bytes!("../../../geo-app/tests/fixtures/gif/reference-0.png");
+    made.set_fill_image(&["s".to_owned()], 0, other.to_vec())
+        .unwrap();
+    let symbols = crate::hatching::Pattern::Symbols.code().to_string();
+    made.edit_property(&["t".to_owned()], FillType, &symbols, None)
+        .unwrap();
+    let mut wb = reopened(&made);
+    let [q, s, t] = ["q", "s", "t"].map(|name| picture(&wb, name));
+    assert!(q.is_some() && s.is_some() && q != s && t.is_none());
+    for target in ["s", "t", "r"] {
+        copy(&mut wb, target, "q");
+        assert_eq!(picture(&wb, target), q, "{target}");
+        assert!(picture(&reopened(&wb), target).is_some(), "{target}");
+        assert!(names_a_picture("saved-copy-look-002", target), "{target}");
+        assert_eq!(value(&wb, target, FillType), FillStyle::IMAGE.to_string());
+    }
+    // read in the source: `setImageFileName` of no name
+    copy(&mut wb, "q", "u");
+    for wb in [&wb, &reopened(&wb)] {
+        assert_eq!(value(wb, "q", FillType), "0");
+        assert_eq!(picture(wb, "q"), None);
     }
 }
 

@@ -14,7 +14,8 @@ use super::*;
 use crate::properties::Field;
 
 /// What `setAdvancedVisualStyle` copies, in an order where a field that
-/// enables another (the fill type for the hatching) comes first.
+/// enables another (the fill type for the hatching) comes first. The tool
+/// copies the fields of [`FILL`] as a whole (`copy_fill`).
 pub(super) const COPIED: &[Field] = &[
     Field::ShowLabel,
     Field::LabelMode,
@@ -67,6 +68,14 @@ pub(super) const COPIED: &[Field] = &[
     Field::Auxiliary,
 ];
 
+/// The fill of an object without its opacity.
+const FILL: &[Field] = &[
+    Field::FillType,
+    Field::HatchAngle,
+    Field::HatchDistance,
+    Field::FillSymbol,
+];
+
 impl Workbench {
     /// `setAdvancedVisualStyle(source)` on `target`. The changes of one use
     /// of the tool are one undo step, stored when the source is let go
@@ -80,7 +89,7 @@ impl Workbench {
         let saved = self.saved_style(c.label(source));
         let mut changes = Vec::new();
         for &field in COPIED {
-            if !self.copies(field, source, target, from, to) {
+            if FILL.contains(&field) || !self.copies(field, source, target, from, to) {
                 continue;
             }
             let value = if field.supports_with(c, saved, source) {
@@ -94,6 +103,7 @@ impl Workbench {
             };
             changes.push((field, value));
         }
+        self.copy_fill(source, target);
         for (field, value) in changes {
             if self.property_value(target, field) == value && field != Field::Color {
                 continue;
@@ -121,14 +131,33 @@ impl Workbench {
         }
     }
 
+    /// The part of `setColorVisualStyle` for the fill between two objects that
+    /// can have one: the type, the hatching whatever its angle and distance
+    /// are, the symbol and the picture. The target keeps its inverse filling.
+    fn copy_fill(&mut self, source: Id, target: Id) {
+        let c = &self.construction;
+        let fill = |id| crate::fill::fill(c, self.saved_style(c.label(id)), id);
+        let (Some(mut fill), Some(old)) = (fill(source), fill(target)) else {
+            return;
+        };
+        fill.inverse = old.inverse;
+        if fill == old {
+            return;
+        }
+        let mut record = super::properties::fill_record(&fill);
+        record.image = match fill.image {
+            // no name: not the picture that the file of the target has either
+            None => old.image.map(|_| String::new()),
+            Some(crate::fill::FillImage::Internal(path)) => Some(path),
+            Some(crate::fill::FillImage::Raster(_)) => fill.image_name,
+        };
+        self.begin_style_edits();
+        self.set_look(target, |look| look.fill = Some(record));
+    }
+
     fn copies(&self, field: Field, source: Id, target: Id, from: Kind, to: Kind) -> bool {
         let c = &self.construction;
-        // the fill type goes over first and brings the fields of its pattern
-        let shown = match field {
-            Field::HatchAngle | Field::HatchDistance | Field::FillSymbol => Field::FillType,
-            _ => field,
-        };
-        if !shown.supports(c, target) || !self.offers_to(field, target) {
+        if !field.supports(c, target) || !self.offers_to(field, target) {
             return false;
         }
         let same = from == to;

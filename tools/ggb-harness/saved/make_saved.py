@@ -1843,6 +1843,30 @@ case("window-look", ["show = true"] + drawn_numbers + others, [
 case("window-look", drawn_numbers + others, [st("n", label_visible=True)],
      hidden=["bars", "area", "slope"])
 
+# Copy Visual Style takes the picture, the layer, and the hatch whatever its
+# angle and distance are.
+triangles = ["A = (0, 0)", "B = (4, 0)", "C = (0, 4)"] + [
+    f"{name} = Polygon(A, B, C)" for name in ("q", "r", "s", "t", "u", "v")]
+case("copy-look", triangles + [
+    "bars = BarChart({1, 2}, {2, 4}, 1)", "plain = BarChart({5, 6}, {2, 4}, 1)",
+    "k = Slider(0, 5)", "seg = Segment(A, B)",
+], [
+    {"action": "fill_image", "label": "q", "file": "tile.png"},
+    st("q", alpha=0.5, layer=4),
+    st("s", fill=["CROSSHATCHED", 200, 80], alpha=0.5),
+    st("t", inverse_fill=True), st("u", layer=3),
+    {"action": "fill_image", "label": "v", "file": "photo.jpg"},
+    st("v", fill=["STANDARD", 45, 10]),
+    *copy_styles(("r", "q"), ("bars", "q"), ("t", "s"), ("plain", "s"), ("u", "v"),
+                 ("k", "q"), ("seg", "q")),
+])
+case("copy-look", triangles, [
+    {"action": "fill_image", "label": "q", "file": "tile.png"},
+    {"action": "fill_image", "label": "s", "file": "photo.jpg"},
+    st("t", fill=["SYMBOLS", 45, 10], fill_symbol="@"),
+    *copy_styles(("r", "q"), ("s", "q"), ("t", "q"), ("q", "u")),
+    {"action": "delete_and_run", "label": "q", "input": "D = (1, 1)"},
+])
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
