@@ -5368,7 +5368,7 @@ impl Construction {
             }),
             _ => return Err(Error::NotFree(self.labels[id.0].clone())),
         };
-        if v.is_nan() && clamp_slider || (!matches!(new_def, Def::Number(_)) && !v.is_finite()) {
+        if v.is_nan() && clamp_slider || v.is_infinite() && !matches!(new_def, Def::Number(_)) {
             return Err(Error::NotFinite);
         }
         // A slider keeps its value in its active interval.

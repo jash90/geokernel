@@ -1211,8 +1211,7 @@ pub(crate) fn slider_assignment_value(
     name: &str,
     rhs: &str,
 ) -> Option<(Id, f64)> {
-    let id = c.id(name)?;
-    c.slider_interval(id)?;
+    let id = c.id(name).filter(|&id| c.has_slider_bounds(id))?;
     Some((
         id,
         crate::expr::plain_number(rhs).or_else(|| crate::expr::independent_number(c, rhs))?,

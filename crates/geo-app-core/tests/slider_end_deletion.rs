@@ -50,6 +50,7 @@ fn slider(w: &Workbench) -> (Option<f64>, [Option<f64>; 2], Option<f64>) {
     let ends = c
         .id("w")
         .map_or([None; 2], |id| c.slider_bounds(id))
+        .map(|end| end.filter(|v| !v.is_nan()))
         .map(|end| end.map(|v| (v * 1e12).round() / 1e12));
     (value(w, "w"), ends, value(w, "d"))
 }
@@ -244,6 +245,37 @@ fn an_undefined_end_leaves_the_slider_open() {
     for w in [&mut reopened(&w), &mut w] {
         run(w, &["SetValue(w, 5)"]);
         assert_eq!(value(w, "w"), Some(5.0));
+    }
+}
+
+/// A number typed over a slider sets the slider, also while an end has no
+/// value: the interval comes back with the end, and the deletion of the end
+/// leaves the number.
+#[test]
+fn a_number_typed_beside_an_undefined_end_sets_the_slider() {
+    for zero in ZEROS {
+        for (typed, set, cut) in [
+            ("w = 9", Some(9.0), 4.0),
+            ("w = 1", Some(1.0), 1.0),
+            ("w = ?", None, 1.0),
+        ] {
+            let mut w = at_one(&["k = 2"], zero, "k");
+            run(&mut w, &["k = ?", typed]);
+            let state = (set, [Some(0.0), None], set.map(|v| 2.0 * v));
+            assert_eq!(slider(&w), state, "{zero} {typed}");
+            let mut again = document(&[]);
+            let rejected = again.restore_text(&w.snapshot_text());
+            assert!(rejected.is_ok_and(|lines| lines.is_empty()));
+            run(&mut again, &["k = 4"]);
+            let interval = [Some(0.0), Some(4.0)];
+            assert_eq!(slider(&again), (Some(cut), interval, Some(2.0 * cut)));
+            delete(&mut w, "k");
+            assert_eq!(slider(&w), state, "{zero} {typed}: without k");
+        }
+        let mut w = at_one(&["k = 2"], zero, "k");
+        run(&mut w, &["w = 1", "k = ?"]);
+        delete(&mut w, "k");
+        assert_eq!(slider(&w), (Some(1.0), [Some(0.0), None], Some(2.0)));
     }
 }
 
