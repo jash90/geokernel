@@ -6,6 +6,7 @@ use super::{
     ConicIntersectionOrder, Construction, Def, Id, Kind, SavedOrder, TangentDef, TangentOutput,
     TangentState, Value,
 };
+use crate::script::saved::Property;
 
 impl Construction {
     /// The first line of every pair, which tells its order as it does in a file.
@@ -19,6 +20,30 @@ impl Construction {
                     SavedOrder::Tangents(self.values[output.owner]),
                 )
             })
+    }
+
+    /// The pairs of tangents as a file has them, for the end of the file. A
+    /// pair comes before the pairs that depend on it.
+    pub fn first_tangents(&self) -> impl Iterator<Item = Property> + '_ {
+        self.tangent_order().filter_map(|(owner, order)| {
+            let label = &self.labels[owner];
+            match order {
+                SavedOrder::Tangents(Value::Line { a, b, c })
+                    if self.id(label) == Some(Id(owner)) =>
+                {
+                    Some(Property::FirstTangent {
+                        label: label.clone(),
+                        line: [a, b, c],
+                    })
+                }
+                _ => None,
+            }
+        })
+    }
+
+    /// Reads the order of a pair, with `id` as one of its tangents, from a file.
+    pub(crate) fn read_tangent_order(&mut self, id: Id, [a, b, c]: [f64; 3]) {
+        self.put_tangents_on(id, Value::Line { a, b, c }, true);
     }
 
     /// The pairs of tangents go on as they are in `old`, when they are still

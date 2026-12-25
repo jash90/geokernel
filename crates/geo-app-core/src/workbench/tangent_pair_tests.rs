@@ -65,6 +65,12 @@ fn assert_near(actual: [Option<(f64, f64)>; 2], expected: [(f64, f64); 2], what:
 
 /// Every way to build the document again gives the images `expected`.
 fn assert_kept(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
+    assert_rebuilt(w, expected, what);
+    assert_near(images(&reopened(w)), expected, &format!("{what}, reopened"));
+}
+
+/// Every way but a saved construction gives the images `expected`.
+fn assert_rebuilt(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
     assert_near(images(w), expected, what);
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_near(
@@ -77,7 +83,11 @@ fn assert_kept(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
     assert!(w.undo());
     assert!(w.redo());
     assert_near(images(w), expected, &format!("{what}, redo"));
-    assert_near(images(&reopened(w)), expected, &format!("{what}, reopened"));
+    let text = w.snapshot_text();
+    let mut stored = Workbench::default();
+    assert!(stored.restore_text(&text).unwrap().is_empty());
+    assert_near(images(&stored), expected, &format!("{what}, stored"));
+    assert_eq!(stored.snapshot_text(), text, "{what}");
 }
 
 fn move_point(w: &mut Workbench, label: &str, x: f64, y: f64) {
@@ -505,4 +515,29 @@ fn a_new_definition_before_a_pair_gives_the_tangents_the_names_of_the_reference(
         w.run_line(line).unwrap();
         assert_near(images(&w), expected, line);
     }
+}
+
+/// The new value of a slider with a script is recorded before the tangents
+/// move, and the next one replaces it, though both decide the order. The pair
+/// keeps it without an entry of its own in the journal.
+#[test]
+fn a_slider_with_a_script_keeps_the_order_and_a_short_journal() {
+    let mut w = opened("Circle(O, 1)");
+    w.run_line("n = 1").unwrap();
+    // The script then records nothing.
+    w.set_number(w.construction().id("n").unwrap(), 1.0);
+    w.attach_script("a", "update", "SetValue(n, 1)").unwrap();
+    w.set_scripts_allowed(true);
+    let entries = w.log.len();
+    w.begin_gesture();
+    for step in 0..400 {
+        set(&mut w, [0.0, -4.0][step % 2]);
+    }
+    w.end_gesture();
+    assert_eq!(w.log.len(), entries + 1);
+    let expected = [(1.715, 2.065), (-2.227, -3.525)];
+    assert_rebuilt(&mut w, expected, "script");
+    set(&mut w, 0.0);
+    assert!(w.undo());
+    assert_near(images(&w), expected, "the next step undone");
 }

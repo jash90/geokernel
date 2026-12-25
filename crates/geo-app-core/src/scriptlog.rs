@@ -675,6 +675,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             angle: *angle,
         },
+        Property::FirstTangent { label, line } => Property::FirstTangent {
+            label: name(label),
+            line: *line,
+        },
         Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
         Property::UndefinedValue { label } => Property::UndefinedValue { label: name(label) },
         Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
@@ -3799,7 +3803,10 @@ impl Log {
             }
             Directive::SavedProperty(property) => {
                 property.apply(c)?;
-                self.record_saved_property(property);
+                // The construction keeps the order of its tangents itself.
+                if !matches!(property, Property::FirstTangent { .. }) {
+                    self.record_saved_property(property);
+                }
                 return Ok(Vec::new());
             }
             Directive::TextProperties(props) => {

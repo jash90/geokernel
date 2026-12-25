@@ -1469,10 +1469,14 @@ impl Workbench {
         let mut log = self.log.clone();
         let c = self.construction();
         log.forget_tool_conditions(c.replaced_tool_conditions().map(|id| c.label(id)));
-        format!(
+        let mut text = format!(
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
             log.to_labelled_script()
-        )
+        );
+        for tangent in c.first_tangents() {
+            text.push_str(&format!("{tangent}\n"));
+        }
+        text
     }
 
     /// Replaces the document with a `snapshot_text`, keeping every line that
