@@ -56,7 +56,7 @@ mismatches = ["0:g"]
 
 [[gap]]
 id = "discrete-upstream-019"
-reason = "Forced: no JVM. AlgoDelauneyTriangulation takes Cartesian input coordinates and TriangleDt.circumcircleContains tests squared distances with a strict comparison. MyDouble.cos calls Math.cos. The recorded cos(6) is 0x1.eb9b7097822f6p-1, also returned by StrictMath and by Math.cos on the x86_64 test JVM with its libm intrinsic disabled. The warmed intrinsic and the kernel libm both return 0x1.eb9b7097822f5p-1. Substituting only the recorded coordinate reproduces all nine ordered edges. The recording depends on how the JVM evaluates the cosine, so there is no portable Math.cos result to port. Literal cocircular sites exercise the exact tie rule separately."
+reason = "Forced: no JVM. AlgoDelauneyTriangulation takes Cartesian input coordinates and TriangleDt.circumcircleContains tests squared distances with a strict comparison. MyDouble.cos calls Math.cos. The recorded cos(6) is 0x1.eb9b7097822f6p-1, also returned by StrictMath and by Math.cos on the x86_64 test JVM with its libm intrinsic disabled. With the intrinsic the JVM returns 0x1.eb9b7097822f5p-1 from the first call on, as the kernel libm does; the same case recorded in the pinned container has this value and agrees (discrete-circlesites-001). Substituting only the recorded coordinate reproduces all nine ordered edges. The recording depends on how the JVM evaluates the cosine, so there is no portable Math.cos result to port. Literal cocircular sites exercise the exact tie rule separately."
 mismatches = ["0:g"]
 
 # Calculus

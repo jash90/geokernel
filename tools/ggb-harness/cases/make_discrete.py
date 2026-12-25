@@ -185,4 +185,10 @@ c.case("delaunaylist", [
     "l = {A, B, C, D, P}", "g = DelauneyTriangulation(l)",
 ], [mv("P", 2, 3), mv("P", 4, 3), mv("P", 2, 1)])
 
+# discrete-upstream-019 again: that recording is older than the pinned container.
+c.case("circlesites", [
+    "g = DelaunayTriangulation({(cos(1),sin(1)),(cos(2),sin(2)),(cos(3),sin(3)),"
+    "(cos(4),sin(4)),(cos(5),sin(5)),(cos(6),sin(6))})",
+], [])
+
 c.write()

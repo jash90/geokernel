@@ -221,7 +221,7 @@ fn typed_scripting_commands_match_geogebra() {
 fn scriptcommands_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("scriptcommands-"));
-    assert_eq!(cases.len(), 7);
+    assert_eq!(cases.len(), 9);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
