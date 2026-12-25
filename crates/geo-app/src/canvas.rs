@@ -1569,7 +1569,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             egui::StrokeKind::Outside,
         );
     }
-    construction_buttons(app, ui, rect, &t);
+    construction_buttons(app, ui, rect, &t, true);
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
@@ -1625,7 +1625,7 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect, background: 
         },
         &mut geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS.clone(),
     );
-    construction_buttons(app, ui, rect, &t);
+    construction_buttons(app, ui, rect, &t, false);
 }
 
 /// The camera a document opens with in a view of `size` pixels, without a
@@ -1650,23 +1650,27 @@ pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
 /// The buttons of the construction at their screen positions
 /// (`DrawButton` at the label offset). A press on one runs its click script
 /// (`EuclidianController.runScriptsIfNeeded`) once the scripts of the
-/// document are allowed.
-fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransform) {
+/// document are allowed. A picture of the drawing (`live` is false) shows them
+/// alone.
+fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransform, live: bool) {
     struct Button<'a> {
         id: Id,
-        label: &'a str,
-        caption: egui::RichText,
+        text: std::borrow::Cow<'a, str>,
         picture: Option<std::sync::Arc<geo_kernel::kernel::image::RasterAsset>>,
         font: egui::FontId,
         italic: bool,
         formula: Option<std::sync::Arc<crate::latex::Formula>>,
         rect: [f32; 4],
-        fill: Option<egui::Color32>,
+        /// What a slanted caption adds to the painted width.
+        slant: f32,
+        fill: egui::Color32,
         color: egui::Color32,
     }
 
-    app.button_overlays.clear();
-    let active = app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
+    let active = live && app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
+    if live {
+        app.button_overlays.clear();
+    }
     let mut buttons = Vec::new();
     let mut formulas = None;
     {
@@ -1680,12 +1684,18 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             // caption in the object's colour.
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.screen_rect(c, id, t).map(|v| v as f32);
-            let text = look.button_caption(c, id);
+            let caption = look.button_caption(c, id);
+            let source = geo_kernel::kernel::control::latex_caption(caption);
+            // `drawString` breaks no lines
+            let text = if source.is_none() && caption.contains(['\n', '\r']) {
+                std::borrow::Cow::from(caption.replace(['\n', '\r'], ""))
+            } else {
+                caption.into()
+            };
             let picture = geo_app_core::fill::image(c, palette.imported_style(id), id)
                 .and_then(|image| image.widget_raster());
             let color = palette.color(id).egui();
             let font = |size| theme::canvas_font(size, look.serif, look.bold);
-            let source = geo_kernel::kernel::control::latex_caption(text);
             let mut formula_at = |size| {
                 source.map(|source| {
                     let painter = ui.painter();
@@ -1706,32 +1716,24 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
                 } else {
                     let width = ui
                         .painter()
-                        .layout_no_wrap(text.into(), font(size), color)
+                        .layout_no_wrap(text.to_string(), font(size), color)
                         .size()
                         .x;
                     [width, size]
                 }
             });
             let formula = formula_at(size);
-            let caption = if formula.is_some() || picture.is_some() {
-                ""
-            } else {
-                text
-            };
-            let mut caption = egui::RichText::new(caption).font(font(size)).color(color);
-            if look.italic {
-                caption = caption.italics();
-            }
             let fill = palette
                 .text_background(id)
-                .map(|[r, g, b, a]| egui::Color32::from_rgba_unmultiplied(r, g, b, a));
+                .map(|[r, g, b, a]| egui::Color32::from_rgba_unmultiplied(r, g, b, a))
+                .unwrap_or(egui::Color32::WHITE);
             buttons.push(Button {
                 id,
-                label: text,
                 picture,
                 font: font(size),
                 italic: look.italic,
-                caption,
+                slant: look.button_slant(&text, size.into()) as f32,
+                text,
                 formula,
                 rect,
                 fill,
@@ -1739,77 +1741,137 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             });
         }
     }
+    // The last button under a press is the pressed one (`wrapMousePressed`).
+    let bounds_of = |[x, y, width, height]: [f32; 4]| {
+        Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height))
+    };
+    let pressed = ui
+        .input(|i| i.pointer.press_origin())
+        .filter(|_| live && app.gesture.pressed())
+        .and_then(|at| buttons.iter().rfind(|b| bounds_of(b.rect).contains(at)))
+        .map(|button| button.id);
+    let selected = if live && !buttons.is_empty() {
+        app.selected_ids()
+    } else {
+        Vec::new()
+    };
+    let painter = ui.painter_at(canvas);
     let mut clicked = None;
     for Button {
         id,
-        label,
+        text,
         picture,
         font,
         italic,
-        caption,
         formula,
-        rect: [x, y, width, height],
+        rect,
+        slant,
         fill,
         color,
     } in buttons
     {
-        let bounds = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
-        let rect = bounds.intersect(canvas);
-        let mut builder = egui::UiBuilder::new()
-            .id_salt(("construction button", id))
-            .max_rect(rect)
-            .layout(egui::Layout::centered_and_justified(
-                egui::Direction::TopDown,
-            ));
-        if !active {
-            builder = builder.disabled();
-        }
-        let mut button_ui = ui.new_child(builder);
-        button_ui.set_clip_rect(ui.clip_rect().intersect(canvas));
-        let mut button = egui::Button::new(caption).truncate().min_size(rect.size());
-        if let Some(fill) = fill {
-            button = button.fill(fill);
-        }
-        let response = button_ui.add(button);
-        if picture.is_some() || formula.is_some() {
-            // An icon-only button still has an accessible name.
-            let name = if label.is_empty() {
+        let bounds = bounds_of(rect);
+        let mut pressed = pressed == Some(id);
+        let mut highlighted = selected.contains(&id) || live && app.hovered == Some(id);
+        if live {
+            let sense = if active {
+                Sense::click()
+            } else {
+                Sense::hover()
+            };
+            let rect = bounds.intersect(canvas);
+            let response =
+                ui.interact(rect, ui.scope_id().with(("construction button", id)), sense);
+            // A button without a caption still has an accessible name.
+            let name = if text.is_empty() {
                 app.wb.construction().button_caption(id)
             } else {
-                label
+                &text
             };
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, active, name));
-            let painter = button_ui
-                .painter()
-                .with_clip_rect(rect.intersect(button_ui.clip_rect()));
-            let center = if let Some(asset) = picture {
-                let text_height = formula
-                    .as_ref()
-                    .map_or(if label.is_empty() { 0.0 } else { font.size }, |f| f.size.y);
-                let tint = (fill != Some(color)).then_some(color);
-                draw::paint_button_picture(&painter, bounds, &asset, text_height, tint)
-            } else {
-                response.rect.center()
-            };
-            if let Some(formula) = formula {
-                formula.paint(&painter, center - formula.size / 2.0, color);
-            } else if !label.is_empty() {
-                let mut format = egui::text::TextFormat::simple(font, color);
-                format.italics = italic;
-                let galley = painter.layout_job(egui::text::LayoutJob::single_section(
-                    label.to_owned(),
-                    format,
-                ));
-                painter.galley(center - galley.size() / 2.0, galley, color);
+            pressed |= response.is_pointer_button_down_on();
+            highlighted |= response.has_focus() || active && response.hovered();
+            // without its script a button is an object like the others
+            if active {
+                app.button_overlays.add(rect.core());
+            }
+            if response.clicked() {
+                clicked = Some(id);
             }
         }
-        // without its script a button is an object like the others
-        if active {
-            app.button_overlays
-                .add(response.rect.intersect(canvas).core());
+        // `DrawButtonWidget.paintComponent`
+        let [width, height] = [bounds.width() + slant, bounds.height()];
+        let radius = (bounds.width().min(height) * 0.2).round() * 0.5;
+        let outline = |grown: f32| {
+            let rect = Rect::from_min_size(bounds.min, vec2(width - 1.0, height - 1.0));
+            let mut path = Vec::new();
+            egui::epaint::tessellator::path::rounded_rectangle(
+                &mut path,
+                egui::epaint::RoundedRect::new(rect.expand(grown), radius),
+            );
+            path
+        };
+        if highlighted && !pressed && app.tool.tool() != Tool::ShowHide {
+            // `Drawable.drawHighlightRectangle`
+            let frame = egui::Color32::from_rgb(0x51, 0x45, 0xa8);
+            for (grown, width, color) in [(3.0, 3.0, frame), (1.5, 2.0, egui::Color32::WHITE)] {
+                painter.add(egui::Shape::closed_line(
+                    outline(grown),
+                    Stroke::new(width, color),
+                ));
+            }
         }
-        if response.clicked() {
-            clicked = Some(id);
+        let paint = if !pressed {
+            fill
+        } else if fill == egui::Color32::WHITE {
+            egui::Color32::from_gray(230)
+        } else {
+            // `GColor.darker`
+            let [r, g, b, a] = fill.to_srgba_unmultiplied();
+            let [r, g, b] = [r, g, b].map(|part| (f64::from(part) * 0.7) as u8);
+            egui::Color32::from_rgba_unmultiplied(r, g, b, a)
+        };
+        painter.add(egui::Shape::convex_polygon(
+            outline(0.0),
+            paint,
+            Stroke::new(1.0, egui::Color32::BLACK),
+        ));
+        // `drawText` and `drawImage` place in whole pixels
+        let left = |text_width: f32| bounds.left() + ((width - text_width) * 0.5).trunc();
+        let text_height = match &formula {
+            Some(formula) => formula.size.y,
+            None if text.is_empty() => 0.0,
+            None => font.size,
+        };
+        let top = if let Some(asset) = picture {
+            let tint = (fill != color).then_some(color);
+            let center = draw::paint_button_picture(&painter, bounds, &asset, text_height, tint);
+            Some(center.y - text_height * 0.5)
+        } else {
+            None
+        };
+        if let Some(formula) = formula {
+            let top = top.unwrap_or_else(|| bounds.top() + ((height - text_height) * 0.5).trunc());
+            let left = bounds.left() + ((bounds.width() - formula.size.x) * 0.5).trunc();
+            formula.paint(&painter, egui::pos2(left, top), color);
+        } else if !text.is_empty() {
+            let ascent = geo_app_core::widget::caption_ascent(&text, font.size.into()) as f32;
+            let baseline = match top {
+                Some(top) => (top + ascent).trunc(),
+                None => bounds.top() + ((height + ascent) * 0.5).trunc(),
+            };
+            let mut format = egui::text::TextFormat::simple(font, color);
+            format.italics = italic;
+            let galley = painter.layout_job(egui::text::LayoutJob::single_section(
+                text.into_owned(),
+                format,
+            ));
+            let row = galley.rows.first();
+            let above = row.map_or(0.0, |row| {
+                row.pos.y + row.glyphs.first().map_or(0.0, |glyph| glyph.pos.y)
+            });
+            let at = egui::pos2(left(galley.size().x), baseline - above);
+            painter.galley(at, galley, color);
         }
     }
     if let Some(id) = clicked {

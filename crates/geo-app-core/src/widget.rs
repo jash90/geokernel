@@ -86,6 +86,17 @@ pub enum Align {
     Right,
 }
 
+/// The part of a caption above its baseline (`TextSizeUtil`: less when a
+/// letter hangs below it).
+pub fn caption_ascent(text: &str, size: f64) -> f64 {
+    const DESCENDERS: &str = "µỳŷĵŗţķşķļçņỹğĝģýgjyξβψγης\u{444}\u{449}\u{446}\u{d71}\u{d6c}\u{d6b}\u{d33}\u{d67}\u{630}\u{648}\u{635}\u{628}\u{631}\u{64d}\u{633}\u{62e}\u{64a}";
+    size * if text.contains(|letter| DESCENDERS.contains(letter)) {
+        0.75
+    } else {
+        0.8
+    }
+}
+
 /// The saved look of a widget.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -207,6 +218,20 @@ impl Look {
             .map(|&multiplier| (BUTTON_FONT_SIZE * multiplier).trunc())
             .find(|&size| fits(size))
             .unwrap_or_else(|| (BUTTON_FONT_SIZE * sizes[0]).trunc().min(preferred))
+    }
+
+    /// `DrawButtonWidget.preparePaint`: how much wider than its box a button
+    /// with an italic caption of `size` pixels is painted.
+    pub fn button_slant(&self, text: &str, size: f64) -> f64 {
+        if !self.italic || self.fixed_size.is_some() {
+            return 0.0;
+        }
+        let slant = 0.5_f64.sin() * (size - caption_ascent(text, size));
+        if self.serif {
+            -slant
+        } else {
+            slant
+        }
     }
 
     pub fn formula_face(&self) -> geo_latex::Face {
