@@ -795,6 +795,28 @@ fn a_drag_that_loses_its_object_is_no_step() {
         (Redo, "A(0, 0) B(3, 1)"),
     ];
     check(POINTS, &[("A", "dragEnd", "Delete(A)")], 1, &after_a_drag);
+    // what was undone before it can still be done again
+    let undone_drag = [
+        (Point("B", 3.0, 1.0), "A(0, 0) B(3, 1)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Point("A", 1.0, 1.0), "B(2, 0)"),
+        (Redo, "B(3, 1)"),
+        (Undo, "B(2, 0)"),
+    ];
+    let undone_line = [
+        (Z, "A(0, 0) B(2, 0) Z(-4, 3)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+        (Point("A", 1.0, 1.0), "B(2, 0)"),
+        (Redo, "A(0, 0) B(2, 0) Z(-4, 3)"),
+        (Undo, "A(0, 0) B(2, 0)"),
+    ];
+    for moves in [1, 3] {
+        for event in ["update", "dragEnd"] {
+            let delete = [("A", event, "Delete(A)")];
+            check(POINTS, &delete, moves, &undone_drag);
+            check(POINTS, &delete, moves, &undone_line);
+        }
+    }
     // the circle is what the pointer holds, whatever became of its point
     let circle = "A = (0, 0)\nc = Circle(A, 2)\nq = 5";
     for (label, event, line, left) in [

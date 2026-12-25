@@ -60,7 +60,7 @@ pub use commands::export_image::{PictureFormat, PictureRequest, PictureTarget};
 pub(crate) use commands::typed as typed_line;
 pub use edit::{ObjectScript, EVENTS};
 
-use super::{UndoState, Workbench};
+use super::{Redo, UndoState, Workbench};
 use args::Arg;
 use geo_kernel::kernel::control::{ControlScript, CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::kernel::text::ValueTemplate;
@@ -173,6 +173,8 @@ pub(crate) struct Scripting {
     frame_step: bool,
     /// The scripts of the release of a drag run.
     pub(super) release: bool,
+    /// The redo steps from before that drag, which a script may make no step.
+    pub(super) redo: Option<Redo<UndoState>>,
 }
 
 /// An event that waits for the end of the frame.
@@ -661,10 +663,12 @@ impl Workbench {
         let gesture = self.gesture.as_ref();
         let kept = keep_step && !self.lost(gesture.and_then(|g| g.drag.as_ref()));
         let stepped = kept && gesture.is_some_and(|g| g.committed);
+        let mut redo = None;
         if kept {
             if let Some(id) = dragged {
                 self.keep_dragged(id);
             }
+            redo = self.gesture.as_mut().and_then(|g| g.redo.take());
             self.end_gesture();
         } else {
             self.end_gesture_without_step();
@@ -676,6 +680,7 @@ impl Workbench {
         if !stepped {
             self.leave_out_of_steps();
         }
+        self.scripting.redo = redo;
         if let Some(deferred) = &mut self.scripting.deferred {
             if deferred.len() < MAX_DEFERRED {
                 deferred.push(Deferred::DragEnd(scripted, places));
@@ -695,6 +700,7 @@ impl Workbench {
             // the scripts may have moved the dragged object
             self.keep_later_places();
         }
+        self.scripting.redo = None;
     }
 
     /// Runs `change` with its scripts at once and without undo steps.

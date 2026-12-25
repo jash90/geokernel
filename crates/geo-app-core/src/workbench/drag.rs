@@ -242,10 +242,10 @@ impl Workbench {
             return;
         };
         if self.lost(Some(&drag)) {
-            // shortcut: the redo steps from before this drag are gone, keep
-            // them with the step if a script at the end of a drag may do this
-            // after an undo
             self.undo.discard_last();
+            if let Some(redo) = self.scripting.redo.take() {
+                self.undo.put_redo(redo);
+            }
             return;
         }
         for object in &mut Arc::make_mut(&mut drag).moved {
