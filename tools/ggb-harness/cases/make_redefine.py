@@ -141,6 +141,20 @@ for zero, unit in (("0", ""), ("0°", "°")):
     cases.case("sliderend", ["s = 0.5"],
                [run(f"w = Slider({zero}, 5, s, 6 s)"), run("d = 2 w"), setn("w", 1),
                 act("delete", "s"), INTERVAL, *PUSHED])
+    # A slider that has no value when an end goes stays without one, and the
+    # next number is cut at the end that is left.
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), run("k = -1"), run("k = ?"), act("delete", "k"), UNDO, REDO, *PUSHED])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), run("w = ?"), run("k = ?"), act("delete", "k"), *PUSHED])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), run("k = ?"), run("w = 9"), run("k = 4"), INTERVAL, *PUSHED])
+    # Ends that are read before the slider is there.
+    cases.case("sliderend", ["A = (3, 4)"],
+               [*slider("Distance(A, (0, 0))", 2), INTERVAL, REOPEN, INTERVAL, mv("A", 6, 8),
+                INTERVAL, act("delete", "A"), INTERVAL, run("SetValue(w, 99)")])
+    cases.case("sliderend", ["w1 = 8"],
+               [*slider("w12"), INTERVAL, REOPEN, INTERVAL, run("w1 = 1"), INTERVAL, *PUSHED])
 
 # Without the object its name reads otherwise: `s12` as `s1 2`, `e` as Euler's
 # number. What was typed before the object did not read it and stays.
@@ -161,4 +175,22 @@ cases.case("sliderend", ["q = 0°"],
             run("q = 200°"), INTERVAL])
 cases.case("sliderend", ["k = 2"],
            [run("w = Slider(7, 4, 0.1)"), run("d = 2 w"), run("SetValue(w, 1)"), INTERVAL])
+# An angle keeps its value when a slider is typed over it, between the new ends.
+cases.case("sliderend", ["w = 30°", "m = 2"],
+           [run("w = Slider(0°, m, 0.1)"), run("d = 2 w"), INTERVAL, setn("m", 0.25), INTERVAL])
+cases.case("sliderend", ["w = 60°", "d = 2 w"],
+           [run("w = Slider(0°, 90°, 0.1)"), INTERVAL, run("w = Slider(10°, 30°, 0.1)"), INTERVAL,
+            run("w = Slider(70°, 80°, 0.1)"), INTERVAL, UNDO, INTERVAL, REDO, INTERVAL])
+# An end that is an angle makes an angle slider.
+cases.case("sliderend", ["A = (1, 1)"],
+           [run("w = Slider(0, Angle((1, 0), (0, 0), (0, 1)), 0.1)"), run("d = 2 w"),
+            setn("w", 1), INTERVAL, REOPEN, INTERVAL, *PUSHED])
+# A number typed over a slider goes with it, and one that reversed ends cut
+# stays when an end goes. An undo reads the number over an angle as a number.
+for zero, undone in (("0", [UNDO, REDO]), ("0°", [])):
+    typed = run(f"w = Slider({zero}, k, 0.1)")
+    cases.case("sliderend", ["k = 2"], [typed, run("w = 0.5"), act("delete", "w"), *undone])
+    cases.case("sliderend", ["k = 2"],
+               [typed, run("k = -1"), run("w = 3"), INTERVAL, act("delete", "k"), INTERVAL,
+                *PUSHED])
 cases.write()
