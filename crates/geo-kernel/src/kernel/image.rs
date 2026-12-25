@@ -91,19 +91,19 @@ fn png_pixels([width, height]: [u32; 2], color: png::ColorType, pixels: &[u8]) -
 impl RasterAsset {
     fn missing() -> Arc<Self> {
         static MISSING: OnceLock<Arc<RasterAsset>> = OnceLock::new();
-        MISSING
-            .get_or_init(|| {
-                Arc::new(Self {
-                    id: NEXT_ASSET.fetch_add(1, Ordering::Relaxed),
-                    digest: digest(&[]),
-                    bytes: Vec::new(),
-                    extension: "",
-                    size: [0; 2],
-                    rgba: Vec::new(),
-                    decode_bytes: 0,
-                })
-            })
-            .clone()
+        MISSING.get_or_init(|| Self::blank([0; 2])).clone()
+    }
+
+    fn blank(size: [u32; 2]) -> Arc<Self> {
+        Arc::new(Self {
+            id: NEXT_ASSET.fetch_add(1, Ordering::Relaxed),
+            digest: digest(&[]),
+            bytes: Vec::new(),
+            extension: "",
+            size,
+            rgba: Vec::new(),
+            decode_bytes: 0,
+        })
     }
 
     /// A hash of the bytes, to find equal pictures by. It differs from one
@@ -601,6 +601,35 @@ impl Construction {
         );
     }
 
+    /// The images `ids` lose their picture, and with them their moved copies,
+    /// which show the picture of their source (`GeoImage.set`). The size stays
+    /// until the document is built again, and so do the points on the images.
+    /// Returns the images that had one.
+    pub fn take_pictures(&mut self, ids: &[Id]) -> Vec<Id> {
+        let ids: HashSet<Id> = ids.iter().copied().collect();
+        let shows_one = |mut id: Id| {
+            while let Some(transform) = ImageTransform::of(self.defs[id.0]) {
+                id = transform.source();
+            }
+            ids.contains(&id)
+        };
+        let images = self.images.instances.iter();
+        let lost: Vec<Id> = images
+            .filter(|(&id, image)| !image.name.is_empty() && shows_one(id))
+            .map(|(&id, _)| id)
+            .collect();
+        for id in &lost {
+            let image = self.images.instances.get_mut(id).expect("image");
+            image.name = "".into();
+            image.asset = RasterAsset::blank(image.asset.size);
+            let look = self.appearances.get_mut(id);
+            if let Some(fill) = look.and_then(|look| look.fill.as_mut()) {
+                fill.image = None;
+            }
+        }
+        lost
+    }
+
     /// Recompute in dependency order so each further transform sees the
     /// right coordinate system without resetting the copy's own style.
     pub(super) fn refresh_image_placement(&mut self, id: Id, def: Def) {
@@ -915,6 +944,9 @@ impl Construction {
         xscale: f64,
         yscale: f64,
     ) -> Option<[[f64; 2]; 4]> {
+        if self.image(id)?.name.is_empty() {
+            return None;
+        }
         let frame = self.image_frame(id, [xscale, yscale])?;
         let [a, b, d] = frame.anchors;
         let right = delta(b, a);
@@ -977,9 +1009,6 @@ impl Construction {
 
     fn base_image_frame(&self, id: Id, [xscale, yscale]: [f64; 2]) -> Option<ImageFrame> {
         let image = self.image(id)?;
-        if image.name.is_empty() {
-            return None;
-        }
         let [width, height] = image.asset.size.map(f64::from);
         let resolve = |corner: ImageCorner| match corner {
             ImageCorner::Coordinates(coords) => Some(coords),

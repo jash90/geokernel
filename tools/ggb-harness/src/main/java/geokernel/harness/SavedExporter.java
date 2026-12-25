@@ -2,6 +2,7 @@ package geokernel.harness;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,13 +15,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.geogebra.common.awt.AwtFactory;
 import org.geogebra.common.awt.GColor;
+import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.gui.dialog.options.model.FillingModel;
 import org.geogebra.common.jre.headless.AppCommon;
+import org.geogebra.common.jre.headless.EuclidianViewNoGui;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.headless.Utf8Control;
 import org.geogebra.common.jre.io.MyXMLioJre;
+import org.geogebra.common.jre.main.TemplateHelper;
 import org.geogebra.common.kernel.CircularDefinitionException;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.LinearEquationRepresentable;
@@ -138,9 +143,7 @@ public final class SavedExporter {
 
     private static void export(Map<?, ?> input, Path outDir) throws IOException {
         String id = (String) input.get("id");
-        LocalizationCommon loc = new LocalizationCommon(2);
-        loc.setResourceBundleControl(new Utf8Control());
-        AppCommon app = new AppCommon(loc, new AwtFactoryCommon(), new AppConfigDefault());
+        SavedApp app = newApp();
         Kernel kernel = app.getKernel();
         Object unit = input.get("angle_unit");
         if ("degree".equals(unit)) {
@@ -202,10 +205,14 @@ public final class SavedExporter {
                 continue;
             }
             var defaults = kernel.getConstruction().getConstructionDefaults();
-            if ("default_color".equals(action)) {
-                // the colour of a default style in the options (`ColorPanel`)
-                defaults.getDefaultGeo(integer(step.get("kind")))
-                        .setObjColor(color((List<?>) step.get("color")));
+            if ("default_style".equals(action)) {
+                // the style of new objects of a kind, as the options set it
+                applyStyle(kernel, defaults.getDefaultGeo(integer(step.get("kind"))), step);
+                continue;
+            }
+            if ("apply_template".equals(action)) {
+                applyTemplate(app, outDir.resolve((String) step.get("file")), step.get("selected"));
+                reloaded = true;
                 continue;
             }
             GeoElement geo = kernel.lookupLabel((String) step.get("label"));
@@ -355,6 +362,56 @@ public final class SavedExporter {
                 StandardCharsets.UTF_8);
     }
 
+    private static SavedApp newApp() {
+        LocalizationCommon loc = new LocalizationCommon(2);
+        loc.setResourceBundleControl(new Utf8Control());
+        return new SavedApp(loc);
+    }
+
+    /** The application of AppCommon, whose view can wait with painting as a window does. */
+    private static final class SavedApp extends AppCommon {
+        private boolean paintingHeld;
+
+        SavedApp(LocalizationCommon loc) {
+            super(loc, new AwtFactoryCommon(), new AppConfigDefault());
+        }
+
+        @Override
+        protected EuclidianView newEuclidianView(boolean[] axes, boolean grid) {
+            var settings = getSettings().getEuclidian(1);
+            settings.setPreferredSize(AwtFactory.getPrototype().newDimension(800, 600));
+            return new EuclidianViewNoGui(getEuclidianController(), 1, settings, createGraphics()) {
+                @Override
+                public void repaint() {
+                    if (!paintingHeld) {
+                        super.repaint();
+                    }
+                }
+            };
+        }
+    }
+
+    /** What `AppD.applyTemplate` does with a file, for the selected objects or for all. */
+    private static void applyTemplate(SavedApp app, Path file, Object selected)
+            throws IOException {
+        AppCommon template = newApp();
+        try (InputStream in = Files.newInputStream(file)) {
+            ((MyXMLioJre) template.getXMLio()).readZipFromInputStream(in, false);
+        } catch (org.geogebra.common.io.XMLParseException error) {
+            throw new IllegalArgumentException(error);
+        }
+        if (selected instanceof List<?> labels) {
+            for (Object label : labels) {
+                app.getSelectionManager()
+                        .addSelectedGeo(app.getKernel().lookupLabel((String) label));
+            }
+        }
+        // A layer is set before the drawing of its object is made anew.
+        app.paintingHeld = true;
+        new TemplateHelper(app).applyTemplate(template);
+        app.paintingHeld = false;
+    }
+
     private static void runCommands(Kernel kernel, List<?> commands, List<String> script,
             List<GeoElement> created) {
         for (Object command : commands) {
@@ -379,7 +436,7 @@ public final class SavedExporter {
             String key = (String) entry.getKey();
             Object value = entry.getValue();
             switch (key) {
-                case "action", "label", "bar" -> {
+                case "action", "label", "bar", "kind" -> {
                 }
                 case "color" -> geo.setObjColor(color((List<?>) value));
                 case "alpha" -> geo.setAlphaValue(number(value));

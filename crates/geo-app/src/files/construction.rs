@@ -40,8 +40,8 @@ pub(super) fn dialogs(app: &mut App, ctx: &egui::Context) {
     open_waiting(app, ctx);
 }
 
-/// Takes the chosen files. For Insert the Move tool comes first; a change
-/// from another tool clears the selection (`GuiManagerD.openFile`,
+/// Takes the chosen files. The Move tool comes first; a change from another
+/// tool clears the selection (`GuiManagerD.openFile`,
 /// `EuclidianController.setMode`).
 fn take_files(app: &mut App, action: ConstructionAction, files: Vec<PathBuf>) {
     if files.is_empty() {
@@ -49,7 +49,7 @@ fn take_files(app: &mut App, action: ConstructionAction, files: Vec<PathBuf>) {
     }
     app.load_error = None;
     app.wb.notice = None;
-    if matches!(action, ConstructionAction::Insert) && app.tool.tool() != Tool::Move {
+    if app.tool.tool() != Tool::Move {
         app.select_tool(Tool::Move);
         app.select_only(None);
     }

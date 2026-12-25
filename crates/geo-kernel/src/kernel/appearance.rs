@@ -604,10 +604,14 @@ impl Construction {
                 image.style.alpha = alpha.clamp(0.0, 1.0) as f32;
             }
             // `setFillImage` of an image changes the picture it shows. Its
-            // name stays the one of its line.
-            let name = style.fill.as_ref().and_then(|fill| fill.image.as_deref());
-            if let Some((_, asset)) = name.and_then(|name| self.images.assets.get(name)) {
-                image.asset = asset.clone();
+            // name stays the one of its line, unless that names no picture.
+            if let Some(name) = style.fill.as_ref().and_then(|fill| fill.image.as_deref()) {
+                if let Some((_, asset)) = self.images.assets.get(name) {
+                    image.asset = asset.clone();
+                    if image.name.is_empty() {
+                        image.name = name.into();
+                    }
+                }
             }
         }
         if style.playback != self.appearance(id).playback {
@@ -627,12 +631,12 @@ impl Construction {
                     animation.resume_direction_from(previous);
                 }
                 // A speed object is not a value of the dialog: it stays
-                // while the speed shown is the one the animation reads.
-                if let Some(old) = self
-                    .animations
-                    .get(&id)
-                    .filter(|animation| animation.speed == playback.speed)
-                {
+                // while the speed shown is the one the animation reads, also
+                // when neither is a number yet.
+                if let Some(old) = self.animations.get(&id).filter(|animation| {
+                    animation.speed == playback.speed
+                        || animation.speed.is_nan() && playback.speed.is_nan()
+                }) {
                     animation.speed_object = old.speed_object;
                 } else if playback.speed == 1.0 && !self.animations.contains_key(&id) {
                     // The dialog shows 1 until the object first animates;

@@ -104,7 +104,8 @@ final class SavedImages {
         obj.put("defined", image.isDefined());
         obj.put("text", image.toValueString(StringTemplate.defaultTemplate));
         obj.put("file", image.getImageFileName());
-        obj.put("size", List.of(image.getFillImage().getWidth(), image.getFillImage().getHeight()));
+        var picture = image.getFillImage();
+        obj.put("size", picture == null ? null : List.of(picture.getWidth(), picture.getHeight()));
         obj.put("background", image.isInBackground());
         obj.put("alpha", image.getAlphaValue());
         if (image.isAbsoluteScreenLocActive()) {
@@ -114,7 +115,9 @@ final class SavedImages {
             List<List<Double>> corners = new ArrayList<>();
             for (int i : new int[] {4, 3, 2, 1}) {
                 image.calculateCornerPoint(point, i);
-                corners.add(List.of(point.getInhomX(), point.getInhomY()));
+                // an image without a file has no size to compute them from
+                corners.add(point.isFinite()
+                        ? List.of(point.getInhomX(), point.getInhomY()) : null);
             }
             obj.put("corners", corners);
         }

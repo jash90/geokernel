@@ -2383,14 +2383,24 @@ impl Workbench {
         }
     }
 
-    /// Stores the step that starts at `before`, or where the changes before
-    /// it that stored no checkpoint start.
-    fn store_step(&mut self, mut before: UndoState) {
-        self.unstored_step = false;
-        if let Some(unstored) = self.unstored_before.take() {
-            before = unstored;
-            self.unstored_step = true;
+    /// Where the step of a change made at `before` starts: there, or where
+    /// the changes before it that stored no checkpoint start.
+    fn start_of_step(&mut self, before: UndoState) -> UndoState {
+        let unstored = self.unstored_before.take();
+        self.unstored_step = unstored.is_some();
+        match unstored {
+            // only the change itself knows the default styles it replaced
+            Some(unstored) => UndoState {
+                defaults: unstored.defaults.or(before.defaults),
+                ..unstored
+            },
+            None => before,
         }
+    }
+
+    /// Stores the step of a change made at `before`.
+    fn store_step(&mut self, before: UndoState) {
+        let mut before = self.start_of_step(before);
         self.stamp_decor(&mut before);
         self.undo.record(before);
         self.step_decor = Some(self.decors_now());
@@ -3090,6 +3100,8 @@ pub use script::{PictureFormat, PictureRequest, PictureTarget};
 #[cfg(test)]
 mod random_tests;
 #[cfg(test)]
+mod reopened_tests;
+#[cfg(test)]
 mod save_refusal_tests;
 #[cfg(test)]
 mod single_slot_tests;
@@ -3097,6 +3109,9 @@ mod single_slot_tests;
 mod stated_slot_tests;
 #[cfg(test)]
 mod tangent_pair_tests;
+mod template;
+#[cfg(test)]
+mod template_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

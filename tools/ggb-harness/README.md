@@ -674,6 +674,13 @@ a `filling_edit` step is an edit of the filling panel of the Style tab: it drive
 `FillingModel` with a listener that shows the values of the step. `reopen` saves
 the document and reads it again, and `run` runs one more input line. The
 `chart-parts` topic uses them for the styles of single bars and slices.
+`default_style` sets the style of the default object of a kind, and
+`apply_template` gives the default styles of a recorded archive (`file`) to the
+`selected` objects, or to all without a selection, as Apply Template does. The
+`template` topic uses both: its first case is the template, the others are the
+documents of the `styles` topic, one object of every kind, update scripts and
+images with corner points after it. A snapshot has `null` for the size of an image
+without a picture and for a corner that is not finite.
 A run with topic names (`harness.sh saved styles`) rewrites those cases only. `crates/geo-import/tests/saved.rs`
 imports each file and compares it with its snapshot: this covers, for exactly the states the cases reach, that the
 n-th output slot of a saved `Intersect` or `Tangent` is the n-th object of the

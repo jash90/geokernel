@@ -791,6 +791,8 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             let name = p.file_stem().unwrap().to_string_lossy();
             ![
                 STYLE_FIXTURES,
+                // the same documents after Apply Template
+                "saved-template-",
                 "saved-element-properties-",
                 "saved-element-raster-properties-",
             ]

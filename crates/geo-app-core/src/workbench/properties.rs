@@ -7,7 +7,7 @@ use crate::views::ViewId;
 use geo_import::export::ObjectStyle;
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::kernel::angle::AngleStyle;
-use geo_kernel::kernel::appearance::{FillStyle, Playback};
+use geo_kernel::kernel::appearance::{Appearance, FillStyle, Playback};
 use geo_kernel::kernel::control::{resolve_label_mode, NumberRounding};
 use geo_kernel::kernel::text::TextFont;
 use geo_kernel::kernel::EquationForm;
@@ -183,8 +183,9 @@ impl Workbench {
             Caption => a
                 .caption
                 .as_deref()
-                .or_else(|| saved.map(|s| s.caption.as_str()))
+                // the caption a file gives a control is part of its line
                 .or_else(|| c.control(id).map(|s| s.caption.as_str()))
+                .or_else(|| saved.map(|s| s.caption.as_str()))
                 .unwrap_or_default()
                 .to_owned(),
             UseDynamicCaption => crate::style::uses_dynamic_caption(c, saved_style, id).to_string(),
@@ -1451,15 +1452,36 @@ impl Workbench {
     /// Gives one property of an object that was just made its default
     /// value. A value the object cannot have is left out.
     pub(super) fn style_property(&mut self, id: Id, field: Field, raw: &str) {
-        let label = self.construction.label(id).to_owned();
-        if !field.supports_with(&self.construction, self.saved_style(&label), id)
-            // the colour drawn now is not worth looking through the polygons
-            || field != Field::Color && self.property_value(id, field) == raw
-        {
+        let label = self.construction.label(id);
+        if field.supports_with(&self.construction, self.saved_style(label), id) {
+            self.set_style(id, field, raw);
+        }
+    }
+
+    /// The same for a property the dialog does not offer for the object, but
+    /// a file can have, as the condition of a number that is not drawn.
+    pub(super) fn set_style(&mut self, id: Id, field: Field, raw: &str) {
+        // the colour drawn now is not worth looking through the polygons
+        if field != Field::Color && self.property_value(id, field) == raw {
             return;
         }
+        let label = self.construction.label(id).to_owned();
         if let Ok(change) = self.prepare_property(id, &label, field, raw, None) {
             let _ = self.apply_property(id, &label, field, change);
+        }
+    }
+
+    /// Changes the look of an object without a check and without a step.
+    pub(super) fn set_look(&mut self, id: Id, edit: impl FnOnce(&mut Appearance)) {
+        let mut style = Box::new(self.construction.appearance(id).clone());
+        edit(&mut style);
+        if *style != *self.construction.appearance(id) {
+            let label = self.construction.label(id).to_owned();
+            let look = Property::Appearance {
+                label: label.clone(),
+                style,
+            };
+            let _ = self.apply_property(id, &label, Field::FillType, Change::Saved(look));
         }
     }
 

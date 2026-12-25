@@ -13,6 +13,7 @@ use geo_app_core::workbench::Consent;
 use std::path::{Path, PathBuf};
 
 const INSERT: &str = "Wstaw plik…";
+const TEMPLATE: &str = "Zastosuj szablon…";
 const RENAME: &str = "Zmień nazwy wstawianych";
 const REPLACE: &str = "Zastąp istniejące";
 
@@ -233,29 +234,53 @@ fn a_chosen_name_without_its_extension_finds_the_file() {
     assert_eq!(labels(&h), ["A", "B"]);
 }
 
+/// A file whose free points have `color` by default.
+fn template(folder: &Folder, name: &str, color: &str) -> PathBuf {
+    let mut source = Workbench::default();
+    source.set_default(POINT_FREE, Field::Color, color).unwrap();
+    let path = folder.file(name, "");
+    std::fs::write(&path, source.export_ggb(None).unwrap()).unwrap();
+    path
+}
+
+fn shown_color(h: &Harness<'_, App>, label: &str) -> [u8; 3] {
+    let wb = &h.state().wb;
+    let shown = wb.palette().color(wb.construction().id(label).unwrap());
+    [shown.r, shown.g, shown.b]
+}
+
 #[test]
 fn chosen_templates_are_applied_in_turn() {
     let folder = Folder::new("templates");
-    let template = |name: &str, color: &str| {
-        let mut source = Workbench::default();
-        source.set_default(POINT_FREE, Field::Color, color).unwrap();
-        let path = folder.file(name, "");
-        std::fs::write(&path, source.export_ggb(None).unwrap()).unwrap();
-        path
-    };
-    let first = template("first.ggb", "#123456");
-    let second = template("second.ggb", "#654321");
+    let first = template(&folder, "first.ggb", "#123456");
+    let second = template(&folder, "second.ggb", "#654321");
     for (paths, color) in [
         (&[first.as_path(), &second][..], [0x65, 0x43, 0x21]),
         (&[&second, &first], [0x12, 0x34, 0x56]),
     ] {
         let mut h = harness("A = (0, 0)");
-        choose_files(&mut h, "Zastosuj szablon…", paths);
+        choose_files(&mut h, TEMPLATE, paths);
         assert_eq!(h.state().load_error, None);
         assert!(!h.state().files.asking());
-        let wb = &h.state().wb;
-        let shown = wb.palette().color(wb.construction().id("A").unwrap());
-        assert_eq!([shown.r, shown.g, shown.b], color);
+        assert_eq!(shown_color(&h, "A"), color);
+    }
+}
+
+/// Read in the source: `GuiManagerD.openFile` sets the Move tool before it
+/// applies the template, so a selection from another tool does not count.
+#[test]
+fn a_template_is_for_what_the_move_tool_selected_or_for_all() {
+    let folder = Folder::new("template-tool");
+    let path = template(&folder, "a.ggb", "#123456");
+    for (tool, all) in [(Tool::Move, false), (Tool::Point, true)] {
+        let mut h = harness("A = (0, 0)\nB = (1, 1)");
+        h.state_mut().select_tool(tool);
+        let a = h.state().wb.construction().id("A");
+        h.state_mut().select_only(a);
+        choose_files(&mut h, TEMPLATE, &[&path]);
+        assert_eq!(h.state().tool.tool(), Tool::Move);
+        assert_eq!(shown_color(&h, "A"), [0x12, 0x34, 0x56]);
+        assert_eq!(shown_color(&h, "B") == [0x12, 0x34, 0x56], all, "{tool:?}");
     }
 }
 

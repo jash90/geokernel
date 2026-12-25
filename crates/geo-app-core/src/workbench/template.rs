@@ -1,0 +1,256 @@
+//! Apply Template: what the objects of a document lose and what they take
+//! from the default styles (`TemplateHelper.applyTemplate`,
+//! `GeoElement.setDefaultVisualStyles`).
+
+use super::*;
+use crate::defaults;
+use crate::properties::{is_angle_slider, is_slider, Field};
+use geo_import::defaults::Style;
+use geo_kernel::kernel::appearance::{DynamicColor, FillStyle};
+
+/// What every object loses, because the default object it copies has none of
+/// it (`GeoElement.setAllVisualPropertiesExceptEuclidianVisible`).
+const CLEARED: [(Field, &str); 9] = [
+    (Field::Condition, ""),
+    (Field::Caption, ""),
+    (Field::LabelX, "0"),
+    (Field::LabelY, "0"),
+    (Field::Trace, "false"),
+    (Field::ListAsCombo, "false"),
+    (Field::SlopeTriangleSize, "1"),
+    (Field::DrawArrows, "false"),
+    (Field::Symbolic, "false"),
+];
+
+/// The fields of an object without dynamic colors.
+const NO_DYNAMIC_COLOR: [(Field, &str); 5] = [
+    (Field::DynamicRed, ""),
+    (Field::DynamicGreen, ""),
+    (Field::DynamicBlue, ""),
+    (Field::DynamicAlpha, ""),
+    (Field::DynamicSpace, "0"),
+];
+
+impl Workbench {
+    /// Gives the objects the default styles of the document. The visibility
+    /// of an object and of its label, the auxiliary flag and what belongs to
+    /// one kind alone (the interval of a slider, the ends of a segment)
+    /// stay.
+    pub(super) fn take_template_styles(&mut self, ids: Vec<Id>) {
+        let styles = self.defaults.clone();
+        let layer = self.layer_of_new_objects().to_string();
+        for &id in &ids {
+            let kind = defaults::kind_of(&self.construction, id);
+            let object = self.construction.kind(id);
+            let Some(style) = styles.style(kind) else {
+                continue;
+            };
+            for (field, cleared) in CLEARED {
+                // a text or an input box shows symbols by its own choice
+                if field != Field::Symbolic || matches!(object, Kind::Number | Kind::Angle) {
+                    self.set_style(id, field, cleared);
+                }
+            }
+            // All at once: an edit of one channel reads the others from the
+            // file, where they may name an object that has a new name.
+            let mut channels = NO_DYNAMIC_COLOR.iter();
+            if channels.any(|&(field, none)| self.property_value(id, field) != none) {
+                self.set_look(id, |look| {
+                    look.dynamic = DynamicColor {
+                        edited: true,
+                        ..DynamicColor::default()
+                    }
+                });
+            }
+            // A chart or an area leaves the drawing in the reference. It
+            // stays drawn here, as it looks.
+            let drawn = crate::fill::is_drawn_number(&self.construction, id);
+            // A file holds no style of a number that is no slider.
+            let bare =
+                matches!(object, Kind::Number | Kind::Angle) && !is_slider(&self.construction, id);
+            self.take_style(id, Field::Layer, &layer, bare);
+            if object == Kind::Button {
+                self.apply_button_default_colors(id);
+            } else if defaults::auto_color(style) {
+                let color = self.next_default_color(kind);
+                if !drawn {
+                    self.take_style(id, Field::Color, color, bare);
+                }
+            } else if object == Kind::InputBox {
+                self.set_style(id, Field::Color, "#1C1C1F");
+            } else if let Some(color) = defaults::value(style, Field::Color).filter(|_| !drawn) {
+                self.take_style(id, Field::Color, &color, bare);
+            }
+            let lines = !drawn
+                && !matches!(
+                    object,
+                    Kind::Point
+                        | Kind::Text
+                        | Kind::Image
+                        | Kind::Boolean
+                        | Kind::Button
+                        | Kind::InputBox
+                );
+            for (field, value) in self.template_values(id, kind, style, lines) {
+                let offered = match field {
+                    Field::LineEquation | Field::ConicEquation => true,
+                    Field::AngleInterval | Field::RightAngle => false,
+                    Field::AnimationStep | Field::AnimationMode => {
+                        let look = self.construction.appearance(id);
+                        look.saved_animation.is_none()
+                    }
+                    _ => bare,
+                };
+                self.take_style(id, field, &value, offered);
+            }
+            let lines = lines && (!bare || Field::LineOpacity.supports(&self.construction, id));
+            self.take_line_opacity_and_fill(id, kind, style, lines);
+        }
+        // an image takes the picture of the default image, which has none
+        // (`GeoElement.setColorVisualStyle`)
+        let lost = self.construction.take_pictures(&ids);
+        if !lost.is_empty() {
+            let labels = lost.iter().map(|&id| self.construction.label(id));
+            self.log.drop_pictures(&labels.collect());
+        }
+    }
+
+    /// Sets `field` of an object, with `offered` only where the properties
+    /// window has it.
+    fn take_style(&mut self, id: Id, field: Field, value: &str, offered: bool) {
+        if offered {
+            self.style_property(id, field, value);
+        } else {
+            self.set_style(id, field, value);
+        }
+    }
+
+    /// The values an object takes from the default style of its kind, in the
+    /// order they are set, besides its colour and its layer.
+    fn template_values(
+        &self,
+        id: Id,
+        kind: i32,
+        style: &Style,
+        lines: bool,
+    ) -> Vec<(Field, String)> {
+        use Field::*;
+        let c = &self.construction;
+        let object = c.kind(id);
+        let own = |field| defaults::value(style, field);
+        let mut values = Vec::new();
+        let mut set = |field, value: &str| values.push((field, value.to_owned()));
+        // before `Fixed`: a fixed point has no choice of its coordinates
+        if matches!(object, Kind::Point | Kind::Vector) {
+            set(
+                CoordStyle,
+                match style.get("coordStyle", "style") {
+                    Some("polar") => "1",
+                    Some("complex") => "2",
+                    _ => "0",
+                },
+            );
+        }
+        for field in defaults::fields(kind) {
+            let stays = match field {
+                Visible | ShowLabel | Auxiliary | CheckboxFixed | SliderMin | SliderMax
+                | SliderWidth | SliderHorizontal | AnimationSpeed | SegmentStart | SegmentEnd
+                | VectorArrow => true,
+                // set below, or with the colour
+                Color | Fixed | Thickness | LineType | LineOpacity => true,
+                // only for conics, not for their parts
+                ConicEquation => object == Kind::Arc,
+                FillType | FillInverse | HatchAngle | HatchDistance => true,
+                TextBackground => object != Kind::Text,
+                _ => false,
+            };
+            if let Some(value) = own(field).filter(|_| !stays) {
+                set(field, &value);
+            }
+        }
+        // These kinds cannot be fixed (`GeoElement.isFixable`).
+        if matches!(kind, defaults::NUMBER | defaults::ANGLE | defaults::BOOLEAN) {
+            set(Fixed, "false");
+        } else if object != Kind::PieChart {
+            set(Fixed, &own(Fixed).unwrap_or_default());
+        }
+        if lines {
+            let mut thickness = own(Thickness).unwrap_or_else(|| "5".into());
+            if is_angle_slider(c, id) {
+                // like that of a number, half of the saved one
+                thickness = thickness
+                    .parse::<f64>()
+                    .map_or(thickness, |v| (v / 2.0).to_string());
+            }
+            set(Thickness, &thickness);
+            set(LineType, own(LineType).as_deref().unwrap_or("0"));
+        }
+        let step = style.get("animation", "step");
+        if is_slider(c, id) {
+            // without a step the increment is automatic
+            set(SliderStep, step.unwrap_or(""));
+            set(SliderFixed, &own(SliderFixed).unwrap_or_default());
+        } else if let Some(step) = step {
+            set(AnimationStep, step);
+        }
+        set(AnimationMode, own(AnimationMode).as_deref().unwrap_or("0"));
+        match object {
+            Kind::PieChart => {
+                set(FillOpacity, "100");
+                set(FillInverse, "false");
+            }
+            Kind::InputBox => set(TextBackground, "#FFFFFF"),
+            Kind::Button if self.property_value(id, ButtonFixedSize) == "true" => {
+                set(ButtonHeight, "36")
+            }
+            Kind::Text => set(Rounding, "0"),
+            _ => {}
+        }
+        // the opacity that an object without a fill holds all the same
+        if !matches!(kind, defaults::LINE | defaults::NUMBER | defaults::LIST)
+            && !defaults::fields(kind).contains(&FillOpacity)
+            && object != Kind::InputBox
+        {
+            set(FillOpacity, own(FillOpacity).as_deref().unwrap_or("0"));
+        }
+        // the offset of the label is the place of a check box, of a button or
+        // an input box without a start point and of a text pinned to the
+        // screen
+        let placed = match object {
+            Kind::Boolean => true,
+            Kind::Button | Kind::InputBox => crate::start_point::tag(c, id).is_none(),
+            Kind::Text => self.property_value(id, Absolute) == "true",
+            _ => false,
+        };
+        if placed {
+            set(PositionX, "0");
+            set(PositionY, "0");
+        }
+        values
+    }
+
+    /// The opacity of the lines to the last digit, and the fill as a whole:
+    /// also of a function that shows none now, as an inequality drawn on the
+    /// x-axis or a function of two variables.
+    fn take_line_opacity_and_fill(&mut self, id: Id, kind: i32, style: &Style, lines: bool) {
+        let filled = defaults::fields(kind).contains(&Field::FillOpacity);
+        let number = |key| style.get("objColor", key)?.parse().ok();
+        self.set_look(id, |look| {
+            if lines {
+                let opacity = style.get("lineStyle", "opacity");
+                look.line_opacity = opacity.and_then(|v| v.parse().ok()).or(Some(255));
+            }
+            if filled {
+                look.fill = Some(FillStyle {
+                    pattern: number("fillType").unwrap_or(0) as u8,
+                    hatch: number("hatchAngle")
+                        .zip(number("hatchDistance"))
+                        .map(|(angle, distance)| [angle, distance]),
+                    symbol: style.get("objColor", "fillSymbol").map(str::to_owned),
+                    inverse: Some(style.get("objColor", "inverseFill") == Some("true")),
+                    image: None,
+                });
+            }
+        });
+    }
+}

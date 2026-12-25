@@ -131,6 +131,55 @@ const TAGS: &[(&str, &[&str])] = &[
     ("matrix", &["A0", "A1", "A2", "A3", "A4", "A5"]),
 ];
 
+/// What a template gives to the default object of the same kind
+/// (`GeoElement.setVisualStyle` and its overrides). The rest stays, such as
+/// whether the objects are shown, the interval of a slider, the ends of a
+/// segment and the head of a vector.
+const VISUAL: &[(&str, &[&str])] = &[
+    ("show", &["label"]),
+    ("labelMode", VAL),
+    ("tooltipMode", VAL),
+    ("coordStyle", &["style"]),
+    ("eqnStyle", &["style", "parameter"]),
+    ("objColor", &["r", "g", "b"]),
+    ("bgColor", &["r", "g", "b", "alpha"]),
+    (
+        "lineStyle",
+        &["thickness", "type", "typeHidden", "opacity", "drawArrow"],
+    ),
+    ("decoration", &["type"]),
+    ("animation", &["step", "type"]),
+    ("fixed", VAL),
+    ("auxiliary", VAL),
+    ("selectionAllowed", VAL),
+    ("pointSize", VAL),
+    ("pointStyle", VAL),
+    ("arcSize", VAL),
+    ("angleStyle", VAL),
+    ("emphasizeRightAngle", VAL),
+    ("outlyingIntersections", VAL),
+    ("slider", &["fixed"]),
+    ("font", &["serif", "size", "sizeM", "style"]),
+    ("decimals", VAL),
+    ("significantfigures", VAL),
+    ("isLaTeX", VAL),
+    ("inBackground", VAL),
+];
+
+/// The filling, which only the kinds of `FILLED` take over.
+const FILLING: &[&str] = &[
+    "alpha",
+    "fillType",
+    "fillSymbol",
+    "hatchAngle",
+    "hatchDistance",
+];
+
+/// Inequalities, conics, sectors, functions of two variables, polygons, loci,
+/// images and curves: the default objects that `isFillable`. The default
+/// number and the default angle are none.
+const FILLED: [i32; 8] = [23, 40, 41, 65, 70, 80, 110, 3400];
+
 impl Defaults {
     /// The styles of the program, before anybody changed them.
     pub fn factory() -> &'static Self {
@@ -181,18 +230,31 @@ impl Defaults {
         let Some(style) = self.0.iter_mut().find(|style| style.kind == kind) else {
             return false;
         };
-        let at = match style.tags.iter().position(|t| t.name == name) {
-            Some(at) => at,
-            None => {
-                style.tags.push(Tag {
-                    name,
-                    attributes: Vec::new(),
-                });
-                style.tags.len() - 1
-            }
-        };
-        style.tags[at].set(key, Some(value));
+        style.put(name, key, Some(value));
         true
+    }
+
+    /// Gives every kind the look it has in `template`
+    /// (`ConstructionDefaults.setConstructionDefaults`).
+    pub fn take_visual_styles(&mut self, template: &Self) {
+        for style in &mut self.0 {
+            let Some(theirs) = template.style(style.kind) else {
+                continue;
+            };
+            let bottom = style.get("layer", "val").is_none_or(|layer| layer == "0");
+            let layer: &[_] = if bottom { &[("layer", VAL)] } else { &[] };
+            let filled = FILLED.contains(&style.kind);
+            let filling: &[_] = if filled {
+                &[("objColor", FILLING)]
+            } else {
+                &[]
+            };
+            for (tag, keys) in [VISUAL, layer, filling].concat() {
+                for key in keys {
+                    style.put(tag, key, theirs.get(tag, key).map(str::to_owned));
+                }
+            }
+        }
     }
 
     /// Takes the style of one kind back to the program's.
@@ -301,6 +363,25 @@ impl Defaults {
 }
 
 impl Style {
+    /// Sets an attribute, or takes it out and the tag with the last one.
+    fn put(&mut self, name: &'static str, key: &'static str, value: Option<String>) {
+        let at = match self.tags.iter().position(|t| t.name == name) {
+            Some(at) => at,
+            None if value.is_none() => return,
+            None => {
+                self.tags.push(Tag {
+                    name,
+                    attributes: Vec::new(),
+                });
+                self.tags.len() - 1
+            }
+        };
+        self.tags[at].set(key, value);
+        if self.tags[at].attributes.is_empty() {
+            self.tags.remove(at);
+        }
+    }
+
     pub(crate) fn class(&self) -> &str {
         &self.class
     }
@@ -342,6 +423,47 @@ mod tests {
         let bytes = std::fs::read(path).unwrap();
         let imported = crate::import(&bytes).unwrap();
         assert!(imported.defaults.unwrap().is_factory());
+    }
+
+    /// `golden/ggb/saved/saved-template-001.ggb` over the program's own
+    /// styles gives those of `saved-template-016.ggb`.
+    #[test]
+    fn a_template_changes_the_default_styles_as_recorded() {
+        let recorded = |case: &str| {
+            let path = format!(
+                "{}/../../golden/ggb/saved/saved-template-{case}.ggb",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let bytes = std::fs::read(path).unwrap();
+            crate::import(&bytes).unwrap().defaults.unwrap()
+        };
+        let mut styles = Defaults::default();
+        styles.take_visual_styles(&recorded("001"));
+        let mut different = Vec::new();
+        for there in recorded("016").styles() {
+            let here = styles.style(there.kind).unwrap();
+            for (tag, keys) in TAGS {
+                for key in *keys {
+                    // GeoGebra gives these two the next colour of its turn
+                    if matches!(there.kind, 60 | 3400) && *tag == "objColor" {
+                        continue;
+                    }
+                    let (a, b) = (here.get(tag, key), there.get(tag, key));
+                    // 0.35 is written back as the nearest float
+                    let number = |value: Option<&str>| {
+                        value.and_then(|v| v.parse::<f64>().ok()).map(|v| v as f32)
+                    };
+                    if a != b && (number(a).is_none() || number(a) != number(b)) {
+                        different.push(format!("{} {tag} {key}: {a:?} -> {b:?}", there.kind));
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            different,
+            // the same step, which GeoGebra writes as a number
+            [r#"52 animation step: Some("2°") -> Some("0.03490658503988659")"#]
+        );
     }
 
     #[test]

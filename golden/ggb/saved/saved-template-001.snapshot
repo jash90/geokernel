@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-template-001",
+  "script": [
+    "T = (0, 0)"
+  ],
+  "objects": {
+    "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+  }
+}

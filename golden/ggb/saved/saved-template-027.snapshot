@@ -1,0 +1,129 @@
+{
+  "schema": 2,
+  "id": "saved-template-027",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "D = (0, 3)",
+    "q1 = Polygon((1, 5), (2, 5), (1, 6))",
+    "q2 = Polygon((2, 5), (3, 5), (2, 6))",
+    "q3 = Polygon((3, 5), (4, 5), (3, 6))",
+    "q4 = Polygon((4, 5), (5, 5), (4, 6))",
+    "SetImage(p, o)",
+    "SetImage(q1, p)",
+    "SetImage(q2, p)",
+    "SetImage(q3, k)",
+    "SetImage(q1, k)",
+    "SetImage(k, o)",
+    "SetImage(q4, k)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "D": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+    "q1": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [1.0, 5.0],
+        [2.0, 5.0],
+        [1.0, 6.0]
+      ],
+      "area": 0.5,
+      "signed_area": 0.5
+    },
+    "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 5.0, "x2": 2.0, "y2": 5.0 },
+    "g": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 1.0, "y2": 6.0 },
+    "h": { "type": "segment", "defined": true, "x1": 1.0, "y1": 6.0, "x2": 1.0, "y2": 5.0 },
+    "q2": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [2.0, 5.0],
+        [3.0, 5.0],
+        [2.0, 6.0]
+      ],
+      "area": 0.5,
+      "signed_area": 0.5
+    },
+    "i": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 3.0, "y2": 5.0 },
+    "j": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": 2.0, "y2": 6.0 },
+    "k_{1}": { "type": "segment", "defined": true, "x1": 2.0, "y1": 6.0, "x2": 2.0, "y2": 5.0 },
+    "q3": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [3.0, 5.0],
+        [4.0, 5.0],
+        [3.0, 6.0]
+      ],
+      "area": 0.5,
+      "signed_area": 0.5
+    },
+    "l": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": 4.0, "y2": 5.0 },
+    "m": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.0, "x2": 3.0, "y2": 6.0 },
+    "n": { "type": "segment", "defined": true, "x1": 3.0, "y1": 6.0, "x2": 3.0, "y2": 5.0 },
+    "q4": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [4.0, 5.0],
+        [5.0, 5.0],
+        [4.0, 6.0]
+      ],
+      "area": 0.5,
+      "signed_area": 0.5
+    },
+    "p_{1}": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.0, "x2": 5.0, "y2": 5.0 },
+    "q": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 4.0, "y2": 6.0 },
+    "r": { "type": "segment", "defined": true, "x1": 4.0, "y1": 6.0, "x2": 4.0, "y2": 5.0 },
+    "p": {
+      "type": "image",
+      "defined": true,
+      "text": "p",
+      "file": "",
+      "size": null,
+      "background": false,
+      "alpha": 0.4000000059604645,
+      "corners": [
+        [0.0, 0.16],
+        [0.24, 0.16],
+        [0.24, 0.0],
+        [0.0, 0.0]
+      ]
+    },
+    "k": {
+      "type": "image",
+      "defined": true,
+      "text": "k",
+      "file": "generated/photo.jpg",
+      "size": null,
+      "background": false,
+      "alpha": 0.4000000059604645,
+      "corners": [
+        [4.0, 0.16],
+        [4.24, 0.16],
+        [4.24, 0.0],
+        [4.0, 0.0]
+      ]
+    },
+    "o": {
+      "type": "image",
+      "defined": true,
+      "text": "o",
+      "file": "generated/photo.jpg",
+      "size": [
+        12,
+        8
+      ],
+      "background": false,
+      "alpha": 1.0,
+      "corners": [
+        [0.0, 3.16],
+        [0.24, 3.16],
+        [0.24, 3.0],
+        [0.0, 3.0]
+      ]
+    }
+  }
+}
