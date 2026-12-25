@@ -20,6 +20,7 @@ mod chrome;
 mod clipboard;
 mod common_tangents;
 mod context_menu;
+mod controls;
 mod custom_tools;
 mod files;
 mod fit_line;

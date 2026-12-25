@@ -1737,9 +1737,6 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
                 fill,
                 color,
             });
-            if buttons.len() == geo_app_core::layout::Overlays::MAX {
-                break;
-            }
         }
     }
     let mut clicked = None;
