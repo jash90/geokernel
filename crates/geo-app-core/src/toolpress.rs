@@ -319,6 +319,8 @@ pub struct ToolPress {
     /// The point the press made or found with the point tool, which a drag
     /// moves.
     pub point: Option<Id>,
+    /// The press made `point`: its drag belongs to the same step.
+    pub made: bool,
     attachment: Option<Id>,
     /// The existing point a press of the circle with radius tool found: the
     /// release decides between the radius dialog and a drag radius.
@@ -1187,6 +1189,7 @@ impl App {
             deferred: false,
             acted: false,
             point: None,
+            made: false,
             attachment: None,
             radius_center: None,
             empty: false,
@@ -1245,9 +1248,10 @@ impl App {
             Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
         ) {
             let c = self.wb.construction();
+            press.made = c.len() > before;
             press.point = match outcome {
                 // Only a placement that succeeded made the last object.
-                Outcome::Place { .. } if c.len() > before => c.ids().last(),
+                Outcome::Place { .. } if press.made => c.ids().last(),
                 Outcome::Select(label) => c.id(&label),
                 _ => None,
             }

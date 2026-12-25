@@ -151,7 +151,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let intents = gesture.cancel();
         app.gesture = gesture;
         app.overlays.clear();
-        end_drag(app, &intents, false);
+        end_drag(app, &intents);
         if app.press_slider.take().is_some() {
             app.wb.end_gesture();
         }
@@ -970,7 +970,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
         app.drag = grabbed;
         if let Some(drag) = grabbed {
-            if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
+            let new = app.tool_press.filter(|press| press.made);
+            if new.and_then(|press| press.point) == Some(drag.id()) {
+                app.wb.begin_gesture_in_last_step();
+            } else if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
                 app.wb.begin_drag(Some(drag.id()));
             }
             // A rotation keeps only its centre selected once it turns.
@@ -1146,12 +1149,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
         }
     }
-    let outside = fed
-        .late_release
-        .or(fed.early_release)
-        .is_some_and(|pos| !rect.contains(pos))
-        && app.drag.is_some_and(|drag| drag.hold() == Hold::Point);
-    end_drag(app, &intents, outside);
+    end_drag(app, &intents);
     // The automaton alone decides a click (egui's click rules take no part
     // in the drawing); the release must still be over the drawing, not over
     // a button on it.
@@ -2046,7 +2044,7 @@ fn forget_stale_ids(app: &mut App) {
     }
 }
 
-fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
+fn end_drag(app: &mut App, intents: &Intents) {
     if intents.cancel_drag {
         app.cancel_drag();
         if app.erasing {
@@ -2056,15 +2054,14 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
     }
     if intents.end_drag {
         let held = |wanted: fn(Hold) -> bool| app.drag.is_some_and(|drag| wanted(drag.hold()));
-        // The reference skips short drags, except of a slider, and point
-        // releases outside the canvas. The owner keeps one step for any drag
-        // that changed an object.
+        // The reference skips short drags, except of a slider. The owner
+        // keeps one step for any drag that changed an object.
         let short = intents.released.is_some_and(|r| !r.beyond_threshold)
             && !held(|hold| matches!(hold, Hold::Slider));
         // A rotation sets no moved object, so its release stores no step
         // (`labeledGeoMoved` in `wrapMouseReleasedND`) and runs no script.
         let rotation = held(|hold| matches!(hold, Hold::Rotation { .. }));
-        let keep_step = !(outside || short || rotation) || app.rules.every_drag_is_a_step;
+        let keep_step = !(short || rotation) || app.rules.every_drag_is_a_step;
         let dragged = app
             .drag
             .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }) && !rotation)

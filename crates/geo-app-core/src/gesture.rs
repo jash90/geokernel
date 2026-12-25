@@ -485,6 +485,7 @@ impl Gesture {
             Event::Gone => {
                 if let Some(p) = &mut self.press {
                     p.anchor = None;
+                    p.last = p.origin;
                 }
             }
             Event::FocusLost => {
@@ -1434,6 +1435,21 @@ mod tests {
         let out = frame(&mut g, 0.1, &[up(5.0, 5.0), down(9.0, 9.0)], Grab::Point);
         assert_eq!(out.tap, Some(p(5.0, 5.0)));
         assert!(g.pressed());
+    }
+
+    /// `wrapMouseExited` forgets the position (`setMouseLocToNullIfNeeded`),
+    /// so the first move after it has nothing to check.
+    #[test]
+    fn the_first_move_after_leaving_the_window_does_not_check_the_threshold() {
+        for (moves, beyond) in [(1, false), (2, true)] {
+            let mut g = mouse();
+            frame(&mut g, 0.0, &[down(0.0, 0.0)], Grab::Point);
+            frame(&mut g, 0.2, &[mv(20.0, 0.0), Event::Gone], Grab::Point);
+            for n in 1..=moves {
+                frame(&mut g, 0.2 + n as f64 * 0.1, &[mv(40.0, 0.0)], Grab::Point);
+            }
+            assert_eq!(g.beyond_threshold(), beyond, "{moves} moves outside");
+        }
     }
 
     #[test]

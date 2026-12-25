@@ -1056,27 +1056,17 @@ fn escape_mid_stroke_stops_the_eraser_and_keeps_what_it_deleted() {
     assert_ne!(camera(&h), cam, "the move tool's drag did not pan");
 }
 
-/// The point tool's press-drag-release is two undo steps, the new point,
-/// then its move, as in the reference (the press makes the point and
-/// `processMode` stores it; the release beyond the threshold stores the
-/// drag, `modeTriggersUndoOnDragGeo`). The segment tool's is one: the press
-/// and the release are picks of one use, stored at its end. Fails if the
-/// two tools' steps were made alike.
+/// The point tool's press-drag-release is one undo step, as recorded from the
+/// reference: the new point where the drag left it. The segment tool's is one
+/// too: the press and the release are picks of one use, stored at its end.
 #[test]
-fn a_press_drag_release_is_two_steps_for_the_point_tool_and_one_for_the_segment_tool() {
+fn a_press_drag_release_is_one_step_for_the_point_tool_and_for_the_segment_tool() {
     let mut h = harness("Z = (-3, -3)\n");
     h.state_mut().select_tool(Tool::Point);
     slow_drag(&mut h, 10.0, world(1.0, 1.0), world(3.0, 1.0));
     assert_eq!(labels(&h), ["Z", "A"]);
     assert_eq!(point(&h, "A"), (3.0, 1.0));
-    assert_eq!(h.state().wb.undo_depth(), (2, 0));
-    undo(&mut h);
-    assert_eq!(labels(&h), ["Z", "A"]);
-    assert_eq!(
-        point(&h, "A"),
-        (1.0, 1.0),
-        "the first undo takes the move back"
-    );
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
     undo(&mut h);
     assert_eq!(labels(&h), ["Z"]);
 

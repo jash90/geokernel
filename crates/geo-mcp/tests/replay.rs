@@ -1796,8 +1796,10 @@ fn accepting_a_point_redefine_keeps_the_drag() {
     }
 }
 
+/// The drag has one move inside and one outside. The reference forgets the
+/// pointer's position in between, so its threshold is never passed.
 #[test]
-fn releasing_a_point_outside_stores_no_step_for_its_drag() {
+fn a_drag_of_one_move_inside_and_one_outside_stores_no_step() {
     let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
     let case = capture["scenarios"]
         .as_array()

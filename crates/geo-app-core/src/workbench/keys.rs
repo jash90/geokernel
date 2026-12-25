@@ -140,11 +140,10 @@ impl Workbench {
             return None;
         }
         let joins = run == Some(self.undo_depth());
-        self.begin_gesture();
         if joins {
-            if let Some(gesture) = &mut self.gesture {
-                gesture.committed = true;
-            }
+            self.begin_gesture_in_last_step();
+        } else {
+            self.begin_gesture();
         }
         let changed = self.apply_move_key(labels, key, modifiers);
         self.end_gesture();
@@ -194,10 +193,7 @@ impl Workbench {
         if self.gesture_open() || id.index() >= self.construction.len() {
             return;
         }
-        self.begin_gesture();
-        if let Some(gesture) = &mut self.gesture {
-            gesture.committed = true;
-        }
+        self.begin_gesture_in_last_step();
         let [min, max] = self.construction.slider_bounds(id);
         let value = min.map_or(value, |min| value.max(min));
         let value = max.map_or(value, |max| value.min(max));

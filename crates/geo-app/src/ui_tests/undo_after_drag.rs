@@ -172,3 +172,144 @@ fn a_stroke_at_once_after_an_undo_goes_on_with_the_stroke_that_is_left() {
     redo(&mut h);
     assert_eq!(drawing(&h).1, [2]);
 }
+
+type Step = fn(&mut Harness<'_, App>);
+
+const A: (&str, f64, f64) = ("A", 0.0, 0.0);
+const DRAGGED: (&str, f64, f64) = ("A", 1.0, 1.0);
+const Z: (&str, f64, f64) = ("Z", -4.0, 3.0);
+
+fn drag_a(h: &mut Harness<'_, App>) {
+    drag(h, world(0.0, 0.0), world(1.0, 1.0));
+}
+
+fn type_z(h: &mut Harness<'_, App>) {
+    h.state_mut().wb.run_line("Z = (-4, 3)").unwrap();
+}
+
+/// Presses the point tool at `from`, drags by `by` pixels and takes the move
+/// tool again.
+fn use_point_tool(h: &mut Harness<'_, App>, from: Pos2, by: egui::Vec2) {
+    h.state_mut().select_tool(Tool::Point);
+    drag(h, from, from + by);
+    h.state_mut().select_tool(Tool::Move);
+}
+
+/// Plays the steps on the point A and compares the points after each one.
+fn check(steps: &[(Step, &[(&str, f64, f64)])]) {
+    let mut h = harness("A = (0, 0)");
+    for (n, (step, expected)) in steps.iter().enumerate() {
+        step(&mut h);
+        let shown = labels(&h);
+        let places = shown.iter().map(|label| (label.as_str(), point(&h, label)));
+        let shown: Vec<_> = places.map(|(label, (x, y))| (label, x, y)).collect();
+        assert_eq!(shown, *expected, "after step {}", n + 1);
+    }
+}
+
+#[test]
+fn a_new_point_and_its_drag_with_the_point_tool_are_one_step() {
+    const B: (&str, f64, f64) = ("B", -2.0, 2.0);
+    let new: Step = |h| use_point_tool(h, world(-3.0, 1.0), egui::vec2(50.0, -50.0));
+    check(&[
+        (new, &[A, B]),
+        (type_z, &[A, B, Z]),
+        (undo, &[A, B]),
+        (undo, &[A]),
+        (redo, &[A, B]),
+        (redo, &[A, B, Z]),
+    ]);
+    check(&[
+        (drag_a, &[DRAGGED]),
+        (new, &[DRAGGED, B]),
+        (undo, &[A]),
+        (undo, &[A]),
+        (redo, &[DRAGGED]),
+        (redo, &[DRAGGED, B]),
+    ]);
+}
+
+#[test]
+fn a_point_that_the_point_tool_finds_is_dragged_as_with_the_move_tool() {
+    const FURTHER: (&str, f64, f64) = ("A", 2.0, 2.0);
+    let found: Step = |h| use_point_tool(h, world(1.0, 1.0), egui::vec2(50.0, -50.0));
+    check(&[
+        (drag_a, &[DRAGGED]),
+        (found, &[FURTHER]),
+        (undo, &[DRAGGED]),
+        (undo, &[A]),
+        (redo, &[DRAGGED]),
+        (redo, &[FURTHER]),
+    ]);
+}
+
+/// The reference stores nothing for a click of the point tool whose pointer
+/// moves by a pixel or more.
+#[test]
+fn a_shaky_click_of_the_point_tool_is_no_step() {
+    const B: (&str, f64, f64) = ("B", -3.0, 1.0);
+    let shaky: Step = |h| use_point_tool(h, world(-3.0, 1.0), egui::vec2(4.0, -2.0));
+    check(&[
+        (shaky, &[A, B]),
+        (undo, &[A, B]),
+        (type_z, &[A, B, Z]),
+        (undo, &[A]),
+        (undo, &[A]),
+        (redo, &[A, B, Z]),
+    ]);
+    check(&[
+        (drag_a, &[DRAGGED]),
+        (shaky, &[DRAGGED, B]),
+        (undo, &[A, B]),
+        (undo, &[A, B]),
+        (redo, &[DRAGGED, B]),
+    ]);
+    check(&[
+        (type_z, &[A, Z]),
+        (shaky, &[A, Z, B]),
+        (undo, &[A]),
+        (redo, &[A, Z]),
+        (redo, &[A, Z]),
+    ]);
+}
+
+/// Escape takes the drag back but not the point that the press made.
+#[test]
+fn escape_in_the_drag_of_a_new_point_leaves_the_point_and_its_step() {
+    let mut h = harness("A = (0, 0)");
+    h.state_mut().select_tool(Tool::Point);
+    let from = world(-3.0, 1.0);
+    moved(&mut h, from);
+    button(&mut h, from, true);
+    for n in 1..=5 {
+        moved(&mut h, from + egui::vec2(10.0, -10.0) * n as f32);
+    }
+    assert_eq!(point(&h, "B"), (-2.0, 2.0));
+    h.key_press(egui::Key::Escape);
+    h.run();
+    button(&mut h, world(-2.0, 2.0), false);
+    assert_eq!(point(&h, "B"), (-3.0, 1.0));
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    undo(&mut h);
+    assert_eq!(labels(&h), ["A"]);
+}
+
+/// The reference stores the drag of a point that ends outside the drawing as
+/// any other drag.
+#[test]
+fn a_drag_that_ends_outside_the_drawing_is_a_step() {
+    const EDGE: (&str, f64, f64) = ("A", -10.0, 0.0);
+    let out: Step = |h| {
+        let from = world(0.0, 0.0);
+        drag(h, from, egui::pos2(ALGEBRA_WIDTH / 2.0, from.y));
+    };
+    check(&[(out, &[EDGE]), (undo, &[A]), (redo, &[EDGE])]);
+    check(&[
+        (out, &[EDGE]),
+        (type_z, &[EDGE, Z]),
+        (undo, &[A]),
+        (undo, &[A]),
+        (redo, &[EDGE]),
+        (redo, &[EDGE, Z]),
+    ]);
+}

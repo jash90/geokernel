@@ -1948,10 +1948,7 @@ impl Workbench {
 
     /// Marks the start of a drag: its moves become a single undo step.
     /// A tool use in progress does not finish: its points go first (see
-    /// `outside_tool_use`). The point tool's use is complete by then (its
-    /// press placed the point), so its drag is a step of its own, as in the
-    /// reference (the point's `storeUndoInfo` and the drag's update action
-    /// at the release, `wrapMouseReleasedND`).
+    /// `outside_tool_use`).
     pub fn begin_gesture(&mut self) {
         self.finish_style_edits();
         self.cancel_tool_use();
@@ -1965,6 +1962,14 @@ impl Workbench {
             drag: None,
             redo: None,
         });
+    }
+
+    /// Starts a gesture whose changes belong to the last step.
+    pub fn begin_gesture_in_last_step(&mut self) {
+        self.begin_gesture();
+        if let Some(gesture) = &mut self.gesture {
+            gesture.committed = true;
+        }
     }
 
     pub fn end_gesture(&mut self) {
@@ -2082,7 +2087,10 @@ impl Workbench {
         if g.committed {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
-            self.discard_last_step();
+            // Without redo steps of its own it went on with an older step.
+            if g.redo.is_some() {
+                self.discard_last_step();
+            }
             if let Err(why) = self.restore_presentation(
                 g.snapshot,
                 false,

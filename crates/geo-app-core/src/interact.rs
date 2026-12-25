@@ -216,11 +216,10 @@ pub const REFUSED_DRAG_NOTICE: bool = false;
 
 /// When `true` every drag that changed something is one undo step, however
 /// short (spec F2). The reference app, followed with `false`, skips the
-/// step when a point is released outside the canvas or when the drag
-/// stayed within the click threshold (`wrapMouseReleasedND` stores the undo
-/// info only when `draggingBeyondThreshold`); a shorter drag keeps its
-/// motion with no step of its own. The window reads it through
-/// `app::OwnerRules`.
+/// step when the drag stayed within the click threshold
+/// (`wrapMouseReleasedND` stores the undo info only when
+/// `draggingBeyondThreshold`); a shorter drag keeps its motion with no step
+/// of its own. The window reads it through `app::OwnerRules`.
 pub const EVERY_DRAG_IS_A_STEP: bool = false;
 
 /// What a drag holds, and the state its moves need.
