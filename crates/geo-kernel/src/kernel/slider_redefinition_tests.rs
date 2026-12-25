@@ -34,6 +34,19 @@ fn an_angle_slider_typed_again_follows_its_new_end() {
     assert_number(&c, "α", 0.5);
 }
 
+/// `CmdSlider` sets the interval of the angle that is there, which cuts its
+/// value as any later one does.
+#[test]
+fn an_angle_typed_as_a_slider_keeps_its_value() {
+    let mut c = load("a = 0°\nb = 40°\nk = 90°\nα = 30°\nβ = 2 α").unwrap();
+    for (interval, value) in [("a, k", "30°"), ("b, k", "40°"), ("a, k", "40°")] {
+        exec(&mut c, &format!("α = Slider({interval})")).unwrap();
+        let value = c.numeric_value(value).unwrap();
+        assert_number(&c, "α", value);
+        assert_number(&c, "β", 2.0 * value);
+    }
+}
+
 #[test]
 fn a_refused_angle_slider_leaves_no_dependent_at_its_ends() {
     let mut c = load("m = 2\nα = 2°").unwrap();

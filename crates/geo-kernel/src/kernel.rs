@@ -3748,7 +3748,12 @@ impl Construction {
             }
             _ => None,
         };
-        if bounds.is_some() && matches!(old, Def::Number(_)) {
+        if bounds.is_some()
+            && matches!(
+                (old, def),
+                (Def::Number(_), _) | (Def::Angle(_), Def::Angle(_))
+            )
+        {
             def = old;
             value = self.values[id.0];
         }
