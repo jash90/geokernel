@@ -276,7 +276,7 @@ fn system_value(c: &Construction, id: Id, t: f64, state: &[f64], meter: &eval::L
 }
 
 pub(crate) mod lex;
-pub(crate) use lex::{is_name_char, plain_number};
+pub(crate) use lex::{is_name_char, number_end, plain_number};
 pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
 pub(crate) use list::{same_slots, Slot};

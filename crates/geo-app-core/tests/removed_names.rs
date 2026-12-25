@@ -132,6 +132,34 @@ fn an_object_goes_with_a_name_that_would_read_otherwise() {
 }
 
 #[test]
+fn an_object_goes_with_a_name_beside_a_number_or_a_power() {
+    check(&[
+        (
+            &["a = 3", "b = 4", "c = sqrt(a² + b²)", "f(x) = 2a x"],
+            "a",
+            &["c", "f"],
+            &["b"],
+        ),
+        (
+            &["s1 = 5", "s12 = 7", "n = s12²", "P = (2s12, 1)", "m = 3s1²"],
+            "s12",
+            &["n", "P"],
+            &["s1", "m"],
+        ),
+        (&["e = 5", "n = 2e", "m = e²"], "e", &["n", "m"], &[]),
+        (&["t = 3", "n = 2t", "m = 1.5t²"], "t", &["n", "m"], &[]),
+        (&["f(x) = x^2", "g(x) = 2f(x)"], "f", &["g"], &[]),
+        (
+            &["a = 5", "A2 = a", "n = 2A2", "m = A2²"],
+            "a",
+            &["A2", "n", "m"],
+            &[],
+        ),
+        (&["E3 = 5", "n = 2E3", "m = 2 E3"], "E3", &["m"], &["n"]),
+    ]);
+}
+
+#[test]
 fn a_cell_goes_with_a_name_that_would_read_otherwise() {
     let lines = ["s1 = 5", "s12 = 7", "B1 = 2"];
     for input in ["=s12", "s12"] {
@@ -202,6 +230,12 @@ fn bound_names_commands_and_ranges_are_no_readers() {
             &["L", "f"],
         ),
         (
+            &["k = 3", "L = Sequence(2k, k, 1, 3)", "f(k) = 2k + k²"],
+            "k",
+            &[],
+            &["L", "f"],
+        ),
+        (
             &["Line = 3", "A = (0, 0)", "B = (1, 1)", "g = Line(A, B)"],
             "Line",
             &[],
@@ -259,13 +293,15 @@ fn a_slider_keeps_an_end_whose_name_would_read_otherwise() {
         let c = w.construction();
         c.slider_bounds(c.id("w").unwrap())
     };
-    let lines = ["s1 = 5", "s12 = 7", "w = Slider(0, s12, 0.1)", "d = 2 w"];
-    let mut w = document(&lines);
-    run(&mut w, &["SetValue(w, 6)"]);
-    assert!(w.delete(w.construction().id("s12").unwrap()));
-    for mut w in [reopened(&w), w] {
-        run(&mut w, &["s1 = 1"]);
-        assert_eq!(slider(&w), [Some(0.0), Some(7.0)]);
-        assert_eq!(seen(&w, "d").as_deref(), Some("Number(12.0)"));
+    for (end, max) in [("s12", 7.0), ("2s12", 14.0), ("s12²", 49.0)] {
+        let typed = format!("w = Slider(0, {end}, 0.1)");
+        let mut w = document(&["s1 = 5", "s12 = 7", &typed, "d = 2 w"]);
+        run(&mut w, &["SetValue(w, 6)"]);
+        assert!(w.delete(w.construction().id("s12").unwrap()), "{end}");
+        for mut w in [reopened(&w), w] {
+            run(&mut w, &["s1 = 1"]);
+            assert_eq!(slider(&w), [Some(0.0), Some(max)], "{end}");
+            assert_eq!(seen(&w, "d").as_deref(), Some("Number(12.0)"), "{end}");
+        }
     }
 }

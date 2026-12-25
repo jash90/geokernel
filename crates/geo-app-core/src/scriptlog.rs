@@ -846,12 +846,13 @@ fn reads_removed_object(
     let lone_cell = |token: &str| {
         geo_kernel::spreadsheet::Address::parse(token).is_some()
             && entry.rhs().match_indices(token).any(|(at, _)| {
-                let before = entry.rhs()[..at].chars().next_back();
+                // a number before the cell and a power after it: `2A1`, `A1²`
+                let before = entry.rhs()[..at].trim_end_matches(|ch: char| ch.is_ascii_digit());
+                let before = before.chars().next_back();
                 let after = entry.rhs()[at + token.len()..].chars().next();
-                let word = |ch: Option<char>| {
-                    ch.is_some_and(|ch| ch.is_alphanumeric() || ch == '_' || ch == '$')
-                };
-                !word(before) && !word(after) && before != Some(':') && after != Some(':')
+                let word =
+                    |ch: char| ch.is_alphabetic() || ch.is_ascii_digit() || "_$:".contains(ch);
+                !before.is_some_and(word) && !after.is_some_and(word)
             })
     };
     let named = |word: &str| {

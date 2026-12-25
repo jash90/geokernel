@@ -60,6 +60,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_number_and_a_power_are_no_part_of_a_name() {
+        assert_eq!(
+            free("n = 2a + a² + 1.5b_{12}"),
+            ["n", "2", "a", "a", "1.5", "b_{12}"]
+        );
+        assert_eq!(
+            free("n = 2E3 + 2E-3 + 2e3 + 2E"),
+            ["n", "2E3", "2E-3", "2", "e3", "2", "E"]
+        );
+        assert_eq!(free("f(t) = 2t + 3a t²"), ["f", "2", "3", "a"]);
+    }
+
     fn value(wb: &Workbench, label: &str) -> String {
         let c = wb.construction();
         crate::describe::object_text(c, c.id(label).unwrap())
@@ -99,6 +112,18 @@ mod tests {
         );
         let again = workbench(&wb.snapshot_text());
         assert_eq!(value(&again, "a"), value(&wb, "a"));
+    }
+
+    #[test]
+    fn a_rename_reaches_a_name_beside_a_number_or_a_power() {
+        let mut wb = workbench("e = 4\nn = 2e-3\nm = e² + 1\n");
+        for (from, to) in [("e", "b"), ("b", "E3"), ("E3", "E"), ("E", "t")] {
+            wb.rename(from, to).unwrap();
+            for wb in [&wb, &workbench(&wb.snapshot_text())] {
+                assert_eq!(value(wb, "n"), "5", "{to}");
+                assert_eq!(value(wb, "m"), "17", "{to}");
+            }
+        }
     }
 
     #[test]
