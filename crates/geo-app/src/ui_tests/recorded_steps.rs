@@ -319,6 +319,12 @@ fn keys_open_a_drop_down_list_and_choose_its_items() {
     });
 }
 
+/// `HitDetector`: what may not be selected is not there for the pointer.
+#[test]
+fn a_press_on_a_control_that_may_not_be_selected_acts_as_beside_it() {
+    replay(3, |name| name.contains("unselectable"));
+}
+
 #[test]
 fn the_script_of_a_button_runs_once_and_is_one_step() {
     replay(1, |name| name == "script_move_tool");

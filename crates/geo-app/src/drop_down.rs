@@ -26,14 +26,19 @@ const ROUND: f32 = 8.0;
 /// `OptionTableDimension.VERTICAL_PADDING`.
 const VERTICAL_PADDING: f32 = 8.0;
 
-/// The drop-down list whose box was painted at `pos`.
+/// The drop-down list whose box was painted at `pos`; one that may not be
+/// selected is not hit (`HitDetector`).
 pub(crate) fn box_at(app: &App, pos: Pos2) -> Option<Id> {
     let c = app.wb.construction();
     let at = Point::new(pos.x, pos.y);
     app.input_box_rects
         .iter()
         .rev()
-        .find(|(id, rect)| rect.contains(at) && geo_app_core::widget::is_drop_down(c, *id))
+        .find(|(id, rect)| {
+            rect.contains(at)
+                && geo_app_core::widget::is_drop_down(c, *id)
+                && app.wb.selection_allowed(*id)
+        })
         .map(|&(id, _)| id)
 }
 

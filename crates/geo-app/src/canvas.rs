@@ -466,7 +466,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let reach = hit::Reach::of(&app.metrics, gesture.touch_press());
         let tool = app.tool.tool();
         let c = app.wb.construction();
-        let shown = |id| app.wb.is_drawn(id);
+        let shown = |id| app.wb.is_drawn(id) && app.wb.selection_allowed(id);
         if tool != Tool::Move
             && interact::pressed_control(c, &pt, at, &reach, shown, |accept| {
                 [app.label_at(at), app.text_at(at, None, accept)]

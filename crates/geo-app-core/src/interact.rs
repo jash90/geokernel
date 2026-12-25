@@ -364,7 +364,8 @@ const MAX_ROTATION_DEPENDENCIES: usize = 2048;
 /// The control that a press at `pos` is on: the first object there when it is
 /// a check box, a button, an input box, a drop-down list or a slider
 /// (`HitDetector`: what is hit by its label, then by its outline, then by its
-/// inside). `label_and_text` finds the label and the text there.
+/// inside). `shown` leaves out what is not drawn or may not be selected,
+/// `label_and_text` finds the label and the text there.
 pub fn pressed_control(
     c: &Construction,
     t: &ViewTransform,
@@ -380,13 +381,7 @@ pub fn pressed_control(
             || is_drop_down(id)
             || is_slider(c, id)
     };
-    let accept = |id| {
-        shown(id)
-            && (c.appearance(id).selection_allowed.unwrap_or(true)
-                || c.kind(id) == Kind::InputBox
-                || is_drop_down(id))
-            && (c.kind(id) != Kind::List || is_drop_down(id))
-    };
+    let accept = |id| shown(id) && (c.kind(id) != Kind::List || is_drop_down(id));
     let mut found = hits(c, t, pos, reach, accept);
     if !found.iter().any(|&id| is_control(id)) {
         return None;
