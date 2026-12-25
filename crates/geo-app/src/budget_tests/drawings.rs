@@ -84,3 +84,16 @@ fn a_locus_of_100000_samples_is_drawn_whole_from_the_kept_mesh() {
         println!("long locus {line}: idle {idle:.2} ms, pan {pan:.2} ms");
     }
 }
+
+/// The gaps of a line type are laid anew in every frame.
+#[test]
+fn a_chart_of_200_dashed_bars_fits_the_frame_budget() {
+    let script =
+        "b = BarChart(Sequence(k / 20 - 5, k, 1, 200), Sequence(1 + k / 100, k, 1, 200), 0.04)";
+    let (mut w, solid, hidden) = drawn_and_hidden(script, &["b".into()]);
+    w.app.wb.run_line("SetLineStyle(b, 2)").unwrap();
+    let drawn = w.settled(2);
+    println!("200 dashed bars: hidden {hidden:?}, solid {solid:?}, drawn {drawn:?}");
+    assert!(drawn.shapes >= hidden.shapes + 1_000, "{drawn:?}");
+    assert_holds(&mut w, "200 dashed bars");
+}

@@ -1799,6 +1799,28 @@ case("drawall", [
     "graphs = Sequence(x / 100 - 3 - k / 4, k, 1, 10)",
     "points = Sequence((k / 30 - 5, 5.5), k, 1, 300)",
 ], [])
+# Every line type and thickness at a stick upwards and a bar downwards, then the
+# paths of the other charts and the dots of the step graphs.
+strokes = [(kind, thickness) for kind in (0, 10, 15, 20, 30) for thickness in (1, 4, 9)]
+sticks = [(f"stick{n}", f"bar{n}", (n - 7) * 0.76) for n in range(len(strokes))]
+case("drawall", [line for stick, bar, x in sticks for line in (
+    f"{stick} = StickGraph({{{x:.2f}}}, {{4}})", f"{bar} = BarChart({{{x:.2f}}}, {{-4}}, 0.4)",
+)], [
+    outline(label, 255, line=list(stroke))
+    for stroke, names in zip(strokes, sticks) for label in names[:2]
+])
+case("drawall", [
+    "row = StickGraph({4, 5}, {-5, -4}, true)", "joined = StepGraph({-5, -3, -1}, {3, 5, 4}, true)",
+    *(f"step{n} = StepGraph({{{n} - 0.5, {n} + 0.3}}, {{3, 5}}, true, {n - 3})" for n in range(1, 6)),
+    "jump = StepGraph({-5, -3, -1}, {1, 2, 1}, false, 2)",
+    "hist = Histogram({-5, -4, -3, -1}, {-3, -1, -4})", "box = BoxPlot(-2, 0.8, {1.4, 2, 2, 2.6, 2.6, 3, 3.4, 5.8}, true)",
+    "dots = DotPlot({1, 1, 2, 3, 3})", "normal = NormalQuantilePlot({1, 2, 3, 4})",
+], [
+    outline("row", 255, line=[15, 9]), outline("joined", 255, line=[30, 8]),
+    *(outline(f"step{n}", 255, line=[10, 4 + n]) for n in range(1, 6)),
+    outline("jump", 255, line=[20, 6]), outline("hist", 255, line=[10, 4]),
+    outline("box", 255, line=[30, 4]),
+])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

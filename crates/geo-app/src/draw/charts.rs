@@ -47,6 +47,8 @@ struct Key {
     /// The colour of the outlines (`Style::stroke`).
     stroke: Color32,
     thickness: i32,
+    /// The radius of the points.
+    point: f32,
     /// The alpha of the slices of a pie (`ChartFilling.fill`).
     fill: u8,
     /// The line type of the rays and the rim of a pie.
@@ -65,6 +67,9 @@ pub(super) struct Style {
     /// The fill opacity, from 0 to 1.
     pub opacity: f64,
     pub line_type: i32,
+    /// The radius of the points of a list; a stick and a step graph have
+    /// their own.
+    pub point: f32,
     /// The colour of the outlines, but for a part with a colour of its own.
     pub stroke: Color32,
     /// The look of each part (`ChartStyle`) in their order, and of the bars
@@ -229,11 +234,27 @@ fn fill(
     look
 }
 
+/// From this many marks on the bars and the sticks keep full lines, and a
+/// small chart is painted into a texture.
+const DENSE_MARKS: usize = 256;
+
+impl Key {
+    /// Whether the paths of `chart` are stroked with gaps in every frame. A
+    /// histogram is one path, however many bars it has.
+    fn is_dashed(&self, chart: &ChartData) -> bool {
+        super::dash::is_dashed(self.line_type)
+            && chart.pie.is_none()
+            && (chart.parts() == 0 || chart.marks.len() < DENSE_MARKS)
+    }
+}
+
 struct Entry {
     key: Key,
     origin: (f64, f64),
     drawing: Drawing,
     bounds: Rect,
+    /// The points of a chart whose dashes go under them.
+    points: Option<Arc<Mesh>>,
     label: Option<Pos2>,
 }
 
@@ -336,6 +357,12 @@ impl<'a> Frame<'a> {
         };
         let key = Key {
             pattern_origin,
+            point: match (&chart.dot_stack, chart.parts()) {
+                (Some(stack), _) => stack.radius() as f32,
+                (None, 0) => style.point,
+                // `DrawBarGraph.update`
+                _ => (2 + (line_thickness + 1) / 3) as f32,
+            },
             revision: chart.revision(),
             scale: [self.view.xscale(), self.view.yscale()],
             color,
@@ -347,6 +374,7 @@ impl<'a> Frame<'a> {
             pixels_per_point: self.pixels_per_point,
             options: self.options,
         };
+        let line_type = key.line_type;
         let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         if cache.entries.get(&id).is_none_or(|entry| entry.key != key) {
             cache.entries.insert(id, build(key, chart, self.painter));
@@ -358,20 +386,23 @@ impl<'a> Frame<'a> {
             .world_to_screen(drawing.origin.0, drawing.origin.1);
         let offset = self.rect.min.to_vec2() + vec2(x as f32, y as f32);
         let bounds = drawing.bounds.translate(offset);
+        let paint = |mesh: &Arc<Mesh>| {
+            let idx = self.painter.add(Shape::Mesh(mesh.clone()));
+            self.painter.ctx().graphics_mut(|layers| {
+                layers
+                    .entry(self.painter.layer_id())
+                    .mutate_shape(idx, |shape| {
+                        shape.transform_after_tessellation = TSTransform::from_translation(offset);
+                    });
+            });
+        };
         if self.rect.intersects(bounds) {
             match &drawing.drawing {
                 Drawing::Meshes(meshes) => {
-                    for mesh in meshes.iter().filter(|mesh| !mesh.is_empty()) {
-                        let idx = self.painter.add(Shape::Mesh(mesh.clone()));
-                        self.painter.ctx().graphics_mut(|layers| {
-                            layers
-                                .entry(self.painter.layer_id())
-                                .mutate_shape(idx, |shape| {
-                                    shape.transform_after_tessellation =
-                                        TSTransform::from_translation(offset);
-                                });
-                        });
-                    }
+                    meshes
+                        .iter()
+                        .filter(|mesh| !mesh.is_empty())
+                        .for_each(paint);
                 }
                 Drawing::Raster(texture) => {
                     self.painter.image(
@@ -385,7 +416,7 @@ impl<'a> Frame<'a> {
         }
         // the outline goes over the slices (`DrawPieChart.draw` strokes
         // after it fills), or opaque slices hide the rays
-        if self.rect.intersects(bounds) && super::dash::is_dashed(style.line_type) {
+        if self.rect.intersects(bounds) && super::dash::is_dashed(line_type) {
             if let Some(pie) = &chart.pie {
                 let (cx, cy) = self.view.world_to_screen(pie.center.0, pie.center.1);
                 let center = self.rect.min + vec2(cx as f32, cy as f32);
@@ -395,9 +426,22 @@ impl<'a> Frame<'a> {
                 );
                 let stroke = Stroke::new(line_thickness as f32 * 0.5, style.stroke);
                 pie_outline(center, radius, pie, |points, closed| {
-                    super::dash::path(self.painter, points, closed, stroke, style.line_type);
+                    super::dash::path(self.painter, points, closed, stroke, line_type);
                 });
+            } else if drawing.key.is_dashed(chart) {
+                let origin = self.rect.min.to_vec2();
+                let at = |(x, y): (f64, f64)| {
+                    let (x, y) = self.view.world_to_screen(x, y);
+                    pos2(x as f32, y as f32) + origin
+                };
+                for (part, points) in outlines(c, id, chart, at) {
+                    let look = part.and_then(|part| drawing.key.slices.get(part - 1));
+                    let color = look.map_or(style.stroke, |look| look.outline);
+                    let stroke = Stroke::new(line_thickness as f32 * 0.5, color);
+                    super::dash::path(self.painter, points, false, stroke, line_type);
+                }
             }
+            drawing.points.iter().for_each(paint);
         }
         if !show_label {
             return None;
@@ -507,14 +551,13 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             origin,
             bounds,
             drawing: Drawing::Meshes(meshes),
+            points: None,
             label,
         };
     }
 
-    let radius = chart
-        .dot_stack
-        .as_ref()
-        .map_or(4.0, |stack| stack.radius() as f32);
+    let radius = key.point;
+    let dashed = key.is_dashed(chart);
     let extent = Rect::from_two_pos(screen((world[0], world[1])), screen((world[2], world[3])))
         .expand(radius.max(4.0) + stroke.width + 2.0);
     let patterned = key.slices.iter().any(|look| look.pattern.is_some());
@@ -523,7 +566,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     // histogram are one path, which paints an edge that two of them share once.
     let mut outlines = Vec::new();
     let mut before = None;
-    let mut raster = (marks.len() >= 256 && !patterned)
+    let mut raster = (marks.len() >= DENSE_MARKS && !patterned)
         .then(|| raster::Layer::new(extent, key.pixels_per_point, painter.ctx()))
         .flatten();
     let dense = raster.is_some();
@@ -545,6 +588,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         .iter()
         .enumerate()
         .partition(|(_, mark)| matches!(mark, ChartMark::Point { .. }));
+    let mut dots = Mesh::default();
     for (index, &mark) in paths.into_iter().chain(points) {
         let part = chart.part_of(index);
         let look = match mark {
@@ -554,6 +598,9 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         let mut stroke = stroke;
         if let (Some(look), Some(_)) = (look, part) {
             stroke.color = look.outline;
+        }
+        if dashed {
+            stroke = Stroke::NONE;
         }
         let shape = match mark {
             ChartMark::Bar {
@@ -635,11 +682,18 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
                 if !p.is_finite() {
                     continue;
                 }
-                if open {
-                    Shape::circle_stroke(p, radius, stroke)
+                // `DrawPoint.draw`: a dot has a black rim
+                let mesh = if dashed { &mut dots } else { &mut mesh };
+                let rim = if open {
+                    Stroke::new(radius * 0.5, key.color)
                 } else {
-                    Shape::circle_filled(p, radius, key.color)
-                }
+                    draw(mesh, Shape::circle_filled(p, radius, key.color));
+                    Stroke::new(1.0, Color32::BLACK)
+                };
+                // the tessellator strokes a circle outside of its radius
+                let inset = if dense { 0.0 } else { rim.width / 2.0 };
+                draw(mesh, Shape::circle_stroke(p, radius - inset, rim));
+                continue;
             }
             ChartMark::Cross(at) => {
                 let p = screen(at);
@@ -668,11 +722,15 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
             tess.tessellate_shape(shape, &mut mesh);
         }
         meshes.push(Arc::new(mesh));
-        let bounds = meshes
-            .iter()
-            .map(|mesh| mesh.calc_bounds())
-            .reduce(Rect::union)
-            .unwrap_or(Rect::NOTHING);
+        let bounds = if dashed {
+            extent
+        } else {
+            meshes
+                .iter()
+                .map(|mesh| mesh.calc_bounds())
+                .reduce(Rect::union)
+                .unwrap_or(Rect::NOTHING)
+        };
         (Drawing::Meshes(meshes), bounds)
     };
     Entry {
@@ -680,8 +738,99 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         origin,
         drawing,
         bounds,
+        points: dashed.then(|| Arc::new(dots)),
         label: None,
     }
+}
+
+/// The paths of the bars, sticks and boxes of a chart, each with its part,
+/// in the order of their corners, in which the gaps of a line type follow.
+fn outlines(
+    c: &Construction,
+    id: Id,
+    chart: &ChartData,
+    at: impl Fn((f64, f64)) -> Pos2,
+) -> Vec<(Option<usize>, Vec<Pos2>)> {
+    let on_screen = |corners: &[(f64, f64)]| corners.iter().map(|&p| at(p)).collect::<Vec<_>>();
+    if matches!(c.def(id), geo_kernel::Def::Chart(def) if def.is_box_plot()) {
+        // `DrawBoxPlot.update`
+        let [outliers @ .., ChartMark::Box {
+            x: [q1, q3],
+            y: [bottom, top],
+        }, ChartMark::Segment([min, (_, middle)]), ChartMark::Segment(whisker), ChartMark::Segment(first), ChartMark::Segment([low, high]), ChartMark::Segment([last_low, last_high])] =
+            chart.marks.as_slice()
+        else {
+            return Vec::new();
+        };
+        let around = [
+            *min,
+            (*q1, *middle),
+            (*q1, *top),
+            (*q3, *top),
+            (*q3, *bottom),
+            (*q1, *bottom),
+            (*q1, *middle),
+        ];
+        let lines = [first, whisker, &[*last_high, *last_low], &[*high, *low]];
+        let crosses = outliers.iter().flat_map(|mark| {
+            let p = match *mark {
+                ChartMark::Cross(p) => at(p),
+                _ => Pos2::new(f32::NAN, f32::NAN),
+            };
+            [vec2(4.0, 4.0), vec2(4.0, -4.0)].map(|d| vec![p - d, p + d])
+        });
+        return std::iter::once(on_screen(&around))
+            .chain(lines.map(|line| on_screen(line)))
+            .chain(crosses)
+            .map(|path| (None, path))
+            .collect();
+    }
+    let mut paths: Vec<(Option<usize>, Vec<Pos2>)> = Vec::new();
+    if chart.parts() == 0 {
+        // `DrawUpperLowerSum.updateBarChart`: the bars are one path
+        let mut corners = Vec::new();
+        for mark in &chart.marks {
+            if let ChartMark::Bar {
+                left,
+                right,
+                height,
+            } = *mark
+            {
+                if corners.is_empty() {
+                    corners.push((left, 0.0));
+                }
+                corners.extend([(left, height), (right, height), (right, 0.0)]);
+            }
+        }
+        corners.extend(corners.first().copied());
+        return vec![(None, on_screen(&corners))];
+    }
+    for (index, mark) in chart.marks.iter().enumerate() {
+        let part = chart.part_of(index);
+        match *mark {
+            ChartMark::Bar {
+                left,
+                right,
+                height,
+            } if height != 0.0 => {
+                let [start, end] = [(left, 0.0), (right, 0.0)];
+                let corners = [start, (left, height), (right, height), end, start];
+                paths.push((part, on_screen(&corners)));
+            }
+            ChartMark::Segment(ends) => {
+                let [start, end] = ends.map(&at);
+                match paths.last_mut() {
+                    // the riser of a step
+                    Some((of, path)) if *of == part && path.last() == Some(&start) => {
+                        path.push(end);
+                    }
+                    _ => paths.push((part, vec![start, end])),
+                }
+            }
+            _ => {}
+        }
+    }
+    paths
 }
 
 /// The edge two bars share can differ by rounding, in pixels.
@@ -871,6 +1020,7 @@ mod tests {
             thickness: 3,
             fill,
             line_type: 0,
+            point: 4.0,
             slices,
             pixels_per_point: 1.0,
             options: TessellationOptions::default(),
@@ -963,6 +1113,7 @@ mod tests {
             let style = Style {
                 opacity: 1.0,
                 line_type: 15,
+                point: 4.0,
                 stroke: Color32::BLUE,
                 slices: Vec::new(),
             };
@@ -998,6 +1149,7 @@ mod tests {
             let style = Style {
                 opacity: 1.0,
                 line_type: 0,
+                point: 4.0,
                 stroke: Color32::RED,
                 slices: (0..chart.parts()).map(|_| slice()).collect(),
             };
@@ -1056,6 +1208,7 @@ mod tests {
                     Style {
                         opacity: 1.0,
                         line_type: 0,
+                        point: 4.0,
                         stroke: Color32::GREEN,
                         slices: Vec::new(),
                     },

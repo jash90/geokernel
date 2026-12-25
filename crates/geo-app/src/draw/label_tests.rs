@@ -65,9 +65,7 @@ fn painted(wb: &Workbench, id: Id, width: f64) -> Option<(String, Pos2)> {
     let top = Pos2::new(at.min.x, at.min.y);
     let corner = Pos2::new(at.min.x, at.max.y);
     let text = out.shapes.iter().find_map(|shape| match &shape.shape {
-        Shape::Text(text) if text.pos.distance(top) < 0.01 => {
-            Some(text.galley.text().to_owned())
-        }
+        Shape::Text(text) if text.pos.distance(top) < 0.01 => Some(text.galley.text().to_owned()),
         _ => None,
     })?;
     Some((text, corner))
@@ -137,9 +135,15 @@ fn a_slope_shows_its_name_and_value() {
 #[test]
 fn every_chart_is_labelled_at_the_last_point_of_its_path() {
     compare(13, |line| {
-        ["BarChart(", "BoxPlot(", "Histogram(", "StickGraph(", "StepGraph("]
-            .iter()
-            .any(|command| line.contains(command))
+        [
+            "BarChart(",
+            "BoxPlot(",
+            "Histogram(",
+            "StickGraph(",
+            "StepGraph(",
+        ]
+        .iter()
+        .any(|command| line.contains(command))
     });
 }
 

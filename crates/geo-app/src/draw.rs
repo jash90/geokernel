@@ -747,6 +747,7 @@ fn paint_layer<'c>(
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
+            point: style::point_radius(c, saved.and_then(|saved| saved.point_size), id) as f32,
             stroke: if outlined { stroke_color(id) } else { col },
             slices,
         };
