@@ -3,11 +3,81 @@
 
 use super::*;
 
+/// A document opened with `P` in the circle, where it has no tangents.
+fn opened(circle: &str) -> Workbench {
+    let mut w = Workbench::from_script(&format!(
+        "a = Slider(-5, 5, 0.1)\nO = (0, 0)\nc = {circle}\nP = (a + 2, 0.5)\n\
+         g = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\nZ = (5, 5)\n"
+    ))
+    .unwrap();
+    set(&mut w, -2.0);
+    reopened(&w)
+}
+
 fn reopened(w: &Workbench) -> Workbench {
     let bytes = w.export_ggb(None).unwrap();
     let mut w = Workbench::default();
     w.load_bytes(&bytes, "tangents.ggb").unwrap();
     w
+}
+
+fn set(w: &mut Workbench, a: f64) {
+    assert!(w.set_number(w.construction().id("a").unwrap(), a));
+}
+
+/// The pointer takes the point `label` to `to` in `steps` steps.
+fn drag(w: &mut Workbench, label: &str, to: (f64, f64), steps: u32) {
+    let id = w.construction().id(label).unwrap();
+    let (x, y) = w.construction().point(id).unwrap();
+    w.begin_gesture();
+    for step in 1..=steps {
+        let t = f64::from(step) / f64::from(steps);
+        assert!(w.move_point(id, x + t * (to.0 - x), y + t * (to.1 - y)));
+    }
+    w.end_gesture();
+}
+
+/// `label` is animated for `frames` frames.
+fn play(w: &mut Workbench, label: &str, frames: u32) {
+    let id = w.construction().id(label).unwrap();
+    assert!(w.toggle_animation(id).unwrap());
+    for _ in 0..frames {
+        w.animate(10.0);
+    }
+    w.set_animation_running(false);
+}
+
+fn images(w: &Workbench) -> [Option<(f64, f64)>; 2] {
+    points(w, ["R", "S"])
+}
+
+fn points(w: &Workbench, labels: [&str; 2]) -> [Option<(f64, f64)>; 2] {
+    let c = w.construction();
+    labels.map(|label| c.point(c.id(label).unwrap()))
+}
+
+fn assert_near(actual: [Option<(f64, f64)>; 2], expected: [(f64, f64); 2], what: &str) {
+    for (p, (x, y)) in actual.into_iter().zip(expected) {
+        let (u, v) = p.unwrap();
+        assert!((u - x).hypot(v - y) < 1e-3, "{what}: {actual:?}");
+    }
+}
+
+/// Every way to build the document again gives the images `expected`.
+fn assert_kept(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
+    assert_near(images(w), expected, what);
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_near(
+        images(w),
+        expected,
+        &format!("{what}, an unrelated deletion"),
+    );
+    assert!(w.undo());
+    assert_near(images(w), expected, &format!("{what}, undo"));
+    assert!(w.undo());
+    assert!(w.redo());
+    assert_near(images(w), expected, &format!("{what}, redo"));
+    assert_near(images(&reopened(w)), expected, &format!("{what}, reopened"));
 }
 
 fn move_point(w: &mut Workbench, label: &str, x: f64, y: f64) {
@@ -109,4 +179,238 @@ fn a_tool_keeps_the_order_of_its_tangents() {
     w.add_custom_tool(tool).unwrap();
     w.run_line("q = FirstSlope(A, P)").unwrap();
     assert_slope_stays(&mut w, &[(0.0, 2.0), (0.0, -2.0)], "in a tool");
+}
+
+/// `tangentpair-point-001`. Both jumps stay in the journal, since the second
+/// one decides the order.
+#[test]
+fn a_slider_that_moves_the_circle_and_the_point_keeps_the_order_of_the_tangents() {
+    let mut w = opened("Circle(O, sqrt(2 - a) / 2)");
+    set(&mut w, 1.0);
+    set(&mut w, -5.0);
+    assert_kept(&mut w, [(-1.801, -4.380), (1.480, 2.776)], "slider");
+}
+
+/// `P` is dragged out of the circle, and then the circle moves alone.
+#[test]
+fn undoing_a_new_point_keeps_the_order_of_dragged_tangents() {
+    for (point, centre, expected) in [
+        ((2.0, 0.0), (0.0, 1.0), [(1.040, 0.280), (2.000, -1.000)]),
+        ((2.1, -0.3), (0.1, 1.0), [(0.971, 0.352), (1.635, -1.518)]),
+        ((0.9, 0.5), (-0.1, 1.5), [(-0.200, 1.000), (2.000, 0.000)]),
+    ] {
+        let mut w = Workbench::from_script(
+            "O = (0, 0)\nc = Circle(O, 1)\nP = (0, 0.5)\n{g_1, g_2} = Tangent(P, c)\n\
+             Q = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\nZ = (5, 5)\n",
+        )
+        .unwrap();
+        drag(&mut w, "P", point, 20);
+        drag(&mut w, "O", centre, 20);
+        assert_near(images(&w), expected, "live");
+        w.run_line("A = (6, 5)").unwrap();
+        assert!(w.undo());
+        assert_near(images(&w), expected, "a new point undone");
+        assert_kept(&mut w, expected, "drags");
+    }
+}
+
+/// The file has `P` on the circle. Its second tangent is hidden until `P`
+/// leaves the circle, and stays when `P` comes back. An undo step is a file
+/// again, a deletion is none.
+#[test]
+fn a_point_that_came_back_to_the_circle_keeps_both_tangents_until_an_undo() {
+    let w = Workbench::from_script(
+        "O = (0, 0)\nc = Circle(O, 1)\nP = (1, 0)\n{g_1, g_2} = Tangent(P, c)\n\
+         Q = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\nZ = (5, 5)\n",
+    )
+    .unwrap();
+    let mut w = reopened(&w);
+    assert_eq!(images(&w)[1], None);
+    drag(&mut w, "P", (2.0, 0.5), 10);
+    drag(&mut w, "P", (1.0, 0.0), 10);
+    assert_near(images(&w), [(0.0, 1.0); 2], "live");
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_near(images(&w), [(0.0, 1.0); 2], "an unrelated deletion");
+    assert!(w.undo());
+    assert!(images(&w)[0].is_some() && images(&w)[1].is_none(), "undo");
+    assert!(w.redo());
+    assert!(images(&w)[0].is_some() && images(&w)[1].is_none(), "redo");
+}
+
+/// The frames are not in the journal, and one of them decides the order.
+#[test]
+fn an_animation_keeps_the_order_of_the_tangents() {
+    let mut w = opened("Circle((0, (a + 2) / 2), 1)");
+    set(&mut w, -4.0);
+    play(&mut w, "a", 33);
+    let expected = [(0.568, 0.049), (1.842, 1.168)];
+    assert_near(images(&w), expected, "frames");
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_near(images(&w), expected, "an unrelated deletion");
+    assert!(w.undo());
+    assert_near(images(&w), expected, "undo");
+}
+
+/// The second jump exchanges the tangents, after another slider has played.
+#[test]
+fn undo_after_an_animation_gives_each_step_its_own_order() {
+    let mut w = opened("Circle(O, 1)");
+    w.run_line("b = Slider(0, 10, 0.1)").unwrap();
+    set(&mut w, 0.0);
+    play(&mut w, "b", 3);
+    set(&mut w, -4.0);
+    let exchanged = [(1.715, 2.065), (-2.227, -3.525)];
+    assert_near(images(&w), exchanged, "live");
+    assert!(w.undo());
+    assert_near(images(&w), [(1.750, 0.067), (2.499, 0.466)], "undo");
+    assert!(w.redo());
+    assert_near(images(&w), exchanged, "redo");
+}
+
+/// With continuity on every move takes the nearest points, while the journal
+/// is replayed without it.
+#[test]
+fn a_session_with_continuity_keeps_the_order_of_the_tangents() {
+    let mut w = opened("Circle((0, (a + 2) / 2), 1)");
+    w.set_option(crate::options::Opt::Continuity, "true")
+        .unwrap();
+    set(&mut w, 0.0);
+    set(&mut w, -4.0);
+    let expected = [(-4.483, -2.676), (1.353, -1.737)];
+    assert_near(images(&w), expected, "live");
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_near(images(&w), expected, "an unrelated deletion");
+    assert!(w.undo());
+    assert_near(images(&w), expected, "undo");
+}
+
+/// The replay exchanges the tangents, and they are given back afterwards. The
+/// points of two circles that depend on one of them do not take the points
+/// nearest to those of the replay.
+#[test]
+fn points_that_depend_on_a_tangent_given_back_keep_their_order() {
+    let mut w = Workbench::from_script(
+        "a = Slider(-5, 5, 0.1)\nc = Circle((0, (a + 2) / 2), 1)\nP = (a + 2, 0.5)\n\
+         g = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nd = Circle(R, 2)\n\
+         e = Circle((1, 0.5), 2)\nU = Intersect(d, e, 1)\nV = Intersect(d, e, 2)\n",
+    )
+    .unwrap();
+    set(&mut w, -2.0);
+    let mut w = reopened(&w);
+    w.set_option(crate::options::Opt::Continuity, "true")
+        .unwrap();
+    set(&mut w, -4.0);
+    set(&mut w, -0.5);
+    let expected = [(-0.986, 0.734), (2.899, -0.128)];
+    assert_near(points(&w, ["U", "V"]), expected, "live");
+    w.begin_gesture();
+    set(&mut w, 4.7);
+    w.cancel_gesture();
+    assert_near(points(&w, ["U", "V"]), expected, "a cancelled slide");
+    assert!(w.undo());
+    assert!(w.redo());
+    assert_near(points(&w, ["U", "V"]), expected, "undo and redo");
+}
+
+/// `inserted` with the images of `Q` in its lines `g` and `h`.
+fn with_images(inserted: &str) -> Workbench {
+    let images = "Q = (2, 1)\nR = Reflect(Q, g)\nS = Reflect(Q, h)\n";
+    Workbench::from_script(&format!("{inserted}{images}")).unwrap()
+}
+
+/// An inserted pair takes one name of another. It is that of its file, however
+/// like the other one it is. The images are those of GeoGebra.
+#[test]
+fn a_pair_inserted_over_another_has_nothing_of_it() {
+    for (point, jumps, pair, expected) in [
+        (
+            "(1, 0)",
+            &[][..],
+            "l: x = -1\n{g, h} = Tangent(l, k)",
+            [(0.0, 1.0), (-4.0, 1.0)],
+        ),
+        (
+            "(0, 0.5)",
+            &[2.0, -2.0],
+            "N = (-2, 0.5)\n{g, h} = Tangent(N, k)",
+            [(-2.227, -3.525), (1.715, 2.065)],
+        ),
+    ] {
+        let source = with_images(&format!("M = (0, 0)\nk = Circle(M, 1)\n{pair}\n"));
+        assert_near(images(&source), expected, "source");
+        let mut w = Workbench::from_script(&format!(
+            "O = (0, 0)\nc = Circle(O, 1)\nP = {point}\n{{a, g}} = Tangent(P, c)\n"
+        ))
+        .unwrap();
+        for &x in jumps {
+            move_point(&mut w, "P", x, 0.5);
+        }
+        let mut file = source.copy_for_insert().unwrap().unwrap();
+        w.insert_objects(&mut file, true).unwrap();
+        assert_near(images(&w), expected, pair);
+    }
+}
+
+/// With continuity on the tangents have an order that the journal does not
+/// give. An inserted and a duplicated pair have it too, and a new name keeps it.
+#[test]
+fn copies_and_new_names_keep_the_order_of_the_tangents() {
+    let mut w = opened("Circle((0, (a + 2) / 2), 1)");
+    w.set_option(crate::options::Opt::Continuity, "true")
+        .unwrap();
+    set(&mut w, 0.0);
+    set(&mut w, -4.0);
+    let expected = [(-4.483, -2.676), (1.353, -1.737)];
+    assert_near(images(&w), expected, "live");
+    let mut file = w.copy_for_insert().unwrap().unwrap();
+    let mut other = Workbench::default();
+    other.insert_objects(&mut file, false).unwrap();
+    assert_near(images(&other), expected, "inserted");
+    w.insert_objects(&mut file, false).unwrap();
+    assert_near(images(&w), expected, "the original");
+    assert_near(points(&w, ["R_{1}", "S_{1}"]), expected, "duplicated");
+    w.rename("g_{1}", "first").unwrap();
+    assert_near(images(&w), expected, "renamed");
+    assert!(w.undo());
+    assert_near(images(&w), expected, "undo of the new name");
+}
+
+/// The first jump leaves the order open. A refused step does not settle it.
+#[test]
+fn a_refused_batch_leaves_the_order_open() {
+    let mut w = with_images("O = (0, 0)\nc = Circle(O, 1)\nP = (0, 0.5)\n{g, h} = Tangent(P, c)\n");
+    move_point(&mut w, "P", 2.0, 0.5);
+    let lines = ["Z = (5, 5)", "Nonsense(Z)"].map(str::to_owned);
+    assert!(w.run_lines(&lines).is_err());
+    w.begin_gesture();
+    move_point(&mut w, "O", 0.0, 0.1);
+    w.cancel_gesture();
+    move_point(&mut w, "P", -2.0, 0.5);
+    assert_near(
+        images(&w),
+        [(1.715, 2.065), (-2.227, -3.525)],
+        "the second jump",
+    );
+}
+
+/// More pairs than the undo step keeps orders of conics.
+#[test]
+fn an_undo_hides_the_second_tangent_of_every_pair() {
+    let mut script = "O = (0, 0)\nc = Circle(O, 1)\nP = (1, 0)\n".to_owned();
+    for i in 1..=1025 {
+        script += &format!("{{g_{{{i}}}, h_{{{i}}}}} = Tangent(P, c)\n");
+    }
+    let shown = |w: &Workbench| {
+        let c = w.construction();
+        let second = |i: &usize| c.value(c.id(&format!("h_{{{i}}}")).unwrap()).is_defined();
+        (1..=1025).filter(second).count()
+    };
+    let mut w = Workbench::from_script(&script).unwrap();
+    w.run_line("Z = (5, 5)").unwrap();
+    drag(&mut w, "P", (2.0, 0.0), 1);
+    drag(&mut w, "P", (1.0, 0.0), 1);
+    assert_eq!(shown(&w), 1025);
+    w.run_line("Y = (6, 5)").unwrap();
+    assert!(w.undo());
+    assert_eq!(shown(&w), 0);
 }

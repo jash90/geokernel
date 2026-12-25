@@ -1250,7 +1250,8 @@ impl Workbench {
                     ) {
                         Ok(()) => {
                             if let Some(order) = order {
-                                self.construction.restore_conic_intersection_order(&order);
+                                self.construction
+                                    .restore_conic_intersection_order(&order, false);
                             }
                         }
                         Err(why) => self.keep_unrevertable(&why),
@@ -1392,6 +1393,7 @@ impl Workbench {
         }
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
+            c.carry_tangents_from(&self.construction);
             c.carry_turtles_from(&self.construction, renamed);
             c.carry_chart_parts_from(&self.construction, renamed);
         }
@@ -1900,7 +1902,8 @@ impl Workbench {
         self.restore_options(next.options);
         if !same_objects {
             if let Some(order) = next.conic_order {
-                self.construction.restore_conic_intersection_order(&order);
+                self.construction
+                    .restore_conic_intersection_order(&order, true);
             }
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
@@ -2092,13 +2095,18 @@ impl Workbench {
                 self.discard_last_step();
                 self.undo.put_redo(redo);
             }
-            if let Err(why) = self.restore_presentation(
+            match self.restore_presentation(
                 g.snapshot,
                 false,
                 g.file_object_styles,
                 g.label_presentation,
             ) {
-                self.keep_unrevertable(&why);
+                Ok(()) => {
+                    if let Some(order) = g.conic_order {
+                        self.construction.restore_tangent_order(&order, false);
+                    }
+                }
+                Err(why) => self.keep_unrevertable(&why),
             }
         }
     }

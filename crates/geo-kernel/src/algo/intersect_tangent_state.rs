@@ -73,6 +73,14 @@ impl TangentDef {
     }
 }
 
+fn same_conic(a: Option<ConicData>, b: Option<ConicData>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.same(&b),
+        _ => false,
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct TangentState {
     slots: Slots,
@@ -110,6 +118,27 @@ impl TangentState {
         self.slots.after_restore(saved);
     }
 
+    /// Whether both pairs are taken at the same place.
+    pub(crate) fn same_place(&self, other: &Self) -> bool {
+        self.initialized
+            && other.initialized
+            && self.source == other.source
+            && self.part == other.part
+            && same_conic(self.conic, other.conic)
+    }
+
+    /// Exchanges the two tangent points when only that of the other tangent is
+    /// on `line`, the tangent `d` as it was saved (`initForNearToRelationship`).
+    pub(crate) fn put_on(&mut self, d: TangentDef, line: Line) {
+        let on = |p: Pt| p.is_some_and(|(x, y)| lines::is_on_line(line, x, y, MIN_PRECISION));
+        let own = usize::from(d.which);
+        if self.contacts[own].is_some() && !on(self.contacts[own]) && on(self.contacts[1 - own]) {
+            self.slots.exchange();
+            self.contacts.swap(0, 1);
+            self.values.swap(0, 1);
+        }
+    }
+
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
         let part = c.arc(d.conic);
         let outlying = c.allow_outlying_intersections(d.conic);
@@ -127,11 +156,7 @@ impl TangentState {
         } else {
             c.raw_carrier(d.input)
         };
-        let same_conic = match (data, self.conic) {
-            (None, None) => true,
-            (Some(a), Some(b)) => a.same(&b),
-            _ => false,
-        };
+        let same_conic = same_conic(data, self.conic);
         let same_part = part.map(|part| (part.key(), outlying)) == self.part;
         if self.initialized && self.source == source && same_conic && same_part {
             return;

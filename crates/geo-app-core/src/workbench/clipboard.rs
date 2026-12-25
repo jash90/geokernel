@@ -19,7 +19,7 @@ use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
 use crate::scriptlog::{brace_twin, is_internal, Entry, Log};
 use crate::views::ViewId;
 use geo_import::export::{ObjectStyle, SliderAnimation};
-use geo_kernel::kernel::DrawingStyle;
+use geo_kernel::kernel::{ConicIntersectionOrder, DrawingStyle};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::{boundary_slot_owner, split_call};
 use geo_kernel::spreadsheet::Address;
@@ -50,6 +50,8 @@ pub struct Clipboard {
     styles: Vec<(Arc<str>, Arc<ObjectStyle>)>,
     offsets: Vec<(String, (f64, f64))>,
     animations: Vec<(String, SliderAnimation)>,
+    /// The order of the pairs of tangents, among those of conics.
+    tangents: Vec<(String, ConicIntersectionOrder)>,
     /// The graphics views of the objects that are not in the first one only.
     views: Vec<(String, u8)>,
     /// The view the copy was made in.
@@ -543,6 +545,7 @@ impl Workbench {
                 .filter(|(label, _)| copied.contains(label.as_ref()))
                 .map(|(label, style)| (label.clone(), style.clone()))
                 .collect(),
+            tangents: c.conic_intersection_order(),
             offsets: labels
                 .iter()
                 .filter_map(|l| Some((l.clone(), *self.label_presentation.offsets.get(l)?)))
@@ -819,6 +822,11 @@ impl Workbench {
         }
         self.gesture = gesture;
         restored?;
+        let tangents = clipboard.tangents.iter();
+        let tangents: Vec<_> = tangents
+            .filter_map(|(label, order)| Some((names.get(label)?.clone(), *order)))
+            .collect();
+        self.construction.restore_tangent_order(&tangents, true);
         for label in &overwritten {
             std::sync::Arc::make_mut(&mut self.label_presentation)
                 .offsets
