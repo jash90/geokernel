@@ -1634,7 +1634,7 @@ fn list_graphics_expensive_members_charge_the_shared_budget() {
     assert_eq!(list.len(), 40);
     let view = View::fit(&c);
     let svg = svg::render_visible(&c, view, 400, 300, |candidate| candidate == id);
-    assert_eq!(svg.matches(r#"<path fill="none" d="M "#).count(), 4);
+    assert_eq!(svg.matches(r#"<path fill="none" d="M "#).count(), 40);
 
     let tr = ViewTransform::new(view, 400.0, 300.0);
     let reach = Reach::square(3.0);
@@ -1778,7 +1778,7 @@ fn a_turtle_draws_and_goes_through_files() {
 }
 
 #[test]
-fn list_graphics_many_circles_share_the_curved_member_budget() {
+fn list_graphics_many_circles_are_all_drawn() {
     let c = script::load(&format!(
         "A = (0, 0)\nq = Circle(A, 100)\nbase = {{{}}}\nL = Dilate(base, 2)",
         ["q"; 40].join(", ")
@@ -1787,7 +1787,7 @@ fn list_graphics_many_circles_share_the_curved_member_budget() {
     let id = c.id("L").unwrap();
     let view = View::fit(&c);
     let drawing = svg::render_visible(&c, view, 400, 300, |candidate| candidate == id);
-    assert_eq!(drawing.matches("<circle cx=").count(), 4);
+    assert_eq!(drawing.matches("<circle cx=").count(), 40);
 }
 
 #[test]

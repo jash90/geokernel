@@ -548,6 +548,71 @@
    ],
    "target": "c",
    "note": "waves of squares"
+  },
+  {
+   "id": "kindhits-listall-001",
+   "topic": "listall",
+   "script": [
+    "L = Sequence(Circle((k / 2 - 3, 0), 1), k, 1, 10)"
+   ],
+   "target": "L",
+   "note": "ten circles"
+  },
+  {
+   "id": "kindhits-listall-002",
+   "topic": "listall",
+   "script": [
+    "L = Sequence((k / 40 - 4, k / 40 - 4), k, 1, 300)"
+   ],
+   "target": "L",
+   "note": "300 points"
+  },
+  {
+   "id": "kindhits-listall-003",
+   "topic": "listall",
+   "script": [
+    "L = Sequence(x / 4 + k / 2 - 3, k, 1, 10)"
+   ],
+   "target": "L",
+   "note": "ten functions"
+  },
+  {
+   "id": "kindhits-listall-004",
+   "topic": "listall",
+   "script": [
+    "q: x^2 / 3 + y^2 / 4 = 1",
+    "L = Sequence(Translate(q, Vector((k / 2 - 3, 0))), k, 1, 10)"
+   ],
+   "target": "L",
+   "note": "ten conics"
+  },
+  {
+   "id": "kindhits-listall-005",
+   "topic": "listall",
+   "script": [
+    "L = Sequence(Semicircle((k / 2 - 2, 0), (k / 2 - 4, 0)), k, 1, 10)"
+   ],
+   "target": "L",
+   "note": "ten arcs"
+  },
+  {
+   "id": "kindhits-listall-006",
+   "topic": "listall",
+   "script": [
+    "q = Curve(t^2 / 4, t, t, -2, 2)",
+    "L = Sequence(Translate({q}, Vector((k / 2 - 3, 0))), k, 1, 10)"
+   ],
+   "target": "L",
+   "note": "ten curves in ten lists"
+  },
+  {
+   "id": "kindhits-listall-007",
+   "topic": "listall",
+   "script": [
+    "L = Sequence(Circle((k / 50 - 3, k / 50 - 3), 0.5), k, 1, 300)"
+   ],
+   "target": "L",
+   "note": "300 circles"
   }
  ]
 }

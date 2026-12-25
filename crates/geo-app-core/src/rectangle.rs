@@ -488,7 +488,8 @@ fn list_encloses(
             ControlFlow::Break(())
         }
     });
-    *work_left = work_left.checked_sub(MAX_CANVAS_LIST_ITEMS - items)?;
+    // A member is a few comparisons, or paid for above.
+    *work_left = work_left.checked_sub((MAX_CANVAS_LIST_ITEMS - items).div_ceil(4))?;
     Some(result? && complete && visited)
 }
 

@@ -49,3 +49,14 @@ fn eight_regions_fit_the_frame_budget() {
     assert!(drawn.allocs <= hidden.allocs + 8 * 300, "{drawn:?}");
     assert_holds(&mut w, "eight regions");
 }
+
+#[test]
+fn a_list_of_300_points_fits_the_frame_budget() {
+    let script = "l = Sequence((k / 100, 1 + k / 300), k, 1, 300)";
+    let (mut w, drawn, hidden) = drawn_and_hidden(script, &["l".into()]);
+    println!("300 points: hidden {hidden:?}, drawn {drawn:?}");
+    assert!(drawn.shapes >= hidden.shapes + 300, "{drawn:?}");
+    assert!(drawn.vertices <= hidden.vertices + 40_000, "{drawn:?}");
+    assert!(drawn.allocs <= hidden.allocs + 16, "{drawn:?}");
+    assert_holds(&mut w, "300 points");
+}

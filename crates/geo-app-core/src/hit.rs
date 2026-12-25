@@ -339,7 +339,8 @@ fn hit_with_work(
                             .then_some(HitType::Filling)
                     }
                 } else if let Some(vertices) = member.vertices() {
-                    let Some(left) = shape_work.left.checked_sub(vertices.len()) else {
+                    let cost = vertices.len().div_ceil(16);
+                    let Some(left) = shape_work.left.checked_sub(cost) else {
                         shape_work.refused = true;
                         return ControlFlow::Break(());
                     };
@@ -376,6 +377,11 @@ fn hit_with_work(
                             .then_some(HitType::Filling)
                     })
                 } else if matches!(member.value, Value::Curve { .. }) {
+                    let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
+                        shape_work.refused = true;
+                        return ControlFlow::Break(());
+                    };
+                    shape_work.left = left;
                     curve_hit(
                         tr,
                         p,
@@ -2224,10 +2230,10 @@ fn canvas_remaining_image_picking_uses_the_raster_quad() {
 fn canvas_picking_shares_the_list_allowance() {
     use std::fmt::Write as _;
     let mut script = String::new();
-    for i in 0..16 {
-        writeln!(script, "L{i} = Sequence((k, 10), k, 1, 256)").unwrap();
+    for i in 0..2 {
+        writeln!(script, "L{i} = Sequence((k, 10), k, 1, 4096)").unwrap();
     }
-    script.push_str("L16 = {(0, 0)}\n");
+    script.push_str("L2 = {(0, 0)}\n");
     let c = geo_kernel::script::load(&script).unwrap();
     let tr = ViewTransform::new(
         geo_kernel::svg::View {
@@ -2243,7 +2249,7 @@ fn canvas_picking_shares_the_list_allowance() {
     let reach = Reach::square(3.0);
     assert!(hits(&c, &tr, at, &reach, |_| true).is_empty());
     assert_eq!(pick(&c, &tr, at, &reach, None, |_| true), None);
-    let last = c.id("L16").unwrap();
+    let last = c.id("L2").unwrap();
     assert_eq!(pick(&c, &tr, at, &reach, None, |id| id == last), Some(last));
 }
 

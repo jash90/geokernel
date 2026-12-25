@@ -1398,14 +1398,14 @@ fn canvas_svg_has_every_region_and_shares_the_list_limit_across_layers() {
     use std::fmt::Write as _;
 
     let mut script = String::new();
-    for i in 0..32 {
-        writeln!(script, "L{i} = Sequence((k/100, 0), k, 1, 256)").unwrap();
+    for i in 0..4 {
+        writeln!(script, "L{i} = Sequence((k/100, 0), k, 1, 4096)").unwrap();
     }
     for i in 0..16 {
         writeln!(script, "region{i}(x,y) = y > x + {}", i as f64 / 10.0).unwrap();
     }
     let mut c = crate::script::load(&script).unwrap();
-    for label in (16..32)
+    for label in (2..4)
         .map(|i| format!("L{i}"))
         .chain((8..16).map(|i| format!("region{i}")))
     {
@@ -1416,7 +1416,7 @@ fn canvas_svg_has_every_region_and_shares_the_list_limit_across_layers() {
     }
     let svg = render(&c, View::fit(&c), 800, 600);
     assert_eq!(svg.matches("class=\"inequality\"").count(), 16);
-    assert_eq!(svg.matches("<circle ").count(), 4096);
+    assert_eq!(svg.matches("<circle ").count(), 8192);
 }
 
 #[cfg(test)]

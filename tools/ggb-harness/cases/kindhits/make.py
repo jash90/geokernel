@@ -133,6 +133,21 @@ case("list", ["f(x) = x^2", "w = Dilate({f}, 2, (1, 1))"], "w",
 # Two curves without a coefficient matrix.
 case("tracebudget", ["c: sin(x^2 + y^2) = cos(x y)"], "c", "waves crossing a hyperbola pattern")
 case("tracebudget", ["c: sin(x^2) + cos(y^2) = sin(x) cos(y)"], "c", "waves of squares")
+# Every member of a list has its own drawable (`DrawList.update`), however
+# many there are.
+CONIC = "q: x^2 / 3 + y^2 / 4 = 1"
+CURVE = "q = Curve(t^2 / 4, t, t, -2, 2)"
+MOVED = "Vector((k / 2 - 3, 0))"
+for lines, note in (
+    (["L = Sequence(Circle((k / 2 - 3, 0), 1), k, 1, 10)"], "ten circles"),
+    (["L = Sequence((k / 40 - 4, k / 40 - 4), k, 1, 300)"], "300 points"),
+    (["L = Sequence(x / 4 + k / 2 - 3, k, 1, 10)"], "ten functions"),
+    ([CONIC, f"L = Sequence(Translate(q, {MOVED}), k, 1, 10)"], "ten conics"),
+    (["L = Sequence(Semicircle((k / 2 - 2, 0), (k / 2 - 4, 0)), k, 1, 10)"], "ten arcs"),
+    ([CURVE, f"L = Sequence(Translate({{q}}, {MOVED}), k, 1, 10)"], "ten curves in ten lists"),
+    (["L = Sequence(Circle((k / 50 - 3, k / 50 - 3), 0.5), k, 1, 300)"], "300 circles"),
+):
+    case("listall", lines, "L", note)
 
 out = pathlib.Path(__file__).with_name("inputs.json")
 out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n")

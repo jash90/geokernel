@@ -921,10 +921,10 @@ pub struct List<'a> {
 }
 
 /// The number of entries a list can contribute to a canvas traversal.
-pub const MAX_CANVAS_LIST_ITEMS: usize = 256;
+pub const MAX_CANVAS_LIST_ITEMS: usize = 4_096;
 
 /// The number of entries all lists together may contribute to one graphics pass.
-pub const MAX_FRAME_CANVAS_LIST_ITEMS: usize = 4096;
+pub const MAX_FRAME_CANVAS_LIST_ITEMS: usize = 8_192;
 
 /// A member of the graphics traversal. A named member keeps its own
 /// drawable, while an anonymous member is painted by the list.
@@ -1083,10 +1083,16 @@ impl CanvasMember<'_> {
     }
 }
 
-/// Anonymous circles, conics and Cartesian curves require sampled outlines.
-/// Charge them to limit the work to four curves per list and eight per
-/// desktop frame, using the same per-list prefix for painting and picking.
-const CANVAS_CURVED_COST: usize = 64;
+/// What an anonymous member takes of the allowance when its outline is
+/// plotted in each frame: a conic or a function, some 20 us of it. The
+/// pointer can pay for as many of them as one frame then paints.
+const CANVAS_PLOT_COST: usize = 64;
+
+/// A Cartesian curve takes several times as long as a function.
+const CANVAS_CURVE_COST: usize = 2 * CANVAS_PLOT_COST;
+
+/// An arc, or as much of the edges of an anonymous polygon.
+const CANVAS_OUTLINE_COST: usize = 4;
 
 pub(super) fn canvas_drawable_slots(slots: &[Slot]) -> bool {
     slots.iter().all(|slot| canvas_drawable_kind(slot.kind))
@@ -1272,25 +1278,21 @@ impl<'a> List<'a> {
             let object = slot
                 .object_id()
                 .filter(|&id| slot.kind != Kind::Function || !c.label(id).starts_with('\0'));
-            let cost = if (matches!(
-                slot.kind,
-                Kind::Circle
-                    | Kind::Conic
-                    | Kind::Arc
-                    | Kind::Sector
-                    | Kind::Function
-                    | Kind::Curve
-            ) || matches!(slot.extra.as_deref(), Some(SlotExtra::Angle(_))))
-                && slot.is_defined()
-                && object.is_none()
-            {
-                CANVAS_CURVED_COST
-            } else if owns_text && object.is_none() && slot.kind == Kind::Text {
+            let cost = match slot.kind {
+                _ if object.is_some() || !slot.is_defined() => 1,
+                Kind::Conic | Kind::Function => CANVAS_PLOT_COST,
+                Kind::Curve => CANVAS_CURVE_COST,
+                Kind::Arc | Kind::Sector => CANVAS_OUTLINE_COST,
+                Kind::Polygon | Kind::PolyLine => {
+                    let edges = slot.vertices().map_or(0, <[_]>::len);
+                    CANVAS_OUTLINE_COST * edges.div_ceil(16).max(1)
+                }
                 // Charge layout by source bytes, so a list of long strings
                 // cannot send unbounded glyph work to one graphics frame.
-                slot.text_value().map_or(1, |s| s.len().div_ceil(16).max(1))
-            } else {
-                1
+                Kind::Text if owns_text => {
+                    slot.text_value().map_or(1, |s| s.len().div_ceil(16).max(1))
+                }
+                _ => 1,
             };
             let Some(left) = remaining.checked_sub(cost) else {
                 *remaining = 0;
@@ -1653,7 +1655,7 @@ mod matrix_image_tests {
 #[cfg(test)]
 #[test]
 fn canvas_list_scan_has_shared_and_per_list_limits() {
-    let c = crate::script::load("l = Sequence((k, 0), k, 1, 3000)").unwrap();
+    let c = crate::script::load("l = Sequence((k, 0), k, 1, 5000)").unwrap();
     let list = c.elements(c.id("l").unwrap()).unwrap();
     let mut remaining = 300;
     let mut visited = 0;
@@ -1665,9 +1667,9 @@ fn canvas_list_scan_has_shared_and_per_list_limits() {
     }
     assert_eq!(remaining, 0);
     assert_eq!(visited, 300);
-    let mut remaining = 300;
+    let mut remaining = MAX_CANVAS_LIST_ITEMS + 44;
     list.canvas_members(&c, &mut remaining, |_| std::ops::ControlFlow::Continue(()));
-    assert_eq!(remaining, 300 - MAX_CANVAS_LIST_ITEMS);
+    assert_eq!(remaining, 44);
 }
 
 #[cfg(test)]
@@ -1691,11 +1693,11 @@ fn uncached_canvas_list_charges_eligibility_and_visits_to_the_same_allowance() {
 #[test]
 fn canvas_list_checks_eligibility_beyond_the_drawn_prefix() {
     let c = crate::script::load(
-        "L = Append(Sequence((k, 0), k, 1, 256), 7)\nM = Join({7}, Sequence((k, 0), k, 1, 256))",
+        "L = Append(Sequence((k, 0), k, 1, 5000), 7)\nM = Join({7}, Sequence((k, 0), k, 1, 5000))",
     )
     .unwrap();
     for label in ["L", "M"] {
-        let mut remaining = 4096;
+        let mut remaining = MAX_FRAME_CANVAS_LIST_ITEMS;
         c.elements(c.id(label).unwrap())
             .unwrap()
             .canvas_members(&c, &mut remaining, |_| {
