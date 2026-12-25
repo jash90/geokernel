@@ -130,7 +130,7 @@ case("implicit", ["c: (x^2 + y^2 - 4)((x - 3)^2 + (y - 1)^2) = 0"], "c",
 case("list", ["f(x) = x^2", "w = Dilate({f}, 2, (1, 1))"], "w",
      "anonymous function in a transformed list")
 
-# Curves that need more samples than one polynomial curve.
+# Two curves without a coefficient matrix.
 case("tracebudget", ["c: sin(x^2 + y^2) = cos(x y)"], "c", "waves crossing a hyperbola pattern")
 case("tracebudget", ["c: sin(x^2) + cos(y^2) = sin(x) cos(y)"], "c", "waves of squares")
 

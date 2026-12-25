@@ -6,8 +6,9 @@
 use super::{eval, parse, quadtree, Construction, Def, Entry, Id, Node, Polynomial};
 use quadtree::Surface;
 
-/// The work of one trace of an expression curve: the reference traces for a
-/// time and shows what it has; crossing waves need up to 9,000,000 units.
+/// The work of one trace of an expression curve, which keeps the points found
+/// inside it. The reference has no such limit; crossing waves need up to
+/// 9,000,000 units.
 const TRACE_ALLOWANCE: u64 = 40_000_000;
 
 pub(in crate::expr::equation) fn supports_residual(sides: &[parse::Parsed; 2]) -> bool {
