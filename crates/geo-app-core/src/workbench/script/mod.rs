@@ -436,11 +436,7 @@ impl Workbench {
                     before.log = base;
                 }
                 self.show_hide_before_step();
-                self.unstored_step = false;
-                if let Some(unstored) = self.unstored_before.take() {
-                    before = unstored;
-                    self.unstored_step = true;
-                }
+                before = self.start_of_step(before);
                 self.stamp_decor(&mut before);
                 self.undo.record(before);
             } else {

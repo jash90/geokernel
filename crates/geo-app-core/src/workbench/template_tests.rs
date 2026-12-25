@@ -429,6 +429,26 @@ fn pictures_set_by_a_script_around_a_template_are_as_recorded() {
     assert_eq!(shown(&reopened(&wb)), [false, true, true]);
 }
 
+/// A paste stores no step, so the undo of the template starts before it.
+#[test]
+fn one_undo_takes_a_paste_and_the_default_styles_of_a_template_back() {
+    let template = recorded("saved-template-001");
+    for scripts in [false, true] {
+        let mut wb = recorded("saved-styles-001");
+        wb.set_scripts_allowed(scripts);
+        let before = wb.defaults().clone();
+        let mut copied = wb.copy_objects(&["A".to_owned()]).unwrap().unwrap();
+        wb.paste_without_checkpoint(&mut copied).unwrap();
+        wb.apply_template(&template, &[]);
+        let applied = wb.defaults().clone();
+        assert!(applied != before);
+        assert!(wb.undo());
+        assert!(wb.defaults() == &before, "undone, scripts {scripts}");
+        assert!(wb.redo());
+        assert!(wb.defaults() == &applied, "redone, scripts {scripts}");
+    }
+}
+
 /// `GeoImage.set` gives a moved copy the picture of its source again, also one
 /// that `SetImage` had given another. No later rebuild brings it back.
 #[test]
