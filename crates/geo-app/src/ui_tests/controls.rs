@@ -28,6 +28,7 @@ pub(super) fn mode(tool: Tool) -> i64 {
         Tool::Delete => 6,
         Tool::Segment => 15,
         Tool::Slider => 25,
+        Tool::MoveRotate => 39,
         Tool::MoveView => 40,
         Tool::Locus => 47,
         Tool::Checkbox => 52,
@@ -38,12 +39,13 @@ pub(super) fn mode(tool: Tool) -> i64 {
     }
 }
 
-pub(super) const TOOLS: [Tool; 11] = [
+pub(super) const TOOLS: [Tool; 12] = [
     Tool::Move,
     Tool::Point,
     Tool::Delete,
     Tool::Segment,
     Tool::Slider,
+    Tool::MoveRotate,
     Tool::MoveView,
     Tool::Locus,
     Tool::Checkbox,

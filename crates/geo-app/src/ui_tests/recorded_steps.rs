@@ -190,7 +190,9 @@ fn differences(case: &Json) -> Vec<String> {
         }
         let recorded = &case["interaction"][n];
         let steps = h.state().wb.undo_depth().0 - start;
-        if recorded["undo_steps_added"] != steps {
+        // a step is stored at the release and here taken back there
+        let held = h.state().wb.gesture_open() || h.state().tool_press.is_some();
+        if !held && recorded["undo_steps_added"] != steps {
             let recorded = &recorded["undo_steps_added"];
             found.push(format!("{n}: {steps} steps, recorded {recorded}"));
         }
@@ -245,4 +247,11 @@ fn the_keys_of_points_sliders_and_check_boxes_store_no_step() {
         ]
         .contains(&name)
     });
+}
+
+/// What stores no step does not ask for saving, not while the button is down
+/// either.
+#[test]
+fn a_drag_without_a_step_does_not_ask_for_saving() {
+    replay(6, |name| name.starts_with("saved_"));
 }
