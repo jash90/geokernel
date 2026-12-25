@@ -211,6 +211,8 @@ fn undoing_a_new_point_keeps_the_order_of_dragged_tangents() {
         assert!(w.undo());
         assert_near(images(&w), expected, "a new point undone");
         assert_kept(&mut w, expected, "drags");
+        w.run_line("c = Circle(O, 1 + 0)").unwrap();
+        assert_near(images(&w), expected, "the circle redefined");
     }
 }
 
@@ -249,6 +251,8 @@ fn an_animation_keeps_the_order_of_the_tangents() {
     assert_near(images(&w), expected, "an unrelated deletion");
     assert!(w.undo());
     assert_near(images(&w), expected, "undo");
+    w.run_line("c = Circle((0, (a + 2) / 2), 1 + 0)").unwrap();
+    assert_near(images(&w), expected, "the circle redefined");
 }
 
 /// The second jump exchanges the tangents, after another slider has played.
@@ -413,4 +417,92 @@ fn an_undo_hides_the_second_tangent_of_every_pair() {
     w.run_line("Y = (6, 5)").unwrap();
     assert!(w.undo());
     assert_eq!(shown(&w), 0);
+}
+
+/// Two jumps exchange the tangents. By its source the reference builds the
+/// document again for a merged point (`Construction.replace`), which keeps
+/// the order of two tangents that stay where they are.
+#[test]
+fn a_merged_point_keeps_exchanged_tangents_only_where_they_are() {
+    for (x, expected) in [
+        (-2.0, [(1.715, 2.065), (-2.227, -3.525)]),
+        (-2.1, [(-2.023, -3.630), (1.744, 2.011)]),
+    ] {
+        let mut w = Workbench::from_script(&format!(
+            "I = ({x}, 0.5)\nO = (0, 0)\nc = Circle(O, 1)\nP = (0, 0.5)\n\
+             {{g_1, g_2}} = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\n"
+        ))
+        .unwrap();
+        drag(&mut w, "P", (2.0, 0.5), 1);
+        drag(&mut w, "P", (-2.0, 0.5), 1);
+        assert_near(images(&w), [(1.715, 2.065), (-2.227, -3.525)], "live");
+        let c = w.construction();
+        assert!(w.merge_point(c.id("P").unwrap(), c.id("I").unwrap()));
+        assert_near(images(&w), expected, &format!("merged at {x}"));
+    }
+}
+
+/// `tangentpair-read-004`: with its new definition the circle is read from a
+/// file, and the tangents get another order than from the moves in the journal.
+#[test]
+fn a_cancelled_or_failed_change_keeps_the_order_of_the_tangents() {
+    let mut w = opened("Circle(O, 1 + 0 a)");
+    set(&mut w, 0.0);
+    set(&mut w, -4.0);
+    w.run_line("c = Circle(O, 1.1 + 0 a)").unwrap();
+    let expected = [(-2.679, -3.474), (1.516, 2.473)];
+    assert_near(images(&w), expected, "the circle redefined");
+    w.begin_gesture();
+    assert!(w.move_point(w.construction().id("O").unwrap(), 3.0, 4.0));
+    w.cancel_gesture();
+    assert_near(images(&w), expected, "a cancelled drag");
+    let lines = ["O = (3, 4)".to_owned(), "A = Foo(".to_owned()];
+    assert!(w.exec_lines(&lines, false).is_err());
+    assert_near(images(&w), expected, "a line that failed");
+}
+
+/// GeoGebra reads the document from a file for the new definition of the
+/// circle and of a point, and puts another constant into the command it has.
+#[test]
+fn a_new_definition_before_a_pair_gives_the_tangents_the_names_of_the_reference() {
+    let chain = "i = Circle((0, -3), n)\nP = (a + 2, -2.5)\nh = Tangent(P, i)\n";
+    let crossing = "k = Line((0, 2.5), (1, 2.5))\nv = Circle((a, 2.5), 3)\nT = (a - 3.3, 2.4)\n";
+    let own = "c = Circle((0, 0), 1)\n";
+    for (before, circle, places, line, expected) in [
+        (
+            format!("{chain}T = Reflect((3, 0), h_1)\n"),
+            own,
+            &[-2.0, 0.0, -4.0][..],
+            "i = Circle((0, -3), 1.1 n)",
+            [(2.125, 0.898), (-2.237, 3.071)],
+        ),
+        (
+            format!("{chain}T = Reflect((0, -6), h_1)\n"),
+            own,
+            &[-2.0, 0.0, -4.0],
+            "T = Reflect((0, -5.9), h_1)",
+            [(1.833, 0.223), (-3.629, -2.182)],
+        ),
+        (
+            crossing.to_owned(),
+            "c = Circle(T + (0.5, -2.5), 1)\n",
+            &[-1.0],
+            "T = Intersect(k, v, 1)",
+            [(-4.771, -3.636), (-10.099, 3.524)],
+        ),
+    ] {
+        let mut w = Workbench::from_script(&format!(
+            "a = Slider(-5, 5, 0.1)\nn = 1\n{before}{circle}g = Tangent(T, c)\n\
+             Q = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\n"
+        ))
+        .unwrap();
+        for (i, a) in places.iter().enumerate() {
+            set(&mut w, *a);
+            if i == 0 {
+                w = reopened(&w);
+            }
+        }
+        w.run_line(line).unwrap();
+        assert_near(images(&w), expected, line);
+    }
 }

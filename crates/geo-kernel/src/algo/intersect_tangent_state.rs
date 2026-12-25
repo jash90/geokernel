@@ -129,8 +129,11 @@ impl TangentState {
 
     /// Exchanges the two tangent points when only that of the other tangent is
     /// on `line`, the tangent `d` as it was saved (`initForNearToRelationship`).
-    pub(crate) fn put_on(&mut self, d: TangentDef, line: Line) {
-        let on = |p: Pt| p.is_some_and(|(x, y)| lines::is_on_line(line, x, y, MIN_PRECISION));
+    pub(crate) fn put_on(&mut self, d: TangentDef, line: Value) {
+        let Value::Line { a, b, c } = line else {
+            return;
+        };
+        let on = |p: Pt| p.is_some_and(|(x, y)| lines::is_on_line((a, b, c), x, y, MIN_PRECISION));
         let own = usize::from(d.which);
         if self.contacts[own].is_some() && !on(self.contacts[own]) && on(self.contacts[1 - own]) {
             self.slots.exchange();
@@ -139,12 +142,62 @@ impl TangentState {
         }
     }
 
+    /// The pair `d` of `c` after reading a file, in which one of its tangents
+    /// is `line`. Every object is made with its saved place, so the pair first
+    /// has its point or line and its conic from `made`, and moves from there
+    /// (`Construction.updateConstruction`).
+    pub(crate) fn read(
+        made: [(&Construction, TangentDef); 2],
+        c: &Construction,
+        d: TangentDef,
+        line: Value,
+        continuous: bool,
+    ) -> Self {
+        let mut state = Self::default();
+        state.refresh_with(made, None, continuous);
+        state.near_to(d, line);
+        state.refresh_with([(c, d); 2], Some(line), continuous);
+        state
+    }
+
+    /// Exchanges the two tangent points when that of the tangent `d` is not on
+    /// `line`, its saved place (`AlgoTangentPoint.initForNearToRelationship`).
+    fn near_to(&mut self, d: TangentDef, line: Value) {
+        let on = match (line, self.contacts[usize::from(d.which)]) {
+            (Value::Line { a, b, c }, Some((x, y))) => {
+                lines::is_on_line((a, b, c), x, y, MIN_PRECISION)
+            }
+            _ => false,
+        };
+        if on {
+            return;
+        }
+        self.slots.reset_permutation();
+        // An undefined point does not take the place of the other.
+        if self.contacts[usize::from(1 - d.which)].is_some() {
+            self.slots.exchange();
+            self.contacts.swap(0, 1);
+        }
+    }
+
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
-        let part = c.arc(d.conic);
-        let outlying = c.allow_outlying_intersections(d.conic);
+        self.refresh_with([(c, d); 2], None, continuous);
+    }
+
+    /// Updates the pair with the point or line of the first and the conic of
+    /// the second of `places`, and with `line` as a part of reading a file.
+    fn refresh_with(
+        &mut self,
+        places: [(&Construction, TangentDef); 2],
+        line: Option<Value>,
+        continuous: bool,
+    ) {
+        let [(c, d), (conics, TangentDef { conic, .. })] = places;
+        let part = conics.arc(conic);
+        let outlying = conics.allow_outlying_intersections(conic);
         let data = part
             .map(|part| part.conic)
-            .or_else(|| c.conic(d.conic))
+            .or_else(|| conics.conic(conic))
             .filter(|data| data.defined);
         let incident_path = d.at_path_point(c);
         let source = if incident_path {
@@ -158,7 +211,7 @@ impl TangentState {
         };
         let same_conic = same_conic(data, self.conic);
         let same_part = part.map(|part| (part.key(), outlying)) == self.part;
-        if self.initialized && self.source == source && same_conic && same_part {
+        if self.initialized && self.source == source && same_conic && same_part && line.is_none() {
             return;
         }
         self.source = source;
@@ -168,7 +221,7 @@ impl TangentState {
         self.contacts = [None; 2];
 
         if let Some(data) = data.filter(|data| !data.ty.is_degenerate()) {
-            let circle = lines::tangent_circle(c, d.conic)
+            let circle = lines::tangent_circle(conics, conic)
                 .map(|(x, y, r)| lines::CircleMatrix::new(x, y, r));
             // `isIntersectionPointIncident` of the part with the precision
             // the reference passes: a full conic takes every point.
@@ -198,10 +251,17 @@ impl TangentState {
             };
             // The helper intersection is a child of the conic too, so a
             // changed conic updates it before the tangents move its line.
-            if self.helper_line.is_some() && !(same_conic && same_part) {
+            if line.is_some() {
+                self.slots.reset_permutation();
+            }
+            if self.helper_line.is_some() && (line.is_some() || !(same_conic && same_part)) {
                 let (candidates, on_path) = intersect(self.helper_line);
-                self.slots
+                self.contacts = self
+                    .slots
                     .update(candidates, on_path, [false; 2], continuous);
+            }
+            if let Some(line) = line {
+                self.near_to(d, line);
             }
             self.helper_line = source.map(|(x, y, _)| match &circle {
                 Some(circle) if d.point => circle.polar(x, y).into(),

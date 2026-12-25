@@ -10,7 +10,7 @@ use geo_import::SavedParts;
 use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
-use geo_kernel::script::{assignment_target, writes_again};
+use geo_kernel::script::{assignment_target, writes_again, writes_other_constants};
 use geo_kernel::{Construction, Id};
 use std::sync::Arc;
 
@@ -114,6 +114,10 @@ impl Workbench {
             return Err(None);
         }
         let label = c.label(target).to_owned();
+        let same_algorithm = self
+            .log
+            .rhs_of(&label)
+            .is_some_and(|old| writes_other_constants(c, &format!("{label} = {old}"), line));
         let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());
         let mut held = None;
@@ -131,13 +135,16 @@ impl Workbench {
         let notice = self.notice.clone();
         self.restore_accepted(next, false, None, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
-            match &held {
-                Some(parts) => {
-                    c.carry_chart_parts_from(&wb.construction, renamed);
-                    wb.check_room(c, log, &label, parts)
-                }
-                None => Ok(()),
+            if let Some(parts) = &held {
+                c.carry_chart_parts_from(&wb.construction, renamed);
+                wb.check_room(c, log, &label, parts)?;
             }
+            // A free equation only takes the values of another one.
+            let equation = |c: &Construction, id| c.is_independent_equation(id);
+            let equations = equation(&wb.construction, target)
+                && c.id(&label).is_some_and(|id| equation(c, id));
+            c.read_tangents_from(&wb.construction, target, same_algorithm || equations);
+            Ok(())
         })
         .map_err(|error| {
             let too_large = error == TOO_LARGE;

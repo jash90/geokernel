@@ -1362,9 +1362,12 @@ impl Workbench {
             self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));
             return Err(e);
         }
-        let replayed = self
-            .replay(&log)
-            .and_then(|(mut c, mut kept)| accept(self, &mut c, &mut kept).map(|()| (c, kept)));
+        let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
+            if !snapshot {
+                c.carry_tangents_from(&self.construction);
+            }
+            accept(self, &mut c, &mut kept).map(|()| (c, kept))
+        });
         let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {
@@ -1393,7 +1396,6 @@ impl Workbench {
         }
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
-            c.carry_tangents_from(&self.construction);
             c.carry_turtles_from(&self.construction, renamed);
             c.carry_chart_parts_from(&self.construction, renamed);
         }
@@ -1724,6 +1726,7 @@ impl Workbench {
             ancestors.insert(c.label(id).to_owned());
             stack.extend(c.reads(id));
         }
+        let target = from;
         let (from, into) = (c.label(from).to_owned(), c.label(into).to_owned());
         let snapshot = self.copy(&self.log);
         let Some(next) = snapshot.merged(&from, &into, &ancestors) else {
@@ -1732,7 +1735,9 @@ impl Workbench {
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
-            wb.check_released_labels(c, log)
+            wb.check_released_labels(c, log)?;
+            c.read_tangents_from(&wb.construction, target, false);
+            Ok(())
         });
         if restored.is_err() {
             self.abandon_group(group);

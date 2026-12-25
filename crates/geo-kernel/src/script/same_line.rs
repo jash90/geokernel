@@ -1,9 +1,10 @@
-//! Whether a line writes the definition an object has already.
+//! Whether a line writes the definition an object has already, or the same
+//! command with other constants.
 
 use super::{assignment, normalize_calls, split_arguments, split_call, split_comment};
 use super::{split_list_literal, ungroup};
 use crate::expr::lex::{tokens, Tok};
-use crate::kernel::Construction;
+use crate::kernel::{brace_twin, Construction};
 
 /// The deepest arguments that are compared one by one, and the most marks
 /// around one of them.
@@ -17,6 +18,47 @@ pub fn writes_again(c: &Construction, old: &str, line: &str) -> bool {
     match (definition(c, old), definition(c, line)) {
         (Some(old), Some(new)) => same(&old, &new, MAX_DEPTH),
         _ => false,
+    }
+}
+
+/// Whether `line` writes the definition of the journal line `old`, or its
+/// command with the same named objects and other constants, numbers or points:
+/// `AlgoElement.setFrom` puts those into the algorithm that is there.
+pub fn writes_other_constants(c: &Construction, old: &str, line: &str) -> bool {
+    let (Some(old), Some(new)) = (definition(c, old), definition(c, line)) else {
+        return false;
+    };
+    // One number, or the two of a point.
+    let numbers = |source: &str| {
+        let parts = split_arguments(ungroup(source))?;
+        let constant = parts.iter().all(|part| c.constant_numeric_argument(part));
+        constant.then_some(parts.len())
+    };
+    let named = |name: &str| c.id(name).or_else(|| c.id(&brace_twin(name)?));
+    let other_constant = |old: &str, new: &str| {
+        let (old, new) = (bare(old), bare(new));
+        named(old).is_some_and(|id| named(new) == Some(id))
+            || numbers(old).is_some_and(|n| numbers(new) == Some(n))
+    };
+    same(&old, &new, MAX_DEPTH)
+        || match (split_call(bare(&old)), split_call(bare(&new))) {
+            (Some((command, old)), Some((other, new))) => {
+                let mut pairs = old.iter().zip(&new);
+                command_name(command) == command_name(other)
+                    && old.len() == new.len()
+                    && pairs.all(|(old, new)| other_constant(old, new))
+            }
+            _ => false,
+        }
+}
+
+/// The name of a command that a file writes with another one.
+fn command_name(name: &str) -> &str {
+    match name {
+        "Mirror" => "Reflect",
+        "CircleArc" => "CircularArc",
+        "CircleSector" => "CircularSector",
+        _ => name,
     }
 }
 
@@ -104,6 +146,37 @@ mod tests {
         assert_eq!(bare(&nested("$arg(", MAX_DEPTH)), "k");
         let deeper = nested("$arg(", MAX_DEPTH + 1);
         assert_eq!(bare(&deeper), deeper);
+    }
+
+    #[test]
+    fn a_command_takes_other_constants() {
+        let c = crate::script::load(
+            "O = (0, 0)\nA = (1, 0)\nr = 1\nc = Circle(O, 1)\ng = Tangent((3, 1), c)",
+        )
+        .unwrap();
+        for (old, new, taken) in [
+            ("Circle(O, 1)", "Circle[O, 1.5]", true),
+            ("Circle($arg(O), $arg(1))", "Circle(O, (2))", true),
+            ("Circle(O, 1)", "Circle(O, 1 / 2 + 0.6)", true),
+            ("Circle(O, sqrt(1.2))", "Circle(O, 1)", true),
+            ("Circle((0, 0), r)", "Circle((0.1, 0), r)", true),
+            // An argument without a name is made again, unless nothing changes.
+            ("Circle((0, r), 1)", "Circle((0, r), 1)", true),
+            ("Circle((0, r), 1)", "Circle((0, r), 2)", false),
+            ("Circle(O, r)", "Circle(O, 2 r)", false),
+            ("Circle(O, 1)", "Circle(A, 1)", false),
+            ("Circle(O, 1)", "Circle(O, r)", false),
+            ("Circle(O, 1)", "Circle(O, (1, 0))", false),
+            ("Circle(O, 1)", "Sphere(O, 1)", false),
+            ("Mirror((0, 1), c)", "Reflect((0, 2), c)", true),
+            ("Reflect((0, 1), g_1)", "Reflect((0, 2), g_{1})", true),
+            ("x^2 + r = 1", "x^2+r=1", true),
+            ("x^2 + r = 1", "x^2 + r = 2", false),
+        ] {
+            let line = |rhs: &str| format!("c = {rhs}");
+            let found = writes_other_constants(&c, &line(old), &line(new));
+            assert_eq!(found, taken, "{old} -> {new}");
+        }
     }
 
     #[test]

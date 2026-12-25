@@ -3,7 +3,8 @@
 //! document, which both can decide which tangent is the first.
 
 use super::{
-    ConicIntersectionOrder, Construction, Id, SavedOrder, TangentDef, TangentState, Value,
+    ConicIntersectionOrder, Construction, Def, Id, Kind, SavedOrder, TangentDef, TangentOutput,
+    TangentState, Value,
 };
 
 impl Construction {
@@ -44,6 +45,82 @@ impl Construction {
         }
     }
 
+    /// The pairs of tangents after another object took the place of `target` in
+    /// `old`. The reference then reads the document from a file
+    /// (`Construction.replace`), where an object keeps its old place until it is
+    /// updated: a pair is made at its old place, and right at the new one when
+    /// it reads `target` itself. With `same_algorithm`, or when nothing reads
+    /// `target`, the document stays and its pairs go on.
+    pub fn read_tangents_from(&mut self, old: &Construction, target: Id, same_algorithm: bool) {
+        if old.direct_dependents(target).next().is_none() {
+            return;
+        }
+        let made_anew = self.made_anew(old.label(target));
+        let continuous = self.continuous();
+        for slot in 0..self.tangent_outputs.len() {
+            let TangentOutput { owner, helper, .. } = self.tangent_outputs[slot];
+            let Some(d) = TangentDef::of(self.defs[owner]).filter(|_| helper == slot) else {
+                continue;
+            };
+            let from = old.id(&self.labels[owner]);
+            let Some((id, from, saved)) = from.and_then(|id| {
+                let slot = old.tangent_outputs[old.tangent_slot(id.0)?].helper;
+                Some((id, TangentDef::of(old.defs[id.0])?, slot))
+            }) else {
+                continue;
+            };
+            let state = if same_algorithm {
+                let mut state = old.tangent_outputs[saved].state;
+                state.refresh(self, d, continuous);
+                state
+            } else if old
+                .tangent_slot(target.0)
+                .is_some_and(|slot| old.tangent_outputs[slot].helper == saved)
+            {
+                TangentState::read([(&*self, d); 2], self, d, Value::Undefined, continuous)
+            } else {
+                let made = [from.input, from.conic].map(|id| {
+                    let new = self
+                        .id(old.label(id))
+                        .is_none_or(|id| made_anew.get(id.0) == Some(&true));
+                    if new {
+                        (&*self, d)
+                    } else {
+                        (old, from)
+                    }
+                });
+                TangentState::read(made, self, d, old.values[id.0], continuous)
+            };
+            self.set_tangents(slot, state);
+        }
+    }
+
+    /// The objects that a file with a new definition of `target` makes at their
+    /// new places: a named point, line or vector gets its old coordinates at
+    /// once, anything else is computed from the objects before it
+    /// (`ConsElementXMLHandler.needsValuesFromXML`).
+    fn made_anew(&self, target: &str) -> Vec<bool> {
+        let mut anew = vec![false; self.len()];
+        if let Some(id) = self.id(target) {
+            // An intersection starts from the old point (`doReplaceInXML`).
+            anew[id.0] =
+                !self.is_intersection(id) || matches!(self.def(id), Def::IntersectLines(..));
+        }
+        for i in (0..self.len()).map(|rank| self.evaluation_id(rank)) {
+            if !anew[i] {
+                continue;
+            }
+            for child in self.children[i].iter() {
+                let has_coordinates = matches!(
+                    self.kind(child),
+                    Kind::Point | Kind::Line | Kind::Segment | Kind::Ray | Kind::Vector
+                );
+                anew[child.0] |= !has_coordinates || self.labels[child.0].starts_with('\0');
+            }
+        }
+        anew
+    }
+
     /// Gives the pairs of tangents alone the order they have in `saved`.
     pub fn restore_tangent_order(
         &mut self,
@@ -69,11 +146,9 @@ impl Construction {
         let helper = self.tangent_outputs[slot].helper;
         let mut state = self.tangent_outputs[helper].state;
         if read {
-            state = TangentState::default();
-            state.refresh(self, d, self.continuous());
-        }
-        if let Value::Line { a, b, c } = line {
-            state.put_on(d, (a, b, c));
+            state = TangentState::read([(&*self, d); 2], self, d, line, self.continuous());
+        } else {
+            state.put_on(d, line);
         }
         self.set_tangents(helper, state);
     }
