@@ -614,5 +614,530 @@
    "target": "L",
    "note": "300 circles"
   }
+ ],
+ "labels": [
+  {
+   "id": "kindhits-label-001",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "a = Integral(f, -1, 2)"
+   ],
+   "target": "a",
+   "note": "integral of a function",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-002",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "a = Integral(f, 2, -1)"
+   ],
+   "target": "a",
+   "note": "integral from right to left",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-003",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "a = Integral(f, -20, 1)"
+   ],
+   "target": "a",
+   "note": "integral that begins far outside the view",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-004",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "g(x) = x",
+    "a = Integral(f, g, -1, 2)"
+   ],
+   "target": "a",
+   "note": "integral between two functions",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-005",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "a = UpperSum(f, -1, 2, 4)"
+   ],
+   "target": "a",
+   "note": "sum",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-006",
+   "script": [
+    "f(x) = x^2 / 4 + 1",
+    "A = (1, f(1))",
+    "t = Tangent(A, f)",
+    "a = Slope(t)"
+   ],
+   "target": "a",
+   "note": "slope",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-007",
+   "script": [
+    "a = BarChart({1, 2, 3}, {2, 1, 3})"
+   ],
+   "target": "a",
+   "note": "bars",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-008",
+   "script": [
+    "a = BarChart({1, 2, 3}, {2, 1, 0}, 0.5)"
+   ],
+   "target": "a",
+   "note": "bars, the last without a height",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-009",
+   "script": [
+    "a = BarChart({1, 2, 3}, {2, 1, 3}, 0)"
+   ],
+   "target": "a",
+   "note": "bars without a width",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-010",
+   "script": [
+    "a = BarChart(-2, 1, {1, 2, 3})"
+   ],
+   "target": "a",
+   "note": "bars of an interval",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-011",
+   "script": [
+    "a = BoxPlot(1, 0.5, {-2, 0, 1, 2, 3})"
+   ],
+   "target": "a",
+   "note": "box plot",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-012",
+   "script": [
+    "a = BoxPlot(1, 0.5, {-3, 0, 0.2, 0.3, 0.5, 3}, true)"
+   ],
+   "target": "a",
+   "note": "box plot with outliers",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-013",
+   "script": [
+    "a = Histogram({-2, 0, 1, 2}, {1, 2, 3})"
+   ],
+   "target": "a",
+   "note": "histogram",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-014",
+   "script": [
+    "a = StickGraph({1, 2, 3}, {2, 1, 3})"
+   ],
+   "target": "a",
+   "note": "sticks",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-015",
+   "script": [
+    "a = StickGraph({1, 2, 3}, {2, 1, 3}, true)"
+   ],
+   "target": "a",
+   "note": "horizontal sticks",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-016",
+   "script": [
+    "a = StepGraph({1, 2, 3}, {2, 1, 3})"
+   ],
+   "target": "a",
+   "note": "steps",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-017",
+   "script": [
+    "a = StepGraph({1, 2, 3}, {2, 1, 3}, true)"
+   ],
+   "target": "a",
+   "note": "joined steps",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-018",
+   "script": [
+    "a = StepGraph({1, 2, 3}, {2, 1, 3}, true, -2)"
+   ],
+   "target": "a",
+   "note": "joined steps with points",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-019",
+   "script": [
+    "a = BarChart({1, 2, 3}, {2, 1, 3})"
+   ],
+   "target": "a",
+   "note": "dragged label of bars",
+   "width": 400,
+   "offset": [
+    -30,
+    20
+   ]
+  },
+  {
+   "id": "kindhits-label-020",
+   "script": [
+    "p = Polygon({(0, 0), (3, 0), (1, 2)})"
+   ],
+   "target": "p",
+   "note": "polygon",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-021",
+   "script": [
+    "p = Polygon({(0, 0), (9, 0.2), (1, 2), (-1, 1.3)})"
+   ],
+   "target": "p",
+   "note": "polygon leaving the view",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-022",
+   "script": [
+    "p = Polyline({(0, 0), (3, 0), (1, 2)})"
+   ],
+   "target": "p",
+   "note": "polyline",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-023",
+   "script": [
+    "p = Polyline({(1, 1), (?, ?), (3, 0), (1, 2)})"
+   ],
+   "target": "p",
+   "note": "polyline with a gap",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-024",
+   "script": [
+    "p = Polygon({(0, 0), (3, 0), (1, 2)})"
+   ],
+   "target": "p",
+   "note": "dragged label",
+   "width": 400,
+   "offset": [
+    20,
+    -10
+   ]
+  },
+  {
+   "id": "kindhits-label-025",
+   "script": [
+    "r(x) = x > 1"
+   ],
+   "target": "r",
+   "note": "in x",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-026",
+   "script": [
+    "r(x) = -1 < x < 2"
+   ],
+   "target": "r",
+   "note": "interval in x",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-027",
+   "script": [
+    "r(x) = x < -1 || x > 2"
+   ],
+   "target": "r",
+   "note": "two rays in x",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-028",
+   "script": [
+    "r(x) = x > 9"
+   ],
+   "target": "r",
+   "note": "border outside the view",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-029",
+   "script": [
+    "r(x) = x > -9"
+   ],
+   "target": "r",
+   "note": "border left of the view",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-030",
+   "script": [
+    "r(y) = y > 1"
+   ],
+   "target": "r",
+   "note": "in y",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-031",
+   "script": [
+    "r(x, y) = x > 1"
+   ],
+   "target": "r",
+   "note": "half plane in x",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-032",
+   "script": [
+    "r(x, y) = y > 1"
+   ],
+   "target": "r",
+   "note": "half plane in y",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-033",
+   "script": [
+    "r(x, y) = y > 9"
+   ],
+   "target": "r",
+   "note": "half plane above the view",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-034",
+   "script": [
+    "r(x, y) = y > x"
+   ],
+   "target": "r",
+   "note": "half plane",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-035",
+   "script": [
+    "r(x, y) = y < x / 3 + 1"
+   ],
+   "target": "r",
+   "note": "flat half plane",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-036",
+   "script": [
+    "r(x, y) = y > -3x + 2"
+   ],
+   "target": "r",
+   "note": "steep half plane",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-037",
+   "script": [
+    "r(x, y) = x^2 + y^2 < 4"
+   ],
+   "target": "r",
+   "note": "disc",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-038",
+   "script": [
+    "r(x, y) = x^2 / 4 + y^2 > 1"
+   ],
+   "target": "r",
+   "note": "outside of an ellipse",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-039",
+   "script": [
+    "r(x, y) = y > x^2 - 1"
+   ],
+   "target": "r",
+   "note": "above a parabola",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-040",
+   "script": [
+    "r(x, y) = y > sin(x)"
+   ],
+   "target": "r",
+   "note": "above a function of x",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-041",
+   "script": [
+    "r(x, y) = x > sin(y)"
+   ],
+   "target": "r",
+   "note": "beside a function of y",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-042",
+   "script": [
+    "r(x, y) = y^4 + x^4 < 3"
+   ],
+   "target": "r",
+   "note": "implicit border",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-043",
+   "script": [
+    "r(x, y) = y > x && y < 2"
+   ],
+   "target": "r",
+   "note": "conjunction",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-044",
+   "script": [
+    "r(x, y) = y < 2 && y > x"
+   ],
+   "target": "r",
+   "note": "conjunction in the other order",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-045",
+   "script": [
+    "r(x, y) = y < 2 || x^2 + y^2 < 4"
+   ],
+   "target": "r",
+   "note": "disjunction",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-046",
+   "script": [
+    "r(x, y) = (y > 1 && x > 2) || y < x"
+   ],
+   "target": "r",
+   "note": "nested",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-047",
+   "script": [
+    "r(x, y) = !(y > x)"
+   ],
+   "target": "r",
+   "note": "negation",
+   "width": 400
+  },
+  {
+   "id": "kindhits-label-048",
+   "script": [
+    "r(x) = x > 9"
+   ],
+   "target": "r",
+   "note": "border right of the height of a wide view",
+   "width": 800
+  },
+  {
+   "id": "kindhits-label-049",
+   "script": [
+    "r(x) = x > 9 || x < 1"
+   ],
+   "target": "r",
+   "note": "last border right of the height",
+   "width": 800
+  },
+  {
+   "id": "kindhits-label-050",
+   "script": [
+    "r(x) = x > 1"
+   ],
+   "target": "r",
+   "note": "dragged label in x",
+   "width": 400,
+   "offset": [
+    30,
+    20
+   ]
+  },
+  {
+   "id": "kindhits-label-051",
+   "script": [
+    "r(x, y) = y > 1"
+   ],
+   "target": "r",
+   "note": "dragged label in y",
+   "width": 400,
+   "offset": [
+    30,
+    20
+   ]
+  },
+  {
+   "id": "kindhits-label-052",
+   "script": [
+    "r(x, y) = y > sin(x)"
+   ],
+   "target": "r",
+   "note": "dragged label at a function",
+   "width": 400,
+   "offset": [
+    -30,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-label-053",
+   "script": [
+    "r(x, y) = y > x"
+   ],
+   "target": "r",
+   "note": "dragged label at a line",
+   "width": 400,
+   "offset": [
+    30,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-label-054",
+   "script": [
+    "r(x, y) = x^2 + y^2 < 4"
+   ],
+   "target": "r",
+   "note": "dragged label at a conic",
+   "width": 400,
+   "offset": [
+    30,
+    40
+   ]
+  }
  ]
 }

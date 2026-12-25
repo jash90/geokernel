@@ -16,7 +16,7 @@ import org.geogebra.common.kernel.geos.GeoElement;
 
 /**
  * Whether the graphics view shows an object, the pixels that hit it and its
- * texts, for the kind cells of docs/kinds.csv.
+ * texts, for the kind cells of docs/kinds.csv; and the labels in the view.
  */
 public final class KindHits {
     /** View size in pixels; the origin is at the centre, 50 pixels a unit. */
@@ -41,23 +41,66 @@ public final class KindHits {
         output.put("step", STEP);
         output.put("threshold", THRESHOLD);
         output.put("cases", cases);
+        List<Object> labels = new ArrayList<>();
+        for (Object item : (List<?>) input.get("labels")) {
+            labels.add(recordLabel((Map<?, ?>) item));
+        }
+        output.put("labels", labels);
         Files.writeString(Path.of(args[1]), Json.write(output));
     }
 
-    private static Map<String, Object> record(Map<?, ?> entry) {
-        Session session = new Session();
+    private static EuclidianView view(Session session, int width) {
         AppCommon app = (AppCommon) session.kernel().getApplication();
         app.setAppletFlag(false);
         EuclidianView view = app.getActiveEuclidianView();
-        view.setPreferredSize(AwtFactory.getPrototype().newDimension(SIZE, SIZE));
+        view.setPreferredSize(AwtFactory.getPrototype().newDimension(width, SIZE));
         view.setCoordSystem(SIZE / 2.0, SIZE / 2.0, 50, 50);
-        // The algebra input, without the corpus checks of Session.run.
+        return view;
+    }
+
+    /** The algebra input, without the corpus checks of Session.run. */
+    private static void run(Session session, Map<?, ?> entry) {
         for (Object line : (List<?>) entry.get("script")) {
             if (session.kernel().getAlgebraProcessor().processAlgebraCommand((String) line, false)
                     == null) {
                 throw new IllegalArgumentException("Could not run " + line);
             }
         }
+    }
+
+    /** The text of the label of an object whose label is on, and its place. */
+    private static Map<String, Object> recordLabel(Map<?, ?> entry) {
+        Session session = new Session();
+        int width = ((Number) entry.get("width")).intValue();
+        EuclidianView view = view(session, width);
+        run(session, entry);
+        GeoElement geo = session.kernel().lookupLabel((String) entry.get("target"));
+        boolean shown = geo.isLabelVisible();
+        geo.setLabelVisible(true);
+        List<?> offset = (List<?>) entry.get("offset");
+        if (offset != null) {
+            geo.labelOffsetX = ((Number) offset.get(0)).intValue();
+            geo.labelOffsetY = ((Number) offset.get(1)).intValue();
+        }
+        view.updateAllDrawables(true);
+        Drawable drawable = (Drawable) view.getDrawableFor(geo);
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> part : entry.entrySet()) {
+            result.put((String) part.getKey(), part.getValue());
+        }
+        result.put("label_shown", shown);
+        result.put("drawn", drawable.isEuclidianVisible());
+        result.put("font_size", view.getFontSize());
+        result.put("x_label", drawable.xLabel);
+        result.put("y_label", drawable.yLabel);
+        result.put("label_desc", drawable.labelDesc);
+        return result;
+    }
+
+    private static Map<String, Object> record(Map<?, ?> entry) {
+        Session session = new Session();
+        EuclidianView view = view(session, SIZE);
+        run(session, entry);
         view.updateAllDrawables(true);
         String target = (String) entry.get("target");
         GeoElement geo = session.kernel().lookupLabel(target);

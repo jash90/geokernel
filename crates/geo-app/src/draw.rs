@@ -24,6 +24,7 @@ use geo_app_core::fill::FillImage;
 use geo_app_core::geom;
 use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::vector;
+use geo_kernel::kernel::appearance::default_label_mode;
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Kind, Value};
 use geo_kernel::{ConicType, LocusPoint};
 use std::borrow::Cow;
@@ -110,6 +111,8 @@ pub(crate) mod image;
 mod inequality;
 #[cfg(test)]
 mod inequality_tests;
+#[cfg(test)]
+mod label_tests;
 mod locus_label;
 #[cfg(test)]
 mod painting_tests;
@@ -1574,7 +1577,7 @@ fn paint_layer<'c>(
                         .appearance(id)
                         .label_mode()
                         .or_else(|| saved?.label_mode)
-                        .unwrap_or(0);
+                        .unwrap_or_else(|| default_label_mode(c, id));
                     let text = match slope::label(c, id, &triangle, mode) {
                         Some(text) => Cow::Owned(text),
                         None => Cow::Owned(
@@ -2292,8 +2295,10 @@ fn object_label<'a>(
     use geo_kernel::kernel::control::resolve_label_mode;
 
     let appearance = c.appearance(id);
-    let Some(mode) = appearance.label_mode().or(saved_mode) else {
-        return base;
+    let mode = match appearance.label_mode().or(saved_mode) {
+        Some(mode) => mode,
+        None if c.kind(id) == Kind::Number => default_label_mode(c, id),
+        None => return base,
     };
     let caption = || {
         if let Some(raw) = appearance.caption.as_deref().or(saved_caption) {
