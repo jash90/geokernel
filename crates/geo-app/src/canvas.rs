@@ -2066,6 +2066,11 @@ fn end_drag(app: &mut App, intents: &Intents) {
             .drag
             .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }) && !rotation)
             .map(|drag| drag.id());
+        if held(|hold| matches!(hold, Hold::Selection { .. })) {
+            for id in app.selected_ids() {
+                app.wb.keep_dragged(id);
+            }
+        }
         app.wb.end_drag(dragged, keep_step);
         app.drag = None;
         app.erasing = false;

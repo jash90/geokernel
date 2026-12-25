@@ -201,8 +201,8 @@ impl Workbench {
         })
     }
 
-    /// The dragged object itself, when others gave it its place.
-    pub(super) fn keep_dragged(&mut self, id: Id) {
+    /// A dragged object itself, when others gave it its place.
+    pub fn keep_dragged(&mut self, id: Id) {
         let drag = self.gesture.as_ref().and_then(|g| g.drag.as_ref());
         if drag.is_some_and(|drag| !drag.moved.is_empty()) {
             self.keep_place(id, Self::definition_place);

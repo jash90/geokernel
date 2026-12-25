@@ -4,7 +4,7 @@
 
 use super::ggbscript::{allow_scripts, numbers};
 use super::*;
-use geo_kernel::kernel::control::{encode_text, DRAG_END, GGBSCRIPT};
+use geo_kernel::kernel::control::{encode_text, DRAG_END, GGBSCRIPT, UPDATE};
 
 /// Counts in `k` the runs of the script that the end of a drag of B starts.
 fn counted(script: &str) -> Harness<'static, App> {
@@ -374,4 +374,29 @@ fn a_circle_pulled_with_two_fingers_is_undone_by_itself() {
         let c = app.wb.construction();
         c.value(c.id("Q").unwrap()) != geo_kernel::Value::Point { x: 5.0, y: 0.0 }
     });
+}
+
+#[test]
+fn every_selected_object_runs_its_script_at_the_undo_of_their_drag() {
+    let count = |label: &str, number: &str| {
+        let line = format!("SetValue({number}, {number} + 1)");
+        let fields = [label, GGBSCRIPT, UPDATE, &line].map(encode_text);
+        format!("$objectScripts({})", fields.join(", "))
+    };
+    let segments = "A = (0, 0)\nB = (2, 0)\nC = (0, -1)\nE = (2, -1)\n\
+                    s = Segment(A, B)\nt = Segment(C, E)";
+    let scripts = [count("s", "k"), count("t", "l")].join("\n");
+    let mut h = harness(&format!("k = 0\nl = 0\n{segments}\n{scripts}"));
+    allow_scripts(&mut h);
+    let select = h.state_mut().wb.run_line("SelectObjects(s, t)");
+    assert_eq!(select, Ok(()));
+    h.run();
+    drag(&mut h, world(1.0, 0.0), world(2.0, 1.0));
+    let dragged = numbers(&h, ["k", "l"]);
+    // the two ends move it, then its own line is read again
+    for (step, e, runs) in [(undo as Step, (2.0, -1.0), 4.0), (redo, (3.0, 0.0), 8.0)] {
+        step(&mut h);
+        assert_eq!(point(&h, "E"), e);
+        assert_eq!(numbers(&h, ["k", "l"]), dragged.map(|n| n + runs));
+    }
 }
