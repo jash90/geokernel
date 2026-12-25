@@ -292,3 +292,89 @@ file saved-drawall-001.xml
 400 300 c0c0ff disc 3
 350 225 ffffff between discs
 475 450 ffffff outside
+file saved-drawall-002.xml
+300 250 c0c0ff inside
+300 400 ffffff outside
+225 222 c0c0ff above parabola at -1.5
+265 317 c0c0ff above parabola at -0.7
+300 345 c0c0ff above parabola at 0
+320 336 c0c0ff above parabola at 0.4
+365 252 c0c0ff above parabola at 1.3
+225 254 ffffff below parabola at -1.5
+265 335 ffffff below parabola at -0.7
+300 355 ffffff below parabola at 0
+320 348 ffffff below parabola at 0.4
+365 280 ffffff below parabola at 1.3
+220 179 c0c0ff below circle at -1.6
+255 162 c0c0ff below circle at -0.9
+315 156 c0c0ff below circle at 0.3
+360 168 c0c0ff below circle at 1.2
+220 167 ffffff above circle at -1.6
+255 152 ffffff above circle at -0.9
+315 146 ffffff above circle at 0.3
+360 158 ffffff above circle at 1.2
+file saved-drawall-003.xml
+300 300 ffffff hole
+450 150 ffffff outside
+440 257 c0c0ff in outer at 17
+447 255 ffffff out of outer at 17
+399 270 c0c0ff in inner at 17
+392 272 ffffff out of inner at 17
+350 163 c0c0ff in outer at 70
+353 155 ffffff out of outer at 70
+336 202 c0c0ff in inner at 70
+333 210 ffffff out of inner at 70
+206 188 c0c0ff in outer at 130
+201 182 ffffff out of outer at 130
+233 220 c0c0ff in inner at 130
+238 226 ffffff out of inner at 130
+163 350 c0c0ff in outer at 200
+155 353 ffffff out of outer at 200
+202 336 c0c0ff in inner at 200
+210 333 ffffff out of inner at 200
+350 437 c0c0ff in outer at 290
+353 445 ffffff out of outer at 290
+336 398 c0c0ff in inner at 290
+333 390 ffffff out of inner at 290
+file saved-drawall-004.xml
+300 200 c0c0ff inside
+400 200 ffffff outside
+240 215 c0c0ff above lower at -1.2
+240 241 ffffff below lower at -1.2
+240 185 c0c0ff below upper at -1.2
+240 159 ffffff above upper at -1.2
+270 274 c0c0ff above lower at -0.6
+270 290 ffffff below lower at -0.6
+270 126 c0c0ff below upper at -0.6
+270 110 ffffff above upper at -0.6
+300 295 c0c0ff above lower at 0
+300 305 ffffff below lower at 0
+300 105 c0c0ff below upper at 0
+300 95 ffffff above upper at 0
+318 288 c0c0ff above lower at 0.35
+318 300 ffffff below lower at 0.35
+318 112 c0c0ff below upper at 0.35
+318 100 ffffff above upper at 0.35
+355 228 c0c0ff above lower at 1.1
+355 252 ffffff below lower at 1.1
+355 172 c0c0ff below upper at 1.1
+355 148 ffffff above upper at 1.1
+file saved-drawall-005.xml
+300 275 c0c0ff inside
+379 275 ffffff outside
+50 247 ffffff above sine at -5
+50 257 ffffff below sine at -5
+50 293 ffffff below cosine at -5
+50 279 ffffff above cosine at -5
+250 336 c0c0ff above sine at -1
+250 348 ffffff below sine at -1
+250 280 c0c0ff below cosine at -1
+250 266 ffffff above cosine at -1
+285 308 c0c0ff above sine at -0.3
+285 322 ffffff below sine at -0.3
+285 257 c0c0ff below cosine at -0.3
+285 247 ffffff above cosine at -0.3
+310 283 c0c0ff above sine at 0.2
+310 297 ffffff below sine at 0.2
+310 256 c0c0ff below cosine at 0.2
+310 246 ffffff above cosine at 0.2
