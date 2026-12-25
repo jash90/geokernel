@@ -95,21 +95,19 @@ impl LineLabels {
     }
 }
 
-/// Whether the line of the object `id` calls `other` by its label.
-fn reads(c: &Construction, id: Id, other: Id) -> bool {
+/// What the line of the object `id` can call by a label: all that it reads,
+/// also through helpers without a name.
+pub(in crate::scriptlog) fn inputs(c: &Construction, id: Id) -> BTreeSet<Id> {
     let mut pending = vec![id];
     let mut seen = BTreeSet::new();
     while let Some(id) = pending.pop() {
         for input in c.reads(id) {
-            if input == other {
-                return true;
-            }
-            if public_label(c, input).is_none() && seen.insert(input) {
+            if seen.insert(input) && public_label(c, input).is_none() {
                 pending.push(input);
             }
         }
     }
-    false
+    seen
 }
 
 impl Log {
@@ -143,11 +141,11 @@ impl Log {
                 Cow::Owned(command) => format!("{} = {command}", entry.labels[0]),
                 Cow::Borrowed(_) => entry.line.clone(),
             };
+            let read = inputs(c, id);
             for (&written, &label) in &current {
                 let Some(label) = label else { continue };
-                let other = c.id(label);
                 if labels.iter().any(|own| own == label)
-                    || other.is_some_and(|other| reads(c, id, other))
+                    || c.id(label).is_some_and(|other| read.contains(&other))
                 {
                     line = rename_line(&line, &renaming(written, label), c.is_independent_text(id));
                 }

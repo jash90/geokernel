@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -118,6 +118,313 @@
           "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.25 },
           "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.5 },
           "n": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-deletion-004",
+      "group": "redefine",
+      "script": [
+        "s1 = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "P = (s12, 4)", "reported": false, "message": null },
+        { "action": "run", "line": "s12 = 7", "reported": false, "message": null },
+        { "action": "run", "line": "Q = (s12, 4)", "reported": false, "message": null },
+        { "action": "run", "line": "n = 2s12 + s12²", "reported": false, "message": null },
+        { "action": "run", "line": "t = \"s12\"", "reported": false, "message": null },
+        { "action": "delete", "label": "s12" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "run", "line": "s1 = 1", "reported": false, "message": null },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "Q": { "type": "point", "defined": true, "x": 7.0, "y": 4.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "Q": { "type": "point", "defined": true, "x": 7.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 63.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "Q": { "type": "point", "defined": true, "x": 7.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 63.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "Q": { "type": "point", "defined": true, "x": 7.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 63.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 10.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "s12" }
+        }
+      ]
+    },
+    {
+      "id": "redefine-deletion-005",
+      "group": "redefine",
+      "script": [
+        "A = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "f(x) = e^x", "reported": false, "message": null },
+        { "action": "run", "line": "e = 5", "reported": false, "message": null },
+        { "action": "run", "line": "P = (e, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "g(x) = e^x + 1", "reported": false, "message": null },
+        { "action": "delete", "label": "e" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          },
+          "e": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          },
+          "e": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          },
+          "e": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.00000256],
+              [-4.0, 1.0016],
+              [-2.0, 1.04],
+              [-1.0, 1.2],
+              [-0.5, 1.4472135954999579],
+              [0.0, 2.0],
+              [0.5, 3.23606797749979],
+              [1.0, 6.0],
+              [2.0, 26.0],
+              [4.0, 626.0],
+              [8.0, 390626.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          },
+          "e": { "type": "number", "defined": true, "value": 5.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.00000256],
+              [-4.0, 1.0016],
+              [-2.0, 1.04],
+              [-1.0, 1.2],
+              [-0.5, 1.4472135954999579],
+              [0.0, 2.0],
+              [0.5, 3.23606797749979],
+              [1.0, 6.0],
+              [2.0, 26.0],
+              [4.0, 626.0],
+              [8.0, 390626.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          }
         }
       ]
     }

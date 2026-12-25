@@ -2831,14 +2831,11 @@ impl Construction {
         self.children(id)
     }
 
-    /// Whether a graph edge only updates a spreadsheet lookup or range.
+    /// Whether `child` stays when `parent` is deleted: its edge only updates
+    /// a spreadsheet lookup or range, or it is a slider, which listens to
+    /// the objects at its ends (`GeoNumeric.minMaxListeners`).
     /// The deletion traversal also pays for inspecting the formula.
-    pub fn spreadsheet_watch_only(
-        &self,
-        child: Id,
-        parent: Id,
-        remaining: &mut usize,
-    ) -> Result<bool, String> {
+    pub fn outlives(&self, child: Id, parent: Id, remaining: &mut usize) -> Result<bool, String> {
         match self.def(child) {
             Def::Expr(def) if crate::spreadsheet::Address::parse(self.label(parent)).is_some() => {
                 expr::spreadsheet_watch_only(
@@ -2849,7 +2846,7 @@ impl Construction {
                     self.is_late_cell_input(child, parent),
                 )
             }
-            _ => Ok(false),
+            _ => Ok(self.is_free_scalar(child)),
         }
     }
 
@@ -3751,7 +3748,12 @@ impl Construction {
             }
             _ => None,
         };
-        if bounds.is_some() && matches!(old, Def::Number(_)) {
+        if bounds.is_some()
+            && matches!(
+                (old, def),
+                (Def::Number(_), _) | (Def::Angle(_), Def::Angle(_))
+            )
+        {
             def = old;
             value = self.values[id.0];
         }
@@ -5371,7 +5373,7 @@ impl Construction {
             }),
             _ => return Err(Error::NotFree(self.labels[id.0].clone())),
         };
-        if v.is_nan() && clamp_slider || (!matches!(new_def, Def::Number(_)) && !v.is_finite()) {
+        if v.is_nan() && clamp_slider || v.is_infinite() && !matches!(new_def, Def::Number(_)) {
             return Err(Error::NotFinite);
         }
         // A slider keeps its value in its active interval.

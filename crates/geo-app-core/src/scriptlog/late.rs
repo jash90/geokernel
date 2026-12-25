@@ -21,6 +21,7 @@ use cells::{command, definition};
 use compare::same_document;
 use geo_kernel::kernel::output_labels::LateLabel;
 use geo_kernel::kernel::Checkpoint;
+pub(super) use lines::inputs;
 pub(crate) use lines::LineLabels;
 pub(super) use loaded::{LoadedLabels, Written};
 

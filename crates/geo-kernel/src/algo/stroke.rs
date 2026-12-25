@@ -304,14 +304,15 @@ fn within_saved_limit(data: StrokeData) -> StrokeData {
     }
 }
 
-/// A number in an exact journal entry.
+/// A number in an exact journal entry. A rename would find the name `e` in
+/// `1e-7`.
 fn saved_number(v: f64) -> String {
     if v.is_nan() {
         "NaN".into()
     } else if v.is_infinite() {
         if v > 0.0 { "Infinity" } else { "-Infinity" }.into()
     } else {
-        format!("{v:?}")
+        format!("{v:?}").replace('e', "E")
     }
 }
 

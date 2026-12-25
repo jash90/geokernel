@@ -419,7 +419,7 @@ fn scan_bars(chars: impl Iterator<Item = char>, splitters: &[char]) -> String {
 /// A lower-case `e` never starts an exponent: `2e3` is `2` and the name
 /// `e3`. A run like `1.2.3` is an error, as upstream
 /// (`MyDouble.parseDouble`), and so is a lone `.`.
-fn number_end(src: &str, start: usize) -> Result<usize, String> {
+pub(crate) fn number_end(src: &str, start: usize) -> Result<usize, String> {
     let b = src.as_bytes();
     let mut i = start;
     let (mut digits, mut points) = (0, 0);

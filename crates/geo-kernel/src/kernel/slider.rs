@@ -136,7 +136,15 @@ impl Construction {
         let mut restored = [None; 2];
         for (slot, source) in restored.iter_mut().zip(bounds) {
             if let Some(source) = source {
-                match self.slider_bound(Some(id), source) {
+                let mut bound = self.slider_bound(Some(id), source);
+                if bound.is_err() {
+                    // `a12` was `a1 * 2` when the slider `a` was typed
+                    let own = self.labels[id.0].clone();
+                    self.by_label.remove(&own);
+                    bound = self.slider_bound(Some(id), source);
+                    self.by_label.insert(own, id);
+                }
+                match bound {
                     Ok(bound) => *slot = Some(bound),
                     Err(error) => {
                         self.discard_since(checkpoint);
@@ -292,9 +300,13 @@ impl Construction {
         let id = if let Some(id) = self.resolve_label(source) {
             id
         } else {
-            let label = format!("\0bound{}", self.len());
+            let mut label = format!("\0bound{}", self.len());
             if !crate::expr::argument_object(self, source, &label, Kind::Number) {
-                return Err("endpoint is not a supported number expression".into());
+                // a command that reads geometry in place: `Distance(A, (0, 0))`
+                label = crate::script::saved_argument(self, source, 0)
+                    .ok()
+                    .filter(|label| label.starts_with('\0'))
+                    .ok_or("endpoint is not a supported number expression")?;
             }
             let id = self.id(&label).expect("the bound was just added");
             self.remember_construction_source(id, source);
@@ -351,9 +363,14 @@ impl Construction {
             self.slider_bound(owner, min)?,
             self.slider_bound(owner, max)?,
         ];
-        let id = self
-            .add(label, Def::Number(0.0))
-            .map_err(|e| e.to_string())?;
+        // `Slider(0°, 360°)` makes an angle (`CmdSlider`: an endpoint that is a
+        // `GeoAngle`), with the unbounded style a free angle has.
+        let angle = bounds.iter().any(|&bound| match bound {
+            Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
+            Bound::Literal(_) => false,
+        });
+        let def = if angle { Def::Angle } else { Def::Number };
+        let id = self.add(label, def(0.0)).map_err(|e| e.to_string())?;
         self.saved_slider_bounds.insert(id, bounds.map(Some));
         for parent in self.slider_bound_parents(id) {
             if let Some(children) = self.children.get_mut(parent.0) {
@@ -651,6 +668,19 @@ mod tests {
         c.set_number(a, 7.0).unwrap();
         assert_eq!(c.value(a), Value::Number(3.0));
         assert_eq!(c.value(d), Value::Number(6.0));
+    }
+
+    #[test]
+    fn a_slider_outlives_the_objects_at_its_ends() {
+        let source = "k = 2\nw = Slider(0, k)\nd = 2 w\nb = 2°\na = Slider(0°, b)";
+        let c = script::load(source).unwrap();
+        let outlives = |child: &str, parent: &str| {
+            let [child, parent] = [child, parent].map(|label| c.id(label).unwrap());
+            c.outlives(child, parent, &mut 100)
+        };
+        assert_eq!(outlives("w", "k"), Ok(true));
+        assert_eq!(outlives("a", "b"), Ok(true));
+        assert_eq!(outlives("d", "w"), Ok(false));
     }
 
     /// `Slider(0°, 180°)` makes an angle (`CmdSlider`), whose endpoints keep

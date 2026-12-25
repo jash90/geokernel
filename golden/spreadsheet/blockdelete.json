@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -335,6 +335,292 @@
           "shown": {},
           "cells": {},
           "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3",
+          "cells": { "A1": "2", "A2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1",
+          "cells": { "A1": "2", "A2": "3", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0, A1)",
+          "observe": [
+            "w"
+          ],
+          "cells": { "A1": "2", "A2": "3", "B1": "2" },
+          "outputs": {
+            "w": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ],
+          "cells": { "A1": "2", "A2": "3", "B1": "2" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 0.0 },
+            "w": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1)",
+          "observe": [
+            "w",
+            "d"
+          ],
+          "cells": { "A1": "2", "A2": "3", "B1": "2" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 2.0 },
+            "w": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1",
+          "cells": { "A1": "2", "A2": "3", "B1": "2", "D4": "1" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 2.0 },
+            "w": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "A2": "3", "D4": "1" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 2.0 },
+            "w": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "B1": "A1", "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "A1": "2", "A2": "3", "B1": "2", "D4": "1" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 2.0 },
+            "w": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "A2": "3", "D4": "1" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 2.0 },
+            "w": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ],
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "A2": "3", "D4": "1" },
+          "outputs": {
+            "d": { "type": "number", "defined": true, "value": 4.0 },
+            "w": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2°",
+          "cells": { "A1": "2°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3°",
+          "cells": { "A1": "2°", "A2": "3°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1",
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0°, A1)",
+          "observe": [
+            "w"
+          ],
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°" },
+          "outputs": {
+            "w": { "type": "angle", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ],
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.0 },
+            "w": { "type": "angle", "defined": true, "value": 0.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1°)",
+          "observe": [
+            "w",
+            "d"
+          ],
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+            "w": { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1",
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°", "D4": "1" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+            "w": { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+          }
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "D4": "1" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+            "w": { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "B1": "A1", "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "A1": "2°", "A2": "3°", "B1": "2°", "D4": "1" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+            "w": { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+          }
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "D4": "1" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+            "w": { "type": "angle", "defined": true, "value": 0.017453292519943295 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ],
+          "labels": [
+            "w",
+            "d"
+          ],
+          "definitions": { "d": "2w" },
+          "shown": { "w": true, "d": false },
+          "cells": { "D4": "1" },
+          "outputs": {
+            "d": { "type": "angle", "defined": true, "value": 0.06981317007977318 },
+            "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 }
+          }
         }
       ]
     }

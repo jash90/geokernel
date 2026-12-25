@@ -42,6 +42,25 @@ def imported(text, csv=True):
 
 FORMULAS = edits(A1="2", B1="=A1+1", C1="=$A1+A$1+$A$1")
 GRID = edits(A1="1", B1="4", A2="2", B2="7", A3="=A1+A2", B3="=B1+A1")
+
+
+def slider_end(zero, unit, deletion):
+    """The cell at the end of a slider goes: the slider and `d` stay."""
+    pushed = command("SetValue(w, 5)", "w", "d")
+    return [
+        *edits(A1="2" + unit, A2="3" + unit, B1="=A1"),
+        command(f"w = Slider({zero}, A1)", "w"),
+        command("d = 2 w", "d"),
+        command(f"SetValue(w, 1{unit})", "w", "d"),
+        # only an edit stores the step that undo goes back to
+        *edits(D4="1"),
+        deletion,
+        UNDO,
+        REDO,
+        pushed,
+    ]
+
+
 CASES = {
     # the fill handle
     "fill-down": FORMULAS + edits(A2="10", A3="20") + [fill("B1", "C1", "B2", "C3"), *edits(A2="11"), UNDO, UNDO, REDO],
@@ -135,6 +154,8 @@ CASES = {
     "delete-watched": edits(A1="1", A2="2", B1="=Sum(A1:A2)") + [block("delete", "A2"), UNDO],
     "delete-objects": edits(A1="1", A2="=(A1,2)") + [command("s = Segment(A2, (0, 0))"), block("delete", "A1", "A2")],
     "delete-nothing": edits(A1="1") + [block("delete", "C1", "D4"), UNDO],
+    "delete-slider-end": slider_end("0", "", block("delete", "A1")),
+    "delete-angle-slider-end": slider_end("0°", "°", block("delete", "A1", "B2")),
     # inserted rows and columns
     "insert-left": GRID + [block("insert_left", "A1"), *edits(B1="10"), UNDO, UNDO, REDO],
     "insert-right": GRID + [block("insert_right", "A1", "A3")],
@@ -164,6 +185,8 @@ CASES = {
     "remove-range": edits(A1="1", A2="2", A3="3", A4="4", C1="=Sum(A1:A4)") + [block("delete_rows", "A2"), UNDO],
     "remove-range-end": edits(A1="1", A2="2", A3="3", C1="=Sum(A1:A3)") + [block("delete_rows", "A3"), UNDO],
     "remove-objects": edits(A1="1", A2="5", A3="2") + [command("P = (A1, A3)", "P"), block("delete_rows", "A2"), *edits(A2="8")],
+    "remove-slider-end": slider_end("0", "", block("delete_rows", "A1")),
+    "remove-angle-slider-end": slider_end("0°", "°", block("delete_columns", "A1")),
     # imported files
     "import-csv": edits(A1="9", D9="3", E1="=D9") + [imported("1,2\n3,4\n"), UNDO, REDO],
     "import-tabs": [imported("a\tb\n1\t2,5\n")],

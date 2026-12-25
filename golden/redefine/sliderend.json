@@ -1,0 +1,3885 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "redefine-sliderend-001",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-002",
+      "group": "redefine",
+      "script": [
+        "l = 0",
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(l, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "l", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "l" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-003",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, 2 k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 3.0 },
+        { "action": "run", "line": "Delete(k)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-004",
+      "group": "redefine",
+      "script": [
+        "A = (2, 0)",
+        "k = x(A)",
+        "s = k + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, s, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "A" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 3.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-005",
+      "group": "redefine",
+      "script": [
+        "L = {1, 2, 3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, Length(L), 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "L" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 3.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-006",
+      "group": "redefine",
+      "script": [
+        "k = 2",
+        "b = 2 k"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, b, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 3.0 },
+        { "action": "delete", "label": "b" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-007",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        },
+        { "action": "undo" },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.5 },
+          "d": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-008",
+      "group": "redefine",
+      "script": [
+        "l = 0",
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(l, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        { "action": "delete", "label": "l" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-009",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        { "action": "add", "line": "k = 5" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-010",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 10.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-011",
+      "group": "redefine",
+      "script": [
+        "w = 2",
+        "b = w + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, b, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "delete", "label": "b" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 3.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 9)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-012",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "w = 1.5", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.5 },
+          "d": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.5 },
+          "d": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.5 },
+          "d": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-013",
+      "group": "redefine",
+      "script": [
+        "A1 = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, A1, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "A1" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-014",
+      "group": "redefine",
+      "script": [
+        "s = 0.5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, 5, s, 6 s)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "s" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.5, 3.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-015",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = -1", "reported": false, "message": null },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false },
+          "k": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-016",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "w = ?", "reported": false, "message": null },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-017",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "run", "line": "w = 9", "reported": false, "message": null },
+        { "action": "run", "line": "k = 4", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": true, "value": 9.0 },
+          "d": { "type": "number", "defined": true, "value": 18.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-018",
+      "group": "redefine",
+      "script": [
+        "A = (3, 4)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, Distance(A, (0, 0)), 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 2.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.1, 1.0]
+          }
+        },
+        { "action": "move", "label": "A", "x": 6.0, "y": 8.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "A" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 99)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 10.0 },
+          "d": { "type": "number", "defined": true, "value": 20.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-019",
+      "group": "redefine",
+      "script": [
+        "w1 = 8"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, w12, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 16.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 16.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "w1 = 1", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-020",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-021",
+      "group": "redefine",
+      "script": [
+        "l = 0°",
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(l, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "l", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "l" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.5, 2.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.5 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.5 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-022",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, 2 k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 3.0 },
+        { "action": "run", "line": "Delete(k)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 4.0 },
+          "d": { "type": "angle", "defined": true, "value": 8.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-023",
+      "group": "redefine",
+      "script": [
+        "A = (2, 0)",
+        "k = x(A)",
+        "s = k + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, s, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "A" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 3.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-024",
+      "group": "redefine",
+      "script": [
+        "L = {1, 2, 3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, Length(L), 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "L" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 3.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-025",
+      "group": "redefine",
+      "script": [
+        "k = 2",
+        "b = 2 k"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, b, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 3.0 },
+        { "action": "delete", "label": "b" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-026",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        },
+        { "action": "undo" },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.5, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5 },
+          "d": { "type": "angle", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-027",
+      "group": "redefine",
+      "script": [
+        "l = 0°",
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(l, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "reload_ggb" },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        { "action": "delete", "label": "l" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-028",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "k" },
+        { "action": "add", "line": "k = 5" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-029",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 5.0 },
+          "d": { "type": "angle", "defined": true, "value": 10.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-030",
+      "group": "redefine",
+      "script": [
+        "w = 2°",
+        "b = w + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, b, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "delete", "label": "b" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 1.0349065850398866, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 9)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "b": { "type": "number", "defined": true, "value": 1.0349065850398866 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "b": { "type": "number", "defined": true, "value": 1.0349065850398866 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "b": { "type": "number", "defined": true, "value": 1.0349065850398866 },
+          "d": { "type": "angle", "defined": true, "value": 0.06981317007977318 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "d": { "type": "angle", "defined": true, "value": 0.06981317007977318 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "d": { "type": "angle", "defined": true, "value": 0.06981317007977318 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0349065850398866 },
+          "d": { "type": "angle", "defined": true, "value": 2.0698131700797733 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-031",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "w = 1.5°", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "d": { "type": "angle", "defined": true, "value": 0.05235987755982989 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "d": { "type": "angle", "defined": true, "value": 0.05235987755982989 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "d": { "type": "angle", "defined": true, "value": 0.05235987755982989 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-032",
+      "group": "redefine",
+      "script": [
+        "A1 = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, A1, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "A1" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-033",
+      "group": "redefine",
+      "script": [
+        "s = 0.5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, 5, s, 6 s)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "delete", "label": "s" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.5, 3.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.5 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 5.0 },
+          "d": { "type": "angle", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-034",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = -1", "reported": false, "message": null },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false },
+          "k": { "type": "number", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 5.0 },
+          "d": { "type": "angle", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-035",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "w = ?", "reported": false, "message": null },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "delete", "label": "k" },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 5.0 },
+          "d": { "type": "angle", "defined": true, "value": 10.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-036",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "run", "line": "k = ?", "reported": false, "message": null },
+        { "action": "run", "line": "w = 9", "reported": false, "message": null },
+        { "action": "run", "line": "k = 4", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 4.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": false },
+          "w": { "type": "angle", "defined": true, "value": 9.0 },
+          "d": { "type": "angle", "defined": true, "value": 18.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 4.0 },
+          "d": { "type": "angle", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 4.0 },
+          "d": { "type": "angle", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 4.0 },
+          "d": { "type": "angle", "defined": true, "value": 8.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-037",
+      "group": "redefine",
+      "script": [
+        "A = (3, 4)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, Distance(A, (0, 0)), 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 2.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 5.0, 0.1, 1.0]
+          }
+        },
+        { "action": "move", "label": "A", "x": 6.0, "y": 8.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "A" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 99)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 10.0 },
+          "d": { "type": "angle", "defined": true, "value": 20.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-038",
+      "group": "redefine",
+      "script": [
+        "w1 = 8"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, w12, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 16.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 16.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "w1 = 1", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 8.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 4.0 }
+        },
+        {
+          "w1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-039",
+      "group": "redefine",
+      "script": [
+        "s1 = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, s12, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "s12 = 7", "reported": false, "message": null },
+        { "action": "run", "line": "v = Slider(0, s12, 0.1)", "reported": false, "message": null },
+        { "action": "delete", "label": "s12" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 10.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "s1 = 1", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        {
+          "action": "look",
+          "label": "v",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 7.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "s12": { "type": "number", "defined": true, "value": 7.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "s1": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-040",
+      "group": "redefine",
+      "script": [
+        "q = 0°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(3, q, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 0.0, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 0.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "q = 200°", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [3.0, 3.490658503988659, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": false },
+          "d": { "type": "angle", "defined": false }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 3.490658503988659 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        },
+        {
+          "q": { "type": "angle", "defined": true, "value": 3.490658503988659 },
+          "w": { "type": "angle", "defined": true, "value": 3.0 },
+          "d": { "type": "angle", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-041",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(7, 4, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [7.0, 4.0, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 14.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 14.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-042",
+      "group": "redefine",
+      "script": [
+        "w = 30°",
+        "m = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, m, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 2.0, 0.1, 1.0]
+          }
+        },
+        { "action": "set_number", "label": "m", "value": 0.25 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 0.25, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "m": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "m": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.25 },
+          "m": { "type": "number", "defined": true, "value": 0.25 },
+          "d": { "type": "angle", "defined": true, "value": 0.5 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.25 },
+          "m": { "type": "number", "defined": true, "value": 0.25 },
+          "d": { "type": "angle", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-043",
+      "group": "redefine",
+      "script": [
+        "w = 60°",
+        "d = 2 w"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, 90°, 0.1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 1.5707963267948966, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "w = Slider(10°, 30°, 0.1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.17453292519943295, 0.5235987755982989, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "w = Slider(70°, 80°, 0.1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [1.2217304763960306, 1.3962634015954636, 0.1, 1.0]
+          }
+        },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.17453292519943295, 0.5235987755982989, 0.1, 1.0]
+          }
+        },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [1.2217304763960306, 1.3962634015954636, 0.1, 1.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "d": { "type": "angle", "defined": true, "value": 2.0943951023931957 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "d": { "type": "angle", "defined": true, "value": 2.0943951023931957 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "d": { "type": "angle", "defined": true, "value": 2.0943951023931957 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.2217304763960306 },
+          "d": { "type": "angle", "defined": true, "value": 2.443460952792061 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.2217304763960306 },
+          "d": { "type": "angle", "defined": true, "value": 2.443460952792061 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "d": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.2217304763960306 },
+          "d": { "type": "angle", "defined": true, "value": 2.443460952792061 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 1.2217304763960306 },
+          "d": { "type": "angle", "defined": true, "value": 2.443460952792061 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-044",
+      "group": "redefine",
+      "script": [
+        "A = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, Angle((1, 0), (0, 0), (0, 1)), 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "d = 2 w", "reported": false, "message": null },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 1.5707963267948966, 0.1, 1.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, 1.5707963267948966, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 },
+          "d": { "type": "angle", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "d": { "type": "angle", "defined": true, "value": 3.141592653589793 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-045",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "w = 0.5", "reported": false, "message": null },
+        { "action": "delete", "label": "w" },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-046",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "k = -1", "reported": false, "message": null },
+        { "action": "run", "line": "w = 3", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, -1.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, -1.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "number", "defined": true, "value": -1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "number", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-047",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "w = 0.5", "reported": false, "message": null },
+        { "action": "delete", "label": "w" }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.5 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-sliderend-048",
+      "group": "redefine",
+      "script": [
+        "k = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "w = Slider(0°, k, 0.1)", "reported": false, "message": null },
+        { "action": "run", "line": "k = -1", "reported": false, "message": null },
+        { "action": "run", "line": "w = 3", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, -1.0, 0.1, 1.0]
+          }
+        },
+        { "action": "delete", "label": "k" },
+        {
+          "action": "look",
+          "label": "w",
+          "fields": [
+            "interval"
+          ],
+          "seen": {
+            "interval": [0.0, -1.0, 0.1, 1.0]
+          }
+        },
+        { "action": "run", "line": "SetValue(w, 5)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(w, -5)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "angle", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "angle", "defined": true, "value": -1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "angle", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": -1.0 }
+        },
+        {
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

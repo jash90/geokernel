@@ -4240,6 +4240,456 @@
     ]
   },
   {
+    "id": "slider-move",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "k=2" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=Slider(0,k)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=2w" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "w", "to": 0 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "k", "to": 2 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "2w", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "slider-angle-move",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "k=2°" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=Slider(0°,k)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=2w" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "w", "to": 0 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "k", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "k", "to": 2 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "2w", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "slider-replace",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "w=1" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "k=2" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=2w" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=Slider(0,k)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "k=3" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=Slider(0,2k)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "w", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "2w", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "slider-read",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "a=1" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=2a" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "2a", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "e=d+1" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "2a", "breakpoint": false },
+            { "label": "e", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "d + 1", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=1" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "2a", "breakpoint": false },
+            { "label": "e", "number": 3, "index": 2, "min": 2, "max": 3, "definition": "d + 1", "breakpoint": false },
+            { "label": "w", "number": 4, "index": 3, "min": 0, "max": 3, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "k=2" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "2a", "breakpoint": false },
+            { "label": "e", "number": 3, "index": 2, "min": 2, "max": 4, "definition": "d + 1", "breakpoint": false },
+            { "label": "w", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "w=Slider(0,k)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "2a", "breakpoint": false },
+            { "label": "e", "number": 3, "index": 2, "min": 2, "max": 4, "definition": "d + 1", "breakpoint": false },
+            { "label": "w", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=3w" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "w", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "3w", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "d + 1", "breakpoint": false },
+            { "label": "k", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "saved",
     "steps": [
       {

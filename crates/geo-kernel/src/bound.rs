@@ -3,6 +3,7 @@
 //! (`Sequence(k^2, k, 1, 5)`). Where a name is bound it names no object, so a
 //! rename, a deletion and the construction step leave it alone.
 
+use crate::expr::{is_name_char, number_end};
 use crate::script::{split_comment, unquoted};
 use crate::spreadsheet;
 use std::ops::Range;
@@ -110,6 +111,12 @@ pub fn rename_words(text: &str, name: &NewName) -> String {
                     .get_or_insert_with(|| Bound::new(text))
                     .binds(word, at)
             });
+            // `2a` with the new name `E3` is still a product
+            if new.is_some_and(|new| new.starts_with('E'))
+                && out.ends_with(|c: char| c.is_ascii_digit() || c == '.')
+            {
+                out.push(' ');
+            }
             out.push_str(new.unwrap_or(word));
             at = end;
             continue;
@@ -134,15 +141,20 @@ pub fn rename_words(text: &str, name: &NewName) -> String {
 pub(crate) fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut at = 0;
     std::iter::from_fn(move || {
-        let start = at + text[at..].find(|c: char| c.is_alphanumeric() || c == '_')?;
+        let start = at + text[at..].find(|c: char| is_name_char(c) || c == '_')?;
         at = word_end(text, start);
         Some((start, &text[start..at]))
     })
 }
 
-/// Where the word at `start` ends. The index of `t_{12}` is part of its word,
-/// the brackets of `{t}` are not, nor are those of `"t_{" + n + "}"`.
+/// Where the word at `start` ends, as the lexer reads it: a number before the
+/// name in `2a`, a name before the power in `a²`. The index of `t_{12}` is part
+/// of its word, the brackets of `{t}` are not, nor are those of
+/// `"t_{" + n + "}"`.
 fn word_end(text: &str, start: usize) -> usize {
+    if text[start..].starts_with(|c: char| c.is_ascii_digit()) {
+        return number_end(text, start).unwrap_or(start + 1);
+    }
     let mut end = start;
     while let Some(ch) = text[end..].chars().next() {
         if ch == '{' && text[start..end].ends_with('_') {
@@ -151,7 +163,7 @@ fn word_end(text: &str, start: usize) -> usize {
                 Some(close) if index[close..].starts_with('}') => end += close + 1,
                 _ => break,
             }
-        } else if ch.is_alphanumeric() || ch == '_' || (ch == '\'' && end > start) {
+        } else if is_name_char(ch) || ch == '_' || (ch == '\'' && end > start) {
             end += ch.len_utf8();
         } else {
             break;

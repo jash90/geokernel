@@ -241,6 +241,34 @@ fn a_moved_row_is_undone_and_survives_saving() {
     assert_eq!(order(&w), "A B s C M");
 }
 
+/// The end of a slider does not bind its place, also not in a file.
+#[test]
+fn a_slider_moved_above_its_end_survives_saving() {
+    for (zero, end) in [("0", "k"), ("0°", "k"), ("0", "2 k"), ("0°", "2 k")] {
+        let mut w = workbench("k = 2\n");
+        for line in [&format!("w = Slider({zero}, {end})"), "d = 2 w"] {
+            w.run_line(line).unwrap();
+        }
+        assert!(w.move_protocol_element(1, 0));
+        assert_eq!(order(&w), "w k d");
+        for mut again in [restored(&w), reopened(&w), reopened(&reopened(&w))] {
+            assert_eq!(order(&again), "w k d", "Slider({zero}, {end})");
+            assert!(again.set_number(id(&again, "k"), 0.5));
+            again.run_line("SetValue(w, 5)").unwrap();
+            let end = 0.5 * end.trim_end_matches('k').trim().parse().unwrap_or(1.0);
+            assert_eq!(number(&again, "w"), end);
+        }
+    }
+    // Nor does one typed over a number with readers move to its end.
+    for line in ["a = Slider(0, k)", "d = Slider(0, k)"] {
+        let mut w = workbench("a = 1\nd = 2 a\ne = d + 1\nk = 2\n");
+        w.run_line(line).unwrap();
+        for again in [&w, &restored(&w), &reopened(&w)] {
+            assert_eq!(order(again), "a d e k", "{line}");
+        }
+    }
+}
+
 #[test]
 fn the_settings_and_the_step_survive_saving() {
     let mut w = workbench(FIVE);

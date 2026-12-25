@@ -121,7 +121,7 @@ impl Log {
             }
             for child in c.direct_dependents(id) {
                 budget = budget.checked_sub(1).ok_or("too many dependents")?;
-                if !c.spreadsheet_watch_only(child, id, &mut budget)? {
+                if !c.outlives(child, id, &mut budget)? {
                     pending.push(child);
                 }
             }

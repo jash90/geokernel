@@ -71,6 +71,7 @@ pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
+mod slider;
 pub(crate) mod views;
 
 /// The names of the directives, which no object may take.
@@ -799,42 +800,74 @@ struct NewLabel<'a> {
     keep_texts: bool,
 }
 
+/// Whether `token` is a removed object, as `Construction::resolve_label`
+/// reads a name.
+fn names_removed(token: &str, gone: &BTreeSet<String>) -> bool {
+    gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
+}
+
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    // As `Construction::resolve_label` reads a name.
-    let named = |token: &str| {
-        gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
-    };
+    let named = |token: &str| names_removed(token, gone);
     Bound::new(&entry.line).free_tokens().any(named)
         || geo_kernel::script::image::corner_sources(entry.rhs())
             .any(|source| tokens(&source).any(named))
 }
 
-/// Whether `entry` reads a removed object whose name the kernel would
-/// read otherwise: as free function variables (`t`, `x`, `y`, `z`, also
-/// within a name such as `xt`) or as an empty cell, other than the ones it
-/// defines.
-fn reads_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    let variables = |token: &str| {
-        token.chars().all(|ch| "txyzei".contains(ch)) && token.chars().any(|ch| "txyz".contains(ch))
+/// Whether `entry` names an object of `gone` that it read `before` the
+/// deletion. The kernel would read the name otherwise `now`: `s12` as `s1 2`,
+/// `e` as Euler's number, `t` as a variable, `A1` as an empty cell. A line
+/// typed before the object did not read it.
+fn reads_removed_object(
+    entry: &Entry,
+    gone: &BTreeSet<String>,
+    before: Option<&Construction>,
+    now: &Construction,
+) -> bool {
+    let Some(before) = before.filter(|_| !gone.is_empty()) else {
+        return false;
+    };
+    // a number typed over a removed slider would make an object now
+    let set = geo_kernel::script::assignment_label(&entry.line);
+    if entry.labels.is_empty() && set.is_some_and(|label| names_removed(label, gone)) {
+        return true;
+    }
+    let made = entry.labels.iter().filter_map(|label| before.id(label));
+    let read: BTreeSet<Id> = made.flat_map(|id| late::inputs(before, id)).collect();
+    let missing = |id| {
+        now.id(before.label(id))
+            .is_none_or(|id| now.is_blank_cell(id))
+    };
+    // A command typed again can give an output its label back at the end: a
+    // cell shows the name as a text until then.
+    let left_out = |id| {
+        let owner = |id| before.output_owner(id).unwrap_or(id);
+        entry.rhs().starts_with("$cell(")
+            && before
+                .ids()
+                .any(|other| owner(other) == owner(id) && !missing(other))
     };
     // A cell outside a range would come back as an empty cell
     // (`lookupLabel` with `autoCreate`); a range leaves it out.
     let lone_cell = |token: &str| {
         geo_kernel::spreadsheet::Address::parse(token).is_some()
             && entry.rhs().match_indices(token).any(|(at, _)| {
-                let before = entry.rhs()[..at].chars().next_back();
+                // a number before the cell and a power after it: `2A1`, `A1²`
+                let before = entry.rhs()[..at].trim_end_matches(|ch: char| ch.is_ascii_digit());
+                let before = before.chars().next_back();
                 let after = entry.rhs()[at + token.len()..].chars().next();
-                let word = |ch: Option<char>| {
-                    ch.is_some_and(|ch| ch.is_alphanumeric() || ch == '_' || ch == '$')
-                };
-                !word(before) && !word(after) && before != Some(':') && after != Some(':')
+                let word =
+                    |ch: char| ch.is_alphabetic() || ch.is_ascii_digit() || "_$:".contains(ch);
+                !before.is_some_and(word) && !after.is_some_and(word)
             })
     };
-    Bound::new(&entry.line).free_tokens().any(|token| {
-        gone.contains(token)
-            && (variables(token) || lone_cell(token))
-            && !entry.labels.iter().any(|label| label == token)
-    })
+    let named = |word: &str| {
+        let id = before.resolve_label(word).filter(|id| read.contains(id))?;
+        let label = before.label(id);
+        let cell = geo_kernel::spreadsheet::Address::parse(label).is_some();
+        let lost = gone.contains(label) && missing(id) && !left_out(id);
+        (lost && (!cell || lone_cell(word))).then_some("")
+    };
+    rename_line(&entry.line, &named, false) != entry.line
 }
 
 /// An identity to use until the active definition's later inputs exist.
@@ -2036,7 +2069,7 @@ impl Log {
                         return false;
                     };
                     remaining = next;
-                    match c.spreadsheet_watch_only(child, id, &mut remaining) {
+                    match c.outlives(child, id, &mut remaining) {
                         Ok(false) => pending.push(child),
                         Ok(true) => {}
                         Err(_) => return false,
@@ -2154,7 +2187,7 @@ impl Log {
                 if let [label] = entry.labels.as_slice() {
                     if repeated.contains(label.as_str()) && !gone.contains(label) {
                         active.insert(label.as_str(), (at, entry));
-                        if uses_removed_object(entry, gone) {
+                        if uses_removed_object(entry, gone) && slider::arguments(entry).is_none() {
                             broken.entry(label.as_str()).or_insert(at);
                         }
                     }
@@ -2859,6 +2892,21 @@ impl Log {
     /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
     /// that outputs got in the replay.
     fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
+        let replayed = self.replayed_with(previous, false);
+        if replayed.is_ok() || previous.is_none() || self.removed.is_empty() {
+            return replayed;
+        }
+        // An earlier end of a slider can have let a line make more outputs
+        // than the last one does (the vertices of a polygon).
+        self.replayed_with(previous, true).or(replayed)
+    }
+
+    /// [`Self::replayed`]; `open` is for [`slider::outliving`].
+    fn replayed_with(
+        &self,
+        previous: Option<&Construction>,
+        open: bool,
+    ) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
@@ -2899,6 +2947,11 @@ impl Log {
         for (i, op) in ops.iter().enumerate() {
             let deferring = i < defer_until;
             groups.set_deferred(deferring);
+            let outliving = slider::outliving(op, &gone, previous, open);
+            if outliving.is_some() {
+                diverge(&mut kept, &mut same);
+            }
+            let op = outliving.as_ref().unwrap_or(op);
             match op {
                 Op::KeptLabels => match &mut same {
                     Some(n) => *n = i + 1,
@@ -2930,12 +2983,14 @@ impl Log {
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);
-                    // A line that read a removed object now reads its name as
-                    // a free variable (`b = t + 1` as a function of `t`): it
-                    // goes with the object, as its dependent does in the
-                    // reference.
+                    // A line that read a removed object now reads its name
+                    // otherwise (`b = t + 1` as a function of `t`): it goes
+                    // with the object, as its dependent does in the reference.
                     let mut stated = None;
-                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                    if replayed.is_ok()
+                        && c.len() > before
+                        && reads_removed_object(e, &gone, previous, &c)
+                    {
                         if c.rollback(checkpoint).is_ok() {
                             replayed = Err("reads a removed object".into());
                         }
@@ -2986,7 +3041,8 @@ impl Log {
                             }
                         }
                         Err(err) => {
-                            if c.len() != before || !uses_removed_object(e, &gone) {
+                            let lost = outliving.is_some() || uses_removed_object(e, &gone);
+                            if c.len() != before || !lost {
                                 return Err(format!("`{}`: {err}", e.line));
                             }
                             gone.extend(
@@ -3136,6 +3192,9 @@ impl Log {
         if let Some(n) = same {
             kept.ops = self.ops.prefix(n);
         }
+        if let Some(previous) = previous.filter(|_| deleting) {
+            kept.keep_sliders(&mut c, &gone, previous)?;
+        }
         // An object that went with a removed one.
         gone.retain(|label| c.id(label).is_none());
         kept.origins = self.origins_without(&gone);
@@ -3237,6 +3296,8 @@ impl Log {
         for (i, op) in self.ops.items().into_iter().enumerate() {
             let deferring = i < defer_until;
             groups.set_deferred(deferring);
+            let outliving = slider::outliving(op, &gone, Some(previous), false);
+            let op = outliving.as_ref().unwrap_or(op);
             match op {
                 Op::KeptLabels => kept.ops.push(Op::KeptLabels),
                 Op::ResetInequalityHelpers(_) => kept.reset_inequality_helpers(&mut c),
@@ -3249,12 +3310,14 @@ impl Log {
                     let before = c.len();
                     let checkpoint = c.checkpoint();
                     let mut replayed = e.replay(&mut c);
-                    // A line that read a removed object now reads its name as
-                    // a free variable (`b = t + 1` as a function of `t`): it
-                    // goes with the object, as its dependent does in the
-                    // reference.
+                    // A line that read a removed object now reads its name
+                    // otherwise (`b = t + 1` as a function of `t`): it goes
+                    // with the object, as its dependent does in the reference.
                     let mut stated = None;
-                    if replayed.is_ok() && c.len() > before && reads_removed_object(e, &gone) {
+                    if replayed.is_ok()
+                        && c.len() > before
+                        && reads_removed_object(e, &gone, Some(previous), &c)
+                    {
                         if c.rollback(checkpoint).is_ok() {
                             replayed = Err("reads a removed object".into());
                         }
@@ -3292,7 +3355,8 @@ impl Log {
                             }
                         }
                         Err(err) => {
-                            if c.len() != before || !uses_removed_object(e, &gone) {
+                            let lost = outliving.is_some() || uses_removed_object(e, &gone);
+                            if c.len() != before || !lost {
                                 return Err(format!("`{}`: {err}", e.line));
                             }
                             gone.extend(
@@ -3382,6 +3446,9 @@ impl Log {
                     }
                 }
             }
+        }
+        if deleting {
+            kept.keep_sliders(&mut c, &gone, previous)?;
         }
         if deleting && groups.frees_labels(&c) && !matches!(kept.ops.last(), Some(Op::KeptLabels)) {
             kept.ops.push(Op::KeptLabels);
