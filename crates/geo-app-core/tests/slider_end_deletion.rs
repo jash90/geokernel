@@ -248,6 +248,45 @@ fn an_undefined_end_leaves_the_slider_open() {
     }
 }
 
+/// A slider without a value stays without one when an undefined end goes, and
+/// the next number is cut at the end that is left.
+#[test]
+fn a_slider_without_a_value_stays_without_one() {
+    let check = |mut w: Workbench, deleted: &str, pushed: [f64; 2]| {
+        let before = slider(&w);
+        assert_eq!((before.0, before.2), (None, None), "{deleted}");
+        delete(&mut w, deleted);
+        assert_eq!(slider(&w), before, "{deleted}");
+        assert!(w.undo() && slider(&w) == before, "{deleted}: undo");
+        assert!(w.redo() && slider(&w) == before, "{deleted}: redo");
+        for mut w in [reopened(&w), w] {
+            assert_eq!(slider(&w), before, "{deleted}: reopened");
+            for (typed, value) in ["SetValue(w, 9)", "SetValue(w, -9)"].iter().zip(pushed) {
+                run(&mut w, &[typed]);
+                let after = (Some(value), before.1, Some(2.0 * value));
+                assert_eq!(slider(&w), after, "{deleted}: {typed}");
+                assert!(w.undo() && w.redo() && slider(&w) == after, "{typed}");
+            }
+        }
+    };
+    for zero in ZEROS {
+        for lost in [["k = -1", "k = ?"], ["w = ?", "k = ?"]] {
+            let mut w = at_one(&["k = 2"], zero, "k");
+            run(&mut w, &lost);
+            check(w, "k", [9.0, 0.0]);
+        }
+    }
+    // An end is a slider that is reversed itself.
+    let ends = ["w = Slider(2 k + k^2, s)", "d = 2 w", "SetValue(k, 5)"];
+    let mut w = document(&["k = Slider(3, 9)", "s = Slider(3 k, 10)"]);
+    run(&mut w, &ends);
+    check(w, "s", [35.0, 35.0]);
+    let ends = ["d = 2 w", "v = Slider(3 w, w)", "SetValue(s, 5)"];
+    let mut w = document(&["s = Slider(3, 12)", "w = Slider(s^2, 11)"]);
+    run(&mut w, &ends);
+    check(w, "s", [25.0, 25.0]);
+}
+
 /// A number typed over a slider sets the slider, also while an end has no
 /// value: the interval comes back with the end, and the deletion of the end
 /// leaves the number.

@@ -159,13 +159,16 @@ impl Log {
                 self.ops.push(Op::SavedProperty(Box::new(property)));
             }
             if c.value(id) != before.value(old) {
-                let value = match before.value(old) {
-                    Value::Number(value) => value,
-                    _ => f64::NAN,
-                };
-                c.set_number(id, value)
-                    .map_err(|e| format!("`{label}`: {e}"))?;
-                self.record_set(label, Setting::Number(value));
+                if let Value::Number(value) = before.value(old) {
+                    c.set_number(id, value)
+                        .map_err(|e| format!("`{label}`: {e}"))?;
+                    self.record_set(label, Setting::Number(value));
+                } else {
+                    let label = label.to_owned();
+                    let property = Property::UndefinedValue { label };
+                    property.apply(c)?;
+                    self.ops.push(Op::SavedProperty(Box::new(property)));
+                }
             }
         }
         Ok(())
