@@ -449,6 +449,40 @@ fn one_undo_takes_a_paste_and_the_default_styles_of_a_template_back() {
     }
 }
 
+/// The channels follow a new name, and the texts of the file do not.
+#[test]
+fn a_template_clears_dynamic_colors_that_name_a_renamed_object() {
+    let mut wb = Workbench::from_script("n = 0.5\nA = (1, 1)").unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetDynamicColor(A, n, n / 2, 0)").unwrap();
+    let mut wb = reopened(&wb);
+    wb.run_line("Rename(n, \"m\")").unwrap();
+    wb.apply_template(&recorded("saved-template-001"), &[]);
+    let colored = |wb: &Workbench| {
+        let c = wb.construction();
+        c.dynamic_color(c.id("A").unwrap(), [0; 3])
+    };
+    assert_eq!(colored(&wb), None);
+    assert_eq!(colored(&reopened(&wb)), None);
+}
+
+#[test]
+fn a_template_moves_the_rows_to_the_groups_of_their_layers() {
+    let mut wb = Workbench::from_script("A = (0, 0)\nB = (1, 0)\nC = (2, 0)").unwrap();
+    wb.set_scripts_allowed(true);
+    wb.set_option(crate::options::Opt::AlgebraSort, "2")
+        .unwrap();
+    wb.run_command("SetLayer(A, 3)").unwrap();
+    let order = |wb: &mut Workbench| {
+        wb.refresh_rows();
+        let rows = wb.shown_rows().map(|row| row.label.clone());
+        rows.collect::<Vec<_>>()
+    };
+    assert_eq!(order(&mut wb), ["B", "C", "A"]);
+    wb.apply_template(&Workbench::default(), &[]);
+    assert_eq!(order(&mut wb), ["A", "B", "C"]);
+}
+
 /// `GeoImage.set` gives a moved copy the picture of its source again, also one
 /// that `SetImage` had given another. No later rebuild brings it back.
 #[test]

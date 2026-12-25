@@ -6,25 +6,29 @@ use super::*;
 use crate::defaults;
 use crate::properties::{is_angle_slider, is_slider, Field};
 use geo_import::defaults::Style;
-use geo_kernel::kernel::appearance::FillStyle;
+use geo_kernel::kernel::appearance::{DynamicColor, FillStyle};
 
 /// What every object loses, because the default object it copies has none of
 /// it (`GeoElement.setAllVisualPropertiesExceptEuclidianVisible`).
-const CLEARED: [(Field, &str); 14] = [
+const CLEARED: [(Field, &str); 9] = [
     (Field::Condition, ""),
     (Field::Caption, ""),
     (Field::LabelX, "0"),
     (Field::LabelY, "0"),
     (Field::Trace, "false"),
+    (Field::ListAsCombo, "false"),
+    (Field::SlopeTriangleSize, "1"),
+    (Field::DrawArrows, "false"),
+    (Field::Symbolic, "false"),
+];
+
+/// The fields of an object without dynamic colors.
+const NO_DYNAMIC_COLOR: [(Field, &str); 5] = [
     (Field::DynamicRed, ""),
     (Field::DynamicGreen, ""),
     (Field::DynamicBlue, ""),
     (Field::DynamicAlpha, ""),
     (Field::DynamicSpace, "0"),
-    (Field::ListAsCombo, "false"),
-    (Field::SlopeTriangleSize, "1"),
-    (Field::DrawArrows, "false"),
-    (Field::Symbolic, "false"),
 ];
 
 impl Workbench {
@@ -46,6 +50,17 @@ impl Workbench {
                 if field != Field::Symbolic || matches!(object, Kind::Number | Kind::Angle) {
                     self.set_style(id, field, cleared);
                 }
+            }
+            // All at once: an edit of one channel reads the others from the
+            // file, where they may name an object that has a new name.
+            let mut channels = NO_DYNAMIC_COLOR.iter();
+            if channels.any(|&(field, none)| self.property_value(id, field) != none) {
+                self.set_look(id, |look| {
+                    look.dynamic = DynamicColor {
+                        edited: true,
+                        ..DynamicColor::default()
+                    }
+                });
             }
             // A chart or an area leaves the drawing in the reference. It
             // stays drawn here, as it looks.

@@ -355,6 +355,7 @@ impl Workbench {
         options.set(Section::Gui, key, None, "val", labeling);
         self.take_options(Arc::new(options));
         self.take_template_styles(ids);
+        self.row_order_at = None;
         self.version += 1;
         self.record_undo(before);
         self.update_every_object();
