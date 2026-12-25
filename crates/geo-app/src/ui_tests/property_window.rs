@@ -1032,6 +1032,41 @@ fn a_list_of_segments_takes_a_line_style_and_an_input_box_a_change_script() {
     }
 }
 
+/// Members without a name that a command or a plain tuple makes keep the style
+/// that the window gives their list.
+#[test]
+fn lists_of_inline_circles_and_points_keep_their_edited_style() {
+    use Field::*;
+    let mut h = harness(
+        "A = (1, 0)\nB = (3, 4)\nC = {Circle(A, 1), Circle(A, B)}\n\
+         P = {Midpoint(A, B), Midpoint(B, B)}\nQ = {(1, 1), (2, 3)}",
+    );
+    let edits = [
+        ("C", Thickness, "7"),
+        ("C", LineType, "2"),
+        ("C", Color, "#C02040"),
+        ("P", PointSize, "8"),
+        ("P", PointStyle, "2"),
+        ("P", Color, "#2040C0"),
+        ("Q", PointSize, "7"),
+        ("Q", PointStyle, "3"),
+    ];
+    for (label, field, value) in edits {
+        open(&mut h, label);
+        set(&mut h, field, value);
+    }
+    for restored in reopened(&h.state().wb) {
+        for (label, field, value) in edits {
+            let list = restored.construction().id(label).unwrap();
+            assert_eq!(
+                restored.property_value(list, field),
+                value,
+                "{label} {field:?}"
+            );
+        }
+    }
+}
+
 /// The head of the Algebra view's row of `label`, and its editable number.
 fn algebra_row(h: &mut Harness<'_, App>, label: &str) -> (String, Option<f64>) {
     let rows = h.state_mut().wb.rows();
