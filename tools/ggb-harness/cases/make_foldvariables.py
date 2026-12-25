@@ -51,4 +51,17 @@ cases.case(slope, ["f(x) = Sum(x^k / k!, k, 0.5, 3)", "g = NDerivative(f)", "a =
 cases.case(slope, ["f(x) = Sum(x^k / k!, k, 0, 150)", "g = NDerivative(f)", "a = g(1)", "t = Tangent(1, f)",
                    "b = f(1)", "h(x) = Sum(x^k / k^2, k, 1, 400)", "c = h'(0.5)", "u = Tangent(0.5, h)"], [])
 
+# The sum of a list of functions inside a larger expression reads x as any function does.
+listed = "listslope"
+functions = ["g(x) = x^2", "h(x) = x^3", "l = {g, h}"]
+cases.case(listed, functions + ["k(x) = x Sum(l)", "t = Tangent(2, k)", "u = NDerivative(k)", "a = u(2)",
+                                "p(x) = x^2 Sum(l)", "q = Tangent(1, p)", "r(x) = -Sum(l)", "s = Tangent(1, r)",
+                                "v(x) = 1 / Sum(l)", "w = Tangent(1, v)", "c(x) = 2^Sum(l)", "d = Tangent(1, c)"], [])
+cases.case(listed, functions + ["k(x) = exp(Sum(l))", "t = Tangent(1, k)", "u = NDerivative(k)", "a = u(1)",
+                                "p(x) = sin(Sum(l))", "q = Tangent(1, p)", "r = NDerivative(p)", "b = r(1)"], [])
+cases.case(listed, functions + ["f = Sum(l)", "R = Root(f)", "E = Extremum(f)", "I = InflectionPoint(f)",
+                                "v = Integral(f, 0, 1)"], [])
+cases.case(listed, functions + ["n = 2", "f(x) = Sum(l, n) + 1", "E = Extremum(f)", "t = Tangent(1, f)"],
+           [setn("n", 1)])
+
 cases.write()

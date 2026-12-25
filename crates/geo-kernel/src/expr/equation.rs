@@ -908,7 +908,7 @@ impl Builder {
                 // function dependent (`setFunctionDependent`); any other
                 // call is one constant coefficient, like the operations
                 // below
-                if self.contains_var(arg) {
+                if self.contains_var(c, arg) {
                     self.function_dependent = true;
                     let body = self.inline_function(c, f, arg)?;
                     self.expand(c, body)
@@ -920,7 +920,7 @@ impl Builder {
                     }]))
                 }
             }
-            Node::Apply2(f, x, y) if self.contains_var(x) || self.contains_var(y) => {
+            Node::Apply2(f, x, y) if self.contains_var(c, x) || self.contains_var(c, y) => {
                 let body = super::function_object_entry(c, f)
                     .filter(|_| c.value(f) == Value::FunctionNVar)
                     .ok_or(NotPolynomial::ImplicitCurve)?;
@@ -931,7 +931,7 @@ impl Builder {
                 let root = self.copy_body(body, root, x, Some(y), 0)?;
                 self.expand(c, root)
             }
-            Node::Un(..) if self.contains_var(i) => Err(NotPolynomial::Residual),
+            Node::Un(..) if self.contains_var(c, i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
@@ -941,7 +941,7 @@ impl Builder {
                 let terms = self.unroll_fold(c, i).ok_or(NotPolynomial::ImplicitCurve)?;
                 self.expand(c, terms)
             }
-            _ if self.contains_var(i) => Err(NotPolynomial::ImplicitCurve),
+            _ if self.contains_var(c, i) => Err(NotPolynomial::ImplicitCurve),
             _ => Ok(Poly(vec![Term {
                 x: 0,
                 y: 0,
@@ -954,7 +954,7 @@ impl Builder {
     /// read the variable, or the `Sum` of a list of functions.
     pub(crate) fn is_function_fold(&self, c: &Construction, i: u32) -> bool {
         match self.node(i) {
-            Node::Call(CallOp::Fold | CallOp::SumFold, ..) => self.contains_var(i),
+            Node::Call(CallOp::Fold | CallOp::SumFold, ..) => self.contains_var(c, i),
             Node::ListOp(ListOp::Sum, list, _) => self.function_list(c, list).is_some(),
             _ => false,
         }
@@ -1254,12 +1254,14 @@ impl Builder {
     }
 
     /// Whether the subtree at `i` reads the variable `x` or `y`
-    /// (`containsFunctionVariable`).
-    pub(crate) fn contains_var(&self, i: u32) -> bool {
+    /// (`containsFunctionVariable`), also as the variable of a list of
+    /// functions that `Sum` adds.
+    pub(crate) fn contains_var(&self, c: &Construction, i: u32) -> bool {
         match self.node(i) {
             Node::Var | Node::VarY => true,
+            Node::ListOp(ListOp::Sum, list, _) if self.function_list(c, list).is_some() => true,
             Node::Local(..) if self.derivative_parameter.is_some() => true,
-            node => children(&node).any(|child| self.contains_var(child)),
+            node => children(&node).any(|child| self.contains_var(c, child)),
         }
     }
 

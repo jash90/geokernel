@@ -1281,9 +1281,9 @@ fn coefficient(c: &Construction, builder: &Builder, i: u32, var: Node) -> Option
             match op {
                 Bin::Add => Some(left + right),
                 Bin::Sub => Some(left - right),
-                Bin::Mul if !builder.contains_var(b) => Some(left * constant(b)?),
-                Bin::Mul if !builder.contains_var(a) => Some(right * constant(a)?),
-                Bin::Div if !builder.contains_var(b) => Some(left / constant(b)?),
+                Bin::Mul if !builder.contains_var(c, b) => Some(left * constant(b)?),
+                Bin::Mul if !builder.contains_var(c, a) => Some(right * constant(a)?),
+                Bin::Div if !builder.contains_var(c, b) => Some(left / constant(b)?),
                 _ => (!reads(a) && !reads(b)).then_some(0.0),
             }
         }
@@ -1342,7 +1342,7 @@ fn is_zero(v: f64) -> bool {
     v.abs() < crate::tol::STANDARD_PRECISION
 }
 
-fn rewrite_abs(builder: &mut Builder, a: u32, b: u32) -> (u32, u32) {
+fn rewrite_abs(c: &Construction, builder: &mut Builder, a: u32, b: u32) -> (u32, u32) {
     let square = |builder: &mut Builder, x| builder.push(Node::Bin(Bin::Mul, x, x));
     let signed_square = |builder: &mut Builder, x| {
         let abs = builder.push(Node::Un(Un::Abs, x));
@@ -1350,10 +1350,10 @@ fn rewrite_abs(builder: &mut Builder, a: u32, b: u32) -> (u32, u32) {
     };
     match (builder.node(a), builder.node(b)) {
         (Node::Un(Un::Abs, x), Node::Un(Un::Abs, y)) => (square(builder, x), square(builder, y)),
-        (Node::Un(Un::Abs, x), _) if !builder.contains_var(b) => {
+        (Node::Un(Un::Abs, x), _) if !builder.contains_var(c, b) => {
             (square(builder, x), signed_square(builder, b))
         }
-        (_, Node::Un(Un::Abs, y)) if !builder.contains_var(a) => {
+        (_, Node::Un(Un::Abs, y)) if !builder.contains_var(c, a) => {
             (signed_square(builder, a), square(builder, y))
         }
         _ => (a, b),
@@ -1441,7 +1441,7 @@ impl Tree {
                 };
                 let strict = matches!(op, Bin::Greater | Bin::Less);
                 let (positive, negative) = (a, b);
-                let (a, b) = rewrite_abs(builder, a, b);
+                let (a, b) = rewrite_abs(c, builder, a, b);
                 let root = builder.push(Node::Bin(Bin::Sub, a, b));
                 let polynomial = match builder.expand(c, root) {
                     Ok(polynomial) => polynomial,

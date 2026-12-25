@@ -792,6 +792,9 @@ impl Walker<'_> {
     fn reads_variable(&self, i: u32) -> Option<bool> {
         self.reads(i, |node| match node {
             Node::Var | Node::VarY => true,
+            Node::ListOp(ListOp::Sum, list, _) => {
+                self.ctx.e.tys[list as usize] == Ty::List(Elem::Function)
+            }
             Node::Local(_, element) => element != Elem::Num,
             _ => false,
         })
