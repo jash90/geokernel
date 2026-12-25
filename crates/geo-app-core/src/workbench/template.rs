@@ -93,8 +93,9 @@ impl Workbench {
         }
         // an image takes the picture of the default image, which has none
         // (`GeoElement.setColorVisualStyle`)
-        if self.construction.take_pictures(&ids) {
-            let labels = ids.iter().map(|&id| self.construction.label(id));
+        let lost = self.construction.take_pictures(&ids);
+        if !lost.is_empty() {
+            let labels = lost.iter().map(|&id| self.construction.label(id));
             self.log.drop_pictures(&labels.collect());
         }
     }
@@ -217,8 +218,7 @@ impl Workbench {
     /// also of a function that shows none now, as an inequality drawn on the
     /// x-axis or a function of two variables.
     fn take_line_opacity_and_fill(&mut self, id: Id, kind: i32, style: &Style, lines: bool) {
-        let filled =
-            defaults::fields(kind).contains(&Field::FillOpacity) && kind != defaults::IMAGE;
+        let filled = defaults::fields(kind).contains(&Field::FillOpacity);
         let number = |key| style.get("objColor", key)?.parse().ok();
         self.set_look(id, |look| {
             if lines {

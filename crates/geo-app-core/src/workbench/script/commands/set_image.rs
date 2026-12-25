@@ -71,6 +71,10 @@ fn set_image(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
             let name = shown
                 .and_then(|fill| fill.image.clone())
                 .unwrap_or_else(|| image.name.to_string());
+            // `CmdSetImage.perform` acts only on a file name that is not empty
+            if name.is_empty() {
+                return Ok(());
+            }
             if name.len() > MAX_NAME {
                 return Err("the name of the image is too long".into());
             }

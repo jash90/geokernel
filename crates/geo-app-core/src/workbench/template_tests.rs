@@ -92,7 +92,11 @@ fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
         let style = wb.saved_style(wb.construction.label(id));
         field.supports_with(&wb.construction, style, id)
     };
-    let picture = |wb: &Workbench, id| wb.construction.image(id).map(|image| image.name.clone());
+    let picture = |wb: &Workbench, id| {
+        let fill = wb.construction.appearance(id).fill.as_ref();
+        let name = wb.construction.image(id).map(|image| image.name.clone());
+        (name, fill.and_then(|fill| fill.image.clone()))
+    };
     let mut different = Vec::new();
     for id in there.construction.ids() {
         let label = there.construction.label(id);
@@ -391,4 +395,63 @@ fn a_document_that_lost_its_pictures_can_be_changed() {
         assert!(wb.undo());
         assert!(wb.export_ggb(None).unwrap() == applied);
     }
+}
+
+/// An image has one picture, whether its file or `SetImage` gave it. One that
+/// lost it gives none to another object, and it can take a new one.
+#[test]
+fn pictures_set_by_a_script_around_a_template_are_as_recorded() {
+    let mut wb = recorded("saved-template-026");
+    wb.set_scripts_allowed(true);
+    let selected = ["p", "k"].map(String::from);
+    wb.apply_template(&recorded("saved-template-001"), &selected);
+    for line in [
+        "SetImage(q2, p)",
+        "SetImage(q3, k)",
+        "SetImage(q1, k)",
+        "SetImage(k, o)",
+        "SetImage(q4, k)",
+    ] {
+        wb.run_command(line).unwrap();
+    }
+    let there = recorded("saved-template-027");
+    assert_eq!(different(&reopened(&wb), &there, false), NOTHING);
+    let shown = |wb: &Workbench| {
+        ["p", "k", "o"].map(|label| wb.is_visible(wb.construction.id(label).unwrap()))
+    };
+    assert_eq!(shown(&wb), [false, true, true]);
+    // `SetImage(q4, k)` and `SetImage(k, o)` are steps of their own
+    assert!(wb.undo());
+    assert!(wb.undo());
+    assert_eq!(shown(&wb), [false, false, true]);
+    assert!(wb.redo());
+    assert_eq!(shown(&wb), [false, true, true]);
+    assert_eq!(shown(&reopened(&wb)), [false, true, true]);
+}
+
+/// `GeoImage.set` gives a moved copy the picture of its source again, also one
+/// that `SetImage` had given another. No later rebuild brings it back.
+#[test]
+fn a_copy_loses_a_picture_of_its_own_with_the_one_of_its_source() {
+    let mut wb = recorded("saved-template-026");
+    wb.set_scripts_allowed(true);
+    for line in ["c = Translate(k, (0, 3))", "SetImage(c, o)"] {
+        wb.run_command(line).unwrap();
+    }
+    let shown = |wb: &Workbench| wb.is_visible(wb.construction.id("c").unwrap());
+    assert!(shown(&wb));
+    wb.apply_template(&recorded("saved-template-001"), &["k".to_owned()]);
+    assert!(!shown(&wb));
+    wb.run_command("SetImage(q2, c)").unwrap();
+    assert_eq!(fill_image(&wb, "q2"), None);
+    wb.run_line("Z = (1, 1)").unwrap();
+    assert!(wb.undo());
+    assert!(!shown(&wb));
+    assert!(!shown(&reopened(&wb)));
+}
+
+fn fill_image(wb: &Workbench, label: &str) -> Option<String> {
+    let id = wb.construction.id(label).unwrap();
+    let fill = wb.construction.appearance(id).fill.as_ref();
+    fill.and_then(|fill| fill.image.clone())
 }

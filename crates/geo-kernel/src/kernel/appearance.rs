@@ -604,10 +604,14 @@ impl Construction {
                 image.style.alpha = alpha.clamp(0.0, 1.0) as f32;
             }
             // `setFillImage` of an image changes the picture it shows. Its
-            // name stays the one of its line.
-            let name = style.fill.as_ref().and_then(|fill| fill.image.as_deref());
-            if let Some((_, asset)) = name.and_then(|name| self.images.assets.get(name)) {
-                image.asset = asset.clone();
+            // name stays the one of its line, unless that names no picture.
+            if let Some(name) = style.fill.as_ref().and_then(|fill| fill.image.as_deref()) {
+                if let Some((_, asset)) = self.images.assets.get(name) {
+                    image.asset = asset.clone();
+                    if image.name.is_empty() {
+                        image.name = name.into();
+                    }
+                }
             }
         }
         if style.playback != self.appearance(id).playback {

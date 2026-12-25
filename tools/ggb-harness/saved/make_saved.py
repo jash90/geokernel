@@ -1674,6 +1674,23 @@ case("template", image_points, cases[-1]["steps"] + [{"action": "reopen"}], arch
      **cornered)
 template_case(image_points, [], selected=["r", "u"], archive=True, **cornered)
 
+# SetImage before the template, and after it from and to images that lost
+# their picture.
+filled = ["A = (0, 0)", "B = (4, 0)", "D = (0, 3)"] + [
+    f"q{n} = Polygon(({n}, 5), ({n + 1}, 5), ({n}, 6))" for n in range(1, 5)]
+pictures = {
+    "images": [
+        {"label": label, "file": f"generated/{file}", "corners": [corner]}
+        for label, file, corner in (("p", "tile.png", "A"), ("k", "tile.png", "B"),
+                                    ("o", "photo.jpg", "D"))
+    ],
+    "after_images": ["SetImage(p, o)", "SetImage(q1, p)"],
+}
+case("template", filled, [{"action": "reopen"}], archive=True, **pictures)
+template_case(filled, [], selected=["p", "k"], archive=True, **pictures,
+              after=["SetImage(q2, p)", "SetImage(q3, k)", "SetImage(q1, k)",
+                     "SetImage(k, o)", "SetImage(q4, k)"])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

@@ -192,18 +192,30 @@ impl Pictures {
 }
 
 impl Log {
-    /// Takes the name of the picture out of every line of the image objects
-    /// `labels`, so that a replay does not ask for it.
+    /// Takes the name of the picture out of every line and look of the image
+    /// objects `labels`, so that a replay does not ask for it.
     pub(crate) fn drop_pictures(&mut self, labels: &HashSet<&str>) {
         let mut ops = Chain::default();
         for op in self.ops.items() {
             let mut op = op.clone();
-            if let Op::Define(Entry { labels: made, line }) = &mut op {
-                if matches!(made.as_slice(), [label] if labels.contains(label.as_str())) {
-                    if let Some(name) = name_in(line) {
-                        line.replace_range(name, &encode_text(""));
+            match &mut op {
+                Op::Define(Entry { labels: made, line }) => {
+                    if matches!(made.as_slice(), [label] if labels.contains(label.as_str())) {
+                        if let Some(name) = name_in(line) {
+                            line.replace_range(name, &encode_text(""));
+                        }
                     }
                 }
+                Op::SavedProperty(property) => {
+                    if let Property::Appearance { label, style } = property.as_mut() {
+                        if labels.contains(label.as_str()) {
+                            if let Some(fill) = &mut style.fill {
+                                fill.image = None;
+                            }
+                        }
+                    }
+                }
+                _ => {}
             }
             ops.push(op);
         }

@@ -604,7 +604,8 @@ impl Construction {
     /// The images `ids` lose their picture, and with them their moved copies,
     /// which show the picture of their source (`GeoImage.set`). The size stays
     /// until the document is built again, and so do the points on the images.
-    pub fn take_pictures(&mut self, ids: &[Id]) -> bool {
+    /// Returns the images that had one.
+    pub fn take_pictures(&mut self, ids: &[Id]) -> Vec<Id> {
         let ids: HashSet<Id> = ids.iter().copied().collect();
         let shows_one = |mut id: Id| {
             while let Some(transform) = ImageTransform::of(self.defs[id.0]) {
@@ -621,8 +622,12 @@ impl Construction {
             let image = self.images.instances.get_mut(id).expect("image");
             image.name = "".into();
             image.asset = RasterAsset::blank(image.asset.size);
+            let look = self.appearances.get_mut(id);
+            if let Some(fill) = look.and_then(|look| look.fill.as_mut()) {
+                fill.image = None;
+            }
         }
-        !lost.is_empty()
+        lost
     }
 
     /// Recompute in dependency order so each further transform sees the
