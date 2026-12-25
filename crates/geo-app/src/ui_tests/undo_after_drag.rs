@@ -41,18 +41,71 @@ fn the_undo_of_a_typed_line_takes_the_drag_before_it_back_too() {
     }
 }
 
+/// A drag of the knob by a few pixels, and a click beside the knob of a slider
+/// that is fixed in its place, which takes it one step on.
 #[test]
-fn a_short_drag_of_a_slider_is_a_step() {
-    let mut h = harness("a = Slider(0, 8, 0.5)");
-    let knob = at(ALGEBRA_WIDTH + SPLITTER + 38.0, TOOLBAR_HEIGHT + 58.0);
-    drag(&mut h, knob, knob + egui::vec2(8.0, 0.0));
-    let a = numbers(&h, ["a"]);
-    assert_ne!(a, [0.0], "the drag moved the knob");
-    assert_eq!(h.state().wb.undo_depth(), (1, 0));
-    undo(&mut h);
-    assert_eq!(numbers(&h, ["a"]), [0.0]);
-    redo(&mut h);
-    assert_eq!(numbers(&h, ["a"]), a);
+fn a_short_drag_and_a_click_of_a_slider_are_steps() {
+    fn on_slider(x: f32) -> Pos2 {
+        at(ALGEBRA_WIDTH + SPLITTER + x, TOOLBAR_HEIGHT + 58.0)
+    }
+    let short: Step = |h| drag(h, on_slider(138.0), on_slider(142.0));
+    let up: Step = |h| click(h, on_slider(188.0));
+    let down: Step = |h| click(h, on_slider(88.0));
+    let before_a_step = |change: Step, a: f64| -> [(Step, f64, bool); 6] {
+        [
+            (change, a, false),
+            (type_z, a, true),
+            (undo, 0.0, false),
+            (undo, 0.0, false),
+            (redo, a, false),
+            (redo, a, true),
+        ]
+    };
+    let one_by_one: [(Step, f64, bool); 6] = [
+        (up, 0.1, false),
+        (down, 0.0, false),
+        (undo, 0.1, false),
+        (undo, 0.0, false),
+        (redo, 0.1, false),
+        (redo, 0.0, false),
+    ];
+    for (fixed, steps) in [
+        (false, before_a_step(short, 0.2)),
+        (true, before_a_step(up, 0.1)),
+        (true, one_by_one),
+    ] {
+        let style = format!("$sliderStyle(_61, true, 38, 58, 200, true, {fixed}, _, _)");
+        let mut h = harness(&format!("a = Slider(-5, 5, 0.1)\n{style}"));
+        for (n, (step, a, typed)) in steps.into_iter().enumerate() {
+            step(&mut h);
+            let z = h.state().wb.construction().id("Z").is_some();
+            assert_eq!((numbers(&h, ["a"]), z), ([a], typed), "{fixed}: {n}");
+        }
+    }
+}
+
+/// Such a gesture gives its step up at its end, but there is something to
+/// save.
+#[test]
+fn a_gesture_that_is_no_step_asks_for_saving() {
+    let turn: Step = |h| {
+        h.state_mut().select_tool(Tool::MoveRotate);
+        click(h, world(0.0, 0.0));
+        drag(h, world(2.0, 0.0), world(0.0, 2.0));
+    };
+    let short: Step = |h| drag(h, world(3.3, 1.3), world(3.3, 1.3) + egui::vec2(6.0, 0.0));
+    let shaky: Step = |h| use_point_tool(h, world(-3.0, 1.0), egui::vec2(4.0, -2.0));
+    let deleted: Step = |h| drag(h, world(2.0, 0.0), world(3.0, 1.0));
+    for (n, gesture) in [turn, short, shaky, deleted].into_iter().enumerate() {
+        let fields = ["B", GGBSCRIPT, DRAG_END, "Delete(B)"].map(encode_text);
+        let script = format!("$objectScripts({})", fields.join(", "));
+        let mut h = harness(&format!("A = (0, 0)\nB = (2, 0)\nC = (3.3, 1.3)\n{script}"));
+        allow_scripts(&mut h);
+        assert!(h.state().is_saved());
+        gesture(&mut h);
+        assert_eq!(h.state().wb.undo_depth(), (0, 0), "{n}");
+        assert!(!h.state().is_saved(), "{n}");
+    }
 }
 
 #[test]
