@@ -981,6 +981,18 @@ fn paint_layer<'c>(
             let Some(pts) = crate::hit::screen_vertices(c, id, t) else {
                 continue;
             };
+            if c.drawing_style(id).show_label {
+                // `DrawPolygon.update`: the mean of the vertices
+                let (x, y) = pts.iter().fold((0.0, 0.0), |(x, y), p| (x + p.0, y + p.1));
+                let n = pts.len() as f64;
+                labels.push(label(
+                    id,
+                    Cow::Borrowed(c.label(id)),
+                    ((x / n).trunc(), (y / n).trunc()),
+                    color(id),
+                    Align2::LEFT_BOTTOM,
+                ));
+            }
             let points: Vec<Pos2> = pts
                 .iter()
                 .map(|&(x, y)| origin + vec2(x as f32, y as f32))
@@ -2159,7 +2171,19 @@ fn paint_layer<'c>(
         let keep_on_screen = clamp && (kind == Kind::Locus || near(sx, sy));
         // `labelOffsetX/Y` of the object, added to where its label goes.
         let (sx, sy) = match (scene.label_offset)(id) {
-            Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
+            Some((ox, oy)) => {
+                let (x, y) = (sx + ox as f32, sy + oy as f32);
+                // `Drawable.addLabelOffset`: a place outside the view is
+                // refused for an area, a chart and a slope.
+                let refused = (kind == Kind::Polygon
+                    || kind == Kind::Number && !geo_app_core::hit::is_slider(c, id))
+                    && !((5.0..=wf - 15.0).contains(&x) && (15.0..=hf - 5.0).contains(&y));
+                if refused {
+                    (sx, sy)
+                } else {
+                    (x, y)
+                }
+            }
             None => (sx, sy),
         };
         if !keep_on_screen && !near(sx, sy) {

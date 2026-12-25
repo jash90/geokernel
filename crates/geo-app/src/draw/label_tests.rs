@@ -80,7 +80,7 @@ fn compare(count: usize, pick: impl Fn(&str) -> bool) {
     let mut wrong = Vec::new();
     for case in &cases {
         let lines: Vec<String> = (case["script"].as_array().unwrap().iter())
-            .map(|line| line.as_str().unwrap().replace("Polyline", "PolyLine"))
+            .map(|line| line.as_str().unwrap().to_owned())
             .collect();
         let mut wb = Workbench::from_script(&lines.join("\n"))
             .unwrap_or_else(|e| panic!("{}: {e}", case["id"]));
@@ -150,4 +150,24 @@ fn every_chart_is_labelled_at_the_last_point_of_its_path() {
 #[test]
 fn an_integral_is_labelled_under_the_axis_and_the_area_between_two_functions_inside() {
     compare(4, |line| line.contains("Integral("));
+}
+
+#[test]
+fn a_polygon_is_labelled_at_the_mean_of_its_vertices() {
+    compare(3, |line| line.starts_with("p = Polygon("));
+}
+
+/// `Drawable.addLabelOffset` leaves the label where it was.
+#[test]
+fn an_offset_that_moves_the_label_of_a_polygon_out_of_the_view_is_refused() {
+    let mut wb = Workbench::from_script("p = Polygon({(0, 0), (3, 0), (1, 2)})").unwrap();
+    let id = wb.construction().id("p").unwrap();
+    assert_eq!(painted(&wb, id, 400.0), None);
+    wb.toggle_label(id);
+    let at = |wb: &Workbench| painted(wb, id, 400.0).unwrap().1;
+    assert_eq!(at(&wb), Pos2::new(266.0, 166.0));
+    wb.set_label_offset(id, (119.0, 0.0));
+    assert_eq!(at(&wb), Pos2::new(385.0, 166.0));
+    wb.set_label_offset(id, (120.0, 0.0));
+    assert_eq!(at(&wb), Pos2::new(266.0, 166.0));
 }
