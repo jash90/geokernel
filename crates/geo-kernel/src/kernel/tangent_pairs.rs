@@ -106,6 +106,38 @@ impl Construction {
         (pairs, seen)
     }
 
+    /// `updateCascade` of `id` with the value it has decides the order of the
+    /// pairs below it that is still open.
+    pub fn settle_tangents(&mut self, id: Id) {
+        let mut outputs = self.tangent_outputs.iter().enumerate();
+        if !outputs.any(|(slot, output)| output.helper == slot && output.state.is_open()) {
+            return;
+        }
+        let (pairs, below) = self.tangents_below(id);
+        for slot in pairs {
+            self.settle_pair(slot, |conic| conic == id || below[conic.0]);
+        }
+    }
+
+    /// `Construction.updateConstruction` updates every pair once.
+    pub fn settle_all_tangents(&mut self) {
+        for slot in 0..self.tangent_outputs.len() {
+            if self.tangent_outputs[slot].helper == slot {
+                self.settle_pair(slot, |_| false);
+            }
+        }
+    }
+
+    fn settle_pair(&mut self, slot: usize, over_conic: impl Fn(Id) -> bool) {
+        let TangentOutput {
+            owner, mut state, ..
+        } = self.tangent_outputs[slot];
+        if let Some(d) = TangentDef::of(self.defs[owner]).filter(|_| state.is_open()) {
+            state.repeat(self, d, over_conic(d.conic));
+            self.set_tangents(slot, state);
+        }
+    }
+
     pub fn is_first_tangent(&self, id: Id) -> bool {
         self.tangent_slot(id.0)
             .is_some_and(|slot| self.tangent_outputs[slot].helper == slot)

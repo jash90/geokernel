@@ -252,6 +252,20 @@ impl TangentState {
         self.refresh_with(c, d, TangentInputs::of(c, d), None, continuous);
     }
 
+    /// Whether the next update of the pair decides its order.
+    pub(crate) fn is_open(&self) -> bool {
+        self.slots.is_open()
+    }
+
+    /// Another update of the unchanged pair, of its helper intersection too
+    /// when the cascade comes over the `conic`.
+    pub(crate) fn repeat(&mut self, c: &Construction, d: TangentDef, conic: bool) {
+        for _ in 0..=usize::from(conic) {
+            self.source = None;
+            self.refresh(c, d, c.continuous());
+        }
+    }
+
     /// Updates the pair with `inputs`, and with `line` as a part of reading a
     /// file.
     fn refresh_with(

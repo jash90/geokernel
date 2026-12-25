@@ -234,6 +234,11 @@ impl Slots {
         before.first && !self.first || before.needs_permutation && !self.needs_permutation
     }
 
+    /// Whether the next update decides the order of the two points.
+    pub(crate) fn is_open(self) -> bool {
+        self.first || self.needs_permutation
+    }
+
     /// The two points take the place of each other.
     pub(crate) fn exchange(&mut self) {
         self.current.swap(0, 1);

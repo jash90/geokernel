@@ -3007,6 +3007,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
+            self.construction.settle_tangents(id);
             return false;
         }
         if self.tool_use_pending() {

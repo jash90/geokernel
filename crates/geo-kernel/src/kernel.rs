@@ -5697,6 +5697,9 @@ impl Construction {
     /// commands below `starts` whose last build failed compute again, as
     /// the reference's `updateCascade` does. `None` when there was none.
     fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
+        for &id in starts {
+            self.settle_tangents(id);
+        }
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         let mut from = starts
