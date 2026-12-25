@@ -160,6 +160,12 @@ impl Log {
             }
             if c.value(id) != before.value(old) {
                 if let Value::Number(value) = before.value(old) {
+                    // reversed ends cut each of them to the other one
+                    let value = match ends {
+                        [Some(min), Some(max)] if min > max && value == max => min,
+                        [Some(min), Some(max)] if min > max => max,
+                        _ => value,
+                    };
                     c.set_number(id, value)
                         .map_err(|e| format!("`{label}`: {e}"))?;
                     self.record_set(label, Setting::Number(value));

@@ -388,6 +388,26 @@ fn a_slider_goes_with_the_numbers_typed_over_it() {
     }
 }
 
+/// A number typed between reversed ends is cut at one of them and stays there
+/// when an end is deleted.
+#[test]
+fn a_number_between_reversed_ends_stays() {
+    for zero in ZEROS {
+        for (least, greatest, typed, cut) in
+            [(zero, "k", "w = 3", -1.0), ("2 k + 6", zero, "w = -2", 4.0)]
+        {
+            let mut w = at_one(&["k = 2"], least, greatest);
+            run(&mut w, &["k = -1", typed]);
+            let before = slider(&w);
+            assert_eq!(before.0, Some(cut), "{least} {greatest}");
+            delete(&mut w, "k");
+            assert_eq!(slider(&w), before, "{least} {greatest}");
+            assert!(w.undo() && slider(&w) == before, "{least} {greatest}");
+            assert!(w.redo() && slider(&w) == before, "{least} {greatest}");
+        }
+    }
+}
+
 /// A slider whose ends are reversed has no value, and a file keeps it so.
 #[test]
 fn a_reversed_slider_stays_in_a_file() {
