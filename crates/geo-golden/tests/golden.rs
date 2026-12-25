@@ -323,7 +323,7 @@ fn conic_types_match_geogebra() {
 #[test]
 fn applied_calculus_matches_geogebra() {
     let cases = selected_cases(|case| case.id.starts_with("appliedcalculus-"));
-    assert_eq!(cases.len(), 70);
+    assert_eq!(cases.len(), 79);
     let gaps = gaps::load().unwrap_or_else(|e| panic!("{e}"));
     let listed: Vec<&String> = gaps
         .keys()

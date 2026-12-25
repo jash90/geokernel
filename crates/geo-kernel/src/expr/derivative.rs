@@ -696,6 +696,12 @@ impl Walker<'_> {
     /// variable of a `Sequence` around it (`containsDeep`).
     fn reads_variable(&self, i: u32) -> Option<bool> {
         let mut stack = vec![i];
+            // `u' / (exp(LambertW(u, branch)) + u)`
+            Bin::LambertW => {
+                let u = self.value(a);
+                let w = super::zeta::lambert_w(u, self.value(b));
+                self.gradient(a, depth)? / (w.exp() + u)
+            }
         while let Some(i) = stack.pop() {
             if !self.budget.charge(1) {
                 return None;
@@ -822,3 +828,6 @@ mod tests {
         assert!(work_done() - before <= 200 + MAX_OVERRUN);
     }
 }
+#[cfg(test)]
+mod rule_tests;
+

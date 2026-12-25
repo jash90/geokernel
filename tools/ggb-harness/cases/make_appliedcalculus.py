@@ -337,4 +337,15 @@ case("keptcalls", ["f(x) = x^2", "A = (0, -3)", "B = (2, -1)", "a = Line(A, B)",
                    "t = Text(h)", "u = Text(k)", "v = FormulaText(k)", "r = Text(p)"],
      [mv("B", 2, 4)])
 
+# The rules of the inverse functions and of the Lambert W function.
+topic("inverserules")
+for body in ("asin(x)", "acos(x)", "atanh(x)", "asind(x)", "acosd(x)", "LambertW(x)", "LambertW(x, 0)"):
+    case("inverserules", [f"f(x) = {body}", "a = f'(0.5)", "h = NDerivative(f)", "b = h(0.5)",
+                          "k = NDerivative(h)", "c = k(0.5)", "d = f''(0.5)", "t = Tangent(0.5, f)", "q = h(2)"], [])
+case("inverserules", ["s = 0.5", "f(x) = asin(s x) + 3acos(x^2) - atanh(x / 2)", "g = NDerivative(f)", "a = g(0.5)",
+                      "h(x) = LambertW(s x)", "k = NDerivative(h)", "b = k(0.5)", "e = k(0)"],
+     [setn("s", 0.25), setn("s", -1)])
+case("inverserules", ["f(x) = LambertW(x, -1)", "g = NDerivative(f)", "a = g(-0.25)", "t = Tangent(-0.25, f)",
+                      "h(x) = x / 4", "k(x) = LambertW(h(x), -1)", "l = NDerivative(k)", "b = l(-1)"], [])
+
 cases.write()

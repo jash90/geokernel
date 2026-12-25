@@ -3157,10 +3157,10 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
             minus_one(b, t)
         }
         Un::Asin | Un::AsinD => {
-            // u' / sqrt(u^2 - 1)
+            // `u.square().subtractR(1)` is 1 - u^2: u' / sqrt(1 - u^2)
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let sqrt = b.push(Node::Un(Un::Sqrt, m));
             let d = du(b);
             b.push(Node::Bin(Bin::Div, d, sqrt))
@@ -3168,7 +3168,7 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         Un::Acos | Un::AcosD => {
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let sqrt = b.push(Node::Un(Un::Sqrt, m));
             let d = du(b);
             let t = b.push(Node::Bin(Bin::Div, d, sqrt));
@@ -3203,7 +3203,7 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         Un::Atanh => {
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let d = du(b);
             b.push(Node::Bin(Bin::Div, d, m))
         }
@@ -3329,6 +3329,11 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
 fn u_squared(b: &mut Builder, u: u32) -> u32 {
     let two = b.push(Node::Num(2.0));
     b.push(Node::Bin(Bin::Pow, u, two))
+        Un::LambertW => {
+            let function = b.push(Node::Un(op, u));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
+        }
 }
 
 /// `Derivative.get` of a binary operation; `u` and `v` are the operands.
@@ -3340,6 +3345,16 @@ fn differentiate_binary(
     v: u32,
     depth: u32,
 ) -> u32 {
+/// `(exp(W) + u)^(-1) u'` for the node `w` of `LambertW(u)` or
+/// `LambertW(u, branch)`.
+fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
+    let exponential = b.push(Node::Un(Un::Exp, w));
+    let sum = rule_plus(b, exponential, u);
+    let minus_one = b.push(Node::Num(-1.0));
+    let reciprocal = b.push(Node::Bin(Bin::Pow, sum, minus_one));
+    rule_multiply(b, du, reciprocal)
+}
+
     let nan = |b: &mut Builder| b.push(Node::Num(f64::NAN));
     let du = |b: &mut Builder| differentiate_node(c, b, u, depth + 1);
     let dv = |b: &mut Builder| differentiate_node(c, b, v, depth + 1);
@@ -3456,6 +3471,11 @@ fn differentiate_binary(
 /// The quotient rule `(u' v - v' u) / v^2` of `Derivative.get`:
 /// `wrap(left').multiply(right).subtract(wrap(right').multiply(left)).divide(wrap(right).square())`.
 fn quotient(b: &mut Builder, d_u: u32, d_v: u32, u: u32, v: u32) -> u32 {
+        Bin::LambertW => {
+            let function = b.push(Node::Bin(op, u, v));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
+        }
     let left = rule_multiply(b, v, d_u);
     let right = rule_multiply(b, u, d_v);
     let num = rule_subtract(b, left, right);
