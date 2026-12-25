@@ -6,7 +6,22 @@ use super::{
     ConicIntersectionOrder, Construction, Def, Id, Kind, SavedOrder, TangentDef, TangentOutput,
     TangentState, Value,
 };
+use crate::algo::intersect::tangent_state::TangentInputs;
 use crate::script::saved::Property;
+use std::collections::BTreeMap;
+
+/// The pairs of tangents while an object gets a new definition.
+pub struct TangentsBefore {
+    target: String,
+    /// The kind of the target when it was free.
+    free: Option<Kind>,
+    /// The pair the target is a tangent of.
+    own: Option<usize>,
+    /// By the first slot, with the labels of what the pair is taken from.
+    pairs: BTreeMap<usize, (TangentState, [String; 2], TangentInputs)>,
+    /// The pair and the line of every tangent.
+    lines: BTreeMap<String, (usize, Value)>,
+}
 
 impl Construction {
     /// The first line of every pair, which tells its order as it does in a file.
@@ -55,9 +70,13 @@ impl Construction {
                 continue;
             }
             let label = &self.labels[self.tangent_outputs[slot].owner];
-            let from = old
-                .id(label)
-                .map_or(renamed.then_some(slot), |id| old.tangent_slot(id.0));
+            let same = old.tangent_outputs.get(slot);
+            let from = if same.is_some_and(|same| old.labels[same.owner] == *label) {
+                Some(slot)
+            } else {
+                old.id(label)
+                    .map_or(renamed.then_some(slot), |id| old.tangent_slot(id.0))
+            };
             let Some(from) = from.map(|from| old.tangent_outputs[from].helper) else {
                 continue;
             };
@@ -68,19 +87,23 @@ impl Construction {
         }
     }
 
-    /// Whether a pair of tangents depends on the object `id`.
-    pub fn moves_tangents(&self, id: Id) -> bool {
+    /// The first slots of the pairs of tangents that depend on `id`, and the
+    /// objects that do.
+    fn tangents_below(&self, id: Id) -> (Vec<usize>, Vec<bool>) {
         let mut seen = vec![false; self.len()];
+        let mut pairs = Vec::new();
         let mut stack: Vec<_> = self.direct_dependents(id).collect();
         while let Some(id) = stack.pop() {
-            if self.tangent_slot(id.0).is_some() {
-                return true;
+            if std::mem::replace(&mut seen[id.0], true) {
+                continue;
             }
-            if !std::mem::replace(&mut seen[id.0], true) {
-                stack.extend(self.direct_dependents(id));
-            }
+            stack.extend(self.direct_dependents(id));
+            let slot = self.tangent_slot(id.0);
+            pairs.extend(slot.map(|slot| self.tangent_outputs[slot].helper));
         }
-        false
+        pairs.sort_unstable();
+        pairs.dedup();
+        (pairs, seen)
     }
 
     pub fn is_first_tangent(&self, id: Id) -> bool {
@@ -97,6 +120,10 @@ impl Construction {
                 self.values[first].is_defined() && !self.value(id).is_defined()
             })
         };
+        let mut outputs = self.tangent_outputs.iter();
+        if !outputs.any(|output| missing(Id(output.owner))) {
+            return false;
+        }
         let mut seen = vec![false; self.len()];
         let mut stack = vec![id];
         while let Some(id) = stack.pop() {
@@ -110,54 +137,82 @@ impl Construction {
         false
     }
 
-    /// The pairs of tangents after another object took the place of `target` in
-    /// `old`. The reference then reads the document from a file
+    /// Whether a pair of tangents depends on the object `id`.
+    pub fn moves_tangents(&self, id: Id) -> bool {
+        !self.tangents_below(id).0.is_empty()
+    }
+
+    /// The pairs of tangents before another object takes the place of
+    /// `target`. When nothing reads `target`, the document stays and its pairs
+    /// go on: `None`.
+    pub fn tangents_before(&self, target: Id) -> Option<TangentsBefore> {
+        self.direct_dependents(target).next()?;
+        let mut before = TangentsBefore {
+            target: self.label(target).to_owned(),
+            free: self.is_free(target).then(|| self.kind(target)),
+            own: self
+                .tangent_slot(target.0)
+                .map(|slot| self.tangent_outputs[slot].helper),
+            pairs: BTreeMap::new(),
+            lines: BTreeMap::new(),
+        };
+        for (slot, output) in self.tangent_outputs.iter().enumerate() {
+            let line = (output.helper, self.values[output.owner]);
+            let label = self.labels[output.owner].clone();
+            before.lines.insert(label, line);
+            let d = TangentDef::of(self.defs[output.owner]);
+            if let Some(d) = d.filter(|_| output.helper == slot) {
+                let labels = [d.input, d.conic].map(|id| self.labels[id.0].clone());
+                let inputs = TangentInputs::kept(self, d);
+                before.pairs.insert(slot, (output.state, labels, inputs));
+            }
+        }
+        Some(before)
+    }
+
+    fn is_free(&self, id: Id) -> bool {
+        self.def(id).is_free() || self.is_independent_equation(id)
+    }
+
+    /// The pairs of tangents after another object took the place of the target
+    /// of `old`. The reference then reads the document from a file
     /// (`Construction.replace`), where an object keeps its old place until it is
     /// updated: a pair is made at its old place, and right at the new one when
-    /// it reads `target` itself. With `same_algorithm`, or when nothing reads
-    /// `target`, the document stays and its pairs go on.
-    pub fn read_tangents_from(&mut self, old: &Construction, target: Id, same_algorithm: bool) {
-        if old.direct_dependents(target).next().is_none() {
-            return;
-        }
-        let made_anew = self.made_anew(old.label(target));
+    /// it reads the target itself. With `same_algorithm` the document stays and
+    /// its pairs go on, as they do when a free object takes the values of
+    /// another one of its kind.
+    pub fn read_tangents_from(&mut self, old: &TangentsBefore, same_algorithm: bool) {
+        let free = |id| self.is_free(id) && Some(self.kind(id)) == old.free;
+        let same_algorithm = same_algorithm || self.id(&old.target).is_some_and(free);
+        let made_anew = self.made_anew(&old.target);
         let continuous = self.continuous();
+        // Once, and not for every pair in `set_tangents`.
+        self.set_conic_intersections_continuous(false);
         for slot in 0..self.tangent_outputs.len() {
             let TangentOutput { owner, helper, .. } = self.tangent_outputs[slot];
             let Some(d) = TangentDef::of(self.defs[owner]).filter(|_| helper == slot) else {
                 continue;
             };
-            let from = old.id(&self.labels[owner]);
-            let Some((id, from, saved)) = from.and_then(|id| {
-                let slot = old.tangent_outputs[old.tangent_slot(id.0)?].helper;
-                Some((id, TangentDef::of(old.defs[id.0])?, slot))
-            }) else {
+            let Some(&(saved, line)) = old.lines.get(&self.labels[owner]) else {
                 continue;
             };
-            let state = if same_algorithm {
-                let mut state = old.tangent_outputs[saved].state;
+            let (state, labels, inputs) = &old.pairs[&saved];
+            let mut state = *state;
+            if same_algorithm {
                 state.refresh(self, d, continuous);
-                state
-            } else if old
-                .tangent_slot(target.0)
-                .is_some_and(|slot| old.tangent_outputs[slot].helper == saved)
-            {
-                TangentState::read([(&*self, d); 2], self, d, Value::Undefined, continuous)
+            } else if old.own == Some(saved) {
+                state = TangentState::read(self, d, [None; 2], Value::Undefined, continuous);
             } else {
-                let made = [from.input, from.conic].map(|id| {
-                    let new = self
-                        .id(old.label(id))
-                        .is_none_or(|id| made_anew.get(id.0) == Some(&true));
-                    if new {
-                        (&*self, d)
-                    } else {
-                        (old, from)
-                    }
+                let made = labels.each_ref().map(|label| {
+                    self.id(label)
+                        .is_some_and(|id| !made_anew[id.0])
+                        .then_some(*inputs)
                 });
-                TangentState::read(made, self, d, old.values[id.0], continuous)
-            };
+                state = TangentState::read(self, d, made, line, continuous);
+            }
             self.set_tangents(slot, state);
         }
+        self.set_conic_intersections_continuous(continuous);
     }
 
     /// The objects that a file with a new definition of `target` makes at their
@@ -211,7 +266,7 @@ impl Construction {
         let helper = self.tangent_outputs[slot].helper;
         let mut state = self.tangent_outputs[helper].state;
         if read {
-            state = TangentState::read([(&*self, d); 2], self, d, line, self.continuous());
+            state = TangentState::read(self, d, [None; 2], line, self.continuous());
         } else {
             state.put_on(d, line);
         }

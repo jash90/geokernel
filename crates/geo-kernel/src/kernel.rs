@@ -53,7 +53,7 @@ mod rigid;
 mod slider;
 #[cfg(test)]
 mod slider_redefinition_tests;
-mod tangent_pairs;
+pub mod tangent_pairs;
 pub mod text;
 pub mod tools;
 mod turn;
@@ -1196,10 +1196,10 @@ pub struct IntersectionState(IntersectionHistory);
 
 /// Slot order of a conic pair or a pair of tangents at a saved construction
 /// checkpoint.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ConicIntersectionOrder(SavedOrder);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum SavedOrder {
     Conics(PairDef),
     /// The first line of a pair of tangents.

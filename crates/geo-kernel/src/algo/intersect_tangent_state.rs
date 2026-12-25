@@ -10,7 +10,7 @@
 use super::conics::part_incident_with_precision;
 use super::line_conic_state::Slots;
 use super::Pt;
-use crate::algo::arc::PartKey;
+use crate::algo::arc::{ArcData, PartKey};
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::{self, ConicPartDef};
 use crate::algo::line_value;
@@ -81,6 +81,72 @@ fn same_conic(a: Option<ConicData>, b: Option<ConicData>) -> bool {
     }
 }
 
+/// What a pair reads: its point or line and its conic, here or where they
+/// were before a new definition.
+#[derive(Clone, Copy)]
+pub(crate) struct TangentInputs {
+    source: Option<Line>,
+    point: Pt,
+    at_path_point: bool,
+    /// Whether the point is on the conic by construction, or `None` when the
+    /// construction tells.
+    by_construction: Option<bool>,
+    part: Option<ArcData>,
+    outlying: bool,
+    conic: Option<ConicData>,
+    circle: Option<(f64, f64, f64)>,
+}
+
+impl TangentInputs {
+    fn of(c: &Construction, d: TangentDef) -> Self {
+        let at_path_point = d.at_path_point(c);
+        let point = c.point(d.input).filter(|_| d.point);
+        let source = if at_path_point {
+            c.path_state(d.input)
+                .filter(|p| p.is_defined())
+                .map(|p| p.coords())
+        } else if d.point {
+            point.map(|(x, y)| (x, y, 1.0))
+        } else {
+            c.raw_carrier(d.input)
+        };
+        let part = c.arc(d.conic);
+        Self {
+            source,
+            point,
+            at_path_point,
+            by_construction: None,
+            part,
+            outlying: c.allow_outlying_intersections(d.conic),
+            conic: part
+                .map(|part| part.conic)
+                .or_else(|| c.conic(d.conic))
+                .filter(|data| data.defined),
+            circle: lines::tangent_circle(c, d.conic),
+        }
+    }
+
+    /// The same for a construction that changes next.
+    pub(crate) fn kept(c: &Construction, d: TangentDef) -> Self {
+        let on = d.point && super::on_general_conic_by_construction(c, d.input, d.conic);
+        Self {
+            by_construction: Some(on),
+            ..Self::of(c, d)
+        }
+    }
+
+    /// The point or line of `self` with the conic of `other`.
+    fn with_conic_of(self, other: Self) -> Self {
+        Self {
+            source: self.source,
+            point: self.point,
+            at_path_point: self.at_path_point,
+            by_construction: self.by_construction,
+            ..other
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct TangentState {
     slots: Slots,
@@ -144,19 +210,21 @@ impl TangentState {
 
     /// The pair `d` of `c` after reading a file, in which one of its tangents
     /// is `line`. Every object is made with its saved place, so the pair first
-    /// has its point or line and its conic from `made`, and moves from there
-    /// (`Construction.updateConstruction`).
+    /// has the point or line and the conic of `made` where they have one, and
+    /// moves from there (`Construction.updateConstruction`).
     pub(crate) fn read(
-        made: [(&Construction, TangentDef); 2],
         c: &Construction,
         d: TangentDef,
+        made: [Option<TangentInputs>; 2],
         line: Value,
         continuous: bool,
     ) -> Self {
         let mut state = Self::default();
-        state.refresh_with(made, None, continuous);
+        let here = TangentInputs::of(c, d);
+        let [input, conic] = made.map(|made| made.unwrap_or(here));
+        state.refresh_with(c, d, input.with_conic_of(conic), None, continuous);
         state.near_to(d, line);
-        state.refresh_with([(c, d); 2], Some(line), continuous);
+        state.refresh_with(c, d, here, Some(line), continuous);
         state
     }
 
@@ -181,34 +249,29 @@ impl TangentState {
     }
 
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
-        self.refresh_with([(c, d); 2], None, continuous);
+        self.refresh_with(c, d, TangentInputs::of(c, d), None, continuous);
     }
 
-    /// Updates the pair with the point or line of the first and the conic of
-    /// the second of `places`, and with `line` as a part of reading a file.
+    /// Updates the pair with `inputs`, and with `line` as a part of reading a
+    /// file.
     fn refresh_with(
         &mut self,
-        places: [(&Construction, TangentDef); 2],
+        c: &Construction,
+        d: TangentDef,
+        inputs: TangentInputs,
         line: Option<Value>,
         continuous: bool,
     ) {
-        let [(c, d), (conics, TangentDef { conic, .. })] = places;
-        let part = conics.arc(conic);
-        let outlying = conics.allow_outlying_intersections(conic);
-        let data = part
-            .map(|part| part.conic)
-            .or_else(|| conics.conic(conic))
-            .filter(|data| data.defined);
-        let incident_path = d.at_path_point(c);
-        let source = if incident_path {
-            c.path_state(d.input)
-                .filter(|p| p.is_defined())
-                .map(|p| p.coords())
-        } else if d.point {
-            c.point(d.input).map(|(x, y)| (x, y, 1.0))
-        } else {
-            c.raw_carrier(d.input)
-        };
+        let TangentInputs {
+            source,
+            point,
+            at_path_point,
+            by_construction,
+            part,
+            outlying,
+            conic: data,
+            circle,
+        } = inputs;
         let same_conic = same_conic(data, self.conic);
         let same_part = part.map(|part| (part.key(), outlying)) == self.part;
         if self.initialized && self.source == source && same_conic && same_part && line.is_none() {
@@ -221,24 +284,24 @@ impl TangentState {
         self.contacts = [None; 2];
 
         if let Some(data) = data.filter(|data| !data.ty.is_degenerate()) {
-            let circle = lines::tangent_circle(conics, conic)
-                .map(|(x, y, r)| lines::CircleMatrix::new(x, y, r));
+            let circle = circle.map(|(x, y, r)| lines::CircleMatrix::new(x, y, r));
             // `isIntersectionPointIncident` of the part with the precision
             // the reference passes: a full conic takes every point.
             let incident = |p: (f64, f64), eps: f64| {
                 part.is_none_or(|part| part_incident_with_precision(&part, outlying, p, eps))
             };
-            let on_conic = incident_path
-                || d.point
-                    && c.point(d.input).is_some_and(|p| {
-                        let on = if let Some(circle) = &circle {
-                            circle.is_on(p.0, p.1, STANDARD_PRECISION)
-                        } else {
-                            data.on_full_conic(p, STANDARD_PRECISION)
-                                || super::on_general_conic_by_construction(c, d.input, d.conic)
-                        };
-                        on && incident(p, STANDARD_PRECISION)
-                    });
+            let on_conic = at_path_point
+                || point.is_some_and(|p| {
+                    let on = if let Some(circle) = &circle {
+                        circle.is_on(p.0, p.1, STANDARD_PRECISION)
+                    } else {
+                        data.on_full_conic(p, STANDARD_PRECISION)
+                            || by_construction.unwrap_or_else(|| {
+                                super::on_general_conic_by_construction(c, d.input, d.conic)
+                            })
+                    };
+                    on && incident(p, STANDARD_PRECISION)
+                });
             // The points of the helper intersection, and which of them lie on
             // the part (`pointLiesOnBothPaths`).
             let intersect = |line: Option<[f64; 3]>| {
@@ -287,7 +350,7 @@ impl TangentState {
                     // AlgoPointOnPath registers incidence. GeoGebra reads
                     // the homogeneous polar even when the path parameter
                     // makes a quadratic point-on-conic test overflow.
-                    let [a, b, z] = if incident_path && (circle.is_none() || weight != 1.0) {
+                    let [a, b, z] = if at_path_point && (circle.is_none() || weight != 1.0) {
                         conic_parts::polar_homogeneous(&data, (x, y, weight))
                     } else {
                         circle.map_or_else(
@@ -296,7 +359,7 @@ impl TangentState {
                         )
                     };
                     self.equal_lines |= !self.initialized;
-                    let p = c.point(d.input);
+                    let p = point;
                     self.contacts = [p, if self.equal_lines { None } else { p }];
                     self.slots.replace_current(self.contacts);
                     let tangent = line_value(a, b, z);

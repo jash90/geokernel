@@ -612,3 +612,37 @@ fn a_slider_with_a_script_keeps_the_order_and_a_short_journal() {
     assert!(w.undo());
     assert_near(images(&w), expected, "the next step undone");
 }
+
+/// The definitions of a script cost what they compute.
+#[test]
+fn definitions_before_a_pair_leave_the_budget_of_a_script() {
+    let mut script =
+        "a = 1\nO = (0, 0)\nc = Circle(O, 1)\nP = (3, 2)\ng = Tangent(P, c)\n".to_owned();
+    for i in 0..3000 {
+        script += &format!("p{i} = ({i}, 7)\n");
+    }
+    let mut w = Workbench::from_script(&script).unwrap();
+    let lines: Vec<_> = (100..200).map(|i| format!("O = (0, a / {i})")).collect();
+    w.attach_script("a", "update", &lines.join("\n")).unwrap();
+    w.set_scripts_allowed(true);
+    set(&mut w, 2.0);
+    assert_near(
+        points(&w, ["O", "O"]),
+        [(0.0, 2.0 / 199.0); 2],
+        "the last line",
+    );
+}
+
+/// The script reads the tangents that the new definition gives.
+#[test]
+fn an_update_script_reads_the_tangents_after_the_new_definition() {
+    let mut w = opened("Circle(O, 1)");
+    w.run_line("s = 0").unwrap();
+    set(&mut w, 0.0);
+    w.attach_script("P", "update", "SetValue(s, x(R))").unwrap();
+    w.set_scripts_allowed(true);
+    w.run_line("P = (-2, 0.5)").unwrap();
+    assert_near(images(&w), [(-2.227, -3.525), (1.715, 2.065)], "replaced");
+    let seen = w.construction().numeric_value("s").unwrap();
+    assert!((seen + 2.227).abs() < 1e-3, "{seen}");
+}

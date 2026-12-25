@@ -24,20 +24,6 @@ fn fits(label: &str, style: &Appearance) -> bool {
     line.to_string().len() <= APPEARANCE_LIMIT
 }
 
-/// The tangents of `c`, where another object took the place of `target` in
-/// `old`. A free object only takes the values of another one of its kind.
-pub(super) fn read_tangents(
-    c: &mut Construction,
-    old: &Construction,
-    target: Id,
-    same_algorithm: bool,
-) {
-    let free = |c: &Construction, id| c.def(id).is_free() || c.is_independent_equation(id);
-    let same = |id| free(old, target) && free(c, id) && c.kind(id) == old.kind(target);
-    let same_algorithm = same_algorithm || c.id(old.label(target)).is_some_and(same);
-    c.read_tangents_from(old, target, same_algorithm);
-}
-
 impl Workbench {
     /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
     /// file saved rather than the whole line, or the styles of bars and slices
@@ -158,7 +144,9 @@ impl Workbench {
                 c.carry_chart_parts_from(&wb.construction, renamed);
                 wb.check_room(c, log, &label, parts)?;
             }
-            read_tangents(c, &wb.construction, target, same_algorithm);
+            if let Some(old) = wb.construction.tangents_before(target) {
+                c.read_tangents_from(&old, same_algorithm);
+            }
             Ok(())
         })
         .map_err(|error| {

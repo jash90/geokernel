@@ -675,7 +675,7 @@ impl Workbench {
             }
             let line = w.with_label(line);
             let replaced = w.replaced_with_dependents(&line);
-            match w.exec_definition(&line) {
+            match w.exec_lines(std::slice::from_ref(&line), false) {
                 Ok(()) => Ok(line),
                 Err(error) => {
                     w.redefine_by_replay(&line, error)?;
@@ -769,32 +769,6 @@ impl Workbench {
         let definition = self.definition(&label).unwrap_or_default().to_owned();
         let free = c.def(target).is_free().then(|| c.kind(target));
         Some((label, free, definition))
-    }
-
-    /// Runs a line with a definition. When the kernel replaces an object
-    /// before a pair of tangents in place, the pair follows like after
-    /// `Construction.replace`. A plain number only sets the value.
-    fn exec_definition(&mut self, line: &str) -> Result<(), String> {
-        let c = &self.construction;
-        let number = |line: &str| line.split_once('=').map(|l| l.1.trim().parse::<f64>());
-        let target = geo_kernel::script::assignment_target(c, line)
-            .filter(|&id| c.moves_tangents(id) && !matches!(number(line), Some(Ok(_))));
-        let mut old = None;
-        if let Some(target) = target {
-            self.charge_items(self.construction.len())?;
-            old = self.replay(&self.log).ok().map(|(mut before, _)| {
-                before.carry_tangents_from(&self.construction);
-                (before, self.keeps_algorithm(target, line))
-            });
-        }
-        let label = target.map(|id| self.construction.label(id).to_owned());
-        self.exec_lines(&[line.to_owned()], false)?;
-        if let Some((old, same_algorithm)) = old {
-            if let Some(target) = label.and_then(|label| old.id(&label)) {
-                chart_parts::read_tangents(&mut self.construction, &old, target, same_algorithm);
-            }
-        }
-        Ok(())
     }
 
     /// `clearConstruction` of a redefinition that rebuilt the reference's
@@ -1149,6 +1123,10 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            let tangents = target
+                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|&id| !self.keeps_algorithm(id, &line))
+                .and_then(|id| self.construction.tangents_before(id));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
@@ -1182,6 +1160,9 @@ impl Workbench {
                             || fills_cells
                             || self.construction.step() != step_before);
                     let replaced = target.is_some() && first == target;
+                    if let Some(old) = tangents.filter(|_| replaced) {
+                        self.construction.read_tangents_from(&old, false);
+                    }
                     if replaced || assigns_slider && mutated {
                         targets.extend(target_name.or(slider_name));
                     }
@@ -1762,7 +1743,9 @@ impl Workbench {
         let before = self.state(snapshot);
         let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
             wb.check_released_labels(c, log)?;
-            c.read_tangents_from(&wb.construction, target, false);
+            if let Some(old) = wb.construction.tangents_before(target) {
+                c.read_tangents_from(&old, false);
+            }
             Ok(())
         });
         if restored.is_err() {
