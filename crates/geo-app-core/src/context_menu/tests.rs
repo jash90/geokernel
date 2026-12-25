@@ -92,7 +92,9 @@ fn check_lock(object: &str, steps: &[(Step, (bool, bool, bool))]) {
             geo_kernel::Value::Point { x, .. } => x == 1.0,
             value => panic!("{value:?}"),
         };
-        let locked = app.wb.property_value(id(&app, "b"), Field::Fixed) == "true";
+        let b = id(&app, "b");
+        let field = lock_field(c, b).unwrap();
+        let locked = app.wb.property_value(b, field) == "true";
         let shown = (moved, locked, c.id("Z").is_some());
         assert_eq!(shown, *expected, "{object}: after step {}", n + 1);
     }
@@ -154,5 +156,55 @@ fn the_lock_of_a_text_or_a_button_is_undone_by_itself() {
                 (REDO, (false, true, true)),
             ],
         );
+    }
+}
+
+/// The row is there for the first object of these kinds only
+/// (`ContextMenuGeoElementD.addForAllItems`), and locks what lies in the
+/// plane with it: the place of a slider or a check box, else the object.
+#[test]
+fn only_objects_the_menu_can_lock_have_the_row() {
+    let script = "A = (0, 0)\nB = (1, 1)\nf = Segment(A, B)\na = Slider(0, 5)\nn = 3\n\
+                  b = true\nt = \"t\"\nk = Button(\"k\")";
+    let mut app = app(script);
+    app.wb.run_input_line("box = InputBox(n)").unwrap();
+    let row = |app: &mut App, labels: &[&str]| {
+        let ids: Vec<_> = labels.iter().map(|label| id(app, label)).collect();
+        app.select_objects(&ids);
+        app.open_context_menu_at(ids.first().copied(), (0.0, 0.0));
+        let rows = app.context_menu_items();
+        rows.into_iter()
+            .find(|(item, _)| matches!(item, MenuItem::Fixed | MenuItem::CheckboxFixed))
+    };
+    for label in ["A", "f", "n"] {
+        assert_eq!(row(&mut app, &[label]), None, "{label}");
+    }
+    for label in ["a", "b", "t", "k", "box"] {
+        let item = if label == "b" {
+            MenuItem::CheckboxFixed
+        } else {
+            MenuItem::Fixed
+        };
+        for locked in [false, true] {
+            assert_eq!(
+                row(&mut app, &[label]),
+                Some((item, Some(locked))),
+                "{label}"
+            );
+            let before = app.wb.undo_depth().0;
+            app.run_context_item(item);
+            assert_eq!(app.wb.undo_depth().0, before + 1, "{label}");
+        }
+    }
+    // the first object has the say; the objects of its kind follow
+    assert_eq!(row(&mut app, &["A", "t"]), None);
+    assert_eq!(
+        row(&mut app, &["t", "A"]),
+        Some((MenuItem::Fixed, Some(false)))
+    );
+    app.run_context_item(MenuItem::Fixed);
+    for label in ["t", "A"] {
+        let id = id(&app, label);
+        assert_eq!(app.wb.property_value(id, Field::Fixed), "true", "{label}");
     }
 }

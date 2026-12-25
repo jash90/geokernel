@@ -6186,7 +6186,8 @@
         },
         {
           "t": 600,
-          "type": "redo"
+          "type": "lock",
+          "label": "b"
         }
       ]
     },
@@ -6194,7 +6195,7 @@
       "name": "lock_text",
       "tool_mode": 0,
       "initial_script": [
-        "t = Text(\"hello\", (1, 1))"
+        "t = \"hello\""
       ],
       "controls": true,
       "events": [

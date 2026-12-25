@@ -9,6 +9,7 @@
 //! drag.
 
 use super::{Arc, BTreeSet, Def, Id, Kind, TextPosition, UndoState, Value, Workbench};
+use crate::context_menu::lock_field;
 use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
@@ -128,20 +129,32 @@ impl Workbench {
         }
     }
 
-    /// Locks or frees objects from their menu. For a text, a picture or a
-    /// button the reference stores no document (`fixObjectCmd`).
-    pub(crate) fn lock(&mut self, labels: &[String], value: &str) -> Result<(), EditError> {
-        use Kind::{Button, Image, InputBox, Text};
+    /// Locks or frees objects from their menu, as the first of them says. For
+    /// a text, a picture or a button the reference stores no document
+    /// (`fixObjectCmd`).
+    pub(crate) fn lock(&mut self, ids: &[Id]) -> Result<(), EditError> {
         let c = &self.construction;
-        let ids: Vec<Id> = labels.iter().filter_map(|label| c.id(label)).collect();
-        let kind = ids.first().map(|&id| c.kind(id));
+        let Some((first, field)) = ids
+            .first()
+            .and_then(|&first| Some((first, lock_field(c, first)?)))
+        else {
+            return Ok(());
+        };
+        // one edit takes one field: a slider among texts keeps its own
+        let takes = |&&id: &&Id| match lock_field(c, id) {
+            Some(own) => own == field,
+            None => field == Field::Fixed && field.supports(c, id),
+        };
+        let ids: Vec<Id> = ids.iter().filter(takes).copied().collect();
+        let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
+        let value = (self.property_value(first, field) != "true").to_string();
         let objects = ids
             .iter()
             .filter_map(|&id| self.moved(id, Self::look_place));
         let locks = Drag::of(objects.collect());
         let steps = self.stored_steps();
-        self.edit_property(labels, Field::Fixed, value, None)?;
-        if matches!(kind, Some(Button | Image | InputBox | Text)) && self.stored_steps() > steps {
+        self.edit_property(&labels, field, &value, None)?;
+        if field == Field::Fixed && self.stored_steps() > steps {
             self.store_drag(locks);
         }
         Ok(())

@@ -17836,7 +17836,7 @@
       "events": [
         { "t": 0, "type": "lock", "label": "b" },
         { "t": 300, "type": "undo" },
-        { "t": 600, "type": "redo" }
+        { "t": 600, "type": "lock", "label": "b" }
       ],
       "controls": true,
       "initial": {
@@ -17892,7 +17892,7 @@
             100,
             200
           ],
-          "locked": true
+          "locked": false
         }
       },
       "undo_views": [
@@ -17917,7 +17917,7 @@
       "name": "lock_text",
       "tool_mode": 0,
       "initial_script": [
-        "t = Text(\"hello\", (1, 1))"
+        "t = \"hello\""
       ],
       "events": [
         { "t": 0, "type": "lock", "label": "t" },
@@ -17926,13 +17926,7 @@
       ],
       "controls": true,
       "initial": {
-        "t": {
-          "type": "text",
-          "defined": true,
-          "text": "hello",
-          "world_position": [1.0, 1.0],
-          "locked": false
-        }
+        "t": { "type": "text", "defined": true, "text": "hello", "locked": false }
       },
       "frames": [],
       "dialogs": [],
@@ -17967,26 +17961,14 @@
       ],
       "metadata": {},
       "settled": {
-        "t": {
-          "type": "text",
-          "defined": true,
-          "text": "hello",
-          "world_position": [1.0, 1.0],
-          "locked": true
-        }
+        "t": { "type": "text", "defined": true, "text": "hello", "locked": true }
       },
       "undo_views": [
         [446.0, 373.5, 50.0, 50.0]
       ],
       "undo": [
         {
-          "t": {
-            "type": "text",
-            "defined": true,
-            "text": "hello",
-            "world_position": [1.0, 1.0],
-            "locked": false
-          }
+          "t": { "type": "text", "defined": true, "text": "hello", "locked": false }
         }
       ]
     },

@@ -5,7 +5,7 @@
 use super::controls::{lock, mode, pixel, recorded_view, CAPTURE, TOOLS};
 use super::*;
 use crate::geom::ToEgui;
-use geo_app_core::context_menu::MenuItem;
+use geo_app_core::context_menu::{lock_field, MenuItem};
 use geo_app_core::options::Opt;
 use geo_app_core::properties::Field;
 use geo_kernel::kernel::text::TextPosition;
@@ -102,7 +102,10 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
             let label = event["label"].as_str().unwrap();
             let id = h.state().wb.construction().id(label).unwrap();
             h.state_mut().open_context_menu_at(Some(id), (0.0, 0.0));
-            h.state_mut().run_context_item(MenuItem::Fixed);
+            let rows = h.state().context_menu_items();
+            let mut rows = rows.into_iter().map(|(item, _)| item);
+            let row = rows.find(|row| matches!(row, MenuItem::Fixed | MenuItem::CheckboxFixed));
+            h.state_mut().run_context_item(row.unwrap());
         }
         "mouse_exit" => h.event(Event::PointerGone),
         "mouse_move" => return moved(h, at()),
@@ -157,6 +160,15 @@ fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<Str
             };
             near(format!("the place of {label}"), x, &place[0]);
             near(format!("the height of {label}"), y, &place[1]);
+        }
+        if let Some(field) = lock_field(c, id) {
+            let locked = app.wb.property_value(id, field) == "true";
+            let recorded = i32::from(object["locked"] == true);
+            near(
+                format!("the lock of {label}"),
+                i32::from(locked).into(),
+                &recorded.into(),
+            );
         }
         if object["open"].is_boolean() {
             let open = i32::from(app.open_drop_down == Some(id));
@@ -254,4 +266,10 @@ fn the_keys_of_points_sliders_and_check_boxes_store_no_step() {
 #[test]
 fn a_drag_without_a_step_does_not_ask_for_saving() {
     replay(6, |name| name.starts_with("saved_"));
+}
+
+#[test]
+fn the_lock_row_of_the_menu_is_one_step() {
+    replay(6, |name| name.starts_with("lock_"));
+    replay(1, |name| name == "keys_arrow_on_check_box");
 }
