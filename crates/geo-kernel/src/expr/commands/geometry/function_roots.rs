@@ -586,6 +586,9 @@ fn analysis_polynomials(
     if !work.charge(1) {
         return None;
     }
+    if let Some(e) = ctx.e.cas_tree(root) {
+        return analysis_polynomials(&Ctx { e, ..*ctx }, e.root, order, work, depth);
+    }
     match ctx.node(root) {
         Node::Bin(Bin::Mul, a, b) if order == 0 => {
             let mut first = analysis_polynomials(ctx, a, order, work, depth)?;
@@ -829,6 +832,9 @@ fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -
             denominator: coefficients(&rational.denominator)?,
         });
     }
+    if let Some(e) = ctx.e.cas_tree(i) {
+        return fraction(&Ctx { e, ..*ctx }, e.root, expansion, depth);
+    }
     if !has_variable(ctx, i)? {
         return Some(Fraction::polynomial(vec![ctx.full_number(i)]));
     }
@@ -913,6 +919,25 @@ mod fraction_tests {
             let spent = expr::work_done() - before;
             assert!((1_000..=2_010).contains(&spent), "{spent}");
         });
+    }
+
+    /// With Giac the answer of these commands is a tree, not a quotient.
+    #[test]
+    fn the_answer_of_a_rewriting_command_is_analysed_as_a_polynomial() {
+        for command in ["Expand", "Factor", "Simplify"] {
+            let c = crate::script::load(&format!(
+                "f(x) = {command}((x - 1)^2 (x + 2)^2)\nR = Root(f)\nT = TurningPoint(f)"
+            ))
+            .unwrap();
+            for (label, x) in [("R_{1}", -2.0), ("R_{2}", 1.0), ("T_{2}", 0.3660254)] {
+                match c.id(label).map(|id| c.value(id)) {
+                    Some(Value::Point { x: found, .. }) => {
+                        assert!((found - x).abs() < 1e-6, "{command} {label}: {found}")
+                    }
+                    other => panic!("{command} {label}: {other:?}"),
+                }
+            }
+        }
     }
 }
 

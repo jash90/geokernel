@@ -1540,6 +1540,15 @@ impl Entry {
         (self.cas_root()?.0 == i).then(|| form.quotient()).flatten()
     }
 
+    /// The tree that the command at `i` answered with, where it has no
+    /// exact quotient: `Expand` with Giac.
+    pub(crate) fn cas_tree(&self, i: u32) -> Option<&Entry> {
+        let StoredExtra::Cas(form) = &self.extra else {
+            return None;
+        };
+        (self.cas_root()?.0 == i).then(|| form.tree()).flatten()
+    }
+
     pub(crate) fn root_ty(&self) -> Ty {
         self.tys[self.root as usize]
     }
