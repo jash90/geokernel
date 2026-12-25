@@ -5,9 +5,12 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.ZipFile;
+import javax.imageio.ImageIO;
 
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.euclidian.EuclidianController;
@@ -17,6 +20,7 @@ import org.geogebra.common.euclidian.controller.MouseTouchGestureController;
 import org.geogebra.common.euclidian.ViewTextField;
 import org.geogebra.common.euclidian.draw.DrawInputBox;
 import org.geogebra.common.euclidian.draw.DrawSegment;
+import org.geogebra.common.euclidian.draw.dropdown.DrawDropDownList;
 import org.geogebra.common.euclidian.event.PointerEventType;
 import org.geogebra.common.awt.GPoint;
 import org.geogebra.common.awt.GRectangle;
@@ -35,6 +39,7 @@ import org.geogebra.common.jre.headless.DialogManagerNoGui;
 import org.geogebra.common.jre.headless.EuclidianViewNoGui;
 import org.geogebra.common.jre.headless.LocalizationCommon;
 import org.geogebra.common.jre.headless.Utf8Control;
+import org.geogebra.common.jre.io.MyXMLioJre;
 import org.geogebra.common.gui.layout.DockManager;
 import org.geogebra.common.gui.layout.DockPanel;
 import org.geogebra.common.io.layout.Perspective;
@@ -42,6 +47,8 @@ import org.geogebra.common.kernel.ModeSetter;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
+import org.geogebra.common.kernel.geos.GeoImage;
+import org.geogebra.common.kernel.geos.GeoList;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.geos.GeoText;
 import org.geogebra.common.kernel.kernelND.GeoPointND;
@@ -183,6 +190,21 @@ public final class ToolPointer {
             controller.setDraggingDelay(0);
         }
         app.controls = Boolean.TRUE.equals(input.get("controls"));
+        if (input.get("document") instanceof String document) {
+            // The headless reader decodes no picture: it gets their sizes here.
+            try (var zip = new ZipFile(document)) {
+                for (var entry : Collections.list(zip.entries())) {
+                    var picture = ImageIO.read(zip.getInputStream(entry));
+                    if (picture != null) {
+                        app.getExternalImageAdapter(entry.getName(), picture.getWidth(), picture.getHeight());
+                    }
+                }
+            }
+            try (var file = Files.newInputStream(Path.of(document))) {
+                ((MyXMLioJre) app.getXMLio()).readZipFromInputStream(file, false);
+            }
+            view.setCoordSystem(446, 373.5, 50, 50);
+        }
         app.setMode(((Number) input.get("tool_mode")).intValue());
         for (Object line : (List<?>) input.get("initial_script")) {
             if (app.getKernel().getAlgebraProcessor().processAlgebraCommand((String) line, false)
@@ -205,6 +227,9 @@ public final class ToolPointer {
         }
         if (app.controls) {
             result.put("controls", true);
+        }
+        if (input.containsKey("document")) {
+            result.put("document", input.get("document"));
         }
         var observe = (List<?>) input.get("observe");
         boolean area = parity && app.getMode() == EuclidianConstants.MODE_AREA;
@@ -286,6 +311,21 @@ public final class ToolPointer {
                     metadata.put((String) event.get("name"), app.getUndoManager().getHistorySize());
                 }
                 case "redo" -> app.getKernel().redo();
+                case "save" -> app.setSaved();
+                case "select" -> {
+                    app.getSelectionManager().clearSelectedGeos();
+                    for (Object label : (List<?>) event.get("labels")) {
+                        app.getSelectionManager().addSelectedGeo(app.getKernel().lookupLabel((String) label));
+                    }
+                }
+                case "grid" -> {
+                    // Setting the capturing takes everything else from the settings again.
+                    view.setPointCapturing(((Number) event.get("capturing")).intValue());
+                    view.setGridType(((Number) event.get("grid_type")).intValue());
+                    view.setCoordSystem(446, 373.5, 50, 50);
+                    metadata.put("grid_distances", List.of(view.getGridDistances(0), view.getGridDistances(1),
+                            view.getGridDistances(2)));
+                }
                 case "lock" -> {
                     var chosen = app.getKernel().lookupLabel((String) event.get("label"));
                     new org.geogebra.common.gui.ContextMenuGeoElement(app) {
@@ -526,6 +566,18 @@ public final class ToolPointer {
                     state.put("place", List.of(place.getAbsoluteScreenLocX(), place.getAbsoluteScreenLocY()));
                 }
                 state.put("locked", geo.isLockedPosition());
+                if (geo instanceof GeoImage image && !image.isAbsoluteScreenLocActive()) {
+                    var corners = new ArrayList<Object>();
+                    for (int i = 0; i < 3; i++) {
+                        var corner = image.getStartPoints()[i];
+                        corners.add(corner == null ? null : List.of(corner.getInhomX(), corner.getInhomY()));
+                    }
+                    state.put("corners", corners);
+                } else if (geo instanceof GeoList list && list.drawAsComboBox()) {
+                    var drawn = DrawDropDownList.asDrawable(app, list);
+                    state.put("open", drawn != null && drawn.isOptionsVisible());
+                    state.put("chosen", list.getSelectedIndex());
+                }
             }
             if (geo instanceof GeoPointND point) {
                 if (area) {

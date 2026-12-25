@@ -4604,6 +4604,1877 @@
           ]
         }
       ]
+    },
+    {
+      "name": "keys_arrows_on_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 2)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "A"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 900,
+          "type": "undo"
+        },
+        {
+          "t": 1200,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_after_a_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 2)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "B = (3, 3)"
+        },
+        {
+          "t": 300,
+          "type": "save"
+        },
+        {
+          "t": 600,
+          "type": "select",
+          "labels": [
+            "A"
+          ]
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "undo"
+        },
+        {
+          "t": 1800,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_before_a_step",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 2)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "A"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 600,
+          "type": "command",
+          "input": "B = (3, 3)"
+        },
+        {
+          "t": 900,
+          "type": "undo"
+        },
+        {
+          "t": 1200,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "keys_on_slider",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetValue(a, 2)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "a"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "PLUS"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "HOME"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "END"
+        },
+        {
+          "t": 1500,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_plus_on_path",
+      "tool_mode": 0,
+      "initial_script": [
+        "g = Line((0, 0), (1, 0))",
+        "A = Point(g)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "A"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "PLUS"
+        }
+      ]
+    },
+    {
+      "name": "keys_space_on_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "b"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 1200,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_space_on_boolean",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = true"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "algebra_visibility",
+          "visible": true
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "b"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 900,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_space_after_undo",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "B = (3, 3)"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "save"
+        },
+        {
+          "t": 900,
+          "type": "select",
+          "labels": [
+            "b"
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 1500,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "b"
+        },
+        {
+          "t": 300,
+          "type": "save"
+        },
+        {
+          "t": 600,
+          "type": "select",
+          "labels": [
+            "b"
+          ]
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_space_on_slider",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "a"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 600,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_on_input_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "n"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "ENTER"
+        }
+      ]
+    },
+    {
+      "name": "keys_on_drop_down",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "element",
+          "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>"
+        },
+        {
+          "t": 300,
+          "type": "save"
+        },
+        {
+          "t": 600,
+          "type": "select",
+          "labels": [
+            "L"
+          ]
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 1200,
+          "type": "state",
+          "name": "00 DOWN"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 1800,
+          "type": "state",
+          "name": "01 DOWN"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 2400,
+          "type": "state",
+          "name": "02 DOWN"
+        },
+        {
+          "t": 2700,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 3000,
+          "type": "state",
+          "name": "03 DOWN"
+        },
+        {
+          "t": 3300,
+          "type": "canvas_key",
+          "key": "ENTER"
+        },
+        {
+          "t": 3600,
+          "type": "state",
+          "name": "04 ENTER"
+        },
+        {
+          "t": 3900,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 4200,
+          "type": "state",
+          "name": "05 SPACE"
+        },
+        {
+          "t": 4500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 4800,
+          "type": "state",
+          "name": "06 UP"
+        },
+        {
+          "t": 5100,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 5400,
+          "type": "state",
+          "name": "07 SPACE"
+        },
+        {
+          "t": 5700,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 6000,
+          "type": "state",
+          "name": "08 RIGHT"
+        },
+        {
+          "t": 6300,
+          "type": "canvas_key",
+          "key": "LEFT"
+        },
+        {
+          "t": 6600,
+          "type": "state",
+          "name": "09 LEFT"
+        },
+        {
+          "t": 6900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 7200,
+          "type": "state",
+          "name": "10 RIGHT"
+        },
+        {
+          "t": 7500,
+          "type": "canvas_key",
+          "key": "ENTER"
+        },
+        {
+          "t": 7800,
+          "type": "state",
+          "name": "11 ENTER"
+        }
+      ]
+    },
+    {
+      "name": "keys_enter_on_closed_drop_down",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "element",
+          "xml": "<expression label=\"L\" exp=\"{4, 5, 6}\"/><element type=\"list\" label=\"L\"><show object=\"true\" label=\"true\"/><comboBox val=\"true\"/><absoluteScreenLocation x=\"100\" y=\"200\"/></element>"
+        },
+        {
+          "t": 300,
+          "type": "save"
+        },
+        {
+          "t": 600,
+          "type": "select",
+          "labels": [
+            "L"
+          ]
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "ENTER"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "SPACE"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "ENTER"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_text",
+      "tool_mode": 0,
+      "initial_script": [
+        "t = Text(\"hello\", (1, 1))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 900,
+          "type": "undo"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_new_text",
+      "tool_mode": 0,
+      "initial_script": [
+        "t = \"hello\""
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_text_at_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "t = Text(\"hello\", A)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_text_at_dependent_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = A + (1, 0)",
+        "t = Text(\"hello\", B)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_dependent_text",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = 3",
+        "t = \"hello\" + a"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_text_and_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "t = Text(\"hello\", (2, 2))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "A",
+            "t"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_picture_with_two_corners",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "observe": [
+        "worldImage",
+        "$xml"
+      ],
+      "document": "golden/ggb/saved/saved-images-001.ggb",
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "worldImage"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "UP"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_picture_at_points",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "document": "golden/ggb/saved/saved-images-001.ggb",
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "anchoredImage"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_picture_in_background",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "document": "golden/ggb/saved/saved-images-001.ggb",
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "backImage"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_arrow_on_picture_on_the_screen",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "document": "golden/ggb/saved/saved-images-001.ggb",
+      "events": [
+        {
+          "t": 0,
+          "type": "select",
+          "labels": [
+            "fixedImage"
+          ]
+        },
+        {
+          "t": 300,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (3, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "A"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_segment",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "f = Segment(A, B)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "f"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_line",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "f = Line(A, B)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "f"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_circle",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "f = Circle(A, B)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "f"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_polygon",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "C = (2, 4)",
+        "q = Polygon(A, B, C)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "q"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_text_and_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (3, 1)",
+        "t = Text(\"hello\", (2, 2))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "t",
+            "A"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_segment_and_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "f = Segment(A, B)",
+        "D = (5, 5)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "f",
+            "D"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "keys_polar_point_and_segment",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 2)",
+        "f = Segment(A, B)",
+        "D = (5, 5)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "grid",
+          "grid_type": 2,
+          "capturing": 2
+        },
+        {
+          "t": 300,
+          "type": "select",
+          "labels": [
+            "D",
+            "f"
+          ]
+        },
+        {
+          "t": 600,
+          "type": "canvas_key",
+          "key": "DOWN"
+        },
+        {
+          "t": 900,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1200,
+          "type": "canvas_key",
+          "key": "RIGHT"
+        },
+        {
+          "t": 1500,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 1800,
+          "type": "canvas_key",
+          "key": "UP"
+        },
+        {
+          "t": 2100,
+          "type": "canvas_key",
+          "key": "LEFT"
+        }
+      ]
+    },
+    {
+      "name": "saved_short_drag",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            1.04,
+            1.02
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            1.08,
+            1.04
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            1.08,
+            1.04
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved_drag",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            1.4,
+            1
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            1.4
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved_turn",
+      "tool_mode": 39,
+      "initial_script": [
+        "O = (0, 0)",
+        "A = (2, 0)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            0
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            0
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            1
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            1,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved_point_click_with_movement",
+      "tool_mode": 1,
+      "initial_script": [],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            1.04,
+            1.02
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_up",
+          "pos": [
+            1.04,
+            1.02
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved_point_click",
+      "tool_mode": 1,
+      "initial_script": [],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved_click_on_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "A = (1, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lock_picture",
+      "tool_mode": 0,
+      "initial_script": [],
+      "controls": true,
+      "document": "golden/ggb/saved/saved-images-001.ggb",
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "worldImage"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "lock_input_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "n"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "lock_button",
+      "tool_mode": 0,
+      "initial_script": [
+        "k = Button(\"Go\")",
+        "SetCoords(k, 100, 300)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "k"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "lock_slider",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(0, 5, 0.1)",
+        "SetCoords(a, 100, 100)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "a"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "lock_check_box",
+      "tool_mode": 0,
+      "initial_script": [
+        "b = Checkbox()",
+        "SetCoords(b, 100, 200)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "b"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "lock_text",
+      "tool_mode": 0,
+      "initial_script": [
+        "t = Text(\"hello\", (1, 1))"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "lock",
+          "label": "t"
+        },
+        {
+          "t": 300,
+          "type": "undo"
+        },
+        {
+          "t": 600,
+          "type": "redo"
+        }
+      ]
+    },
+    {
+      "name": "leave_one_in_one_out",
+      "tool_mode": 0,
+      "initial_script": [
+        "B = (8, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            8.5,
+            1.4
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_up",
+          "pos": [
+            9.2,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leave_one_in_two_out",
+      "tool_mode": 0,
+      "initial_script": [
+        "B = (8, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            8.5,
+            1.4
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            9.4,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            9.4,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leave_two_in_one_out",
+      "tool_mode": 0,
+      "initial_script": [
+        "B = (8, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            8.5,
+            1.4
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            8.6,
+            1.4
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            9.2,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leave_and_return",
+      "tool_mode": 0,
+      "initial_script": [
+        "B = (8, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            8.5,
+            1.4
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            8,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            8,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leave_at_once",
+      "tool_mode": 0,
+      "initial_script": [
+        "B = (8, 1)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            9.2,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "focus_with_the_point_tool",
+      "tool_mode": 1,
+      "initial_script": [
+        "c = 1",
+        "n = InputBox(c)",
+        "SetCoords(n, 200, 400)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SelectObjects(n)"
+        }
+      ]
     }
   ]
 }

@@ -307,6 +307,115 @@ cases += [
     control("slider_tool_on_check_box", 25, CONTROLS["check_box"][1], (105, 205, 30, -24)),
 ]
 
+# Keys on the selected objects, what asks for saving, the lock row of the menu
+# and a drag that leaves the drawing.
+
+
+def step(kind, **fields):
+    return {"type": kind, **fields}
+
+
+def keys(names, **more):
+    """A press of each key named in `names`; undo, redo and save stand for themselves."""
+    return [step(name) if name in ("undo", "redo", "save") else step("canvas_key", key=name, **more)
+            for name in names.split()]
+
+
+def chosen(*labels):
+    return step("select", labels=list(labels))
+
+
+def drag(*places, exit_after=None):
+    """A drag through these places of the plane; the pointer leaves after `exit_after` of them."""
+    kinds = ["mouse_down"] + ["mouse_move"] * (len(places) - 1)
+    out = [step(kind, pos=list(place)) for kind, place in zip(kinds, places)]
+    if exit_after:
+        out.insert(exit_after, step("mouse_exit"))
+    return [*out, step("mouse_up", pos=list(places[-1]))]
+
+
+def steps(name, mode, objects, *events, **more):
+    flat = [e for item in events for e in (item if isinstance(item, list) else [item])]
+    return {"name": name, "tool_mode": mode, "initial_script": objects, "controls": True, **more,
+            "events": [{"t": 300 * i, **e} for i, e in enumerate(flat)]}
+
+
+PICTURES = {"document": "golden/ggb/saved/saved-images-001.ggb"}
+DROP_DOWN = ('<expression label="L" exp="{4, 5, 6}"/><element type="list" label="L"><show object="true" '
+             'label="true"/><comboBox val="true"/><absoluteScreenLocation x="100" y="200"/></element>')
+TWO_POINTS = ["A = (1, 1)", "B = (3, 2)"]
+INPUT_BOX = ["c = 1", "n = InputBox(c)", "SetCoords(n, 200, 400)"]
+POLAR = step("grid", grid_type=2, capturing=2)
+FOUR = "DOWN RIGHT RIGHT UP UP LEFT"
+
+cases += [
+    steps("keys_arrows_on_point", 0, ["A = (1, 2)"], chosen("A"), keys("RIGHT UP undo redo")),
+    steps("keys_arrow_after_a_step", 0, ["A = (1, 2)"], step("command", input="B = (3, 3)"), step("save"),
+          chosen("A"), keys("RIGHT RIGHT undo redo")),
+    steps("keys_arrow_before_a_step", 0, ["A = (1, 2)"], chosen("A"), keys("RIGHT"),
+          step("command", input="B = (3, 3)"), keys("undo redo")),
+    steps("keys_on_slider", 0, ["a = Slider(0, 5, 0.1)", "SetValue(a, 2)"], chosen("a"),
+          keys("PLUS HOME UP END undo")),
+    steps("keys_plus_on_path", 0, ["g = Line((0, 0), (1, 0))", "A = Point(g)"], chosen("A"), keys("PLUS")),
+    steps("keys_space_on_check_box", 0, ["b = Checkbox()"], chosen("b"), keys("SPACE SPACE SPACE undo")),
+    steps("keys_space_on_boolean", 0, ["b = true"], step("algebra_visibility", visible=True), chosen("b"),
+          keys("SPACE undo")),
+    steps("keys_space_after_undo", 0, ["b = Checkbox()"], step("command", input="B = (3, 3)"), keys("undo save"),
+          chosen("b"), keys("SPACE redo")),
+    steps("keys_arrow_on_check_box", 0, ["b = Checkbox()"], step("lock", label="b"), step("save"), chosen("b"),
+          keys("RIGHT undo")),
+    steps("keys_space_on_slider", 0, ["a = Slider(0, 5, 0.1)"], chosen("a"), keys("SPACE undo")),
+    steps("keys_on_input_box", 0, INPUT_BOX, chosen("n"), keys("SPACE ENTER")),
+    steps("keys_on_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
+          [e for i, key in enumerate("DOWN DOWN DOWN DOWN ENTER SPACE UP SPACE RIGHT LEFT RIGHT ENTER".split())
+           for e in (step("canvas_key", key=key), step("state", name=f"{i:02} {key}"))]),
+    steps("keys_enter_on_closed_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
+          keys("ENTER SPACE ENTER")),
+    steps("keys_arrow_on_text", 0, ['t = Text("hello", (1, 1))'], chosen("t"), keys("RIGHT UP undo")),
+    steps("keys_arrow_on_new_text", 0, ['t = "hello"'], chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_text_at_point", 0, ["A = (1, 1)", 't = Text("hello", A)'], chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_text_at_dependent_point", 0, ["A = (1, 1)", "B = A + (1, 0)", 't = Text("hello", B)'],
+          chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_dependent_text", 0, ["a = 3", 't = "hello" + a'], chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_text_and_point", 0, ["A = (1, 1)", 't = Text("hello", (2, 2))'], chosen("A", "t"),
+          keys("RIGHT")),
+    steps("keys_arrow_on_picture_with_two_corners", 0, [], chosen("worldImage"), keys("RIGHT UP"),
+          observe=["worldImage", "$xml"], **PICTURES),
+    steps("keys_arrow_on_picture_at_points", 0, [], chosen("anchoredImage"), keys("RIGHT"), **PICTURES),
+    steps("keys_arrow_on_picture_in_background", 0, [], chosen("backImage"), keys("RIGHT"), **PICTURES),
+    steps("keys_arrow_on_picture_on_the_screen", 0, [], chosen("fixedImage"), keys("RIGHT"), **PICTURES),
+    steps("keys_polar_point", 0, ["A = (3, 1)"], POLAR, chosen("A"), keys(FOUR)),
+    steps("keys_polar_segment", 0, [*TWO_POINTS, "f = Segment(A, B)"], POLAR, chosen("f"), keys(FOUR)),
+    steps("keys_polar_line", 0, [*TWO_POINTS, "f = Line(A, B)"], POLAR, chosen("f"), keys(FOUR)),
+    steps("keys_polar_circle", 0, [*TWO_POINTS, "f = Circle(A, B)"], POLAR, chosen("f"), keys(FOUR)),
+    steps("keys_polar_polygon", 0, [*TWO_POINTS, "C = (2, 4)", "q = Polygon(A, B, C)"], POLAR, chosen("q"),
+          keys(FOUR)),
+    steps("keys_polar_text_and_point", 0, ["A = (3, 1)", 't = Text("hello", (2, 2))'], POLAR, chosen("t", "A"),
+          keys(FOUR)),
+    steps("keys_polar_segment_and_point", 0, [*TWO_POINTS, "f = Segment(A, B)", "D = (5, 5)"], POLAR,
+          chosen("f", "D"), keys(FOUR)),
+    steps("keys_polar_point_and_segment", 0, [*TWO_POINTS, "f = Segment(A, B)", "D = (5, 5)"], POLAR,
+          chosen("D", "f"), keys(FOUR)),
+    steps("saved_short_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.04, 1.02), (1.08, 1.04))),
+    steps("saved_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.4, 1), (2, 1.4))),
+    steps("saved_turn", 39, ["O = (0, 0)", "A = (2, 0)"], drag((0, 0)), drag((2, 0), (2, 1), (1, 2))),
+    steps("saved_point_click_with_movement", 1, [], drag((1, 1), (1.04, 1.02))),
+    steps("saved_point_click", 1, [], drag((1, 1))),
+    steps("saved_click_on_point", 0, ["A = (1, 1)"], drag((1, 1))),
+    steps("lock_picture", 0, [], step("lock", label="worldImage"), keys("undo redo"), **PICTURES),
+    steps("lock_input_box", 0, INPUT_BOX, step("lock", label="n"), keys("undo redo")),
+    steps("lock_button", 0, CONTROLS["button"][1], step("lock", label="k"), keys("undo redo")),
+    steps("lock_slider", 0, CONTROLS["slider"][1], step("lock", label="a"), keys("undo redo")),
+    steps("lock_check_box", 0, CONTROLS["check_box"][1], step("lock", label="b"), keys("undo redo")),
+    steps("lock_text", 0, ['t = Text("hello", (1, 1))'], step("lock", label="t"), keys("undo redo")),
+    steps("leave_one_in_one_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), exit_after=2)),
+    steps("leave_one_in_two_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), (9.4, 2), exit_after=2)),
+    steps("leave_two_in_one_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (8.6, 1.4), (9.2, 2), exit_after=3)),
+    steps("leave_and_return", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), (8, 2), exit_after=2)),
+    steps("leave_at_once", 0, ["B = (8, 1)"], drag((8, 1), (9.2, 2), exit_after=1)),
+    steps("focus_with_the_point_tool", 1, INPUT_BOX, step("command", input="SelectObjects(n)")),
+]
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )
