@@ -182,8 +182,9 @@ enum Deferred {
     Again(Vec<String>),
     /// A click with the argument of its script.
     Click(String, Option<String>),
-    /// A drag of this object ended; whether the drag recorded its step.
-    DragEnd(String, bool),
+    /// A drag ended: the object whose script runs, and whether the step of
+    /// the drag holds places.
+    DragEnd(Option<String>, bool),
     /// An animation frame moved these objects.
     Frame(Vec<String>),
 }
@@ -455,7 +456,13 @@ impl Workbench {
             copied_at,
         } in checkpoints
         {
-            if copied_at.is_some() && copied_at == final_copy {
+            let last = copied_at.is_some() && copied_at == final_copy;
+            if let Some(stored) = self.unstored_before.take() {
+                self.undo.record(stored);
+                self.unstored_before = (!last).then_some(before);
+                continue;
+            }
+            if last {
                 continue;
             }
             if changed {
@@ -641,35 +648,61 @@ impl Workbench {
 
     /// Ends the drag in progress, of the object `dragged` when one was
     /// dragged, and runs its drag-end script
-    /// (`EuclidianController.wrapMouseReleasedND`). The script belongs to
-    /// the step of the drag; after a drag that keeps no step (`keep_step`)
-    /// or moved nothing it is a step of its own.
+    /// (`EuclidianController.wrapMouseReleasedND`). What the script changes is
+    /// in no step, except after a drag whose step holds the document.
     pub fn end_drag(&mut self, dragged: Option<Id>, keep_step: bool) {
-        let dragged = dragged
-            .filter(|id| self.scripts_run() && id.index() < self.construction.len())
+        let dragged = dragged.filter(|id| id.index() < self.construction.len());
+        let scripted = dragged
+            .filter(|_| self.scripts_run())
             .map(|id| self.construction.label(id).to_owned())
             .filter(|label| self.construction.ggbscript(label, DRAG_END).is_some());
         let stepped = keep_step && self.gesture.as_ref().is_some_and(|g| g.committed);
         if keep_step {
+            if let Some(id) = dragged {
+                self.keep_dragged(id);
+            }
             self.end_gesture();
         } else {
             self.end_gesture_without_step();
         }
-        let Some(label) = dragged else {
+        let places = stepped && self.undo.next_undo().is_some_and(|s| s.moved.is_some());
+        if scripted.is_none() && !(places && self.scripts_run()) {
             return;
-        };
+        }
+        if !stepped {
+            self.leave_out_of_steps();
+        }
         if let Some(deferred) = &mut self.scripting.deferred {
             if deferred.len() < MAX_DEFERRED {
-                deferred.push(Deferred::DragEnd(label, stepped));
+                deferred.push(Deferred::DragEnd(scripted, places));
             }
             return;
         }
-        self.in_last_step(stepped, |wb| {
-            wb.dispatch(Event::DragEnd, &label, None, false)
-        });
+        self.in_last_step(true, |wb| wb.finish_drag(scripted.as_deref(), places));
     }
 
-    /// Runs `events` as a part of the last step, or with a step of their own.
+    fn finish_drag(&mut self, label: Option<&str>, places: bool) {
+        if let Some(label) = label {
+            self.dispatch(Event::DragEnd, label, None, false);
+        }
+        if places {
+            // the scripts may have moved the dragged object
+            self.keep_later_places();
+        }
+    }
+
+    /// Runs `change` with its scripts at once and without undo steps.
+    pub(super) fn with_scripts_at_once(&mut self, change: impl FnOnce(&mut Self)) {
+        let deferred = self.scripting.deferred.take();
+        let running = std::mem::replace(&mut self.in_script_group, true);
+        change(self);
+        self.in_script_group = running;
+        self.scripting.checkpoints.clear();
+        self.scripting.deferred = deferred;
+        self.keep_view_in_last_step();
+    }
+
+    /// Runs `events` as a part of the last step, or of what is in no step yet.
     fn in_last_step(&mut self, last: bool, events: impl FnOnce(&mut Self)) {
         if !last || self.in_script_group {
             events(self);
@@ -759,12 +792,14 @@ impl Workbench {
             .into_iter()
             .partition(|event| matches!(event, Deferred::Frame(_)));
         if !events.is_empty() {
-            // the change or the drag has recorded its step, unless the drag
-            // kept none
-            let stepped = matches!(events[0], Deferred::Update(_) | Deferred::DragEnd(_, true))
-                && !events
-                    .iter()
-                    .any(|event| matches!(event, Deferred::DragEnd(_, false)));
+            // a change or a drag has recorded its step or is in none yet; a
+            // click records its own
+            let has = |wanted: fn(&Deferred) -> bool| events.iter().any(wanted);
+            let stepped = if has(|e| matches!(e, Deferred::DragEnd(..))) {
+                !has(|e| matches!(e, Deferred::Click(..)))
+            } else {
+                matches!(events[0], Deferred::Update(_))
+            };
             let group = if stepped {
                 self.in_script_group = true;
                 None
@@ -783,8 +818,8 @@ impl Workbench {
                     Deferred::Click(label, argument) => {
                         self.dispatch(Event::Click, &label, argument.as_deref(), false);
                     }
-                    Deferred::DragEnd(label, _) => {
-                        self.dispatch(Event::DragEnd, &label, None, false);
+                    Deferred::DragEnd(label, places) => {
+                        self.finish_drag(label.as_deref(), places);
                     }
                 }
             }
@@ -1363,18 +1398,15 @@ impl Workbench {
     ) {
         let presentation = std::sync::Arc::make_mut(&mut self.label_presentation);
         let styles = std::sync::Arc::make_mut(styles);
-        let mut moved = false;
         for (label, new) in pairs {
             let (label, new) = (label.as_str(), new.as_str());
             if let Some(offset) = presentation.offsets.remove(label) {
                 presentation.offsets.insert(new.to_owned(), offset);
-                moved = true;
             }
             if let Some(animation) = presentation.slider_animation.remove(label) {
                 presentation
                     .slider_animation
                     .insert(new.to_owned(), animation);
-                moved = true;
             }
             if self.fresh_in_first_view.remove(label) {
                 self.fresh_in_first_view.insert(new.to_owned());
@@ -1394,9 +1426,6 @@ impl Workbench {
                     tags.rename_start_points(|text| Some(renamed(text)));
                 }
             }
-        }
-        if moved {
-            presentation.ownership = std::sync::Arc::new(());
         }
     }
 

@@ -989,10 +989,10 @@ fn translating_points_in_a_drag_is_one_undo_step() {
     assert!(!w.can_undo(), "one step for the whole drag");
 }
 
-/// A label offset is no undo step and survives undo; it goes with its
-/// object, so a later object of the same label starts in place.
+/// A label offset is no undo step of its own; it goes with its object, so a
+/// later object of the same label starts in place.
 #[test]
-fn label_offsets_stay_out_of_undo_and_go_with_their_object() {
+fn label_offsets_are_no_step_and_go_with_their_object() {
     let mut w = Workbench::from_script("A = (0, 0)\nB = (1, 1)\n").unwrap();
     let b = w.construction().id("B").unwrap();
     w.set_label_offset(b, (40.0, 30.0));

@@ -1167,7 +1167,7 @@ fn media_commands_check_their_arguments_and_change_nothing() {
 }
 
 #[test]
-fn a_drag_end_script_belongs_to_the_step_of_the_drag() {
+fn a_drag_end_script_belongs_to_a_step_that_holds_the_document() {
     for deferred in [false, true] {
         let mut wb = Workbench::default();
         allowed(&mut wb, "A = (0, 0)\nn = 0");
@@ -1199,20 +1199,22 @@ fn a_drag_end_script_belongs_to_the_step_of_the_drag() {
         again.set_scripts_allowed(true);
         again.begin_gesture();
         let a = again.construction().id("A").unwrap();
-        // A drag that moved nothing and one that keeps no step.
+        // A drag that moved nothing and one that keeps no step leave the
+        // change of the script to the next step.
         again.end_drag(Some(a), true);
-        assert_eq!((number(&again, "n"), again.undo_depth().0), (2.0, 1));
+        assert_eq!((number(&again, "n"), again.undo_depth().0), (2.0, 0));
         again.begin_gesture();
         let a = again.construction().id("A").unwrap();
         again.move_point(a, 5.0, 5.0);
         again.end_drag(Some(a), false);
-        assert_eq!((number(&again, "n"), again.undo_depth().0), (3.0, 2));
+        assert_eq!((number(&again, "n"), again.undo_depth().0), (3.0, 0));
+        again.run_line("C = (1, 2)").unwrap();
         assert!(again.undo());
-        assert_eq!(number(&again, "n"), 2.0);
+        assert_eq!(number(&again, "n"), 1.0);
         again.set_scripts_allowed(false);
         again.begin_gesture();
         again.end_drag(again.construction().id("A"), true);
-        assert_eq!(number(&again, "n"), 2.0);
+        assert_eq!(number(&again, "n"), 1.0);
     }
 }
 
@@ -1401,7 +1403,7 @@ fn frames_after_an_undo_or_a_cancelled_drag_have_a_step_of_their_own() {
 }
 
 #[test]
-fn a_drag_without_a_step_leaves_one_to_its_scripts() {
+fn a_drag_without_a_step_belongs_with_its_scripts_to_the_next_one() {
     let mut wb = Workbench::default();
     allowed(&mut wb, "A = (0, 0)\nn = 0\nm = 0");
     wb.attach_script("A", "update", "SetValue(m, m + 1)")
@@ -1416,7 +1418,8 @@ fn a_drag_without_a_step_leaves_one_to_its_scripts() {
     wb.end_drag(Some(a), false);
     wb.run_deferred_scripts();
     assert_eq!((number(&wb, "n"), number(&wb, "m")), (1.0, 1.0));
-    assert_eq!(wb.undo_depth().0, depth + 1);
+    assert_eq!(wb.undo_depth().0, depth);
+    wb.run_line("B = (1, 1)").unwrap();
     assert!(wb.undo());
     assert_eq!((number(&wb, "n"), number(&wb, "m")), (0.0, 0.0));
 }
