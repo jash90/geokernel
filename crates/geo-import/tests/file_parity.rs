@@ -631,6 +631,7 @@ fn free_objects_without_a_value_are_undefined() {
     for (kind, label, inner) in [
         ("point", "A", nan.to_owned()),
         ("point", "a", nan.to_owned()),
+        ("point", "A1", nan.to_owned()),
         // As this program writes an undefined point.
         ("point", "A", String::new()),
         ("vector", "v", nan.to_owned()),

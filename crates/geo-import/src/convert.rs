@@ -2700,7 +2700,12 @@ impl Converter {
             }
             return Ok(());
         }
-        if let Some(exp) = expression.filter(|exp| !has_saved_literal(el, exp)) {
+        // `(?, ?)` leaves a free object too, which can take a value.
+        let typed_undefined = expression.is_some_and(|exp| exp.trim() == "(?, ?)")
+            && matches!(el.kind.as_str(), "point" | "vector")
+            && el.coords.as_ref().is_none_or(|c| has_nan(c));
+        if let Some(exp) = expression.filter(|exp| !typed_undefined && !has_saved_literal(el, exp))
+        {
             let result = expression_kind(&el.kind).and_then(|kind| {
                 let line = match self.typed_function_line(&el.label, kind, exp) {
                     Some(line) => line,
@@ -2738,13 +2743,13 @@ impl Converter {
                 {
                     return Ok(());
                 }
-                match sample.or_else(|| undefined_object(el)) {
+                match sample.or_else(|| undefined_object(el, typed_undefined)) {
                     Some(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
                         Ok(()) => {
                             self.out.script.push(line);
-                            // A free point keeps no expression: its value is
-                            // taken away once it is there.
-                            if undefined && el.kind == "point" {
+                            // A free point or vector keeps no expression: its
+                            // value is taken away once it is there.
+                            if undefined && matches!(el.kind.as_str(), "point" | "vector") {
                                 let label = el.label.clone();
                                 let property = Property::UndefinedValue { label };
                                 property
@@ -3688,25 +3693,35 @@ impl Converter {
     }
 }
 
+fn has_nan(texts: &[String]) -> bool {
+    texts.iter().any(|text| text.trim() == "NaN")
+}
+
 /// The line of an object that the file has without a value, as a script
 /// (`SetValue(A, ?)`) or an update of the view left it.
-fn undefined_object(el: &Element) -> Option<String> {
+/// `typed` is a point or vector whose expression is `(?, ?)`.
+fn undefined_object(el: &Element, typed: bool) -> Option<String> {
     use crate::xml::java_double;
+    use geo_kernel::spreadsheet::Address;
     let label = el.label.as_str();
-    let nan = |texts: &[String]| texts.iter().any(|text| text.trim() == "NaN");
     let coords = el.coords.as_ref();
-    let vector_label = is_vector_label(label);
     Some(match el.kind.as_str() {
+        // A vector and a cell are saved with their definition: it must not be
+        // the value that they have for a moment here.
         // `new GeoPoint` is undefined until it gets coordinates.
-        "point" if coords.is_none_or(|c| nan(c)) => {
-            let form = if vector_label { "$point" } else { "" };
-            format!("{label} = {form}(0, 0)")
+        "point" if typed || coords.is_none_or(|c| has_nan(c)) => {
+            if typed || Address::parse(label).is_some() {
+                format!("{label} = $saved($point(0, 0), (?, ?))")
+            } else if is_vector_label(label) {
+                format!("{label} = $point(0, 0)")
+            } else {
+                format!("{label} = (0, 0)")
+            }
         }
-        "vector" if coords.is_some_and(|c| nan(c)) => {
-            let form = if vector_label { "" } else { "$vector" };
-            format!("{label} = {form}(?, ?)")
+        "vector" if typed || coords.is_some_and(|c| has_nan(c)) => {
+            format!("{label} = $saved($vector(0, 0), (?, ?))")
         }
-        "line" if coords.is_some_and(|c| nan(c)) => {
+        "line" if coords.is_some_and(|c| has_nan(c)) => {
             format!("{label}: (?) * x + (?) * y = ?")
         }
         // `GeoConicND.checkDefined`: a number is not finite or all are 0

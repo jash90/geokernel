@@ -231,6 +231,39 @@ fn an_undefined_point_of_a_file_takes_a_value() {
     assert!(c.value(c.id("Q").unwrap()).is_defined());
 }
 
+/// 48c: a vector and a cell are saved with their definition. They stay
+/// undefined and free in each file, until a script gives them a value.
+#[test]
+fn undefined_vectors_and_cells_of_a_file_take_a_value() {
+    let file = r#"<geogebra format="5.0"><construction>
+        <element type="vector" label="v"><coords x="NaN" y="NaN" z="NaN"/></element>
+        <element type="point" label="A1"><coords x="NaN" y="NaN" z="NaN"/></element>
+        <expression label="w" exp="2 * v" type="vector"/><element type="vector" label="w"/>
+        <expression label="M" exp="A1 + (1, 1)" type="point"/><element type="point" label="M"/>
+        </construction></geogebra>"#;
+    let values = |wb: &Workbench| {
+        let c = wb.construction();
+        ["v", "A1", "w", "M"].map(|label| c.value(c.id(label).unwrap()))
+    };
+    let mut wb = Workbench::default();
+    wb.load_bytes(file.as_bytes(), "undefined").unwrap();
+    for _ in 0..2 {
+        wb = reopened("undefined", &wb);
+        assert!(values(&wb).iter().all(|value| !value.is_defined()));
+    }
+    wb.run_line("SetValue(v, (3, 1))").unwrap();
+    wb.run_line("SetValue(A1, (5, 4))").unwrap();
+    let set = values(&wb);
+    assert!(set.iter().all(|value| value.is_defined()), "{set:?}");
+    assert_eq!(values(&reopened("set", &wb)), set);
+    wb.undo();
+    wb.undo();
+    assert!(values(&wb).iter().all(|value| !value.is_defined()));
+    wb.redo();
+    wb.redo();
+    assert_eq!(values(&wb), set);
+}
+
 /// A dragged conic has no definition: it shows the equation of its
 /// coefficients (`GeoConicND.toValueString`), also after the next save.
 #[test]
