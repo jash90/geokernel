@@ -1,0 +1,215 @@
+algebralogic-relation-001: (not saved)
+algebralogic-relation-002: (not saved)
+algebralogic-relation-003: (not saved)
+algebralogic-relation-004: (not saved)
+algebralogic-relation-005: (not saved)
+algebralogic-relation-006: (not saved)
+appliedcalculus-transforms-003: u
+cas-edge-010: s t
+cas-edge-015: r1
+cas-family-001: r1 r2
+cas-family-002: r1 r2
+cas-family-003: r1 r2 r3
+cas-freevariable-001: r1 r2
+cas-freevariable-002: r1 r2
+cas-freevariable-003: r1 r2
+cas-freevariable-004: r1 r2
+cas-freevariable-005: r1 r2
+cas-freevariable-006: r1 r2
+cas-freevariable-007: r1 r2
+cas-freevariable-008: r1 r2
+cas-freevariable-009: r1 r2
+cas-freevariable-010: r1 r2
+cas-freevariable-011: r1 r2
+cas-freevariable-012: r1 r2
+cas-hintobject-003: result
+cas-name-004: r1 r2
+cas-name-014: r1 r2 r3
+cas-rows-001: r1 r2 r3
+cas-rows-002: r1 r2 r3
+cas-rows-003: r1 r2 r3
+cas-rows-004: r1 r2 r3
+cas-rows-005: r1 r2 r3
+cas-rows-006: r1 r2 r3
+cas-rows-007: r1 r2 r3
+cas-rows-008: r1 r2 r3
+cas-rows-009: r1 r2 r3
+cas-shape-001: r1 r2 r3 r4
+cas-shape-002: r1 r2 r3 r4
+cas-shape-003: r1 r2 r3 r4
+cas-shape-004: r1 r2 r3 r4
+cas-shape-005: r1 r2 r3 r4
+cas-shape-006: r1 r2 r3 r4
+cas-shape-008: r1 r2 r3 r4
+cas-shape-010: r1 r2 r3 r4 r5 r6 r7 r8
+cas-shape-012: r1 r2 r3
+cas-shape-021: r5 r6
+cas-shape-022: r1 r2
+cas-shape-024: r1 r2 r3 r4
+cas-shape-026: r1 r2
+cas-shape-033: r1 r2
+cas-solve-012: result
+cas-solve-013: result
+cas-solve-014: result
+cas-solve-015: result
+cas-solve-016: result
+cas-solve-020: result
+cas-solve-024: result
+cas-solve-028: result
+cas-solve-032: result
+cas-solve-039: result
+cas-solve-040: result
+cas-solve-041: result
+cas-solve-045: result
+cas-solve-046: result
+charts-barchart-005: chart
+charts-barchart-006: chart
+conics-axisreview-003: P g r1 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r2 r20 r21 r22 r23 r24 r25 r26 r27 r28 r29 r3 r30 r31 r32 r33 r34 r35 r36 r37 r38 r39 r4 r40 r41 r42 r43 r44 r45 r46 r47 r48 r49 r5 r50 r51 r52 r53 r54 r55 r56 r57 r58 r59 r6 r60 r61 r62 r63 r64 r7 r8 r9
+discrete-upstream-007: b d f
+equations-functions-001: f
+equations-functions-002: f
+equations-functions-003: f
+equations-functions-004: f
+equations-functions-005: f
+equations-functions-006: f
+equations-functions-007: f
+equations-functions-008: f
+equations-functions-009: f
+equations-functions-010: f
+equations-functions-011: f
+equations-functions-012: f
+equations-functions-013: f
+funcanalysis-odeedge-002: s
+funcrest-conditional-003: P c d
+funcrest-conditional-004: aa r
+funcrest-freehandpoints-006: l m
+funcrest-freehandpoints-007: l m
+funcrest-slowplot-001: g u v
+funcrest-slowplot-002: g h u
+funcrest-slowplot-003: g u
+funcrest-slowplot-004: g u v
+funcrest-slowplot-005: g v w
+funcrest-slowplot-006: g h u v
+funcrest-slowplot-007: g u v
+funcrest-slowplot-008: g v
+funcrest-slowplot-009: g h k q
+funcrest-slowplot-010: g
+funcrest-slowplot-011: g u
+funcrest-slowplot-012: g u
+funcrest-slowplot-013: g u
+funcrest-slowplot-014: g u
+funcrest-slowplot-015: g h k
+geomclip-carrier-001: (not opened)
+geomclip-carrier-002: (not opened)
+geomclip-carrier-003: (not opened)
+geomclip-carrier-004: (not opened)
+geomclip-carrier-005: s_{1} s_{2}
+geomextras-rigidpolygon-001: D E F d e f p
+geomextras-rigidpolygon-002: D E F d e f p
+geomforms-rigidpolygon-002: D E F d e f q
+geomforms-rigidpolygon-003: D E F d e f q
+georestclip-homogeneous-001: (not opened)
+georestclip-longcarrier-001: (not opened)
+georestclip-longpath-001: (not saved)
+georestclip-paths-001: (not opened)
+georestclip-region-001: (not opened)
+implicit-barycentric-002: c
+implicit-trianglecurve-001: c
+implicit-trianglecurve-002: c
+implicit-trianglecurve-003: c
+infinity-commands-006: A' B' C' M
+infinity-commands-007: A' B' C' M
+inlineargs-equations-024: (not opened)
+intersectconics-pencil-002: R
+intersections-circles-001: R
+intersections-conicline-004: R
+intersections-slotreview-005: R
+intersections-upstreamconics-007: R
+intersections-upstreamconics-008: R
+intersections-upstreamconics-011: R
+intersections-upstreamconics-012: R
+intersections-upstreamconics-019: R
+intersections-upstreamconics-020: R
+intersections-upstreamconics-029: R
+intersections-upstreamconics-030: R
+keptvalues-pointgrowth-002: +B
+lineconic-parabola-001: R
+lineconic-tangent-001: R
+logic-defined-008: d
+logic-definedreview-004: b
+matrixdilate-applypoly-001: A' A'_{1} B' B'_{1} C' C'_{1} a' b' c' q t
+matrixdilate-applypoly-002: A' A'_{1} B' B'_{1} C' C'_{1} a' b' c' q t
+misc-alias-004: (not opened)
+misc-alias-005: (not opened)
+outlying-arcline-001: R
+outlying-arcs-001: P
+outlying-raycircle-001: T
+outlying-relation-001: (not saved)
+outlying-sector-001: P Q
+outlying-segmentcircle-001: T
+relationreview-arcs-001: (not saved)
+relationreview-asymptotes-001: (not saved)
+relationreview-conics-001: (not saved)
+relationreview-conics-002: (not saved)
+relationreview-paths-001: (not saved)
+relationreview-paths-002: (not saved)
+relationreview-polygons-001: (not saved)
+relationreview-segments-001: (not saved)
+relationreview-vectors-001: (not saved)
+rigidvertices-segment-001: C (point -> segment) a b c p s (segment -> point)
+scriptdata-datafunction-016: (not saved)
+transform-anglearg-006: A' B' E' a' b' e' m
+transform-anglearg-017: A' B' E' a' b' e' m
+transform-chain-006: A' A'' A''' B' B'' B''' C' C'' C''' a' a'' a''' b' b'' b''' c' c'' c''' q r s
+transform-dilate-009: A' B' E' a' b' e' m
+transform-dilate-010: A' B' E' m
+transform-dilate-022: A' B' E' a' b' e' m
+transform-dilate-023: A' B' E' m
+transform-mirrorline-009: A' B' E' a' b' e' m
+transform-mirrorline-010: A' B' E' m
+transform-mirrorline-022: A' B' E' a' b' e' m
+transform-mirrorline-023: A' B' E' m
+transform-mirrorpoint-017: A' B' E' a' b' e' m
+transform-mirrorpoint-018: A' B' E' a' b' e' m
+transform-mirrorpoint-019: A' B' E' m
+transform-mirrorpoint-020: A' B' E' m
+transform-polychain-001: A' A'' A''' B' B'' B''' E' E'' E''' F G H a' a'' a''' b' b'' b''' e' e'' e''' f_1 g h q r s t
+transform-polychain-002: A' A'' A''' B' B'' B''' C D E' E'' E''' F' F'' F''' G H a' a'' a''' b' b'' b''' c d e' e'' e''' f' f'' f''' g h q r s t
+transform-polychain-003: A' A'' A''' B' B'' B''' E' E'' E''' F G H a' a'' a''' b' b'' b''' e' e'' e''' f_1 g_1 h q r s t
+transform-rotate-009: A' B' E' a' b' e' m
+transform-rotate-010: A' B' E' m
+transform-rotate-022: A' B' E' a' b' e' m
+transform-rotate-023: A' B' E' m
+transform-shear-008: A' B' E' a' b' e' m
+transform-shear-019: A' B' E' a' b' e' m
+transform-shear-030: A' B' E' a' b' e' m
+transform-shear-041: A' B' E' a' b' e' m
+transform-shear-052: A' B' E' a' b' e' m
+transform-shear-063: A' B' E' a' b' e' m
+transform-shear-074: A' B' E' a' b' e' m
+transform-stretch-008: A' B' E' a' b' e' m
+transform-stretch-019: A' B' E' a' b' e' m
+transform-stretch-030: A' B' E' a' b' e' m
+transform-stretch-041: A' B' E' a' b' e' m
+transform-stretch-052: A' B' E' a' b' e' m
+transform-stretch-063: A' B' E' a' b' e' m
+transform-stretch-074: A' B' E' a' b' e' m
+transform-stretchvec-008: A' B' E' a' b' e' m
+transform-stretchvec-015: A' B' E' a' b' e' m
+transform-translate-003: A' B' E' a' b' e' m
+transform-translate-004: A' B' E' m
+transform-translate-009: A' A'' B' B'' C' C'' a' a'' b' b'' c' c'' q r
+transform-undefvec-001: A' B' E' m
+transform-undefvec-002: A' B' E' a' b' e' m
+transformsfix-labels-001: A A' B B' C C' D D' K' K'' K''' L' L'' L''' M' M'' M''' N' N'' N''' a a' b b' c c' d d' k' k'' k''' l' l'' l''' m' m'' m''' ma mb mc md mf n' n'' n'''
+transformsfix-labels-002: A A' B B' C C' K' K'' K''' L' L'' L''' M' M'' M''' a a' b b' c c' k' k'' k''' l' l'' l''' m' m'' m''' ma mb mc md mf
+transformsfix-labels-003: A' A'' A''' B' B'' B''' C' C'' C''' D D' E E' J J' a' a'' a''' b' b'' b''' c' c'' c''' d d' e e' j j' ma mb mc md mf
+transformsfix-labels-004: A' A'' A''' B' B'' B''' C' C'' C''' D' D'' D''' E' E'' E''' F F' G G' H H' I I' J J' a' a'' a''' b' b'' b''' c' c'' c''' d' d'' d''' e' e'' e''' f f' g g' h h' i i' j j' ma mb mc md mf
+transformsfix-labels-005: A A' B B' C C' P' P'' P''' Q' Q'' Q''' R' R'' R''' a a' b b' c c' ma mb mc md mf p' p'' p''' q' q'' q''' r' r'' r'''
+transformsfix-labels-006: A A' A'' A''' B B' B'' B''' C C' C'' C''' D E F a a' a'' a''' b b' b'' b''' c c' c'' c''' d e f ma mb mc md mf
+transformsfix-labels-007: A A' B B' C C' X' X'' X''' Y' Y'' Y''' Z' Z'' Z''' a a' b b' c c' ma mb mc md mf x' x'' x''' y' y'' y''' z' z'' z'''
+transformsfix-labels-008: A' B' E' a' b' e' m s t
+transformsfix-labels-009: A' A'_{1} B' B'_{1} C D E' E'_{1} F a' a'_{1} b' b'_{1} c d e' e'_{1} f q r s t
+transformsfix-shear-006: A' B' E' a' b' e' m
+transformsreview-polyline-001: A' A'' B' B'' E' E'' m n s t
+vectorforms-position-003: (not saved)

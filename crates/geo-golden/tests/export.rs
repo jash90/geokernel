@@ -24,6 +24,8 @@ mod chart_parts;
 mod frozen;
 #[path = "export/options.rs"]
 mod options;
+#[path = "export/reopen.rs"]
+mod reopen;
 #[path = "export/toolbars.rs"]
 mod toolbars;
 #[path = "export/views.rs"]
