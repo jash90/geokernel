@@ -1466,8 +1466,11 @@ impl Workbench {
     /// app). It walks the whole journal, so it is meant for such moments and
     /// never for every change; the desktop window calls neither function.
     pub fn snapshot_text(&self) -> String {
-        let mut log = self.log.clone();
         let c = self.construction();
+        let mut log = self
+            .log
+            .without_unseen(c)
+            .unwrap_or_else(|| self.log.clone());
         log.forget_tool_conditions(c.replaced_tool_conditions().map(|id| c.label(id)));
         format!(
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",

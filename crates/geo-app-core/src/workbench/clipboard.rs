@@ -307,9 +307,8 @@ impl Workbench {
     /// Copies the entire construction for Insert File.
     pub fn copy_for_insert(&self) -> Result<Option<Clipboard>, String> {
         let c = &self.construction;
-        let labels = c
-            .ids()
-            .filter(|&id| !is_internal(c, id) && !c.is_blank_cell(id))
+        let labels = self
+            .object_ids()
             .map(|id| c.label(id).to_owned())
             .collect::<Vec<_>>();
         let mut clipboard = self.copy_selection(&labels, true)?;
@@ -387,7 +386,9 @@ impl Workbench {
         let mut checked = BTreeSet::new();
         for &id in objects.list.iter().rev() {
             for child in c.direct_dependents(id) {
-                let Some((at, entry)) = graph.entry(child) else {
+                // Without a label the command is in no file.
+                let listed = |_: &_| !c.awaits_first_label(child);
+                let Some((at, entry)) = graph.entry(child).filter(listed) else {
                     continue;
                 };
                 if taken.contains(&at) || !checked.insert(at) {
@@ -487,7 +488,8 @@ impl Workbench {
             })
             .map(|(_, id)| id)
             .filter(labelled)
-            .filter(|&&id| self.is_visible(id))
+            // What is not defined is not visible there (`GeoElement.isEuclidianVisible`).
+            .filter(|&&id| self.is_visible(id) && c.value(id).is_defined())
             .map(label)
             .collect();
         // A list the reference does not draw writes no `<show>`, so its copy
@@ -1069,7 +1071,7 @@ impl Workbench {
         while let Some(id) = pending.pop() {
             pending.extend(next(id).into_iter().filter(|&id| seen.insert(id)));
         }
-        seen.retain(|&id| !is_internal(c, id));
+        seen.retain(|&id| !is_internal(c, id) && !c.awaits_first_label(id));
         seen
     }
 

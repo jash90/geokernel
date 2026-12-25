@@ -224,6 +224,124 @@ cases.case("latebare", ["A = (0, 0)", "B = (2, 0)", "c = Circle(A, 1)", "g = Lin
 cases.case("latebare", ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)", "f = 3", "g_{1} = 4"], [
     run("Tangent(P, c)"), run("Tangent(P, c)"), run("Vertex(c)"), reload,
 ])
+
+# A command of lines without a defined line is not listed. It waits for the
+# update that defines one, and a document that is made again before that, by an
+# undo, a redo or a file, does not have it.
+CIRCLE = ["A = (0, 0)", "P = (0.5, 0)", "c = Circle(A, 1)"]
+UNSEEN = run("t = Tangent(P, c)")
+OUTSIDE = mv("P", 2, 0)
+cases.case("waitingtangent", CIRCLE, [UNSEEN, OUTSIDE, undo, OUTSIDE, reload])
+cases.case("waitingtangent", CIRCLE, [UNSEEN, OUTSIDE, undo, redo, undo, undo, redo])
+# On the circle both lines are defined, and inside it they stay listed.
+cases.case("waitingtangent", CIRCLE, [
+    UNSEEN, mv("P", 1, 0), mv("P", 0.5, 0), run("u = 1"), undo, reload, OUTSIDE,
+])
+cases.case("waitingreload", CIRCLE, [UNSEEN, reload, OUTSIDE])
+ELLIPSE = ["k = 1", "c: x^2 + k y^2 = 4"]
+for command in ["a = Asymptote(c)", "d = Directrix(c)"]:
+    cases.case("waitinglines", ELLIPSE, [run(command), setn("k", -1), setn("k", 1), undo, reload])
+SKEW = ["A = (0, 0)", "B = (1, 0)", "C = (0, 2)", "D = (1, 3)", "g = Line(A, B)", "h = Line(C, D)"]
+BISECTOR = run("t = AngularBisector(g, h)")
+cases.case("waitinglines", SKEW, [mv("D", 0, 2), BISECTOR, mv("D", 1, 3), undo, reload])
+cases.case("waitinglines", ["A = (0, 0)", "B = (2, 0)", "c = Circle((0, 0), 1)", "g = Line(A, B)"], [
+    mv("B", 0, 0), run("t = Tangent(g, c)"), mv("B", 1, 0), undo, reload,
+])
+# Parallel lines have one bisector.
+cases.case("waitinglines", SKEW, [
+    mv("D", 0, 2), BISECTOR, mv("D", 1, 2), mv("D", 0, 2), mv("D", 1, 3), undo, undo, undo, reload,
+])
+cases.case("waitingcommon", ["A = (0, 0)", "B = (0.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"], [
+    run(COMMON), mv("B", 3.5, 0), mv("B", 6, 0), undo, undo, mv("B", 6, 0),
+])
+cases.case("waitingcommon", ["A = (0, 0)", "B = (3.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"], [
+    run(COMMON), mv("B", 6, 0), mv("B", 3.5, 0), undo, reload,
+])
+# Only some of its lines are defined then. The others wait for the typed name,
+# in a document that is made again for default ones.
+NESTED = ["A = (0, 0)", "B = (0.5, 0)", "c = Circle(A, 3)", "d = Circle(B, 1)"]
+INSIDE, CROSSING, APART = mv("B", 0.5, 0), mv("B", 3.5, 0), mv("B", 6, 0)
+for steps in [
+    [CROSSING, reload, APART, undo, reload],
+    [CROSSING, undo, redo, APART, reload],
+    [CROSSING, INSIDE, reload, CROSSING, APART],
+    [APART, CROSSING, reload, APART, INSIDE, undo],
+    [CROSSING, run('Rename(t, "s")'), APART, undo, reload],
+    [CROSSING, run("Delete(t)"), APART],
+    [CROSSING, run("q = Slope(t)"), APART, undo, reload, APART],
+]:
+    cases.case("waitingpart", NESTED, [run(COMMON), *steps])
+for steps in [[CROSSING, reload, APART, undo, reload], [CROSSING, INSIDE, reload, CROSSING, APART]]:
+    cases.case("waitingpart", NESTED, [run("Tangent(c, d)"), *steps])
+NONE, ONE, BOTH = mv("D", 0, 2), mv("D", 1, 2), mv("D", 1, 3)
+for steps in [
+    [ONE, reload, BOTH, undo, reload],
+    [ONE, undo, redo, BOTH, reload],
+    [ONE, NONE, reload, BOTH, undo],
+    [BOTH, ONE, reload, BOTH, NONE, undo],
+    [ONE, run('Rename(t, "s")'), BOTH, undo, reload],
+    [ONE, run("q = Slope(t)"), BOTH, undo, reload, BOTH],
+]:
+    cases.case("waitingpart", SKEW, [NONE, BISECTOR, *steps])
+BARE = run("Tangent(P, c)")
+cases.case("waitingbare", CIRCLE, [BARE, OUTSIDE, undo, reload, OUTSIDE])
+cases.case("waitingbare", ["A = (0, 0)", "P = (2, 0)", "c = Circle(A, 1)"], [BARE, mv("P", 0, 0), undo, reload])
+cases.case("waitingbare", ["A = (0, 0)", "P = (1, 0)", "c = Circle(A, 1)"], [
+    BARE, OUTSIDE, undo, OUTSIDE, reload,
+])
+cases.case("waitingbare", CIRCLE, [BARE, mv("P", 1, 0), mv("P", 0.5, 0), reload, OUTSIDE, undo])
+# A command that is gone holds no name.
+CONICS = ["k = 2", "c: x^2 + k y^2 = 4", "d: x^2 + k y^2 = 9"]
+for gone in [[undo, redo], [reload]]:
+    cases.case("waitingbare", CONICS, [
+        run("Asymptote(c)"), *gone, run("f = Asymptote(d)"), setn("k", -4), run("u = 1"), undo, reload,
+    ])
+EDITED = CIRCLE + ["Z = (9, 9)"]
+cases.case("waitingedits", EDITED, [UNSEEN, run("Delete(Z)"), OUTSIDE, undo, undo])
+cases.case("waitingedits", EDITED, [
+    UNSEEN, run('Rename(P, "Q")'), run('Rename(c, "e")'), mv("Q", 2, 0), undo, undo,
+])
+cases.case("waitingedits", EDITED, [UNSEEN, run("Delete(P)"), run("P = (2, 0)"), undo, undo])
+cases.case("waitingedits", EDITED, [UNSEEN, run("UpdateConstruction()"), OUTSIDE, undo])
+# The undo of a step that changes only the view, too.
+for line in ["ZoomIn(2)", "ShowAxes(false)", 'SetColor(A, "Red")']:
+    cases.case("waitingview", CIRCLE, [UNSEEN, run(line), undo, OUTSIDE])
+# It has a construction step all the same.
+cases.case("waitingorder", CIRCLE, [run("s = ConstructionStep()"), UNSEEN, run("Q = (1, 1)"), undo])
+# A new definition of an object that others read makes the construction again,
+# but not another constant, nor one of an object that nothing reads.
+cases.case("waitingredefine", CIRCLE + ["B = (3, 3)", "C = (4, 4)", "l = Line(B, C)"], [
+    UNSEEN, run("C = B + (1, 0)"), OUTSIDE, undo,
+])
+cases.case("waitingredefine", CIRCLE + ["B = (3, 3)", "C = (4, 4)"], [
+    UNSEEN, run("C = B + (1, 0)"), OUTSIDE, undo,
+])
+RADIUS = ["A = (0, 0)", "P = (0.5, 0)", "k = 2", "r = 1", "c = Circle(A, r)"]
+for line in ["r = k / 2", "c = Circle(A, 0.9)", "c = Circle(A, k / 2)", "c: x^2 + y^2 = 1"]:
+    cases.case("waitingredefine", RADIUS, [UNSEEN, run(line), OUTSIDE, undo])
+cases.case("waitingredefine", RADIUS, [UNSEEN, run("P = A + (0.5, 0)"), setn("r", 0.2), undo])
+cases.case("waitingredefine", RADIUS, [UNSEEN, run("r = 0.9"), run("r = 1 / 2 + 0.1"), run("k = r + 1"), OUTSIDE, undo])
+FUNCTION = ["r = 2", "f(x) = x^2", "y1 = f(2)"]
+RING = ["d = Circle(A, 3)", "X = Point(d)"]
+for script, line in [
+    (["C = A + (1, 0)", "n = x(C)"], "C = A + (2, 0)"),
+    (FUNCTION, "f(x) = x + r"),
+    (FUNCTION, "f(x) = Derivative(x^3)"),
+    (RING, "d = Circle(A, 30°)"),
+    (RING, "d = Circle(A, (3, 5))"),
+    (["q = Sequence(j^2, j, 1, 3)", "n = Length(q)"], "q = Sequence(j^2, j, 1, 4)"),
+    (["g: y = 0", "X = Point(g)"], "g: x^2 + y^2 = 4"),
+]:
+    cases.case("waitingredefine", CIRCLE + script, [UNSEEN, run(line), OUTSIDE, undo])
+for script, lines in [
+    (["C = (4, 4)", "n = x(C)"], ["C = (5, 5)", "C = (1, 1) + (2, 3)"]),
+    (FUNCTION, ["f(x) = x^3", "f(x) = If(x > 0, x)", "f(r) = r^2"]),
+    (["α = 30°", "β = 2 α"], ["α = 45°"]),
+    (["s = Slider(1, 5)", "n = s + 1"], ["s = 2", "s = 1 / 0", "s = Slider(1, 6)"]),
+    (["e: x^2 + y^2 = 4", "X = Point(e)"], ["e: x^2 + y^2 = 5", "e: y = x^2"]),
+    (RING, ["d = Circle(A, 4)", "d = Circle(A, sqrt(2))"]),
+]:
+    cases.case("waitingredefine", CIRCLE + script, [UNSEEN, *map(run, lines), OUTSIDE, undo])
 for case in cases.cases:
     case["track_live_labels"] = True
 cases.write()

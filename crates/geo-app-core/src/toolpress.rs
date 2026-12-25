@@ -269,6 +269,12 @@ fn label_each_output(
     let Some(Ok(count)) = geo_kernel::script::multi_output_count(c, rhs) else {
         return;
     };
+    // Nothing is listed before an update defines one of the lines.
+    if geo_kernel::script::has_no_defined_line(c, rhs) {
+        let others = ", \"\"".repeat(count - 1);
+        *last = format!("{{\"{label}\"{others}}} = {rhs}");
+        return;
+    }
     // Two circles that cross: the tangents that are not defined get their
     // names later.
     let defined = (kind == Kind::Line)

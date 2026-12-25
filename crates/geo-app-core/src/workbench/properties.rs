@@ -1109,6 +1109,7 @@ impl Workbench {
                 return Err(EditError::InvalidValue);
             }
         }
+        self.settle_output_labels();
         if self.construction.len() != old_len {
             self.objects_changed();
         }

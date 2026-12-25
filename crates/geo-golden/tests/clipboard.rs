@@ -327,7 +327,7 @@ fn current(app: &App, recorded: &State, start: &State) -> State {
 fn the_clipboard_and_the_selection_agree_with_the_recording() {
     let text = include_str!("fixtures/clipboard.json");
     let recording: Recording = serde_json::from_str(text).unwrap();
-    assert_eq!(recording.cases.len(), 124);
+    assert_eq!(recording.cases.len(), 137);
     let mut report = String::new();
     for case in &recording.cases {
         let mut app = open(&case.script, &case.states[0]);

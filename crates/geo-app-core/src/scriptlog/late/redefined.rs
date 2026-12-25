@@ -121,8 +121,11 @@ impl Log {
             };
             names.resize(slots.len(), other);
         }
-        // The new object is the first output, and it gets the old name.
-        names[0] = label.to_owned();
+        // The new object is the first output, and it gets the old name. A
+        // command that is not listed stays so without a defined line.
+        if count > 0 || c.awaited_label(target) != Some(&LateLabel::Unseen) {
+            names[0] = label.to_owned();
+        }
         Some(slot_line(typed, names.into_iter()))
     }
 }

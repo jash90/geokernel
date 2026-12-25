@@ -107,10 +107,17 @@ fn tangent(document: Document, more: &str) -> Workbench {
     wb
 }
 
+/// The journal as a text has it: without a command that is not listed.
+fn written(wb: &Workbench) -> Log {
+    let listed = wb.log.without_unseen(&wb.construction);
+    listed.unwrap_or_else(|| wb.log.clone())
+}
+
 /// The journal makes the document again, by each of its readers.
 pub(super) fn assert_replays(wb: &Workbench, what: &str) {
     assert_rebuilds(wb, what);
-    let (c, _) = Log::load(&wb.log.to_script()).unwrap_or_else(|e| panic!("{what}: {e}"));
+    let text = written(wb).to_script();
+    let (c, _) = Log::load(&text).unwrap_or_else(|e| panic!("{what}: {e}"));
     assert_same(wb, &c, &format!("{what}: the script"));
 }
 
@@ -122,7 +129,9 @@ fn assert_same(wb: &Workbench, c: &geo_kernel::Construction, what: &str) {
         let made = c.value(id);
         assert_eq!(format!("{made:?}"), format!("{value:?}"), "{what}: {label}");
     }
-    let made = crate::scriptlog::object_ids(c).count();
+    // Only the journal has a command that is not listed.
+    let listed = |&id: &geo_kernel::Id| !c.awaits_first_label(id);
+    let made = crate::scriptlog::object_ids(c).filter(listed).count();
     assert_eq!(made, live.len(), "{what}");
 }
 
@@ -130,7 +139,7 @@ fn assert_rebuilds(wb: &Workbench, what: &str) {
     let (c, kept) = wb.log.rebuild().unwrap_or_else(|e| panic!("{what}: {e}"));
     assert_same(wb, &c, &format!("{what}: the rebuild"));
     assert_eq!(kept, wb.log, "{what}");
-    let text = wb.log.to_labelled_script();
+    let text = written(wb).to_labelled_script();
     let (c, _, rejected) = Log::load_tolerant(&text, true).unwrap();
     assert!(rejected.is_empty(), "{what}: {rejected:?}\n{text}");
     assert_same(wb, &c, &format!("{what}: the snapshot"));

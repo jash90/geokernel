@@ -806,7 +806,7 @@ impl Construction {
         self.set_slider_increment(id, step);
         // MyXMLHandler keeps the NumberValue of a step expression.
         if step.is_some() && crate::expr::plain_number(source).is_none() {
-            self.slider_animation_options.entry(id).or_default()[0] = Some(source.to_owned());
+            self.set_slider_animation_options(id, &[source]);
         }
         // the animation an object gets when it starts follows the increment
         let Some(mut animation) = self.animation_or_fresh(id) else {

@@ -681,6 +681,13 @@ impl Construction {
             && style.list_selection() != self.appearance(id).list_selection();
         let background_changed = style.text_background != self.appearance(id).text_background;
         let dynamic_color_changed = style.dynamic != self.appearance(id).dynamic;
+        let animation = style.saved_animation.iter();
+        let animation = animation.flat_map(|saved| [&saved.step, &saved.speed]);
+        let texts = style.dynamic.channels.iter().chain(animation).flatten();
+        let anchor = style.file_tags.get("startPoint").into_iter().flatten();
+        for text in texts.chain(anchor.map(|(_, text)| text)) {
+            self.show_named_outputs(text);
+        }
         self.appearances.insert(id, style);
         let angles_updated =
             angle_changed && matches!(self.def(id), Def::Expr(def) if self.update_expr(id.0, def));

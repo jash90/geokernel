@@ -216,7 +216,8 @@ fn the_head_for_a_new_definition_has_no_list_of_one_name() {
     }
     for mut wb in documents("A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)") {
         wb.run_line("Tangent(P, c)").unwrap();
-        assert!(wb.snapshot_text().contains("{f, \"\"} = Tangent(P, c)"));
+        let text = wb.log.to_script();
+        assert!(text.contains("{\"f\", \"\"} = Tangent(P, c)"));
         assert_eq!(wb.redefinition_head("f").as_deref(), Some("f ="));
         wb.run_line("f = Line(A, P)").unwrap();
         assert_replays(&wb, "a new definition");

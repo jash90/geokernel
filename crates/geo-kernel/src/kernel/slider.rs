@@ -285,6 +285,9 @@ impl Construction {
                 *option = Some(arg.to_owned());
             }
         }
+        for arg in args {
+            self.show_named_outputs(arg);
+        }
     }
 
     fn slider_bound(&mut self, owner: Option<Id>, source: &str) -> Result<Bound, String> {
