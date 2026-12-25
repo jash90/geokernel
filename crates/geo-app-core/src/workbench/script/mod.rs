@@ -36,7 +36,7 @@
 //!
 //! The objects an animation frame moves are updated too. The frames store
 //! no undo step; what their scripts change is journaled, and is one step
-//! for the whole animation run ([`Workbench::frame_events`]).
+//! for the whole animation run, after a drag none ([`Workbench::frame_events`]).
 //!
 //! A script must end: a text longer than [`MAX_SCRIPT_BYTES`] does not run,
 //! one event runs at most [`MAX_LINES`] lines, nests at most [`MAX_DEPTH`]
@@ -751,7 +751,8 @@ impl Workbench {
     /// recorded by the first frame whose scripts change something: undo
     /// gives the document before it, and the animation plays on with a step
     /// for what its scripts change from then on. The frames that follow a
-    /// change by hand join the step on top.
+    /// change by hand join the step on top; what those after a drag change is
+    /// in no step.
     fn frame_events(&mut self, moved: &[String]) {
         self.scripting.in_frame = true;
         let top = self.start();
@@ -897,7 +898,8 @@ impl Workbench {
         if self.scripting.in_frame && !self.in_script_group {
             let state = |wb: &Self| (wb.version, wb.rebuilds, wb.camera, wb.undo.depth());
             let before = state(self);
-            let last = self.scripting.frame_step;
+            // a step here would start before the drag and take it back
+            let last = self.scripting.frame_step || self.unstored_before.is_some();
             self.in_last_step(last, |wb| wb.run_event(event, target, &text, argument));
             // within a drag the step is the one of the drag, which a cancel
             // takes back

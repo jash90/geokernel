@@ -27,10 +27,12 @@ pub(super) enum Step {
     /// Rubs objects out in one drag of the eraser.
     Rub(&'static [&'static str]),
     Line(&'static str),
+    /// One frame of the animations.
+    Frame,
     Undo,
     Redo,
 }
-use Step::{Body, Label, Line, More, Number, Pen, Point, Redo, Rub, Short, Turn, Undo};
+use Step::{Body, Frame, Label, Line, More, Number, Pen, Point, Redo, Rub, Short, Turn, Undo};
 
 /// The lines typed between the drags of the recordings.
 pub(super) const Z: Step = Line("Z = (-4, 3)");
@@ -185,6 +187,8 @@ pub(super) fn play(wb: &mut Workbench, step: &Step, moves: u32, window: bool) {
             wb.end_gesture();
         }),
         Line(line) => frame(wb, window, |wb| wb.run_line(line).unwrap()),
+        // five frames a second: one step of the slider
+        Frame => frame(wb, window, |wb| _ = wb.animate(5.0)),
         Undo => frame(wb, window, |wb| _ = wb.undo()),
         Redo => frame(wb, window, |wb| _ = wb.redo()),
     }
@@ -918,4 +922,31 @@ fn a_point_with_a_lower_case_name_stays_a_point_at_the_undo_of_its_drag() {
         }
     }
     assert!(typed.is_some());
+}
+
+/// The reference stores nothing for the frames of an animation.
+#[test]
+fn what_an_animation_changes_after_a_drag_is_in_no_step() {
+    let script = "A = (0, 0)\nk = 0\na = Slider(0, 5, 0.1)";
+    let after_a_drag = [
+        (Line("StartAnimation(a)"), "A(0, 0) k=0 a=0"),
+        (Point("A", 1.0, 1.0), "A(1, 1) k=0 a=0"),
+        (Frame, "A(1, 1) k=1 a=0.1"),
+        (Undo, "A(0, 0) k=1 a=0.1"),
+        (Redo, "A(1, 1) k=1 a=0.1"),
+    ];
+    check(script, &[("a", "update", COUNT)], 1, &after_a_drag);
+    let before_a_step = [
+        (Line("StartAnimation(a)"), "A(0, 0) k=0 a=0"),
+        (Point("A", 1.0, 1.0), "A(1, 1) k=0 a=0"),
+        (Frame, "A(1, 1) k=1 a=0.1"),
+        (Z, "A(1, 1) k=1 a=0.1 Z(-4, 3)"),
+        // the reference takes the slider back too; here a playing one stays
+        // where it is
+        (Undo, "A(0, 0) k=0 a=0.1"),
+        (Undo, "A(0, 0) k=0 a=0.1"),
+        (Redo, "A(1, 1) k=0 a=0.1"),
+        (Redo, "A(1, 1) k=1 a=0.1 Z(-4, 3)"),
+    ];
+    check(script, &[("a", "update", COUNT)], 1, &before_a_step);
 }
