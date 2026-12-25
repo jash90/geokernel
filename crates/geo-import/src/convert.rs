@@ -1275,24 +1275,30 @@ impl Converter {
                     );
                 }
                 let rhs = format!("If({})", inputs.join(", "));
-                let result = if let Some(el) = element {
-                    expression_kind(&el.kind).and_then(|kind| {
-                        let rhs = match (kind, variables) {
-                            (Kind::Function | Kind::FunctionNVar, Some(parameters)) => {
-                                if !parameters.split(',').all(|name| is_label(name.trim())) {
-                                    return Err(
-                                        "unsupported function parameter in saved command".into()
-                                    );
-                                }
+                // `AlgoIf` gives a copy of any element, also of one that no
+                // expression makes: an arc or a polygon.
+                let kind = element.and_then(|el| expression_kind(&el.kind).ok());
+                let result = match (kind, variables) {
+                    (None, _) => {
+                        expression_line(&rhs).map(|rhs| (format!("{label} = {rhs}"), None))
+                    }
+                    (Some(Kind::Function | Kind::FunctionNVar), Some(parameters))
+                        if !parameters.split(',').all(|name| is_label(name.trim())) =>
+                    {
+                        Err("unsupported function parameter in saved command".into())
+                    }
+                    (Some(kind), variables) => {
+                        let rhs = match variables {
+                            Some(parameters)
+                                if matches!(kind, Kind::Function | Kind::FunctionNVar) =>
+                            {
                                 format!("{label}({parameters}) = {rhs}")
                             }
                             _ => rhs,
                         };
                         object_expression(&self.kernel, label, kind, &rhs)
                             .map(|line| (line, Some(kind)))
-                    })
-                } else {
-                    expression_line(&rhs).map(|rhs| (format!("{label} = {rhs}"), None))
+                    }
                 };
                 return self.accept_expression(label, name, result, None);
             }
@@ -3432,6 +3438,7 @@ impl Converter {
                                         | Kind::Function
                                         | Kind::List
                                         | Kind::Curve
+                                        | Kind::Boolean
                                 )
                             ) || matches!(self.kernel.def(id), Def::Conditional { .. })
                                 || !self.kernel.tools().is_empty())

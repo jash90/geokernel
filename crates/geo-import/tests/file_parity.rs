@@ -568,3 +568,34 @@ fn free_objects_without_a_value_are_undefined() {
         assert_eq!(c.value(c.id("t").unwrap()), geo_kernel::Value::Bool(false));
     }
 }
+
+/// `If` gives a copy of any element, and a condition can ask for a polygon
+/// that is written in it.
+#[test]
+fn conditions_read_arcs_and_polygons() {
+    let imported = ok(
+        "<element type=\"point\" label=\"A\"><coords x=\"0\" y=\"0\" z=\"1\"/></element>
+         <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"0\" z=\"1\"/></element>
+         <element type=\"point\" label=\"C\"><coords x=\"0\" y=\"3\" z=\"1\"/></element>
+         <element type=\"boolean\" label=\"b\"><value val=\"true\"/></element>
+         <command name=\"CircleArc\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"k\"/></command>
+         <command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"p\"/></command>
+         <command name=\"PolyLine\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"l\"/></command>
+         <command name=\"If\"><input a0=\"b\" a1=\"k\"/><output a0=\"d\"/></command>
+         <element type=\"conicpart\" label=\"d\"/>
+         <command name=\"If\"><input a0=\"b\" a1=\"p\"/><output a0=\"q\"/></command>
+         <element type=\"polygon\" label=\"q\"/>
+         <command name=\"If\"><input a0=\"b\" a1=\"l\"/><output a0=\"m\"/></command>
+         <element type=\"polyline\" label=\"m\"/>
+         <expression label=\"t\" exp=\"!Defined(Polygon(A, B, C))\" type=\"boolean\"/>
+         <element type=\"boolean\" label=\"t\"><value val=\"false\"/></element>",
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    for (label, source) in [("d", "k"), ("q", "p"), ("m", "l")] {
+        let [label, source] = [label, source].map(|label| c.id(label).unwrap());
+        assert_eq!(c.kind(label), c.kind(source));
+        assert!(c.value(label).is_defined());
+    }
+    assert_eq!(c.value(c.id("t").unwrap()), geo_kernel::Value::Bool(false));
+}

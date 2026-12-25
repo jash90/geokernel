@@ -63,11 +63,8 @@ cas-solve-045: result
 cas-solve-046: result
 charts-barchart-005: chart
 charts-barchart-006: chart
-conics-axisreview-003: P g r1 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r2 r20 r21 r22 r23 r24 r25 r26 r27 r28 r29 r3 r30 r31 r32 r33 r34 r35 r36 r37 r38 r39 r4 r40 r41 r42 r43 r44 r45 r46 r47 r48 r49 r5 r50 r51 r52 r53 r54 r55 r56 r57 r58 r59 r6 r60 r61 r62 r63 r64 r7 r8 r9
 discrete-upstream-007: b d f
 funcanalysis-odeedge-002: s
-funcrest-conditional-003: P c d
-funcrest-conditional-004: aa r
 funcrest-freehandpoints-006: l m
 funcrest-freehandpoints-007: l m
 funcrest-slowplot-001: g u v
@@ -104,8 +101,6 @@ implicit-trianglecurve-002: c
 implicit-trianglecurve-003: c
 inlineargs-equations-024: s_{1}
 keptvalues-pointgrowth-002: +B
-logic-defined-008: d
-logic-definedreview-004: b
 misc-alias-004: q_{1}
 misc-alias-005: q_{1}
 outlying-relation-001: (not saved)
