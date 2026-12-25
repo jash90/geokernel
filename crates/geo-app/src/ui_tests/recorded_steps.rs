@@ -311,3 +311,22 @@ fn the_space_bar_edits_the_selected_input_box() {
     let c = h.state().wb.construction();
     assert_eq!(c.numeric_value("c"), Some(7.0));
 }
+
+/// `CmdSelectObjects` gives an input box the keyboard whatever the tool is.
+/// A press elsewhere ends the edit and keeps its text.
+#[test]
+fn a_script_edits_an_input_box_with_any_tool() {
+    let case = scenario("focus_with_the_point_tool");
+    let mut h = window(&case);
+    assert_eq!(h.state().tool.tool(), Tool::Point);
+    perform(&mut h, &case["events"][0]);
+    let edit = h.state().input_box_edit.as_ref().unwrap();
+    assert_eq!((&*edit.label, &*edit.text), ("n", "1"));
+    h.event(Event::Text("8".into()));
+    h.run();
+    let origin = h.state().view.unwrap().0.min.egui();
+    click(&mut h, origin + egui::vec2(500.0, 200.0));
+    assert!(h.state().input_box_edit.is_none());
+    let c = h.state().wb.construction();
+    assert_eq!(c.numeric_value("c"), Some(8.0));
+}

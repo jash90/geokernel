@@ -2818,11 +2818,8 @@ fn input_box_editor(
             edit.changed = false;
         }
     }
-    if app.tool.tool() != Tool::Move {
-        if let Some(edit) = draft.filter(|edit| edit.changed) {
-            app.wb
-                .run_grouped(|wb| commit_input_box(wb, &edit.label, &edit.text));
-        }
+    // a script opens the editor whatever the tool is (`CmdSelectObjects`)
+    if app.tool.tool() != Tool::Move && script_focus.is_none() && draft.is_none() {
         return;
     }
 
