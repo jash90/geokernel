@@ -533,3 +533,38 @@ fn a_conic_without_an_expression_is_made_from_its_matrix() {
         assert_eq!(skipped[1].reason, "depends on the skipped object `c`");
     }
 }
+
+/// 48c: free objects that the file has without a value.
+#[test]
+fn free_objects_without_a_value_are_undefined() {
+    let nan = "<coords x=\"NaN\" y=\"NaN\" z=\"NaN\"/>";
+    let matrix = |v: &str| {
+        let values: String = (0..6).map(|n| format!(" A{n}=\"{v}\"")).collect();
+        format!("<matrix{values}/>")
+    };
+    for (kind, label, inner) in [
+        ("point", "A", nan.to_owned()),
+        ("point", "a", nan.to_owned()),
+        // As this program writes an undefined point.
+        ("point", "A", String::new()),
+        ("vector", "v", nan.to_owned()),
+        ("vector", "V", nan.to_owned()),
+        ("line", "g", nan.to_owned()),
+        ("angle", "a", "<value val=\"NaN\"/>".to_owned()),
+        ("list", "L", String::new()),
+        ("conic", "c", matrix("NaN")),
+        ("conic", "c", matrix("0")),
+    ] {
+        let imported = ok(&format!(
+            "<element type=\"{kind}\" label=\"{label}\">{inner}</element>
+             <expression label=\"t\" exp=\"Defined({label})\"/><element type=\"boolean\" label=\"t\"/>"
+        ));
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        let id = c.id(label).unwrap();
+        let made = c.kind(id).to_string();
+        assert!(made == kind || kind == "angle", "{label}: {made}");
+        assert!(!c.value(id).is_defined(), "{label}");
+        assert_eq!(c.value(c.id("t").unwrap()), geo_kernel::Value::Bool(false));
+    }
+}

@@ -1734,6 +1734,16 @@ for equation, x, y in (("x^2 + 2 y^2 = 4", 1, -2), ("x^2 - y^2 = 1", -1, 0.5),
     case("openfiles", [f"c: {equation}", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"],
          [{"action": "translate", "label": "c", "x": x, "y": y}] + reopen)
 
+# Free objects without a value.
+undefined = ["A = (1, 2)", "B = (3, 0)", "v = (1, 2)", "g: x + y = 1", "h: y = 0", "a = 30°",
+             "L = {1, 2}", "c: x^2 + y^2 = 4", "M = Midpoint(A, B)", "w = 2 v", "P = Intersect(g, h)",
+             "b = 2 a", "s = Sum(L)", "C = Center(c)", "t = Line(A, B)"]
+undefine = [{"action": "run", "input": f"SetValue({label}, ?)"} for label in "AvgaLc"]
+case("openfiles", undefined, undefine)
+case("openfiles", undefined, undefine + reopen)
+case("openfiles", undefined, undefine + reopen
+     + [{"action": "run", "input": "SetValue(A, (5, 4))"}, mv("A", 7, 2)] + reopen)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

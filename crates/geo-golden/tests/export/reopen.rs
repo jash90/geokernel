@@ -130,10 +130,14 @@ fn reopened(name: &str, wb: &Workbench) -> Workbench {
 const LATE_NAMES: [&str; 2] = ["saved-openfiles-011", "saved-openfiles-012"];
 
 /// Whether the port reaches the state of the case by the same steps: it drags
-/// no conic that an equation defines.
+/// no conic that an equation defines and undefines only points by a script.
 fn runs_on_the_port(case: &Value) -> bool {
-    let mut steps = case["steps"].as_array().unwrap().iter();
-    steps.all(|step| step["action"] != "translate")
+    case["steps"].as_array().unwrap().iter().all(|step| {
+        step["action"] != "translate"
+            && !step["input"]
+                .as_str()
+                .is_some_and(|line| line.starts_with("SetValue(") && line.ends_with(", ?)"))
+    })
 }
 
 /// The port's own documents of the `openfiles` cases, and the files that
@@ -184,4 +188,45 @@ fn opened_documents_match_the_recorded_ones() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert!(compared > 0);
+}
+
+/// 48c: a point that the file has without a value stays a free point: a
+/// script gives it one, and it can be dragged and undone.
+#[test]
+fn an_undefined_point_of_a_file_takes_a_value() {
+    let root = repo_root();
+    let read = |path: &str| fs::read_to_string(root.join(path)).unwrap();
+    let file = read("golden/ggb/saved/saved-openfiles-018.xml");
+    let snapshot: Value =
+        serde_json::from_str(&read("golden/ggb/saved/saved-openfiles-019.snapshot")).unwrap();
+    let matches = |wb: &Workbench| {
+        let schema = snapshot["schema"].as_u64().unwrap() as u32;
+        let c = wb.construction();
+        ["A", "M", "t"].iter().all(|label| {
+            let expected = expected_from_json_in(&snapshot["objects"][label], schema).unwrap();
+            compare_construction_object(&expected, c, c.id(label).unwrap()).is_ok()
+        })
+    };
+    let defined = |wb: &Workbench| {
+        let c = wb.construction();
+        c.value(c.id("A").unwrap()).is_defined()
+    };
+    let mut wb = Workbench::default();
+    wb.load_bytes(file.as_bytes(), "undefined").unwrap();
+    assert!(!defined(&wb) && !defined(&reopened("undefined", &wb)));
+    wb.run_line("SetValue(A, (5, 4))").unwrap();
+    assert!(defined(&wb));
+    let a = wb.construction().id("A").unwrap();
+    wb.move_point(a, 7.0, 2.0);
+    assert!(matches(&wb) && matches(&reopened("moved", &wb)));
+    wb.undo();
+    wb.undo();
+    assert!(!defined(&wb));
+    wb.redo();
+    wb.redo();
+    assert!(matches(&wb));
+    wb.rename_object("A", "Q").unwrap();
+    let again = reopened("renamed", &wb);
+    let c = again.construction();
+    assert!(c.value(c.id("Q").unwrap()).is_defined());
 }

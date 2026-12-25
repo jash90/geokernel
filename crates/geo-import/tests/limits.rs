@@ -383,7 +383,7 @@ fn an_element_with_a_million_attributes_is_read_in_linear_time() {
     for i in 0..300_000 {
         attrs.push_str(&format!(" k{i}=\"v\""));
     }
-    let xml = wrap(&format!("<element type=\"point\"{attrs} label=\"P\"/>"));
+    let xml = wrap(&format!("<element type=\"vector\"{attrs} label=\"v\"/>"));
     let (r, took) = timed(|| import(xml.as_bytes()).unwrap());
     assert_eq!(r.skipped.len(), 1);
     assert!(took < BOUND, "{took:?}");

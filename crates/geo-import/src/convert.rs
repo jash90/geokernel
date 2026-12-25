@@ -2707,9 +2707,22 @@ impl Converter {
                     .contains(&el.label)
                     .then(|| crate::tools::sample(el))
                     .flatten();
-                match sample {
+                let undefined = sample.is_none();
+                match sample.or_else(|| undefined_object(el)) {
                     Some(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
-                        Ok(()) => self.out.script.push(line),
+                        Ok(()) => {
+                            self.out.script.push(line);
+                            // A free point keeps no expression: its value is
+                            // taken away once it is there.
+                            if undefined && el.kind == "point" {
+                                let label = el.label.clone();
+                                let property = Property::UndefinedValue { label };
+                                property
+                                    .apply(&mut self.kernel)
+                                    .map_err(ImportError::Internal)?;
+                                self.out.script.push(property.to_string());
+                            }
+                        }
                         Err(e) => self.skip(&el.label, &el.kind, e),
                     },
                     None => self.skip(&el.label, &el.kind, reason),
@@ -3633,6 +3646,37 @@ impl Converter {
             other => Err(unsupported_element(other)),
         })
     }
+}
+
+/// The line of an object that the file has without a value, as a script
+/// (`SetValue(A, ?)`) or an update of the view left it.
+fn undefined_object(el: &Element) -> Option<String> {
+    use crate::xml::java_double;
+    let label = el.label.as_str();
+    let nan = |texts: &[String]| texts.iter().any(|text| text.trim() == "NaN");
+    let coords = el.coords.as_ref();
+    let vector_label = is_vector_label(label);
+    Some(match el.kind.as_str() {
+        // `new GeoPoint` is undefined until it gets coordinates.
+        "point" if coords.is_none_or(|c| nan(c)) => {
+            let form = if vector_label { "$point" } else { "" };
+            format!("{label} = {form}(0, 0)")
+        }
+        "vector" if coords.is_some_and(|c| nan(c)) => {
+            let form = if vector_label { "" } else { "$vector" };
+            format!("{label} = {form}(?, ?)")
+        }
+        "line" if coords.is_some_and(|c| nan(c)) => {
+            format!("{label}: (?) * x + (?) * y = ?")
+        }
+        // `GeoConicND.checkDefined`: a number is not finite or all are 0
+        "conic" if el.matrix.as_ref()?.iter().all(|v| java_double(v).is_some()) => {
+            format!("{label}: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0")
+        }
+        // An undefined list has no definition.
+        "list" => format!("{label} = If(false, {{}})"),
+        _ => return None,
+    })
 }
 
 fn boolean_value(element: Option<&Element>) -> &'static str {
