@@ -2450,6 +2450,15 @@ impl Workbench {
         self.step_decor = Some(self.decors_now());
     }
 
+    /// Makes a step of what is in none yet (`Kernel.storeUndoInfo`). For the
+    /// replay of recordings that store one after an event.
+    pub fn store_undo_point(&mut self) {
+        if self.unstored_before.is_some() {
+            let now = self.state(self.copy(&self.log));
+            self.store_step(now);
+        }
+    }
+
     /// Runs `change` as the reference runs a change that stores no
     /// checkpoint: the next step starts before it, and undo takes it back
     /// with the step before.
