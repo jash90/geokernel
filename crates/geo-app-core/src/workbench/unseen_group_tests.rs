@@ -4,11 +4,12 @@
 
 use super::bare_group_tests::RUNS;
 use super::keys::{KeyModifiers, MoveKey};
-use super::late_reader_tests::{assert_same, content, state, value, without};
-use super::late_tests::{assert_replays, labels, opened, set, typed};
+use super::late_reader_tests::{assert_same, content, run, state, value, without, Do};
+use super::late_tests::{assert_replays, documents, labels, opened, set, typed};
 use super::undo_after_drag_tests::{play, Step, Z};
 use super::waiting_group_tests::{assert_defined, place, reopen, slots};
 use super::Workbench;
+use crate::properties::Field;
 use crate::protocol::ProtocolRows;
 use crate::view::Camera;
 use geo_kernel::Value;
@@ -687,6 +688,80 @@ fn a_command_that_is_read_is_listed_and_kept() {
     }
     place(&mut wb, "P", 1.0, 0.0);
     assert_defined(&wb, &["t", "p"]);
+}
+
+/// A text that is no definition, such as a dynamic color, makes no child of the
+/// command that it names. The document is the same as one that lists the command
+/// from the start.
+#[test]
+fn a_command_that_a_property_names_is_listed_and_kept() {
+    use Do::{Edit, Line};
+    use Field::*;
+    let start = INSIDE.replace(
+        "t = ",
+        "n = Slider(0, 5)\nw = Slider(0°, 360°)\nv = Vector((1, 2))\nt = ",
+    );
+    let edits = [
+        ("condition", Edit("Z", Condition, "IsDefined(t)")),
+        (
+            "condition of a script",
+            Line("SetConditionToShowObject(Z, IsDefined(t))"),
+        ),
+        ("color", Edit("Z", DynamicRed, "Slope(t)")),
+        (
+            "color of a script",
+            Line("SetDynamicColor(Z, Slope(t), 0, 0)"),
+        ),
+        ("end", Edit("n", SliderMax, "If(IsDefined(t), 6, 7)")),
+        ("speed", Edit("n", AnimationSpeed, "If(IsDefined(t), 1, 2)")),
+        ("step", Edit("w", SliderStep, "If(IsDefined(t), 5°, 10°)")),
+        ("typed step", Line("s = Slider(0, 5, Slope(t))")),
+        ("typed speed", Line("s = Slider(0, 5, 0.1, Slope(t))")),
+        (
+            "start point",
+            Edit("v", StartPoint, "(If(IsDefined(t), 1, 2), 1)"),
+        ),
+        ("view", Line("ZoomIn(-5, -5, If(IsDefined(t), 5, 6), 5)")),
+    ];
+    let shown = |wb: &mut Workbench| {
+        let names = listed(wb);
+        let texts = [
+            ("Z", Condition),
+            ("Z", DynamicRed),
+            ("n", SliderMax),
+            ("n", AnimationSpeed),
+            ("w", SliderStep),
+            ("v", StartPoint),
+        ]
+        .map(|(label, field)| wb.property_value(wb.construction().id(label).unwrap(), field));
+        let bounds = wb.view_bounds().map(|bounds| bounds.map(str::to_owned));
+        (names, texts, bounds)
+    };
+    let ways: [Way; 4] = [
+        ("edited", |_| ()),
+        ("undo", |wb| {
+            wb.run_line("u = 1").unwrap();
+            assert!(wb.undo());
+        }),
+        ("snapshot", |wb| {
+            let text = wb.snapshot_text();
+            assert!(wb.restore_text(&text).unwrap().is_empty());
+        }),
+        ("reopened", |wb| *wb = reopen(wb)),
+    ];
+    for (edited, edit) in edits {
+        for (what, make_again) in ways {
+            let what = format!("{edited}, {what}");
+            let [mut same, mut wb] = documents(&start);
+            for wb in [&mut same, &mut wb] {
+                run(wb, std::slice::from_ref(&edit), &what);
+                make_again(wb);
+                assert_replays(wb, &what);
+            }
+            assert_eq!(shown(&mut wb), shown(&mut same), "{what}");
+            assert_same(&content(&wb), &content(&same), &what);
+        }
+    }
 }
 
 /// It was an object of the document, and it stays one without its reader.

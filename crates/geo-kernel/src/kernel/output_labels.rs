@@ -1,6 +1,6 @@
 use super::{brace_twin, Construction, Def, Error, Id, Kind};
 use crate::algo::polygon::{self, PolygonDef};
-use crate::script;
+use crate::{bound, script};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A slot can exist without a public label, independently of its value.
@@ -122,6 +122,16 @@ impl Construction {
         let unseen = unseen.map(|(id, _)| *id);
         let read: Vec<Id> = unseen.filter(|&id| !self.awaits_first_label(id)).collect();
         for id in read {
+            self.show_output(id);
+        }
+    }
+
+    /// A text that is no definition, such as a dynamic color, makes no child of
+    /// what it names: the commands that it names are listed here.
+    pub fn show_named_outputs(&mut self, text: &str) {
+        let named = |&id: &Id| bound::words(text).any(|(_, word)| word == self.label(id));
+        let named: Vec<Id> = self.unseen_commands().filter(named).collect();
+        for id in named {
             self.show_output(id);
         }
     }
