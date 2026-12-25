@@ -93,7 +93,7 @@ impl Construction {
     }
 
     /// `owner` is the first of the lines that a new command made without a
-    /// defined one. The lines of a text or of the journal say it in quotes.
+    /// defined one. A line of the journal says it with all names in quotes.
     pub(crate) fn await_first_label(&mut self, owner: Id) {
         if self.held_outputs.is_none() && !self.file_slots {
             self.set_output_label(owner, LateLabel::Unseen);

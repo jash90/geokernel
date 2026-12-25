@@ -160,13 +160,13 @@ impl Entry {
     fn replay(&self, c: &mut Construction) -> Result<Option<Id>, String> {
         let labels = BoundaryOutputs::is_command(self.rhs())
             .then(|| self.labels.iter().map(String::as_str).collect::<Vec<_>>());
-        if geo_kernel::script::assignment_label(&self.line)
-            .is_none_or(|name| self.labels.iter().any(|label| label == name))
-        {
-            c.with_explicit_labels(|c| exec_stored_definition(c, &self.line, labels.as_deref()))
-        } else {
-            exec_stored_definition(c, &self.line, labels.as_deref())
-        }
+        let explicit = geo_kernel::script::assignment_label(&self.line)
+            .is_none_or(|name| self.labels.iter().any(|label| label == name));
+        let run = |c: &mut Construction| exec_stored_definition(c, &self.line, labels.as_deref());
+        c.with_unseen_names(true, |c| match explicit {
+            true => c.with_explicit_labels(run),
+            false => run(c),
+        })
     }
 }
 
@@ -2767,7 +2767,9 @@ impl Log {
         probe.removed.clear();
         let (mut c, _) = probe.rebuild().ok()?;
         let before = c.len();
-        let first = exec_definition(&mut c, line).ok()?;
+        // The line of a command that waits has all names in quotes.
+        let first = c.with_unseen_names(true, |c| exec_definition(c, line));
+        let first = first.ok()?;
         let labels: Vec<String> = definition_outputs(&c, before, first, line)
             .map(|id| c.label(id).to_owned())
             .collect();

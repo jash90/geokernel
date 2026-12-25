@@ -26,10 +26,10 @@ const COMMANDS: [(&str, &[&str]); 10] = [
     ("Vertex(e)", &["A", "B", "", ""]),
 ];
 
-type Run = fn(&mut Workbench, &str) -> Result<(), String>;
+pub(super) type Run = fn(&mut Workbench, &str) -> Result<(), String>;
 
 /// The input bar and a line of a script.
-const RUNS: [Run; 2] = [Workbench::run_line, |wb, command| {
+pub(super) const RUNS: [Run; 2] = [Workbench::run_line, |wb, command| {
     wb.set_scripts_allowed(true);
     wb.run_command(command)
 }];

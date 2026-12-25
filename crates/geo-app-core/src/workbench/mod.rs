@@ -674,9 +674,10 @@ impl Workbench {
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
             }
+            let bare = find_top_level(&line, '=').is_none();
             let line = w.with_label(line);
             let replaced = w.replaced_with_dependents(&line);
-            match w.exec_lines(std::slice::from_ref(&line), false) {
+            match w.exec_lines_for_control(std::slice::from_ref(&line), false, None, bare) {
                 Ok(()) => Ok(line),
                 Err(error) => {
                     w.redefine_by_replay(&line, error)?;
@@ -1038,14 +1039,17 @@ impl Workbench {
     }
 
     fn exec_lines(&mut self, lines: &[String], in_tool: bool) -> Result<(), String> {
-        self.exec_lines_for_control(lines, in_tool, None)
+        self.exec_lines_for_control(lines, in_tool, None, in_tool)
     }
 
+    /// `own_names`: the program wrote the names in the lines, so they can say
+    /// that a command is not listed (`Construction::with_unseen_names`).
     fn exec_lines_for_control(
         &mut self,
         lines: &[String],
         in_tool: bool,
         input_box: Option<Id>,
+        own_names: bool,
     ) -> Result<(), String> {
         let snapshot = self.copy(&self.log);
         let file_object_styles = self.file_object_styles.clone();
@@ -1148,7 +1152,8 @@ impl Workbench {
                 self.construction
                     .with_input_box_replacement(field, |c| exec_definition(c, &line))
             } else {
-                exec_definition(&mut self.construction, &line)
+                self.construction
+                    .with_unseen_names(own_names, |c| exec_definition(c, &line))
             };
             match result {
                 // An unlabelled fill keeps the cells it wrote, one line each.

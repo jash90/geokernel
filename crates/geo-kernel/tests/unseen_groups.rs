@@ -21,13 +21,25 @@ fn place(c: &mut Construction, label: &str, x: f64, y: f64) {
     c.move_point(c.id(label).unwrap(), x, y).unwrap();
 }
 
+/// Runs lines of the program, which can have all names in quotes.
+fn run(c: &mut Construction, lines: &str) {
+    for line in lines.lines() {
+        c.with_unseen_names(true, |c| exec(c, line))
+            .unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+}
+
+fn made(lines: &str) -> Construction {
+    let mut c = Construction::new();
+    run(&mut c, lines);
+    c
+}
+
 /// The lines of a journal, before the outputs are released.
 fn replayed(lines: &str) -> Construction {
     let mut c = Construction::new();
     c.hold_outputs();
-    for line in lines.lines() {
-        exec(&mut c, line).unwrap_or_else(|e| panic!("{line}: {e}"));
-    }
+    run(&mut c, lines);
     c
 }
 
@@ -41,7 +53,7 @@ fn a_command_waits_for_its_first_defined_line() {
         let line = line.replace("Bisector", "AngularBisector");
         // With parallel lines only the first bisector is defined.
         for (at, names) in [((1.0, 3.0), ["t_{1}", "t"]), ((1.0, 2.0), ["t", ""])] {
-            let mut c = load(&format!("{LINES}{line}\n")).unwrap();
+            let mut c = made(&format!("{LINES}{line}"));
             let owner = c.id("t").unwrap();
             assert!(waits(&c, "t"), "{line}");
             place(&mut c, "B", 2.0, 0.0);
@@ -57,13 +69,13 @@ fn a_command_waits_for_its_first_defined_line() {
         }
     }
     // The names without a line of their own.
-    let mut c = load(&format!("{CIRCLE}{{\"f\", \"\"}} = Tangent(P, c)\n")).unwrap();
+    let mut c = made(&format!("{CIRCLE}{{\"f\", \"\"}} = Tangent(P, c)"));
     assert!(waits(&c, "f"));
     place(&mut c, "P", 2.0, 0.0);
     assert_eq!(slots(&c, "f"), ["f", "g"]);
     // The names are in quotes, but the lines are defined.
     let lines = CIRCLE.replace("0.5", "2");
-    let c = load(&format!("{lines}{{\"t\", \"t\"}} = Tangent(P, c)\n")).unwrap();
+    let c = made(&format!("{lines}{{\"t\", \"t\"}} = Tangent(P, c)"));
     assert_eq!(slots(&c, "t"), ["t_{1}", "t"]);
     assert!(!waits(&c, "t_{1}"));
     // One line is defined, or a name is not in quotes: the command is listed.
@@ -72,8 +84,17 @@ fn a_command_waits_for_its_first_defined_line() {
         ("0.5", r#"{t, "t"} = Tangent(P, c)"#),
     ] {
         let lines = CIRCLE.replace("0.5", x);
-        let c = load(&format!("{lines}{line}\n")).unwrap();
+        let c = made(&format!("{lines}{line}"));
         assert!(!waits(&c, "t"), "{line}");
+    }
+    // The first output has the name.
+    for list in [r#"{"", "t"}"#, r#"{"", ""}"#] {
+        let mut c = made(CIRCLE);
+        let before = c.len();
+        let line = format!("{list} = Tangent(P, c)");
+        let result = c.with_unseen_names(true, |c| exec(c, &line));
+        assert!(result.is_err(), "{line}");
+        assert_eq!(c.len(), before, "{line}");
     }
 }
 

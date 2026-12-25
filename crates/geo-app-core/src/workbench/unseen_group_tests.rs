@@ -2,6 +2,7 @@
 //! nothing is listed until an update defines one, and a document that is made
 //! again before that has the command no longer.
 
+use super::bare_group_tests::RUNS;
 use super::late_reader_tests::{assert_same, content, state, value, without};
 use super::late_tests::{assert_replays, labels, opened, set, typed};
 use super::waiting_group_tests::{assert_defined, place, reopen, slots};
@@ -597,6 +598,57 @@ fn a_loaded_command_without_a_defined_line_is_listed() {
     assert_eq!(listed(&mut wb), one);
     assert_eq!(listed(&mut reopen(&wb)), one);
     assert_replays(&wb, "loaded");
+}
+
+/// Only the journal has all names of a command in quotes. From a user it is
+/// the error that it always was, and no command waits in the document.
+#[test]
+fn the_form_of_the_journal_is_an_error_for_a_user() {
+    let start = INSIDE.rsplit_once('\n').unwrap().0;
+    let unnamed = "no output is given a label";
+    let assert_unchanged = |wb: &mut Workbench, what: &str| {
+        assert_eq!(listed(wb), INPUTS, "{what}");
+        assert_eq!(wb.construction().id("t"), None, "{what}");
+        assert_eq!(wb.construction().unlabelled_outputs().count(), 0, "{what}");
+    };
+    for names in [r#"{"t", "t"}"#, r#"{"t", ""}"#, r#"{~"t", ~"t"}"#] {
+        // `Z` is outside the circle.
+        for definition in [
+            " = Tangent(P, c)",
+            ": Tangent(P, c)",
+            " = Tangent(Z, c)",
+            " = Focus(x^2 = y)",
+        ] {
+            let line = format!("{names}{definition}");
+            let mut wb = opened(start);
+            let first = names[1..].split(',').next().unwrap();
+            let refused = [
+                format!("`{first}` is not a valid object name"),
+                unnamed.to_owned(),
+            ];
+            for (run, refused) in std::iter::zip(RUNS, refused) {
+                assert_eq!(run(&mut wb, &line), Err(refused), "{line}");
+                assert_unchanged(&mut wb, &line);
+            }
+            assert_eq!(
+                wb.run_lines(std::slice::from_ref(&line)),
+                Err(unnamed.to_owned()),
+                "{line}"
+            );
+            assert_unchanged(&mut wb, &line);
+            for labels in ["", " # labels: t"] {
+                let line = format!("{line}{labels}");
+                let error = Workbench::from_script(&format!("{start}\n{line}")).err();
+                assert_eq!(error, Some(format!("line 5: {unnamed}")), "{line}");
+                let mut read = Workbench::default();
+                let text = format!("{}{line}", wb.snapshot_text());
+                let rejected = read.restore_text(&text).unwrap();
+                let reasons: Vec<_> = rejected.iter().map(|line| &line.reason).collect();
+                assert_eq!(reasons, [unnamed], "{line}");
+                assert_unchanged(&mut read, &line);
+            }
+        }
+    }
 }
 
 /// The commands with a fixed number of lines, each with a step that defines

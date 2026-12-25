@@ -4938,7 +4938,7 @@ fn add_named_retained_outputs(
         .collect();
     // All of them in quotes: the command has the first name, and it waits to
     // be listed.
-    let unseen = slots.iter().all(|slot| awaited_name(slot).is_some());
+    let unseen = c.unseen_names && slots.iter().all(|slot| awaited_name(slot).is_some());
     if unseen {
         labels[0] = awaited_name(slots[0]).map_or("", |(name, _)| name);
     }
