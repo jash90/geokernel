@@ -65,12 +65,6 @@ fn assert_near(actual: [Option<(f64, f64)>; 2], expected: [(f64, f64); 2], what:
 
 /// Every way to build the document again gives the images `expected`.
 fn assert_kept(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
-    assert_rebuilt(w, expected, what);
-    assert_near(images(&reopened(w)), expected, &format!("{what}, reopened"));
-}
-
-/// Every way but a saved construction gives the images `expected`.
-fn assert_rebuilt(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
     assert_near(images(w), expected, what);
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_near(
@@ -88,6 +82,7 @@ fn assert_rebuilt(w: &mut Workbench, expected: [(f64, f64); 2], what: &str) {
     assert!(stored.restore_text(&text).unwrap().is_empty());
     assert_near(images(&stored), expected, &format!("{what}, stored"));
     assert_eq!(stored.snapshot_text(), text, "{what}");
+    assert_near(images(&reopened(w)), expected, &format!("{what}, reopened"));
 }
 
 fn move_point(w: &mut Workbench, label: &str, x: f64, y: f64) {
@@ -247,6 +242,54 @@ fn a_point_that_came_back_to_the_circle_keeps_both_tangents_until_an_undo() {
     assert!(images(&w)[0].is_some() && images(&w)[1].is_none(), "undo");
     assert!(w.redo());
     assert!(images(&w)[0].is_some() && images(&w)[1].is_none(), "redo");
+}
+
+/// The undo and the redo of a drag move the point and read no file: a point
+/// that comes back to the circle has two tangents. The saved file has both,
+/// and opening it makes one.
+#[test]
+fn the_undo_of_a_drag_keeps_the_second_tangent() {
+    let mut w = Workbench::from_script(
+        "O = (0, 0)\nc = Circle(O, 1)\nP = (2, 0.5)\ng = Tangent(P, c)\nQ = (2, 1)\n\
+         R = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\n",
+    )
+    .unwrap();
+    let both = [(0.0, 1.0); 2];
+    let point = w.construction().id("P");
+    for x in [1.0, 2.0] {
+        w.begin_drag(point);
+        move_point(&mut w, "P", x, 0.0);
+        w.end_gesture();
+    }
+    assert!(w.undo());
+    assert_near(images(&w), both, "undo");
+    assert!(w.undo());
+    assert!(w.redo());
+    assert_near(images(&w), both, "redo");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut file = Workbench::default();
+    file.load_for_export(&bytes, "tangents.ggb").unwrap();
+    assert!(images(&file)[0].is_some() && images(&file)[1].is_none());
+}
+
+/// Only the point of the second tangent is on the arc. A file gives it to the
+/// first one (`tangentpair-lone-001`), a deletion does not.
+#[test]
+fn a_file_gives_the_only_tangent_of_an_arc_to_the_first() {
+    let mut w = Workbench::from_script(
+        "O = (0, 0)\nc = CircularArc(O, (-0.342, -0.94), (-0.94, -0.342))\nP = (2, 0.5)\n\
+         g = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\nZ = (5, 5)\n",
+    )
+    .unwrap();
+    move_point(&mut w, "P", -2.0, 0.5);
+    let lone = |w: &Workbench| images(w).map(|p| p.is_some());
+    assert_eq!(lone(&w), [false, true]);
+    assert_eq!(lone(&reopened(&w)), [true, false], "reopened");
+    let mut stored = Workbench::default();
+    stored.restore_text(&w.snapshot_text()).unwrap();
+    assert_eq!(lone(&stored), [true, false], "stored");
+    assert!(w.delete(w.construction().id("Z").unwrap()));
+    assert_eq!(lone(&w), [false, true], "an unrelated deletion");
 }
 
 /// The frames are not in the journal, and one of them decides the order.
@@ -564,7 +607,7 @@ fn a_slider_with_a_script_keeps_the_order_and_a_short_journal() {
     w.end_gesture();
     assert_eq!(w.log.len(), entries + 1);
     let expected = [(1.715, 2.065), (-2.227, -3.525)];
-    assert_rebuilt(&mut w, expected, "script");
+    assert_kept(&mut w, expected, "script");
     set(&mut w, 0.0);
     assert!(w.undo());
     assert_near(images(&w), expected, "the next step undone");

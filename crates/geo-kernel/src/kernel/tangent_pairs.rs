@@ -23,21 +23,19 @@ impl Construction {
     }
 
     /// The pairs of tangents as a file has them, for the end of the file. A
-    /// pair comes before the pairs that depend on it.
+    /// pair comes before the pairs that depend on it. No point is on an
+    /// undefined line.
     pub fn first_tangents(&self) -> impl Iterator<Item = Property> + '_ {
         self.tangent_order().filter_map(|(owner, order)| {
             let label = &self.labels[owner];
-            match order {
-                SavedOrder::Tangents(Value::Line { a, b, c })
-                    if self.id(label) == Some(Id(owner)) =>
-                {
-                    Some(Property::FirstTangent {
-                        label: label.clone(),
-                        line: [a, b, c],
-                    })
-                }
-                _ => None,
-            }
+            let line = match order {
+                SavedOrder::Tangents(Value::Line { a, b, c }) => [a, b, c],
+                _ => [f64::NAN; 3],
+            };
+            (self.id(label) == Some(Id(owner))).then(|| Property::FirstTangent {
+                label: label.clone(),
+                line,
+            })
         })
     }
 
@@ -80,6 +78,33 @@ impl Construction {
             }
             if !std::mem::replace(&mut seen[id.0], true) {
                 stack.extend(self.direct_dependents(id));
+            }
+        }
+        false
+    }
+
+    pub fn is_first_tangent(&self, id: Id) -> bool {
+        self.tangent_slot(id.0)
+            .is_some_and(|slot| self.tangent_outputs[slot].helper == slot)
+    }
+
+    /// Whether `id` is or depends on a second tangent of a pair that has only
+    /// the first one now.
+    pub fn reads_missing_tangent(&self, id: Id) -> bool {
+        let missing = |id: Id| {
+            self.tangent_slot(id.0).is_some_and(|slot| {
+                let first = self.tangent_outputs[self.tangent_outputs[slot].helper].owner;
+                self.values[first].is_defined() && !self.value(id).is_defined()
+            })
+        };
+        let mut seen = vec![false; self.len()];
+        let mut stack = vec![id];
+        while let Some(id) = stack.pop() {
+            if missing(id) {
+                return true;
+            }
+            if !std::mem::replace(&mut seen[id.0], true) {
+                stack.extend(self.reads(id));
             }
         }
         false
