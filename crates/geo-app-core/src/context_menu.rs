@@ -212,7 +212,11 @@ impl App {
                 let on = self.wb.property_value(first, field) == "true";
                 let value = if on { "false" } else { "true" };
                 // a refused change leaves the objects as they are
-                let _ = self.wb.edit_property(&labels, field, value, None);
+                let _ = if item == Fixed {
+                    self.wb.lock(&labels, value)
+                } else {
+                    self.wb.edit_property(&labels, field, value, None)
+                };
             }
         }
         match item {

@@ -229,7 +229,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     // A drag of a number field is one undo step.
     if actions.number_drag == Some(true) {
-        app.wb.begin_gesture();
+        app.wb.begin_drag(None);
     }
     if let Some((id, v)) = actions.set_number {
         app.wb.set_number(id, v);

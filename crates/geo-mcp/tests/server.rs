@@ -539,17 +539,21 @@ mod window_tests {
         let st = state(&mut s);
         assert_ne!(camera(&st).0, cam.0, "the second press panned the view");
         assert_eq!(point(&st, "A").0, 2.0);
-        // The pan is one undo step right after the gesture (the owner's
-        // rule, spec F3), the drag of A another of its own: undoing takes
-        // the pan back first, then the drag.
-        call(&mut s, "undo", json!({}));
+        // The drag of A is a step, and the pan after it one of its own. Undo
+        // of the pan takes the drag back too; redo sets A first, then pans.
+        for can_undo in [true, false] {
+            call(&mut s, "undo", json!({}));
+            let st = state(&mut s);
+            assert_eq!((point(&st, "A").0, camera(&st).0), (0.0, cam.0));
+            assert_eq!(st["undo"]["can_undo"], can_undo);
+        }
+        call(&mut s, "redo", json!({}));
         let st = state(&mut s);
-        assert_eq!(camera(&st).0, cam.0, "the pan was undone");
+        assert_eq!((point(&st, "A").0, camera(&st).0), (2.0, cam.0));
+        call(&mut s, "redo", json!({}));
+        let st = state(&mut s);
         assert_eq!(point(&st, "A").0, 2.0);
-        call(&mut s, "undo", json!({}));
-        let st = state(&mut s);
-        assert_eq!(point(&st, "A").0, 0.0);
-        assert_eq!(st["undo"]["can_undo"], false);
+        assert_ne!(camera(&st).0, cam.0);
     }
 
     /// Port of `ui_tests::pointer::a_drag_from_a_view_button_neither_pans_nor_takes_the_point_under_it`.

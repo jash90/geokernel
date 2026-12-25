@@ -24,10 +24,14 @@ impl Workbench {
         if !next.replace_last_pen_definition(&label, format!("{label} = {definition}")) {
             return false;
         }
+        let before = self.stroke_place(id);
         self.note_change();
         self.log = next;
         self.construction.set_pen_stroke(id, stroke);
         self.version += 1;
+        if let Some(before) = before {
+            self.store_stroke(id, before);
+        }
         true
     }
 

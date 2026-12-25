@@ -105,6 +105,36 @@ fn a_dragged_point_leaves_each_place_and_a_hidden_one_none() {
     h.frame(DT, vec![press(at, button, false)]);
 }
 
+/// The undo of a drag loads no document; that of another step does.
+#[test]
+fn the_undo_of_a_drag_leaves_the_trace() {
+    let mut h = window("A = (1, 1)", &["A"]);
+    let (rect, t) = h.app.view.unwrap();
+    let (x, y) = t.world_to_screen(1.0, 1.0);
+    let at = rect.egui().min + vec2(x as f32, y as f32);
+    let button = PointerButton::Primary;
+    h.frame(DT, vec![Event::PointerMoved(at), press(at, button, true)]);
+    for k in 1..=4 {
+        let to = at + vec2(37.0 * k as f32, 0.0);
+        h.frame(DT, vec![Event::PointerMoved(to)]);
+    }
+    h.frame(DT, vec![press(at + vec2(148.0, 0.0), button, false)]);
+    let dragged = drawings(&h);
+    assert!(dragged >= 2, "{dragged}");
+    assert!(h.app.wb.undo());
+    h.frame(DT, vec![]);
+    assert_eq!(drawings(&h), dragged + 1);
+    assert!(h.app.wb.redo());
+    h.frame(DT, vec![]);
+    assert_eq!(drawings(&h), dragged + 2);
+    // the second one undoes SetTrace
+    for _ in 0..2 {
+        assert!(h.app.wb.undo());
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(drawings(&h), 0);
+}
+
 #[test]
 fn an_object_at_rest_is_not_drawn_again() {
     let mut h = window(

@@ -151,7 +151,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let intents = gesture.cancel();
         app.gesture = gesture;
         app.overlays.clear();
-        end_drag(app, &intents, false);
+        end_drag(app, &intents);
         if app.press_slider.take().is_some() {
             app.wb.end_gesture();
         }
@@ -427,7 +427,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         });
         if let (Some(target), Some(pair)) = (target.as_mut(), latest) {
             if target.moves_geometry() && !app.wb.gesture_open() {
-                app.wb.begin_gesture();
+                app.wb.begin_drag(None);
             }
             target.update(app, &mut cam, (w, h), pair);
         }
@@ -966,12 +966,15 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if intents.started.is_some() {
         if erase {
             app.erasing = true;
-            app.wb.begin_gesture();
+            app.wb.begin_rub();
         }
         app.drag = grabbed;
         if let Some(drag) = grabbed {
-            if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
-                app.wb.begin_gesture();
+            let new = app.tool_press.filter(|press| press.made);
+            if new.and_then(|press| press.point) == Some(drag.id()) {
+                app.wb.begin_gesture_in_last_step();
+            } else if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
+                app.wb.begin_drag(Some(drag.id()));
             }
             // A rotation keeps only its centre selected once it turns.
             if !matches!(
@@ -990,7 +993,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         // A drag that a pinch suspended and that now goes on is a gesture
         // of its own (the pinch's step lies between).
         if !app.wb.gesture_open() {
-            app.wb.begin_gesture();
+            app.wb.begin_drag(Some(drag.id()));
         }
         let at = pos.egui();
         let (sx, sy) = to_local(if drag.hold() == Hold::Point {
@@ -1146,12 +1149,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
         }
     }
-    let outside = fed
-        .late_release
-        .or(fed.early_release)
-        .is_some_and(|pos| !rect.contains(pos))
-        && app.drag.is_some_and(|drag| drag.hold() == Hold::Point);
-    end_drag(app, &intents, outside);
+    end_drag(app, &intents);
     // The automaton alone decides a click (egui's click rules take no part
     // in the drawing); the release must still be over the drawing, not over
     // a button on it.
@@ -2046,7 +2044,7 @@ fn forget_stale_ids(app: &mut App) {
     }
 }
 
-fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
+fn end_drag(app: &mut App, intents: &Intents) {
     if intents.cancel_drag {
         app.cancel_drag();
         if app.erasing {
@@ -2055,19 +2053,24 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
         app.erasing = false;
     }
     if intents.end_drag {
-        // The reference skips short drags and point releases outside the
-        // canvas. The owner keeps one step for any drag that changed an object.
-        let short = intents.released.is_some_and(|r| !r.beyond_threshold);
+        let held = |wanted: fn(Hold) -> bool| app.drag.is_some_and(|drag| wanted(drag.hold()));
+        // The reference skips short drags, except of a slider. The owner
+        // keeps one step for any drag that changed an object.
+        let short = intents.released.is_some_and(|r| !r.beyond_threshold)
+            && !held(|hold| matches!(hold, Hold::Slider));
         // A rotation sets no moved object, so its release stores no step
-        // (`labeledGeoMoved` in `wrapMouseReleasedND`).
-        let rotation = app
-            .drag
-            .is_some_and(|drag| matches!(drag.hold(), Hold::Rotation { .. }));
-        let keep_step = !(outside || short || rotation) || app.rules.every_drag_is_a_step;
+        // (`labeledGeoMoved` in `wrapMouseReleasedND`) and runs no script.
+        let rotation = held(|hold| matches!(hold, Hold::Rotation { .. }));
+        let keep_step = !(short || rotation) || app.rules.every_drag_is_a_step;
         let dragged = app
             .drag
-            .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }))
+            .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }) && !rotation)
             .map(|drag| drag.id());
+        if held(|hold| matches!(hold, Hold::Selection { .. })) {
+            for id in app.selected_ids() {
+                app.wb.keep_dragged(id);
+            }
+        }
         app.wb.end_drag(dragged, keep_step);
         app.drag = None;
         app.erasing = false;
@@ -2253,7 +2256,7 @@ fn slider_pointer(app: &mut App, id: Id, t: &ViewTransform, at: (f64, f64), clic
     }
     let pause = c.animation_running() && c.animation(id).is_some_and(|animation| animation.playing);
     if click && !app.wb.gesture_open() {
-        app.wb.begin_gesture();
+        app.wb.begin_drag(Some(id));
     }
     if app.wb.set_number(id, value) && pause {
         app.wb.set_animation_running(false);
@@ -2437,6 +2440,7 @@ pub(crate) fn finish_pen_stroke(app: &mut App, samples: PenSamples, started: f64
     line.push(')');
     app.apply_outcome(crate::tools::Outcome::Run(vec![line]));
     if let Some(id) = app.wb.construction().id(&label) {
+        app.wb.store_new_stroke(id);
         app.pen_group = Some((id, view, app.wb.rebuilds(), released));
     }
 }

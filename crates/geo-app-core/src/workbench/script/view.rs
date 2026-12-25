@@ -271,7 +271,8 @@ impl Workbench {
     /// The same for a step that has been recorded.
     pub(super) fn keep_view_in_last_step(&mut self) {
         for (view, (camera, decor)) in self.take_views_before() {
-            if let Some(state) = self.undo.last_mut() {
+            let unstored = self.unstored_before.as_mut();
+            if let Some(state) = unstored.or_else(|| self.undo.last_mut()) {
                 state.keep_view(view, camera, decor);
             }
         }

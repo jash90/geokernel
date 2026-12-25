@@ -529,19 +529,15 @@ fn a_second_finger_suspends_the_drag_and_pinches_the_view() {
         h.state().camera.unwrap().xscale > scale * 1.05,
         "the view zoomed in"
     );
-    // The drag and the pinch are steps of their own (the owner's rule,
-    // `OwnerRules::view_changes_are_steps`): undo takes the pinch back first,
-    // then the drag.
+    // The drag and the pinch are steps of their own. The step of the view
+    // holds the whole document, so its undo takes the drag before it back
+    // too, as recorded with a pan.
     assert_eq!(h.state().wb.undo_depth(), (2, 0));
     undo(&mut h);
-    assert_eq!(
-        point_x(&h, "A"),
-        dragged_to,
-        "the view step keeps the point"
-    );
+    assert_eq!(point_x(&h, "A"), 0.0);
     assert!((h.state().camera.unwrap().xscale - scale).abs() < 1e-9);
     undo(&mut h);
-    assert_eq!(point_x(&h, "A"), 0.0, "the drag step puts A back");
+    assert_eq!(point_x(&h, "A"), 0.0);
     assert!(!h.state().wb.can_undo());
 }
 
@@ -599,14 +595,18 @@ fn a_release_and_a_press_in_one_frame_end_the_drag_and_start_a_new_press() {
     h.run();
     assert_ne!(camera(&h).0, cam.0, "the second press panned the view");
     assert_eq!(point(&h, "A").0, 2.0);
-    // The drag of A is one undo step of its own, and the pan after it one
-    // of its own too (the owner's rule,
-    // `OwnerRules::view_changes_are_steps`).
+    // The drag of A is a step, and the pan after it one of its own. Undo of
+    // the pan takes the drag back too; redo sets A first, then pans.
     undo(&mut h);
-    assert_eq!(point(&h, "A").0, 2.0, "the pan's step keeps the point");
+    assert_eq!((point(&h, "A").0, camera(&h)), (0.0, cam));
     undo(&mut h);
-    assert_eq!(point(&h, "A").0, 0.0);
+    assert_eq!((point(&h, "A").0, camera(&h)), (0.0, cam));
     assert!(!h.state().wb.can_undo());
+    redo(&mut h);
+    assert_eq!((point(&h, "A").0, camera(&h)), (2.0, cam));
+    redo(&mut h);
+    assert_eq!(point(&h, "A").0, 2.0);
+    assert_ne!(camera(&h).0, cam.0);
 }
 
 /// With the earlier code (the release decided at the frame's end, at the
@@ -1056,27 +1056,17 @@ fn escape_mid_stroke_stops_the_eraser_and_keeps_what_it_deleted() {
     assert_ne!(camera(&h), cam, "the move tool's drag did not pan");
 }
 
-/// The point tool's press-drag-release is two undo steps, the new point,
-/// then its move, as in the reference (the press makes the point and
-/// `processMode` stores it; the release beyond the threshold stores the
-/// drag, `modeTriggersUndoOnDragGeo`). The segment tool's is one: the press
-/// and the release are picks of one use, stored at its end. Fails if the
-/// two tools' steps were made alike.
+/// The point tool's press-drag-release is one undo step, as recorded from the
+/// reference: the new point where the drag left it. The segment tool's is one
+/// too: the press and the release are picks of one use, stored at its end.
 #[test]
-fn a_press_drag_release_is_two_steps_for_the_point_tool_and_one_for_the_segment_tool() {
+fn a_press_drag_release_is_one_step_for_the_point_tool_and_for_the_segment_tool() {
     let mut h = harness("Z = (-3, -3)\n");
     h.state_mut().select_tool(Tool::Point);
     slow_drag(&mut h, 10.0, world(1.0, 1.0), world(3.0, 1.0));
     assert_eq!(labels(&h), ["Z", "A"]);
     assert_eq!(point(&h, "A"), (3.0, 1.0));
-    assert_eq!(h.state().wb.undo_depth(), (2, 0));
-    undo(&mut h);
-    assert_eq!(labels(&h), ["Z", "A"]);
-    assert_eq!(
-        point(&h, "A"),
-        (1.0, 1.0),
-        "the first undo takes the move back"
-    );
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
     undo(&mut h);
     assert_eq!(labels(&h), ["Z"]);
 

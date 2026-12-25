@@ -128,6 +128,16 @@ impl<T> Undo<T> {
         self.future.last().is_some_and(is_view)
     }
 
+    /// The step that `undo` takes next.
+    pub fn next_undo(&self) -> Option<&T> {
+        self.past.last()
+    }
+
+    /// The step that `redo` takes next.
+    pub fn next_redo(&self) -> Option<&T> {
+        self.future.last()
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.past.is_empty()
     }

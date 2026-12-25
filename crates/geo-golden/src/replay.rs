@@ -318,6 +318,8 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                     Some(id) => {
                         document.begin_gesture();
                         document.end_drag(Some(id), true);
+                        // the harness sends the event alone, then stores
+                        document.store_undo_point();
                         check_reported(
                             document.notice.is_some(),
                             document.notice.as_deref(),

@@ -10,7 +10,7 @@ use crate::properties::Field;
 use crate::scriptlog::{exec_definition, normalize, Log, Setting};
 use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
-use crate::undo::Undo;
+use crate::undo::{Redo, Undo};
 use crate::view::Camera;
 pub use file::{import_notice, rejected_notice, SNAPSHOT_VERSION};
 pub use geo_import::export::View as FileView;
@@ -56,8 +56,6 @@ type ConicOrders = Option<Arc<[(String, ConicIntersectionOrder)]>>;
 struct LabelPresentation {
     offsets: BTreeMap<String, (f64, f64)>,
     slider_animation: BTreeMap<String, geo_import::export::SliderAnimation>,
-    // A rename changes who owns a label. Ordinary undo keeps live offsets.
-    ownership: Arc<()>,
 }
 
 /// A drag in progress: all moves of it are one undo step.
@@ -67,6 +65,10 @@ struct Gesture {
     file_object_styles: FileObjectStyles,
     label_presentation: Arc<LabelPresentation>,
     committed: bool,
+    /// What a drag with the mouse holds and has moved.
+    drag: Option<drag::Drag>,
+    /// The redo steps from before the first change.
+    redo: Option<Redo<UndoState>>,
 }
 
 /// A construction tool in use: the state before its first pick
@@ -107,6 +109,9 @@ struct UndoState {
     /// The default styles, held only by a step that replaced them (a
     /// template). A change in the options window is no undo step.
     defaults: Option<Arc<geo_import::defaults::Defaults>>,
+    /// What a drag moved, when the step is one: undo and redo set these
+    /// places on the document as it is and load nothing.
+    drag: Option<Arc<drag::Drag>>,
 }
 
 /// Draws the icon of a tool as a PNG image.
@@ -407,6 +412,7 @@ impl Workbench {
             other: (self.other_camera(), None),
             options: self.options.clone(),
             defaults: None,
+            drag: None,
         }
     }
 
@@ -1323,9 +1329,6 @@ impl Workbench {
         styles: FileObjectStyles,
         presentation: Arc<LabelPresentation>,
     ) -> Result<(), String> {
-        if Arc::ptr_eq(&self.label_presentation.ownership, &presentation.ownership) {
-            return self.restore_state(log, snapshot, Some(styles));
-        }
         let current = std::mem::replace(&mut self.label_presentation, presentation);
         self.restore_state(log, snapshot, Some(styles))
             .inspect_err(|_| self.label_presentation = current)
@@ -1570,6 +1573,8 @@ impl Workbench {
             return false;
         }
         let label = self.construction.label(id).to_owned();
+        // the eraser gives a pen stroke back at undo
+        self.keep_place(id, Self::stroke_place);
         // An object the open tool use placed goes with the use.
         self.outside_tool_use(|w| match w.construction.id(&label) {
             Some(_) if w.delete_label(&label) => Ok(()),
@@ -1821,6 +1826,12 @@ impl Workbench {
             // a change that stored no checkpoint stays for the next step
             return false;
         }
+        let action = self.undo.next_undo().filter(|s| s.is_action());
+        if let Some(step) = action.cloned() {
+            self.undo.undo(step.clone());
+            self.set_places(&step, true);
+            return true;
+        }
         // the reference undoes by reading the file again: every object has
         // its list of views
         self.fresh_in_first_view.clear();
@@ -1828,7 +1839,7 @@ impl Workbench {
         // what stored no checkpoint goes with the step, whatever it changed
         let whole = unstored.is_some();
         let mut current = unstored.unwrap_or_else(|| self.state(self.copy(&self.log)));
-        if let Some(base) = self.take_trace_base() {
+        if let Some(base) = self.take_trace_base().filter(|_| !whole) {
             current.log = base;
         }
         // A view-only step holds the very journal the document has, so the
@@ -1840,6 +1851,7 @@ impl Workbench {
         }
         self.keep_decor(&mut current, |undo, has| undo.undo_is_view_only(has));
         self.stamp_decor(&mut current);
+        current.drag = self.undo.next_undo().and_then(|s| s.drag.clone());
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
@@ -1848,6 +1860,10 @@ impl Workbench {
             // above goes back as the redo state it was taken for.
             self.undo.redo(prev);
             return false;
+        }
+        if prev.drag.is_some() {
+            // the pen strokes that the eraser took
+            self.set_places(&prev, true);
         }
         true
     }
@@ -1899,6 +1915,12 @@ impl Workbench {
             return false;
         }
         self.cancel_tool_use();
+        let action = self.undo.next_redo().filter(|s| s.is_action());
+        if let Some(step) = action.cloned() {
+            self.undo.redo(step.clone());
+            self.set_places(&step, false);
+            return true;
+        }
         self.fresh_in_first_view.clear();
         let unstored = self.unstored_before.take();
         let whole = unstored.is_some();
@@ -1911,6 +1933,7 @@ impl Workbench {
         }
         self.keep_decor(&mut current, |undo, has| undo.redo_is_view_only(has));
         self.stamp_decor(&mut current);
+        current.drag = self.undo.next_redo().and_then(|s| s.drag.clone());
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
@@ -1925,10 +1948,7 @@ impl Workbench {
 
     /// Marks the start of a drag: its moves become a single undo step.
     /// A tool use in progress does not finish: its points go first (see
-    /// `outside_tool_use`). The point tool's use is complete by then (its
-    /// press placed the point), so its drag is a step of its own, as in the
-    /// reference (the point's `storeUndoInfo` and the drag's update action
-    /// at the release, `wrapMouseReleasedND`).
+    /// `outside_tool_use`).
     pub fn begin_gesture(&mut self) {
         self.finish_style_edits();
         self.cancel_tool_use();
@@ -1939,10 +1959,24 @@ impl Workbench {
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
             committed: false,
+            drag: None,
+            redo: None,
         });
     }
 
+    /// Starts a gesture whose changes belong to the last step.
+    pub fn begin_gesture_in_last_step(&mut self) {
+        self.begin_gesture();
+        if let Some(gesture) = &mut self.gesture {
+            gesture.committed = true;
+        }
+    }
+
     pub fn end_gesture(&mut self) {
+        if self.lost(self.gesture.as_ref().and_then(|g| g.drag.as_ref())) {
+            return self.end_gesture_without_step();
+        }
+        self.store_places();
         self.gesture = None;
         self.forget_view_before_drag();
         self.release_trace();
@@ -1952,8 +1986,13 @@ impl Workbench {
     /// (the reference app's drag that stayed within the click threshold,
     /// spec F2; `interact::EVERY_DRAG_IS_A_STEP` off).
     pub fn end_gesture_without_step(&mut self) {
-        if self.gesture.take().is_some_and(|g| g.committed) {
-            self.discard_last_step();
+        if let Some(gesture) = self.gesture.take().filter(|g| g.committed) {
+            // the undo of the next step takes the drag back too
+            self.unstored_before = self.undo.discard_last();
+            self.unstored_step = false;
+            if let Some(redo) = gesture.redo {
+                self.undo.put_redo(redo);
+            }
         }
         self.release_trace();
     }
@@ -2048,7 +2087,11 @@ impl Workbench {
         if g.committed {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
-            self.discard_last_step();
+            // Without redo steps of its own it went on with an older step.
+            if let Some(redo) = g.redo {
+                self.discard_last_step();
+                self.undo.put_redo(redo);
+            }
             if let Err(why) = self.restore_presentation(
                 g.snapshot,
                 false,
@@ -2073,9 +2116,11 @@ impl Workbench {
                 let mut state = self.state_with_conic_order(snapshot, g.conic_order.clone());
                 state.file_object_styles = g.file_object_styles.clone();
                 state.label_presentation = g.label_presentation.clone();
+                let redo = self.undo.take_redo();
                 self.record_undo(state);
                 if let Some(g) = &mut self.gesture {
                     g.committed = true;
+                    g.redo = Some(redo);
                 }
             }
             Some(_) => {}
@@ -2406,6 +2451,15 @@ impl Workbench {
         self.step_decor = Some(self.decors_now());
     }
 
+    /// Makes a step of what is in none yet (`Kernel.storeUndoInfo`). For the
+    /// replay of recordings that store one after an event.
+    pub fn store_undo_point(&mut self) {
+        if self.unstored_before.is_some() {
+            let now = self.state(self.copy(&self.log));
+            self.store_step(now);
+        }
+    }
+
     /// Runs `change` as the reference runs a change that stores no
     /// checkpoint: the next step starts before it, and undo takes it back
     /// with the step before.
@@ -2493,6 +2547,9 @@ impl Workbench {
         }
         if id.index() >= self.construction.len() {
             return false;
+        }
+        if !in_tool {
+            self.keep_place(id, Self::value_place);
         }
         // Compared by bits, as the kernel does: `0` to `-0` is a change.
         let bits = |v: Value| match v {
@@ -2688,6 +2745,9 @@ impl Workbench {
         if positions.is_empty() {
             return false;
         }
+        for &(id, ..) in positions {
+            self.keep_place(id, Self::value_place);
+        }
         let order = self.before_geometry_change();
         let Ok(recomputed) = self.construction.move_points(positions) else {
             return false;
@@ -2729,6 +2789,9 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return;
         }
+        if !self.in_script_group && self.gesture.as_ref().is_some_and(|g| g.drag.is_some()) {
+            self.leave_out_of_steps();
+        }
         let label = self.construction.label(id).to_owned();
         let style = self.construction.appearance(id);
         // the offset of a button is its place
@@ -2757,6 +2820,7 @@ impl Workbench {
 
     /// Moves a text while keeping the other presentation properties and its definition.
     pub fn move_text(&mut self, id: Id, movement: TextMove) {
+        self.keep_place(id, Self::text_place);
         let Some(style) = self
             .construction
             .text_presentation(id)
@@ -2789,6 +2853,15 @@ impl Workbench {
             }
             _ => return,
         };
+        self.place_text(id, position, offset);
+    }
+
+    fn place_text(
+        &mut self,
+        id: Id,
+        position: Option<TextPosition<&str>>,
+        offset: Option<[i32; 2]>,
+    ) {
         let label = self.construction.label(id).to_owned();
         let props = TextProperties {
             label: &label,
@@ -2806,6 +2879,7 @@ impl Workbench {
 
     /// Moves the slider track without changing the slider's number.
     pub fn move_slider(&mut self, id: Id, (x, y): (f64, f64)) {
+        self.keep_place(id, Self::track_place);
         let style = self.construction.slider_style(id);
         if style.fixed
             || self.construction.slider_interval(id).is_none()
@@ -2822,8 +2896,12 @@ impl Workbench {
         if position == self.construction.slider_position(id, style) {
             return;
         }
-        let mut style = style.clone();
-        style.position = Some(position);
+        self.place_slider(id, Some(position));
+    }
+
+    fn place_slider(&mut self, id: Id, position: Option<(f64, f64)>) {
+        let mut style = self.construction.slider_style(id).clone();
+        style.position = position;
         self.note_change();
         self.construction.set_slider_style(id, style.clone());
         self.log
@@ -2846,6 +2924,7 @@ impl Workbench {
         {
             return;
         }
+        self.keep_place(id, Self::check_box_place);
         style.position = Some(position);
         self.note_change();
         self.construction.set_checkbox_style(id, style);
@@ -2859,6 +2938,7 @@ impl Workbench {
 
     /// Updates both axes of a button placement in the current drag's undo step.
     pub fn move_button(&mut self, id: Id, x: f64, y: f64, screen: bool) {
+        self.keep_place(id, Self::look_place);
         let anchored = crate::start_point::tag(&self.construction, id).is_some();
         let (x, y) = if screen {
             (x.round(), y.round())
@@ -2886,6 +2966,7 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return false;
         }
+        self.keep_place(id, Self::value_place);
         if fire && self.has_immediate_root_update(id) {
             return self.put_number_with_root_update(id, v, false);
         }
@@ -3054,6 +3135,7 @@ mod customtools;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;
+mod drag;
 mod editor;
 mod file;
 #[cfg(test)]
@@ -3123,6 +3205,12 @@ mod trace;
 mod trace_tests;
 #[cfg(test)]
 mod undefined_group_tests;
+#[cfg(test)]
+mod undo_after_drag_tests;
+#[cfg(test)]
+mod undo_of_dragged_kinds_tests;
+#[cfg(test)]
+mod undo_of_strokes_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

@@ -201,6 +201,7 @@ mod tests {
             [
                 "$angleStyle",
                 "$breakpoint",
+                "$checkboxStyle",
                 "$coordStyle",
                 "$drawingStyle",
                 "$equationCoefficients",
