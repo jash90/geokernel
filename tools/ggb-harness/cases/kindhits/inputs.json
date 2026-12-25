@@ -530,6 +530,24 @@
    ],
    "target": "w",
    "note": "anonymous function in a transformed list"
+  },
+  {
+   "id": "kindhits-tracebudget-001",
+   "topic": "tracebudget",
+   "script": [
+    "c: sin(x^2 + y^2) = cos(x y)"
+   ],
+   "target": "c",
+   "note": "waves crossing a hyperbola pattern"
+  },
+  {
+   "id": "kindhits-tracebudget-002",
+   "topic": "tracebudget",
+   "script": [
+    "c: sin(x^2) + cos(y^2) = sin(x) cos(y)"
+   ],
+   "target": "c",
+   "note": "waves of squares"
   }
  ]
 }

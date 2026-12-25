@@ -6,6 +6,10 @@
 use super::{eval, parse, quadtree, Construction, Def, Entry, Id, Node, Polynomial};
 use quadtree::Surface;
 
+/// The work of one trace of an expression curve: the reference traces for a
+/// time and shows what it has; crossing waves need up to 9,000,000 units.
+const TRACE_ALLOWANCE: u64 = 40_000_000;
+
 pub(in crate::expr::equation) fn supports_residual(sides: &[parse::Parsed; 2]) -> bool {
     sides
         .iter()
@@ -67,22 +71,28 @@ pub(crate) struct Residual<'a> {
     c: &'a Construction,
     sides: [&'a Entry; 2],
     meter: eval::Lists,
+    /// Whether an enclosing allowance ends before the one of the trace.
+    cut_short: bool,
 }
 
 impl<'a> CurveSurface<'a> {
     pub(super) fn expression(c: &'a Construction, sides: [u32; 2]) -> Self {
         // Charge every evaluation, including gradient probes, to one path budget.
-        let end = eval::work_done().saturating_add(quadtree::TRACE_WORK);
+        let start = eval::work_done();
+        let end = start.saturating_add(TRACE_ALLOWANCE);
         let meter = eval::with_work_deadline(end, || eval::Lists::new(Vec::new()));
         Self::Expression(Box::new(Residual {
             c,
             sides: sides.map(|index| &c.exprs.entries[index as usize]),
             meter,
+            cut_short: eval::deadline_from(start) < end,
         }))
     }
 
+    /// Whether a shorter enclosing allowance stopped the trace: a later call
+    /// can give more points.
     pub(super) fn exhausted(&self) -> bool {
-        matches!(self, Self::Expression(r) if r.meter.over())
+        matches!(self, Self::Expression(r) if r.cut_short && r.meter.over())
     }
 }
 
@@ -135,6 +145,11 @@ impl Surface for CurveSurface<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::eval;
+
+    // a view of 1,000 by 700 pixels
+    const VIEW: [f64; 6] = [-10., 10., -7., 7., 50., 50.];
+
     #[test]
     fn a_short_expression_trace_budget_does_not_cache_an_incomplete_path() {
         let c = crate::script::load("g:x^2+sin(2y)=1").unwrap();
@@ -142,5 +157,35 @@ mod tests {
         let view = [-4., 4., -3., 3., 50., 50.];
         assert!(crate::expr::with_work_limit(3, || c.implicit_locus(g, view)).is_none());
         assert!(!c.implicit_locus(g, view).unwrap().is_empty());
+    }
+
+    #[test]
+    fn waves_that_need_a_long_trace_are_drawn() {
+        let c = crate::script::load("g: sin(x^2 + y^2) = cos(x y)").unwrap();
+        let g = c.id("g").unwrap();
+        let points = c.implicit_locus(g, VIEW).unwrap();
+        let near = points
+            .windows(2)
+            .filter(|pair| pair[1].line_to)
+            .any(|pair| (pair[0].x - 0.5).hypot(pair[0].y - 0.9261) < 0.05);
+        assert!(near, "{} points", points.len());
+    }
+
+    #[test]
+    fn a_curve_past_the_whole_allowance_keeps_its_points_and_is_not_traced_again() {
+        let waves: Vec<String> = (1..=60).map(|k| format!("sin({k} x y)")).collect();
+        let c = crate::script::load(&format!("g: {} = 1", waves.join(" + "))).unwrap();
+        let g = c.id("g").unwrap();
+        let start = eval::work_done();
+        let first = c.implicit_locus(g, VIEW).unwrap();
+        let traced = eval::work_done();
+        assert!(traced - start > super::TRACE_ALLOWANCE);
+        assert!(traced - start < super::TRACE_ALLOWANCE + 1_000_000);
+        assert!(!first.is_empty());
+        assert!(std::sync::Arc::ptr_eq(
+            &first,
+            &c.implicit_locus(g, VIEW).unwrap()
+        ));
+        assert!(eval::work_done() - traced < 100_000);
     }
 }
