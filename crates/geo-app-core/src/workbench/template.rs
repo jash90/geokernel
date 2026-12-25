@@ -110,6 +110,9 @@ impl Workbench {
             }
             let lines = lines && (!bare || Field::LineOpacity.supports(&self.construction, id));
             self.take_line_opacity_and_fill(id, kind, style, lines);
+            if matches!(object, Kind::Number | Kind::Angle) && !drawn {
+                self.mark_template_color(id);
+            }
         }
         // an image takes the picture of the default image, which has none
         // (`GeoElement.setColorVisualStyle`)
@@ -127,6 +130,14 @@ impl Workbench {
             self.style_property(id, field, value);
         } else {
             self.set_style(id, field, value);
+        }
+    }
+
+    /// Notes that nobody chose the colour the object has now.
+    pub(super) fn mark_template_color(&mut self, id: Id) {
+        let color = self.construction.as_template_color(id);
+        if color.color.is_some() {
+            self.set_look(id, |look| look.template_color = Some(color));
         }
     }
 

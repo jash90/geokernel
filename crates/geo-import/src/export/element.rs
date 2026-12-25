@@ -941,6 +941,10 @@ impl<'a> Writer<'a> {
     /// `<objColor>` with the opacity, the dynamic channels and the fill pattern.
     fn color(&mut self, id: Id, saved: Option<&'a ObjectStyle>) -> Result<(), ExportError> {
         let c = self.c;
+        // `XMLBuilder.appendObjectColorXML`: only a colour that is set
+        if c.keeps_template_color(id) {
+            return Ok(());
+        }
         let label = c.label(id);
         let rgb = c.drawing_style(id).color.or_else(|| match saved {
             Some(saved) => saved

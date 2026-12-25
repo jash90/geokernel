@@ -1363,6 +1363,11 @@ impl Workbench {
                     (Property::DrawingStyle { .. }, Thickness) if !appearance.edited_thickness => {
                         Some(Thickness)
                     }
+                    (Property::DrawingStyle { .. }, Color)
+                        if appearance.template_color.is_some() =>
+                    {
+                        Some(Color)
+                    }
                     (Property::SliderStyle { .. }, _) if !appearance.edited_slider => {
                         Some(SliderWidth)
                     }
@@ -1377,6 +1382,7 @@ impl Workbench {
                     match mark {
                         Layer => style.edited_layer = true,
                         Thickness => style.edited_thickness = true,
+                        Color => style.template_color = None,
                         SliderWidth => style.edited_slider = true,
                         _ => style.edited_checkbox = true,
                     }

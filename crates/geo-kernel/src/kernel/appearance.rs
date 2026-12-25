@@ -25,6 +25,9 @@ pub struct Appearance {
     /// The fill read from a construction file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_fill: Option<SavedFill>,
+    /// The colour a template gave a number or an angle.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub template_color: Option<TemplateColor>,
     pub text_background: Option<[u8; 4]>,
     /// The foreground read from the file, available to commands such as TableText.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,6 +267,16 @@ pub struct SavedFill {
     pub style: Option<FillStyle>,
 }
 
+/// The colour, the opacity and the fill of a number or an angle as a template
+/// left them. While they stay, no colour was chosen for the object
+/// (`GeoElement.isColorSet`) and a file does not name it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TemplateColor {
+    pub color: Option<[u8; 3]>,
+    pub opacity: Option<f64>,
+    pub fill: Option<FillStyle>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DynamicColor {
@@ -375,6 +388,7 @@ static DEFAULT: Appearance = Appearance {
     fill_opacity: None,
     fill: None,
     saved_fill: None,
+    template_color: None,
     text_background: None,
     saved_foreground: None,
     angle_radius: None,
@@ -495,6 +509,24 @@ impl Construction {
             || angle.radius(scale),
             |cap| angle.radius_with_cap(scale, f64::from(cap.clamp(10, 100))),
         )
+    }
+
+    /// The colour, the opacity and the fill the object has now.
+    pub fn as_template_color(&self, id: Id) -> TemplateColor {
+        let look = self.appearance(id);
+        TemplateColor {
+            color: self.drawing_style(id).color,
+            opacity: look.fill_opacity,
+            fill: look.fill.clone(),
+        }
+    }
+
+    /// Whether the number or the angle still has the colour a template gave
+    /// it. A colour that depends on numbers was chosen.
+    pub fn keeps_template_color(&self, id: Id) -> bool {
+        let look = self.appearance(id);
+        look.dynamic.channels.iter().all(Option::is_none)
+            && look.template_color.as_ref() == Some(&self.as_template_color(id))
     }
 
     pub fn appearance(&self, id: Id) -> &Appearance {

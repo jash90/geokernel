@@ -41,17 +41,6 @@ fn reopened(wb: &Workbench) -> Workbench {
 /// objects, the property, the value here and the one recorded.
 #[rustfmt::skip]
 const LEFT: &[(&str, &str, Field, &str, &str)] = &[
-    // GeoGebra writes no colour of a number or an angle after a template
-    // (`GeoElement.isColorSet`), so the template's colour is gone when the
-    // file is opened again.
-    ("04", "a a2", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
-    ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("12", "n m", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("13", "n", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("18", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("16", "a1", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("16", "angle1 w1", Field::Color, "#6E0A3C", "#006400"),
     // The automatic colours go on from document to document in GeoGebra.
     ("05", "f", Field::Color, "#9933FF", "#666666"),
     ("05", "f2", Field::Color, "#666666", "#993300"),
@@ -78,6 +67,20 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     // writes no visibility of its label.
     ("18", "menu", Field::ShowLabel, "false", "true"),
     ("16", "menu1", Field::ShowLabel, "false", "true"),
+];
+
+/// The colours of a template that are gone when the file is opened again: no
+/// one chose them for the number or the angle (`GeoElement.isColorSet`).
+#[rustfmt::skip]
+const NOT_SAVED: &[(&str, &str, Field, &str, &str)] = &[
+    ("04", "a a2", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
+    ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("12", "n m", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("13", "n", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("18", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("16", "a1", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("16", "angle1 w1", Field::Color, "#6E0A3C", "#006400"),
 ];
 
 /// The values, the pictures and the properties that differ. Before a save
@@ -138,14 +141,16 @@ pub(super) const NOTHING: Vec<String> = Vec::new();
 #[test]
 fn a_template_leaves_every_object_as_recorded() {
     let template = recorded("saved-template-001");
-    let mut left: Vec<String> = LEFT
-        .iter()
-        .flat_map(|&(n, labels, field, value, recorded)| {
-            labels
-                .split(' ')
-                .map(move |label| format!("{n} {}", line(label, field, value, recorded)))
-        })
-        .collect();
+    let [mut left, not_saved] = [LEFT, NOT_SAVED].map(|rows| {
+        let lines = rows
+            .iter()
+            .flat_map(|&(n, labels, field, value, recorded)| {
+                labels
+                    .split(' ')
+                    .map(move |label| format!("{n} {}", line(label, field, value, recorded)))
+            });
+        lines.collect::<Vec<String>>()
+    });
     let mut all = Vec::new();
     // A script that sets a number leaves the old definition in the window,
     // with a template or without.
@@ -165,7 +170,8 @@ fn a_template_leaves_every_object_as_recorded() {
         };
         all.extend(named(different(&reopened(&wb), &there, false)));
         let live: Vec<String> = named(different(&wb, &there, true))
-            .filter(|line| !left.contains(line) && line != old_definition)
+            .filter(|line| !left.contains(line) && !not_saved.contains(line))
+            .filter(|line| line != old_definition)
             .collect();
         assert_eq!(live, NOTHING, "before a save");
     }

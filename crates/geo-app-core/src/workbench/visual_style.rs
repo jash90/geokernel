@@ -111,6 +111,16 @@ impl Workbench {
             self.begin_style_edits();
             self.style_property(target, field, &value);
         }
+        // `isColorSet` goes along
+        let c = &self.construction;
+        let color = |id| c.drawing_style(id).color;
+        if c.keeps_template_color(source)
+            && matches!(to, Kind::Number | Kind::Angle)
+            && color(source) == color(target)
+        {
+            self.begin_style_edits();
+            self.mark_template_color(target);
+        }
         if let Some(style) = self.with_chart_colors(source, target) {
             self.begin_style_edits();
             let label = self.construction.label(target).to_owned();

@@ -651,6 +651,47 @@ fn copy_visual_style_takes_a_hatch_beyond_the_window() {
     }
 }
 
+/// `GeoElement.isColorSet`: the colour a template gives to a number is not
+/// written, the one chosen for it is.
+#[test]
+fn a_number_is_saved_with_the_colour_chosen_for_it() {
+    let there = opened("saved-copy-look-004");
+    let mut wb = Workbench::default();
+    run(
+        &mut wb,
+        &["a = Slider(0, 5)", "b = Slider(0, 5)", "d = Slider(0, 5)"],
+    );
+    run(&mut wb, &["w = 30°", "v = 40°"]);
+    let styled = ["a", "d", "w", "v"].map(str::to_owned);
+    wb.apply_template(&opened("saved-template-001"), &styled);
+    let given = value(&wb, "a", Color);
+    assert_eq!(given, "#0A6E3C");
+    let chosen = ["d".to_owned(), "v".to_owned()];
+    wb.edit_property(&chosen, Color, "#0A141E", None).unwrap();
+    copy(&mut wb, "b", "a");
+    assert_eq!(value(&wb, "b", Color), given);
+    for name in ["a", "b", "d", "w", "v"] {
+        let recorded = value(&there, name, Color);
+        for wb in [&reopened(&wb), &reopened(&restored(&wb))] {
+            assert_eq!(value(wb, name, Color), recorded, "{name}");
+        }
+    }
+    // the open document keeps what it shows
+    assert_eq!(value(&restored(&wb), "a", Color), given);
+    // the same colour chosen, and one that a script gives
+    let same = ["d".to_owned(), "w".to_owned()];
+    wb.edit_property(&same, Color, &given, None).unwrap();
+    assert_eq!(value(&reopened(&wb), "d", Color), given);
+    assert_eq!(value(&reopened(&wb), "w", Color), given);
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetColor(a, \"Red\")").unwrap();
+    assert_eq!(value(&reopened(&wb), "a", Color), "#FF0000");
+    // a colour that depends on numbers is not lost
+    let channel = ["b".to_owned()];
+    wb.edit_property(&channel, DynamicRed, "1", None).unwrap();
+    assert_eq!(value(&reopened(&wb), "b", DynamicRed), "1");
+}
+
 /// The files of `geo-golden/tests/options`: a typed number has the label mode
 /// that labels switched off give it, and no layer.
 #[test]

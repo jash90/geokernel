@@ -1867,6 +1867,22 @@ case("copy-look", triangles, [
     *copy_styles(("r", "q"), ("s", "q"), ("t", "q"), ("q", "u")),
     {"action": "delete_and_run", "label": "q", "input": "D = (1, 1)"},
 ])
+# The colour of a number is written only once it was chosen for it.
+case("copy-look", ["n = 5", "m = 6", "o = 7", "a = Slider(0, 5)", "b = Slider(0, 5)",
+                   "w = 30°", "v = 40°", "A = (1, 2)"], [
+    st("n", color=[10, 110, 60]), *copy_styles(("m", "n"), ("o", "a"), ("w", "n"), ("v", "o")),
+    *copy_styles(("n", "A"), ("b", "m")),
+])
+sliders = [f"{name} = Slider(0, 5)" for name in "abdh"]
+case("copy-look", sliders + ["w = 30°", "v = 40°"], [
+    {"action": "reopen"},
+    {"action": "apply_template", "file": "saved-template-001.ggb",
+     "selected": ["a", "d", "h", "w", "v"]},
+    st("d", color=[10, 20, 30]), st("v", color=[10, 20, 30]),
+    st("h", dynamic_color=["0.25", "0.5", "0.75"]),
+    *copy_styles(("b", "a")),
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
