@@ -772,14 +772,10 @@ fn paint_layer<'c>(
             }
         }
         if let Some(at) = frame.draw(c, id, chart, col, style) {
-            let local = at - origin;
             labels.push(label(
                 id,
                 Cow::Borrowed(c.label(id)),
-                (
-                    f64::from(local.x.trunc()),
-                    f64::from(local.y.trunc() + label_font()),
-                ),
+                at,
                 col,
                 Align2::LEFT_BOTTOM,
             ));

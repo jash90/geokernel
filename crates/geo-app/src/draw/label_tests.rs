@@ -133,3 +133,12 @@ fn a_slope_shows_its_name_and_value() {
     let id = wb.construction().id("a").unwrap();
     assert_eq!(painted(&wb, id, 400.0).unwrap().0, case["label_desc"]);
 }
+
+#[test]
+fn every_chart_is_labelled_at_the_last_point_of_its_path() {
+    compare(13, |line| {
+        ["BarChart(", "BoxPlot(", "Histogram(", "StickGraph(", "StepGraph("]
+            .iter()
+            .any(|command| line.contains(command))
+    });
+}

@@ -5,6 +5,7 @@
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/ChartFilling.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawBarGraph.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawBoxPlot.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPieChart.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawUpperLowerSum.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/ChartStyle.java
@@ -24,7 +25,7 @@ use geo_app_core::chart_parts::{Part, Parts};
 use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::charts::{ChartData, ChartMark, Pie};
 use geo_kernel::kernel::image::RasterAsset;
-use geo_kernel::kernel::{Construction, DrawingStyle, Id, Value};
+use geo_kernel::kernel::{Construction, DrawingStyle, Id, Kind, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -315,7 +316,7 @@ impl<'a> Frame<'a> {
         chart: &ChartData,
         color: Color32,
         style: Style,
-    ) -> Option<Pos2> {
+    ) -> Option<(f64, f64)> {
         let DrawingStyle {
             line_thickness,
             show_label,
@@ -398,11 +399,60 @@ impl<'a> Frame<'a> {
                 });
             }
         }
-        drawing
-            .label
-            .map(|p| p + offset)
-            .filter(|_| show_label && c.value(id) == Value::PieChart)
+        if !show_label {
+            return None;
+        }
+        let font = f64::from(super::label_font());
+        if c.value(id) == Value::PieChart {
+            let at = drawing.label? + vec2(x as f32, y as f32);
+            return Some((f64::from(at.x.trunc()), f64::from(at.y.trunc()) + font));
+        }
+        let (x, y) = label_point(c, id, chart, &self.view)?;
+        Some((x, y.trunc() - font))
     }
+}
+
+/// The point on the screen whose label a chart without a pie shows, `None`
+/// for one that has no label of its own.
+fn label_point(
+    c: &Construction,
+    id: Id,
+    chart: &ChartData,
+    view: &ViewTransform,
+) -> Option<(f64, f64)> {
+    let geo_kernel::Def::Chart(def) = c.def(id) else {
+        return None;
+    };
+    if c.kind(id) != Kind::Number {
+        return None;
+    }
+    let mut marks = chart.marks.iter().rev();
+    let end = if def.is_box_plot() {
+        // `DrawBoxPlot.update`: the lower end of the median
+        let &ChartMark::Segment([low, _]) = marks.nth(1)? else {
+            return None;
+        };
+        low
+    } else if def.has_bar_style() {
+        // `DrawBarGraph.update`: where the last path ends
+        marks.find_map(|mark| match *mark {
+            ChartMark::Bar { left, height, .. } if height.abs() > 1e-8 => Some((left, 0.0)),
+            ChartMark::Segment([_, end]) => Some(end),
+            _ => None,
+        })?
+    } else {
+        // `DrawUpperLowerSum.updateBarChart`: the middle of its borders
+        let (&ChartMark::Bar { left, .. }, &ChartMark::Bar { right, .. }) =
+            (chart.marks.first()?, chart.marks.last()?)
+        else {
+            return None;
+        };
+        let pixel = |x| (view.world_to_screen(x, 0.0).0 + 0.5).floor() as i64;
+        let middle = (pixel(left) + pixel(right)) / 2 - 6;
+        return Some((middle as f64, view.world_to_screen(0.0, 0.0).1));
+    };
+    let (x, y) = view.world_to_screen(end.0, end.1);
+    Some((x.trunc(), y))
 }
 
 fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
