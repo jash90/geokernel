@@ -78,6 +78,8 @@ pub(crate) struct TangentState {
     slots: Slots,
     initialized: bool,
     equal_lines: bool,
+    /// The last polar or diameter, which the reference keeps as an object.
+    helper_line: Option<[f64; 3]>,
     source: Option<Line>,
     conic: Option<ConicData>,
     /// The arc or sector that is the conic, and whether it allows outlying
@@ -159,25 +161,31 @@ impl TangentState {
                         };
                         on && incident(p, STANDARD_PRECISION)
                     });
-            if !self.initialized || !on_conic {
-                let candidates = source.map_or([None; 2], |(x, y, _)| {
-                    let g = match &circle {
-                        Some(circle) => {
-                            let g = if d.point {
-                                circle.polar(x, y)
-                            } else {
-                                circle.diameter(y, -x)
-                            };
-                            return lines::tangent_candidates(g, circle);
-                        }
-                        None if d.point => conic_parts::polar(&data, (x, y)),
-                        None => conic_parts::diameter(&data, y, -x),
-                    };
-                    super::raw_helper_candidates(g, &data)
+            // The points of the helper intersection, and which of them lie on
+            // the part (`pointLiesOnBothPaths`).
+            let intersect = |line: Option<[f64; 3]>| {
+                let candidates = line.map_or([None; 2], |g| match &circle {
+                    Some(circle) => lines::tangent_candidates(g.into(), circle),
+                    None => super::raw_helper_candidates(g, &data),
                 });
-                // The helper intersection keeps the tangent points that lie
-                // on the part (`pointLiesOnBothPaths`).
                 let on_path = candidates.map(|p| p.is_some_and(|p| incident(p, MIN_PRECISION)));
+                (candidates, on_path)
+            };
+            // The helper intersection is a child of the conic too, so a
+            // changed conic updates it before the tangents move its line.
+            if self.helper_line.is_some() && !(same_conic && same_part) {
+                let (candidates, on_path) = intersect(self.helper_line);
+                self.slots
+                    .update(candidates, on_path, [false; 2], continuous);
+            }
+            self.helper_line = source.map(|(x, y, _)| match &circle {
+                Some(circle) if d.point => circle.polar(x, y).into(),
+                Some(circle) => circle.diameter(y, -x).into(),
+                None if d.point => conic_parts::polar(&data, (x, y)),
+                None => conic_parts::diameter(&data, y, -x),
+            });
+            if !self.initialized || !on_conic {
+                let (candidates, on_path) = intersect(self.helper_line);
                 if !self.initialized {
                     self.slots
                         .update(candidates, on_path, [false; 2], continuous);
