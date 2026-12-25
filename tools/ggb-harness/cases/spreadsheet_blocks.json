@@ -2821,6 +2821,152 @@
       ]
     },
     {
+      "id": "spreadsheet-blockdelete-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1"
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0, A1)",
+          "observe": [
+            "w"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2°"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3°"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1"
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0°, A1)",
+          "observe": [
+            "w"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1°)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
       "id": "spreadsheet-blockinsert-001",
       "group": "spreadsheet",
       "script": [],
@@ -3998,6 +4144,152 @@
           "action": "edit",
           "cell": "A2",
           "input": "8"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1"
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0, A1)",
+          "observe": [
+            "w"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2°"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3°"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1"
+        },
+        {
+          "action": "command",
+          "input": "w = Slider(0°, A1)",
+          "observe": [
+            "w"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "d = 2 w",
+          "observe": [
+            "d"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 1°)",
+          "observe": [
+            "w",
+            "d"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "D4",
+          "input": "1"
+        },
+        {
+          "action": "delete_columns",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "command",
+          "input": "SetValue(w, 5)",
+          "observe": [
+            "w",
+            "d"
+          ]
         }
       ]
     },

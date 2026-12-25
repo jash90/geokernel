@@ -89,4 +89,56 @@ cases.case("slider", ["s = Slider(0, 3)", "w = Slider(0, s)", "Q = (w, 1)"],
 cases.case("slider", ["c: x^2 + y^2 = 4", "P = Point(c)", "v = x(P)", "u = 0°", "w = 0°",
                       "Q = (w, 1)"],
            [redefine("w = Slider(u, v)"), {"action": "reject", "line": "L = Locus(Q, P)"}])
+
+
+# A deletion of the object at an end leaves the slider and what reads it.
+def act(kind, label):
+    return {"action": kind, "label": label}
+
+
+def run(line):
+    return {"action": "run", "line": line}
+
+
+UNDO, REDO, REOPEN = ({"action": kind} for kind in ("undo", "redo", "reload_ggb"))
+INTERVAL = {**act("look", "w"), "fields": ["interval"]}
+PUSHED = [run("SetValue(w, 5)"), run("SetValue(w, -5)")]
+# The sliders are typed, for a script line makes no angle slider here.
+for zero, unit in (("0", ""), ("0°", "°")):
+    def slider(end, value=1, low=zero):
+        return [run(f"w = Slider({low}, {end}, 0.1)"), run("d = 2 w"), setn("w", value)]
+
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), act("delete", "k"), INTERVAL, *PUSHED, REOPEN, INTERVAL, *PUSHED])
+    cases.case("sliderend", [f"l = {zero}", "k = 2"],
+               [*slider("k", low="l"), act("delete", "k"), INTERVAL, setn("l", 0.5), INTERVAL,
+                act("delete", "l"), INTERVAL, *PUSHED, REOPEN, INTERVAL])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("2 k", 3), run("Delete(k)"), INTERVAL, *PUSHED, REOPEN, INTERVAL])
+    cases.case("sliderend", ["A = (2, 0)", "k = x(A)", "s = k + 1"],
+               [*slider("s"), act("delete", "A"), INTERVAL, *PUSHED])
+    cases.case("sliderend", ["L = {1, 2, 3}"],
+               [*slider("Length(L)"), act("delete", "L"), INTERVAL, *PUSHED])
+    cases.case("sliderend", ["k = 2", "b = 2 k"],
+               [*slider("b", 3), act("delete", "b"), INTERVAL, setn("k", 1), INTERVAL])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), act("delete", "k"), UNDO, INTERVAL, setn("k", 0.5), INTERVAL,
+                UNDO, REDO, INTERVAL, UNDO, UNDO, REDO, REDO, INTERVAL])
+    cases.case("sliderend", [f"l = {zero}", "k = 2"],
+               [*slider("k", low="l"), REOPEN, act("delete", "k"), INTERVAL, REOPEN,
+                act("delete", "l"), INTERVAL, *PUSHED])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), act("delete", "k"), {"action": "add", "line": "k = 5"}, INTERVAL,
+                setn("k", 0.5), INTERVAL])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), run("k = ?"), act("delete", "k"), run("SetValue(w, 5)")])
+    cases.case("sliderend", [f"w = 2{unit}", "b = w + 1"],
+               [run(f"w = Slider({zero}, b, 0.1)"), run("d = 2 w"), act("delete", "b"), INTERVAL,
+                run("SetValue(w, 9)")])
+    cases.case("sliderend", ["k = 2"],
+               [*slider("k"), run(f"w = 1.5{unit}"), act("delete", "k"), INTERVAL, *PUSHED])
+    cases.case("sliderend", ["A1 = 2"], [*slider("A1"), act("delete", "A1"), INTERVAL, *PUSHED])
+    cases.case("sliderend", ["s = 0.5"],
+               [run(f"w = Slider({zero}, 5, s, 6 s)"), run("d = 2 w"), setn("w", 1),
+                act("delete", "s"), INTERVAL, *PUSHED])
 cases.write()
