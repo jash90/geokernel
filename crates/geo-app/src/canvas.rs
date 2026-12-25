@@ -1685,7 +1685,7 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.screen_rect(c, id, t).map(|v| v as f32);
             let caption = look.button_caption(c, id);
-            let source = geo_kernel::kernel::control::latex_caption(caption);
+            let source = look.button_formula(c, caption);
             // `drawString` breaks no lines
             let text = if source.is_none() && caption.contains(['\n', '\r']) {
                 std::borrow::Cow::from(caption.replace(['\n', '\r'], ""))

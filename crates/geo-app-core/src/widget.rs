@@ -106,8 +106,11 @@ pub struct Look {
     pub bold: bool,
     pub italic: bool,
     pub align: Align,
-    /// A dynamic caption ends at the saved x, to the left of the field.
+    /// Whether a text object is the caption, also before one is chosen. That
+    /// of an input box ends at the saved x, to the left of the field.
     pub dynamic_caption: bool,
+    /// The text a button shows as its caption.
+    pub caption_text: Option<Id>,
     /// Native size of a button picture in pixels.
     pub picture_size: Option<[u32; 2]>,
     /// The size of a button with a fixed size, in pixels.
@@ -123,6 +126,7 @@ impl Default for Look {
             italic: false,
             align: Align::Left,
             dynamic_caption: false,
+            caption_text: None,
             picture_size: None,
             fixed_size: None,
         }
@@ -164,8 +168,11 @@ impl Look {
             bold: style & 1 != 0,
             italic: style & 2 != 0,
             align,
-            dynamic_caption: c.kind(id) == Kind::InputBox
+            dynamic_caption: c.kind(id) != Kind::List
                 && crate::style::uses_dynamic_caption(c, saved, id),
+            caption_text: crate::style::dynamic_caption(c, saved, id)
+                .filter(|_| c.kind(id) == Kind::Button)
+                .and_then(|name| c.id(name)),
             picture_size: if c.kind(id) == Kind::Button {
                 crate::fill::image(c, saved, id)
                     .and_then(|image| image.widget_raster())
@@ -292,6 +299,10 @@ impl Look {
         if c.kind(id) == Kind::Button && !c.drawing_style(id).show_label {
             return "";
         }
+        if self.dynamic_caption {
+            let text = self.caption_text.and_then(|text| c.text(text));
+            return text.unwrap_or_default();
+        }
         if self.picture_size.is_some() {
             let caption = c
                 .appearance(id)
@@ -303,6 +314,18 @@ impl Look {
             }
         }
         c.button_caption(id)
+    }
+
+    /// The formula in `caption`, the caption of a button
+    /// (`DrawButtonWidget.isLaTeX`).
+    pub fn button_formula<'a>(&self, c: &Construction, caption: &'a str) -> Option<&'a str> {
+        match self.caption_text {
+            Some(text) => c
+                .text_presentation(text)
+                .is_some_and(|style| style.latex)
+                .then_some(caption),
+            None => geo_kernel::kernel::control::latex_caption(caption),
+        }
     }
 
     /// The place of the button `id` in canvas pixels: the saved size of a
@@ -320,7 +343,7 @@ impl Look {
         let size = self.button_font_size();
         let caption = if text.is_empty() {
             None
-        } else if let Some(source) = geo_kernel::kernel::control::latex_caption(text) {
+        } else if let Some(source) = self.button_formula(c, text) {
             let style = geo_latex::Style::Display;
             let formula = geo_latex::layout(source, size as f32, style, self.formula_face());
             Some(formula.size().map(f64::from))

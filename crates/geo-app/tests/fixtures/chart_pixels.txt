@@ -259,3 +259,25 @@ file saved-button-look-001.ggb
 352 211 ff0000 picture alone, picture
 359 211 32ab69 picture alone, right half
 352 217 6557d2 picture alone, under the picture
+file saved-button-look-002.xml
+28 19 808080 changed text, outer half of the top border
+28 20 332c69 changed text, inner half of the top border
+28 22 6557d2 changed text, inside
+28 43 808080 changed text, last row
+28 44 ffffff changed text, below
+28 45 ffffff changed text, outside
+28 79 808080 kept text, outer half of the top border
+28 80 332c69 kept text, inner half of the top border
+28 82 6557d2 kept text, inside
+28 103 808080 kept text, last row
+28 104 ffffff kept text, below
+28 105 ffffff kept text, outside
+28 139 808080 deleted text, outer half of the top border
+28 140 332c69 deleted text, inner half of the top border
+28 142 6557d2 deleted text, inside
+28 163 808080 deleted text, last row
+28 164 ffffff deleted text, below
+28 165 ffffff deleted text, outside
+66 23 6557d2 changed text, wider than its own caption
+62 83 6557d2 kept text, wider than its own caption
+62 143 ffffff deleted text, right of its own caption
