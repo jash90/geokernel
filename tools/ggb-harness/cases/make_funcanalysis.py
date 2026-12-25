@@ -210,4 +210,25 @@ r = 2
 g = CurveCartesian(r * t, t^2, t, a, b)""",
      [setn("r", -3), setn("a", 4), setn("b", 5)])
 
+
+# Double and triple roots of expanded polynomials, which the solver finds as
+# pairs of close numbers, and roots that are close but not the same.
+case("doubleroots", "a = 2\nR = Root(x^4 - 4x^2 + 4)\nf(x) = x^4 - 2a x^2 + a^2\nS = Root(f)",
+     [setn("a", 3), setn("a", 0.7), setn("a", 0), setn("a", -1)])
+case("doubleroots", "a = 2\nf(x) = Expand((x - 1)^2 (x + a)^2)\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)",
+     [setn("a", 1.3), setn("a", -1)])
+case("doubleroots", "f(x) = x^4 - 8x^3 + 24x^2 - 32x + 16\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "f(x) = x^5 - 5x^4 + 10x^3 - 10x^2 + 5x - 1\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "f(x) = x^3 - 0.9x^2 + 0.27x - 0.027\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "f(x) = x^5 - 3x^4 + x^3 + 5x^2 - 6x + 2\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "f(x) = x^5 / 5 - 4x^3 / 3 + 4x\nE = Extremum(f)\nT = TurningPoint(f)\nR = Root(f)")
+case("doubleroots", "f(x) = x^6 - 6x^4 + 12x^2 - 8\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "f(x) = (x - 1)^3 (x + 2)^2\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)")
+case("doubleroots", "d = 0.00002\nf(x) = x (x - d) (x - 1)\nR = Root(f)\nE = Extremum(f)\nT = TurningPoint(f)",
+     [setn("d", 0.000005), setn("d", 0.000011), setn("d", 0.0002), setn("d", 0.01)])
+case("doubleroots", "d = 0.00002\nf(x) = x^2 - d x\nR = Root(f)\nE = Extremum(f)", [setn("d", 0.000005)])
+case("doubleroots", "d = 0.01\nf(x) = x^4 / 4 - d^2 x^2 / 2\nE = Extremum(f)\nT = TurningPoint(f)",
+     [setn("d", 0.001), setn("d", 0.0001), setn("d", 0.00001), setn("d", 0.000001)])
+case("doubleroots", "g(x) = x^4 - 4x^2 + 4\nS = Roots(g, -3, 3)")
+
 cases.write()

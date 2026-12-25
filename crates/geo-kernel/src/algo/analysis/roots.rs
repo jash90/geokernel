@@ -97,15 +97,24 @@ pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
                     .flat_map(|poly| polynomial_analysis_roots(poly, &|n| work.charge(n)))
                     .collect();
                 roots.sort_by(f64::total_cmp);
-                roots.dedup_by(|a, b| (*a - *b).abs() < STANDARD_PRECISION);
+                // `Solution.sortAndMakeUnique`
+                roots.dedup_by(|a, b| *a - *b <= MIN_PRECISION);
+                // The factors leave out the multiplicity of a base, so the
+                // first derivative is that of the function where it has one.
+                let analyzed = |x: f64| {
+                    if !work.charge(polynomials.iter().map(|p| p.len() as u64).sum()) {
+                        return f64::NAN;
+                    }
+                    (order == 1)
+                        .then(|| work.derivative(c, function, x))
+                        .flatten()
+                        .unwrap_or_else(|| {
+                            polynomials.iter().map(|p| polynomial_value(p, x)).product()
+                        })
+                };
                 roots
                     .into_iter()
-                    .filter(|&x| {
-                        order == 0
-                            || polynomials
-                                .iter()
-                                .any(|p| work.charge(2 * p.len() as u64) && changes_sign(p, x))
-                    })
+                    .filter(|&x| order == 0 || changes_sign(&analyzed, x))
                     .map(|x| {
                         let y = f(x);
                         (x, if order == 0 && y.is_finite() { 0.0 } else { y })
@@ -154,11 +163,30 @@ fn single_root(
     (f(refined).abs() < MIN_PRECISION).then_some(refined)
 }
 
-fn changes_sign(poly: &[f64], x: f64) -> bool {
-    let eval = |x| poly.iter().rev().fold(0.0, |v, a| v * x + a);
-    let delta = 1e-5 * x.abs().max(1.0);
-    let (a, b) = (eval(x - delta), eval(x + delta));
-    (a < 0.0 && b > 0.0) || (a > 0.0 && b < 0.0)
+fn polynomial_value(poly: &[f64], x: f64) -> f64 {
+    poly.iter().rev().fold(0.0, |v, a| v * x + a)
+}
+
+/// `Solution.ensureSignChanged`: whether the derivative `f` has different
+/// signs at the nearest places on both sides of its root `x` where it is
+/// no longer small.
+fn changes_sign(f: &impl Fn(f64) -> f64, x: f64) -> bool {
+    /// `AlgoRootsPolynomial.DELTA`
+    const DELTA: f64 = MIN_PRECISION * 10.0;
+    let beside = |step: f64| {
+        let mut place = x + step;
+        let mut value = f(place);
+        for _ in 0..100 {
+            if value.abs() >= DELTA || value.is_nan() {
+                break;
+            }
+            place += step;
+            value = f(place);
+        }
+        value
+    };
+    let product = beside(-DELTA) * beside(DELTA);
+    product <= 0.0 || product.is_nan()
 }
 
 fn extrema(

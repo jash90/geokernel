@@ -265,7 +265,7 @@ fn has_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
         return None;
     }
     let node = ctx.node(i);
-    if matches!(node, Node::Var) {
+    if matches!(node, Node::Var) || is_function_sum(ctx, node) {
         return Some(true);
     }
     for child in expr::children(&node) {
@@ -274,6 +274,12 @@ fn has_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
         }
     }
     Some(false)
+}
+
+/// Whether the node is the `Sum` of a list of functions, itself a function.
+fn is_function_sum<const M: bool>(ctx: &Ctx<'_, M>, node: Node) -> bool {
+    matches!(node, Node::ListOp(expr::ListOp::Sum, list, _)
+        if ctx.e.tys[list as usize] == expr::Ty::List(expr::Elem::Function))
 }
 
 fn polynomial(ctx: &Ctx<'_, false>, i: u32) -> Option<Polynomial> {
@@ -580,6 +586,9 @@ fn analysis_polynomials(
     if !work.charge(1) {
         return None;
     }
+    if let Some(e) = ctx.e.cas_tree(root) {
+        return analysis_polynomials(&Ctx { e, ..*ctx }, e.root, order, work, depth);
+    }
     match ctx.node(root) {
         Node::Bin(Bin::Mul, a, b) if order == 0 => {
             let mut first = analysis_polynomials(ctx, a, order, work, depth)?;
@@ -784,6 +793,26 @@ fn multiply(a: &[f64], b: &[f64], expansion: Expansion<'_>) -> Option<Vec<f64>> 
     Some(product)
 }
 
+fn function_fraction(
+    ctx: &Ctx<'_, true>,
+    f: Id,
+    expansion: Expansion<'_>,
+    depth: u32,
+) -> Option<Fraction> {
+    let applied = expansion.work.context(ctx.c, f, &Env::None)?;
+    let Some(coefficients) = applied.e.polynomial() else {
+        return fraction(&applied, applied.e.root, expansion, depth);
+    };
+    if !expansion.work.charge(coefficients.len() as u64) {
+        return None;
+    }
+    Some(Fraction::polynomial(if coefficients.is_empty() {
+        vec![0.0]
+    } else {
+        coefficients.to_vec()
+    }))
+}
+
 fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -> Option<Fraction> {
     let depth = depth.checked_sub(1)?;
     if let Some(rational) = ctx.e.cas_quotient(i) {
@@ -803,6 +832,9 @@ fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -
             denominator: coefficients(&rational.denominator)?,
         });
     }
+    if let Some(e) = ctx.e.cas_tree(i) {
+        return fraction(&Ctx { e, ..*ctx }, e.root, expansion, depth);
+    }
     if !has_variable(ctx, i)? {
         return Some(Fraction::polynomial(vec![ctx.full_number(i)]));
     }
@@ -810,19 +842,7 @@ fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -
         Node::Var => Some(Fraction::polynomial(vec![0.0, 1.0])),
         Node::Apply(f, arg) => {
             let arg = fraction(ctx, arg, expansion, depth)?;
-            let applied = expansion.work.context(ctx.c, f, &Env::None)?;
-            let callee = if let Some(coefficients) = applied.e.polynomial() {
-                if !expansion.work.charge(coefficients.len() as u64) {
-                    return None;
-                }
-                Fraction::polynomial(if coefficients.is_empty() {
-                    vec![0.0]
-                } else {
-                    coefficients.to_vec()
-                })
-            } else {
-                fraction(&applied, applied.e.root, expansion, depth)?
-            };
+            let callee = function_fraction(ctx, f, expansion, depth)?;
             Fraction::compose(&callee.numerator, &arg, expansion)?.divide(
                 Fraction::compose(&callee.denominator, &arg, expansion)?,
                 expansion,
@@ -851,6 +871,20 @@ fn fraction(ctx: &Ctx<'_, true>, i: u32, expansion: Expansion<'_>, depth: u32) -
                 Bin::Div => a.divide(b, expansion),
                 _ => a.mul(&b, expansion),
             }
+        }
+        node @ Node::ListOp(_, list, limit) if is_function_sum(ctx, node) => {
+            let mut sum = Fraction::polynomial(vec![0.0]);
+            for term in ctx.function_sum_terms(list, limit)? {
+                let term = match (term.object_id(), term.function_tree()) {
+                    (Some(f), _) => function_fraction(ctx, f, expansion, depth)?,
+                    (None, tree) => {
+                        let e = tree?;
+                        fraction(&Ctx { e, ..*ctx }, e.root, expansion, depth)?
+                    }
+                };
+                sum = sum.add(term, 1.0, expansion)?;
+            }
+            Some(sum)
         }
         _ => None,
     }
@@ -885,6 +919,25 @@ mod fraction_tests {
             let spent = expr::work_done() - before;
             assert!((1_000..=2_010).contains(&spent), "{spent}");
         });
+    }
+
+    /// With Giac the answer of these commands is a tree, not a quotient.
+    #[test]
+    fn the_answer_of_a_rewriting_command_is_analysed_as_a_polynomial() {
+        for command in ["Expand", "Factor", "Simplify"] {
+            let c = crate::script::load(&format!(
+                "f(x) = {command}((x - 1)^2 (x + 2)^2)\nR = Root(f)\nT = TurningPoint(f)"
+            ))
+            .unwrap();
+            for (label, x) in [("R_{1}", -2.0), ("R_{2}", 1.0), ("T_{2}", 0.3660254)] {
+                match c.id(label).map(|id| c.value(id)) {
+                    Some(Value::Point { x: found, .. }) => {
+                        assert!((found - x).abs() < 1e-6, "{command} {label}: {found}")
+                    }
+                    other => panic!("{command} {label}: {other:?}"),
+                }
+            }
+        }
     }
 }
 

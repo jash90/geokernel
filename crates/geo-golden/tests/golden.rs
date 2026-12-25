@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 9631;
+const MIN_GOLDEN_CASES: usize = 9710;
 
 // Parse the corpus once per test binary. Platform-specific adjustments
 // must stay local to the full replay so focused tests see the recordings.
@@ -323,7 +323,7 @@ fn conic_types_match_geogebra() {
 #[test]
 fn applied_calculus_matches_geogebra() {
     let cases = selected_cases(|case| case.id.starts_with("appliedcalculus-"));
-    assert_eq!(cases.len(), 70);
+    assert_eq!(cases.len(), 79);
     let gaps = gaps::load().unwrap_or_else(|e| panic!("{e}"));
     let listed: Vec<&String> = gaps
         .keys()

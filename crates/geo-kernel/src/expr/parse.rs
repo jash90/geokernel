@@ -118,6 +118,14 @@ pub(crate) struct Parsed {
     pub(crate) vars: u64,
 }
 
+impl Parsed {
+    /// The type of the whole expression where a number is expected.
+    pub(super) fn root_operand(&self, c: &Construction) -> Ty {
+        let root = self.root as usize;
+        super::types::operand_type(c, &self.nodes, root, self.tys[root])
+    }
+}
+
 pub(crate) fn parse(c: &Construction, src: &str) -> Result<Parsed, String> {
     parse_in(c, src, Mode::Expression)
 }
