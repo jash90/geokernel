@@ -2924,6 +2924,7 @@ impl Workbench {
         {
             return;
         }
+        self.keep_place(id, Self::check_box_place);
         style.position = Some(position);
         self.note_change();
         self.construction.set_checkbox_style(id, style);

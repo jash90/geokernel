@@ -32,6 +32,8 @@ pub(super) enum Place {
     /// The whole look of a button, an input box or an object that is locked
     /// (`getStyleXML`).
     Look(Box<Appearance>),
+    /// A check box that is free to move.
+    CheckBox([i32; 2]),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
     /// A pen stroke; `None` is no stroke.
@@ -312,6 +314,7 @@ impl Workbench {
             Place::Track(position) => self.place_slider(id, *position),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
+            Place::CheckBox(position) => self.move_checkbox(id, *position),
             Place::Defined(_) => self.update_twice(label),
             Place::Stroke(_) => {}
         }
@@ -450,5 +453,10 @@ impl Workbench {
     pub(super) fn look_place(&self, id: Id) -> Option<Place> {
         let look = self.construction.appearance(id).clone();
         Some(Place::Look(Box::new(look)))
+    }
+
+    pub(super) fn check_box_place(&self, id: Id) -> Option<Place> {
+        let (x, y) = self.construction.checkbox_position(id)?;
+        Some(Place::CheckBox([x as i32, y as i32]))
     }
 }

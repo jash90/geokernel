@@ -28,7 +28,7 @@ fn text_place(wb: &Workbench, id: Id) -> (f64, f64) {
 
 /// The update script of such an object does not run at undo and redo.
 #[test]
-fn a_slider_track_a_text_and_a_button_go_back_to_their_places() {
+fn a_slider_track_a_text_a_button_and_a_check_box_go_back_to_their_places() {
     let kinds = [
         Placed {
             script: "k = 0\nm = Slider(-5, 5, 0.1)",
@@ -66,6 +66,12 @@ fn a_slider_track_a_text_and_a_button_go_back_to_their_places() {
             drag: |wb, id, (x, y)| wb.move_button(id, x, y, true),
             place: |wb, id| crate::widget::placement(wb.construction(), id).1,
             places: [(150.0, 150.0), (190.0, 150.0)],
+        },
+        Placed {
+            script: "k = 0\nm = true\n$checkboxStyle(_6d, 100, 100, false)",
+            drag: |wb, id, (x, y)| wb.move_checkbox(id, [x as i32, y as i32]),
+            place: |wb, id| wb.construction().checkbox_position(id).unwrap(),
+            places: [(150.0, 140.0), (200.0, 160.0)],
         },
     ];
     for kind in &kinds {
@@ -142,6 +148,33 @@ fn undoing_a_drag_of_two_points_puts_them_back_one_by_one() {
         (Redo, "k=4 m=4 n=6 A(1, 1) B(3, 1) s"),
     ];
     check(script, &attached, 2, &steps);
+}
+
+#[test]
+fn undoing_a_dragged_check_box_leaves_the_point_dragged_before_it() {
+    let script = "A = (0, 0)\nm = true\n$checkboxStyle(_6d, 100, 100, false)";
+    let mut wb = opened(script, &[]);
+    play(&mut wb, &Point("A", 1.0, 1.0), 2, false);
+    let id = find(&wb, "m");
+    wb.begin_drag(Some(id));
+    wb.move_checkbox(id, [150, 140]);
+    wb.end_drag(Some(id), true);
+    let steps = [
+        (Undo, (1.0, 1.0), (100.0, 100.0)),
+        (Undo, (0.0, 0.0), (100.0, 100.0)),
+        (Redo, (1.0, 1.0), (100.0, 100.0)),
+        (Redo, (1.0, 1.0), (150.0, 140.0)),
+    ];
+    for (n, (step, point, check_box)) in steps.iter().enumerate() {
+        play(&mut wb, step, 2, false);
+        let at = wb.construction().checkbox_position(find(&wb, "m")).unwrap();
+        assert_eq!(
+            (place(&wb, "A"), at),
+            (*point, *check_box),
+            "after step {}",
+            n + 1
+        );
+    }
 }
 
 #[test]
