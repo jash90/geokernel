@@ -2730,6 +2730,14 @@ impl Converter {
                     .then(|| crate::tools::sample(el))
                     .flatten();
                 let undefined = sample.is_none();
+                // The reader finds the object and has nothing to set on it.
+                if undefined
+                    && self.redefining.is_some()
+                    && matches!(el.kind.as_str(), "point" | "list")
+                    && el.coords.is_none()
+                {
+                    return Ok(());
+                }
                 match sample.or_else(|| undefined_object(el)) {
                     Some(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
                         Ok(()) => {

@@ -652,6 +652,22 @@ fn free_objects_without_a_value_are_undefined() {
     }
 }
 
+/// The reader finds the object of the label and has no value to set on it.
+#[test]
+fn a_second_element_without_a_value_leaves_the_point_as_it_is() {
+    let imported = ok(
+        "<element type=\"point\" label=\"A\"><coords x=\"1\" y=\"2\" z=\"1\"/></element>
+         <element type=\"point\" label=\"A\"/>
+         <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"4\" z=\"1\"/></element>
+         <command name=\"Midpoint\"><input a0=\"A\" a1=\"B\"/><output a0=\"M\"/></command>",
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert_eq!(
+        imported.script,
+        ["A = (1, 2)", "B = (3, 4)", "M = Midpoint(A, B)"]
+    );
+}
+
 /// `If` gives a copy of any element, and a condition can ask for a polygon
 /// that is written in it.
 #[test]
