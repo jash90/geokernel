@@ -248,6 +248,32 @@ fn an_undefined_end_leaves_the_slider_open() {
     }
 }
 
+/// A command that reads geometry written in place is an end as any other: a
+/// file keeps it, and it follows the point until the point goes.
+#[test]
+fn a_command_on_geometry_in_place_stays_an_end() {
+    for zero in ZEROS {
+        for end in ["Distance(A, (0, 0))", "Length(Segment((0, 0), A))"] {
+            let mut w = at_one(&["A = (3, 4)"], zero, end);
+            assert_eq!(slider(&w), stays(5.0), "{zero} {end}");
+            let kind = w.construction().kind(w.construction().id("w").unwrap());
+            let mut again = reopened(&w);
+            for w in [&mut w, &mut again] {
+                assert_eq!(slider(w), stays(5.0), "{zero} {end}: reopened");
+                assert_eq!(
+                    w.construction().kind(w.construction().id("w").unwrap()),
+                    kind
+                );
+                run(w, &["SetCoords(A, 6, 8)"]);
+                assert_eq!(slider(w), stays(10.0), "{zero} {end}: moved");
+                delete(w, "A");
+            }
+            check(w, 10.0, end);
+            check(again, 10.0, end);
+        }
+    }
+}
+
 /// A slider without a value stays without one when an undefined end goes, and
 /// the next number is cut at the end that is left.
 #[test]

@@ -292,9 +292,13 @@ impl Construction {
         let id = if let Some(id) = self.resolve_label(source) {
             id
         } else {
-            let label = format!("\0bound{}", self.len());
+            let mut label = format!("\0bound{}", self.len());
             if !crate::expr::argument_object(self, source, &label, Kind::Number) {
-                return Err("endpoint is not a supported number expression".into());
+                // a command that reads geometry in place: `Distance(A, (0, 0))`
+                label = crate::script::saved_argument(self, source, 0)
+                    .ok()
+                    .filter(|label| label.starts_with('\0'))
+                    .ok_or("endpoint is not a supported number expression")?;
             }
             let id = self.id(&label).expect("the bound was just added");
             self.remember_construction_source(id, source);
@@ -351,9 +355,14 @@ impl Construction {
             self.slider_bound(owner, min)?,
             self.slider_bound(owner, max)?,
         ];
-        let id = self
-            .add(label, Def::Number(0.0))
-            .map_err(|e| e.to_string())?;
+        // `Slider(0°, 360°)` makes an angle (`CmdSlider`: an endpoint that is a
+        // `GeoAngle`), with the unbounded style a free angle has.
+        let angle = bounds.iter().any(|&bound| match bound {
+            Bound::Object(id) | Bound::Passive(id) => self.kind(id) == Kind::Angle,
+            Bound::Literal(_) => false,
+        });
+        let def = if angle { Def::Angle } else { Def::Number };
+        let id = self.add(label, def(0.0)).map_err(|e| e.to_string())?;
         self.saved_slider_bounds.insert(id, bounds.map(Some));
         for parent in self.slider_bound_parents(id) {
             if let Some(children) = self.children.get_mut(parent.0) {

@@ -48,8 +48,17 @@ fn an_angle_typed_as_a_slider_keeps_its_value() {
 }
 
 #[test]
+fn an_angle_becomes_a_slider_between_newer_ends() {
+    let mut c = load("α = 2°\nm = 2").unwrap();
+    exec(&mut c, "α = Slider(0°, m, 15°)").unwrap();
+    assert_dependents(&c, "m", &["α"]);
+    set(&mut c, "m", 0.01);
+    assert_number(&c, "α", 0.01);
+}
+
+#[test]
 fn a_refused_angle_slider_leaves_no_dependent_at_its_ends() {
-    let mut c = load("m = 2\nα = 2°").unwrap();
+    let mut c = load("m = 2\nα = 2\nβ = 2 α").unwrap();
     exec(&mut c, "α = Slider(0°, m, 15°)").unwrap_err();
     assert_dependents(&c, "m", &[]);
     set(&mut c, "m", 1.0);

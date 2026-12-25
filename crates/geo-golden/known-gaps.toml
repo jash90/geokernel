@@ -3579,11 +3579,6 @@ reason = "Forced: documented resource bounds. GeoGebra completes the finite diag
 mismatches = ["0:L"]
 undefined = true
 
-[[gap]]
-id = "redefine-sliderend-025"
-reason = "Open: a slider typed over the angle that its end reads. GeoGebra makes the slider. The kernel refuses the line and keeps the document. See DIFFERENCES.md."
-mismatches = ["1:step"]
-
 # Snapshot proof replay
 
 # The default build refuses these CAS-view commands.
