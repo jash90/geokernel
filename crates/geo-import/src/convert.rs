@@ -3464,9 +3464,13 @@ impl Converter {
                     },
                 }
             }
+            // GeoGebra writes `1.0E-7`; a rename would find the name `e` in `1e-7`
             "implicitpoly" => Ok(format!(
                 "$implicitCoefficients({label}, {})",
-                el.implicit_coefficients.as_deref().unwrap_or("[]")
+                el.implicit_coefficients
+                    .as_deref()
+                    .unwrap_or("[]")
+                    .replace('e', "E")
             )),
             "angle" => match free_angle_raw(el) {
                 Some(radians) if radians.is_finite() => Ok(format!(

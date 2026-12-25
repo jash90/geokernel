@@ -126,6 +126,35 @@ mod tests {
         }
     }
 
+    /// A typed `1e-7` is a product, in the data of a stroke or a curve it is
+    /// one number.
+    #[test]
+    fn a_rename_leaves_an_exponent_in_saved_data_alone() {
+        let mut wb = Workbench::default();
+        let curve = r#"<geogebra format="5.0"><construction>
+            <element type="implicitpoly" label="c"><coefficients rep="array"
+            data="[[-1.0,0.0,1e-7],[0.0,0.0,0.0],[1.0,0.0,0.0],[0.5,0.0,0.0]]"/></element>
+            </construction></geogebra>"#;
+        wb.load_bytes(curve.as_bytes(), "curve.xml").unwrap();
+        for line in ["s = PenStroke((0, 0), (0.0000001, 1), (1, 1))", "e = 5"] {
+            wb.run_line(line).unwrap();
+        }
+        let data = |wb: &Workbench| {
+            let c = wb.construction();
+            let (curve, stroke) = (c.id("c").unwrap(), c.id("s").unwrap());
+            format!(
+                "{:?} {:?}",
+                c.implicit_coefficients(curve),
+                c.stroke(stroke)
+            )
+        };
+        let before = data(&wb);
+        assert_eq!(before.matches("1e-7").count(), 2, "{before}");
+        wb.rename("e", "k").unwrap();
+        assert_eq!(data(&wb), before);
+        assert_eq!(value(&wb, "k"), "5");
+    }
+
     #[test]
     fn a_name_a_variable_would_hide_is_refused() {
         let mut wb = workbench("a = 2\nf(t) = a t\nl = Sequence(a k, k, 1, 3)\n");
