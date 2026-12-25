@@ -467,8 +467,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let tool = app.tool.tool();
         let c = app.wb.construction();
         let shown = |id| app.wb.is_drawn(id) && app.wb.selection_allowed(id);
+        let list = crate::drop_down::box_at(app, pos);
+        // the dialog that is open keeps what was entered
         if tool != Tool::Move
-            && interact::pressed_control(c, &pt, at, &reach, shown, |accept| {
+            && app.tool.control_request().is_none()
+            && interact::pressed_control(c, &pt, at, &reach, shown, list, |accept| {
                 [app.label_at(at), app.text_at(at, None, accept)]
             })
             .is_some_and(|id| interact::leaves_tool(c, id, tool))

@@ -328,3 +328,21 @@ fn the_text_tool_drags_a_text() {
     assert_eq!(app.selected_ids().len(), 1);
     assert_eq!(labels(&h), ["t"]);
 }
+
+/// `CheckboxCreationDialog` stays open with what it has while the drawing is
+/// used, also when the press is on a control.
+#[test]
+fn a_press_on_a_control_keeps_the_open_check_box_dialog() {
+    let line = button_line("k", "Go", "SetValue(a, a + 1)");
+    let mut h = harness(&format!("a = 0\n{line}"));
+    h.state_mut().select_tool(Tool::Checkbox);
+    h.run();
+    let corner = h.state().view.unwrap().0.min.egui();
+    click(&mut h, corner + egui::vec2(100.0, 300.0));
+    assert!(h.state().tool.control_request().is_some());
+    let at = on_button(&h, "k");
+    click(&mut h, at);
+    assert_eq!(h.state().tool.tool(), Tool::Checkbox);
+    assert!(h.state().tool.control_request().is_some());
+    assert_eq!(h.state().checkbox_targets, ["k"]);
+}

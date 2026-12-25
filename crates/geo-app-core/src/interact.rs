@@ -365,24 +365,26 @@ const MAX_ROTATION_DEPENDENCIES: usize = 2048;
 /// a check box, a button, an input box, a drop-down list or a slider
 /// (`HitDetector`: what is hit by its label, then by its outline, then by its
 /// inside). `shown` leaves out what is not drawn or may not be selected,
-/// `label_and_text` finds the label and the text there.
+/// `drop_down` is the list whose box is there, `label_and_text` finds the
+/// label and the text.
 pub fn pressed_control(
     c: &Construction,
     t: &ViewTransform,
     pos: (f64, f64),
     reach: &crate::hit::Reach,
     shown: impl Fn(Id) -> bool,
+    drop_down: Option<Id>,
     label_and_text: impl FnOnce(&dyn Fn(Id) -> bool) -> [Option<Id>; 2],
 ) -> Option<Id> {
     use crate::hit::{hit, hits, is_slider, HitType};
-    let is_drop_down = |id| crate::widget::is_drop_down(c, id);
     let is_control = |id| {
         matches!(c.kind(id), Kind::Boolean | Kind::Button | Kind::InputBox)
-            || is_drop_down(id)
+            || drop_down == Some(id)
             || is_slider(c, id)
     };
-    let accept = |id| shown(id) && (c.kind(id) != Kind::List || is_drop_down(id));
+    let accept = |id| shown(id) && c.kind(id) != Kind::List;
     let mut found = hits(c, t, pos, reach, accept);
+    found.extend(drop_down);
     if !found.iter().any(|&id| is_control(id)) {
         return None;
     }
