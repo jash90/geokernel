@@ -1777,6 +1777,28 @@ case("button-look", [
     {"action": "rename", "label": "words", "name": "text"},
     {"action": "run", "input": "Delete(left)"},
 ])
+# Every region and every member of a list is drawn: five half planes with
+# three discs, areas between curved borders, and long lists.
+topic("drawall")
+case("drawall", [
+    "corner(x, y) = x + y > 9", "low(x, y) = x - y > 9", "left(x, y) = x + y < -9",
+    "side(x) = x < -5", "top(y) = y > 5",
+    "one(x, y) = (x + 2)^2 + y^2 < 1", "two(x, y) = x^2 + y^2 <= 1",
+    "three(x, y) = (x - 2)^2 + y^2 < 1",
+], [])
+for region in ("x^2 + y^2 < 9 && y > x^2 - 1", "x^2 + y^2 < 9 && x^2 + y^2 > 4",
+               "y > x^2 && y < 4 - x^2", "y > sin(x) && y < cos(x)"):
+    case("drawall", [f"region(x, y) = {region}"], [])
+case("drawall", [
+    "circles = Sequence(Circle((k - 5.5, 4), 0.4), k, 1, 10)",
+    "q: x^2 + 2 y^2 = 0.16",
+    "ellipses = Sequence(Translate(q, Vector((k - 5.5, 2))), k, 1, 10)",
+    "arcs = Sequence(Semicircle((k - 5.1, 0), (k - 5.9, 0)), k, 1, 10)",
+    "c = Curve(0.4 cos(t), 0.4 sin(t), t, 0, 5)",
+    "curves = Sequence(Translate({c}, Vector((k - 5.5, -2))), k, 1, 10)",
+    "graphs = Sequence(x / 100 - 3 - k / 4, k, 1, 10)",
+    "points = Sequence((k / 30 - 5, 5.5), k, 1, 300)",
+], [])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

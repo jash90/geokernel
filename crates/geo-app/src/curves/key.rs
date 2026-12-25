@@ -20,7 +20,7 @@ use std::hash::Hasher;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 #[derive(Clone, PartialEq)]
-pub(super) enum Data {
+pub(crate) enum Data {
     /// The bits of a conic's matrix, its type and its two lines.
     Conic([u64; 6], u8, [u64; 6]),
     Part([u64; 11]),
@@ -31,7 +31,7 @@ pub(super) enum Data {
 }
 
 /// What a function depends on, found once per rebuild.
-pub(super) struct Closure {
+pub(crate) struct Closure {
     /// Every object it depends on, directly or not, each once, in a fixed
     /// order.
     ids: Vec<Id>,
@@ -41,7 +41,7 @@ pub(super) struct Closure {
 }
 
 impl Closure {
-    pub(super) fn of(c: &Construction, id: Id) -> Closure {
+    pub(crate) fn of(c: &Construction, id: Id) -> Closure {
         let mut seen = std::collections::HashSet::new();
         let mut ids = Vec::new();
         let mut stack = c.reads(id);
@@ -52,18 +52,19 @@ impl Closure {
             }
         }
         let prints = std::iter::once(id)
-            .chain(
-                ids.iter()
-                    .copied()
-                    .filter(|&a| matches!(c.value(a), Value::Function | Value::Curve { .. })),
-            )
+            .chain(ids.iter().copied().filter(|&a| {
+                matches!(
+                    c.value(a),
+                    Value::Function | Value::FunctionNVar | Value::Curve { .. }
+                )
+            }))
             .map(|a| fingerprint(c, a, &ids, id))
             .collect();
         Closure { ids, prints }
     }
 
     /// Whether the construction gives `bits` now.
-    pub(super) fn same(&self, c: &Construction, bits: &[u64]) -> bool {
+    pub(crate) fn same(&self, c: &Construction, bits: &[u64]) -> bool {
         let n = self.prints.len();
         if bits.len() < n || bits[..n] != self.prints[..] {
             return false;
@@ -83,7 +84,7 @@ impl Closure {
     }
 
     /// The key data of the function now.
-    pub(super) fn data(&self, c: &Construction) -> Data {
+    pub(crate) fn data(&self, c: &Construction) -> Data {
         let mut bits = self.prints.clone();
         for &a in &self.ids {
             feed(c, a, &mut |b| bits.push(b));
@@ -240,8 +241,9 @@ fn feed_value(v: &Value, out: &mut dyn FnMut(u64)) {
         Value::Bool(b) => all(8, &[b as u8 as f64]),
         Value::Polygon { area } => all(9, &[area]),
         Value::PolyLine { length } => all(10, &[length]),
-        // Its definition is in the fingerprints.
+        // The definition of a function is in the fingerprints.
         Value::Function => all(12, &[]),
+        Value::FunctionNVar => all(23, &[]),
         Value::Curve { start, end } => all(22, &[start, end]),
         Value::Undefined => all(13, &[]),
         Value::Arc { length } => all(19, &[length]),

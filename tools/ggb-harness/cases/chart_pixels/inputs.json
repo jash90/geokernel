@@ -294,6 +294,18 @@
    "changed text, wider than its own caption": [66, 23],
    "kept text, wider than its own caption": [62, 83],
    "deleted text, right of its own caption": [62, 143]
+  }},
+  {"file": "saved-drawall-001.xml", "points": {
+   "corner": [570, 75],
+   "low": [550, 550],
+   "left": [60, 540],
+   "side": [25, 300],
+   "top": [300, 25],
+   "disc 1": [200, 300],
+   "disc 2": [300, 300],
+   "disc 3": [400, 300],
+   "between discs": [350, 225],
+   "outside": [475, 450]
   }}
  ]
 }

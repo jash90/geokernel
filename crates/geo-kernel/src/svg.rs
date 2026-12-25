@@ -283,7 +283,7 @@ pub fn render_visible_with_label_offsets(
             extras::image(&mut out, c, id, assets[&image.asset.id()], scale, screen);
         }
     }
-    let mut allowances = (crate::expr::MAX_FRAME_CANVAS_LIST_ITEMS, 8);
+    let mut list_items_left = crate::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
     for layer in c.drawing_layers() {
         let same_layer = |id| c.drawing_style(id).layer == layer;
         for &id in ids.iter().filter(|&&id| same_layer(id)) {
@@ -303,7 +303,7 @@ pub fn render_visible_with_label_offsets(
             (w, h),
             ids.iter().copied().filter(|&id| same_layer(id)),
             &label_offset,
-            &mut allowances,
+            &mut list_items_left,
         );
     }
     out.push_str("</svg>\n");
@@ -317,7 +317,7 @@ fn render_geometry(
     (w, h): (f64, f64),
     ids: impl Iterator<Item = Id>,
     label_offset: &impl Fn(Id) -> Option<(f64, f64)>,
-    (list_items_left, regions_left): &mut (usize, usize),
+    list_items_left: &mut usize,
 ) {
     let frame = crate::plot::Frame::fit(view, w, h);
     let scale = frame.scale();
@@ -566,8 +566,7 @@ fn render_geometry(
             // `DrawInequality`: a Boolean function of one variable is a
             // region, drawn only when its borders are polynomials.
             Value::Function if c.is_boolean_function(id) => {
-                if *regions_left > 0 && c.line_inequality(id).is_some() {
-                    *regions_left -= 1;
+                if c.line_inequality(id).is_some() {
                     write_inequality(&mut polygons, &mut segments, c, id, &frame);
                 }
             }
@@ -693,8 +692,7 @@ fn render_geometry(
                     );
                 }
             }
-            Value::FunctionNVar if *regions_left > 0 && c.is_plane_inequality(id) => {
-                *regions_left -= 1;
+            Value::FunctionNVar if c.is_plane_inequality(id) => {
                 write_inequality(&mut polygons, &mut segments, c, id, &frame);
             }
             Value::List { .. } => {
@@ -1396,7 +1394,7 @@ fn canvas_remaining_svg_draws_a_cartesian_curve_and_a_boolean_region() {
 }
 
 #[test]
-fn canvas_svg_shares_region_and_list_limits_across_layers() {
+fn canvas_svg_has_every_region_and_shares_the_list_limit_across_layers() {
     use std::fmt::Write as _;
 
     let mut script = String::new();
@@ -1417,7 +1415,7 @@ fn canvas_svg_shares_region_and_list_limits_across_layers() {
         c.set_drawing_style(id, style);
     }
     let svg = render(&c, View::fit(&c), 800, 600);
-    assert_eq!(svg.matches("class=\"inequality\"").count(), 8);
+    assert_eq!(svg.matches("class=\"inequality\"").count(), 16);
     assert_eq!(svg.matches("<circle ").count(), 4096);
 }
 

@@ -107,6 +107,9 @@ mod fill_image;
 pub(crate) use fill_image::paint_button_picture;
 pub(crate) mod hatch;
 pub(crate) mod image;
+mod inequality;
+#[cfg(test)]
+mod inequality_tests;
 mod locus_label;
 #[cfg(test)]
 mod painting_tests;
@@ -319,7 +322,7 @@ pub fn paint_with_list_budget(
                 .cumulative_frame_nr_for(eframe::egui::ViewportId::ROOT),
         );
     let mut curves = None;
-    let mut regions_left = 2;
+    let mut regions = None;
     for layer in c.drawing_layers() {
         if c.images().len() != 0 {
             image::paint(painter, rect, c, t, Some(layer), scene.visible, scene.ghost);
@@ -335,7 +338,7 @@ pub fn paint_with_list_budget(
                 &mut curves,
                 charts.as_ref(),
                 list_items_left,
-                &mut regions_left,
+                &mut regions,
                 label_capacity,
             ),
         );
@@ -349,11 +352,11 @@ fn paint_layer<'c>(
     t: &ViewTransform,
     scene: &Scene,
     layer: u8,
-    (curves, charts, list_items_left, regions_left, label_capacity): (
+    (curves, charts, list_items_left, regions, label_capacity): (
         &mut Option<crate::curves::Curves>,
         Option<&charts::Frame<'_>>,
         &mut usize,
-        &mut usize,
+        &mut Option<inequality::Kept>,
         usize,
     ),
 ) {
@@ -1608,10 +1611,20 @@ fn paint_layer<'c>(
         } else if let Value::FunctionNVar | Value::Function = value {
             // A Boolean function of one variable is a region as well
             // (`DrawInequality`).
-            let region = c.is_plane_inequality(id) || c.line_inequality(id).is_some();
-            if *regions_left > 0 && region {
-                *regions_left -= 1;
-                let frame = geo_kernel::plot::Frame::fit(v, w, h);
+            if c.is_plane_inequality(id) || c.line_inequality(id).is_some() {
+                let saved = scene.palette.imported_style(id);
+                // `showOnAxis`: only its intervals on the x-axis
+                let on_axis = c.line_inequality(id) == Some(false)
+                    && geo_app_core::properties::file_tag(c, saved, id, "showOnAxis", "val")
+                        == Some("true");
+                let kept =
+                    regions.get_or_insert_with(|| inequality::Kept::new(painter, rect, t, scene));
+                let Some(drawing) = kept.region(c, id, on_axis) else {
+                    continue;
+                };
+                // The area the drawing was made for: until it is made again
+                // it moves with the view.
+                let frame = drawing.frame;
                 let place = |sx, sy| {
                     let (x, y) = frame.screen_to_world(sx, sy);
                     p(x, y)
@@ -1619,19 +1632,15 @@ fn paint_layer<'c>(
                 // `DrawInequality`: the region in the fill of the object, at
                 // `DEFAULT_INEQUALITY_ALPHA` unless the file or the dialog
                 // set another.
-                let saved = scene.palette.imported_style(id);
-                if c.line_inequality(id) == Some(false)
-                    && geo_app_core::properties::file_tag(c, saved, id, "showOnAxis", "val")
-                        == Some("true")
-                {
-                    let axis = geo_kernel::plot::inequality::axis(c, id, &frame);
+                if on_axis {
+                    let axis = &drawing.axis;
                     let width = line_width(c, id, CURVE_WIDTH);
                     let radius = width * 2.0;
                     let stroke = Stroke::new(width, color(id));
                     let y = p(0.0, 0.0).y;
-                    let at = |x: f64| Pos2::new(origin.x + x as f32, y);
+                    let at = |x: f64| Pos2::new(place(x, 0.0).x, y);
                     if width > 0.0 {
-                        for [(left, start), (right, end)] in axis.runs {
+                        for &[(left, start), (right, end)] in &axis.runs {
                             let mut a = at(left);
                             let mut b = at(right);
                             a.x += if start { radius } else { 0.0 };
@@ -1640,7 +1649,7 @@ fn paint_layer<'c>(
                                 styled_path(painter, vec![a, b], stroke, line_type(id));
                             }
                         }
-                        for (x, closed) in axis.endpoints {
+                        for &(x, closed) in &axis.endpoints {
                             let fill = if closed {
                                 stroke.color
                             } else {
@@ -1658,8 +1667,7 @@ fn paint_layer<'c>(
                     .unwrap_or(INEQUALITY_OPACITY)
                     .clamp(0.0, 1.0);
                 let mut triangles = Vec::new();
-                let drawing = geo_kernel::plot::inequality::draw(c, id, &frame);
-                for polygon in drawing.fill {
+                for polygon in &drawing.fill {
                     let at = |(x, y)| {
                         let q = place(x, y);
                         let q = q - origin;
@@ -1672,9 +1680,7 @@ fn paint_layer<'c>(
                     let width = line_width(c, id, CURVE_WIDTH);
                     if width > 0.0 {
                         let stroke = Stroke::new(width, color(id));
-                        for (at, closed) in
-                            geo_kernel::plot::inequality::axis(c, id, &frame).endpoints
-                        {
+                        for &(at, closed) in &drawing.axis.endpoints {
                             let points = if of_y {
                                 [place(0.0, at), place(frame.width(), at)]
                             } else {
@@ -1695,19 +1701,17 @@ fn paint_layer<'c>(
                     let width = line_width(c, id, CURVE_WIDTH);
                     if width > 0.0 {
                         let stroke = Stroke::new(width, stroke_color(id));
-                        for (path, strict) in
-                            geo_kernel::plot::inequality::planar_borders(c, id, &frame)
-                        {
+                        for (path, strict) in &drawing.borders {
                             if let [(x1, y1), (x2, y2)] = path.as_slice() {
                                 dash::inequality_border(
                                     painter,
                                     [place(*x1, *y1), place(*x2, *y2)],
                                     stroke,
-                                    strict,
+                                    *strict,
                                 );
                             } else {
-                                let points = path.into_iter().map(|(x, y)| place(x, y)).collect();
-                                styled_path(painter, points, stroke, if strict { 10 } else { 0 });
+                                let points = path.iter().map(|&(x, y)| place(x, y)).collect();
+                                styled_path(painter, points, stroke, if *strict { 10 } else { 0 });
                             }
                         }
                     }

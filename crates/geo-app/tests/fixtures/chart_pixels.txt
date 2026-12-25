@@ -281,3 +281,14 @@ file saved-button-look-002.xml
 66 23 6557d2 changed text, wider than its own caption
 62 83 6557d2 kept text, wider than its own caption
 62 143 ffffff deleted text, right of its own caption
+file saved-drawall-001.xml
+570 75 c0c0ff corner
+550 550 c0c0ff low
+60 540 c0c0ff left
+25 300 c0c0ff side
+300 25 c0c0ff top
+200 300 c0c0ff disc 1
+300 300 c0c0ff disc 2
+400 300 c0c0ff disc 3
+350 225 ffffff between discs
+475 450 ffffff outside

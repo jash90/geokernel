@@ -30,7 +30,7 @@
 //! - a curve whose drawing lies outside the area costs only that test, and
 //!   a view whose pixels the coordinates cannot tell apart draws nothing.
 
-mod key;
+pub(crate) mod key;
 pub(crate) mod parts;
 
 use eframe::egui::emath::TSTransform;
