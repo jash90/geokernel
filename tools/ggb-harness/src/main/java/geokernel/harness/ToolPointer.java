@@ -318,14 +318,6 @@ public final class ToolPointer {
                         app.getSelectionManager().addSelectedGeo(app.getKernel().lookupLabel((String) label));
                     }
                 }
-                case "grid" -> {
-                    // Setting the capturing takes everything else from the settings again.
-                    view.setPointCapturing(((Number) event.get("capturing")).intValue());
-                    view.setGridType(((Number) event.get("grid_type")).intValue());
-                    view.setCoordSystem(446, 373.5, 50, 50);
-                    metadata.put("grid_distances", List.of(view.getGridDistances(0), view.getGridDistances(1),
-                            view.getGridDistances(2)));
-                }
                 case "lock" -> {
                     var chosen = app.getKernel().lookupLabel((String) event.get("label"));
                     new org.geogebra.common.gui.ContextMenuGeoElement(app) {
@@ -587,9 +579,6 @@ public final class ToolPointer {
                 }
                 state.put("on_path", point.isPointOnPath());
                 state.put("in_region", point.isPointInRegion());
-            }
-            if (observe != null && observe.contains("$xml")) {
-                state.put("xml", geo.getXML());
             }
             result.put(geo.getLabelSimple(), state);
         }

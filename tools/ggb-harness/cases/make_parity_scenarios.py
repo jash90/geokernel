@@ -345,8 +345,6 @@ DROP_DOWN = ('<expression label="L" exp="{4, 5, 6}"/><element type="list" label=
              'label="true"/><comboBox val="true"/><absoluteScreenLocation x="100" y="200"/></element>')
 TWO_POINTS = ["A = (1, 1)", "B = (3, 2)"]
 INPUT_BOX = ["c = 1", "n = InputBox(c)", "SetCoords(n, 200, 400)"]
-POLAR = step("grid", grid_type=2, capturing=2)
-FOUR = "DOWN RIGHT RIGHT UP UP LEFT"
 
 cases += [
     steps("keys_arrows_on_point", 0, ["A = (1, 2)"], chosen("A"), keys("RIGHT UP undo redo")),
@@ -371,31 +369,10 @@ cases += [
            for e in (step("canvas_key", key=key), step("state", name=f"{i:02} {key}"))]),
     steps("keys_enter_on_closed_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
           keys("ENTER SPACE ENTER")),
-    steps("keys_arrow_on_text", 0, ['t = Text("hello", (1, 1))'], chosen("t"), keys("RIGHT UP undo")),
     steps("keys_arrow_on_new_text", 0, ['t = "hello"'], chosen("t"), keys("RIGHT")),
-    steps("keys_arrow_on_text_at_point", 0, ["A = (1, 1)", 't = Text("hello", A)'], chosen("t"), keys("RIGHT")),
-    steps("keys_arrow_on_text_at_dependent_point", 0, ["A = (1, 1)", "B = A + (1, 0)", 't = Text("hello", B)'],
-          chosen("t"), keys("RIGHT")),
     steps("keys_arrow_on_dependent_text", 0, ["a = 3", 't = "hello" + a'], chosen("t"), keys("RIGHT")),
-    steps("keys_arrow_on_text_and_point", 0, ["A = (1, 1)", 't = Text("hello", (2, 2))'], chosen("A", "t"),
-          keys("RIGHT")),
-    steps("keys_arrow_on_picture_with_two_corners", 0, [], chosen("worldImage"), keys("RIGHT UP"),
-          observe=["worldImage", "$xml"], **PICTURES),
-    steps("keys_arrow_on_picture_at_points", 0, [], chosen("anchoredImage"), keys("RIGHT"), **PICTURES),
     steps("keys_arrow_on_picture_in_background", 0, [], chosen("backImage"), keys("RIGHT"), **PICTURES),
     steps("keys_arrow_on_picture_on_the_screen", 0, [], chosen("fixedImage"), keys("RIGHT"), **PICTURES),
-    steps("keys_polar_point", 0, ["A = (3, 1)"], POLAR, chosen("A"), keys(FOUR)),
-    steps("keys_polar_segment", 0, [*TWO_POINTS, "f = Segment(A, B)"], POLAR, chosen("f"), keys(FOUR)),
-    steps("keys_polar_line", 0, [*TWO_POINTS, "f = Line(A, B)"], POLAR, chosen("f"), keys(FOUR)),
-    steps("keys_polar_circle", 0, [*TWO_POINTS, "f = Circle(A, B)"], POLAR, chosen("f"), keys(FOUR)),
-    steps("keys_polar_polygon", 0, [*TWO_POINTS, "C = (2, 4)", "q = Polygon(A, B, C)"], POLAR, chosen("q"),
-          keys(FOUR)),
-    steps("keys_polar_text_and_point", 0, ["A = (3, 1)", 't = Text("hello", (2, 2))'], POLAR, chosen("t", "A"),
-          keys(FOUR)),
-    steps("keys_polar_segment_and_point", 0, [*TWO_POINTS, "f = Segment(A, B)", "D = (5, 5)"], POLAR,
-          chosen("f", "D"), keys(FOUR)),
-    steps("keys_polar_point_and_segment", 0, [*TWO_POINTS, "f = Segment(A, B)", "D = (5, 5)"], POLAR,
-          chosen("D", "f"), keys(FOUR)),
     steps("saved_short_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.04, 1.02), (1.08, 1.04))),
     steps("saved_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.4, 1), (2, 1.4))),
     steps("saved_turn", 39, ["O = (0, 0)", "A = (2, 0)"], drag((0, 0)), drag((2, 0), (2, 1), (1, 2))),

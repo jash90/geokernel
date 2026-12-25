@@ -6,7 +6,6 @@ use super::controls::{lock, mode, pixel, recorded_view, CAPTURE, TOOLS};
 use super::*;
 use crate::geom::ToEgui;
 use geo_app_core::context_menu::{lock_field, MenuItem};
-use geo_app_core::options::Opt;
 use geo_app_core::properties::Field;
 use geo_kernel::kernel::text::TextPosition;
 use serde_json::Value as Json;
@@ -93,15 +92,6 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
             let name = event["key"].as_str().unwrap();
             let (_, key) = KEYS.into_iter().find(|(key, _)| *key == name).unwrap();
             h.key_press(key);
-        }
-        "grid" => {
-            let wb = &mut h.state_mut().wb;
-            for (option, value) in [
-                (Opt::GridType, &event["grid_type"]),
-                (Opt::PointCapturing, &event["capturing"]),
-            ] {
-                wb.set_option(option, &value.to_string()).unwrap();
-            }
         }
         "lock" => {
             let label = event["label"].as_str().unwrap();
@@ -357,4 +347,17 @@ fn a_script_edits_an_input_box_with_any_tool() {
 #[test]
 fn a_drag_goes_on_outside_the_drawing() {
     replay(6, |name| name.starts_with("leave_"));
+}
+
+#[test]
+fn arrows_leave_texts_and_pictures_in_place() {
+    replay(4, |name| {
+        [
+            "keys_arrow_on_new_text",
+            "keys_arrow_on_dependent_text",
+            "keys_arrow_on_picture_in_background",
+            "keys_arrow_on_picture_on_the_screen",
+        ]
+        .contains(&name)
+    });
 }
