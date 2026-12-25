@@ -152,7 +152,7 @@ fn a_moving_view_keeps_every_region_and_ends_with_the_exact_ones() {
 #[test]
 fn a_kept_region_follows_every_change() {
     let script = "a = 1\nf(x, y) = x - y\ng(x) = a x\nplane(x, y) = y > g(x)\n\
-        both(x, y) = x^2 + y^2 < 4 && y > a\nother(x, y) = f(x, y) > 2 a\nband(x) = x > a + 2";
+        both(x, y) = x^2 + y^2 < 4 && y > a\nother(x, y) = f(x, y) > 2 a\nband(x) = x > a + 2\nh(x) = x^2 - 3";
     let mut w = Window::new(Workbench::from_script(script).unwrap());
     let mut before = w.settled();
     let edit = |label: &'static str, field: Field, value: &'static str| {
@@ -173,6 +173,7 @@ fn a_kept_region_follows_every_change() {
         ("undo", Box::new(|app| assert!(app.undo()))),
         ("redo", Box::new(|app| assert!(app.redo()))),
         ("read function", Box::new(line("f(x, y) = x + y"))),
+        ("curve", Box::new(line("h(x) = x^2 - 4"))),
         ("definition", Box::new(line("plane(x, y) = y < g(x)"))),
         ("colour", Box::new(edit("plane", Field::Color, "#ff0000"))),
         ("fill", Box::new(edit("both", Field::FillOpacity, "80"))),
