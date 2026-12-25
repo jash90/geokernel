@@ -653,6 +653,19 @@ mod tests {
         assert_eq!(c.value(d), Value::Number(6.0));
     }
 
+    #[test]
+    fn a_slider_outlives_the_objects_at_its_ends() {
+        let source = "k = 2\nw = Slider(0, k)\nd = 2 w\nb = 2°\na = Slider(0°, b)";
+        let c = script::load(source).unwrap();
+        let outlives = |child: &str, parent: &str| {
+            let [child, parent] = [child, parent].map(|label| c.id(label).unwrap());
+            c.outlives(child, parent, &mut 100)
+        };
+        assert_eq!(outlives("w", "k"), Ok(true));
+        assert_eq!(outlives("a", "b"), Ok(true));
+        assert_eq!(outlives("d", "w"), Ok(false));
+    }
+
     /// `Slider(0°, 180°)` makes an angle (`CmdSlider`), whose endpoints keep
     /// their degrees; an endpoint that moves its value leaves it an angle.
     #[test]

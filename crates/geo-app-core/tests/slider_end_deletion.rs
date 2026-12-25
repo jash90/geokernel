@@ -1,0 +1,289 @@
+//! A slider of the reference only listens to the objects at its ends
+//! (`GeoNumeric.minMaxListeners`): when one is deleted, the slider stays with
+//! the interval and the value it had, and so does all that reads it.
+
+use geo_app_core::workbench::Workbench;
+use geo_kernel::spreadsheet::Address;
+use geo_kernel::Value;
+
+/// The least end as typed: a number slider and an angle slider.
+const ZEROS: [&str; 2] = ["0", "0°"];
+
+fn document(lines: &[&str]) -> Workbench {
+    let mut w = Workbench::default();
+    w.set_scripts_allowed(true);
+    run(&mut w, lines);
+    w
+}
+
+fn run(w: &mut Workbench, lines: &[&str]) {
+    for line in lines {
+        w.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+}
+
+fn delete(w: &mut Workbench, label: &str) {
+    let id = w.construction().id(label).expect(label);
+    assert!(w.delete(id), "`{label}` was not deleted");
+}
+
+fn reopened(w: &Workbench) -> Workbench {
+    let mut again = Workbench::default();
+    let bytes = w.export_ggb(None).unwrap();
+    assert_eq!(again.load_bytes(&bytes, "slider.ggb"), Ok(()));
+    assert_eq!(again.file_import_losses(), (0, 0));
+    again.set_scripts_allowed(true);
+    again
+}
+
+fn value(w: &Workbench, label: &str) -> Option<f64> {
+    let c = w.construction();
+    match c.value(c.id(label)?) {
+        Value::Number(value) => Some(value),
+        _ => None,
+    }
+}
+
+/// The slider, its interval and the number that reads it.
+fn slider(w: &Workbench) -> (Option<f64>, [Option<f64>; 2], Option<f64>) {
+    let c = w.construction();
+    let ends = c
+        .id("w")
+        .map_or([None; 2], |id| c.slider_bounds(id))
+        .map(|end| end.map(|v| (v * 1e12).round() / 1e12));
+    (value(w, "w"), ends, value(w, "d"))
+}
+
+fn stays(max: f64) -> (Option<f64>, [Option<f64>; 2], Option<f64>) {
+    (Some(1.0), [Some(0.0), Some(max)], Some(2.0))
+}
+
+/// `Slider(least, greatest)` at 1 with a number that reads it.
+fn at_one(before: &[&str], least: &str, greatest: &str) -> Workbench {
+    let mut w = document(before);
+    let line = format!("w = Slider({least}, {greatest})");
+    run(&mut w, &[&line, "SetValue(w, 1)", "d = 2 w"]);
+    w
+}
+
+/// What the deletion left stays through undo and redo, in a file and in the
+/// moves after it, and a new object with the old name does not bind it.
+fn check(mut w: Workbench, max: f64, case: &str) {
+    assert_eq!(slider(&w), stays(max), "{case}");
+    assert!(w.undo(), "{case}");
+    assert!(w.construction().id("w").is_some(), "{case}");
+    assert!(w.redo(), "{case}");
+    assert_eq!(slider(&w), stays(max), "{case}: redo");
+    let mut again = reopened(&w);
+    assert_eq!(slider(&again), stays(max), "{case}: reopened");
+    for w in [&mut w, &mut again] {
+        run(w, &["k = 5", "SetValue(w, 50)"]);
+        assert_eq!(value(w, "w"), Some(max), "{case}: the greatest end");
+        run(w, &["SetValue(w, -50)"]);
+        assert_eq!(value(w, "w"), Some(0.0), "{case}: the least end");
+    }
+}
+
+#[test]
+fn deleting_an_end_keeps_the_slider_and_its_readers() {
+    for zero in ZEROS {
+        let mut w = at_one(&["k = 2"], zero, "k");
+        run(&mut w, &["A = (k, 1)"]);
+        delete(&mut w, "k");
+        assert!(w.construction().id("A").is_none());
+        check(w, 2.0, zero);
+        let mut w = at_one(&["k = 2"], zero, "k");
+        run(&mut w, &["Delete(k)"]);
+        check(w, 2.0, "Delete(k)");
+    }
+}
+
+#[test]
+fn the_other_end_of_the_slider_stays_live() {
+    for zero in ZEROS {
+        let least = format!("l = {zero}");
+        let mut w = at_one(&[&least, "k = 2"], "l", "k");
+        delete(&mut w, "k");
+        run(&mut w, &["l = 0.5"]);
+        assert_eq!(slider(&w).1, [Some(0.5), Some(2.0)]);
+        run(&mut w, &["l = 0"]);
+        let mut again = reopened(&w);
+        for w in [&mut w, &mut again] {
+            delete(w, "l");
+            assert_eq!(slider(w), stays(2.0));
+        }
+        check(w, 2.0, zero);
+        check(again, 2.0, zero);
+
+        let mut w = at_one(&[&least, "k = 2"], "l", "k");
+        assert!(w.delete_objects(&["l".into(), "k".into()], false));
+        check(w, 2.0, "both ends at once");
+    }
+}
+
+#[test]
+fn an_end_that_goes_with_an_object_it_reads_keeps_its_value() {
+    for zero in ZEROS {
+        for (before, end, deleted, max) in [
+            (&["k = 2"][..], "2 k", "k", 4.0),
+            (&["B = (2, 0)", "k = x(B)"], "k", "B", 2.0),
+            (&["B = (2, 0)"], "x(B)", "B", 2.0),
+            (&["k = 2", "s = k + 1"], "s", "k", 3.0),
+            (&["L = {1, 2, 3}"], "Length(L)", "L", 3.0),
+            (&["k = Slider(0, 5)", "SetValue(k, 2)"], "k", "k", 2.0),
+        ] {
+            let mut w = at_one(before, zero, end);
+            let mut again = reopened(&w);
+            delete(&mut w, deleted);
+            check(w, max, &format!("{zero} {end} {deleted}"));
+            delete(&mut again, deleted);
+            check(again, max, &format!("{zero} {end} {deleted}: reopened"));
+        }
+    }
+}
+
+#[test]
+fn an_angle_at_an_end_stays_an_angle() {
+    let mut w = document(&["a = 40°", "b = 90.123°", "w = Slider(a, b)", "d = w"]);
+    let c = w.construction();
+    let ends = c.slider_bounds(c.id("w").unwrap());
+    assert!(w.delete_objects(&["a".into(), "b".into()], false));
+    for w in [&w, &reopened(&w)] {
+        let c = w.construction();
+        let id = c.id("w").unwrap();
+        assert_eq!(c.kind(id), geo_kernel::Kind::Angle);
+        assert_eq!(c.slider_bounds(id), ends);
+        assert_eq!(
+            c.slider_bound_sources(id),
+            [Some("40°".into()), Some("90.123°".into())]
+        );
+    }
+}
+
+#[test]
+fn the_value_does_not_follow_the_history_of_the_end() {
+    for zero in ZEROS {
+        // The end cut the slider and moved on.
+        let mut w = document(&["k = 2"]);
+        run(&mut w, &[&format!("w = Slider({zero}, k)"), "d = 2 w"]);
+        run(
+            &mut w,
+            &[&format!("v = Slider({zero}, w)"), "SetValue(w, 2)"],
+        );
+        run(&mut w, &["SetValue(v, 2)", "k = 1", "k = 3"]);
+        assert_eq!((slider(&w), value(&w, "v")), (stays(3.0), Some(1.0)));
+        delete(&mut w, "k");
+        assert_eq!((slider(&w), value(&w, "v")), (stays(3.0), Some(1.0)));
+        check(w, 3.0, zero);
+    }
+}
+
+#[test]
+fn a_number_typed_over_the_slider_leaves_it_a_slider() {
+    for zero in ZEROS {
+        let mut w = at_one(&["k = 2"], zero, "k");
+        // The end is an object, so the slider is cut and its interval stays.
+        run(&mut w, &["w = 7"]);
+        assert_eq!(value(&w, "w"), Some(2.0));
+        run(&mut w, &["w = 1"]);
+        delete(&mut w, "k");
+        check(w, 2.0, zero);
+    }
+    // The end is a number now: a greater one widens the interval.
+    let mut w = at_one(&["k = 2"], "0", "k");
+    delete(&mut w, "k");
+    run(&mut w, &["w = 7"]);
+    assert_eq!(slider(&w), (Some(7.0), [Some(0.0), Some(10.0)], Some(14.0)));
+}
+
+#[test]
+fn a_slider_typed_again_keeps_its_end() {
+    // The end reads the slider.
+    let mut w = document(&["w = 1", "b = w + 1", "d = 2 w", "w = Slider(0, b)"]);
+    assert_eq!(slider(&w), stays(2.0));
+    delete(&mut w, "b");
+    assert_eq!(slider(&w), stays(2.0));
+    run(&mut w, &["SetValue(w, 50)"]);
+    assert_eq!(value(&w, "w"), Some(2.0));
+    for zero in ZEROS {
+        // The end of the line before goes, or the one of the last line.
+        for (deleted, max) in [("k", 3.0), ("m", 3.0)] {
+            let mut w = at_one(&["k = 2", "m = 3"], zero, "k");
+            run(&mut w, &[&format!("w = Slider({zero}, m)")]);
+            run(&mut w, &["SetValue(w, 1)"]);
+            delete(&mut w, deleted);
+            check(w, max, &format!("{zero} without {deleted}"));
+        }
+    }
+}
+
+#[test]
+fn a_line_keeps_the_outputs_it_made_with_an_earlier_end() {
+    let mut w = document(&["A = (0, 0)", "B = (1, 0)", "k = 5"]);
+    run(&mut w, &["n = Slider(3, k, 1)", "SetValue(n, 5)"]);
+    run(&mut w, &["p = Polygon(A, B, n)", "k = 4"]);
+    let labels = |w: &Workbench| {
+        let c = w.construction();
+        let labels = c.ids().map(|id| c.label(id).to_owned());
+        labels.filter(|label| label != "k").collect::<Vec<_>>()
+    };
+    let made = labels(&w);
+    delete(&mut w, "k");
+    assert_eq!(labels(&w), made);
+    for w in [&mut reopened(&w), &mut w] {
+        run(w, &["SetValue(n, 9)"]);
+        assert_eq!(value(w, "n"), Some(4.0));
+    }
+}
+
+#[test]
+fn an_undefined_end_leaves_the_slider_open() {
+    let mut w = at_one(&["k = 2"], "0", "k");
+    run(&mut w, &["k = ?"]);
+    delete(&mut w, "k");
+    for w in [&mut reopened(&w), &mut w] {
+        run(w, &["SetValue(w, 5)"]);
+        assert_eq!(value(w, "w"), Some(5.0));
+    }
+}
+
+#[test]
+fn a_cell_at_an_end_goes_alone() {
+    let cell = |label: &str| Address::parse(label).unwrap();
+    for zero in ZEROS {
+        for (last, columns) in [("A1", false), ("B2", false), ("A9", true)] {
+            let mut w = at_one(&["A1 = 2", "B1 = A1"], zero, "A1");
+            assert_eq!(w.delete_cells(cell("A1"), cell(last), columns), Ok(()));
+            assert!(w
+                .construction()
+                .id("B1")
+                .is_none_or(|id| w.construction().is_blank_cell(id)));
+            check(w, 2.0, &format!("{zero} A1:{last}"));
+        }
+        let mut w = at_one(&["A1 = 2"], zero, "A1");
+        delete(&mut w, "A1");
+        check(w, 2.0, zero);
+        // The slider stands in a cell itself.
+        let mut w = document(&["A1 = 2", &format!("B1 = Slider({zero}, A1)")]);
+        run(&mut w, &["SetValue(B1, 1)"]);
+        delete(&mut w, "A1");
+        assert_eq!(value(&w, "B1"), Some(1.0));
+        run(&mut w, &["SetValue(B1, 5)"]);
+        assert_eq!(value(&w, "B1"), Some(2.0));
+    }
+}
+
+#[test]
+fn the_objects_of_the_step_and_the_speed_leave_their_values() {
+    for zero in ZEROS {
+        let line = format!("w = Slider({zero}, 5, s, 6 s)");
+        let mut w = document(&["s = 0.5", &line, "SetValue(w, 1)", "d = 2 w"]);
+        delete(&mut w, "s");
+        for w in [&reopened(&w), &w] {
+            assert_eq!(slider(w), stays(5.0), "{zero}");
+            let file = w.export_ggb(None).unwrap();
+            let xml = geo_import::archive::extract_xml(&file).unwrap();
+            assert!(xml.contains(r#"step="0.5" speed="3""#), "{zero}");
+        }
+    }
+}

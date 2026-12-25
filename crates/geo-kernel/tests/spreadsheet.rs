@@ -446,10 +446,10 @@ fn spreadsheet_watch_classification_spends_the_deletion_budget() {
     let v = c.id("v").unwrap();
     let w = c.id("w").unwrap();
     let mut remaining = 100;
-    assert!(c.spreadsheet_watch_only(v, b1, &mut remaining).unwrap());
+    assert!(c.outlives(v, b1, &mut remaining).unwrap());
     assert!(remaining < 100);
-    assert!(!c.spreadsheet_watch_only(w, b1, &mut remaining).unwrap());
-    assert!(c.spreadsheet_watch_only(v, b1, &mut 0).is_err());
+    assert!(!c.outlives(w, b1, &mut remaining).unwrap());
+    assert!(c.outlives(v, b1, &mut 0).is_err());
 }
 
 #[test]

@@ -71,6 +71,7 @@ pub(crate) mod late;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
+mod slider;
 pub(crate) mod views;
 
 /// The names of the directives, which no object may take.
@@ -799,11 +800,14 @@ struct NewLabel<'a> {
     keep_texts: bool,
 }
 
+/// Whether `token` is a removed object, as `Construction::resolve_label`
+/// reads a name.
+fn names_removed(token: &str, gone: &BTreeSet<String>) -> bool {
+    gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
+}
+
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    // As `Construction::resolve_label` reads a name.
-    let named = |token: &str| {
-        gone.contains(token) || brace_twin(token).is_some_and(|twin| gone.contains(&twin))
-    };
+    let named = |token: &str| names_removed(token, gone);
     Bound::new(&entry.line).free_tokens().any(named)
         || geo_kernel::script::image::corner_sources(entry.rhs())
             .any(|source| tokens(&source).any(named))
@@ -2036,7 +2040,7 @@ impl Log {
                         return false;
                     };
                     remaining = next;
-                    match c.spreadsheet_watch_only(child, id, &mut remaining) {
+                    match c.outlives(child, id, &mut remaining) {
                         Ok(false) => pending.push(child),
                         Ok(true) => {}
                         Err(_) => return false,
@@ -2154,7 +2158,7 @@ impl Log {
                 if let [label] = entry.labels.as_slice() {
                     if repeated.contains(label.as_str()) && !gone.contains(label) {
                         active.insert(label.as_str(), (at, entry));
-                        if uses_removed_object(entry, gone) {
+                        if uses_removed_object(entry, gone) && slider::arguments(entry).is_none() {
                             broken.entry(label.as_str()).or_insert(at);
                         }
                     }
@@ -2859,6 +2863,21 @@ impl Log {
     /// [`Self::rebuild_with_text_anchors`] before the lines take the labels
     /// that outputs got in the replay.
     fn replayed(&self, previous: Option<&Construction>) -> Result<(Construction, Log), String> {
+        let replayed = self.replayed_with(previous, false);
+        if replayed.is_ok() || previous.is_none() || self.removed.is_empty() {
+            return replayed;
+        }
+        // An earlier end of a slider can have let a line make more outputs
+        // than the last one does (the vertices of a polygon).
+        self.replayed_with(previous, true).or(replayed)
+    }
+
+    /// [`Self::replayed`]; `open` is for [`slider::outliving`].
+    fn replayed_with(
+        &self,
+        previous: Option<&Construction>,
+        open: bool,
+    ) -> Result<(Construction, Log), String> {
         // A live rebuild starts with the application's random stream, just
         // as a reload from the construction XML does.
         let mut c = previous.map_or_else(Construction::new, Construction::empty_with_same_random);
@@ -2899,6 +2918,11 @@ impl Log {
         for (i, op) in ops.iter().enumerate() {
             let deferring = i < defer_until;
             groups.set_deferred(deferring);
+            let outliving = slider::outliving(op, &gone, previous, open);
+            if outliving.is_some() {
+                diverge(&mut kept, &mut same);
+            }
+            let op = outliving.as_ref().unwrap_or(op);
             match op {
                 Op::KeptLabels => match &mut same {
                     Some(n) => *n = i + 1,
@@ -2986,7 +3010,8 @@ impl Log {
                             }
                         }
                         Err(err) => {
-                            if c.len() != before || !uses_removed_object(e, &gone) {
+                            let lost = outliving.is_some() || uses_removed_object(e, &gone);
+                            if c.len() != before || !lost {
                                 return Err(format!("`{}`: {err}", e.line));
                             }
                             gone.extend(
@@ -3136,6 +3161,9 @@ impl Log {
         if let Some(n) = same {
             kept.ops = self.ops.prefix(n);
         }
+        if let Some(previous) = previous.filter(|_| deleting) {
+            kept.keep_sliders(&mut c, &gone, previous)?;
+        }
         // An object that went with a removed one.
         gone.retain(|label| c.id(label).is_none());
         kept.origins = self.origins_without(&gone);
@@ -3237,6 +3265,8 @@ impl Log {
         for (i, op) in self.ops.items().into_iter().enumerate() {
             let deferring = i < defer_until;
             groups.set_deferred(deferring);
+            let outliving = slider::outliving(op, &gone, Some(previous), false);
+            let op = outliving.as_ref().unwrap_or(op);
             match op {
                 Op::KeptLabels => kept.ops.push(Op::KeptLabels),
                 Op::ResetInequalityHelpers(_) => kept.reset_inequality_helpers(&mut c),
@@ -3292,7 +3322,8 @@ impl Log {
                             }
                         }
                         Err(err) => {
-                            if c.len() != before || !uses_removed_object(e, &gone) {
+                            let lost = outliving.is_some() || uses_removed_object(e, &gone);
+                            if c.len() != before || !lost {
                                 return Err(format!("`{}`: {err}", e.line));
                             }
                             gone.extend(
@@ -3382,6 +3413,9 @@ impl Log {
                     }
                 }
             }
+        }
+        if deleting {
+            kept.keep_sliders(&mut c, &gone, previous)?;
         }
         if deleting && groups.frees_labels(&c) && !matches!(kept.ops.last(), Some(Op::KeptLabels)) {
             kept.ops.push(Op::KeptLabels);
