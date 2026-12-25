@@ -287,12 +287,13 @@ fn an_object_with_the_name_of_a_deleted_one_keeps_its_readers() {
     assert!(seen(&w, "P").is_some());
 }
 
+fn ends(w: &Workbench) -> [Option<f64>; 2] {
+    let c = w.construction();
+    c.slider_bounds(c.id("w").unwrap())
+}
+
 #[test]
 fn a_slider_keeps_an_end_whose_name_would_read_otherwise() {
-    let slider = |w: &Workbench| {
-        let c = w.construction();
-        c.slider_bounds(c.id("w").unwrap())
-    };
     for (end, max) in [("s12", 7.0), ("2s12", 14.0), ("s12²", 49.0)] {
         let typed = format!("w = Slider(0, {end}, 0.1)");
         let mut w = document(&["s1 = 5", "s12 = 7", &typed, "d = 2 w"]);
@@ -300,8 +301,21 @@ fn a_slider_keeps_an_end_whose_name_would_read_otherwise() {
         assert!(w.delete(w.construction().id("s12").unwrap()), "{end}");
         for mut w in [reopened(&w), w] {
             run(&mut w, &["s1 = 1"]);
-            assert_eq!(slider(&w), [Some(0.0), Some(max)], "{end}");
+            assert_eq!(ends(&w), [Some(0.0), Some(max)], "{end}");
             assert_eq!(seen(&w, "d").as_deref(), Some("Number(12.0)"), "{end}");
         }
+    }
+}
+
+/// The end of a slider typed before the object reads `s1 2`, also without
+/// the object.
+#[test]
+fn a_slider_typed_before_the_object_still_follows_its_end() {
+    let mut w = document(&["s1 = 5", "w = Slider(0, s12, 0.1)", "s12 = 7"]);
+    assert!(w.delete(w.construction().id("s12").unwrap()));
+    for mut w in [reopened(&w), w] {
+        assert_eq!(ends(&w), [Some(0.0), Some(10.0)]);
+        run(&mut w, &["s1 = 1"]);
+        assert_eq!(ends(&w), [Some(0.0), Some(2.0)]);
     }
 }

@@ -2,6 +2,7 @@
 //! ones at its ends (`GeoNumeric.minMaxListeners`), so a deletion leaves the
 //! slider, all that reads it, and the interval and the value it had.
 
+use super::late::inputs;
 use super::{names_removed, Bound, Entry, Log, Op, Property, Setting};
 use crate::describe::exact;
 use geo_kernel::kernel::{Construction, Value};
@@ -18,6 +19,22 @@ fn reads_removed(source: &str, gone: &BTreeSet<String>) -> bool {
     Bound::new(source)
         .free_tokens()
         .any(|token| names_removed(token, gone))
+}
+
+/// Whether `source` is an end of the slider `label` that names a removed object
+/// and reads something else: the slider was made before the object.
+fn reads_another(
+    source: &str,
+    (label, end): (&str, usize),
+    gone: &BTreeSet<String>,
+    before: &Construction,
+) -> bool {
+    before.id(label).is_some_and(|slider| {
+        before.slider_bound_sources(slider)[end].as_deref() == Some(source)
+            && !inputs(before, slider)
+                .into_iter()
+                .any(|input| gone.contains(before.label(input)))
+    })
 }
 
 /// The value that `source` had as a constant of the same kind: it makes the
@@ -48,9 +65,12 @@ pub(super) fn outliving(
 ) -> Option<Op> {
     let before = before.filter(|_| !gone.is_empty())?;
     let mut changed = false;
-    let mut keep = |source: &mut String, open: bool| {
-        if reads_removed(source, gone) {
-            let value = before.numeric_value(source).filter(|_| !open);
+    let mut keep = |source: &mut String, end: Option<(&str, usize)>| {
+        if reads_removed(source, gone)
+            && !end.is_some_and(|end| reads_another(source, end, gone, before))
+        {
+            let value = before.numeric_value(source);
+            let value = value.filter(|_| end.is_none() || !open);
             *source = constant(source, value, before);
             changed = true;
         }
@@ -59,7 +79,8 @@ pub(super) fn outliving(
         Op::Define(entry) => {
             let mut values: Vec<String> = arguments(entry)?.into_iter().map(Into::into).collect();
             for (i, value) in values.iter_mut().enumerate() {
-                keep(value, open && i < 2);
+                let label = entry.labels.first().filter(|_| i < 2);
+                keep(value, label.map(|label| (label.as_str(), i)));
             }
             let call = format!("Slider({})", values.join(", "));
             Op::Define(Entry {
@@ -70,25 +91,27 @@ pub(super) fn outliving(
         Op::SavedProperty(property) => {
             let mut property = property.clone();
             match property.as_mut() {
-                Property::SliderBounds { bounds, .. } => {
-                    bounds.iter_mut().flatten().for_each(|end| keep(end, open));
+                Property::SliderBounds { label, bounds } => {
+                    for (i, end) in bounds.iter_mut().enumerate() {
+                        end.iter_mut().for_each(|end| keep(end, Some((label, i))));
+                    }
                 }
                 Property::SliderOptions { options, .. } => {
-                    options.iter_mut().for_each(|option| keep(option, false));
+                    options.iter_mut().for_each(|option| keep(option, None));
                 }
-                Property::SliderStepText { step, .. } => keep(step, false),
+                Property::SliderStepText { step, .. } => keep(step, None),
                 Property::SliderAnimation {
                     speed_source,
                     step_source,
                     ..
                 } => {
                     let sources = speed_source.iter_mut().chain(step_source);
-                    sources.for_each(|source| keep(source, false));
+                    sources.for_each(|source| keep(source, None));
                 }
                 Property::SliderStyle { style, .. } => {
                     let step = style.step_expression.as_mut()?;
                     let mut text = step.to_string();
-                    keep(&mut text, false);
+                    keep(&mut text, None);
                     *step = text.into();
                 }
                 _ => return None,
