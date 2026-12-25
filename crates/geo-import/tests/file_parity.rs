@@ -316,3 +316,73 @@ fn rejected_data_functions_discard_anonymous_arguments() {
         assert!(c.is_empty(), "{line} left anonymous objects");
     }
 }
+
+/// A triangle p and its image m as this program saves them: one command with
+/// the polygon, its vertices and its sides as outputs.
+fn saved_image(command: &str, outputs: [&str; 7]) -> Imported {
+    let attributes = |values: &[&str]| {
+        let named = values.iter().enumerate();
+        named
+            .map(|(n, value)| format!(" a{n}=\"{value}\""))
+            .collect::<String>()
+    };
+    let [name, inputs @ ..] = &command.split(' ').collect::<Vec<_>>()[..] else {
+        unreachable!()
+    };
+    let points = [("A", 0, 0), ("B", 4, 0), ("C", 3, 2), ("D", 1, 5)]
+        .map(|(label, x, y)| {
+            format!(
+                "<element type=\"point\" label=\"{label}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+            )
+        })
+        .concat();
+    ok(&format!(
+        "{points}<expression label=\"M\" exp=\"{{{{1, 2}}, {{0, 1}}}}\"/><element type=\"list\" label=\"M\"/>
+         <command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"p\" a1=\"c\" a2=\"a\" a3=\"b\"/></command>
+         <command name=\"{name}\"><input{}/><output{}/></command>",
+        attributes(inputs),
+        attributes(&outputs)
+    ))
+}
+
+#[test]
+fn a_saved_image_of_a_polygon_keeps_its_names_or_is_left_out_whole() {
+    let names = ["m", "A'", "B'", "C'", "c'", "a'", "b'"];
+    let renamed = ["m", "A'", "Z", "C'", "s", "a'", "b'"];
+    for (command, outputs) in [
+        ("Mirror p D", names),
+        ("Mirror p D", renamed),
+        ("ApplyMatrix M p", names),
+    ] {
+        let imported = saved_image(command, outputs);
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        for label in outputs {
+            assert!(c.value(c.id(label).unwrap()).is_defined(), "{label}");
+        }
+        let (x, y) = c.vertices(c.id("m").unwrap()).nth(1).unwrap().unwrap();
+        assert_eq!(
+            c.value(c.id(outputs[2]).unwrap()),
+            geo_kernel::Value::Point { x, y }
+        );
+    }
+    let nameless = ["m", "A'", "B'", "C'", "", "a'", "b'"];
+    for (command, outputs) in [
+        // The kernel names these images itself.
+        ("ApplyMatrix M p", renamed),
+        ("Mirror p D", nameless),
+        ("Mirror D p", names),
+        ("RigidPolygon p", names),
+    ] {
+        let imported = saved_image(command, outputs);
+        let named = outputs.iter().filter(|label| !label.is_empty());
+        assert!(named.eq(imported.skipped.iter().map(|s| &s.label)));
+        for skipped in &imported.skipped {
+            assert_eq!(
+                skipped.reason,
+                "the file lists 7 outputs, the kernel makes one object for this command"
+            );
+        }
+        assert!(imported.script.iter().all(|line| !line.contains("A'")));
+    }
+}

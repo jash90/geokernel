@@ -103,7 +103,6 @@ geomclip-carrier-001: (not opened)
 geomclip-carrier-002: (not opened)
 geomclip-carrier-003: (not opened)
 geomclip-carrier-004: (not opened)
-geomclip-carrier-005: s_{1} s_{2}
 geomextras-rigidpolygon-001: D E F d e f p
 geomextras-rigidpolygon-002: D E F d e f p
 geomforms-rigidpolygon-002: D E F d e f q
@@ -117,8 +116,6 @@ implicit-barycentric-002: c
 implicit-trianglecurve-001: c
 implicit-trianglecurve-002: c
 implicit-trianglecurve-003: c
-infinity-commands-006: A' B' C' M
-infinity-commands-007: A' B' C' M
 inlineargs-equations-024: (not opened)
 intersectconics-pencil-002: R
 intersections-circles-001: R
@@ -137,8 +134,6 @@ lineconic-parabola-001: R
 lineconic-tangent-001: R
 logic-defined-008: d
 logic-definedreview-004: b
-matrixdilate-applypoly-001: A' A'_{1} B' B'_{1} C' C'_{1} a' b' c' q t
-matrixdilate-applypoly-002: A' A'_{1} B' B'_{1} C' C'_{1} a' b' c' q t
 misc-alias-004: (not opened)
 misc-alias-005: (not opened)
 outlying-arcline-001: R
@@ -158,58 +153,4 @@ relationreview-segments-001: (not saved)
 relationreview-vectors-001: (not saved)
 rigidvertices-segment-001: C (point -> segment) a b c p s (segment -> point)
 scriptdata-datafunction-016: (not saved)
-transform-anglearg-006: A' B' E' a' b' e' m
-transform-anglearg-017: A' B' E' a' b' e' m
-transform-chain-006: A' A'' A''' B' B'' B''' C' C'' C''' a' a'' a''' b' b'' b''' c' c'' c''' q r s
-transform-dilate-009: A' B' E' a' b' e' m
-transform-dilate-010: A' B' E' m
-transform-dilate-022: A' B' E' a' b' e' m
-transform-dilate-023: A' B' E' m
-transform-mirrorline-009: A' B' E' a' b' e' m
-transform-mirrorline-010: A' B' E' m
-transform-mirrorline-022: A' B' E' a' b' e' m
-transform-mirrorline-023: A' B' E' m
-transform-mirrorpoint-017: A' B' E' a' b' e' m
-transform-mirrorpoint-018: A' B' E' a' b' e' m
-transform-mirrorpoint-019: A' B' E' m
-transform-mirrorpoint-020: A' B' E' m
-transform-polychain-001: A' A'' A''' B' B'' B''' E' E'' E''' F G H a' a'' a''' b' b'' b''' e' e'' e''' f_1 g h q r s t
-transform-polychain-002: A' A'' A''' B' B'' B''' C D E' E'' E''' F' F'' F''' G H a' a'' a''' b' b'' b''' c d e' e'' e''' f' f'' f''' g h q r s t
-transform-polychain-003: A' A'' A''' B' B'' B''' E' E'' E''' F G H a' a'' a''' b' b'' b''' e' e'' e''' f_1 g_1 h q r s t
-transform-rotate-009: A' B' E' a' b' e' m
-transform-rotate-010: A' B' E' m
-transform-rotate-022: A' B' E' a' b' e' m
-transform-rotate-023: A' B' E' m
-transform-shear-008: A' B' E' a' b' e' m
-transform-shear-019: A' B' E' a' b' e' m
-transform-shear-030: A' B' E' a' b' e' m
-transform-shear-041: A' B' E' a' b' e' m
-transform-shear-052: A' B' E' a' b' e' m
-transform-shear-063: A' B' E' a' b' e' m
-transform-shear-074: A' B' E' a' b' e' m
-transform-stretch-008: A' B' E' a' b' e' m
-transform-stretch-019: A' B' E' a' b' e' m
-transform-stretch-030: A' B' E' a' b' e' m
-transform-stretch-041: A' B' E' a' b' e' m
-transform-stretch-052: A' B' E' a' b' e' m
-transform-stretch-063: A' B' E' a' b' e' m
-transform-stretch-074: A' B' E' a' b' e' m
-transform-stretchvec-008: A' B' E' a' b' e' m
-transform-stretchvec-015: A' B' E' a' b' e' m
-transform-translate-003: A' B' E' a' b' e' m
-transform-translate-004: A' B' E' m
-transform-translate-009: A' A'' B' B'' C' C'' a' a'' b' b'' c' c'' q r
-transform-undefvec-001: A' B' E' m
-transform-undefvec-002: A' B' E' a' b' e' m
-transformsfix-labels-001: A A' B B' C C' D D' K' K'' K''' L' L'' L''' M' M'' M''' N' N'' N''' a a' b b' c c' d d' k' k'' k''' l' l'' l''' m' m'' m''' ma mb mc md mf n' n'' n'''
-transformsfix-labels-002: A A' B B' C C' K' K'' K''' L' L'' L''' M' M'' M''' a a' b b' c c' k' k'' k''' l' l'' l''' m' m'' m''' ma mb mc md mf
-transformsfix-labels-003: A' A'' A''' B' B'' B''' C' C'' C''' D D' E E' J J' a' a'' a''' b' b'' b''' c' c'' c''' d d' e e' j j' ma mb mc md mf
-transformsfix-labels-004: A' A'' A''' B' B'' B''' C' C'' C''' D' D'' D''' E' E'' E''' F F' G G' H H' I I' J J' a' a'' a''' b' b'' b''' c' c'' c''' d' d'' d''' e' e'' e''' f f' g g' h h' i i' j j' ma mb mc md mf
-transformsfix-labels-005: A A' B B' C C' P' P'' P''' Q' Q'' Q''' R' R'' R''' a a' b b' c c' ma mb mc md mf p' p'' p''' q' q'' q''' r' r'' r'''
-transformsfix-labels-006: A A' A'' A''' B B' B'' B''' C C' C'' C''' D E F a a' a'' a''' b b' b'' b''' c c' c'' c''' d e f ma mb mc md mf
-transformsfix-labels-007: A A' B B' C C' X' X'' X''' Y' Y'' Y''' Z' Z'' Z''' a a' b b' c c' ma mb mc md mf x' x'' x''' y' y'' y''' z' z'' z'''
-transformsfix-labels-008: A' B' E' a' b' e' m s t
-transformsfix-labels-009: A' A'_{1} B' B'_{1} C D E' E'_{1} F a' a'_{1} b' b'_{1} c d e' e'_{1} f q r s t
-transformsfix-shear-006: A' B' E' a' b' e' m
-transformsreview-polyline-001: A' A'' B' B'' E' E'' m n s t
 vectorforms-position-003: (not saved)

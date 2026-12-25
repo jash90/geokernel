@@ -2062,18 +2062,48 @@ impl Converter {
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
             None if lowered => format!("{{{}}} = {call}", outputs.join(", ")),
-            None => {
-                return Err(format!(
+            None => self.image_line(name, &call, outputs).ok_or_else(|| {
+                format!(
                     "the file lists {} outputs, the kernel makes one object for this command",
                     outputs.len()
-                ))
-            }
+                )
+            })?,
         };
         Ok(vec![Step {
             line,
             labels: labelled,
             auto: false,
         }])
+    }
+
+    /// The line of a command that is known to make one object and still has
+    /// several outputs in the file: this program saves the image of a polygon
+    /// or polyline as one command with its vertices and sides. `None` when no
+    /// line gives just the objects of the file. A rigid copy has a free
+    /// vertex, whose place the line cannot tell.
+    fn image_line(&mut self, name: &str, call: &str, outputs: &[String]) -> Option<String> {
+        if name == "RigidPolygon" {
+            return None;
+        }
+        // Not every image takes names; its own ones may be those of the file.
+        let lines = [
+            format!("{{{}}} = {call}", outputs.join(", ")),
+            format!("{} = {call}", outputs[0]),
+        ];
+        lines.into_iter().find(|line| {
+            let start = self.kernel.checkpoint();
+            let before = self.kernel.len();
+            let made = self
+                .kernel
+                .with_explicit_labels(|kernel| exec(kernel, line))
+                .is_ok_and(|_| {
+                    let ids = self.kernel.ids_from(before);
+                    let labels = ids.map(|id| self.kernel.label(id));
+                    labels.eq(outputs.iter().map(String::as_str))
+                });
+            // A refused line leaves nothing behind.
+            (self.kernel.len() == before || self.kernel.rollback(start).is_ok()) && made
+        })
     }
 
     /// The names of the common tangents of two conics with an empty one for

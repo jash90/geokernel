@@ -1,6 +1,7 @@
 //! Every golden script, saved and opened again.
 
 use super::*;
+use geo_golden::model::expected_from_json_in;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -80,4 +81,80 @@ fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
     difference.extend(cured.map(|line| format!("- {line}")));
     assert!(difference.is_empty(), "{}", difference.join("\n"));
     assert!(LOSSES.lines().is_sorted());
+}
+
+/// The document of a case of `saved.json`: its lines and steps on the port.
+fn saved_case(case: &Value) -> Workbench {
+    let name = case["id"].as_str().unwrap();
+    let mut wb = Workbench::default();
+    let line = |wb: &mut Workbench, line: &Value| {
+        let line = line.as_str().unwrap();
+        wb.run_line(line)
+            .unwrap_or_else(|e| panic!("{name}: `{line}`: {e}"));
+    };
+    for input in case["script"].as_array().unwrap() {
+        line(&mut wb, input);
+    }
+    for step in case["steps"].as_array().unwrap() {
+        let label = step["label"].as_str().unwrap_or_default();
+        let id = wb.construction().id(label);
+        let number = |key: &str| step[key].as_f64().unwrap();
+        match step["action"].as_str().unwrap() {
+            "reopen" => wb = reopened(name, &wb),
+            "run" => line(&mut wb, &step["input"]),
+            "rename" => wb
+                .rename_object(label, step["name"].as_str().unwrap())
+                .unwrap(),
+            "move" => assert!(wb.move_point(id.unwrap(), number("x"), number("y"))),
+            other => panic!("{name}: unexpected step {other}"),
+        }
+    }
+    wb
+}
+
+fn reopened(name: &str, wb: &Workbench) -> Workbench {
+    let bytes = wb.export_ggb(None).unwrap();
+    let read = geo_import::import(&bytes).unwrap();
+    assert!(read.skipped.is_empty(), "{name}: {:?}", read.skipped);
+    assert!(read.mismatched.is_empty(), "{name}: {:?}", read.mismatched);
+    let mut again = Workbench::default();
+    again.load_bytes(&bytes, name).unwrap();
+    again
+}
+
+/// The port's own documents of the `openfiles` cases, saved and opened again,
+/// have the objects that GeoGebra has in the same state.
+#[test]
+fn opened_documents_match_the_recorded_ones() {
+    let root = repo_root();
+    let read = |path: &str| fs::read_to_string(root.join(path)).unwrap();
+    let cases: Value = serde_json::from_str(&read("tools/ggb-harness/saved/saved.json")).unwrap();
+    let mut failures = Vec::new();
+    let mut compared = 0;
+    for case in cases["cases"].as_array().unwrap() {
+        let name = case["id"].as_str().unwrap();
+        if !name.starts_with("saved-openfiles-") {
+            continue;
+        }
+        let snapshot: Value =
+            serde_json::from_str(&read(&format!("golden/ggb/saved/{name}.snapshot"))).unwrap();
+        let schema = snapshot["schema"].as_u64().unwrap() as u32;
+        let live = saved_case(case);
+        for (state, wb) in [("live", &live), ("opened", &reopened(name, &live))] {
+            let c = wb.construction();
+            for (label, expected) in snapshot["objects"].as_object().unwrap() {
+                let expected = expected_from_json_in(expected, schema).unwrap();
+                compared += 1;
+                let result = match c.id(label) {
+                    Some(id) => compare_construction_object(&expected, c, id),
+                    None => Err("the object is missing".into()),
+                };
+                if let Err(why) = result {
+                    failures.push(format!("{name} ({state}) {label}: {why}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(compared > 0);
 }

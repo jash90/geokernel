@@ -1691,6 +1691,24 @@ template_case(filled, [], selected=["p", "k"], archive=True, **pictures,
               after=["SetImage(q2, p)", "SetImage(q3, k)", "SetImage(q1, k)",
                      "SetImage(k, o)", "SetImage(q4, k)"])
 
+# Files that are opened again: images of polygons and polylines.
+points = ["A = (0, 0)", "B = (4, 0)", "C = (3, 2)", "D = (1, 5)", "E = (6, 3)"]
+images = [f"{label} = {command}" for label, command in (
+    ("m", "Mirror({}, g)"), ("n", "Mirror({}, D)"), ("o", "Rotate({}, a, D)"),
+    ("r", "Translate({}, v)"), ("s", "Dilate({}, k, D)"), ("u", "Shear({}, g, k)"),
+    ("w", "Stretch({}, g, k)"), ("am", "ApplyMatrix(M, {})"))]
+inputs = ["g = Line(D, E)", "v = Vector(A, E)", "a = 40°", "k = 2", "M = {{1, 2}, {0, 1}}"]
+for source in ("Polygon(A, B, C)", "Polygon(A, B, 4)", "PolyLine(A, B, C)"):
+    case("openfiles", points + inputs + [f"p = {source}"]
+         # a polyline has no shear and no stretch
+         + [line.format("p") for line in images if source.startswith("Polygon") or line[0] not in "uw"],
+         [{"action": "reopen"}])
+case("openfiles", points + inputs + [
+    "p = Polygon(A, B, C)", "m = Mirror(p, g)", "n = Mirror(m, D)", "q = Translate(n, v)",
+    "F = Midpoint(A', B')", "t = Area(q)"],
+     [{"action": "rename", "label": "B'", "name": "Z"}, {"action": "reopen"},
+      mv("C", 2, 4)])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
