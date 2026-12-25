@@ -15,7 +15,7 @@ fn documents() -> Vec<(String, String)> {
         .collect()
 }
 
-fn recorded(name: &str) -> Workbench {
+pub(super) fn recorded(name: &str) -> Workbench {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
     let file = ["xml", "ggb"]
         .map(|kind| format!("{dir}/{name}.{kind}"))
@@ -56,14 +56,11 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     ("05", "f", Field::Color, "#9933FF", "#666666"),
     ("05", "f2", Field::Color, "#666666", "#993300"),
     ("18", "f", Field::Color, "#C75000", "#666666"),
-    // Of a number that is not drawn GeoGebra writes the value only (and the
-    // way it moves, once a script has set it), and of such an angle no line
-    // style and no size of the arc.
+    // Of a number that is not drawn GeoGebra writes no look (but the way it
+    // moves, once a script has set it), and of such an angle no line style
+    // and no size of the arc.
     ("04", "n", Field::Color, "#A8C48A", "#1C1C1F"),
     ("04", "n", Field::FillOpacity, "75", "10"),
-    ("04", "n", Field::LabelMode, "2", "1"),
-    ("04", "n", Field::Tooltip, "3", "0"),
-    ("04", "n", Field::Selectable, "false", "true"),
     ("21", "n", Field::AnimationMode, "0", "3"),
     ("04", "t", Field::Thickness, "4", "5"),
     ("04", "t", Field::AngleRadius, "55", "30"),
@@ -86,8 +83,9 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
 /// The values, the pictures and the properties that differ. Before a save
 /// (`live`) neither a property that no window shows counts, nor the place of
 /// a check box or an input box: in the corner it is not written, and opening
-/// the file gives it the place of a new one.
-fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
+/// the file gives it the place of a new one. A file has no layer of a number
+/// that is not drawn either.
+pub(super) fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
     let has = |wb: &Workbench, field: Field, id| {
         let style = wb.saved_style(wb.construction.label(id));
         field.supports_with(&wb.construction, style, id)
@@ -118,6 +116,7 @@ fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
             let skipped = match field {
                 Field::SliderTrackColor => !shown,
                 Field::PositionX | Field::PositionY => live && (control || !shown),
+                Field::Layer => live && !(shown && has(here, Field::Condition, own)),
                 _ => live && !shown,
             };
             let value = here.property_value(own, field);
@@ -134,7 +133,7 @@ fn line(label: &str, field: Field, value: &str, recorded: &str) -> String {
     format!("{label} {field:?} {value:?} recorded {recorded:?}")
 }
 
-const NOTHING: Vec<String> = Vec::new();
+pub(super) const NOTHING: Vec<String> = Vec::new();
 
 #[test]
 fn a_template_leaves_every_object_as_recorded() {

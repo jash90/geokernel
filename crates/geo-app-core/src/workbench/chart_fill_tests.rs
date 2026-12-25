@@ -2,6 +2,7 @@
 //! against the files `saved-chart-defaults-*` records.
 
 use super::chart_parts_tests::restored;
+use super::template_tests::{different, recorded as opened, NOTHING};
 use super::*;
 use crate::defaults;
 use crate::properties::Dialog;
@@ -332,4 +333,211 @@ fn a_script_gives_a_chart_a_hatch_and_a_picture() {
     assert!(wb.undo());
     assert!(wb.undo());
     assert_eq!(value(&wb, "bars", FillType), "0");
+}
+
+/// What `different` finds of the objects named.
+fn of(labels: &[&str], lines: Vec<String>) -> Vec<String> {
+    let named = |line: &String| labels.contains(&line.split(' ').next().unwrap());
+    lines.into_iter().filter(named).collect()
+}
+
+/// The numbers and the Boolean values of `saved-window-look-*`.
+fn window_look() -> Workbench {
+    let mut wb = Workbench::default();
+    run(
+        &mut wb,
+        &[
+            "show = true",
+            "f(x) = x^2",
+            "l: y = 2x",
+            DRAWN[0],
+            DRAWN[5],
+            DRAWN[8],
+            "n = 5",
+            "d = n + 1",
+            "b = true",
+            "c = n > 1",
+        ],
+    );
+    wb
+}
+
+#[test]
+fn the_window_offers_a_drawn_number_all_it_has() {
+    let mut wb = window_look();
+    run(&mut wb, &[DRAWN[4]]);
+    let offered = |label: &str, fields: &[Field]| -> Vec<bool> {
+        let id = wb.construction().id(label).unwrap();
+        let dialog = Dialog::open(&wb, [id]).unwrap().fields;
+        fields.iter().map(|field| dialog.contains(field)).collect()
+    };
+    let common = [Caption, Selectable];
+    let drawable = [ShowLabel, LabelMode, Layer, Tooltip];
+    let shown = [
+        Condition,
+        Thickness,
+        LineType,
+        LineOpacity,
+        DynamicRed,
+        DynamicSpace,
+    ];
+    for name in ["bars", "area", "slope", "box"] {
+        for fields in [&common[..], &drawable, &shown] {
+            assert!(!offered(name, fields).contains(&false), "{name}");
+        }
+        // `ShowObjectModel`: a box plot is locked
+        assert_eq!(offered(name, &[Visible]), [name != "box"], "{name}");
+        assert_eq!(offered(name, &[SliderMin, Animating]), [false; 2], "{name}");
+    }
+    // `GeoNumeric.isDrawable`: a number typed as such
+    assert_eq!(offered("n", &drawable), [true; 4]);
+    assert_eq!(offered("d", &drawable), [false; 4]);
+    assert_eq!(offered("c", &drawable), [false, false, true, true]);
+    for name in ["n", "d", "c"] {
+        assert_eq!(offered(name, &common), [true; 2], "{name}");
+        assert_eq!(offered(name, &shown), [false; 6], "{name}");
+        assert_eq!(offered(name, &[Visible]), [false], "{name}");
+    }
+}
+
+#[test]
+fn the_window_sets_on_a_drawn_number_what_a_file_holds() {
+    let mut wb = window_look();
+    let mut set = |label: &str, fields: &[(Field, &str)]| {
+        for &(field, raw) in fields {
+            wb.edit_property(&[label.to_owned()], field, raw, None)
+                .unwrap_or_else(|e| panic!("{label} {field:?}: {e:?}"));
+        }
+    };
+    for (label, thickness, layer, tooltip) in [
+        ("bars", "3", "2", "1"),
+        ("area", "4", "3", "2"),
+        ("slope", "5", "4", "3"),
+    ] {
+        let line = value(&opened("saved-window-look-001"), label, LineType);
+        set(
+            label,
+            &[
+                (LineType, &line),
+                (Thickness, thickness),
+                (LineOpacity, "39"),
+                (Layer, layer),
+                (ShowLabel, "true"),
+                (LabelMode, "3"),
+                (Caption, "Shown"),
+                (Selectable, "false"),
+                (Tooltip, tooltip),
+                (DynamicRed, "0.25"),
+                (DynamicGreen, "0.5"),
+                (DynamicBlue, "0.75"),
+                (DynamicSpace, "1"),
+                (InSecondView, "true"),
+                (InFirstView, "true"),
+                (Condition, "show"),
+            ],
+        );
+    }
+    let plain = [(Selectable, "false")];
+    set("n", &[(Caption, "Plain"), (Tooltip, "2"), plain[0]]);
+    set("d", &[(Caption, "Computed"), plain[0]]);
+    set(
+        "b",
+        &[
+            (Layer, "3"),
+            (LabelMode, "3"),
+            (Caption, "Box"),
+            (Tooltip, "2"),
+            plain[0],
+        ],
+    );
+    set(
+        "c",
+        &[
+            (Layer, "3"),
+            (Caption, "Compared"),
+            (Tooltip, "2"),
+            plain[0],
+        ],
+    );
+    let there = opened("saved-window-look-001");
+    let looks = |wb: &Workbench| {
+        let names = ["bars", "area", "slope", "n", "d", "b", "c"];
+        let mut lines = of(&names, different(wb, &there, true));
+        // the recorded colour has a fourth channel, and GeoGebra fixes the
+        // box of a value
+        let other = [" FillOpacity ", " DynamicAlpha ", "b CheckboxFixed "];
+        lines.retain(|line| !other.iter().any(|of| line.contains(of)));
+        lines
+    };
+    for wb in [&wb, &reopened(&wb), &restored(&wb)] {
+        assert_eq!(looks(wb), NOTHING);
+    }
+}
+
+#[test]
+fn a_chart_hidden_in_the_window_is_one_step_and_is_saved() {
+    let names = ["bars", "area", "slope"];
+    let shown = |wb: &Workbench| names.map(|name| value(wb, name, Visible));
+    let mut wb = window_look();
+    let labels = names.map(str::to_owned);
+    wb.edit_property(&labels, Visible, "false", None).unwrap();
+    assert_eq!(shown(&wb), ["false"; 3]);
+    for wb in [&reopened(&wb), &opened("saved-window-look-002")] {
+        assert_eq!(shown(wb), ["false"; 3]);
+    }
+    assert!(wb.undo());
+    assert_eq!(shown(&wb), ["true"; 3]);
+    assert!(wb.redo());
+    assert_eq!(shown(&wb), ["false"; 3]);
+    assert_eq!(shown(&restored(&wb)), ["false"; 3]);
+}
+
+/// In `saved-template-016` GeoGebra typed `u2` after a template whose numbers
+/// have lines of 12.
+#[test]
+fn a_new_chart_takes_the_lines_of_the_default_numbers() {
+    let mut wb = opened("saved-template-019");
+    wb.apply_template(&opened("saved-template-001"), &[]);
+    run(&mut wb, &["u2 = BarChart({1, 2}, {2, 4}, 1)"]);
+    let there = opened("saved-template-016");
+    for field in [
+        Thickness,
+        LineType,
+        LineOpacity,
+        ShowLabel,
+        LabelMode,
+        Layer,
+    ] {
+        assert_eq!(
+            value(&wb, "u2", field),
+            value(&there, "u2", field),
+            "{field:?}"
+        );
+    }
+}
+
+/// The files of `geo-golden/tests/options`: a typed number has the label mode
+/// that labels switched off give it, and no layer.
+#[test]
+fn a_plain_number_takes_no_layer_from_the_defaults() {
+    for (algebra, mode) in [(true, "1"), (false, "2")] {
+        let mut wb = Workbench::default();
+        wb.set_algebra_shown(algebra);
+        run(&mut wb, &["A = (1, 2)"]);
+        wb.edit_property(&["A".to_owned()], Layer, "3", None)
+            .unwrap();
+        run(
+            &mut wb,
+            &["n = 5", "m = 2 * 3", "bars = BarChart({1, 2}, {2, 4}, 1)"],
+        );
+        let journal = wb.snapshot_text();
+        let has = |entry: &str| journal.contains(entry);
+        assert!(!has("$drawingStyle(_6e,"), "{journal}");
+        assert!(!has("$drawingStyle(_6d,"), "{journal}");
+        assert_eq!(value(&wb, "n", LabelMode), mode);
+        assert_eq!(has("$objectAppearance(_6e,"), !algebra, "{journal}");
+        assert!(!has("$objectAppearance(_6d,"), "{journal}");
+        // the chart is drawn, on the topmost layer in use
+        assert!(has("$drawingStyle(_62617273, 3,"), "{journal}");
+    }
 }

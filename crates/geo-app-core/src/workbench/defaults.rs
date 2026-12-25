@@ -4,7 +4,7 @@
 use super::*;
 use crate::defaults::{self, Labeling};
 use crate::properties::{EditError, Field, MAX_EDIT_TARGETS};
-use geo_import::defaults::Defaults;
+use geo_import::defaults::{Defaults, Style};
 use geo_import::options::Section;
 
 impl Workbench {
@@ -169,6 +169,14 @@ impl Workbench {
                 {
                     continue;
                 }
+                // the lines of a chart are as thick as the file says, the one of
+                // a slider half as thick
+                let own = |style: &Style, field| match field {
+                    Field::Thickness if drawn => {
+                        style.get("lineStyle", "thickness").map(str::to_owned)
+                    }
+                    _ => defaults::value(style, field),
+                };
                 let (style, program) = match polygons {
                     Some(polygons) if drawn && field == Field::Color => polygons,
                     _ => (style, program),
@@ -179,14 +187,14 @@ impl Workbench {
                     {
                         defaults::value(polygon, field)
                     }
-                    _ => defaults::value(style, field),
+                    _ => own(style, field),
                 };
                 if field == Field::LabelMode
                     && labeling == Labeling::Off
                     && !named
                     && matches!(kind, defaults::NUMBER | defaults::ANGLE)
                 {
-                    self.style_property(id, field, "2");
+                    self.default_property(id, field, "2");
                     continue;
                 }
                 if field == Field::ShowLabel {
@@ -195,24 +203,40 @@ impl Workbench {
                         continue;
                     }
                     if let Some(shows) = labeling.shows(&self.construction, id).filter(|_| !named) {
-                        self.style_property(id, field, &shows.to_string());
+                        self.default_property(id, field, &shows.to_string());
                         continue;
                     }
                 }
-                if let Some(value) = value
-                    .filter(|v| !factory && defaults::value(program, field).as_ref() != Some(v))
+                if let Some(value) =
+                    value.filter(|v| !factory && own(program, field).as_ref() != Some(v))
                 {
-                    self.style_property(id, field, &value);
+                    self.default_property(id, field, &value);
                 }
             }
             if layer > 0 {
-                self.style_property(id, Field::Layer, &layer.to_string());
+                self.default_property(id, Field::Layer, &layer.to_string());
             }
         }
         for id in black_white {
             self.style_property(id, Field::Color, "#000000");
             self.style_property(id, Field::FillOpacity, "0");
         }
+    }
+
+    /// The reference saves no layer of a number that shows nothing, and a label
+    /// only of one that was typed as such (`GeoNumeric.isDrawable`).
+    fn default_property(&mut self, id: Id, field: Field, raw: &str) {
+        let c = &self.construction;
+        if c.kind(id) == Kind::Number && !Field::Condition.supports(c, id) {
+            let typed = self
+                .definition(c.label(id))
+                .is_some_and(|text| text.trim().parse::<f64>().is_ok());
+            let label = matches!(field, Field::ShowLabel | Field::LabelMode);
+            if field == Field::Layer || label && !typed {
+                return;
+            }
+        }
+        self.style_property(id, field, raw);
     }
 
     /// ConstructionDefaults gives buttons the line style and then supplies
@@ -373,7 +397,7 @@ impl Workbench {
             let turn = defaults::auto_color(style) && !button;
             // The reference takes a chart or an area off the drawing here
             // (`GeoNumeric.setAllVisualPropertiesExceptEuclidianVisible`). It
-            // stays drawn, with its own colour.
+            // stays drawn, as it looks.
             let drawn = crate::fill::is_drawn_number(&self.construction, id);
             if turn {
                 let color = self.next_default_color(kind);
@@ -384,12 +408,13 @@ impl Workbench {
             for field in defaults::fields(kind) {
                 // Applying a visual style keeps the slider's interval.
                 if matches!(field, Field::SliderMin | Field::SliderMax)
-                    || (turn || button || drawn) && field == Field::Color
+                    || (turn || button) && field == Field::Color
+                    || drawn && field != Field::Auxiliary
                 {
                     continue;
                 }
                 if let Some(value) = defaults::value(style, field) {
-                    self.style_property(id, field, &value);
+                    self.default_property(id, field, &value);
                 }
             }
             if button {

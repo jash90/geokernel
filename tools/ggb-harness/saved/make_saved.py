@@ -1821,6 +1821,27 @@ case("drawall", [
     outline("jump", 255, line=[20, 6]), outline("hist", 255, line=[10, 4]),
     outline("box", 255, line=[30, 4]),
 ])
+# What the properties window sets on numbers that are drawn, on a plain number
+# and on a Boolean value.
+drawn_numbers = ["f(x) = x^2", "l: y = 2x", "bars = BarChart({1, 2}, {2, 4}, 1)",
+                 "area = Integral(f, 0, 1)", "slope = Slope(l)"]
+others = ["n = 5", "d = n + 1", "b = true", "c = n > 1"]
+case("window-look", ["show = true"] + drawn_numbers + others, [
+    step for n, label in enumerate(["bars", "area", "slope"]) for step in [
+        st(label, line=[15, 3 + n], line_opacity=100, layer=2 + n, label_visible=True,
+           label_mode=3, caption="Shown", selection_allowed=False, tooltip_mode=1 + n,
+           dynamic_color=["0.25", "0.5", "0.75", "0.5"], color_space=1, views=2),
+        {"action": "condition", "label": label, "expression": "show"}]
+] + [
+    st("n", layer=3, label_visible=True, label_mode=1, caption="Plain", selection_allowed=False,
+       tooltip_mode=2),
+    st("d", caption="Computed", selection_allowed=False),
+    st("b", layer=3, label_visible=True, label_mode=3, caption="Box", selection_allowed=False,
+       tooltip_mode=2),
+    st("c", layer=3, caption="Compared", selection_allowed=False, tooltip_mode=2),
+])
+case("window-look", drawn_numbers + others, [st("n", label_visible=True)],
+     hidden=["bars", "area", "slope"])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

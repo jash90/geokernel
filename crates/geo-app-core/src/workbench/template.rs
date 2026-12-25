@@ -68,7 +68,9 @@ impl Workbench {
             // A file holds no style of a number that is no slider.
             let bare =
                 matches!(object, Kind::Number | Kind::Angle) && !is_slider(&self.construction, id);
-            self.take_style(id, Field::Layer, &layer, bare);
+            if !drawn {
+                self.take_style(id, Field::Layer, &layer, bare);
+            }
             if object == Kind::Button {
                 self.apply_button_default_colors(id);
             } else if defaults::auto_color(style) {
@@ -92,6 +94,9 @@ impl Workbench {
                         | Kind::InputBox
                 );
             for (field, value) in self.template_values(id, kind, style, lines) {
+                if drawn && matches!(field, Field::LabelMode | Field::Tooltip | Field::Selectable) {
+                    continue;
+                }
                 let offered = match field {
                     Field::LineEquation | Field::ConicEquation => true,
                     Field::AngleInterval | Field::RightAngle => false,
