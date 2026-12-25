@@ -1,0 +1,135 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcommands-rangeundo-001",
+      "group": "scriptcommands",
+      "script": [
+        "A1 = 2",
+        "P = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "A2 = 3", "reported": false, "message": null },
+        { "action": "run", "line": "A3 = 4", "reported": false, "message": null },
+        { "action": "run", "line": "s = Sum(A1:A3)", "reported": false, "message": null },
+        { "action": "set_script", "label": "P", "event": "click", "text": "Delete(A2:A3)" },
+        { "action": "click", "label": "P", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "run", "line": "t = A2 + A3", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 },
+          "t": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    },
+    {
+      "id": "scriptcommands-rangeundo-002",
+      "group": "scriptcommands",
+      "script": [
+        "A1 = 2",
+        "P = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "A2 = 3", "reported": false, "message": null },
+        { "action": "run", "line": "A3 = 4", "reported": false, "message": null },
+        { "action": "run", "line": "s = Sum(A1:A3)", "reported": false, "message": null },
+        { "action": "set_script", "label": "P", "event": "click", "text": "Delete(A2:A3)" },
+        { "action": "click", "label": "P", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "undo" },
+        { "action": "run", "line": "t = A2 + A3", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 9.0 },
+          "t": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    }
+  ]
+}
