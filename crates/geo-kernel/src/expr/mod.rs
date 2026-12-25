@@ -3135,6 +3135,11 @@ pub(crate) fn object_defined(c: &Construction, id: Id) -> bool {
 }
 
 fn function_input_defined(c: &Construction, id: Id) -> bool {
+    // `isInputElemInvalid`: a conic counts as the function of its graph,
+    // which an arc and a sector do not have
+    if matches!(c.kind(id), Kind::Arc | Kind::Sector) {
+        return false;
+    }
     // A projective point is defined in GeoGebra. Its Cartesian coordinates
     // still evaluate to NaN, and commands that require them stay undefined.
     object_defined(c, id)
@@ -5536,7 +5541,7 @@ fn function(
     parsed: parse::Parsed,
     of_y: bool,
 ) -> Result<Id, String> {
-    match parsed.tys[parsed.root as usize] {
+    match parsed.root_operand(c) {
         Ty::Vec | Ty::Complex | Ty::Object | Ty::Function | Ty::Text => {
             return Err("a function must give a number or a boolean".into());
         }

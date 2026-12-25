@@ -1813,15 +1813,7 @@ impl<const M: bool> Ctx<'_, M> {
             };
             return Val::B(equal == Some(op == Bin::Equal), equal.is_some());
         }
-        let operand = |i| {
-            if let (Bin::Equal | Bin::NotEqual, Node::Obj(id)) = (op, self.node(i)) {
-                if let Some(value) = geometry_value(self.c.kind(id), self.c.value(id)) {
-                    return Val::N(value);
-                }
-            }
-            self.full(i).val
-        };
-        let (l, r) = (operand(a), operand(b));
+        let (l, r) = (self.full(a).val, self.full(b).val);
         // `ExpressionNode.isEqual`: two objects that are not numbers,
         // points, vectors or Booleans compare by `isEqualExtended`.
         let object = |node: Node| match node {
@@ -4528,11 +4520,7 @@ fn object(c: &Construction, id: Id) -> Val {
         // `GeoBoolean.getMyBoolean`: the value, defined
         (Kind::Boolean, _, Value::Bool(b)) => Val::B(b, true),
         (Kind::Boolean, _, _) => Val::B(false, true),
-        // `GeoSegment.getDouble`: the length, snapped to 0 near 0
-        (Kind::Segment, _, Value::Segment { x1, y1, x2, y2 }) => {
-            Val::N(segment_length(x1, y1, x2, y2))
-        }
-        _ => Val::N(nan),
+        (kind, _, value) => Val::N(geometry_value(kind, value).unwrap_or(nan)),
     }
 }
 

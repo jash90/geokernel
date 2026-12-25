@@ -64,6 +64,28 @@ impl State {
     }
 }
 
+/// The type of node `i` as an operand: a segment, a polygon, a polyline, an
+/// arc and a sector are numbers (`GeoNumberValue`), their length or area.
+pub(super) fn operand_type(c: &Construction, nodes: &[Node], i: usize, ty: Ty) -> Ty {
+    match (nodes[i], ty) {
+        (Node::Obj(id), Ty::Object)
+            if matches!(
+                c.kind(id),
+                Kind::Segment | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
+            ) =>
+        {
+            Ty::Num(0)
+        }
+        (_, ty) => ty,
+    }
+}
+
+/// Whether node `i` is an arc or a sector. As a branch of an `If` that reads
+/// `x`, or compared with `x`, the reference takes the graph of its conic.
+fn is_arc(c: &Construction, nodes: &[Node], i: usize) -> bool {
+    matches!(nodes[i], Node::Obj(id) if matches!(c.kind(id), Kind::Arc | Kind::Sector))
+}
+
 /// What `check` returns: the type, depth, cost and variable count of every
 /// node, in the order of the arena.
 pub(crate) type Checked = (Vec<Ty>, Vec<u32>, Vec<u64>, Vec<u64>);
@@ -433,7 +455,7 @@ fn type_node(
         Node::FnName(_) => return Err("a function name needs an argument".into()),
         Node::Tuple(a, b) | Node::Polar(a, b) => {
             let (a, b) = (a as usize, b as usize);
-            let coords = [state.tys[a], state.tys[b]];
+            let coords = [a, b].map(|i| operand_type(c, nodes, i, state.tys[i]));
             let scalar = |ty| matches!(ty, Ty::Num(_) | Ty::Bool);
             let numeric_list = |ty| {
                 matches!(
@@ -460,15 +482,13 @@ fn type_node(
         }
         Node::Un(op, a) => {
             let a = a as usize;
-            // A segment is a number, its length (see `Node::Bin` below).
-            let ta = match (nodes[a], state.tys[a]) {
-                (_, Ty::Object)
+            let ta = match state.tys[a] {
+                Ty::Object
                     if matches!(op, Un::X | Un::Y | Un::Z) && is_line(c, nodes, a as u32) =>
                 {
                     Ty::Vec
                 }
-                (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
-                (_, t) => t,
+                t => operand_type(c, nodes, a, t),
             };
             (
                 unary_type(op, ta)?,
@@ -483,24 +503,18 @@ fn type_node(
                 // GeoGebra rejects `Mod(x, 3)` in a function
                 return Err("a command cannot take `x`".into());
             }
-            // A segment is a number, its length (`GeoSegment` is a
-            // `NumberValue`); `==` and `!=` also compare geometric objects
+            // `==` and `!=` also compare geometric objects
             // (`ExpressionNode.isEqual`).
             let equality = matches!(op, Bin::Equal | Bin::NotEqual);
-            let operand = |i: usize| match (nodes[i], state.tys[i]) {
-                (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
-                (Node::Obj(id), Ty::Object)
-                    if equality
-                        && matches!(
-                            c.kind(id),
-                            Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
-                        ) =>
-                {
-                    Ty::Num(0)
-                }
-                (_, t) => t,
-            };
+            let operand = |i: usize| operand_type(c, nodes, i, state.tys[i]);
             let (ta, tb) = (operand(a), operand(b));
+            if op.is_comparison()
+                && !equality
+                && (is_arc(c, nodes, a) && state.vars[b] > 0
+                    || is_arc(c, nodes, b) && state.vars[a] > 0)
+            {
+                return Err("an arc cannot be compared with `x`".into());
+            }
             // `CmdMod` and `CmdDiv` take two numbers or two polynomials,
             // never a list
             if matches!(op, Bin::Mod | Bin::IntDiv)
@@ -715,14 +729,20 @@ fn type_node(
                 // `CmdIf`: `argErr` for a condition that is no boolean
                 return Err("the condition of `If` must be a boolean".into());
             }
+            let branch = |i: usize| match mode {
+                IfMode::Else | IfMode::List | IfMode::ListNext if !is_arc(c, nodes, i) => {
+                    operand_type(c, nodes, i, state.tys[i])
+                }
+                _ => state.tys[i],
+            };
             let (ty, d, k, v) = if rest == NONE {
-                (state.tys[then], 0, 0, 0)
+                (branch(then), 0, 0, 0)
             } else {
                 let r = rest as usize;
                 let ty = match mode {
                     IfMode::Algo => conditional_type(nodes, &state.tys, then, r),
                     IfMode::AlgoNext => state.tys[then],
-                    _ => join(state.tys[then], state.tys[r])?,
+                    _ => join(branch(then), branch(r))?,
                 };
                 (ty, state.depth[r], state.cost[r], state.vars[r])
             };
@@ -816,7 +836,8 @@ fn type_node(
             } else {
                 // a point or a vector is evaluated to its first coordinate
                 // (`evaluateDouble`), so `f((3, 4))` is `f(3)`
-                if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                let argument = operand_type(c, nodes, a, state.tys[a]);
+                if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                     return Err("a function takes a number".into());
                 }
                 // A direct line call samples its cached coefficients once.
@@ -1259,7 +1280,9 @@ fn type_node(
                 (Ty::Vec, 1 + md, mk, mv)
             } else if matches!(ty, Ty::Function | Ty::Object) {
                 for arg in args {
-                    if !matches!(state.tys[arg as usize], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                    let arg = arg as usize;
+                    let argument = operand_type(c, nodes, arg, state.tys[arg]);
+                    if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                         return Err("a function takes a number".into());
                     }
                 }
