@@ -981,3 +981,21 @@ fn what_an_animation_changes_after_a_drag_is_in_no_step() {
     ];
     check(script, &[("a", "update", COUNT)], 1, &before_a_step);
 }
+
+/// A drag that is given up leaves the document and its steps as they were.
+#[test]
+fn a_cancelled_drag_keeps_the_redo_steps() {
+    let mut wb = Workbench::from_script("A = (0, 0)").unwrap();
+    wb.run_line("B = (1, 1)").unwrap();
+    assert!(wb.undo());
+    let before = shown(&wb);
+    let a = find(&wb, "A");
+    wb.begin_drag(Some(a));
+    wb.drag_point(a, 3.0, 4.0);
+    assert_ne!(shown(&wb), before);
+    wb.cancel_gesture();
+    assert_eq!(shown(&wb), before);
+    assert!(!wb.can_undo());
+    assert!(wb.redo());
+    assert!(wb.construction().id("B").is_some());
+}

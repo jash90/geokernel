@@ -2088,8 +2088,9 @@ impl Workbench {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
             // Without redo steps of its own it went on with an older step.
-            if g.redo.is_some() {
+            if let Some(redo) = g.redo {
                 self.discard_last_step();
+                self.undo.put_redo(redo);
             }
             if let Err(why) = self.restore_presentation(
                 g.snapshot,
