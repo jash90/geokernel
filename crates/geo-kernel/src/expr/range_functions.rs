@@ -3,9 +3,8 @@
 //! Only fixed-length ranges may be unrolled into construction objects.
 
 use super::{
-    add, entry, function, list_of_objects, numeric_function, parse, reparse, reserve_work,
-    set_function_parameter_name, two_variable_function, Bin, Elem, ListOp, Lit, Node, Parsed, Ty,
-    NONE,
+    add, coordinate_function, entry, function, list_of_objects, parse, reparse, reserve_work,
+    two_variable_function, Bin, Elem, ListOp, Lit, Node, Parsed, Ty, NONE,
 };
 use crate::algo::measure::MeasureDef;
 use crate::{Construction, Def, Id, Kind};
@@ -185,9 +184,7 @@ pub(crate) fn curves(
             let mut coordinate = |tree: &Parsed| {
                 let parsed = row(c, tree, k)?;
                 let label = format!("\0curveCoordinate{}", c.len());
-                let id = numeric_function(c, &label, parsed)?;
-                set_function_parameter_name(c, id, parameter);
-                packed(id)
+                packed(coordinate_function(c, &label, parsed, parameter)?)
             };
             let coordinates = [coordinate(&x)?, coordinate(&y)?];
             let label = format!("\0curve{}", c.len());

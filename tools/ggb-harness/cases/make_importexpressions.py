@@ -50,4 +50,16 @@ cases.case(shapes, polygon + ["n = Mod(p, 2)", "m = Max(p, 1)", "k = floor(p)", 
 cases.case(shapes, ["A = (0, 0)", "B = (1, 0)", "C = (1, 1)", "D = (0, 1)", "p = Polygon(A, B, C, D)", "n = p / 0",
                     "m = 1 / (p - 1)"], [mv("B", 5, 0), mv("C", 0, 1)])
 
+# An arc in a function: only a function of one variable that reads the arc itself is undefined.
+read = "arcfunctions"
+arcs = ["r = CircularArc((0, 0), (1, 0), (0, 1))", "v = CircularSector((0, 0), (1, 0), (0, 1))", "D = (1, 0)"]
+reload = [{"action": "reload_ggb"}]
+cases.case(read, arcs + ["g(x, y) = x + y (r != v)", "n = g(1, 2)", "h(x, y) = r x + y", "m = h(1, 2)",
+                         "i(x, y) = x + y > 1 && r != v", "q(x, y) = If(D ∈ r, x, 2) + y", "s = q(3, 1)"], reload)
+cases.case(read, arcs + ["c = Curve(t (r != v), t, t, 0, 1)", "P = c(0.5)"], reload)
+cases.case(read, arcs + ["c = Curve(r cos(t), t, t, 0, 1)", "P = c(0)"], reload)
+cases.case(read, arcs + ["f(x) = x IsDefined(r)", "n = f(2)", "h(x) = x > 1 && IsDefined(r)", "i(x) = If(IsDefined(r), x, 2)", "k = i(3)",
+                         "o(x) = If(D ∈ r, x, 2)", "p = o(3)", "s(x) = x Radius(r)", "t = s(2)"], reload)
+cases.case(read, arcs + ["f(x) = x (D ∈ r)", "n = f(2)", "g(x) = r + x", "m = g(3)"], reload)
+
 cases.write()

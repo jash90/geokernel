@@ -1,0 +1,812 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "importexpressions-arcfunctions-001",
+      "group": "importexpressions",
+      "script": [
+        "r = CircularArc((0, 0), (1, 0), (0, 1))",
+        "v = CircularSector((0, 0), (1, 0), (0, 1))",
+        "D = (1, 0)",
+        "g(x, y) = x + y (r != v)",
+        "n = g(1, 2)",
+        "h(x, y) = r x + y",
+        "m = h(1, 2)",
+        "i(x, y) = x + y > 1 && r != v",
+        "q(x, y) = If(D ∈ r, x, 2) + y",
+        "s = q(3, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "g": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 9.0],
+              [-4.0, 9.0, 5.0],
+              [-2.0, 5.0, 3.0],
+              [-1.0, 3.0, 2.0],
+              [-0.5, 2.0, 1.5],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, -1.0],
+              [4.0, -7.0, -3.0],
+              [8.0, -15.0, -7.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "h": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 4.4336293856408275],
+              [-4.0, 9.0, 2.7168146928204138],
+              [-2.0, 5.0, 1.8584073464102069],
+              [-1.0, 3.0, 1.4292036732051034],
+              [-0.5, 2.0, 1.2146018366025517],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.7853981633974483],
+              [1.0, -1.0, 0.5707963267948966],
+              [2.0, -3.0, 0.14159265358979312],
+              [4.0, -7.0, -0.7168146928204138],
+              [8.0, -15.0, -2.4336293856408275]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.5707963267948966 },
+          "i": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 1.0],
+              [-4.0, 9.0, 1.0],
+              [-2.0, 5.0, 1.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 0.0],
+              [4.0, -7.0, 0.0],
+              [8.0, -15.0, 0.0]
+            ]
+          },
+          "q": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 9.0],
+              [-4.0, 9.0, 5.0],
+              [-2.0, 5.0, 3.0],
+              [-1.0, 3.0, 2.0],
+              [-0.5, 2.0, 1.5],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, -1.0],
+              [4.0, -7.0, -3.0],
+              [8.0, -15.0, -7.0]
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "g": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 9.0],
+              [-4.0, 9.0, 5.0],
+              [-2.0, 5.0, 3.0],
+              [-1.0, 3.0, 2.0],
+              [-0.5, 2.0, 1.5],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, -1.0],
+              [4.0, -7.0, -3.0],
+              [8.0, -15.0, -7.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "h": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 4.4336293856408275],
+              [-4.0, 9.0, 2.7168146928204138],
+              [-2.0, 5.0, 1.8584073464102069],
+              [-1.0, 3.0, 1.4292036732051034],
+              [-0.5, 2.0, 1.2146018366025517],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.7853981633974483],
+              [1.0, -1.0, 0.5707963267948966],
+              [2.0, -3.0, 0.14159265358979312],
+              [4.0, -7.0, -0.7168146928204138],
+              [8.0, -15.0, -2.4336293856408275]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.5707963267948966 },
+          "i": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 1.0],
+              [-4.0, 9.0, 1.0],
+              [-2.0, 5.0, 1.0],
+              [-1.0, 3.0, 1.0],
+              [-0.5, 2.0, 1.0],
+              [0.0, 1.0, 0.0],
+              [0.5, 0.0, 0.0],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, 0.0],
+              [4.0, -7.0, 0.0],
+              [8.0, -15.0, 0.0]
+            ]
+          },
+          "q": {
+            "type": "function_nvar",
+            "defined": true,
+            "samples_xy": [
+              [-8.0, 17.0, 9.0],
+              [-4.0, 9.0, 5.0],
+              [-2.0, 5.0, 3.0],
+              [-1.0, 3.0, 2.0],
+              [-0.5, 2.0, 1.5],
+              [0.0, 1.0, 1.0],
+              [0.5, 0.0, 0.5],
+              [1.0, -1.0, 0.0],
+              [2.0, -3.0, -1.0],
+              [4.0, -7.0, -3.0],
+              [8.0, -15.0, -7.0]
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-arcfunctions-002",
+      "group": "importexpressions",
+      "script": [
+        "r = CircularArc((0, 0), (1, 0), (0, 1))",
+        "v = CircularSector((0, 0), (1, 0), (0, 1))",
+        "D = (1, 0)",
+        "c = Curve(t (r != v), t, t, 0, 1)",
+        "P = c(0.5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 }
+        },
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-arcfunctions-003",
+      "group": "importexpressions",
+      "script": [
+        "r = CircularArc((0, 0), (1, 0), (0, 1))",
+        "v = CircularSector((0, 0), (1, 0), (0, 1))",
+        "D = (1, 0)",
+        "c = Curve(r cos(t), t, t, 0, 1)",
+        "P = c(0)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.5707963267948966, "y": 0.0 }
+        },
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.5707963267948966, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-arcfunctions-004",
+      "group": "importexpressions",
+      "script": [
+        "r = CircularArc((0, 0), (1, 0), (0, 1))",
+        "v = CircularSector((0, 0), (1, 0), (0, 1))",
+        "D = (1, 0)",
+        "f(x) = x IsDefined(r)",
+        "n = f(2)",
+        "h(x) = x > 1 && IsDefined(r)",
+        "i(x) = If(IsDefined(r), x, 2)",
+        "k = i(3)",
+        "o(x) = If(D ∈ r, x, 2)",
+        "p = o(3)",
+        "s(x) = x Radius(r)",
+        "t = s(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "number", "defined": true, "value": 3.0 },
+          "s": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "t": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "number", "defined": true, "value": 3.0 },
+          "s": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "t": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-arcfunctions-005",
+      "group": "importexpressions",
+      "script": [
+        "r = CircularArc((0, 0), (1, 0), (0, 1))",
+        "v = CircularSector((0, 0), (1, 0), (0, 1))",
+        "D = (1, 0)",
+        "f(x) = x (D ∈ r)",
+        "n = f(2)",
+        "g(x) = r + x",
+        "m = g(3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "f": { "type": "function", "defined": false },
+          "n": { "type": "number", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "m": { "type": "number", "defined": false }
+        },
+        {
+          "r": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "v": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "f": { "type": "function", "defined": false },
+          "n": { "type": "number", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "m": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}
