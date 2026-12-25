@@ -313,3 +313,65 @@ fn a_drag_that_ends_outside_the_drawing_is_a_step() {
         (redo, &[EDGE, Z]),
     ]);
 }
+
+/// Undoes the step after a drag of the point A, then the drag, and does both
+/// again: `changed` tells whether the step is there.
+fn undo_leaves_the_drag(h: &mut Harness<'_, App>, changed: impl Fn(&App) -> bool) {
+    let shown = |h: &Harness<'_, App>| (point(h, "A"), changed(h.state()));
+    assert_eq!(shown(h), ((1.0, 1.0), true));
+    undo(h);
+    assert_eq!(shown(h), ((1.0, 1.0), false));
+    undo(h);
+    assert_eq!(shown(h), ((0.0, 0.0), false));
+    redo(h);
+    assert_eq!(shown(h), ((1.0, 1.0), false));
+    redo(h);
+    assert_eq!(shown(h), ((1.0, 1.0), true));
+}
+
+/// The desktop of the reference has no number to drag in its list.
+#[test]
+fn a_drag_of_a_number_in_the_list_is_undone_by_itself() {
+    use egui_kittest::kittest::Queryable;
+    let mut h = harness("A = (0, 0)\na = 1");
+    drag_a(&mut h);
+    let field = h.get_by_label("Wartość a").rect().center();
+    drag(&mut h, field, field + egui::vec2(60.0, 0.0));
+    undo_leaves_the_drag(&mut h, |app| {
+        let c = app.wb.construction();
+        c.value(c.id("a").unwrap()) != geo_kernel::Value::Number(1.0)
+    });
+}
+
+/// The reference stores no step for the two fingers.
+#[test]
+fn a_circle_pulled_with_two_fingers_is_undone_by_itself() {
+    use egui::TouchPhase::{End, Move, Start};
+    let mut h = harness("A = (0, 0)\nP = (3, 0)\nQ = (5, 0)\nc = Circle(P, Q)");
+    drag_a(&mut h);
+    let touch = |h: &mut Harness<'_, App>, id, phase, pos| {
+        h.input_mut().events.push(egui::Event::Touch {
+            device_id: egui::TouchDeviceId(1),
+            id: egui::TouchId(id),
+            phase,
+            pos,
+            force: None,
+        });
+        h.run();
+    };
+    let [first, second] = [world(3.0, 2.0), world(3.0, -2.0)];
+    touch(&mut h, 0, Start, first);
+    moved(&mut h, first);
+    button(&mut h, first, true);
+    touch(&mut h, 1, Start, second);
+    for i in 1..=4 {
+        touch(&mut h, 1, Move, second + egui::vec2(0.0, 10.0 * i as f32));
+    }
+    touch(&mut h, 1, End, second + egui::vec2(0.0, 40.0));
+    touch(&mut h, 0, End, first);
+    button(&mut h, first, false);
+    undo_leaves_the_drag(&mut h, |app| {
+        let c = app.wb.construction();
+        c.value(c.id("Q").unwrap()) != geo_kernel::Value::Point { x: 5.0, y: 0.0 }
+    });
+}

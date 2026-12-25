@@ -427,7 +427,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         });
         if let (Some(target), Some(pair)) = (target.as_mut(), latest) {
             if target.moves_geometry() && !app.wb.gesture_open() {
-                app.wb.begin_gesture();
+                app.wb.begin_drag(None);
             }
             target.update(app, &mut cam, (w, h), pair);
         }
