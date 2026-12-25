@@ -545,7 +545,11 @@ impl Workbench {
                 .filter(|(label, _)| copied.contains(label.as_ref()))
                 .map(|(label, style)| (label.clone(), style.clone()))
                 .collect(),
-            tangents: c.conic_intersection_order(),
+            tangents: c
+                .conic_intersection_order()
+                .into_iter()
+                .filter(|(label, _)| copied.contains(label.as_str()))
+                .collect(),
             offsets: labels
                 .iter()
                 .filter_map(|l| Some((l.clone(), *self.label_presentation.offsets.get(l)?)))

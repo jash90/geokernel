@@ -420,6 +420,11 @@ impl Workbench {
         #[cfg(test)]
         self.conic_snapshots.set(self.conic_snapshots.get() + 1);
         let order = self.construction.conic_intersection_order();
+        // Steps that move no pair hold one copy.
+        let last = self.undo.last().and_then(|step| step.conic_order.as_ref());
+        if let Some(last) = last.filter(|last| ***last == *order) {
+            return Some(last.clone());
+        }
         (!order.is_empty()).then(|| Arc::from(order))
     }
 
