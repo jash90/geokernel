@@ -135,7 +135,7 @@ pub(crate) fn asks_for_scripts(app: &App) -> bool {
 
 /// Asks whether the scripts of the file may run. They stay data until the
 /// user allows them for this document (`Workbench::set_scripts_allowed`).
-pub(crate) fn script_consent(app: &mut App, ui: &mut Ui) {
+fn script_consent(app: &mut App, ui: &mut Ui) {
     if !asks_for_scripts(app) {
         return;
     }

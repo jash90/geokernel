@@ -22,6 +22,7 @@ mod common_tangents;
 mod context_menu;
 mod controls;
 mod custom_tools;
+mod file_notices;
 mod files;
 mod fit_line;
 mod gestures;
