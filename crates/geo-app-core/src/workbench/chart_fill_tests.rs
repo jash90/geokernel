@@ -627,6 +627,30 @@ fn copy_visual_style_replaces_the_picture_of_a_file() {
     }
 }
 
+/// A file and a script hold any angle and any distance. GeoGebra copies both
+/// as they are and leaves the inverse filling of the target.
+#[test]
+fn copy_visual_style_takes_a_hatch_beyond_the_window() {
+    let mut wb = opened("saved-copy-look-001");
+    let look = |wb: &Workbench, label: &str| {
+        let id = wb.construction().id(label).unwrap();
+        let fill = crate::fill::fill(wb.construction(), wb.saved_style(label), id).unwrap();
+        (fill.pattern, fill.angle, fill.distance, fill.inverse)
+    };
+    let source = look(&wb, "s");
+    assert_eq!((source.1, source.2), (200, 80));
+    let inverted = ["r".to_owned()];
+    wb.edit_property(&inverted, FillInverse, "true", None)
+        .unwrap();
+    for (recorded, target) in [("t", "r"), ("plain", "bars")] {
+        let want = look(&wb, recorded);
+        copy(&mut wb, target, "s");
+        for wb in [&wb, &reopened(&wb), &restored(&wb)] {
+            assert_eq!(look(wb, target), want, "{target}");
+        }
+    }
+}
+
 /// The files of `geo-golden/tests/options`: a typed number has the label mode
 /// that labels switched off give it, and no layer.
 #[test]
