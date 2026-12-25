@@ -359,6 +359,35 @@ fn a_number_typed_beside_an_undefined_end_sets_the_slider() {
     }
 }
 
+/// The deletion of a slider takes the numbers typed over it: they set the
+/// slider and made no object of their own.
+#[test]
+fn a_slider_goes_with_the_numbers_typed_over_it() {
+    for zero in ZEROS {
+        for typed in [
+            &["w = 1"][..],
+            &["w = 9", "w = 0.5"],
+            &["w = ?"],
+            &["k = ?", "w = 9"],
+            &["k = ?", "w = ?"],
+        ] {
+            let mut w = at_one(&["k = 2"], zero, "k");
+            run(&mut w, typed);
+            let before = slider(&w);
+            let gone = (None, [None; 2], None);
+            delete(&mut w, "w");
+            assert_eq!(slider(&w), gone, "{zero} {typed:?}");
+            assert!(w.construction().id("k").is_some(), "{zero} {typed:?}");
+            assert!(w.undo());
+            assert_eq!(slider(&w), before, "{zero} {typed:?}: undone");
+            assert!(w.redo());
+            assert_eq!(slider(&w), gone, "{zero} {typed:?}: redone");
+            run(&mut w, &["w = 7"]);
+            assert_eq!(slider(&w), (Some(7.0), [None; 2], None));
+        }
+    }
+}
+
 /// A slider whose ends are reversed has no value, and a file keeps it so.
 #[test]
 fn a_reversed_slider_stays_in_a_file() {

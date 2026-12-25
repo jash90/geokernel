@@ -826,6 +826,11 @@ fn reads_removed_object(
     let Some(before) = before.filter(|_| !gone.is_empty()) else {
         return false;
     };
+    // a number typed over a removed slider would make an object now
+    let set = geo_kernel::script::assignment_label(&entry.line);
+    if entry.labels.is_empty() && set.is_some_and(|label| names_removed(label, gone)) {
+        return true;
+    }
     let made = entry.labels.iter().filter_map(|label| before.id(label));
     let read: BTreeSet<Id> = made.flat_map(|id| late::inputs(before, id)).collect();
     let missing = |id| {
