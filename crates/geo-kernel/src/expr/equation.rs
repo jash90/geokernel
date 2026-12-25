@@ -152,6 +152,10 @@ const MAX_FOLD_NODES: usize = 1 << 16;
 /// more of them make a balanced tree, whose depth stays small.
 const MAX_FOLD_CHAIN: usize = 64;
 
+/// The work for the polynomial of a `Sum` or `Product`: that of a product of
+/// some thousand factors, which would grow with the square of their number.
+const MAX_FOLD_EXPANSION: u64 = 1 << 20;
+
 /// Defines `name: lhs = rhs` as the line, conic, function or implicit curve the equation
 /// makes, as GeoGebra's algebra processor does. The equation must have one
 /// top-level `=`; inequalities are refused.
@@ -938,6 +942,7 @@ impl Builder {
             Node::Call(..) | Node::ListOp(..)
                 if matches!(self.powers, Powers::Evaluate) && self.is_function_fold(c, i) =>
             {
+                self.expansion_work.get_or_insert(MAX_FOLD_EXPANSION);
                 let terms = self.unroll_fold(c, i).ok_or(NotPolynomial::ImplicitCurve)?;
                 self.expand(c, terms)
             }
@@ -1033,11 +1038,12 @@ impl Builder {
 
     fn charge_fold_node(&mut self) -> Option<()> {
         super::charge(1);
-        if super::work_done() > self.abort_at {
-            self.exhausted = true;
+        // a tree with a part of its terms would be large and of no use
+        self.exhausted |= super::work_done() > self.abort_at || self.fold_nodes == 0;
+        if self.exhausted {
             return None;
         }
-        self.fold_nodes = self.fold_nodes.checked_sub(1)?;
+        self.fold_nodes -= 1;
         Some(())
     }
 

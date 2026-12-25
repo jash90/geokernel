@@ -137,6 +137,23 @@ fn a_fold_of_too_many_terms_stops() {
     }
 }
 
+/// A derivative with a part of its terms would be a large tree without a
+/// value that every view samples.
+#[test]
+fn a_derivative_of_too_many_terms_keeps_no_tree() {
+    let c = crate::script::load(
+        "a = 1\nf(x) = Sum(Sum(a x^k, k, 0, j), j, 0, 220)\ng = NDerivative(f)\nh(x) = f'(x)",
+    )
+    .unwrap();
+    for name in ["g", "h"] {
+        assert_eq!(
+            c.value(c.id(name).unwrap()),
+            crate::Value::Undefined,
+            "{name}"
+        );
+    }
+}
+
 /// Writing a random number as a fraction must not draw it again: the draws
 /// of the whole construction come from one generator.
 #[test]
