@@ -109,8 +109,10 @@ const MIN_PRECISION: f64 = 1e-5;
 
 impl Animation {
     /// Pausing resets the fractional position, but only changing the
-    /// animation type resets the direction after a bounce.
-    pub(super) fn resume_direction_from(&mut self, previous: &Self) {
+    /// animation type resets the direction after a bounce. The value the last
+    /// frame gave stays the one of the object.
+    pub(super) fn resume_from(&mut self, previous: &Self) {
+        self.frame_value = previous.frame_value;
         if self.mode == previous.mode {
             self.direction = previous.direction;
         }

@@ -210,3 +210,60 @@ fn the_speed_of_an_animated_point_is_saved() {
         "{saved}"
     );
 }
+
+/// GeoGebra keeps a slider and a point where they stopped when another object
+/// gets a new name or a step is undone.
+#[test]
+fn a_stopped_animation_stays_where_it_stopped() {
+    for label in ["k", "P"] {
+        let shown = |wb: &Workbench| {
+            let c = wb.construction();
+            c.value(c.id(label).unwrap())
+        };
+        let mut wb = Workbench::default();
+        for line in [
+            "A = (0, 0)",
+            "k = Slider(0, 5, 0.1)",
+            "c = Circle((0, 0), 2)",
+            "P = Point(c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let typed = shown(&wb);
+        let play = |wb: &mut Workbench, raw| {
+            wb.edit_property(&[label.to_owned()], Field::Animating, raw, None)
+                .unwrap();
+        };
+        play(&mut wb, "true");
+        wb.set_animation_running(true);
+        for _ in 0..60 {
+            wb.animate(30.0);
+        }
+        play(&mut wb, "false");
+        let stopped = shown(&wb);
+        assert_ne!(stopped, typed, "{label}");
+
+        wb.rename_object("A", "B").unwrap();
+        assert_eq!(shown(&wb), stopped, "{label} rename");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb), stopped, "{label} undone rename");
+        assert!(wb.redo());
+        assert_eq!(shown(&wb), stopped, "{label} redone rename");
+        wb.run_line("Z = (1, 1)").unwrap();
+        assert!(wb.undo());
+        assert_eq!(shown(&wb), stopped, "{label} undone object");
+
+        // a value given by hand wins
+        let line = if label == "k" {
+            "SetValue(k, 2)"
+        } else {
+            "SetValue(P, (0, 2))"
+        };
+        wb.set_scripts_allowed(true);
+        wb.run_command(line).unwrap();
+        let set = shown(&wb);
+        assert_ne!(set, stopped, "{label}");
+        wb.rename_object("B", "A").unwrap();
+        assert_eq!(shown(&wb), set, "{label} rename after a new value");
+    }
+}

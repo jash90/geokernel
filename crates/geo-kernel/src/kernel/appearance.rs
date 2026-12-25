@@ -628,7 +628,7 @@ impl Construction {
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
                 let mut animation = Animation::saved(step, playback.speed, mode, playback.playing);
                 if let Some(previous) = self.animations.get(&id) {
-                    animation.resume_direction_from(previous);
+                    animation.resume_from(previous);
                 }
                 // A speed object is not a value of the dialog: it stays
                 // while the speed shown is the one the animation reads, also
