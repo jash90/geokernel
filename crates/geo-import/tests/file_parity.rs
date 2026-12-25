@@ -353,6 +353,11 @@ fn a_saved_image_of_a_polygon_keeps_its_names_or_is_left_out_whole() {
         ("Mirror p D", names),
         ("Mirror p D", renamed),
         ("ApplyMatrix M p", names),
+        // A number or a matrix written in the command.
+        ("Dilate p 2 D", names),
+        ("Dilate p 0.5", renamed),
+        ("Rotate p 1 D", names),
+        ("ApplyMatrix {{1,2},{0,1}} p", names),
     ] {
         let imported = saved_image(command, outputs);
         assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);

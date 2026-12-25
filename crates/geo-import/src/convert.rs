@@ -2083,13 +2083,16 @@ impl Converter {
             // A command that makes several objects: every output gets its label.
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
-            None if lowered => format!("{{{}}} = {call}", outputs.join(", ")),
-            None => self.image_line(name, &call, outputs).ok_or_else(|| {
-                format!(
-                    "the file lists {} outputs, the kernel makes one object for this command",
-                    outputs.len()
-                )
-            })?,
+            None => match self.image_line(name, &call, outputs) {
+                Some(line) => line,
+                None if lowered => format!("{{{}}} = {call}", outputs.join(", ")),
+                None => {
+                    return Err(format!(
+                        "the file lists {} outputs, the kernel makes one object for this command",
+                        outputs.len()
+                    ))
+                }
+            },
         };
         Ok(vec![Step {
             line,
@@ -2121,7 +2124,10 @@ impl Converter {
                 .is_ok_and(|_| {
                     let ids = self.kernel.ids_from(before);
                     let labels = ids.map(|id| self.kernel.label(id));
-                    labels.eq(outputs.iter().map(String::as_str))
+                    // A number in the command is an object without a name.
+                    labels
+                        .filter(|label| !label.starts_with('\0'))
+                        .eq(outputs.iter().map(String::as_str))
                 });
             // A refused line leaves nothing behind.
             (self.kernel.len() == before || self.kernel.rollback(start).is_ok()) && made
