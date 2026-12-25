@@ -282,9 +282,37 @@ impl Default for InputBoxStyle {
 
 pub const MAX_INPUT_BOX_CHARS: usize = 256;
 
-/// The characters of a caption a button shows, and their size in pixels.
+/// The characters a dialog takes for the caption of a button.
 pub const MAX_BUTTON_CHARS: usize = 128;
+/// The size of a caption in pixels.
 pub const BUTTON_FONT_SIZE: f32 = 12.0;
+
+/// The width of the caption of a button, which breaks no lines.
+pub fn button_text_width(text: &str, size: f32, face: geo_latex::Face) -> f64 {
+    text.lines()
+        .map(|line| f64::from(geo_latex::plain_width(line, size, face)))
+        .sum()
+}
+
+/// `DrawButtonWidget.preparePaint`: the width and height of a button around
+/// its caption (the width, and the height of the font or of the formula) and
+/// its picture.
+pub fn button_size(text: Option<[f64; 2]>, picture: Option<[f64; 2]>) -> [f64; 2] {
+    let gap = if text.is_some() && picture.is_some() {
+        4.0
+    } else {
+        0.0
+    };
+    let [text_width, text_height] = text.unwrap_or_default();
+    let [image_width, image_height] = picture.unwrap_or_default();
+    let width = (text_width + 20.0).trunc().max(image_width + 20.0);
+    let height = if text_height.trunc() == 24.0 && picture.is_none() {
+        36.0
+    } else {
+        (text_height + image_height + gap + 11.0).trunc()
+    };
+    [width, height].map(|side| side.max(24.0))
+}
 
 pub fn bounded_input_box_text(text: &str) -> &str {
     text.char_indices()
@@ -413,19 +441,14 @@ impl Construction {
         bounded_input_box_text(caption)
     }
 
-    /// What a button shows: the first line of its caption, else its name.
+    /// What a button shows: its caption, else its name.
     pub fn button_caption(&self, id: Id) -> &str {
-        let caption = self
-            .appearance(id)
+        self.appearance(id)
             .caption
             .as_deref()
             .or_else(|| self.control(id).map(|control| control.caption.as_str()))
-            .filter(|caption| !caption.is_empty())
-            .unwrap_or_else(|| self.label(id));
-        let line = caption.split('\n').next().unwrap_or_default();
-        line.char_indices()
-            .nth(MAX_BUTTON_CHARS)
-            .map_or(line, |(at, _)| &line[..at])
+            .filter(|caption| !caption.trim().is_empty())
+            .unwrap_or_else(|| self.label(id))
     }
 
     /// The place of a button in canvas pixels: its label offset
@@ -436,9 +459,9 @@ impl Construction {
             .label_offset
             .map(Option::unwrap_or_default);
         let face = geo_latex::Face::default();
-        let width = geo_latex::plain_width(self.button_caption(id), BUTTON_FONT_SIZE, face);
-        let width = (f64::from(width) + 22.0).max(36.0);
-        [f64::from(x), f64::from(y), width, 28.0]
+        let width = button_text_width(self.button_caption(id), BUTTON_FONT_SIZE, face);
+        let [width, height] = button_size(Some([width, BUTTON_FONT_SIZE.into()]), None);
+        [f64::from(x), f64::from(y), width, height]
     }
 
     /// `processLinkedGeoList`: links an input box without a link to the
@@ -904,7 +927,7 @@ mod tests {
             assert_eq!(c.len(), count);
         }
         let [x, y, width, height] = c.button_rect(c.id("b").unwrap());
-        assert_eq!([x, y, width, height], [0.0, 0.0, 36.0, 28.0]);
+        assert_eq!([x, y, width, height], [0.0, 0.0, 26.0, 24.0]);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! calls.
 
 use geo_import::export::ObjectStyle;
-use geo_kernel::kernel::control::BUTTON_FONT_SIZE;
+use geo_kernel::kernel::control::{button_size, button_text_width, BUTTON_FONT_SIZE};
 use geo_kernel::kernel::{Construction, Id, Kind};
 
 /// `App.getFontSize` of a new desktop document.
@@ -286,16 +286,19 @@ impl Look {
         [x + f64::from(caption) + 2.0, y, width, height]
     }
 
-    /// DrawButtonWidget uses the caption description without a label fallback
-    /// when a picture is present.
+    /// `DrawButtonWidget.getCaption`, none for a hidden label. A button with
+    /// a picture shows no name in its place.
     pub fn button_caption<'a>(&self, c: &'a Construction, id: Id) -> &'a str {
+        if c.kind(id) == Kind::Button && !c.drawing_style(id).show_label {
+            return "";
+        }
         if self.picture_size.is_some() {
             let caption = c
                 .appearance(id)
                 .caption
                 .as_deref()
                 .or_else(|| c.control(id).map(|control| control.caption.as_str()));
-            if !c.drawing_style(id).show_label || caption.unwrap_or_default().is_empty() {
+            if caption.unwrap_or_default().trim().is_empty() {
                 return "";
             }
         }
@@ -303,53 +306,41 @@ impl Look {
     }
 
     /// The place of the button `id` in canvas pixels: the saved size of a
-    /// button with a fixed size, else the kernel's box for its caption in
-    /// the saved font.
+    /// button with a fixed size, else the size around its caption in the
+    /// saved font and its picture (`DrawButtonWidget.preparePaint`).
     pub fn button_rect(&self, c: &Construction, id: Id) -> [f64; 4] {
-        let [x, y, width, height] = c.button_rect(id);
+        let [x, y] = c
+            .appearance(id)
+            .label_offset
+            .map(|side| f64::from(side.unwrap_or_default()));
         if let Some([width, height]) = self.fixed_size {
             return [x, y, width.trunc(), height.trunc()];
         }
         let text = self.button_caption(c, id);
-        let mut picture = self.picture_size.map(|size| size.map(f64::from));
-        if let Some([w, h]) = picture.as_mut() {
-            if text.is_empty() {
-                return [
-                    x,
-                    y,
-                    (*w + 20.0).max(MIN_HEIGHT),
-                    (*h + 11.0).max(MIN_HEIGHT),
-                ];
+        let size = self.button_font_size();
+        let caption = if text.is_empty() {
+            None
+        } else if let Some(source) = geo_kernel::kernel::control::latex_caption(text) {
+            let style = geo_latex::Style::Display;
+            let formula = geo_latex::layout(source, size as f32, style, self.formula_face());
+            Some(formula.size().map(f64::from))
+        } else {
+            let face = geo_latex::Face {
+                bold: self.bold,
+                ..Default::default()
+            };
+            Some([button_text_width(text, size as f32, face), size])
+        };
+        let picture = self.picture_size.map(|size| size.map(f64::from));
+        let [mut width, height] = button_size(caption, picture);
+        width += self.button_slant(text, size).abs().trunc();
+        if self.serif {
+            width += (width / 10.0).trunc();
+            if self.italic {
+                width += (width / 4.0).trunc();
             }
-            *h += 4.0;
         }
-        if let Some(source) = geo_kernel::kernel::control::latex_caption(text) {
-            let measured = geo_latex::layout(
-                source,
-                self.button_font_size() as f32,
-                geo_latex::Style::Display,
-                self.formula_face(),
-            );
-            let [w, h] = measured.size().map(f64::from);
-            let [iw, ih] = picture.unwrap_or_default();
-            let width = (w.max(iw) + 20.0).trunc().max(MIN_HEIGHT);
-            let height = (h + ih + 11.0).trunc().max(MIN_HEIGHT);
-            return [x, y, width, height];
-        }
-        if self.multiplier == 1.0 && picture.is_none() {
-            return [x, y, width, height];
-        }
-        let caption = geo_latex::plain_width(
-            text,
-            self.button_font_size() as f32,
-            geo_latex::Face::default(),
-        );
-        if let Some([iw, ih]) = picture {
-            let width = (f64::from(caption).max(iw) + 20.0).trunc().max(MIN_HEIGHT);
-            return [x, y, width, self.button_font_size() + ih + 11.0];
-        }
-        let width = (f64::from(caption) + 22.0).max(36.0);
-        [x, y, width, (height * self.multiplier).max(MIN_HEIGHT)]
+        [x, y, width, height]
     }
 }
 
