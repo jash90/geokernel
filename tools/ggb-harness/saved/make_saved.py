@@ -1716,6 +1716,18 @@ case("openfiles", ["a = 2", "h(x) = a x^2"] + [
     for line in (f"f_{n}: y = {body}", f"P_{n} = Point(f_{n})")],
      [{"action": "reopen"}, {"action": "set_number", "label": "a", "value": 3}])
 
+# One named point of an intersection that has room for two: the segment meets
+# the circle in its first or second point, touches it or misses it. Opening
+# gives the name to a point that is there, also when the file has it undefined.
+grow = [mv("A", -5, 0), mv("B", 5, 1)]
+reopen = [{"action": "reopen"}]
+for start, end, steps in (
+        ((0, 0), (5, 0), reopen), ((0, 0), (-5, 0), reopen), ((-3, 2), (5, 2), reopen),
+        ((3, 0), (5, 1), reopen), ((0, 0), (5, 0), grow + [mv("A", 0, 0)] + reopen),
+        ((0, 0), (5, 0), reopen + grow), ((3, 0), (5, 1), reopen + grow)):
+    case("openfiles", ["c: x^2 + y^2 = 4", pt("A", *start), pt("B", *end), "s = Segment(A, B)",
+                       "P = Intersect(s, c)", "M = Midpoint(P, A)"], steps)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

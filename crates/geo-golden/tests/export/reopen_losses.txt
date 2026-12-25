@@ -4,7 +4,6 @@ algebralogic-relation-003: (not saved)
 algebralogic-relation-004: (not saved)
 algebralogic-relation-005: (not saved)
 algebralogic-relation-006: (not saved)
-appliedcalculus-transforms-003: u
 cas-edge-010: s t
 cas-edge-015: r1
 cas-family-001: r1 r2
@@ -104,31 +103,12 @@ implicit-trianglecurve-001: c
 implicit-trianglecurve-002: c
 implicit-trianglecurve-003: c
 inlineargs-equations-024: (not opened)
-intersectconics-pencil-002: R
-intersections-circles-001: R
-intersections-conicline-004: R
-intersections-slotreview-005: R
-intersections-upstreamconics-007: R
-intersections-upstreamconics-008: R
-intersections-upstreamconics-011: R
-intersections-upstreamconics-012: R
-intersections-upstreamconics-019: R
-intersections-upstreamconics-020: R
-intersections-upstreamconics-029: R
-intersections-upstreamconics-030: R
 keptvalues-pointgrowth-002: +B
-lineconic-parabola-001: R
-lineconic-tangent-001: R
 logic-defined-008: d
 logic-definedreview-004: b
 misc-alias-004: (not opened)
 misc-alias-005: (not opened)
-outlying-arcline-001: R
-outlying-arcs-001: P
-outlying-raycircle-001: T
 outlying-relation-001: (not saved)
-outlying-sector-001: P Q
-outlying-segmentcircle-001: T
 relationreview-arcs-001: (not saved)
 relationreview-asymptotes-001: (not saved)
 relationreview-conics-001: (not saved)

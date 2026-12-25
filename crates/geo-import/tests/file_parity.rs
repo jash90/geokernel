@@ -423,3 +423,28 @@ fn a_function_typed_as_an_equation_stays_a_function() {
         assert_eq!(imported.skipped.len(), 1, "{exp}");
     }
 }
+
+/// The one output that this program writes of the intersection of a path with
+/// a circle about the origin through (4, 0).
+#[test]
+fn a_single_saved_point_of_an_intersection_keeps_its_name() {
+    for ((path, a, b), [x, y]) in [
+        (("Segment", "(0, 0)", "(9, 0)"), [4.0, 0.0]),
+        (("Segment", "(-9, 0)", "(0, 0)"), [-4.0, 0.0]),
+        // Of two points the one where the file has it.
+        (("Line", "(0, 0)", "(0, 1)"), [0.0, 4.0]),
+        (("Line", "(0, 0)", "(0, 1)"), [0.0, -4.0]),
+    ] {
+        let imported = ok(&format!(
+            "<command name=\"Circle\"><input a0=\"(0, 0)\" a1=\"4\"/><output a0=\"k\"/></command>
+             <command name=\"{path}\"><input a0=\"{a}\" a1=\"{b}\"/><output a0=\"l\"/></command>
+             <command name=\"Intersect\"><input a0=\"l\" a1=\"k\"/><output a0=\"P\"/></command>
+             <element type=\"point\" label=\"P\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+        ));
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        assert!(c.value(c.id("P").unwrap()).is_defined());
+        assert!(c.id("P_{1}").is_none() && c.id("P_{2}").is_none());
+    }
+}

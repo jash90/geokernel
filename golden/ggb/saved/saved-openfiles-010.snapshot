@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "id": "saved-openfiles-010",
+  "script": [
+    "c: x^2 + y^2 = 4",
+    "A = (0, 0)",
+    "B = (5, 0)",
+    "s = Segment(A, B)",
+    "P = Intersect(s, c)",
+    "M = Midpoint(P, A)"
+  ],
+  "objects": {
+    "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+    "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+    "P": { "type": "point", "defined": true, "x": 1.9611613513818404, "y": 0.3922322702763681 },
+    "M": { "type": "point", "defined": true, "x": 0.9805806756909202, "y": 0.19611613513818404 }
+  }
+}
