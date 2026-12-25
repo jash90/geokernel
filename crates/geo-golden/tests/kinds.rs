@@ -1449,9 +1449,9 @@ fn checked_cells_agree_with_the_code() {
                     y: 0.0,
                     line_to: false,
                 };
-                let locus = vec![point; 10_002];
+                let locus = vec![point; 100_002];
                 let shown = geo_app_core::hit::canvas_locus_samples(&locus);
-                assert_eq!(shown.len(), 10_001);
+                assert_eq!(shown.len(), 100_001);
                 Some("partial")
             } else {
                 pointer_grade

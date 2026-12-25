@@ -959,7 +959,7 @@ pub fn part_axis_crossings(part: &ArcData, axis: usize, offset: f64) -> impl Ite
 }
 
 /// Drawing and picking use the same prefix of a locus.
-pub const MAX_CANVAS_LOCUS_SAMPLES: usize = 10_001;
+pub const MAX_CANVAS_LOCUS_SAMPLES: usize = 100_001;
 
 pub fn canvas_locus_samples(points: &[LocusPoint]) -> &[LocusPoint] {
     &points[..points.len().min(MAX_CANVAS_LOCUS_SAMPLES)]

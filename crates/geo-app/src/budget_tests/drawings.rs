@@ -60,3 +60,27 @@ fn a_list_of_300_points_fits_the_frame_budget() {
     assert!(drawn.allocs <= hidden.allocs + 16, "{drawn:?}");
     assert_holds(&mut w, "300 points");
 }
+
+/// Its mesh is made once per view and copied into each frame.
+#[test]
+fn a_locus_of_100000_samples_is_drawn_whole_from_the_kept_mesh() {
+    let script = "l = SolveODE(x, -y, 3, 0, 100, 0.001)";
+    let (mut w, drawn, hidden) = drawn_and_hidden(script, &["l".into()]);
+    let c = w.app.wb.construction();
+    let l = c.id("l").unwrap();
+    assert_eq!(c.value(l), Value::Locus { len: 100_000 });
+    println!("long locus: hidden {hidden:?}, drawn {drawn:?}");
+    // Four vertices a sample: nothing of the 16 rounds is left out.
+    assert!(drawn.vertices > hidden.vertices + 300_000, "{drawn:?}");
+    assert!(drawn.vertices <= hidden.vertices + 410_000, "{drawn:?}");
+    assert!(drawn.allocs <= hidden.allocs + 16, "{drawn:?}");
+    for line in ["", "SetLineStyle(l, 1)", "SetFilling(l, 0.5)"] {
+        if !line.is_empty() {
+            w.app.wb.run_line(line).unwrap();
+        }
+        let counts = w.settled(2);
+        assert!(counts.shapes > hidden.shapes, "{line}: {counts:?}");
+        let (idle, pan) = (frame_ms(&mut w, 0.0), frame_ms(&mut w, 6.0));
+        println!("long locus {line}: idle {idle:.2} ms, pan {pan:.2} ms");
+    }
+}
