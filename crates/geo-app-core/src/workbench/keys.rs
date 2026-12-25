@@ -125,29 +125,23 @@ fn grid_multiple(delta: f64, step: f64) -> f64 {
 }
 
 impl Workbench {
-    /// A key on the selected objects `labels`. `run` is the undo depth the
-    /// press before left while the key stays down: its changes join the
-    /// step of the first press. Returns the depth to hand to the next press
-    /// when something changed.
+    /// A key on the selected objects `labels`. The reference stores no
+    /// checkpoint for it and does not ask for saving (the desktop never reads
+    /// `hasUnsavedGeoChanges`): an undo takes the change back with the step
+    /// before. Returns whether something changed.
     pub fn press_move_key(
         &mut self,
         labels: &[String],
         key: MoveKey,
         modifiers: KeyModifiers,
-        run: Option<(usize, usize)>,
-    ) -> Option<(usize, usize)> {
+    ) -> bool {
         if self.gesture_open() || labels.is_empty() || labels.len() > MAX_KEY_TARGETS {
-            return None;
+            return false;
         }
-        let joins = run == Some(self.undo_depth());
-        if joins {
-            self.begin_gesture_in_last_step();
-        } else {
-            self.begin_gesture();
-        }
+        self.begin_gesture();
         let changed = self.apply_move_key(labels, key, modifiers);
-        self.end_gesture();
-        changed.then(|| self.undo_depth())
+        self.end_gesture_without_step();
+        changed
     }
 
     fn apply_move_key(&mut self, labels: &[String], key: MoveKey, modifiers: KeyModifiers) -> bool {
@@ -506,7 +500,7 @@ impl Workbench {
             return Ok(false);
         }
         if matches!(self.construction.value(id), Value::Bool(_)) {
-            return Ok(self.toggle_boolean(id));
+            return Ok(self.without_checkpoint(|wb| wb.toggle_boolean(id)));
         }
         if self.key_number(id) && self.construction.is_animatable(id) {
             let playing = self.construction.animation(id).is_some_and(|a| a.playing);
@@ -557,7 +551,7 @@ mod tests {
 
     fn press_with(w: &mut Workbench, labels: &[&str], key: MoveKey, m: KeyModifiers) -> bool {
         let labels: Vec<String> = labels.iter().map(|&l| l.to_owned()).collect();
-        w.press_move_key(&labels, key, m, None).is_some()
+        w.press_move_key(&labels, key, m)
     }
 
     #[test]
@@ -613,6 +607,7 @@ mod tests {
         let shift = (view.xscale() * 0.1).round();
         assert_eq!(text_xy(&w), [before[0][0] + shift, before[0][1]]);
         assert_eq!(image_xy(&w), [before[1][0] + shift, before[1][1]]);
+        w.run_line("k = 1").unwrap();
         assert!(w.undo());
         assert_eq!([text_xy(&w), image_xy(&w)], before);
     }
@@ -656,8 +651,6 @@ mod tests {
         assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: 0.25 });
         assert!(press_with(&mut w, &["A"], MoveKey::Down, SHIFT));
         assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: -0.25 });
-        assert!(w.undo());
-        assert_eq!(value(&w, "A"), Value::Point { x: 0.23, y: 0.25 });
         assert!((grid_multiple(0.1 + 0.2, 0.1) - 0.3).abs() < 1e-12);
     }
 
@@ -862,10 +855,11 @@ mod tests {
             let mut w = document("a = 3\nb = a+1");
             let before = w.undo_depth().0;
             assert!(press(&mut w, &["a"], key));
-            assert_eq!(w.undo_depth().0, before + 1);
+            assert_eq!(w.undo_depth().0, before);
             for name in ["a", "b"] {
                 assert!(!value(&w, name).is_defined(), "{name}");
             }
+            w.run_line("k = 1").unwrap();
             assert!(w.undo());
             assert_eq!(value(&w, "b"), Value::Number(4.0));
             assert!(w.redo());
@@ -908,26 +902,23 @@ mod tests {
     }
 
     #[test]
-    fn a_held_key_is_one_undo_step() {
+    fn an_undo_takes_the_keys_back_with_the_step_before_or_after_them() {
         let mut w = document("A = (0, 0)");
-        let labels = ["A".to_owned()];
+        w.run_line("B = (3, 3)").unwrap();
         let before = w.undo_depth().0;
-        let mut run = None;
         for _ in 0..5 {
-            run = w.press_move_key(&labels, MoveKey::Right, KeyModifiers::default(), run);
+            assert!(press(&mut w, &["A"], MoveKey::Right));
         }
-        assert_eq!(w.undo_depth().0, before + 1);
-        // released and pressed again: another step
-        w.press_move_key(&labels, MoveKey::Right, KeyModifiers::default(), None);
-        assert_eq!(w.undo_depth().0, before + 2);
+        assert_eq!(w.undo_depth().0, before);
         assert!(w.undo());
-        assert_eq!(value(&w, "A"), Value::Point { x: 0.5, y: 0.0 });
+        assert!(w.construction().id("B").is_none());
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.0 });
+        assert!(press(&mut w, &["A"], MoveKey::Right));
+        w.run_line("C = (4, 4)").unwrap();
         assert!(w.undo());
         assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.0 });
-        // a run an undo ended does not go on
-        w.press_move_key(&labels, MoveKey::Right, KeyModifiers::default(), run);
-        assert!(w.undo());
-        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.0 });
+        assert!(w.redo());
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.1, y: 0.0 });
     }
 
     #[test]
@@ -946,7 +937,7 @@ mod tests {
     }
 
     #[test]
-    fn the_space_bar_toggles_and_is_one_step() {
+    fn the_space_bar_stores_a_step_for_a_slider_only() {
         let mut w = document("a = Slider(0, 5, 1)\nb = true\nA = (1, 1)");
         let id = |w: &Workbench, label: &str| w.construction().id(label).unwrap();
         let before = w.undo_depth().0;
@@ -960,6 +951,7 @@ mod tests {
         let b = id(&w, "b");
         assert_eq!(w.press_space(b), Ok(true));
         assert_eq!(value(&w, "b"), Value::Bool(false));
+        assert_eq!(w.undo_depth().0, before + 2);
         let point = id(&w, "A");
         assert_eq!(w.press_space(point), Ok(false));
     }

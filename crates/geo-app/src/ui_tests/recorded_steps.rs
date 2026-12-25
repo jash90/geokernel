@@ -1,0 +1,248 @@
+//! Keys on the selected objects, what asks for saving, the lock row of the
+//! menu and a drag that leaves the drawing: the `keys_`, `saved_`, `lock_` and
+//! `leave_` scenarios of `golden parity-scenarios`, replayed in the window.
+
+use super::controls::{lock, mode, pixel, recorded_view, CAPTURE, TOOLS};
+use super::*;
+use crate::geom::ToEgui;
+use geo_app_core::context_menu::MenuItem;
+use geo_app_core::options::Opt;
+use geo_app_core::properties::Field;
+use geo_kernel::kernel::text::TextPosition;
+use serde_json::Value as Json;
+
+const KEYS: [(&str, egui::Key); 9] = [
+    ("UP", egui::Key::ArrowUp),
+    ("DOWN", egui::Key::ArrowDown),
+    ("LEFT", egui::Key::ArrowLeft),
+    ("RIGHT", egui::Key::ArrowRight),
+    ("PLUS", egui::Key::Plus),
+    ("HOME", egui::Key::Home),
+    ("END", egui::Key::End),
+    ("SPACE", egui::Key::Space),
+    ("ENTER", egui::Key::Enter),
+];
+
+fn root(path: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path)
+}
+
+/// The window with the objects of a scenario, saved.
+fn window(case: &Json) -> Harness<'static, App> {
+    let mut h = harness("");
+    if let Some(path) = case["document"].as_str() {
+        let bytes = std::fs::read(root(path)).unwrap();
+        h.state_mut().wb.load_bytes(&bytes, path).unwrap();
+    }
+    let run = |h: &mut Harness<'_, App>, line: &str| {
+        h.state_mut().wb.run_input_line(line).unwrap();
+    };
+    for line in case["initial_script"].as_array().unwrap() {
+        run(&mut h, line.as_str().unwrap());
+    }
+    // a new check box is locked in the reference
+    if case["initial"]["b"]["locked"] == true {
+        lock(&mut h, "b", Field::CheckboxFixed, "true");
+    }
+    if case["settled"]["L"].is_object() {
+        run(&mut h, "L = {4, 5, 6}");
+        lock(&mut h, "L", Field::ListAsCombo, "true");
+        run(&mut h, "SetCoords(L, 100, 200)");
+    }
+    h.run();
+    recorded_view(&mut h);
+    let recorded = &case["tool_mode"];
+    let tool = TOOLS.into_iter().find(|&tool| *recorded == mode(tool));
+    h.state_mut().select_tool(tool.unwrap());
+    h.run();
+    saved(&mut h);
+    h
+}
+
+fn saved(h: &mut Harness<'_, App>) {
+    h.state_mut().document_loaded(None);
+    h.run();
+}
+
+fn perform(h: &mut Harness<'_, App>, event: &Json) {
+    let origin = h.state().view.unwrap().0.min.egui();
+    let at = || origin + pixel(&event["pos"]);
+    match event["type"].as_str().unwrap() {
+        "save" => return saved(h),
+        "redo" => drop(h.state_mut().redo()),
+        "command" => {
+            let line = event["input"].as_str().unwrap();
+            h.state_mut().wb.run_input_line(line).unwrap();
+        }
+        "select" => {
+            let c = h.state().wb.construction();
+            let labels = event["labels"].as_array().unwrap().iter();
+            let ids: Vec<_> = labels
+                .map(|label| c.id(label.as_str().unwrap()).unwrap())
+                .collect();
+            h.state_mut().select_objects(&ids);
+        }
+        "canvas_key" => {
+            let name = event["key"].as_str().unwrap();
+            let (_, key) = KEYS.into_iter().find(|(key, _)| *key == name).unwrap();
+            h.key_press(key);
+        }
+        "grid" => {
+            let wb = &mut h.state_mut().wb;
+            for (option, value) in [
+                (Opt::GridType, &event["grid_type"]),
+                (Opt::PointCapturing, &event["capturing"]),
+            ] {
+                wb.set_option(option, &value.to_string()).unwrap();
+            }
+        }
+        "lock" => {
+            let label = event["label"].as_str().unwrap();
+            let id = h.state().wb.construction().id(label).unwrap();
+            h.state_mut().open_context_menu_at(Some(id), (0.0, 0.0));
+            h.state_mut().run_context_item(MenuItem::Fixed);
+        }
+        "mouse_exit" => h.event(Event::PointerGone),
+        "mouse_move" => return moved(h, at()),
+        "mouse_down" => {
+            moved(h, at());
+            return press(h, at(), true, PointerButton::Primary);
+        }
+        "mouse_up" => return press(h, at(), false, PointerButton::Primary),
+        "element" | "state" | "algebra_visibility" => {}
+        other => panic!("{other}"),
+    }
+    h.run();
+}
+
+/// What the objects of the window are where a snapshot tells it.
+fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<String>) {
+    let app = h.state();
+    let c = app.wb.construction();
+    let mut near = |what: String, ours: f64, recorded: &Json| {
+        let recorded = recorded.as_f64().unwrap_or(f64::NAN);
+        if !((ours - recorded).abs() <= 1e-9) {
+            found.push(format!("{when}: {what} is {ours}, recorded {recorded}"));
+        }
+    };
+    for (label, object) in objects.as_object().unwrap() {
+        let Some(id) = c.id(label) else {
+            near(format!("{label} there"), 0.0, &1.into());
+            continue;
+        };
+        match c.value(id) {
+            Value::Point { x, y } => {
+                near(format!("x({label})"), x, &object["x"]);
+                near(format!("y({label})"), y, &object["y"]);
+            }
+            Value::Number(value) => near(label.clone(), value, &object["value"]),
+            Value::Bool(value) => near(
+                label.clone(),
+                value.into(),
+                &i32::from(object["value"] == true).into(),
+            ),
+            _ => {}
+        }
+        if let Some(place) = object["world_position"].as_array() {
+            let position = c.text_presentation(id).unwrap().position;
+            let (x, y) = match position {
+                TextPosition::World { x, y } => (x, y),
+                TextPosition::Point(point) => match c.value(point) {
+                    Value::Point { x, y } => (x, y),
+                    _ => (f64::NAN, f64::NAN),
+                },
+                _ => (f64::NAN, f64::NAN),
+            };
+            near(format!("the place of {label}"), x, &place[0]);
+            near(format!("the height of {label}"), y, &place[1]);
+        }
+        if object["open"].is_boolean() {
+            let open = i32::from(app.open_drop_down == Some(id));
+            let recorded = i32::from(object["open"] == true);
+            near(format!("{label} open"), open.into(), &recorded.into());
+            let chosen = c.appearance(id).selected_index.unwrap_or(0);
+            near(
+                format!("the item of {label}"),
+                chosen as f64,
+                &object["chosen"],
+            );
+        }
+    }
+}
+
+fn differences(case: &Json) -> Vec<String> {
+    let mut h = window(case);
+    let mut found = Vec::new();
+    let start = h.state().wb.undo_depth().0;
+    // the steps below made the objects: the reference has none to take back
+    let undo = |h: &mut Harness<'_, App>| {
+        if h.state().wb.undo_depth().0 > start {
+            h.state_mut().undo();
+            h.run();
+        }
+    };
+    for (n, event) in case["events"].as_array().unwrap().iter().enumerate() {
+        match event["type"] == "undo" {
+            true => undo(&mut h),
+            false => perform(&mut h, event),
+        }
+        let recorded = &case["interaction"][n];
+        let steps = h.state().wb.undo_depth().0 - start;
+        if recorded["undo_steps_added"] != steps {
+            let recorded = &recorded["undo_steps_added"];
+            found.push(format!("{n}: {steps} steps, recorded {recorded}"));
+        }
+        // what builds the list of the scenario is no change here
+        let is_saved = h.state().is_saved();
+        if event["type"] != "element" && recorded["saved"] != is_saved {
+            found.push(format!("{n}: saved is {is_saved}"));
+        }
+        if event["type"] == "state" {
+            let name = event["name"].as_str().unwrap();
+            compare(&h, &case["metadata"][name], name, &mut found);
+        }
+    }
+    compare(&h, &case["settled"], "at the end", &mut found);
+    undo(&mut h);
+    let undone = case["undo"].get(0).unwrap_or(&case["settled"]);
+    compare(&h, undone, "after undo", &mut found);
+    found
+}
+
+/// Replays the recorded scenarios whose names `chosen` takes.
+fn replay(count: usize, chosen: impl Fn(&str) -> bool) {
+    let capture: Json = serde_json::from_str(CAPTURE).unwrap();
+    let mut replayed = 0;
+    let mut found = Vec::new();
+    for case in capture["scenarios"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        if !chosen(name) {
+            continue;
+        }
+        replayed += 1;
+        let different = differences(case);
+        found.extend(different.into_iter().map(|line| format!("{name}: {line}")));
+    }
+    assert!(found.is_empty(), "{}", found.join("\n"));
+    assert_eq!(replayed, count);
+}
+
+#[test]
+fn the_keys_of_points_sliders_and_check_boxes_store_no_step() {
+    replay(9, |name| {
+        [
+            "keys_arrows_on_point",
+            "keys_arrow_after_a_step",
+            "keys_arrow_before_a_step",
+            "keys_on_slider",
+            "keys_plus_on_path",
+            "keys_space_on_check_box",
+            "keys_space_on_boolean",
+            "keys_space_after_undo",
+            "keys_space_on_slider",
+        ]
+        .contains(&name)
+    });
+}

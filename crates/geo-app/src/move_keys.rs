@@ -53,40 +53,27 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
             let Some(key) = move_key(*key) else {
                 continue;
             };
-            presses.push(pressed.then_some((
-                key,
-                KeyModifiers {
+            if *pressed {
+                let modifiers = KeyModifiers {
                     shift: modifiers.shift,
                     alt: modifiers.alt,
-                },
-            )));
+                };
+                presses.push((key, modifiers));
+            }
         }
     });
     // A drag holds the objects, and so does an open dialog.
     let elsewhere = crate::shortcuts::keys_taken(app, ctx);
     if elsewhere || app.drag.is_some() || app.properties.is_some() || app.wb.gesture_open() {
-        app.key_run = None;
         return;
     }
-    let mut pressed = 0;
-    for press in presses {
-        let Some((key, modifiers)) = press else {
-            app.key_run = None;
-            continue;
-        };
-        pressed += 1;
-        if pressed > MAX_PRESSES_PER_FRAME {
-            continue;
-        }
+    for (key, modifiers) in presses.into_iter().take(MAX_PRESSES_PER_FRAME) {
         // Several sliders take their keys in the order they were selected
         // (`handleArrowKeysForGeos`).
         let ids = app.selected_ids();
         let c = app.wb.construction();
         let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
-        let run = app.key_run;
-        if let Some(run) = app.wb.press_move_key(&labels, key, modifiers, run) {
-            app.key_run = Some(run);
-        }
+        app.wb.press_move_key(&labels, key, modifiers);
     }
     // While the pointer is down the space bar moves the view.
     if space && !ctx.input(|i| i.pointer.any_down()) {

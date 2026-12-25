@@ -35,6 +35,7 @@ mod properties;
 mod property_window;
 mod property_window_controls;
 mod protocol;
+mod recorded_steps;
 mod save_refusal;
 mod spreadsheet;
 mod tangents;

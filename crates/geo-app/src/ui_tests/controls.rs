@@ -9,7 +9,8 @@ use geo_app_core::properties::Field;
 use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT};
 use serde_json::Value as Json;
 
-const CAPTURE: &str = include_str!("../../../geo-mcp/tests/fixtures/parity_scenario_capture.json");
+pub(super) const CAPTURE: &str =
+    include_str!("../../../geo-mcp/tests/fixtures/parity_scenario_capture.json");
 /// The origin of the recorded view, in its pixels.
 const ORIGIN: (f64, f64) = (446.0, 373.5);
 
@@ -20,7 +21,7 @@ fn button_line(label: &str, caption: &str, script: &str) -> String {
     format!("{label} = $button({fields})")
 }
 
-fn mode(tool: Tool) -> i64 {
+pub(super) fn mode(tool: Tool) -> i64 {
     match tool {
         Tool::Move => 0,
         Tool::Point => 1,
@@ -37,7 +38,7 @@ fn mode(tool: Tool) -> i64 {
     }
 }
 
-const TOOLS: [Tool; 11] = [
+pub(super) const TOOLS: [Tool; 11] = [
     Tool::Move,
     Tool::Point,
     Tool::Delete,
@@ -52,7 +53,7 @@ const TOOLS: [Tool; 11] = [
 ];
 
 /// The canvas position of a recorded world position, on its pixel.
-fn pixel(pos: &Json) -> egui::Vec2 {
+pub(super) fn pixel(pos: &Json) -> egui::Vec2 {
     let world = [0, 1].map(|n| pos[n].as_f64().unwrap());
     egui::vec2(
         (ORIGIN.0 + 50.0 * world[0]).round() as f32,
@@ -60,10 +61,21 @@ fn pixel(pos: &Json) -> egui::Vec2 {
     )
 }
 
-fn lock(h: &mut Harness<'_, App>, label: &str, field: Field, locked: &str) {
+pub(super) fn lock(h: &mut Harness<'_, App>, label: &str, field: Field, locked: &str) {
     let wb = &mut h.state_mut().wb;
     wb.edit_property(&[label.to_owned()], field, locked, None)
         .unwrap();
+}
+
+/// Gives the drawing the view of the recordings.
+pub(super) fn recorded_view(h: &mut Harness<'_, App>) {
+    let area = h.state().view.unwrap().0;
+    h.state_mut().camera = Some(crate::view::Camera {
+        cx: (f64::from(area.width()) / 2.0 - ORIGIN.0) / 50.0,
+        cy: (ORIGIN.1 - f64::from(area.height()) / 2.0) / 50.0,
+        xscale: 50.0,
+        yscale: 50.0,
+    });
 }
 
 /// Replays a recorded scenario and names what is different after it.
@@ -79,12 +91,7 @@ fn differences(case: &Json) -> Vec<String> {
     }
     h.run();
     let origin = h.state().view.unwrap().0;
-    h.state_mut().camera = Some(crate::view::Camera {
-        cx: (f64::from(origin.width()) / 2.0 - ORIGIN.0) / 50.0,
-        cy: (ORIGIN.1 - f64::from(origin.height()) / 2.0) / 50.0,
-        xscale: 50.0,
-        yscale: 50.0,
-    });
+    recorded_view(&mut h);
     let start = h.state().wb.undo_depth().0;
     let before = labels(&h).len();
     let tool = TOOLS

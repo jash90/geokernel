@@ -258,9 +258,7 @@ fn a_command_that_is_not_listed_is_lost_when_the_document_is_made_again() {
         }),
         ("undo of a move with the keys", |wb| {
             let (point, keys) = (["A".to_owned()], KeyModifiers::default());
-            assert!(wb
-                .press_move_key(&point, MoveKey::Right, keys, None)
-                .is_some());
+            assert!(wb.press_move_key(&point, MoveKey::Right, keys));
             assert!(wb.undo());
         }),
         ("redo", |wb| assert!(wb.undo() && wb.redo())),
