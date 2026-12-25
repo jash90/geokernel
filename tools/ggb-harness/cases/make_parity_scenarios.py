@@ -415,6 +415,7 @@ cases += [
     steps("leave_two_in_one_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (8.6, 1.4), (9.2, 2), exit_after=3)),
     steps("leave_and_return", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), (8, 2), exit_after=2)),
     steps("leave_at_once", 0, ["B = (8, 1)"], drag((8, 1), (9.2, 2), exit_after=1)),
+    steps("leave_with_the_view", 0, ["C = (-5, 3)"], drag((8, 1), (8.4, 1.4), (9.2, 2), (9.4, 2), exit_after=2)),
     steps("focus_with_the_point_tool", 1, INPUT_BOX, step("command", input="SelectObjects(n)")),
 ]
 

@@ -18604,6 +18604,134 @@
       "undo": []
     },
     {
+      "name": "leave_with_the_view",
+      "tool_mode": 0,
+      "initial_script": [
+        "C = (-5, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [8.4, 1.4]
+        },
+        { "t": 600, "type": "mouse_exit" },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            9.4,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            9.4,
+            2
+          ]
+        }
+      ],
+      "controls": true,
+      "initial": {
+        "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0, "locked": false, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 1500,
+          "objects": {
+            "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0, "locked": false, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 300,
+          "view": [466.0, 353.49999999999994, 50.0, 49.99999999999999],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 0,
+          "saved": true
+        },
+        {
+          "t": 600,
+          "view": [466.0, 353.49999999999994, 50.0, 49.99999999999999],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [492.0, 323.5, 50.0, 49.999999999999986],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [492.0, 323.50000000000006, 50.0, 49.999999999999986],
+          "grid_step": [1.0, 1.0],
+          "mode": 40,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        },
+        {
+          "t": 1500,
+          "view": [492.0, 323.50000000000006, 50.0, 49.999999999999986],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 1,
+          "saved": false
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0, "locked": false, "on_path": false, "in_region": false }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0, "locked": false, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
       "name": "focus_with_the_point_tool",
       "tool_mode": 1,
       "initial_script": [

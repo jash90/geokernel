@@ -51,6 +51,12 @@ fn window(case: &Json) -> Harness<'static, App> {
         lock(&mut h, "L", Field::ListAsCombo, "true");
     }
     h.run();
+    // the drawing of the recording, which some drags leave
+    let area = h.state().view.unwrap().0;
+    let missing = egui::vec2(892.0 - area.width(), 747.0 - area.height());
+    let size = h.ctx.content_rect().size() + missing;
+    h.set_size(size);
+    h.run();
     recorded_view(&mut h);
     let recorded = &case["tool_mode"];
     let tool = TOOLS.into_iter().find(|&tool| *recorded == mode(tool));
@@ -106,7 +112,8 @@ fn perform(h: &mut Harness<'_, App>, event: &Json) {
             let row = rows.find(|row| matches!(row, MenuItem::Fixed | MenuItem::CheckboxFixed));
             h.state_mut().run_context_item(row.unwrap());
         }
-        "mouse_exit" => h.event(Event::PointerGone),
+        // the next place is outside the drawing
+        "mouse_exit" => return,
         "mouse_move" => return moved(h, at()),
         "mouse_down" => {
             moved(h, at());
@@ -202,19 +209,33 @@ fn differences(case: &Json) -> Vec<String> {
         let recorded = &case["interaction"][n];
         let steps = h.state().wb.undo_depth().0 - start;
         // a step is stored at the release and here taken back there
-        let held = h.state().wb.gesture_open() || h.state().tool_press.is_some();
+        let app = h.state();
+        let held = app.wb.gesture_open() || app.tool_press.is_some() || app.gesture.pressed();
         if !held && recorded["undo_steps_added"] != steps {
             let recorded = &recorded["undo_steps_added"];
             found.push(format!("{n}: {steps} steps, recorded {recorded}"));
         }
         // what builds the list of the scenario is no change here
         let is_saved = h.state().is_saved();
-        if event["type"] != "element" && recorded["saved"] != is_saved {
+        let compared = event["type"] != "element" && !h.state().gesture.pressed();
+        if compared && recorded["saved"] != is_saved {
             found.push(format!("{n}: saved is {is_saved}"));
         }
         if event["type"] == "state" {
             let name = event["name"].as_str().unwrap();
             compare(&h, &case["metadata"][name], name, &mut found);
+        }
+    }
+    let view = h.state().camera.unwrap();
+    let area = h.state().view.unwrap().0;
+    let ours = [
+        f64::from(area.width()) / 2.0 - view.cx * view.xscale,
+        f64::from(area.height()) / 2.0 + view.cy * view.yscale,
+    ];
+    let recorded = &case["interaction"].as_array().unwrap().last().unwrap()["view"];
+    for (ours, recorded) in ours.into_iter().zip(recorded.as_array().unwrap()) {
+        if (ours - recorded.as_f64().unwrap()).abs() > 1e-3 {
+            found.push(format!("the origin is at {ours}, recorded {recorded}"));
         }
     }
     compare(&h, &case["settled"], "at the end", &mut found);
@@ -329,4 +350,11 @@ fn a_script_edits_an_input_box_with_any_tool() {
     assert!(h.state().input_box_edit.is_none());
     let c = h.state().wb.construction();
     assert_eq!(c.numeric_value("c"), Some(8.0));
+}
+
+/// The first move outside is not checked against the threshold, a pan stops
+/// at the edge (`wrapMouseExited`, `setMouseLocation`).
+#[test]
+fn a_drag_goes_on_outside_the_drawing() {
+    replay(6, |name| name.starts_with("leave_"));
 }

@@ -6461,6 +6461,60 @@
       ]
     },
     {
+      "name": "leave_with_the_view",
+      "tool_mode": 0,
+      "initial_script": [
+        "C = (-5, 3)"
+      ],
+      "controls": true,
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            8.4,
+            1.4
+          ]
+        },
+        {
+          "t": 600,
+          "type": "mouse_exit"
+        },
+        {
+          "t": 900,
+          "type": "mouse_move",
+          "pos": [
+            9.2,
+            2
+          ]
+        },
+        {
+          "t": 1200,
+          "type": "mouse_move",
+          "pos": [
+            9.4,
+            2
+          ]
+        },
+        {
+          "t": 1500,
+          "type": "mouse_up",
+          "pos": [
+            9.4,
+            2
+          ]
+        }
+      ]
+    },
+    {
       "name": "focus_with_the_point_tool",
       "tool_mode": 1,
       "initial_script": [

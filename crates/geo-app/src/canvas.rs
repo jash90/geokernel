@@ -143,7 +143,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let mut gesture = app.gesture;
     let fed = ui.input(|i| {
         gesture.begin_frame(i.time);
-        feed(&mut gesture, &i.events, owns)
+        feed(&mut gesture, &i.events, rect, owns)
     });
     if w < 1.0 || h < 1.0 {
         // Nothing can be pressed on an area this small; a press held when
@@ -2270,8 +2270,14 @@ struct Fed {
 
 /// Gives this frame's pointer events to the automaton, in order. Each press,
 /// and each finger going down, is the area's when `owns` says so at its
-/// position; any other press only moves the pointer.
-fn feed(gesture: &mut Gesture, events: &[egui::Event], owns: impl Fn(egui::Pos2) -> bool) -> Fed {
+/// position; any other press only moves the pointer. Moves outside the
+/// drawing `canvas` stay at its edge (`setMouseLocation`).
+fn feed(
+    gesture: &mut Gesture,
+    events: &[egui::Event],
+    canvas: Rect,
+    owns: impl Fn(egui::Pos2) -> bool,
+) -> Fed {
     let mut fed = Fed {
         pressed: None,
         pressed_mods: egui::Modifiers::NONE,
@@ -2283,10 +2289,13 @@ fn feed(gesture: &mut Gesture, events: &[egui::Event], owns: impl Fn(egui::Pos2)
     };
     for event in events {
         match *event {
-            egui::Event::PointerMoved(pos) => gesture.event(GestureEvent::Move {
-                pos: pos.core(),
-                id: MOUSE,
-            }),
+            egui::Event::PointerMoved(pos) => {
+                gesture.place(!canvas.contains(pos));
+                gesture.event(GestureEvent::Move {
+                    pos: canvas.clamp(pos).core(),
+                    id: MOUSE,
+                });
+            }
             egui::Event::PointerButton {
                 pos,
                 button,
