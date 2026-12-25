@@ -116,11 +116,40 @@ pub(super) fn is_independent(nodes: &[Node], i: u32) -> bool {
     constant && super::children(&node).all(|child| is_independent(nodes, child))
 }
 
+/// Whether the list at `i` has only numbers, booleans and lists of them, at
+/// every depth. The type of a list of lists does not tell.
+fn holds_numbers(c: &Construction, nodes: &[Node], tys: &[Ty], i: usize) -> bool {
+    let number = |kind| matches!(kind, Kind::Number | Kind::Angle | Kind::Boolean);
+    let holds = |i: u32| holds_numbers(c, nodes, tys, i as usize);
+    match (nodes[i], tys[i]) {
+        (_, Ty::Num(_) | Ty::Bool | Ty::List(Elem::Num | Elem::Bool | Elem::Empty)) => true,
+        // the slots hold the members of the inner lists too
+        (Node::Obj(id) | Node::ItemObject(id), _) => {
+            number(c.kind(id))
+                || c.kind(id) == Kind::List
+                    && super::list_slots(c, id).is_some_and(|slots| {
+                        slots.iter().all(|s| s.kind == Kind::List || number(s.kind))
+                    })
+        }
+        (Node::List(..) | Node::Item(_) | Node::Bin(..) | Node::Un(..), _) => {
+            super::children(&nodes[i]).all(holds)
+        }
+        (Node::Seq(member, ..), _) => holds(member),
+        _ => false,
+    }
+}
+
 /// `MyList.apply` for `<`, `<=`, `>`, `>=` and the logic operators: member by
 /// member, or every member with the other operand. The members are booleans
 /// in a constant list, and the numbers 1 and 0 in a list that depends on an
 /// object (`MyBoolean` is a `NumberValue`).
-fn member_test_type(nodes: &[Node], op: Bin, operands: [(usize, Ty); 2]) -> Result<Ty, String> {
+fn member_test_type(
+    c: &Construction,
+    nodes: &[Node],
+    tys: &[Ty],
+    op: Bin,
+    operands: [(usize, Ty); 2],
+) -> Result<Ty, String> {
     let logic = op.is_logic();
     let mut nested = false;
     let mut members = [Ty::Bool; 2];
@@ -128,7 +157,7 @@ fn member_test_type(nodes: &[Node], op: Bin, operands: [(usize, Ty); 2]) -> Resu
         *member = match ty {
             Ty::List(Elem::Empty) if logic => Ty::Bool,
             Ty::List(Elem::Num) if logic && is_member_test(nodes, i) => Ty::Bool,
-            Ty::List(Elem::List) if !logic => {
+            Ty::List(Elem::List) if !logic && holds_numbers(c, nodes, tys, i) => {
                 nested = true;
                 Ty::Num(0)
             }
@@ -628,7 +657,7 @@ fn type_node(
                 && (op.is_comparison() || op.is_logic())
                 && [ta, tb].iter().any(|t| matches!(t, Ty::List(_)))
             {
-                member_test_type(nodes, op, [(a, ta), (b, tb)])?
+                member_test_type(c, nodes, &state.tys, op, [(a, ta), (b, tb)])?
             } else {
                 binary_type(op, ta, tb)?
             };
