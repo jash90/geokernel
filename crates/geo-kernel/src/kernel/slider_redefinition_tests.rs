@@ -42,6 +42,29 @@ fn a_refused_angle_slider_leaves_no_dependent_at_its_ends() {
     set(&mut c, "m", 1.0);
 }
 
+#[test]
+fn a_number_typed_over_its_slider_follows_the_end_it_reads() {
+    let mut c = load("b = 0\nk = 2\na = Slider(b, k)").unwrap();
+    exec(&mut c, "a = 2 b").unwrap();
+    assert_dependents(&c, "k", &[]);
+    assert_dependents(&c, "b", &["a"]);
+    set(&mut c, "b", 3.0);
+    assert_number(&c, "a", 6.0);
+}
+
+#[test]
+fn the_ends_of_a_slider_know_whether_it_still_reads_them() {
+    let mut c = load("b = 0\nk = 2\na = Slider(b, k)").unwrap();
+    // a constant is staged as a free number while an end is undefined
+    exec(&mut c, "b = ?").unwrap();
+    exec(&mut c, "a = 1.5").unwrap();
+    let a = id(&c, "a");
+    for end in ["b", "k"].map(|label| id(&c, label)) {
+        let listed = c.direct_dependents(end).any(|child| child == a);
+        assert_eq!(listed, c.reads(a).contains(&end), "{}", c.label(end));
+    }
+}
+
 /// An end acts on them through the value of its slider alone.
 #[test]
 fn an_optimizer_and_a_locus_do_not_watch_the_ends_of_an_angle_slider() {

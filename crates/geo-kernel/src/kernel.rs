@@ -3659,9 +3659,10 @@ impl Construction {
             if let Some(inputs) = self.parsed_inputs.get(&new).cloned() {
                 self.parsed_inputs.insert(id, inputs);
             }
-            if let Some(bounds) = new_bounds {
-                self.saved_slider_bounds.insert(id, bounds);
-            }
+            match new_bounds {
+                Some(bounds) => self.saved_slider_bounds.insert(id, bounds),
+                None => self.saved_slider_bounds.remove(&id),
+            };
             let changed: BTreeMap<_, _> = old_reads
                 .iter()
                 .filter_map(|(&child, old_reads)| {
