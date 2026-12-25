@@ -122,7 +122,8 @@ fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<Str
     let c = app.wb.construction();
     let mut near = |what: String, ours: f64, recorded: &Json| {
         let recorded = recorded.as_f64().unwrap_or(f64::NAN);
-        if !((ours - recorded).abs() <= 1e-9) {
+        let gap = (ours - recorded).abs();
+        if gap.is_nan() || gap > 1e-9 {
             found.push(format!("{when}: {what} is {ours}, recorded {recorded}"));
         }
     };
