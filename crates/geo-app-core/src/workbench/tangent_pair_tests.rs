@@ -517,6 +517,34 @@ fn a_new_definition_before_a_pair_gives_the_tangents_the_names_of_the_reference(
     }
 }
 
+/// The kernel replaces some objects in place; the pair is read all the same,
+/// from the input bar and from a script.
+#[test]
+fn an_object_replaced_in_place_gives_the_tangents_the_names_of_the_reference() {
+    for scripted in [false, true] {
+        let mut w = Workbench::from_script(
+            "a = Slider(-5, 5, 0.1)\nO = (0, 0)\nc = Circle(O, 1)\nP = (a + 2, 0.5)\n\
+             g = Tangent(P, c)\nQ = (2, 1)\nR = Reflect(Q, g_1)\nS = Reflect(Q, g_2)\nZ = (5, 5)\n",
+        )
+        .unwrap();
+        set(&mut w, -2.0);
+        let mut w = reopened(&w);
+        set(&mut w, 0.0);
+        let before = images(&w).map(Option::unwrap);
+        if scripted {
+            w.define("P = (-2, 0.5)").unwrap();
+        } else {
+            w.run_line("P = (-2, 0.5)").unwrap();
+        }
+        let expected = [(-2.227, -3.525), (1.715, 2.065)];
+        assert_near(images(&w), expected, "replaced");
+        assert!(w.undo());
+        assert_near(images(&w), before, "undo");
+        assert!(w.redo());
+        assert_kept(&mut w, expected, "redo");
+    }
+}
+
 /// The new value of a slider with a script is recorded before the tangents
 /// move, and the next one replaces it, though both decide the order. The pair
 /// keeps it without an entry of its own in the journal.

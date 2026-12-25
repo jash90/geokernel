@@ -70,6 +70,21 @@ impl Construction {
         }
     }
 
+    /// Whether a pair of tangents depends on the object `id`.
+    pub fn moves_tangents(&self, id: Id) -> bool {
+        let mut seen = vec![false; self.len()];
+        let mut stack: Vec<_> = self.direct_dependents(id).collect();
+        while let Some(id) = stack.pop() {
+            if self.tangent_slot(id.0).is_some() {
+                return true;
+            }
+            if !std::mem::replace(&mut seen[id.0], true) {
+                stack.extend(self.direct_dependents(id));
+            }
+        }
+        false
+    }
+
     /// The pairs of tangents after another object took the place of `target` in
     /// `old`. The reference then reads the document from a file
     /// (`Construction.replace`), where an object keeps its old place until it is

@@ -1280,7 +1280,7 @@ impl Workbench {
         // GgbScript submits each definition through the algebra processor.
         // As in the input bar, a change of algorithm can require rebuilding
         // the journal. Keep the rebuild inside the click's undo group.
-        if let Err(error) = self.exec_lines(std::slice::from_ref(&line), false) {
+        if let Err(error) = self.exec_definition(&line) {
             if !Self::requires_redefinition_replay(&error) && self.kept_chart(&line).is_none() {
                 return Err(error);
             }

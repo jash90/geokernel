@@ -24,6 +24,20 @@ fn fits(label: &str, style: &Appearance) -> bool {
     line.to_string().len() <= APPEARANCE_LIMIT
 }
 
+/// The tangents of `c`, where another object took the place of `target` in
+/// `old`. A free object only takes the values of another one of its kind.
+pub(super) fn read_tangents(
+    c: &mut Construction,
+    old: &Construction,
+    target: Id,
+    same_algorithm: bool,
+) {
+    let free = |c: &Construction, id| c.def(id).is_free() || c.is_independent_equation(id);
+    let same = |id| free(old, target) && free(c, id) && c.kind(id) == old.kind(target);
+    let same_algorithm = same_algorithm || c.id(old.label(target)).is_some_and(same);
+    c.read_tangents_from(old, target, same_algorithm);
+}
+
 impl Workbench {
     /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
     /// file saved rather than the whole line, or the styles of bars and slices
@@ -95,6 +109,14 @@ impl Workbench {
         (self.written_again(target, line) == Some(Redefined::Same)).then_some(target)
     }
 
+    /// Whether `line` only puts other constants into the command of `target`.
+    pub(super) fn keeps_algorithm(&self, target: Id, line: &str) -> bool {
+        let label = self.construction.label(target);
+        self.log.rhs_of(label).is_some_and(|old| {
+            writes_other_constants(&self.construction, &format!("{label} = {old}"), line)
+        })
+    }
+
     /// Builds the journal `next`, which gives the label of `target` the
     /// definition `line` the construction just refused. A chart that takes the
     /// place of another one gets the colours of its bars or slices alone;
@@ -114,10 +136,7 @@ impl Workbench {
             return Err(None);
         }
         let label = c.label(target).to_owned();
-        let same_algorithm = self
-            .log
-            .rhs_of(&label)
-            .is_some_and(|old| writes_other_constants(c, &format!("{label} = {old}"), line));
+        let same_algorithm = self.keeps_algorithm(target, line);
         let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());
         let mut held = None;
@@ -139,11 +158,7 @@ impl Workbench {
                 c.carry_chart_parts_from(&wb.construction, renamed);
                 wb.check_room(c, log, &label, parts)?;
             }
-            // A free equation only takes the values of another one.
-            let equation = |c: &Construction, id| c.is_independent_equation(id);
-            let equations = equation(&wb.construction, target)
-                && c.id(&label).is_some_and(|id| equation(c, id));
-            c.read_tangents_from(&wb.construction, target, same_algorithm || equations);
+            read_tangents(c, &wb.construction, target, same_algorithm);
             Ok(())
         })
         .map_err(|error| {
