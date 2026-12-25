@@ -76,6 +76,13 @@ CASES = {
     "step-command": TRIANGLE + [line("SetConstructionStep(2)"), line("k=ConstructionStep()"), do("last"),
                                 line("q=ConstructionStep(B)"), line("SetConstructionStep(99)")],
     "step-command-undo": TRIANGLE + [line("SetConstructionStep(2)"), do("undo"), do("redo")],
+    # The end of a slider does not bind its place.
+    "slider-move": lines("k=2", "w=Slider(0,k)", "d=2w") + [
+        do("move", label="w", to=0), do("undo"), do("redo"), do("move", label="k", to=2), do("undo")],
+    "slider-angle-move": lines("k=2°", "w=Slider(0°,k)", "d=2w") + [
+        do("move", label="w", to=0), do("undo"), do("redo"), do("move", label="k", to=2), do("undo")],
+    "slider-replace": lines("w=1", "k=2", "d=2w", "w=Slider(0,k)", "k=3", "w=Slider(0,2k)"),
+    "slider-read": lines("a=1", "d=2a", "e=d+1", "w=1", "k=2", "w=Slider(0,k)", "d=3w"),
     # A construction saved with all the settings (`geo-app-core`,
     # `protocol::tests::a_saved_file_is_the_one_the_reference_read`).
     "saved": [do("open", xml=(Path(__file__).with_name("protocol") / "saved.xml").read_text(encoding="utf-8")),

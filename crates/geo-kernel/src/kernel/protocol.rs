@@ -93,8 +93,16 @@ impl Construction {
     /// No algorithm made `id`: a free object, or one given by a constant
     /// expression.
     fn reads_nothing(&self, id: Id) -> bool {
-        let def = self.defs[id.0];
-        def.is_free() || !matches!(def, super::Def::Measure(_)) && self.reads(id).is_empty()
+        !matches!(self.defs[id.0], super::Def::Measure(_)) && self.predecessors(id).is_empty()
+    }
+
+    /// What must come before `id`. A slider only listens to its ends
+    /// (`GeoNumeric.minMaxListeners`), which bind no place.
+    fn predecessors(&self, id: Id) -> Vec<Id> {
+        if self.defs[id.0].is_free() {
+            return Vec::new();
+        }
+        self.reads(id)
     }
 
     /// One more than the largest position of what `id` reads, at least 1.
@@ -125,7 +133,7 @@ impl Construction {
     fn largest_read_index(&self, id: Id, own: i32) -> i32 {
         let mut largest = -1;
         let mut seen = std::collections::HashSet::new();
-        let mut pending = self.reads(id);
+        let mut pending = self.predecessors(id);
         while let Some(read) = pending.pop() {
             if !seen.insert(read) {
                 continue;
@@ -171,10 +179,10 @@ impl Construction {
         let max = self.protocol_range(from).map_or(from, |(_, max)| max);
         self.place_protocol_element(from, max.max(from).min(latest));
         let mut seen = std::collections::BTreeSet::new();
-        let mut pending = self.reads(id);
+        let mut pending = self.predecessors(id);
         while let Some(read) = pending.pop() {
             if seen.insert(read) {
-                pending.extend(self.reads(read));
+                pending.extend(self.predecessors(read));
             }
         }
         // The reference makes everything anew in this order before.

@@ -1137,6 +1137,140 @@
   ]
  },
  {
+  "id": "slider-move",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "k=2"
+   },
+   {
+    "do": "exec",
+    "line": "w=Slider(0,k)"
+   },
+   {
+    "do": "exec",
+    "line": "d=2w"
+   },
+   {
+    "do": "move",
+    "label": "w",
+    "to": 0
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   },
+   {
+    "do": "move",
+    "label": "k",
+    "to": 2
+   },
+   {
+    "do": "undo"
+   }
+  ]
+ },
+ {
+  "id": "slider-angle-move",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "k=2\u00b0"
+   },
+   {
+    "do": "exec",
+    "line": "w=Slider(0\u00b0,k)"
+   },
+   {
+    "do": "exec",
+    "line": "d=2w"
+   },
+   {
+    "do": "move",
+    "label": "w",
+    "to": 0
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   },
+   {
+    "do": "move",
+    "label": "k",
+    "to": 2
+   },
+   {
+    "do": "undo"
+   }
+  ]
+ },
+ {
+  "id": "slider-replace",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "w=1"
+   },
+   {
+    "do": "exec",
+    "line": "k=2"
+   },
+   {
+    "do": "exec",
+    "line": "d=2w"
+   },
+   {
+    "do": "exec",
+    "line": "w=Slider(0,k)"
+   },
+   {
+    "do": "exec",
+    "line": "k=3"
+   },
+   {
+    "do": "exec",
+    "line": "w=Slider(0,2k)"
+   }
+  ]
+ },
+ {
+  "id": "slider-read",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "a=1"
+   },
+   {
+    "do": "exec",
+    "line": "d=2a"
+   },
+   {
+    "do": "exec",
+    "line": "e=d+1"
+   },
+   {
+    "do": "exec",
+    "line": "w=1"
+   },
+   {
+    "do": "exec",
+    "line": "k=2"
+   },
+   {
+    "do": "exec",
+    "line": "w=Slider(0,k)"
+   },
+   {
+    "do": "exec",
+    "line": "d=3w"
+   }
+  ]
+ },
+ {
   "id": "saved",
   "actions": [
    {

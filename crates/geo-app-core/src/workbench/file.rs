@@ -1030,7 +1030,8 @@ impl Workbench {
                 .iter()
                 .map(|(line, outputs)| Definition { line, outputs }),
         );
-        if redefined || has_fills || rigid_replacements || renamed {
+        let by_evaluation = redefined || has_fills || rigid_replacements || renamed;
+        if by_evaluation {
             definitions.sort_by_key(|definition| {
                 definition
                     .outputs
@@ -1039,7 +1040,8 @@ impl Workbench {
                     .map_or(usize::MAX, |id| c.evaluation_rank(id))
             });
         }
-        if log.protocol.keeps_order() && c.protocol_can_be_read_in_order() {
+        // The evaluation puts a slider behind its ends, wherever it stands.
+        if (by_evaluation || log.protocol.keeps_order()) && c.protocol_can_be_read_in_order() {
             definitions.sort_by_key(|definition| {
                 definition
                     .outputs
