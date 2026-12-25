@@ -51,6 +51,8 @@ mod protocol;
 mod random;
 mod rigid;
 mod slider;
+#[cfg(test)]
+mod slider_redefinition_tests;
 pub mod text;
 pub mod tools;
 mod turn;
@@ -2525,7 +2527,7 @@ impl Construction {
         match self.defs.get(id.0) {
             Some(def) => {
                 let mut parents = self.read_ids(def);
-                if matches!(def, Def::Number(_)) {
+                if def.free_scalar().is_some() {
                     parents.extend(self.slider_bound_parents(id));
                 }
                 parents.extend(self.saved_text_anchor(id));

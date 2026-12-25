@@ -34,3 +34,16 @@ fn deleting_the_number_of_a_conic_typed_again_keeps_a_later_point() {
     let c = w.construction();
     assert_eq!(c.ids().map(|id| c.label(id)).collect::<Vec<_>>(), ["A"]);
 }
+
+#[test]
+fn an_angle_typed_again_as_a_slider_follows_its_end() {
+    let mut w = Workbench::default();
+    for line in ["k = 2", "β = 0°", "α = 2°", "α = Slider(β, k)"] {
+        w.run_line(line).unwrap();
+    }
+    for (label, value) in [("α", 1.5), ("k", 1.0)] {
+        assert!(w.set_number(w.construction().id(label).unwrap(), value));
+    }
+    let c = w.construction();
+    assert_eq!(c.value(c.id("α").unwrap()), Value::Number(1.0));
+}

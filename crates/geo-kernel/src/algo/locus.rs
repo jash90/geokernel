@@ -436,7 +436,7 @@ fn ancestors(c: &Construction, q: Id, follow_slider_bounds: bool) -> Vec<bool> {
     while let Some(id) = stack.pop() {
         // Interval listeners change the slider's value separately from the
         // value dependencies that a slider locus uses for invalidation.
-        if !follow_slider_bounds && matches!(c.def(id), Def::Number(_)) {
+        if !follow_slider_bounds && c.def(id).free_scalar().is_some() {
             continue;
         }
         for parent in c.reads(id) {
@@ -449,9 +449,10 @@ fn ancestors(c: &Construction, q: Id, follow_slider_bounds: bool) -> Vec<bool> {
     seen
 }
 
-/// `GeoElement.isParentOf`: whether `b` depends on `a`.
+/// `GeoElement.isParentOf`: whether `b` depends on `a`. An endpoint is no
+/// parent of its slider (`GeoNumeric.minMaxListeners`).
 fn is_ancestor(c: &Construction, a: Id, b: Id) -> bool {
-    c.evaluation_rank(a) < c.evaluation_rank(b) && ancestors(c, b, true)[a.0]
+    c.evaluation_rank(a) < c.evaluation_rank(b) && ancestors(c, b, false)[a.0]
 }
 
 /// `isPointerChangeable`: a free object, or a point that can be moved on a

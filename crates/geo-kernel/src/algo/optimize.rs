@@ -84,7 +84,7 @@ impl OptimizeDef {
             // Interval listeners cascade through a slider only when the
             // slider value changes. Watching their endpoints directly would
             // rerun an optimizer even when the slider stays put.
-            let parents = if matches!(c.def(id), Def::Number(_)) {
+            let parents = if c.def(id).free_scalar().is_some() {
                 Vec::new()
             } else {
                 c.reads(id)
