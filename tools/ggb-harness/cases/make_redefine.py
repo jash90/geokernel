@@ -69,4 +69,11 @@ cases.case("deletion", ["X = (1, 1)", "A = X + (1, 0)", "B = 2 A", "n = 2"],
 cases.case("locus", ["P = Point(xAxis)", "a = 1", "Q = (x(P), a)",
                     "l = Locus(Q, P)", "b = 2"],
            [redefine("Q = (x(P), 1 / b)"), setn("b", 0), setn("b", 4)])
+
+typed_again = {"action": "run", "line": "e: x^2 + k y^2 = 5"}
+cases.case("conic", ["k = 2", "e: x^2 + k y^2 = 4"],
+           [typed_again, setn("k", 1), setn("k", 0), setn("k", -1)])
+cases.case("conic", ["k = 2", "e: x^2 + k y^2 = 4"],
+           [typed_again, {"action": "add", "line": "A = (3, 2)"}, redefine("k = x(A)"),
+            mv("A", 1, 2)])
 cases.write()
