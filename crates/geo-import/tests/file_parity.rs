@@ -604,8 +604,11 @@ fn a_conic_without_an_expression_is_made_from_its_matrix() {
             panic!("{matrix:?} has no center");
         };
         assert!((x - center[0]).abs() < 1e-9 && (y - center[1]).abs() < 1e-9);
+        // It has no definition that it could show (`GeoConicND.toValueString`).
+        let form = c.equation_form(c.id("c").unwrap());
+        assert_eq!(form, Some(&geo_kernel::kernel::EquationForm::Implicit));
     }
-    // No conic: a line, and a number that is none.
+    // A line is no conic for the kernel, and `x` is no number.
     for matrix in [
         ["0", "0", "1", "0", "1", "1"],
         ["1", "x", "1", "0", "1", "1"],

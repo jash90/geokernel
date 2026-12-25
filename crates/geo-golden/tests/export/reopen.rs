@@ -230,3 +230,21 @@ fn an_undefined_point_of_a_file_takes_a_value() {
     let c = again.construction();
     assert!(c.value(c.id("Q").unwrap()).is_defined());
 }
+
+/// A dragged conic has no definition: it shows the equation of its
+/// coefficients (`GeoConicND.toValueString`), also after the next save.
+#[test]
+fn a_conic_without_an_expression_shows_its_equation() {
+    for (name, equation) in [
+        ("saved-openfiles-013", "c = x² + 2y² - 2x + 8y = -5"),
+        ("saved-openfiles-015", "c = x² + y² - 6x - 2y = -6"),
+    ] {
+        let file = fs::read(repo_root().join(format!("golden/ggb/saved/{name}.xml"))).unwrap();
+        let mut wb = Workbench::default();
+        wb.load_bytes(&file, name).unwrap();
+        for mut wb in [reopened(name, &wb), wb] {
+            let row = wb.rows().iter().find(|row| row.label == "c").unwrap();
+            assert_eq!(row.head, equation, "{name}");
+        }
+    }
+}

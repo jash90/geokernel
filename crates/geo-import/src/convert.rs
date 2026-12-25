@@ -22,7 +22,7 @@ use geo_kernel::kernel::control::{
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
 use geo_kernel::kernel::text::{TextFont, TextOverrides, TextPosition};
 use geo_kernel::kernel::tools::{find, Tools};
-use geo_kernel::kernel::{Def, DrawingStyle};
+use geo_kernel::kernel::{Def, DrawingStyle, EquationForm};
 use geo_kernel::script::equation::Style as EquationStyle;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::{
@@ -2826,11 +2826,20 @@ impl Converter {
 
     fn record_element(&mut self, el: &Element, expression: Option<&str>) {
         if let Some(id) = self.kernel.id(&el.label) {
-            if let Some(form) = el
-                .equation_form
-                .as_ref()
-                .filter(|form| self.kernel.equation_form(id) != Some(*form))
-            {
+            // A conic that has no definition any more shows the equation of
+            // its coefficients (`GeoConicND.toValueString`).
+            let implicit = EquationForm::Implicit;
+            let saved = match &el.equation_form {
+                None | Some(EquationForm::User)
+                    if el.kind == "conic"
+                        && expression.is_none()
+                        && matches!(self.kernel.def(id), Def::Equation(_)) =>
+                {
+                    Some(&implicit)
+                }
+                form => form.as_ref(),
+            };
+            if let Some(form) = saved.filter(|form| self.kernel.equation_form(id) != Some(*form)) {
                 let line = EquationStyle {
                     label: &el.label,
                     form: form.clone(),
