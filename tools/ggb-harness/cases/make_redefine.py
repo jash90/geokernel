@@ -69,4 +69,24 @@ cases.case("deletion", ["X = (1, 1)", "A = X + (1, 0)", "B = 2 A", "n = 2"],
 cases.case("locus", ["P = Point(xAxis)", "a = 1", "Q = (x(P), a)",
                     "l = Locus(Q, P)", "b = 2"],
            [redefine("Q = (x(P), 1 / b)"), setn("b", 0), setn("b", 4)])
+
+typed_again = {"action": "run", "line": "e: x^2 + k y^2 = 5"}
+cases.case("conic", ["k = 2", "e: x^2 + k y^2 = 4"],
+           [typed_again, setn("k", 1), setn("k", 0), setn("k", -1)])
+cases.case("conic", ["k = 2", "e: x^2 + k y^2 = 4"],
+           [typed_again, {"action": "add", "line": "A = (3, 2)"}, redefine("k = x(A)"),
+            mv("A", 1, 2)])
+
+# A slider listens to its ends (`GeoNumeric.minMaxListeners`), they are no
+# parents of it.
+cases.case("slider", ["k = 2", "m = 1.5", "u = 0°", "w = 0°"],
+           [redefine("w = Slider(u, k)"), redefine("w = Slider(u, m)"),
+            setn("w", 1), setn("k", 0.25), setn("m", 0.5)])
+cases.case("slider", ["k = 2", "u = 0", "w = Slider(u, k)", "d = 2 w"],
+           [redefine("w = 2 u"), setn("k", 0.25), setn("u", 1)])
+cases.case("slider", ["s = Slider(0, 3)", "w = Slider(0, s)", "Q = (w, 1)"],
+           [{"action": "reject", "line": "L = Locus(Q, s)"}])
+cases.case("slider", ["c: x^2 + y^2 = 4", "P = Point(c)", "v = x(P)", "u = 0°", "w = 0°",
+                      "Q = (w, 1)"],
+           [redefine("w = Slider(u, v)"), {"action": "reject", "line": "L = Locus(Q, P)"}])
 cases.write()

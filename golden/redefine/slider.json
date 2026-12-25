@@ -1,0 +1,206 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "redefine-slider-001",
+      "group": "redefine",
+      "script": [
+        "k = 2",
+        "m = 1.5",
+        "u = 0°",
+        "w = 0°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "w = Slider(u, k)" },
+        { "action": "redefine", "line": "w = Slider(u, m)" },
+        { "action": "set_number", "label": "w", "value": 1.0 },
+        { "action": "set_number", "label": "k", "value": 0.25 },
+        { "action": "set_number", "label": "m", "value": 0.5 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.25 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 1.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.25 },
+          "m": { "type": "number", "defined": true, "value": 0.5 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.5 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-slider-002",
+      "group": "redefine",
+      "script": [
+        "k = 2",
+        "u = 0",
+        "w = Slider(u, k)",
+        "d = 2 w"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "w = 2 u" },
+        { "action": "set_number", "label": "k", "value": 0.25 },
+        { "action": "set_number", "label": "u", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.25 },
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.25 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-slider-003",
+      "group": "redefine",
+      "script": [
+        "s = Slider(0, 3)",
+        "w = Slider(0, s)",
+        "Q = (w, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "L = Locus(Q, s)" }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "redefine-slider-004",
+      "group": "redefine",
+      "script": [
+        "c: x^2 + y^2 = 4",
+        "P = Point(c)",
+        "v = x(P)",
+        "u = 0°",
+        "w = 0°",
+        "Q = (w, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "w = Slider(u, v)" },
+        { "action": "reject", "line": "L = Locus(Q, P)" }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "u": { "type": "angle", "defined": true, "value": 0.0 },
+          "w": { "type": "angle", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        }
+      ]
+    }
+  ]
+}

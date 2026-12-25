@@ -40,6 +40,8 @@ pub mod chart_parts;
 pub mod chart_redefinition;
 #[path = "control.rs"]
 pub mod control;
+#[cfg(test)]
+mod equation_redefinition_tests;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
@@ -49,6 +51,8 @@ mod protocol;
 mod random;
 mod rigid;
 mod slider;
+#[cfg(test)]
+mod slider_redefinition_tests;
 pub mod text;
 pub mod tools;
 mod turn;
@@ -2523,7 +2527,7 @@ impl Construction {
         match self.defs.get(id.0) {
             Some(def) => {
                 let mut parents = self.read_ids(def);
-                if matches!(def, Def::Number(_)) {
+                if def.free_scalar().is_some() {
                     parents.extend(self.slider_bound_parents(id));
                 }
                 parents.extend(self.saved_text_anchor(id));
@@ -3655,9 +3659,10 @@ impl Construction {
             if let Some(inputs) = self.parsed_inputs.get(&new).cloned() {
                 self.parsed_inputs.insert(id, inputs);
             }
-            if let Some(bounds) = new_bounds {
-                self.saved_slider_bounds.insert(id, bounds);
-            }
+            match new_bounds {
+                Some(bounds) => self.saved_slider_bounds.insert(id, bounds),
+                None => self.saved_slider_bounds.remove(&id),
+            };
             let changed: BTreeMap<_, _> = old_reads
                 .iter()
                 .filter_map(|(&child, old_reads)| {
@@ -3783,9 +3788,10 @@ impl Construction {
         let decimal = expr::free_decimal(self, new).cloned();
         let fraction = expr::free_fraction(self, new);
         let equation = match (old, def) {
-            (Def::Equation(old), Def::Equation(_)) => {
+            (Def::Equation(old), Def::Equation(staged)) => {
                 let conic = self.conic(new);
-                let (_, record) = self.equations.pop().expect("the staged equation");
+                // a copy: the discard finds the edges to remove in the record
+                let record = self.equations[staged.index as usize].1.clone();
                 def = Def::Equation(old);
                 Some((old.index as usize, record, conic))
             }

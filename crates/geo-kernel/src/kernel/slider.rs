@@ -464,15 +464,11 @@ impl Construction {
         }
     }
 
-    /// Forgets that `id` is a slider: its bounds, the edges from expression
-    /// endpoints, its placement, animation and style. `Construction.replace`
-    /// installs an object redefined without a slider in the label's place.
+    /// Forgets that `id` is a slider: its bounds, its placement, animation
+    /// and style. `Construction.replace` installs an object redefined without
+    /// a slider in the label's place. The edges from its endpoints stay:
+    /// `redefine` drops those the new definition does not read.
     pub(super) fn forget_slider(&mut self, id: Id) {
-        for parent in self.slider_bound_parents(id) {
-            if let Some(children) = self.children.get_mut(parent.0) {
-                children.remove(id);
-            }
-        }
         self.saved_slider_bounds.remove(&id);
         if let Ok(slot) = self
             .sliders
