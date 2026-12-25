@@ -112,4 +112,34 @@ crossing = ["a = Slider(-5, 5, 0.1)", "k = Line((0, 2.5), (1, 2.5))", "v = Circl
             "c = Circle(T + (0.5, -2.5), 1)", "g = Tangent(T, c)", pt("Q", 2, 1), "R = Reflect(Q, g_1)",
             "S = Reflect(Q, g_2)"]
 case("crossing", crossing, [setn("a", -1), reload, redefine("T = Intersect(k, v, 1)"), setn("a", 3)])
+# A file has the order in the lines of the pair: the reader exchanges the
+# points when the first one is not on the first line.
+after = [reload, setn("a", -4.1), reload, setn("a", 0)]
+case("saved", unit, exchange + after)
+case("saved", moving("Ellipse((-0.5, 0), (0.5, 0), 1 - a / 10)"), jump + after)
+case("saved", moving("CircularArc(O, (1, 0.1), (1, a / 50 - 0.2))"), exchange + after)
+case("saved", [num("n", 1)] + along,
+     [setn("a", 4), setn("n", -1), reload, setn("n", 1), setn("a", -4), reload, setn("a", -3)])
+case("saved", chain((3, 0)), exchange + after)
+case("saved", unit, exchange + [reload, redefine("c = Circle(O, 1 n)"), setn("a", -4.1), delete("Z")])
+
+
+# A point that comes onto the conic keeps two tangents until a file is read,
+# which makes one. The other one is back when the point leaves.
+def onto(conic, x, y):
+    return [pt("O", 0, 0), f"c = {conic}", pt("P", 2, 0.5), "g = Tangent(P, c)", pt("Q", 2, 1),
+            "R = Reflect(Q, g_1)", "S = Reflect(Q, g_2)", pt("Z", 5, 5)], [mv("P", x, y), mv("Z", 6, 5)]
+
+
+for conic, x, y in [("Circle(O, 1)", 1, 0), ("Ellipse((-1, 0), (1, 0), 1.5)", 1.5, 0), ("Parabola((0, 1), y = -1)", 2, 1)]:
+    objects, steps = onto(conic, x, y)
+    for read in [[undo, redo], [reload, delete("Z")]]:
+        case("onto", objects, steps + read + [mv("P", -2, -0.5)])
+
+# Only the point of the second tangent is on the arc. A file gives it to the
+# first one.
+objects, steps = onto("CircularArc(O, (-0.342, -0.94), (-0.94, -0.342))", -2, 0.5)
+for read in [[reload], [undo, redo], [{"action": "reload"}]]:
+    case("lone", objects, steps + read + [mv("P", -2, -0.5), mv("P", -2.1, -0.5)])
+
 cases.write()
