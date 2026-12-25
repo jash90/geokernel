@@ -2980,26 +2980,37 @@ fn input_box_editor(
     }
     if app.input_box_edit.is_none() {
         if let Some(id) = next.or(focused) {
-            let c = app.wb.construction();
-            let text = app
-                .wb
-                .file_tag(id, "tempUserInput", "eval")
-                .map_or_else(|| c.input_box_edit_text(id), std::borrow::Cow::Borrowed);
-            if text.char_indices().nth(MAX_INPUT_BOX_EDIT_CHARS).is_some() {
+            if !edit_input_box(app, ui.ctx(), id) {
                 ui.ctx().memory_mut(|memory| {
                     memory.surrender_focus(ui.scope_id().with(("canvas_input_box", id.index())));
                 });
-                return;
             }
-            app.input_box_edit = Some(InputBoxEdit {
-                label: c.label(id).to_owned(),
-                text: text.into_owned(),
-                request_focus: true,
-                changed: false,
-            });
-            ui.ctx().request_repaint();
         }
     }
+}
+
+/// Opens the editor of the input box `id`, with all of its text selected
+/// (`focusAndShowTextField`). Returns whether it is one that can be edited.
+pub(crate) fn edit_input_box(app: &mut App, ctx: &egui::Context, id: Id) -> bool {
+    let c = app.wb.construction();
+    if !app.wb.is_drawn(id) || editable_input_box(c, id).is_none() {
+        return false;
+    }
+    let text = app
+        .wb
+        .file_tag(id, "tempUserInput", "eval")
+        .map_or_else(|| c.input_box_edit_text(id), std::borrow::Cow::Borrowed);
+    if text.char_indices().nth(MAX_INPUT_BOX_EDIT_CHARS).is_some() {
+        return false;
+    }
+    app.input_box_edit = Some(InputBoxEdit {
+        label: c.label(id).to_owned(),
+        text: text.into_owned(),
+        request_focus: true,
+        changed: false,
+    });
+    ctx.request_repaint();
+    true
 }
 
 /// The world position of a picked point.

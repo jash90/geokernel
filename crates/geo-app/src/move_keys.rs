@@ -29,6 +29,17 @@ fn move_key(key: egui::Key) -> Option<MoveKey> {
 
 /// Takes the key presses of this frame while no text field has the keyboard.
 pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
+    // A drag holds the objects, and so does an open dialog.
+    let elsewhere = crate::shortcuts::keys_taken(app, ctx);
+    if elsewhere || app.drag.is_some() || app.properties.is_some() || app.wb.gesture_open() {
+        return;
+    }
+    let selected = app.selected_ids();
+    if let &[id] = &selected[..] {
+        if geo_app_core::widget::is_drop_down(app.wb.construction(), id) && app.wb.is_drawn(id) {
+            crate::drop_down::keys(app, ctx, id);
+        }
+    }
     let mut presses = Vec::new();
     let mut space = false;
     ctx.input(|i| {
@@ -62,11 +73,6 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
             }
         }
     });
-    // A drag holds the objects, and so does an open dialog.
-    let elsewhere = crate::shortcuts::keys_taken(app, ctx);
-    if elsewhere || app.drag.is_some() || app.properties.is_some() || app.wb.gesture_open() {
-        return;
-    }
     for (key, modifiers) in presses.into_iter().take(MAX_PRESSES_PER_FRAME) {
         // Several sliders take their keys in the order they were selected
         // (`handleArrowKeysForGeos`).
@@ -79,8 +85,10 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
     if space && !ctx.input(|i| i.pointer.any_down()) {
         if let [label] = app.selected_labels().as_slice() {
             if let Some(id) = app.wb.construction().id(label) {
-                // an edit that is refused changes nothing
-                let _ = app.wb.press_space(id);
+                if !crate::canvas::edit_input_box(app, ctx, id) {
+                    // an edit that is refused changes nothing
+                    let _ = app.wb.press_space(id);
+                }
             }
         }
     }

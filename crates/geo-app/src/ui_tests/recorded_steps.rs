@@ -49,7 +49,6 @@ fn window(case: &Json) -> Harness<'static, App> {
     if case["settled"]["L"].is_object() {
         run(&mut h, "L = {4, 5, 6}");
         lock(&mut h, "L", Field::ListAsCombo, "true");
-        run(&mut h, "SetCoords(L, 100, 200)");
     }
     h.run();
     recorded_view(&mut h);
@@ -272,4 +271,43 @@ fn a_drag_without_a_step_does_not_ask_for_saving() {
 fn the_lock_row_of_the_menu_is_one_step() {
     replay(6, |name| name.starts_with("lock_"));
     replay(1, |name| name == "keys_arrow_on_check_box");
+}
+
+#[test]
+fn keys_open_a_drop_down_list_and_choose_its_items() {
+    replay(2, |name| name.ends_with("_drop_down"));
+}
+
+fn scenario(name: &str) -> Json {
+    let capture: Json = serde_json::from_str(CAPTURE).unwrap();
+    let mut cases = capture["scenarios"].as_array().unwrap().iter();
+    cases.find(|case| case["name"] == name).unwrap().clone()
+}
+
+/// The box takes the keyboard with its text selected, and not the space.
+/// After Enter the input bar has the keyboard, not the box
+/// (`GlobalKeyDispatcherD.handleEnter`); the recording has no such bar.
+#[test]
+fn the_space_bar_edits_the_selected_input_box() {
+    let case = scenario("keys_on_input_box");
+    let events = case["events"].as_array().unwrap();
+    let mut h = window(&case);
+    perform(&mut h, &events[0]);
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert!(h.state().input_box_edit.is_none());
+    h.ctx.memory_mut(|memory| {
+        let bar = memory.focused().unwrap();
+        memory.surrender_focus(bar);
+    });
+    h.run();
+    h.event(Event::Text(" ".into()));
+    perform(&mut h, &events[1]);
+    let edit = h.state().input_box_edit.as_ref().unwrap();
+    assert_eq!((&*edit.label, &*edit.text), ("n", "1"));
+    h.event(Event::Text("7".into()));
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.numeric_value("c"), Some(7.0));
 }

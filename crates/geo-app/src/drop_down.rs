@@ -5,6 +5,7 @@
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/dropdown/DrawOptions.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/dropdown/DrawItems.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/dropdown/ItemSelector.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/dropdown/OptionItem.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/dropdown/OptionTableDimension.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -42,11 +43,95 @@ pub(crate) fn toggle(app: &mut App, id: Id) {
     app.open_drop_down = (app.open_drop_down != Some(id)).then_some(id);
 }
 
+/// Where the arrow keys are in the options of the open list
+/// (`ItemSelector.highlighted`), and whether they moved since the last frame.
+#[derive(Clone, Copy)]
+struct Marked(usize, bool);
+
+fn marked_id() -> egui::Id {
+    egui::Id::unique("drop_down_marked")
+}
+
+/// The keys on the selected list: any arrow opens it and then goes through
+/// its options, the space bar opens it, Space and Enter choose the option the
+/// arrows are at, or close the list when they have not moved
+/// (`GlobalKeyDispatcher.handleUpDownArrowsForDropdown`,
+/// `DrawOptions.toggle`).
+pub(crate) fn keys(app: &mut App, ctx: &egui::Context, id: Id) {
+    use egui::Key;
+    let mut pressed = Vec::new();
+    ctx.input_mut(|input| {
+        let held = input.pointer.any_down();
+        input.events.retain(|event| {
+            let egui::Event::Key {
+                key,
+                pressed: true,
+                repeat,
+                modifiers,
+                ..
+            } = event
+            else {
+                return true;
+            };
+            let arrow = [
+                Key::ArrowUp,
+                Key::ArrowDown,
+                Key::ArrowLeft,
+                Key::ArrowRight,
+            ]
+            .contains(key);
+            let press = *key == Key::Enter || *key == Key::Space && !held;
+            if modifiers.ctrl || modifiers.command || !(arrow || press) {
+                return true;
+            }
+            if arrow || !repeat {
+                pressed.push(*key);
+            }
+            false
+        });
+    });
+    let count = app.wb.construction().elements(id).map_or(0, |l| l.len());
+    for key in pressed {
+        let open = app.open_drop_down == Some(id);
+        let marked = ctx.data(|data| data.get_temp::<Marked>(marked_id()));
+        let marked = marked.filter(|_| open).map(|Marked(index, _)| index);
+        match key {
+            Key::Enter if !open => {}
+            Key::Enter | Key::Space => match marked {
+                Some(index) => choose(app, id, index),
+                None => toggle(app, id),
+            },
+            _ if !open => toggle(app, id),
+            _ => {
+                let at = marked.unwrap_or(0);
+                let next = match key {
+                    Key::ArrowDown | Key::ArrowRight => Some(at + 1).filter(|&next| next < count),
+                    _ => at.checked_sub(1),
+                };
+                if let Some(next) = next {
+                    ctx.data_mut(|data| data.insert_temp(marked_id(), Marked(next, true)));
+                }
+            }
+        }
+        if app.open_drop_down != Some(id) {
+            ctx.data_mut(|data| data.remove::<Marked>(marked_id()));
+        }
+    }
+}
+
+fn choose(app: &mut App, id: Id, index: usize) {
+    app.open_drop_down = None;
+    if let Err(error) = app.wb.choose_list_item(id, index) {
+        app.wb.notice = Some(error);
+    }
+}
+
 /// Shows the options of the open list under its box, as one column; the
 /// rows outside the view scroll. A click on an option selects it and closes
 /// them, a click elsewhere or Escape closes them.
 pub(crate) fn options(app: &mut App, ui: &mut Ui, canvas: Rect) {
     let Some(id) = app.open_drop_down else {
+        ui.data_mut(|data| data.remove::<Marked>(marked_id()));
         return;
     };
     let c = app.wb.construction();
@@ -68,6 +153,14 @@ pub(crate) fn options(app: &mut App, ui: &mut Ui, canvas: Rect) {
     let row = ui.fonts_mut(|fonts| fonts.row_height(&font)) + 2.0 * MARGIN;
     let top = bounds.bottom();
     let room = (canvas.bottom() - top - MARGIN - 2.0 * VERTICAL_PADDING).max(row);
+    let marked = ui.data(|data| data.get_temp::<Marked>(marked_id()));
+    let mut scroll = egui::ScrollArea::vertical().max_height(room);
+    if let Some(Marked(index, true)) = marked {
+        ui.data_mut(|data| data.insert_temp(marked_id(), Marked(index, false)));
+        let step = row + ui.spacing().item_spacing.y;
+        scroll = scroll.vertical_scroll_offset((index as f32 * step - room / 2.0).max(0.0));
+    }
+    let shown = marked.map_or(selected, |Marked(index, _)| index);
     let mut chosen = None;
     let area = egui::Area::new(ui.scope_id().with(("drop_down_options", id.index())))
         .order(egui::Order::Foreground)
@@ -78,54 +171,46 @@ pub(crate) fn options(app: &mut App, ui: &mut Ui, canvas: Rect) {
                 .inner_margin(egui::Margin::symmetric(0, VERTICAL_PADDING as i8))
                 .show(ui, |ui| {
                     ui.set_min_width(bounds.width());
-                    egui::ScrollArea::vertical().max_height(room).show_rows(
-                        ui,
-                        row,
-                        count,
-                        |ui, rows| {
-                            for index in rows {
-                                let text = dropdown::item_text(c, id, index).unwrap_or_default();
-                                let formula = dropdown::item_formula(
-                                    ui.painter(),
-                                    c,
-                                    id,
-                                    index,
-                                    &text,
-                                    size,
-                                    look.serif,
+                    scroll.show_rows(ui, row, count, |ui, rows| {
+                        for index in rows {
+                            let text = dropdown::item_text(c, id, index).unwrap_or_default();
+                            let formula = dropdown::item_formula(
+                                ui.painter(),
+                                c,
+                                id,
+                                index,
+                                &text,
+                                size,
+                                look.serif,
+                            );
+                            let width = formula.as_ref().map_or(ui.available_width(), |f| {
+                                ui.available_width().max(f.size.x + 2.0 * MARGIN)
+                            });
+                            let label =
+                                egui::RichText::new(if formula.is_some() { "" } else { &text })
+                                    .font(font.clone());
+                            let item = egui::Button::selectable(index == shown, label)
+                                .min_size(egui::vec2(width, row));
+                            let response = ui.add(item);
+                            if let Some(formula) = formula {
+                                let at = egui::pos2(
+                                    response.rect.left() + MARGIN,
+                                    response.rect.center().y - formula.size.y / 2.0,
                                 );
-                                let width = formula.as_ref().map_or(ui.available_width(), |f| {
-                                    ui.available_width().max(f.size.x + 2.0 * MARGIN)
-                                });
-                                let label =
-                                    egui::RichText::new(if formula.is_some() { "" } else { &text })
-                                        .font(font.clone());
-                                let item = egui::Button::selectable(index == selected, label)
-                                    .min_size(egui::vec2(width, row));
-                                let response = ui.add(item);
-                                if let Some(formula) = formula {
-                                    let at = egui::pos2(
-                                        response.rect.left() + MARGIN,
-                                        response.rect.center().y - formula.size.y / 2.0,
-                                    );
-                                    let painter = ui
-                                        .painter()
-                                        .with_clip_rect(response.rect.intersect(ui.clip_rect()));
-                                    formula.paint(&painter, at, ui.visuals().text_color());
-                                }
-                                if response.clicked() {
-                                    chosen = Some(index);
-                                }
+                                let painter = ui
+                                    .painter()
+                                    .with_clip_rect(response.rect.intersect(ui.clip_rect()));
+                                formula.paint(&painter, at, ui.visuals().text_color());
                             }
-                        },
-                    );
+                            if response.clicked() {
+                                chosen = Some(index);
+                            }
+                        }
+                    });
                 })
         });
     if let Some(index) = chosen {
-        app.open_drop_down = None;
-        if let Err(error) = app.wb.choose_list_item(id, index) {
-            app.wb.notice = Some(error);
-        }
+        choose(app, id, index);
     } else {
         // the box's own click toggles the options in the canvas
         let on_box = ui.input(|i| i.pointer.interact_pos().is_some_and(|p| bounds.contains(p)));
