@@ -13,16 +13,24 @@ fn the_tool_lists_no_tangents_before_one_is_defined() {
     assert_eq!(labels(&h), inputs);
     assert!(!h.state().has_selection());
     h.state_mut().tool.set_tool(Tool::Move);
-    drag(&mut h, world(1.0, 0.0), world(4.0, 0.0));
+    let (inside, outside) = (world(1.0, 0.0), world(4.0, 0.0));
     let both = ["A", "c", "P", "f", "g"];
-    assert_eq!(labels(&h), both);
-    drag(&mut h, world(4.0, 0.0), world(1.0, 0.0));
-    assert_eq!(labels(&h), both);
-    undo(&mut h);
-    assert_eq!(labels(&h), both);
-    // The reference reads the step from a file, which has no such command.
+    for (from, to) in [(inside, outside), (outside, inside)] {
+        drag(&mut h, from, to);
+        assert_eq!(labels(&h), both);
+    }
+    // The undo of a drag only puts the point back.
+    for _ in 0..2 {
+        undo(&mut h);
+        assert_eq!(labels(&h), both);
+    }
+    // That of a new point reads a stored document, without the command.
+    h.state_mut().tool.set_tool(Tool::Point);
+    click(&mut h, world(-3.0, 1.0));
+    assert_eq!(labels(&h), ["A", "c", "P", "f", "g", "B"]);
     undo(&mut h);
     assert_eq!(labels(&h), inputs);
-    drag(&mut h, world(1.0, 0.0), world(4.0, 0.0));
+    h.state_mut().tool.set_tool(Tool::Move);
+    drag(&mut h, inside, outside);
     assert_eq!(labels(&h), inputs);
 }

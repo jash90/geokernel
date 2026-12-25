@@ -3,12 +3,16 @@
 //! again before that has the command no longer.
 
 use super::bare_group_tests::RUNS;
+use super::keys::{KeyModifiers, MoveKey};
 use super::late_reader_tests::{assert_same, content, state, value, without};
 use super::late_tests::{assert_replays, labels, opened, set, typed};
+use super::undo_after_drag_tests::{play, Step, Z};
 use super::waiting_group_tests::{assert_defined, place, reopen, slots};
 use super::Workbench;
 use crate::protocol::ProtocolRows;
 use crate::view::Camera;
+use geo_kernel::Value;
+use Step::{Redo, Undo};
 
 /// `P` is inside the circle.
 const INSIDE: &str = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\nZ = (9, 9)\nt = Tangent(P, c)";
@@ -131,20 +135,116 @@ fn a_command_without_a_name_waits_too() {
 #[test]
 fn a_drag_out_and_in_again_lists_both_lines() {
     let mut wb = opened(INSIDE);
-    wb.begin_gesture();
     let point = wb.construction().id("P").unwrap();
+    wb.begin_drag(Some(point));
     for x in [0.9, 1.5, 2.0, 0.7] {
         assert!(wb.drag_point(point, x, 0.0));
     }
-    wb.end_gesture();
-    assert_eq!(listed(&mut wb), LISTED);
+    wb.end_drag(Some(point), true);
     assert_eq!(slots(&wb, "t"), ["t_{1}", "t"]);
-    assert_replays(&wb, "dragged");
-    assert_eq!(listed(&mut reopen(&wb)), LISTED);
-    assert!(wb.undo());
-    assert_eq!(listed(&mut wb), INPUTS);
-    assert!(wb.redo());
-    assert_eq!(listed(&mut wb), LISTED);
+    // The undo of a drag only puts the point back.
+    let steps: [Way; 3] = [
+        ("dragged", |_| ()),
+        ("undone", |wb| assert!(wb.undo())),
+        ("redone", |wb| assert!(wb.redo())),
+    ];
+    for (what, step) in steps {
+        step(&mut wb);
+        assert_eq!(listed(&mut wb), LISTED, "{what}");
+        assert_replays(&wb, what);
+        assert_eq!(listed(&mut reopen(&wb)), LISTED, "{what}");
+    }
+}
+
+/// The documents recorded from the reference after these steps: the points
+/// with their places and the lines, an undefined one with `?`.
+#[test]
+fn the_undo_of_a_drag_keeps_the_command_and_the_undo_of_a_state_loses_it() {
+    const OUT: Step = Step::Point("P", 3.0, 1.0);
+    const IN: Step = Step::Point("P", 0.5, 0.0);
+    const OTHER: Step = Step::Point("B", 5.0, 2.0);
+    let inside = "B(4, 3) P(0.5, 0) c";
+    let outside = "B(4, 3) P(3, 1) c";
+    let undefined = "B(4, 3) P(0.5, 0) c t? t_{1}?";
+    let defined = "B(4, 3) P(3, 1) c t t_{1}";
+    let other = "B(5, 2) P(3, 1) c t t_{1}";
+    let undefined_and_z = "B(4, 3) P(0.5, 0) Z(-4, 3) c t? t_{1}?";
+    let defined_and_z = "B(4, 3) P(3, 1) Z(-4, 3) c t t_{1}";
+    let recorded: [(&[Step], &str); 24] = [
+        (&[], inside),
+        (&[Undo], inside),
+        (&[Undo, Redo], inside),
+        (&[Undo, Redo, OUT], outside),
+        (&[OUT], defined),
+        (&[OUT, Undo], undefined),
+        (&[OUT, Undo, Redo], defined),
+        (&[OUT, Undo, Undo], inside),
+        (&[OUT, Undo, OUT], defined),
+        (&[OUT, Undo, Z], undefined_and_z),
+        (&[OUT, Z, Undo], inside),
+        (&[OUT, Z, Undo, Redo], defined_and_z),
+        (&[OUT, Z, Undo, Undo], inside),
+        (&[OUT, Z, Undo, Undo, Redo], outside),
+        (&[OUT, IN], undefined),
+        (&[OUT, IN, Undo], defined),
+        (&[OUT, IN, Undo, Undo], undefined),
+        (&[OTHER, Undo, OUT], defined),
+        (&[OTHER, OUT], other),
+        (&[OTHER, Undo, Redo, OUT], other),
+        (&[Z, Undo, OUT], outside),
+        (&[Z, OUT], defined_and_z),
+        (&[Z, OUT, Undo], undefined_and_z),
+        (&[Z, OUT, Undo, Undo], inside),
+    ];
+    let mut wrong = Vec::new();
+    for (at, (steps, expected)) in recorded.into_iter().enumerate() {
+        for window in [false, true] {
+            let mut wb = opened("c = Circle((0, 0), 2)\nP = (0.5, 0)\nB = (4, 3)");
+            wb.run_line("t = Tangent(P, c)").unwrap();
+            for step in steps {
+                play(&mut wb, step, 5, window);
+            }
+            let object = |label: String| match value(&wb, &label) {
+                Value::Point { x, y } => format!("{label}({x}, {y})"),
+                value if value.is_defined() => label,
+                _ => format!("{label}?"),
+            };
+            let shown: Vec<_> = labels(&wb).into_iter().map(object).collect();
+            if shown.join(" ") != expected {
+                wrong.push((at, window, shown, expected));
+            }
+            assert_replays(&wb, &format!("{at}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Also when the place is the text that somebody typed.
+#[test]
+fn the_undo_of_another_drag_keeps_a_command_that_is_not_listed() {
+    let start = "r = Slider(1, 3, 0.1)\nr = 1\nA = (1/10, 0)\nP = (1/2, 0)\n\
+                 c = Circle(A, r)\nZ = (9, 9)\nt = Tangent(P, c)";
+    let drags = [
+        Step::Point("P", 0.4, 0.2),
+        Step::Point("A", 0.2, 0.1),
+        Step::Point("Z", 8.0, 8.0),
+        Step::Number("r", 1.5),
+        Step::Body("c", 0.1, 0.1),
+    ];
+    for (at, drag) in drags.iter().enumerate() {
+        for steps in [&[Undo][..], &[Undo, Redo], &[Undo, Redo, Undo]] {
+            let mut wb = opened(start);
+            let before = listed(&mut wb);
+            play(&mut wb, drag, 5, false);
+            for step in steps {
+                play(&mut wb, step, 1, false);
+            }
+            let what = format!("drag {at}, {} steps", steps.len());
+            assert_eq!(listed(&mut wb), before, "{what}");
+            assert_replays(&wb, &what);
+            assert_waits(&mut wb, &what);
+        }
+    }
 }
 
 /// Whatever makes the document again as a file does has no such command.
@@ -155,8 +255,11 @@ fn a_command_that_is_not_listed_is_lost_when_the_document_is_made_again() {
             wb.run_line("u = 1").unwrap();
             assert!(wb.undo());
         }),
-        ("undo of a drag", |wb| {
-            place(wb, "A", 0.1, 0.0);
+        ("undo of a move with the keys", |wb| {
+            let (point, keys) = (["A".to_owned()], KeyModifiers::default());
+            assert!(wb
+                .press_move_key(&point, MoveKey::Right, keys, None)
+                .is_some());
             assert!(wb.undo());
         }),
         ("redo", |wb| assert!(wb.undo() && wb.redo())),
