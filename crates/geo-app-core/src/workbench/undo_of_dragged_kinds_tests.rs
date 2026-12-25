@@ -163,7 +163,7 @@ fn a_point_in_a_region_goes_back_in_its_region() {
 }
 
 /// The reference writes the later place of a polar point by its distance and
-/// angle, and reads it again.
+/// angle, and reads it again. The last digit depends on the system's sine.
 #[test]
 #[allow(clippy::approx_constant)]
 fn a_polar_point_comes_back_from_its_distance_and_angle() {
@@ -180,7 +180,9 @@ fn a_polar_point_comes_back_from_its_distance_and_angle() {
     ];
     for (n, (step, expected)) in steps.iter().enumerate() {
         play(&mut wb, step, 1, false);
-        assert_eq!(place(&wb, "P"), *expected, "after step {}", n + 1);
+        let (x, y) = place(&wb, "P");
+        let off = (x - expected.0).abs().max((y - expected.1).abs());
+        assert!(off < 1e-14, "after step {}: ({x}, {y})", n + 1);
     }
 }
 
