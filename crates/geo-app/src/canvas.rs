@@ -692,7 +692,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     let c = app.wb.construction();
                     if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
                         app.press_slider = Drag::slider(c, id, &pt, local, &press_reach);
-                    } else if c.checkbox_style(id).fixed && c.checkbox_position(id).is_some() {
+                    } else if owned.is_some()
+                        && c.checkbox_style(id).fixed
+                        && c.checkbox_position(id).is_some()
+                    {
                         fixed_checkbox = Some(id);
                     }
                 }
@@ -1309,7 +1312,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if fed.early_release.is_some() {
         apply_slider_press(app);
     }
-    // A fixed checkbox toggles on press, even if the pointer then drags.
+    // A fixed checkbox toggles on a primary press, even if the pointer then
+    // drags.
     if let Some(id) = fixed_checkbox {
         toggle_checkbox(app, id);
     }

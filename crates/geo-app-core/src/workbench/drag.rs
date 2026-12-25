@@ -13,8 +13,10 @@ use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
+use geo_kernel::kernel::control::CheckboxStyle;
 use geo_kernel::kernel::DrawingStyle;
 use geo_kernel::script::is_vector_label;
+use geo_kernel::script::saved::Property;
 
 /// The place of a dragged object.
 #[derive(Clone, Debug)]
@@ -32,7 +34,7 @@ pub(super) enum Place {
     /// The whole look of a button, an input box or an object that is locked
     /// (`getStyleXML`).
     Look(Box<Appearance>),
-    /// A check box that is free to move.
+    /// A check box.
     CheckBox([i32; 2]),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
@@ -314,7 +316,7 @@ impl Workbench {
             Place::Track(position) => self.place_slider(id, *position),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
-            Place::CheckBox(position) => self.move_checkbox(id, *position),
+            Place::CheckBox(position) => self.place_checkbox(id, *position),
             Place::Defined(_) => self.update_twice(label),
             Place::Stroke(_) => {}
         }
@@ -453,6 +455,31 @@ impl Workbench {
     pub(super) fn look_place(&self, id: Id) -> Option<Place> {
         let look = self.construction.appearance(id).clone();
         Some(Place::Look(Box::new(look)))
+    }
+
+    /// Moves a check box, also one that is locked in its place.
+    pub fn place_checkbox(&mut self, id: Id, position: [i32; 2]) {
+        let [x, y] = position.map(f64::from);
+        let old = self.construction.checkbox_position(id);
+        if old.is_none_or(|old| old == (x, y)) {
+            return;
+        }
+        self.keep_place(id, Self::check_box_place);
+        self.set_control(Property::CheckboxStyle {
+            label: self.construction.label(id).to_owned(),
+            style: CheckboxStyle {
+                position: Some(position),
+                ..self.construction.checkbox_style(id)
+            },
+        });
+    }
+
+    fn set_control(&mut self, style: Property) {
+        self.note_change();
+        if style.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(style);
+            self.version += 1;
+        }
     }
 
     pub(super) fn check_box_place(&self, id: Id) -> Option<Place> {

@@ -1259,6 +1259,7 @@ dependencies = [
  "raw-window-handle",
  "rfd",
  "serde",
+ "serde_json",
  "skrifa",
  "toml 0.8.23",
  "vello_cpu",

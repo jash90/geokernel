@@ -1,15 +1,218 @@
-//! Buttons, check boxes, input boxes and sliders under the real pointer.
+//! Buttons, check boxes, input boxes and sliders under the real pointer. The
+//! `control_` scenarios of `golden parity-scenarios` record what the reference
+//! does with a press or a drag on each of them.
 
 use super::ggbscript::{allow_scripts, numbers};
 use super::*;
 use crate::geom::ToEgui;
+use geo_app_core::properties::Field;
 use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT};
+use serde_json::Value as Json;
+
+const CAPTURE: &str = include_str!("../../../geo-mcp/tests/fixtures/parity_scenario_capture.json");
+/// The origin of the recorded view, in its pixels.
+const ORIGIN: (f64, f64) = (446.0, 373.5);
 
 fn button_line(label: &str, caption: &str, script: &str) -> String {
     let fields = [caption, GGBSCRIPT, CLICK, script]
         .map(encode_text)
         .join(", ");
     format!("{label} = $button({fields})")
+}
+
+fn mode(tool: Tool) -> i64 {
+    match tool {
+        Tool::Move => 0,
+        Tool::Point => 1,
+        Tool::Delete => 6,
+        Tool::Segment => 15,
+        Tool::Slider => 25,
+        Tool::MoveView => 40,
+        Tool::Locus => 47,
+        Tool::Checkbox => 52,
+        Tool::Button => 60,
+        Tool::InputBox => 61,
+        Tool::PenStroke => 62,
+        other => panic!("{other:?}"),
+    }
+}
+
+const TOOLS: [Tool; 11] = [
+    Tool::Move,
+    Tool::Point,
+    Tool::Delete,
+    Tool::Segment,
+    Tool::Slider,
+    Tool::MoveView,
+    Tool::Locus,
+    Tool::Checkbox,
+    Tool::Button,
+    Tool::InputBox,
+    Tool::PenStroke,
+];
+
+/// The canvas position of a recorded world position, on its pixel.
+fn pixel(pos: &Json) -> egui::Vec2 {
+    let world = [0, 1].map(|n| pos[n].as_f64().unwrap());
+    egui::vec2(
+        (ORIGIN.0 + 50.0 * world[0]).round() as f32,
+        (ORIGIN.1 - 50.0 * world[1]).round() as f32,
+    )
+}
+
+fn lock(h: &mut Harness<'_, App>, label: &str, field: Field, locked: &str) {
+    let wb = &mut h.state_mut().wb;
+    wb.edit_property(&[label.to_owned()], field, locked, None)
+        .unwrap();
+}
+
+/// Replays a recorded scenario and names what is different after it.
+fn differences(case: &Json) -> Vec<String> {
+    let mut h = harness("");
+    for line in case["initial_script"].as_array().unwrap() {
+        let line = line.as_str().unwrap();
+        h.state_mut().wb.run_input_line(line).unwrap();
+    }
+    // a new check box is locked in the reference
+    if h.state().wb.construction().id("b").is_some() {
+        lock(&mut h, "b", Field::CheckboxFixed, "true");
+    }
+    h.run();
+    let origin = h.state().view.unwrap().0;
+    h.state_mut().camera = Some(crate::view::Camera {
+        cx: (f64::from(origin.width()) / 2.0 - ORIGIN.0) / 50.0,
+        cy: (ORIGIN.1 - f64::from(origin.height()) / 2.0) / 50.0,
+        xscale: 50.0,
+        yscale: 50.0,
+    });
+    let start = h.state().wb.undo_depth().0;
+    let before = labels(&h).len();
+    let tool = TOOLS
+        .into_iter()
+        .find(|&tool| case["tool_mode"] == mode(tool))
+        .unwrap();
+    h.state_mut().select_tool(tool);
+    h.run();
+    for event in case["events"].as_array().unwrap() {
+        let kind = event["type"].as_str().unwrap();
+        if kind == "lock" {
+            let label = event["label"].as_str().unwrap();
+            let (field, locked) = match label {
+                "a" => (Field::SliderFixed, "true"),
+                "b" => (Field::CheckboxFixed, "false"),
+                _ => (Field::Fixed, "true"),
+            };
+            lock(&mut h, label, field, locked);
+            h.run();
+            continue;
+        }
+        let at = origin.min.egui() + pixel(&event["pos"]);
+        let button = match event["right_click"] == true {
+            true => PointerButton::Secondary,
+            false => PointerButton::Primary,
+        };
+        match kind {
+            "mouse_move" => moved(&mut h, at),
+            "mouse_down" => {
+                moved(&mut h, at);
+                press(&mut h, at, true, button);
+            }
+            _ => press(&mut h, at, false, button),
+        }
+    }
+    h.run();
+    let app = h.state();
+    let c = app.wb.construction();
+    let last = case["interaction"].as_array().unwrap().last().unwrap();
+    let mut found = Vec::new();
+    let mut check = |what: String, ours: Json, recorded: &Json| {
+        if ours != *recorded {
+            found.push(format!("{what} is {ours}, recorded {recorded}"));
+        }
+    };
+    // the window that a click of the Checkbox tool opens keeps the tool here
+    if case["tool_mode"] != mode(Tool::Checkbox) {
+        check(
+            "the tool".into(),
+            mode(app.tool.tool()).into(),
+            &last["mode"],
+        );
+    }
+    let selected: Vec<_> = app
+        .selected_ids()
+        .into_iter()
+        .map(|id| c.label(id).to_owned())
+        .collect();
+    // what a click leaves selected where the reference selects nothing, and
+    // the slider that the Locus tool waits with, are other questions
+    if last["selection"] != serde_json::json!([]) && last["mode"] != mode(Tool::Locus) {
+        check("the selection".into(), selected.into(), &last["selection"]);
+    }
+    let steps = app.wb.undo_depth().0 - start;
+    check("steps".into(), steps.into(), &last["undo_steps_added"]);
+    let settled = case["settled"].as_object().unwrap();
+    let made = labels(&h).len() as i64 - before as i64;
+    let recorded = settled.len() as i64 - case["initial"].as_object().unwrap().len() as i64;
+    check(
+        "the count of new objects".into(),
+        made.into(),
+        &recorded.into(),
+    );
+    for (label, object) in settled {
+        let Some(id) = c.id(label) else {
+            check(label.clone(), "gone".into(), &"there".into());
+            continue;
+        };
+        match c.value(id) {
+            Value::Bool(value) => check(label.clone(), value.into(), &object["value"]),
+            Value::Number(value) => {
+                let recorded = object["value"].as_f64().unwrap();
+                if (value - recorded).abs() > 1e-9 {
+                    check(label.clone(), value.into(), &object["value"]);
+                }
+            }
+            _ => {}
+        }
+        if object["place"].is_null() {
+            continue;
+        }
+        let place = if c.kind(id) == geo_kernel::Kind::Number {
+            if !geo_app_core::hit::is_slider(c, id) {
+                continue;
+            }
+            let (x, y) = c.slider_position(id, c.slider_style(id));
+            [x, y]
+        } else if let Some((x, y)) = c.checkbox_position(id) {
+            [x, y]
+        } else {
+            let view = crate::view::Camera::STANDARD.transform(800.0, 600.0);
+            geo_app_core::widget::screen_position(c, id, &view)
+        };
+        for (ours, recorded) in place.into_iter().zip(object["place"].as_array().unwrap()) {
+            if (ours - recorded.as_f64().unwrap()).abs() > 1e-6 {
+                check(format!("the place of {label}"), ours.into(), recorded);
+            }
+        }
+    }
+    found
+}
+
+/// Replays the recorded scenarios whose names `chosen` takes.
+fn replay(count: usize, chosen: impl Fn(&str) -> bool) {
+    let capture: Json = serde_json::from_str(CAPTURE).unwrap();
+    let mut replayed = 0;
+    let mut found = Vec::new();
+    for case in capture["scenarios"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let Some(name) = name.strip_prefix("control_").filter(|name| chosen(name)) else {
+            continue;
+        };
+        replayed += 1;
+        let different = differences(case);
+        found.extend(different.into_iter().map(|line| format!("{name}: {line}")));
+    }
+    assert!(found.is_empty(), "{}", found.join("\n"));
+    assert_eq!(replayed, count);
 }
 
 /// The canvas position of the button `label`, a few pixels inside it.
@@ -56,4 +259,9 @@ fn every_button_of_a_page_with_twenty_is_there_and_runs_its_script() {
     let at = on_button(&h, "top");
     click(&mut h, at);
     assert_eq!(numbers(&h, ["a", "b"]), [20.0, 2.0]);
+}
+
+#[test]
+fn a_right_click_leaves_a_locked_check_box_alone() {
+    replay(2, |name| name.ends_with("click_locked_check_box"));
 }
