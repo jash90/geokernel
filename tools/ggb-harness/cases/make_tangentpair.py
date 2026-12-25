@@ -142,4 +142,38 @@ objects, steps = onto("CircularArc(O, (-0.342, -0.94), (-0.94, -0.342))", -2, 0.
 for read in [[reload], [undo, redo], [{"action": "reload"}]]:
     case("lone", objects, steps + read + [mv("P", -2, -0.5), mv("P", -2.1, -0.5)])
 
+# A definition after the slider is stopped: neither its frames nor what they
+# made of the pair is in the journal.
+def stopped(frames):
+    return play("a", frames) + [{"action": "animation", "label": "a", "playing": False}]
+
+
+orbit = ["a = Slider(-5, 5, 0.1)", num("n", 1), pt("O", 0, 0), "c = Circle(O, n)", "P = (4 cos(a), 4 sin(a))",
+         "g = Tangent(P, c)", pt("Q", 2, 1), "R = Reflect(Q, g_1)", "S = Reflect(Q, g_2)"]
+both = ["a = Slider(-5, 5, 0.1)", pt("O", 0, 0), "c = Circle(O, sqrt(6 - a) / 2)", "P = O + (a, 1.5)",
+        "g = Tangent(P, c)", "l = Line(O, (a, 3))", "h = Tangent(l, c)", pt("Q", 2, 1), "R = Reflect(Q, h_1)",
+        "S = Reflect(Q, h_2)"]
+case("stopped", orbit, stopped(16) + [redefine("O = (0.1, 0.1 n)"), reload, setn("n", 1.1)])
+case("stopped", both, stopped(1) + [redefine("P = (1, 0)"), reload, setn("a", 1)])
+
+# the same value again decides an order that is open
+grown = ["a = Slider(-5, 5, 0.1)", num("n", 1), pt("O", 0, 0), "c = Circle(O, n)", "P = O + (a, 1.5)",
+         "g = Tangent(P, c)", pt("Q", 2, 1), "R = Reflect(Q, g_1)", "S = Reflect(Q, g_2)"]
+again = [setn("a", -2.5), setn("a", -2.5), setn("a", 5)]
+case("again", grown, [setn("n", 2), setn("n", 3), undo] + again)
+case("again", grown, [setn("n", 2), reload] + again)
+
+
+def run(line):
+    return {"action": "run", "line": line}
+
+
+free = [pt("O", 0, 0), "c = Circle(O, 1)", pt("P", 2, 0.5), "g = Tangent(P, c)", pt("Q", 2, 1), "R = Reflect(Q, g_1)",
+        "S = Reflect(Q, g_2)"]
+inside = [mv("P", 0, 0.5), reload]
+case("again", free, inside + [mv("P", 2, 0.5), run("SetCoords(P, 2, 0.5)"), mv("P", -2, 0.5)])
+# the same without a new value
+case("again", free, inside + [mv("P", 2, 0.5), run("UpdateConstruction()"), mv("P", -2, 0.5)])
+case("again", free, inside + [mv("P", 2, 0.5), run('Rename(P, "W")'), mv("W", -2, 0.5)])
+
 cases.write()
