@@ -420,6 +420,48 @@ fn another_constant_keeps_the_command() {
     }
 }
 
+/// `Construction.replace` only updates an object whose new definition prints as
+/// the one it has.
+#[test]
+fn the_same_definition_in_another_notation_keeps_the_command() {
+    let start = INSIDE.replace(
+        "t = ",
+        "r = 2\nk = 2 r\nn = k + 1\nM = Midpoint(A, Z)\nN = M + (1, 0)\n\
+         f(x) = 2 r x\nF = (1, f(1))\ng: y = 2 r x\nh = PerpendicularLine(A, g)\n\
+         d = Circle(A, 2 r)\nD = Center(d)\n\
+         e: x^2 + y^2 = r^2\nE = Center(e)\nb = r == 2\nB = If(b, A, Z)\nt = ",
+    );
+    for (line, kept) in [
+        ("k=2r", true),
+        ("k = 2 * r", true),
+        ("k = r * 2", false),
+        ("M = Midpoint[A,Z]", true),
+        ("M = Midpoint(Z, A)", false),
+        ("f(x) = 2 * r * x", true),
+        ("f(x) = r * 2 * x", false),
+        ("g: y=2r*x", true),
+        ("d = Circle(A, 2 * r)", true),
+        ("d = Circle(A, 2 (r))", true),
+        ("d = Circle(A, r + r)", false),
+        ("e: x²+y² = r²", true),
+        ("k = 2 (r)", true),
+        ("f(x) = (2 r) x", true),
+        ("f(x) = 2 (r + x)", false),
+        ("g: y = (2 r) x", true),
+        ("g: y = 2 (r + x)", false),
+        ("b = (r) == 2", true),
+        ("b = 2 == r", false),
+    ] {
+        let mut wb = opened(&start);
+        wb.run_line(line).unwrap();
+        assert_eq!(wb.construction().id("t").is_some(), kept, "{line}");
+        assert_replays(&wb, line);
+        if kept {
+            assert_waits(&mut wb, line);
+        }
+    }
+}
+
 /// What the new definition reads is listed from then on, so it stays.
 #[test]
 fn a_new_definition_that_reads_the_command_keeps_it() {

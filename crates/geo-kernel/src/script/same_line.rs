@@ -2,7 +2,9 @@
 
 use super::{assignment, normalize_calls, split_arguments, split_call, split_comment};
 use super::{split_list_literal, ungroup};
+use crate::expr::equation::split_equation;
 use crate::expr::lex::{tokens, Tok};
+use crate::expr::parse::parse_equation;
 use crate::kernel::Construction;
 
 /// The deepest arguments that are compared one by one, and the most marks
@@ -16,6 +18,18 @@ const MAX_DEPTH: usize = 32;
 pub fn writes_again(c: &Construction, old: &str, line: &str) -> bool {
     match (definition(c, old), definition(c, line)) {
         (Some(old), Some(new)) => same(&old, &new, MAX_DEPTH),
+        _ => false,
+    }
+}
+
+/// Whether two right sides are read as the same expressions, whatever
+/// brackets and signs they are written with.
+pub fn reads_again(c: &Construction, old: &str, new: &str) -> bool {
+    let read = |text| parse_equation(c, text).map(|side| (side.nodes, side.lits, side.root));
+    let same = |old, new| read(old).is_ok_and(|old| read(new) == Ok(old));
+    match (split_equation(old), split_equation(new)) {
+        (Ok(old), Ok(new)) => same(old.0, new.0) && same(old.1, new.1),
+        (Err(_), Err(_)) => same(old, new),
         _ => false,
     }
 }

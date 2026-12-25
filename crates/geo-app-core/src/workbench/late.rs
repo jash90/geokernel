@@ -9,7 +9,7 @@ use geo_import::export::element_class;
 use geo_kernel::expr::expression_names;
 use geo_kernel::kernel::output_labels::OutputLabelChanges;
 use geo_kernel::kernel::{Construction, Kind};
-use geo_kernel::script::split_call;
+use geo_kernel::script::{reads_again, split_call, writes_again};
 use geo_kernel::Id;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -44,7 +44,14 @@ impl Workbench {
         let c = &self.construction;
         let label = c.label(target);
         let old = self.definition(label).unwrap_or_default();
-        if old == new {
+        // The signs of a product and of a power do not count.
+        // shortcut: `2 * -k` counts as `2 - k` as well, which keeps the commands
+        let plain = |rhs: &str| {
+            let rhs = rhs.replace('*', " ").replace('²', "^2").replace('³', "^3");
+            format!("{label} = {rhs}")
+        };
+        let again = writes_again(c, &plain(old), &plain(new)) || reads_again(c, old, new);
+        if old == new || again {
             return true;
         }
         // The variables of a function are no objects.
@@ -81,7 +88,7 @@ impl Workbench {
             && name.chars().all(char::is_alphanumeric)
             && before.len() == after.len()
             && Bound::new(new).is_empty()
-            && pairs.all(|(a, b)| a == b || same(a, b))
+            && pairs.all(|(a, b)| a == b || same(a, b) || reads_again(c, a, b))
     }
 
     /// The commands that are not listed and that the new definition `line` of
