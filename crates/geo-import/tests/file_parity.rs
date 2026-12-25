@@ -316,3 +316,389 @@ fn rejected_data_functions_discard_anonymous_arguments() {
         assert!(c.is_empty(), "{line} left anonymous objects");
     }
 }
+
+/// A triangle p and its image m as this program saves them: one command with
+/// the polygon, its vertices and its sides as outputs.
+fn saved_image(command: &str, outputs: [&str; 7]) -> Imported {
+    let attributes = |values: &[&str]| {
+        let named = values.iter().enumerate();
+        named
+            .map(|(n, value)| format!(" a{n}=\"{value}\""))
+            .collect::<String>()
+    };
+    let [name, inputs @ ..] = &command.split(' ').collect::<Vec<_>>()[..] else {
+        unreachable!()
+    };
+    let points = [("A", 0, 0), ("B", 4, 0), ("C", 3, 2), ("D", 1, 5)]
+        .map(|(label, x, y)| {
+            format!(
+                "<element type=\"point\" label=\"{label}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+            )
+        })
+        .concat();
+    ok(&format!(
+        "{points}<expression label=\"M\" exp=\"{{{{1, 2}}, {{0, 1}}}}\"/><element type=\"list\" label=\"M\"/>
+         <command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"p\" a1=\"c\" a2=\"a\" a3=\"b\"/></command>
+         <command name=\"{name}\"><input{}/><output{}/></command>",
+        attributes(inputs),
+        attributes(&outputs)
+    ))
+}
+
+#[test]
+fn a_saved_image_of_a_polygon_keeps_its_names_or_is_left_out_whole() {
+    let names = ["m", "A'", "B'", "C'", "c'", "a'", "b'"];
+    let renamed = ["m", "A'", "Z", "C'", "s", "a'", "b'"];
+    for (command, outputs) in [
+        ("Mirror p D", names),
+        ("Mirror p D", renamed),
+        ("ApplyMatrix M p", names),
+        // A number or a matrix written in the command.
+        ("Dilate p 2 D", names),
+        ("Dilate p 0.5", renamed),
+        ("Rotate p 1 D", names),
+        ("ApplyMatrix {{1,2},{0,1}} p", names),
+    ] {
+        let imported = saved_image(command, outputs);
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        for label in outputs {
+            assert!(c.value(c.id(label).unwrap()).is_defined(), "{label}");
+        }
+        let (x, y) = c.vertices(c.id("m").unwrap()).nth(1).unwrap().unwrap();
+        assert_eq!(
+            c.value(c.id(outputs[2]).unwrap()),
+            geo_kernel::Value::Point { x, y }
+        );
+    }
+    let nameless = ["m", "A'", "B'", "C'", "", "a'", "b'"];
+    for (command, outputs) in [
+        // The kernel names these images itself.
+        ("ApplyMatrix M p", renamed),
+        ("Mirror p D", nameless),
+        ("Mirror D p", names),
+        ("RigidPolygon p", names),
+    ] {
+        let imported = saved_image(command, outputs);
+        let named = outputs.iter().filter(|label| !label.is_empty());
+        assert!(named.eq(imported.skipped.iter().map(|s| &s.label)));
+        for skipped in &imported.skipped {
+            assert_eq!(
+                skipped.reason,
+                "the file lists 7 outputs, the kernel makes one object for this command"
+            );
+        }
+        assert!(imported.script.iter().all(|line| !line.contains("A'")));
+    }
+}
+
+#[test]
+fn a_function_typed_as_an_equation_stays_a_function() {
+    let function = |exp: &str, kind: &str| {
+        ok(&format!(
+            "<expression label=\"n\" exp=\"1\"/><element type=\"numeric\" label=\"n\"><value val=\"1\"/></element>
+             <expression label=\"f\" exp=\"{exp}\" type=\"{kind}\"/><element type=\"{kind}\" label=\"f\"/>"
+        ))
+    };
+    for (exp, kind, line) in [
+        ("f: y = sin(x)", "function", "f: y = sin(x)"),
+        ("y = sin(x)", "function", "f: y = sin(x)"),
+        // Alone these would be a line and two conics.
+        ("f: y = 2 x", "function", "f(x) = 2 x"),
+        ("y = x²", "function", "f(x) = x²"),
+        ("f: y = n x²", "function", "f(x) = n x²"),
+        ("f: z = x y", "functionnvar", "f(x, y) = x y"),
+        // Other left sides are no typed function.
+        ("f(x) = 2 x", "function", "f(x) = 2 x"),
+        ("y &gt; 2", "function", "f(y) = y > 2"),
+        ("y = 2 x", "line", "f: y = 2 x"),
+        ("y = x²", "conic", "f: y = x²"),
+    ] {
+        let imported = function(exp, kind);
+        assert!(imported.skipped.is_empty(), "{exp}: {:?}", imported.skipped);
+        assert!(
+            imported.script.iter().any(|made| made == line),
+            "{exp}: {:?}",
+            imported.script
+        );
+        geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    }
+    for (exp, kind) in [("g: y = sin(x)", "function"), ("f: y = $", "function")] {
+        let imported = function(exp, kind);
+        assert_eq!(imported.skipped.len(), 1, "{exp}");
+    }
+}
+
+/// A square p and a line l that crosses it, with the command after them.
+fn crossed_square(command: &str) -> Imported {
+    let points = [
+        ("A", 0, 0),
+        ("B", 6, 0),
+        ("C", 6, 5),
+        ("D", 0, 5),
+        ("U", -2, 2),
+        ("V", 9, 2),
+    ]
+    .map(|(label, x, y)| {
+        format!(
+            "<element type=\"point\" label=\"{label}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+        )
+    })
+    .concat();
+    ok(&format!(
+        "{points}<command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\" a3=\"D\"/><output a0=\"p\"/></command>
+         <command name=\"Line\"><input a0=\"U\" a1=\"V\"/><output a0=\"l\"/></command>
+         {command}
+         <command name=\"Midpoint\"><input a0=\"A\" a1=\"C\"/><output a0=\"M\"/></command>"
+    ))
+}
+
+#[test]
+fn a_command_that_gives_other_objects_is_left_out_alone() {
+    let imported = crossed_square(
+        "<command name=\"IntersectPath\"><input a0=\"l\" a1=\"p\"/><output a0=\"s\"/></command>
+         <command name=\"Length\"><input a0=\"s\"/><output a0=\"n\"/></command>",
+    );
+    let reasons: Vec<_> = imported
+        .skipped
+        .iter()
+        .map(|s| (s.label.as_str(), s.reason.as_str()))
+        .collect();
+    assert_eq!(reasons.len(), 2, "{reasons:?}");
+    assert_eq!(reasons[0].0, "s");
+    assert!(reasons[0].1.contains("objects, expected"), "{reasons:?}");
+    assert_eq!(reasons[1], ("n", "depends on the skipped object `s`"));
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    assert!(c.value(c.id("M").unwrap()).is_defined());
+    // Nothing of the refused command stays.
+    assert!(c
+        .ids()
+        .all(|id| c.label(id) != "s" && !c.label(id).starts_with("s_")));
+}
+
+/// The one output that this program writes of the intersection of a path with
+/// a circle about the origin through (4, 0).
+#[test]
+fn a_single_saved_point_of_an_intersection_keeps_its_name() {
+    for ((path, a, b), [x, y]) in [
+        (("Segment", "(0, 0)", "(9, 0)"), [4.0, 0.0]),
+        (("Segment", "(-9, 0)", "(0, 0)"), [-4.0, 0.0]),
+        // Of two points the one where the file has it.
+        (("Line", "(0, 0)", "(0, 1)"), [0.0, 4.0]),
+        (("Line", "(0, 0)", "(0, 1)"), [0.0, -4.0]),
+    ] {
+        let imported = ok(&format!(
+            "<command name=\"Circle\"><input a0=\"(0, 0)\" a1=\"4\"/><output a0=\"k\"/></command>
+             <command name=\"{path}\"><input a0=\"{a}\" a1=\"{b}\"/><output a0=\"l\"/></command>
+             <command name=\"Intersect\"><input a0=\"l\" a1=\"k\"/><output a0=\"P\"/></command>
+             <element type=\"point\" label=\"P\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+        ));
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        assert!(c.value(c.id("P").unwrap()).is_defined());
+        assert!(c.id("P_{1}").is_none() && c.id("P_{2}").is_none());
+    }
+}
+
+/// The name of the one saved point can have an index or be that of a cell,
+/// which the kernel gives to all of several points, and points that are not
+/// there still have their places.
+#[test]
+fn a_single_saved_point_keeps_its_name_beside_other_points() {
+    let conic = |label: &str, exp: &str| {
+        format!(
+            "<expression label=\"{label}\" exp=\"{exp}\"/><element type=\"conic\" label=\"{label}\"/>"
+        )
+    };
+    let function =
+        "<expression label=\"f\" exp=\"f(x) = x^2 - 1\"/><element type=\"function\" label=\"f\"/>";
+    let curve = "<expression label=\"g\" exp=\"y = 1\"/><element type=\"line\" label=\"g\"/>
+         <command name=\"CurveCartesian\"><input a0=\"t\" a1=\"t^2\" a2=\"t\" a3=\"-2\" a4=\"2\"/><output a0=\"q\"/></command>";
+    let circle = conic("c", "x^2 + y^2 = 4");
+    let parabola = conic("d", "y = x^2");
+    let (x, y) = (1.2496210676876531, 1.5615528128088303);
+    for (before, command, places) in [
+        (&circle, "Intersect|c|y = 0", [[-2.0, 0.0], [2.0, 0.0]]),
+        // Two of the four points are there.
+        (
+            &(circle.clone() + &parabola),
+            "Intersect|c|d",
+            [[-x, y], [x, y]],
+        ),
+        (&function.to_owned(), "Root|f", [[-1.0, 0.0], [1.0, 0.0]]),
+        (
+            &function.to_owned(),
+            "Roots|f|-3|3",
+            [[-1.0, 0.0], [1.0, 0.0]],
+        ),
+        (
+            &curve.to_owned(),
+            "Intersect|g|q",
+            [[-1.0, 1.0], [1.0, 1.0]],
+        ),
+    ] {
+        for (name, [x, y]) in ["P", "P_1", "P_{1}", "A1"]
+            .into_iter()
+            .flat_map(|name| places.map(|place| (name, place)))
+        {
+            let mut parts = command.split('|');
+            let command_name = parts.next().unwrap();
+            let inputs: String = parts
+                .enumerate()
+                .map(|(n, input)| format!(" a{n}=\"{input}\""))
+                .collect();
+            let imported = ok(&format!(
+                "{before}<command name=\"{command_name}\"><input{inputs}/><output a0=\"{name}\"/></command>
+                 <element type=\"point\" label=\"{name}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>"
+            ));
+            let case = format!("{command} {name} ({x}, {y})");
+            assert!(
+                imported.skipped.is_empty(),
+                "{case}: {:?}",
+                imported.skipped
+            );
+            assert!(
+                imported.mismatched.is_empty(),
+                "{case}: {:?}",
+                imported.mismatched
+            );
+            let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+            let geo_kernel::Value::Point { x: u, y: v } = c.value(c.id(name).unwrap()) else {
+                panic!("{case} is undefined");
+            };
+            assert!(
+                (u - x).abs() < 1e-6 && (v - y).abs() < 1e-6,
+                "{case}: ({u}, {v})"
+            );
+            let points = c.ids().filter(|&id| {
+                c.kind(id) == geo_kernel::kernel::Kind::Point && !c.label(id).starts_with('\0')
+            });
+            assert_eq!(points.count(), 1, "{case}");
+        }
+    }
+}
+
+/// 50d: a drag leaves a conic with its matrix alone.
+#[test]
+fn a_conic_without_an_expression_is_made_from_its_matrix() {
+    let conic = |matrix: [&str; 6]| {
+        let values = matrix.iter().enumerate();
+        let values: String = values.map(|(n, v)| format!(" A{n}=\"{v}\"")).collect();
+        ok(&format!(
+            "<element type=\"conic\" label=\"c\"><matrix{values}/></element>
+             <command name=\"Center\"><input a0=\"c\"/><output a0=\"C\"/></command>"
+        ))
+    };
+    for (matrix, center) in [
+        (["1", "2", "5", "0", "-1", "4"], [1.0, -2.0]),
+        (["1", "-1", "-0.25", "0", "1", "0.5"], [-1.0, 0.5]),
+        (["1", "1", "6", "0", "-3", "-1"], [3.0, 1.0]),
+        (["1.0E-3", "1.0E-3", "0", "0", "-1.0E-3", "0"], [1.0, 0.0]),
+    ] {
+        let imported = conic(matrix);
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        let geo_kernel::Value::Point { x, y } = c.value(c.id("C").unwrap()) else {
+            panic!("{matrix:?} has no center");
+        };
+        assert!((x - center[0]).abs() < 1e-9 && (y - center[1]).abs() < 1e-9);
+        // It has no definition that it could show (`GeoConicND.toValueString`).
+        let form = c.equation_form(c.id("c").unwrap());
+        assert_eq!(form, Some(&geo_kernel::kernel::EquationForm::Implicit));
+    }
+    // A line is no conic for the kernel, and `x` is no number.
+    for matrix in [
+        ["0", "0", "1", "0", "1", "1"],
+        ["1", "x", "1", "0", "1", "1"],
+    ] {
+        let skipped = conic(matrix).skipped;
+        assert_eq!(skipped.len(), 2, "{skipped:?}");
+        assert_eq!(skipped[0].label, "c");
+        assert_eq!(skipped[1].reason, "depends on the skipped object `c`");
+    }
+}
+
+/// 48c: free objects that the file has without a value.
+#[test]
+fn free_objects_without_a_value_are_undefined() {
+    let nan = "<coords x=\"NaN\" y=\"NaN\" z=\"NaN\"/>";
+    let matrix = |v: &str| {
+        let values: String = (0..6).map(|n| format!(" A{n}=\"{v}\"")).collect();
+        format!("<matrix{values}/>")
+    };
+    for (kind, label, inner) in [
+        ("point", "A", nan.to_owned()),
+        ("point", "a", nan.to_owned()),
+        ("point", "A1", nan.to_owned()),
+        // As this program writes an undefined point.
+        ("point", "A", String::new()),
+        ("vector", "v", nan.to_owned()),
+        ("vector", "V", nan.to_owned()),
+        ("line", "g", nan.to_owned()),
+        ("angle", "a", "<value val=\"NaN\"/>".to_owned()),
+        ("list", "L", String::new()),
+        ("conic", "c", matrix("NaN")),
+        ("conic", "c", matrix("0")),
+    ] {
+        let imported = ok(&format!(
+            "<element type=\"{kind}\" label=\"{label}\">{inner}</element>
+             <expression label=\"t\" exp=\"Defined({label})\"/><element type=\"boolean\" label=\"t\"/>"
+        ));
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+        let id = c.id(label).unwrap();
+        let made = c.kind(id).to_string();
+        assert!(made == kind || kind == "angle", "{label}: {made}");
+        assert!(!c.value(id).is_defined(), "{label}");
+        assert_eq!(c.value(c.id("t").unwrap()), geo_kernel::Value::Bool(false));
+    }
+}
+
+/// The reader finds the object of the label and has no value to set on it.
+#[test]
+fn a_second_element_without_a_value_leaves_the_point_as_it_is() {
+    let imported = ok(
+        "<element type=\"point\" label=\"A\"><coords x=\"1\" y=\"2\" z=\"1\"/></element>
+         <element type=\"point\" label=\"A\"/>
+         <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"4\" z=\"1\"/></element>
+         <command name=\"Midpoint\"><input a0=\"A\" a1=\"B\"/><output a0=\"M\"/></command>",
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert_eq!(
+        imported.script,
+        ["A = (1, 2)", "B = (3, 4)", "M = Midpoint(A, B)"]
+    );
+}
+
+/// `If` gives a copy of any element, and a condition can ask for a polygon
+/// that is written in it.
+#[test]
+fn conditions_read_arcs_and_polygons() {
+    let imported = ok(
+        "<element type=\"point\" label=\"A\"><coords x=\"0\" y=\"0\" z=\"1\"/></element>
+         <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"0\" z=\"1\"/></element>
+         <element type=\"point\" label=\"C\"><coords x=\"0\" y=\"3\" z=\"1\"/></element>
+         <element type=\"boolean\" label=\"b\"><value val=\"true\"/></element>
+         <command name=\"CircleArc\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"k\"/></command>
+         <command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"p\"/></command>
+         <command name=\"PolyLine\"><input a0=\"A\" a1=\"B\" a2=\"C\"/><output a0=\"l\"/></command>
+         <command name=\"If\"><input a0=\"b\" a1=\"k\"/><output a0=\"d\"/></command>
+         <element type=\"conicpart\" label=\"d\"/>
+         <command name=\"If\"><input a0=\"b\" a1=\"p\"/><output a0=\"q\"/></command>
+         <element type=\"polygon\" label=\"q\"/>
+         <command name=\"If\"><input a0=\"b\" a1=\"l\"/><output a0=\"m\"/></command>
+         <element type=\"polyline\" label=\"m\"/>
+         <expression label=\"t\" exp=\"!Defined(Polygon(A, B, C))\" type=\"boolean\"/>
+         <element type=\"boolean\" label=\"t\"><value val=\"false\"/></element>",
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    for (label, source) in [("d", "k"), ("q", "p"), ("m", "l")] {
+        let [label, source] = [label, source].map(|label| c.id(label).unwrap());
+        assert_eq!(c.kind(label), c.kind(source));
+        assert!(c.value(label).is_defined());
+    }
+    assert_eq!(c.value(c.id("t").unwrap()), geo_kernel::Value::Bool(false));
+}

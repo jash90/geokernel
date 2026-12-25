@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "id": "saved-openfiles-015",
+  "script": [
+    "c: (x - 1)^2 + y^2 = 4",
+    "P = Point(c)",
+    "t = Tangent(P, c)",
+    "C = Center(c)"
+  ],
+  "objects": {
+    "c": { "type": "circle", "defined": true, "cx": 3.0, "cy": 1.0, "r": 2.0 },
+    "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0000000000000002 },
+    "t": { "type": "line", "defined": true, "a": -2.0, "b": 2.220446049250313E-16, "c": 2.0 },
+    "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+  }
+}

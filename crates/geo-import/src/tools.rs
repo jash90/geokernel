@@ -608,6 +608,14 @@ fn conic_name(c: &Construction, id: Id) -> &'static str {
     }
 }
 
+/// The equation of a conic whose file has only the `<matrix>`.
+pub(crate) fn conic_line(label: &str, [a, b, c, d, e, f]: [f64; 6]) -> String {
+    format!(
+        "{label}: ({a}) x^2 + ({b}) y^2 + ({c}) + (2 * ({d})) x y + (2 * ({e})) x \
+         + (2 * ({f})) y = 0"
+    )
+}
+
 /// A free object for an input that has no definition of its own in the
 /// file (`Macro.initMacroConstruction` leaves a dependent input without
 /// its command).
@@ -635,10 +643,7 @@ pub(crate) fn sample(el: &Element) -> Option<String> {
         "conic" => {
             let m = el.matrix.as_ref().and_then(|m| numbers(m));
             match m.as_deref() {
-                Some([a, b, c, d, e, f]) => format!(
-                    "{label}: ({a}) x^2 + ({b}) y^2 + ({c}) + (2 * ({d})) x y + (2 * ({e})) x \
-                     + (2 * ({f})) y = 0"
-                ),
+                Some(&[a, b, c, d, e, f]) => conic_line(label, [a, b, c, d, e, f]),
                 _ => format!("{label}: x^2 + y^2 = 1"),
             }
         }

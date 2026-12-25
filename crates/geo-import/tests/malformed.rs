@@ -154,8 +154,11 @@ fn bad_numbers_are_errors_not_panics() {
     // no number at all
     let r = ok("<element type=\"numeric\" label=\"r\"/>");
     assert_eq!(r.skipped.len(), 1);
-    let r = ok("<element type=\"point\" label=\"A\"/>");
+    let r = ok("<element type=\"vector\" label=\"v\"/>");
     assert_eq!(r.skipped.len(), 1);
+    // a new point is undefined (`new GeoPoint`)
+    let r = ok("<element type=\"point\" label=\"A\"/>");
+    assert_eq!(r.script, ["A = (0, 0)", "$undefinedValue(_41)"]);
 }
 
 #[test]

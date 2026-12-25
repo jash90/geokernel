@@ -1,0 +1,208 @@
+{
+  "schema": 2,
+  "id": "saved-openfiles-001",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (3, 2)",
+    "D = (1, 5)",
+    "E = (6, 3)",
+    "g = Line(D, E)",
+    "v = Vector(A, E)",
+    "a = 40°",
+    "k = 2",
+    "M = {{1, 2}, {0, 1}}",
+    "p = Polygon(A, B, C)",
+    "m = Mirror(p, g)",
+    "n = Mirror(p, D)",
+    "o = Rotate(p, a, D)",
+    "r = Translate(p, v)",
+    "s = Dilate(p, k, D)",
+    "u = Shear(p, g, k)",
+    "w = Stretch(p, g, k)",
+    "am = ApplyMatrix(M, p)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+    "D": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+    "E": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+    "g": { "type": "line", "defined": true, "a": 2.0, "b": 5.0, "c": -27.0 },
+    "v": { "type": "vector", "defined": true, "x": 6.0, "y": 3.0 },
+    "a": { "type": "angle", "defined": true, "value": 0.6981317007977318 },
+    "k": { "type": "number", "defined": true, "value": 2.0 },
+    "M": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 1.0 },
+            { "type": "number", "defined": true, "value": 2.0 }
+          ]
+        },
+        {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 0.0 },
+            { "type": "number", "defined": true, "value": 1.0 }
+          ]
+        }
+      ]
+    },
+    "p": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [3.0, 2.0]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_1": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 3.0, "y2": 2.0 },
+    "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 0.0, "y2": 0.0 },
+    "A'": { "type": "point", "defined": true, "x": 3.724137931034483, "y": 9.310344827586208 },
+    "B'": { "type": "point", "defined": true, "x": 6.620689655172415, "y": 6.551724137931036 },
+    "C'": { "type": "point", "defined": true, "x": 4.517241379310345, "y": 5.793103448275863 },
+    "m": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [3.724137931034483, 9.310344827586208],
+        [6.620689655172415, 6.551724137931036],
+        [4.517241379310345, 5.793103448275863]
+      ],
+      "area": 4.000000000000002,
+      "signed_area": -4.000000000000002
+    },
+    "c'": { "type": "segment", "defined": true, "x1": 3.724137931034483, "y1": 9.310344827586208, "x2": 6.620689655172415, "y2": 6.551724137931036 },
+    "a'": { "type": "segment", "defined": true, "x1": 6.620689655172415, "y1": 6.551724137931036, "x2": 4.517241379310345, "y2": 5.793103448275863 },
+    "b'": { "type": "segment", "defined": true, "x1": 4.517241379310345, "y1": 5.793103448275863, "x2": 3.724137931034483, "y2": 9.310344827586208 },
+    "A'_{1}": { "type": "point", "defined": true, "x": 2.0, "y": 10.0 },
+    "B'_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 10.0 },
+    "C'_{1}": { "type": "point", "defined": true, "x": -1.0, "y": 8.0 },
+    "n": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [2.0, 10.0],
+        [-2.0, 10.0],
+        [-1.0, 8.0]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "c'_{1}": { "type": "segment", "defined": true, "x1": 2.0, "y1": 10.0, "x2": -2.0, "y2": 10.0 },
+    "a'_{1}": { "type": "segment", "defined": true, "x1": -2.0, "y1": 10.0, "x2": -1.0, "y2": 8.0 },
+    "b'_{1}": { "type": "segment", "defined": true, "x1": -1.0, "y1": 8.0, "x2": 2.0, "y2": 10.0 },
+    "A'_{2}": { "type": "point", "defined": true, "x": 3.4478936053137184, "y": 0.5269901747185708 },
+    "B'_{2}": { "type": "point", "defined": true, "x": 6.51207137778963, "y": 3.098140613464728 },
+    "C'_{2}": { "type": "point", "defined": true, "x": 4.460451715297574, "y": 3.9874418900161444 },
+    "o": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [3.4478936053137184, 0.5269901747185708],
+        [6.51207137778963, 3.098140613464728],
+        [4.460451715297574, 3.9874418900161444]
+      ],
+      "area": 3.999999999999999,
+      "signed_area": 3.999999999999999
+    },
+    "c'_{2}": { "type": "segment", "defined": true, "x1": 3.4478936053137184, "y1": 0.5269901747185708, "x2": 6.51207137778963, "y2": 3.098140613464728 },
+    "a'_{2}": { "type": "segment", "defined": true, "x1": 6.51207137778963, "y1": 3.098140613464728, "x2": 4.460451715297574, "y2": 3.9874418900161444 },
+    "b'_{2}": { "type": "segment", "defined": true, "x1": 4.460451715297574, "y1": 3.9874418900161444, "x2": 3.4478936053137184, "y2": 0.5269901747185708 },
+    "A'_{3}": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+    "B'_{3}": { "type": "point", "defined": true, "x": 10.0, "y": 3.0 },
+    "C'_{3}": { "type": "point", "defined": true, "x": 9.0, "y": 5.0 },
+    "r": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [6.0, 3.0],
+        [10.0, 3.0],
+        [9.0, 5.0]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "c'_{3}": { "type": "segment", "defined": true, "x1": 6.0, "y1": 3.0, "x2": 10.0, "y2": 3.0 },
+    "a'_{3}": { "type": "segment", "defined": true, "x1": 10.0, "y1": 3.0, "x2": 9.0, "y2": 5.0 },
+    "b'_{3}": { "type": "segment", "defined": true, "x1": 9.0, "y1": 5.0, "x2": 6.0, "y2": 3.0 },
+    "A'_{4}": { "type": "point", "defined": true, "x": -1.0, "y": -5.0 },
+    "B'_{4}": { "type": "point", "defined": true, "x": 7.0, "y": -5.0 },
+    "C'_{4}": { "type": "point", "defined": true, "x": 5.0, "y": -1.0 },
+    "s": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [-1.0, -5.0],
+        [7.0, -5.0],
+        [5.0, -1.0]
+      ],
+      "area": 16.0,
+      "signed_area": 16.0
+    },
+    "c'_{4}": { "type": "segment", "defined": true, "x1": -1.0, "y1": -5.0, "x2": 7.0, "y2": -5.0 },
+    "a'_{4}": { "type": "segment", "defined": true, "x1": 7.0, "y1": -5.0, "x2": 5.0, "y2": -1.0 },
+    "b'_{4}": { "type": "segment", "defined": true, "x1": 5.0, "y1": -1.0, "x2": -1.0, "y2": -5.0 },
+    "A'_{5}": { "type": "point", "defined": true, "x": -9.310344827586205, "y": 3.724137931034482 },
+    "B'_{5}": { "type": "point", "defined": true, "x": -2.551724137931033, "y": 2.6206896551724137 },
+    "C'_{5}": { "type": "point", "defined": true, "x": -0.7931034482758612, "y": 3.5172413793103448 },
+    "u": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [-9.310344827586205, 3.724137931034482],
+        [-2.551724137931033, 2.6206896551724137],
+        [-0.7931034482758612, 3.5172413793103448]
+      ],
+      "area": 3.9999999999999982,
+      "signed_area": 3.9999999999999982
+    },
+    "c'_{5}": { "type": "segment", "defined": true, "x1": -9.310344827586205, "y1": 3.724137931034482, "x2": -2.551724137931033, "y2": 2.6206896551724137 },
+    "a'_{5}": { "type": "segment", "defined": true, "x1": -2.551724137931033, "y1": 2.6206896551724137, "x2": -0.7931034482758612, "y2": 3.5172413793103448 },
+    "b'_{5}": { "type": "segment", "defined": true, "x1": -0.7931034482758612, "y1": 3.5172413793103448, "x2": -9.310344827586205, "y2": 3.724137931034482 },
+    "A'_{6}": { "type": "point", "defined": true, "x": -1.862068965517241, "y": -4.6551724137931 },
+    "B'_{6}": { "type": "point", "defined": true, "x": 2.689655172413792, "y": -3.2758620689655142 },
+    "C'_{6}": { "type": "point", "defined": true, "x": 2.2413793103448265, "y": 0.10344827586207117 },
+    "w": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [-1.862068965517241, -4.6551724137931],
+        [2.689655172413792, -3.2758620689655142],
+        [2.2413793103448265, 0.10344827586207117]
+      ],
+      "area": 7.999999999999996,
+      "signed_area": 7.999999999999996
+    },
+    "c'_{6}": { "type": "segment", "defined": true, "x1": -1.862068965517241, "y1": -4.6551724137931, "x2": 2.689655172413792, "y2": -3.2758620689655142 },
+    "a'_{6}": { "type": "segment", "defined": true, "x1": 2.689655172413792, "y1": -3.2758620689655142, "x2": 2.2413793103448265, "y2": 0.10344827586207117 },
+    "b'_{6}": { "type": "segment", "defined": true, "x1": 2.2413793103448265, "y1": 0.10344827586207117, "x2": -1.862068965517241, "y2": -4.6551724137931 },
+    "A'_{7}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B'_{7}": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C'_{7}": { "type": "point", "defined": true, "x": 7.0, "y": 2.0 },
+    "am": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [7.0, 2.0]
+      ],
+      "area": 4.0,
+      "signed_area": 4.0
+    },
+    "c'_{7}": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a'_{7}": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 7.0, "y2": 2.0 },
+    "b'_{7}": { "type": "segment", "defined": true, "x1": 7.0, "y1": 2.0, "x2": 0.0, "y2": 0.0 }
+  }
+}

@@ -1,0 +1,118 @@
+algebralogic-relation-001: (not saved)
+algebralogic-relation-002: (not saved)
+algebralogic-relation-003: (not saved)
+algebralogic-relation-004: (not saved)
+algebralogic-relation-005: (not saved)
+algebralogic-relation-006: (not saved)
+cas-edge-010: s t
+cas-edge-015: r1
+cas-family-001: r1 r2
+cas-family-002: r1 r2
+cas-family-003: r1 r2 r3
+cas-freevariable-001: r1 r2
+cas-freevariable-002: r1 r2
+cas-freevariable-003: r1 r2
+cas-freevariable-004: r1 r2
+cas-freevariable-005: r1 r2
+cas-freevariable-006: r1 r2
+cas-freevariable-007: r1 r2
+cas-freevariable-008: r1 r2
+cas-freevariable-009: r1 r2
+cas-freevariable-010: r1 r2
+cas-freevariable-011: r1 r2
+cas-freevariable-012: r1 r2
+cas-hintobject-003: result
+cas-name-004: r1 r2
+cas-name-014: r1 r2 r3
+cas-rows-001: r1 r2 r3
+cas-rows-002: r1 r2 r3
+cas-rows-003: r1 r2 r3
+cas-rows-004: r1 r2 r3
+cas-rows-005: r1 r2 r3
+cas-rows-006: r1 r2 r3
+cas-rows-007: r1 r2 r3
+cas-rows-008: r1 r2 r3
+cas-rows-009: r1 r2 r3
+cas-shape-001: r1 r2 r3 r4
+cas-shape-002: r1 r2 r3 r4
+cas-shape-003: r1 r2 r3 r4
+cas-shape-004: r1 r2 r3 r4
+cas-shape-005: r1 r2 r3 r4
+cas-shape-006: r1 r2 r3 r4
+cas-shape-008: r1 r2 r3 r4
+cas-shape-010: r1 r2 r3 r4 r5 r6 r7 r8
+cas-shape-012: r1 r2 r3
+cas-shape-021: r5 r6
+cas-shape-022: r1 r2
+cas-shape-024: r1 r2 r3 r4
+cas-shape-026: r1 r2
+cas-shape-033: r1 r2
+cas-solve-012: result
+cas-solve-013: result
+cas-solve-014: result
+cas-solve-015: result
+cas-solve-016: result
+cas-solve-020: result
+cas-solve-024: result
+cas-solve-028: result
+cas-solve-032: result
+cas-solve-039: result
+cas-solve-040: result
+cas-solve-041: result
+cas-solve-045: result
+cas-solve-046: result
+charts-barchart-005: chart
+charts-barchart-006: chart
+discrete-upstream-007: b d f
+funcanalysis-odeedge-002: s
+funcrest-freehandpoints-006: l m
+funcrest-freehandpoints-007: l m
+funcrest-slowplot-001: g u v
+funcrest-slowplot-002: g h u
+funcrest-slowplot-003: g u
+funcrest-slowplot-004: g u v
+funcrest-slowplot-005: g v w
+funcrest-slowplot-006: g h u v
+funcrest-slowplot-007: g u v
+funcrest-slowplot-008: g v
+funcrest-slowplot-009: g h k q
+funcrest-slowplot-010: g
+funcrest-slowplot-011: g u
+funcrest-slowplot-012: g u
+funcrest-slowplot-013: g u
+funcrest-slowplot-014: g u
+funcrest-slowplot-015: g h k
+geomclip-carrier-001: s_{1} t_{1}
+geomclip-carrier-002: s_{1} t_{1}
+geomclip-carrier-003: s_{1} t_{1}
+geomclip-carrier-004: s_{1} t_{1}
+geomextras-rigidpolygon-001: D E F d e f p
+geomextras-rigidpolygon-002: D E F d e f p
+geomforms-rigidpolygon-002: D E F d e f q
+geomforms-rigidpolygon-003: D E F d e f q
+georestclip-homogeneous-001: s_{1}
+georestclip-longcarrier-001: s_{1}
+georestclip-longpath-001: (not saved)
+georestclip-paths-001: q_{1}
+georestclip-region-001: q_{1}
+implicit-barycentric-002: c
+implicit-trianglecurve-001: c
+implicit-trianglecurve-002: c
+implicit-trianglecurve-003: c
+inlineargs-equations-024: s_{1}
+keptvalues-pointgrowth-002: +B
+misc-alias-004: q_{1}
+misc-alias-005: q_{1}
+outlying-relation-001: (not saved)
+relationreview-arcs-001: (not saved)
+relationreview-asymptotes-001: (not saved)
+relationreview-conics-001: (not saved)
+relationreview-conics-002: (not saved)
+relationreview-paths-001: (not saved)
+relationreview-paths-002: (not saved)
+relationreview-polygons-001: (not saved)
+relationreview-segments-001: (not saved)
+relationreview-vectors-001: (not saved)
+rigidvertices-segment-001: C (point -> segment) a b c p s (segment -> point)
+scriptdata-datafunction-016: (not saved)
+vectorforms-position-003: (not saved)

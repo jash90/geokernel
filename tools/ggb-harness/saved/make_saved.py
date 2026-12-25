@@ -1691,6 +1691,59 @@ template_case(filled, [], selected=["p", "k"], archive=True, **pictures,
               after=["SetImage(q2, p)", "SetImage(q3, k)", "SetImage(q1, k)",
                      "SetImage(k, o)", "SetImage(q4, k)"])
 
+# Files that are opened again: images of polygons and polylines.
+points = ["A = (0, 0)", "B = (4, 0)", "C = (3, 2)", "D = (1, 5)", "E = (6, 3)"]
+images = [f"{label} = {command}" for label, command in (
+    ("m", "Mirror({}, g)"), ("n", "Mirror({}, D)"), ("o", "Rotate({}, a, D)"),
+    ("r", "Translate({}, v)"), ("s", "Dilate({}, k, D)"), ("u", "Shear({}, g, k)"),
+    ("w", "Stretch({}, g, k)"), ("am", "ApplyMatrix(M, {})"))]
+inputs = ["g = Line(D, E)", "v = Vector(A, E)", "a = 40°", "k = 2", "M = {{1, 2}, {0, 1}}"]
+for source in ("Polygon(A, B, C)", "Polygon(A, B, 4)", "PolyLine(A, B, C)"):
+    case("openfiles", points + inputs + [f"p = {source}"]
+         # a polyline has no shear and no stretch
+         + [line.format("p") for line in images if source.startswith("Polygon") or line[0] not in "uw"],
+         [{"action": "reopen"}])
+case("openfiles", points + inputs + [
+    "p = Polygon(A, B, C)", "m = Mirror(p, g)", "n = Mirror(m, D)", "q = Translate(n, v)",
+    "F = Midpoint(A', B')", "t = Area(q)"],
+     [{"action": "rename", "label": "B'", "name": "Z"}, {"action": "reopen"},
+      mv("C", 2, 4)])
+
+# Functions typed as an equation, and a line and a parabola typed alike.
+case("openfiles", ["a = 2", "h(x) = a x^2"] + [
+    line for n, body in enumerate(("sin(x)", "1 / (x + 0.3)", "x^3 - x", "x^2", "a x", "a x + sin(x)", "h(x)",
+                                   "x^a"), 1)
+    for line in (f"f_{n}: y = {body}", f"P_{n} = Point(f_{n})")],
+     [{"action": "reopen"}, {"action": "set_number", "label": "a", "value": 3}])
+
+# One named point of an intersection that has room for two: the segment meets
+# the circle in its first or second point, touches it or misses it. Opening
+# gives the name to a point that is there, also when the file has it undefined.
+grow = [mv("A", -5, 0), mv("B", 5, 1)]
+reopen = [{"action": "reopen"}]
+for start, end, steps in (
+        ((0, 0), (5, 0), reopen), ((0, 0), (-5, 0), reopen), ((-3, 2), (5, 2), reopen),
+        ((3, 0), (5, 1), reopen), ((0, 0), (5, 0), grow + [mv("A", 0, 0)] + reopen),
+        ((0, 0), (5, 0), reopen + grow), ((3, 0), (5, 1), reopen + grow)):
+    case("openfiles", ["c: x^2 + y^2 = 4", pt("A", *start), pt("B", *end), "s = Segment(A, B)",
+                       "P = Intersect(s, c)", "M = Midpoint(P, A)"], steps)
+
+# Conics that were dragged: the file has only their matrix.
+for equation, x, y in (("x^2 + 2 y^2 = 4", 1, -2), ("x^2 - y^2 = 1", -1, 0.5),
+                       ("(x - 1)^2 + y^2 = 4", 2, 1), ("y = x^2", 1, 3)):
+    case("openfiles", [f"c: {equation}", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"],
+         [{"action": "translate", "label": "c", "x": x, "y": y}] + reopen)
+
+# Free objects without a value.
+undefined = ["A = (1, 2)", "B = (3, 0)", "v = (1, 2)", "g: x + y = 1", "h: y = 0", "a = 30°",
+             "L = {1, 2}", "c: x^2 + y^2 = 4", "M = Midpoint(A, B)", "w = 2 v", "P = Intersect(g, h)",
+             "b = 2 a", "s = Sum(L)", "C = Center(c)", "t = Line(A, B)"]
+undefine = [{"action": "run", "input": f"SetValue({label}, ?)"} for label in "AvgaLc"]
+case("openfiles", undefined, undefine)
+case("openfiles", undefined, undefine + reopen)
+case("openfiles", undefined, undefine + reopen
+     + [{"action": "run", "input": "SetValue(A, (5, 4))"}, mv("A", 7, 2)] + reopen)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
