@@ -500,7 +500,7 @@ fn apply_prover_condition_order(cases: &mut [model::Case]) {
         sides.sort_unstable();
         sides
     }
-    let formulas: [(&str, &[&str]); 4] = [
+    let formulas: [(&str, &[&str]); 10] = [
         (
             "prove-longformula-001",
             &[
@@ -530,6 +530,21 @@ fn apply_prover_condition_order(cases: &mut [model::Case]) {
         (
             "prove-longformula-014",
             &["s² t * 2 + s t² + s³ = s t u * 2 + t² u + s² u"],
+        ),
+        ("prove-unreadable-003", &["s = u * 2"]),
+        ("prove-unreadable-012", &["s² = s u"]),
+        ("prove-threelengths-001", &["s = u + t", "t + s = u"]),
+        (
+            "prove-threelengths-002",
+            &["t + s * 3 = u", "u + s * 3 = t"],
+        ),
+        (
+            "prove-threelengths-003",
+            &["t + s * 3 = u", "u + s * 3 = t"],
+        ),
+        (
+            "prove-threelengths-004",
+            &["s = u * 3 + t", "u * 3 + s = t"],
         ),
     ];
     for (id, texts) in formulas {

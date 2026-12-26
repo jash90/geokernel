@@ -1391,6 +1391,39 @@ mod tests {
         assert_eq!(half(&format!("s == {tower} t")), Outcome::Undecided);
         let sum = "1 / (s + t) + ".repeat(60);
         assert_eq!(half(&format!("{sum} s == t")), Outcome::Undecided);
+        assert_eq!(half("((s + t + u)^8)^8 == 0"), Outcome::Undecided);
+        // Numbers of numbers grow in the same way: this one is refused by
+        // the bound on reading, long before the proof is out of work.
+        let mut numbers = String::new();
+        let mut last = String::from("s");
+        for name in ["k", "d", "c", "b_1", "a"] {
+            let mut sum = last;
+            for _ in 0..4 {
+                sum = format!("({sum} + {sum})");
+            }
+            numbers += &format!("{name} = {sum}\n");
+            last = name.into();
+        }
+        let sum = format!("{HALF}{numbers}b = a + b_1 + c + d + k == t");
+        assert_eq!(outcome(&sum, Question::Prove), Outcome::Undecided);
+    }
+
+    #[test]
+    fn a_formula_that_the_reference_cannot_read_back_has_no_answer() {
+        for (statement, expected) in [
+            // a segment or a power beside two sums
+            ("s (t + u) == 3 s^2", Outcome::Unknown),
+            ("s (s + u) == 0", Outcome::True(Vec::new())),
+            // the sign of a lone segment
+            ("s + t^3 == s", Outcome::Unknown),
+            ("s == s + t^3", Outcome::False),
+            ("s (t^2 - 4 s^2) == 0", Outcome::True(Vec::new())),
+            // a fraction in one length
+            ("2s == 1", Outcome::False),
+            ("1 / s == 2", Outcome::Unknown),
+        ] {
+            assert_eq!(half(statement), expected, "{statement}");
+        }
     }
 
     #[test]

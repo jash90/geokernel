@@ -39,7 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::formula::Formula;
+use super::formula::{Difference, Formula};
 use super::groebner;
 use super::poly::{Order, Poly, MAX_VARS};
 use super::{Budget, Outcome};
@@ -61,6 +61,8 @@ use crate::kernel::{Construction, Def, Id, Kind, Value};
 
 /// The largest number of objects a proof translates.
 const MAX_OBJECTS: usize = 64;
+/// The work allowance for reading one formula.
+const FORMULA_WORK: u64 = 1_000_000;
 
 /// Each cached output occupies one entry in each of two maps. A full
 /// construction rebuild therefore drops at most twice this many entries.
@@ -1081,9 +1083,12 @@ impl System {
             self.unknown = true;
             return None;
         }
+        // Named numbers and powers can write a formula that is much longer
+        // than its text.
+        let reading = Budget::new(FORMULA_WORK);
         let mut reader = FormulaReader {
             c,
-            budget,
+            budget: &reading,
             numbers: Vec::new(),
             segments: Vec::new(),
             unknown: false,
@@ -1103,33 +1108,26 @@ impl System {
             Ok(tree) => reader.read(tree, 0, 0),
             Err(segment) => reader.segment(segment?),
         };
-        let difference = read(left).and_then(|left| {
+        let written = read(left).and_then(|left| {
             let right = read(right)?;
-            left.sub(&right, budget)?.reduced(budget)
+            left.sub(&right, &reading)?.reduced(&reading)
         });
         let FormulaReader {
             segments, unknown, ..
         } = reader;
         // The reference has no answer for a formula that is a constant other
         // than zero either.
-        self.unknown |=
-            unknown || (difference.as_ref()).is_some_and(|d| d.is_constant() && !d.is_zero());
-        let difference = difference.filter(|_| !self.unknown)?;
+        self.unknown |= unknown
+            || (written.as_ref()).is_some_and(|d| d.poly.is_constant() && !d.poly.is_zero());
+        let written = written.filter(|_| !self.unknown)?;
+        let difference = &written.poly;
         let n = segments.len();
         if n == 0 || 2 * n > MAX_VARS {
             return None;
         }
         if difference.is_zero() {
             self.fixed_coordinates = self.fixed_coordinates.min(2);
-            return Some(vec![difference]);
-        }
-        // The reference has no answer for one segment, or a power of it,
-        // that is zero, whatever else cancelled.
-        if let [(m, _)] = difference.terms.as_slice() {
-            if (0..n).filter(|&i| m.0[i] != 0).count() == 1 {
-                self.unknown = true;
-                return None;
-            }
+            return Some(vec![written.poly]);
         }
         let mut ideal = vec![difference.clone()];
         for i in 0..n {
@@ -1172,7 +1170,12 @@ impl System {
         for (segment, v) in segments.iter().zip(variables) {
             objects.push((v, segment.object));
         }
-        self.formula = Some(Formula::new(lengths, objects));
+        let formula = Formula::new(lengths, objects);
+        if formula.unreadable(extra.last()?, &written, budget) == Some(true) {
+            self.unknown = true;
+            return None;
+        }
+        self.formula = Some(formula);
         Some(extra)
     }
 
@@ -1703,33 +1706,44 @@ impl Fraction {
     /// which the reference's CAS cancels: `s / (t - u) == t / (t - u)` is
     /// `s == t`. `None` when a factor of the denominator may share only a
     /// part with it.
-    fn reduced(self, budget: &Budget) -> Option<Poly> {
-        let mut numerator = self.numerator;
-        if numerator.is_zero() {
-            return Some(numerator);
-        }
-        for mut factor in self.factors {
-            for i in 0..MAX_VARS {
-                let common = |p: &Poly| p.terms.iter().all(|(m, _)| m.0[i] != 0);
-                while common(&factor) {
-                    factor = factor.divide(&Poly::var(i), budget)?;
-                    if common(&numerator) {
-                        numerator = numerator.divide(&Poly::var(i), budget)?;
+    fn reduced(self, budget: &Budget) -> Option<Difference> {
+        let mut poly = self.numerator;
+        let mut scale = constant_value(&self.scale)?;
+        let mut denominator = false;
+        if poly.is_zero() {
+            scale = 1;
+        } else {
+            for mut factor in self.factors {
+                for i in 0..MAX_VARS {
+                    let common = |p: &Poly| p.terms.iter().all(|(m, _)| m.0[i] != 0);
+                    while common(&factor) {
+                        factor = factor.divide(&Poly::var(i), budget)?;
+                        if common(&poly) {
+                            poly = poly.divide(&Poly::var(i), budget)?;
+                        } else {
+                            denominator = true;
+                        }
                     }
                 }
-            }
-            if factor.is_constant() {
-                continue;
-            }
-            factor = factor.primitive();
-            match numerator.divide(&factor, budget) {
-                Some(quotient) => numerator = quotient,
-                // A linear factor has no parts.
-                None if factor.degree() == 1 => {}
-                None => return None,
+                scale = scale.checked_mul(factor.content().to_i128()?)?;
+                factor = factor.primitive();
+                match poly.divide(&factor, budget) {
+                    Some(quotient) => poly = quotient,
+                    // A linear factor has no parts.
+                    None if factor.degree() == 1 => denominator = true,
+                    None => return None,
+                }
             }
         }
-        Some(numerator)
+        if scale < 0 {
+            poly = poly.neg();
+        }
+        let fractional = poly.content().to_i128()? % scale != 0;
+        Some(Difference {
+            poly,
+            denominator,
+            fractional,
+        })
     }
 }
 

@@ -962,4 +962,72 @@ for statement in ("s + t - s == u", "s + t - s == 2u", "s - s == 0", "s + t == s
 proof("cancelled", HALF + ["a = 2s"], "a == a")
 proof("cancelled", HALF + ["a = 2s", "c = 3s"], "a + s == 1c")
 
+# Only a segment on the left of a number is a formula without an operation.
+cases.topic("numberside")
+for statement in ("2.5 == s", "3 == s", "0 == s", "-3 == s", "0 == 2s", "2.5 == 1s", "s == 2.5",
+                  "s == -3", "2 == Distance(A, M)", "Distance(A, M) == 2"):
+    proof("numberside", HALF, statement)
+for extra, statement in ((["d = Distance(A, B)"], "5 == d"), (["d = Distance(A, B)"], "d == 5"),
+                         (["a = 2s"], "3 == a"), (["a = 2s"], "a == 3")):
+    proof("numberside", HALF + extra, statement)
+
+# A quotient of the two eliminations that the reference cannot read back: a
+# segment or a power beside several other factors, or a fraction.
+cases.topic("unreadable")
+for statement in ("s (s - t) (s - u) / 2 == 0", "s (s - t) (s - u) == 0",
+                  "(s - t) (s - u) (s + 2u) == 0", "s u (s - t) == 0", "s u (s - t) (s - u) == 0"):
+    proof("unreadable", THREE, statement)
+for statement in ("0.5 s (t + u) == 1.5 s^2", "s (t + u) / 2 == 1.5 s^2",
+                  "s (t + u) / t == 3 s^2 / t", "(s^2 u + s u^2) / 2 == s u t / 2",
+                  "s (t + u) == 3 s^2", "u (s - t) (s + u) == 0", "s (s + u) == 0"):
+    proof("unreadable", HALF, statement)
+FOURTH = HALF + ["C = (2, 4)", "v = Segment(A, C)"]
+for statement in ("v / (s + u) == v / t", "v (s + u) / t == v", "v == v (s + u) / t",
+                  "v s + v u == v t", "v s + v u == 2 v t", "v s == v u"):
+    proof("unreadable", FOURTH, statement)
+SIDES3 = TRI + ["s = Segment(A, B)", "t = Segment(A, C)", "u = Segment(B, C)"]
+for statement in ("u s / (u - t) == u t", "s u / (s - t) == s t", "s u / (s + t) == s t",
+                  "s u == s t (s + t)", "s u / (s - t) == t", "1 / (2s) == 1", "3 / s == 2",
+                  "2 == 1 / s", "1 / s - 2 == 0", "s^(-1) == 2", "1 / s == 1", "1 / s == 1 / 2",
+                  "1 / s^2 == 2", "s + 1 / s == 2.5", "1 / s + t == 2", "2s == 1",
+                  "s^2 / s == 0.5"):
+    proof("unreadable", SIDES3, statement)
+
+# A formula in one length: the reference divides by a coefficient when the
+# segment is in a denominator.
+cases.topic("onelength")
+for statement in ("0.5s == 1", "0.5s == (0.5s)^2", "0.5s == s^2", "s == 0.5s^2", "s^2 / 2 == s",
+                  "1 / s == s", "1 / s == 2s", "s / 2 == 3", "s^2 == 2", "2s^2 == 1", "2s^2 == s",
+                  "(2s - 1) (s - 3) == 0", "(2s - 1) (s - 3) / 2 == 0", "s (2s - 1) == 0",
+                  "1 / (s - 1) == 3", "1 / (2s - 1) == 3", "s / (s + 1) == 2 / 3", "1 / s^2 == 2s",
+                  "4 / s^2 == 1", "2 / s == 3s", "s (s - 2) == 0", "s (s - 2) (s + 2) == 0",
+                  "(s - 1) (s - 3) == 0", "s (s - 1) (s - 3) == 0", "(s - 1)^2 (s - 3) == 0",
+                  "(s - 1)^2 (s - 3) (s - 4) == 0", "1 / s == 3 / s - 1", "0.3s == 1.2",
+                  "0.5s == 0.25", "2s == 0.5", "s / 3 == 1.5", "1.5s == 2", "0.5s == 0.75", "s + 0.5 == 1",
+                  "0.5s + 1 == 0", "s^2 == 0.5s", "s^2 - 0.5 == s", "0.5s^2 == 2", "0.5s^2 == s + 1.5",
+                  "s^2 - s == 0.75", "0.5s == s - 1", "s / 2 + s / 3 == 1", "s^2 + 0.5s == 0.5"):
+    proof("onelength", SIDES3[:4], statement)
+
+# One segment, or a power of it, that is left alone.
+cases.topic("onesegment")
+for statement in ("-s == 0", "s - 2s == 0", "-s^2 == 0", "s^3 == 0", "-s^3 == 0", "0 == s^2",
+                  "s == s + t", "s + t == s + 2t", "s - s == t^2", "s + t^2 == s", "u == u + s^2",
+                  "s + t^3 == s", "s == s + t^3", "(u + t) - (u + s) == t",
+                  "s + t + u == s + t", "s + t == s + t + u", "s + t + u^2 == s + t",
+                  "s + t == s + t + u^2", "s + t + 2u == s + t", "s - s + t - t == u"):
+    proof("onesegment", HALF, statement)
+for statement in ("s + t^4 == s", "s == s + t^4", "s + 2t^3 == s", "s + t^5 == s", "s == s + t^5",
+                  "s / t / u == 0", "s^3 / t / u == 0", "s t == 0", "s^2 t == 0", "s t^2 / u == 0",
+                  "(s^2 - s t) / (s - t) == 0"):
+    proof("onesegment", HALF, statement)
+proof("onesegment", FOURTH, "s + t + u + v == s + t + u")
+proof("onesegment", FOURTH, "s + t + u == s + t + u + v")
+
+# The conditions of a formula in three lengths.
+cases.topic("threelengths")
+for statement in ("s + u == t", "0.5 (t + u) == 1.5 s", "s / (t + u) == 1 / 3", "s / u + t / u == 3",
+                  "s + u == 2t"):
+    proof("threelengths", HALF, statement)
+
+
 cases.write()
