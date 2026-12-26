@@ -422,7 +422,7 @@ impl Construction {
     pub fn input_box_rect(&self, id: Id) -> [f64; 4] {
         let style = self.input_box_style(id);
         let [x, y] = style.position.map(f64::from);
-        let width = (16.0 * 0.81 * f64::from(style.length.clamp(1, 100))).round();
+        let width = (16.0 * 0.81 * f64::from(style.length.max(1))).round();
         let label_width =
             geo_latex::plain_width(self.input_box_caption(id), 16.0, geo_latex::Face::default());
         [x + f64::from(label_width) + 2.0, y, width, 30.0]
@@ -1103,7 +1103,7 @@ mod tests {
     }
 
     #[test]
-    fn input_box_bounds_limit_large_saved_widths() {
+    fn input_box_is_as_wide_as_its_saved_length() {
         let c = crate::script::load(
             "field = $inputBox(, _)\n$inputBoxStyle(_6669656c64, 40, 50, 2147483647)",
         )
@@ -1112,6 +1112,6 @@ mod tests {
         assert_eq!(c.input_box_style(field).length, i32::MAX);
         let [x, y, width, height] = c.input_box_rect(field);
         assert!(x > 40.0);
-        assert_eq!([y, width, height], [50.0, 1296.0, 30.0]);
+        assert_eq!([y, width, height], [50.0, 27_831_388_065.0, 30.0]);
     }
 }

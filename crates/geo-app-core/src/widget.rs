@@ -317,7 +317,7 @@ impl Look {
                 geo_latex::Face::default(),
             )
         };
-        let width = (size * f64::from(style.length.clamp(1, 100)) * TF_WIDTH_FACTOR).round();
+        let width = (size * f64::from(style.length.max(1)) * TF_WIDTH_FACTOR).round();
         let height = ((size * TF_HEIGHT_FACTOR).round() + TF_MARGIN_VERTICAL).max(MIN_HEIGHT);
         [x + f64::from(caption) + 2.0, y, width, height]
     }
