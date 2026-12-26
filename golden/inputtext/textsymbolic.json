@@ -1,0 +1,169 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-textsymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = \"one\"",
+        "r = a + \"!\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"two\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3 − 4\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"?\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"a + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"1 2\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one" },
+          "r": { "type": "text", "defined": true, "text": "one!" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one" },
+          "r": { "type": "text", "defined": true, "text": "one!" },
+          "p": { "type": "input_box", "defined": true, "text": "one" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one" },
+          "r": { "type": "text", "defined": true, "text": "one!" },
+          "p": { "type": "input_box", "defined": true, "text": "one" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one" },
+          "r": { "type": "text", "defined": true, "text": "one!" },
+          "p": { "type": "input_box", "defined": true, "text": "one" },
+          "s": { "type": "input_box", "defined": true, "text": "one" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one" },
+          "r": { "type": "text", "defined": true, "text": "one!" },
+          "p": { "type": "input_box", "defined": true, "text": "one" },
+          "s": { "type": "input_box", "defined": true, "text": "one" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "two" },
+          "r": { "type": "text", "defined": true, "text": "two!" },
+          "p": { "type": "input_box", "defined": true, "text": "two" },
+          "s": { "type": "input_box", "defined": true, "text": "two" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "3 - 4" },
+          "r": { "type": "text", "defined": true, "text": "3 - 4!" },
+          "p": { "type": "input_box", "defined": true, "text": "3 - 4" },
+          "s": { "type": "input_box", "defined": true, "text": "3 - 4" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "" },
+          "r": { "type": "text", "defined": true, "text": "!" },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "?" },
+          "r": { "type": "text", "defined": true, "text": "?!" },
+          "p": { "type": "input_box", "defined": true, "text": "?" },
+          "s": { "type": "input_box", "defined": true, "text": "?" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "a + 1" },
+          "r": { "type": "text", "defined": true, "text": "a + 1!" },
+          "p": { "type": "input_box", "defined": true, "text": "a + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "a + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "1 2" },
+          "r": { "type": "text", "defined": true, "text": "1 2!" },
+          "p": { "type": "input_box", "defined": true, "text": "1 2" },
+          "s": { "type": "input_box", "defined": true, "text": "1 2" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-textsymbolic-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = \"one\" + b",
+        "r = a + \"!\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"two\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"three\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one2" },
+          "r": { "type": "text", "defined": true, "text": "one2!" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one2" },
+          "r": { "type": "text", "defined": true, "text": "one2!" },
+          "p": { "type": "input_box", "defined": true, "text": "one2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one2" },
+          "r": { "type": "text", "defined": true, "text": "one2!" },
+          "p": { "type": "input_box", "defined": true, "text": "one2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one2" },
+          "r": { "type": "text", "defined": true, "text": "one2!" },
+          "p": { "type": "input_box", "defined": true, "text": "one2" },
+          "s": { "type": "input_box", "defined": true, "text": "one2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "one2" },
+          "r": { "type": "text", "defined": true, "text": "one2!" },
+          "p": { "type": "input_box", "defined": true, "text": "one2" },
+          "s": { "type": "input_box", "defined": true, "text": "one2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "two" },
+          "r": { "type": "text", "defined": true, "text": "two!" },
+          "p": { "type": "input_box", "defined": true, "text": "two" },
+          "s": { "type": "input_box", "defined": true, "text": "two" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "text", "defined": true, "text": "three" },
+          "r": { "type": "text", "defined": true, "text": "three!" },
+          "p": { "type": "input_box", "defined": true, "text": "three" },
+          "s": { "type": "input_box", "defined": true, "text": "three" }
+        }
+      ]
+    }
+  ]
+}

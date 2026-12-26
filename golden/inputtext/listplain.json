@@ -1,0 +1,448 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-listplain-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "l = {1, 2, 3}",
+        "r = Sum(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(l)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(l)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"{4, 5}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{(1, 2)}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{6}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{}\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "1, 2, 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2, 3}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2, 3}" },
+          "s": { "type": "input_box", "defined": true, "text": "1, 2, 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2, 3}" },
+          "s": { "type": "input_box", "defined": true, "text": "1, 2, 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 9.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{4, 5}" },
+          "s": { "type": "input_box", "defined": true, "text": "4, 5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "{(1, 2)}" },
+          "s": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{6}" },
+          "s": { "type": "input_box", "defined": true, "text": "6" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{}" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-listplain-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "l = {1, 2}",
+        "k = {3, 4}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(l)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(l)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"k\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{1}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"k + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{1}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{k}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{1}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{1, true}\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"{1}\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "1, 2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2}" },
+          "s": { "type": "input_box", "defined": true, "text": "1, 2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1, 2}" },
+          "s": { "type": "input_box", "defined": true, "text": "1, 2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "k" },
+          "s": { "type": "input_box", "defined": true, "text": "k" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1}" },
+          "s": { "type": "input_box", "defined": true, "text": "1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "k + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "k + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1}" },
+          "s": { "type": "input_box", "defined": true, "text": "1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{k}" },
+          "s": { "type": "input_box", "defined": true, "text": "{k}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1}" },
+          "s": { "type": "input_box", "defined": true, "text": "1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1, true}" },
+          "s": { "type": "input_box", "defined": true, "text": "1, true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "{1}" },
+          "s": { "type": "input_box", "defined": true, "text": "1" }
+        }
+      ]
+    }
+  ]
+}

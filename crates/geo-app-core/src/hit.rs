@@ -601,13 +601,29 @@ fn hit_with_work(
             let half = t + f64::from(c.drawing_style(id).line_thickness) * 0.25;
             boundary(locus_meets_square(&locus.points, to_screen, p, half))
         }
-        Value::InputBox | Value::Button => {
+        Value::Button => {
+            let look = crate::widget::Look::of(c, None, id);
+            let [x, y, width, height] = look.screen_rect(c, id, tr);
+            ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
+                .then_some(HitType::Filling)
+        }
+        Value::InputBox => {
             let look = crate::widget::Look::of(c, None, id);
             let [left, y, width, height] = look.screen_rect(c, id, tr);
-            // an input box from its caption on (`hitWidgetBounds`)
+            // `hitWidgetBounds` goes from the caption on and leaves out the
+            // gap before the field; a formula has a field of its own
             let x = crate::widget::screen_position(c, id, tr)[0];
-            ((x..left + width).contains(&p.0) && (y..y + height).contains(&p.1))
-                .then_some(HitType::Filling)
+            let caption = left - 2.0;
+            let within = |right: f64| p.0 > x && p.0 < right && p.1 > y && p.1 < y + height;
+            let field = look.input_field(c, None, id, tr);
+            let hit = if field.formula.is_some() {
+                let [left, top, width, height] = field.rect;
+                within(caption)
+                    || (left..left + width).contains(&p.0) && (top..top + height).contains(&p.1)
+            } else {
+                within(caption + width)
+            };
+            hit.then_some(HitType::Filling)
         }
         Value::Bool(_) => {
             use geo_kernel::kernel::control::CHECKBOX_HIT_SIZE;

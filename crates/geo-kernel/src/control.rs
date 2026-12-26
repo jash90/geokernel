@@ -4,6 +4,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoBoolean.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoInputBox.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInputBox.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/LaTeXTextRenderer.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoElement.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/ScriptType.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -13,8 +14,11 @@
 //! text as data; the application decides whether a script runs.
 
 use crate::algo::path::PathDef;
+use crate::algo::vector::VectorDef;
 use crate::{Construction, Def, Id, Kind};
 
+#[path = "control/formula.rs"]
+mod formula;
 #[path = "control/label.rs"]
 mod label;
 pub(crate) use label::write_decimal;
@@ -29,6 +33,24 @@ pub const CLICK: &str = "click";
 pub const UPDATE: &str = "update";
 pub const DRAG_END: &str = "dragEnd";
 pub const CHANGE: &str = "change";
+
+/// The field of a symbolic input box around a formula of `text_height`
+/// pixels, in the middle of the field of a plain box and inside the view
+/// (`LaTeXTextRenderer.measureBounds`, `DrawInputBox.keepBoxOffscreen`). It
+/// is painted and hit 4 pixels less wide and high.
+pub fn formula_field(
+    [left, top, width, height]: [f64; 4],
+    text_height: f64,
+    multiplier: f64,
+    view_height: f64,
+) -> [f64; 4] {
+    let tall = (text_height + 8.0).max((30.0 * multiplier).round() + 15.0);
+    let mut y = (top + (height - tall) / 2.0).trunc();
+    if top > 0.0 && top < view_height {
+        y = y.min(view_height - tall).max(0.0);
+    }
+    [left, y, width - 4.0, tall - 4.0]
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Control {
@@ -421,7 +443,7 @@ impl Construction {
     pub fn input_box_rect(&self, id: Id) -> [f64; 4] {
         let style = self.input_box_style(id);
         let [x, y] = style.position.map(f64::from);
-        let width = (16.0 * 0.81 * f64::from(style.length.clamp(1, 100))).round();
+        let width = (16.0 * 0.81 * f64::from(style.length.max(1))).round();
         let label_width =
             geo_latex::plain_width(self.input_box_caption(id), 16.0, geo_latex::Face::default());
         [x + f64::from(label_width) + 2.0, y, width, 30.0]
@@ -495,26 +517,83 @@ impl Construction {
     pub fn editable_input_box_link(&self, id: Id) -> Option<Id> {
         let link = self.input_box_link(id)?;
         let editable = matches!(
-            self.def(link),
-            Def::Number(_) | Def::Angle(_) | Def::Boolean(_)
-        ) || self.is_independent_text(link)
-            || self.symbolic_mode(id)
-                && matches!(
-                    self.kind(link),
-                    Kind::Number
-                        | Kind::Angle
-                        | Kind::Boolean
-                        | Kind::Text
-                        | Kind::Point
-                        | Kind::Vector
-                        | Kind::Function
-                        | Kind::FunctionNVar
-                        | Kind::Line
-                        | Kind::List
-                        | Kind::Conic
-                        | Kind::Circle
-                );
+            self.kind(link),
+            Kind::Number
+                | Kind::Angle
+                | Kind::Boolean
+                | Kind::Text
+                | Kind::Point
+                | Kind::Vector
+                | Kind::Function
+                | Kind::FunctionNVar
+                | Kind::Line
+                | Kind::List
+                | Kind::Conic
+                | Kind::Circle
+                | Kind::ImplicitCurve
+        );
         editable.then_some(link)
+    }
+
+    /// Whether an input box takes no text with these names. Its parser knows
+    /// no command but `If` (`FunctionParser.makeFunctionNode`) and objects
+    /// of one letter only, with an index in braces or primes
+    /// (`Variable.acceptLabelInputbox`). The symbolic editor writes the
+    /// braces of an index itself: `index` accepts it without them.
+    pub fn input_box_refuses(&self, source: &str, index: bool) -> bool {
+        use crate::expr::{lex, names, two_number_command};
+        // `addInputBoxExcludedFunctions`; `asin` and the like are read as
+        // the inverse functions all the same.
+        let function = |name: &str| {
+            names::is_builtin(name)
+                && (two_number_command(name).is_none() || matches!(name, "nCr" | "nPr"))
+                && !matches!(
+                    name,
+                    "cosec"
+                        | "cosech"
+                        | "cotan"
+                        | "cotanh"
+                        | "ld"
+                        | "lg"
+                        | "log2"
+                        | "log10"
+                        | "real"
+                        | "imaginary"
+                )
+        };
+        let Ok(tokens) = lex::tokens(source) else {
+            return true;
+        };
+        tokens.iter().any(|token| {
+            let lex::Tok::Name { call, .. } = token.tok else {
+                return false;
+            };
+            let name = &source[token.start..token.end];
+            if self.resolve_label(name).is_some() {
+                let mut rest = name.chars();
+                rest.next();
+                let rest = rest.as_str().trim_start_matches('\'');
+                return !(rest.is_empty()
+                    || rest.starts_with("_{") && rest.ends_with('}')
+                    || index && rest.starts_with('_'));
+            }
+            let known = |name: &str| self.resolve_label(name).is_some();
+            call && !name.eq_ignore_ascii_case("If")
+                && !function(name)
+                // `f'(3)` and the product `b sin(1)` written `bsin(1)`
+                && !known(name.trim_end_matches('\''))
+                && !name.char_indices().skip(1).any(|(at, _)| {
+                    let (letters, last) = name.split_at(at);
+                    function(last) && letters.char_indices().all(|(at, letter)| {
+                        known(&letters[at..at + letter.len_utf8()])
+                    })
+                })
+        })
+    }
+
+    /// The number a text without objects and commands gives an input box.
+    pub fn input_box_number(&self, source: &str) -> Option<f64> {
+        crate::expr::independent_number(self, source)
     }
 
     /// Symbolic input edits keep the type of the linked object.
@@ -543,20 +622,13 @@ impl Construction {
             if let Some(rounded) = self.input_box_rounded_number(id, link) {
                 return rounded.into();
             }
-            if let crate::Value::Point { x, y } = self.value(link) {
-                let uses_coordinates = match self.def(link) {
-                    Def::Path(PathDef::On { .. } | PathDef::InRegion { .. }) => true,
-                    Def::FreePoint { .. } => self.input_box_point_definition(link).is_none(),
-                    _ => false,
-                };
-                if uses_coordinates {
+            if let (Def::FreePoint { .. }, crate::Value::Point { x, y }) =
+                (self.def(link), self.value(link))
+            {
+                if self.construction_source(link).is_none() && self.coordinate_mode(link).is_none()
+                {
                     // `InputBoxRenderer` uses the edit template for point values.
-                    let rounding = match self.number_rounding() {
-                        NumberRounding::Decimals(places) => NumberRounding::Decimals(places.max(5)),
-                        NumberRounding::SignificantFigures(figures) => {
-                            NumberRounding::SignificantFigures(figures.max(5))
-                        }
-                    };
+                    let rounding = self.number_rounding().for_editing();
                     return format!("({}, {})", rounding.text(x), rounding.text(y)).into();
                 }
             }
@@ -597,6 +669,72 @@ impl Construction {
             .find_map(|[name, text]| (name == "eval").then_some(text.as_str()))
     }
 
+    /// Whether `set_undefined_until_computed` emptied `id`, whose definition
+    /// still has a text.
+    fn is_emptied(&self, id: Id) -> bool {
+        let emptied = match self.kind(id) {
+            Kind::Line | Kind::Conic | Kind::Circle | Kind::ImplicitCurve => true,
+            _ => self.is_boolean_function(id),
+        };
+        emptied && !self.value(id).is_defined() && self.reads(id).is_empty()
+    }
+
+    /// The formula that `LaTeX(box)` gives and a symbolic box shows at rest
+    /// (`InputBoxRenderer.getText`).
+    pub fn input_box_latex(&self, id: Id) -> String {
+        let Some(link) = self.input_box_link(id) else {
+            return formula::text_formula("");
+        };
+        if let Some(input) = self.input_box_temporary_text(id) {
+            return input.to_owned();
+        }
+        let kind = self.kind(link);
+        if kind == Kind::Text {
+            return formula::text_formula(self.text(link).unwrap_or_default());
+        }
+        if self.is_emptied(link) {
+            return String::new();
+        }
+        let def = self.def(link);
+        let on_path = matches!(
+            def,
+            Def::Path(PathDef::On { .. } | PathDef::InRegion { .. })
+        );
+        let edited = match kind {
+            Kind::Point | Kind::Vector
+                if !on_path
+                    && self.coordinate_mode(link)
+                        != Some(crate::algo::point::CoordMode::Complex) =>
+            {
+                Some(self.input_box_value_text(id))
+                    .filter(|text| self.is_coordinate_text(kind, text))
+            }
+            Kind::List if self.has_list_editor(link) => Some(self.input_box_value_text(id)),
+            _ => None,
+        };
+        if let Some(text) = edited {
+            return formula::editor_formula(&text, kind == Kind::Vector);
+        }
+        let rounding = self
+            .appearance(id)
+            .input_rounding
+            .unwrap_or(NumberRounding::Decimals(15));
+        let value = on_path || kind == Kind::Boolean && self.reads(link).is_empty();
+        self.input_box_formula(link, value, rounding)
+            .filter(|text| text != "?")
+            .unwrap_or_default()
+    }
+
+    /// The input boxes of `link` that keep a wrong text.
+    pub fn input_box_drafts(&self, link: Id) -> Vec<Id> {
+        let kept = |id: &Id| {
+            let tags = self.appearance(*id).saved_tags.as_ref();
+            self.input_box_link(*id) == Some(link)
+                && tags.is_some_and(|tags| tags.tags.iter().any(|tag| tag.name == "tempUserInput"))
+        };
+        self.ids().filter(kept).collect()
+    }
+
     /// The journal and the file use the same representation for a failed edit.
     pub(crate) fn set_input_box_draft(
         &mut self,
@@ -607,8 +745,7 @@ impl Construction {
         if input.is_some_and(|text| text.char_indices().nth(16_384).is_some()) {
             return Err("the input box entry exceeds 16,384 characters".into());
         }
-        let link = self
-            .input_box_link(id)
+        self.input_box_link(id)
             .ok_or("the input box has no linked object")?;
         let mut style = self.appearance(id).clone();
         if let Some(tags) = &mut style.saved_tags {
@@ -625,11 +762,10 @@ impl Construction {
                 attributes: vec![["eval".into(), input.clone()], ["display".into(), input]],
                 children: Vec::new(),
             });
-            if self.value(link).is_defined() {
-                self.set_undefined_until_computed(link);
-            }
         }
-        self.set_appearance(id, style)
+        self.set_appearance(id, style)?;
+        self.propagate(id);
+        Ok(())
     }
 
     /// The complete linked value, for editing and comparison.
@@ -640,30 +776,82 @@ impl Construction {
         if let Some(input) = self.input_box_temporary_text(id) {
             return input.into();
         }
-        if self.symbolic_mode(id)
-            && self.kind(link) != Kind::Text
-            && self.value(link).is_defined()
-            && !matches!(self.def(link), Def::Path(_))
-        {
-            if let Some(source) = self.construction_source(link) {
-                return source.into();
-            }
-            if let Some(definition) = self.symbolic_input_box_definition(link) {
-                return definition.into();
+        let kind = self.kind(link);
+        if kind == Kind::Text {
+            return self.text(link).unwrap_or_default().into();
+        }
+        let symbolic = self.symbolic_mode(id);
+        if self.is_emptied(link) {
+            return "".into();
+        }
+        let def = self.def(link);
+        let on_path = matches!(
+            def,
+            Def::Path(PathDef::On { .. } | PathDef::InRegion { .. })
+        );
+        let coordinates = matches!(
+            def,
+            Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. })
+        );
+        let value_only = on_path
+            // `GeoBoolean.set` takes no definition
+            || kind == Kind::Boolean && self.reads(link).is_empty()
+            || self.is_free_scalar(link)
+                && (kind == Kind::Number && !symbolic || self.construction_source(link).is_none())
+            || coordinates
+                && self.coordinate_mode(link).is_none()
+                && self.construction_source(link).is_none();
+        if !value_only {
+            let rounding = self.appearance(id).input_rounding.unwrap_or_else(|| {
+                if !symbolic && kind.is_number() {
+                    self.number_rounding()
+                } else {
+                    NumberRounding::Decimals(15)
+                }
+            });
+            if let Some(text) = self.input_box_definition(link, symbolic, rounding) {
+                // the undefined forms a wrong text leaves
+                let undefined = ["?", "?°", "If(false, {})"];
+                let complex =
+                    self.coordinate_mode(link) == Some(crate::algo::point::CoordMode::Complex);
+                return if undefined.contains(&&*text) || complex && text == "(?, ?)" {
+                    String::new()
+                } else {
+                    text
+                }
+                .into();
             }
         }
+        let pair = |x: String, y: String| {
+            if symbolic && kind == Kind::Vector {
+                format!("{{{{{x}}}, {{{y}}}}}")
+            } else {
+                // `GeoPoint.toValueString` in the editor's template
+                let space = if symbolic && on_path { "" } else { " " };
+                format!("({x},{space}{y})")
+            }
+        };
         match self.value(link) {
-            crate::Value::Number(n) if self.kind(link) == Kind::Angle => {
-                format!("{}°", self.format_display_number(n.to_degrees())).into()
+            crate::Value::Number(n) if kind == Kind::Angle => {
+                let degrees = n.to_degrees();
+                if symbolic {
+                    // without the noise of the conversion from radians
+                    let text = NumberRounding::SignificantFigures(15).text(degrees);
+                    format!("{}°", text.parse().unwrap_or(degrees)).into()
+                } else {
+                    format!("{}°", self.format_display_number(degrees)).into()
+                }
             }
             crate::Value::Number(n) => n.to_string().into(),
             crate::Value::Bool(b) => if b { "true" } else { "false" }.into(),
-            crate::Value::Point { x, y } => self
-                .input_box_point_definition(link)
-                .unwrap_or_else(|| format!("({x}, {y})"))
-                .into(),
-            crate::Value::Vector { x, y } => format!("({x}, {y})").into(),
-            crate::Value::Text => self.text(link).unwrap_or_default().into(),
+            crate::Value::Point { x, y } if on_path => {
+                let rounding = self.number_rounding().for_editing();
+                pair(rounding.text(x), rounding.text(y)).into()
+            }
+            crate::Value::Point { x, y } | crate::Value::Vector { x, y } => {
+                pair(x.to_string(), y.to_string()).into()
+            }
+            crate::Value::Undefined if coordinates => pair("?".into(), "?".into()).into(),
             crate::Value::Undefined | crate::Value::InputBox => "".into(),
             _ => self.construction_source(link).unwrap_or_default().into(),
         }
@@ -970,7 +1158,7 @@ mod tests {
     }
 
     #[test]
-    fn input_box_bounds_limit_large_saved_widths() {
+    fn input_box_is_as_wide_as_its_saved_length() {
         let c = crate::script::load(
             "field = $inputBox(, _)\n$inputBoxStyle(_6669656c64, 40, 50, 2147483647)",
         )
@@ -979,6 +1167,6 @@ mod tests {
         assert_eq!(c.input_box_style(field).length, i32::MAX);
         let [x, y, width, height] = c.input_box_rect(field);
         assert!(x > 40.0);
-        assert_eq!([y, width, height], [50.0, 1296.0, 30.0]);
+        assert_eq!([y, width, height], [50.0, 27_831_388_065.0, 30.0]);
     }
 }

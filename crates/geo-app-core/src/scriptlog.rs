@@ -2750,11 +2750,12 @@ impl Log {
         };
         // Only edits of the cell alone may follow; another entry that
         // redefines the object keeps it from moving.
-        let edit_of_cell = |op: &Op| matches!(op, Op::Define(e) if e.labels.len() == 1);
-        if ops[at + 1..]
-            .iter()
-            .any(|op| defines(op) && !(cell && edit_of_cell(op)))
-        {
+        // The new value of an equation goes with its old definition.
+        let edit = |op: &Op| {
+            matches!(op, Op::Define(e) if e.labels.len() == 1
+                && (cell || e.line.ends_with(EQUATION_VALUE)))
+        };
+        if ops[at + 1..].iter().any(|op| defines(op) && !edit(op)) {
             return None;
         }
         let empty = Entry {
@@ -2796,13 +2797,14 @@ impl Log {
         let rest = if made.is_some() { at + 1 } else { at };
         for &op in &ops[rest..] {
             match op {
-                op if cell && defines(op) => {}
+                op if edit(op) && defines(op) => {}
                 Op::Set { label: moved, .. } if moved == label => {}
                 Op::SavedProperty(property)
                     if matches!(property.as_ref(),
                         Property::RandomValues { label: owner, .. }
                         | Property::FunctionValue { label: owner, .. }
                         | Property::CellInput { label: owner, .. }
+                        | Property::UndefinedValue { label: owner }
                         if owner == label) => {}
                 Op::MovePoints(points) => {
                     let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();

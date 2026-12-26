@@ -1,0 +1,218 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-numberplain-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "A = (0, 0)",
+        "B = (3, 4)",
+        "a = 5",
+        "r = a + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"1/2\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"2pi\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"b + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"0.123456789\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"Distance(A, B)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"a + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"4\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"a b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"30°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"1000000\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"Length({1,2,3})\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"1,5\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"9\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" },
+          "s": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" },
+          "s": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "r": { "type": "number", "defined": true, "value": 1.5 },
+          "p": { "type": "input_box", "defined": true, "text": "0.5" },
+          "s": { "type": "input_box", "defined": true, "text": "1 / 2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 6.283185307179586 },
+          "r": { "type": "number", "defined": true, "value": 7.283185307179586 },
+          "p": { "type": "input_box", "defined": true, "text": "6.28" },
+          "s": { "type": "input_box", "defined": true, "text": "2π" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "b + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.123456789 },
+          "r": { "type": "number", "defined": true, "value": 1.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "0.12" },
+          "s": { "type": "input_box", "defined": true, "text": "0.123456789" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "Distance(A, B)" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "2 +" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "4" },
+          "s": { "type": "input_box", "defined": true, "text": "4" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "r": { "type": "number", "defined": true, "value": 9.0 },
+          "p": { "type": "input_box", "defined": true, "text": "8" },
+          "s": { "type": "input_box", "defined": true, "text": "8" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "number", "defined": true, "value": 1.523598775598299 },
+          "p": { "type": "input_box", "defined": true, "text": "0.52" },
+          "s": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 1000000.0 },
+          "r": { "type": "number", "defined": true, "value": 1000001.0 },
+          "p": { "type": "input_box", "defined": true, "text": "1000000" },
+          "s": { "type": "input_box", "defined": true, "text": "1000000" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "Length({1,2,3})" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 15.0 },
+          "r": { "type": "number", "defined": true, "value": 16.0 },
+          "p": { "type": "input_box", "defined": true, "text": "15" },
+          "s": { "type": "input_box", "defined": true, "text": "15" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "r": { "type": "number", "defined": true, "value": 10.0 },
+          "p": { "type": "input_box", "defined": true, "text": "9" },
+          "s": { "type": "input_box", "defined": true, "text": "9" }
+        }
+      ]
+    }
+  ]
+}

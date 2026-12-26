@@ -1,0 +1,951 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-formulaconic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "c: x^2 + y^2 = 4",
+        "d: x^2 / 4 + y^2 = 1",
+        "k: y = x^2",
+        "m = Circle((0, 0), 3)",
+        "n: x^2 + b y^2 = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s0 = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s0", "on": true },
+        { "action": "run", "line": "t0 = LaTeX(s0)", "reported": false, "message": null },
+        { "action": "run", "line": "s1 = InputBox(d)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s1", "on": true },
+        { "action": "run", "line": "t1 = LaTeX(s1)", "reported": false, "message": null },
+        { "action": "run", "line": "s2 = InputBox(k)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s2", "on": true },
+        { "action": "run", "line": "t2 = LaTeX(s2)", "reported": false, "message": null },
+        { "action": "run", "line": "s3 = InputBox(m)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s3", "on": true },
+        { "action": "run", "line": "t3 = LaTeX(s3)", "reported": false, "message": null },
+        { "action": "run", "line": "s4 = InputBox(n)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s4", "on": true },
+        { "action": "run", "line": "t4 = LaTeX(s4)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" },
+          "t3": { "type": "text", "defined": true, "text": "Circle\\left(\\left(0,\\;0 \\right), 3 \\right)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" },
+          "t3": { "type": "text", "defined": true, "text": "Circle\\left(\\left(0,\\;0 \\right), 3 \\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "x² + b y² = 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" },
+          "t3": { "type": "text", "defined": true, "text": "Circle\\left(\\left(0,\\;0 \\right), 3 \\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "x² + b y² = 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "m": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "n": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [1.0, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "t0": { "type": "text", "defined": true, "text": "x^{2} + y^{2}\\, = \\,4" },
+          "s1": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{x^{2}}{4} + y^{2}\\, = \\,1" },
+          "s2": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "t2": { "type": "text", "defined": true, "text": "y\\, = \\,x^{2}" },
+          "s3": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" },
+          "t3": { "type": "text", "defined": true, "text": "Circle\\left(\\left(0,\\;0 \\right), 3 \\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "x² + b y² = 1" },
+          "t4": { "type": "text", "defined": true, "text": "x^{2} + b \\cdot y^{2}\\, = \\,1" }
+        }
+      ]
+    }
+  ]
+}

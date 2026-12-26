@@ -1,0 +1,553 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-booleansymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = true",
+        "r = !a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"false\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b > 3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b > 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"xx\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "r": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "r": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "input_box", "defined": true, "text": "b > 3" },
+          "s": { "type": "input_box", "defined": true, "text": "b > 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "b > 1" },
+          "s": { "type": "input_box", "defined": true, "text": "b > 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "r": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "r": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-booleansymbolic-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = true",
+        "f(x) = x"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"b == 2\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"!true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"IsDefined(b)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"a && b > 5\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true && b > 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"true\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "b ≟ 2" },
+          "s": { "type": "input_box", "defined": true, "text": "b ≟ 2" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true ∧ b > 1" },
+          "s": { "type": "input_box", "defined": true, "text": "true ∧ b > 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "true" },
+          "s": { "type": "input_box", "defined": true, "text": "true" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "false" },
+          "s": { "type": "input_box", "defined": true, "text": "false" }
+        }
+      ]
+    }
+  ]
+}

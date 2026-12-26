@@ -2696,7 +2696,8 @@ fn editable_input_box(c: &geo_kernel::Construction, id: Id) -> Option<Id> {
 
 fn input_box_rect(c: &geo_kernel::Construction, id: Id, canvas: Rect, t: &ViewTransform) -> Rect {
     let [x, y, width, height] = geo_app_core::widget::Look::of(c, None, id)
-        .screen_rect(c, id, t)
+        .input_field(c, None, id, t)
+        .rect
         .map(|v| v as f32);
     Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height))
 }
@@ -2712,9 +2713,9 @@ fn input_box_name(c: &geo_kernel::Construction, id: Id) -> &str {
 
 fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &str) {
     let c = wb.construction();
-    let Some((id, link)) = c
+    let Some(id) = c
         .id(label)
-        .and_then(|id| Some((id, editable_input_box(c, id)?)))
+        .filter(|&id| editable_input_box(c, id).is_some())
     else {
         return;
     };
@@ -2722,34 +2723,8 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
         wb.clear_input_box_draft(label);
         return;
     }
-    if c.symbolic_mode(id) {
-        match wb.submit_symbolic_input_box(id, text) {
-            Ok(()) => {
-                let _ = wb.click(label, Some(text));
-            }
-            Err(error) => wb.notice = Some(error),
-        }
-        return;
-    }
-    let accepted = match c.def(link) {
-        geo_kernel::Def::Number(_) => {
-            geo_app_core::app::parse_number(text).is_some_and(|value| wb.set_number(link, value))
-        }
-        geo_kernel::Def::Angle(_) => {
-            geo_app_core::app::parse_number(text.trim().trim_end_matches('°'))
-                .is_some_and(|value| wb.set_number(link, value.to_radians()))
-        }
-        geo_kernel::Def::Boolean(_) => text
-            .trim()
-            .parse::<bool>()
-            .is_ok_and(|value| wb.set_boolean(link, value)),
-        _ => {
-            let literal = geo_kernel::script::text::literal(text);
-            wb.run_line(&format!("{} = {literal}", c.label(link)))
-                .is_ok()
-        }
-    };
-    if accepted {
+    // the box shows a wrong text, and its script runs all the same
+    if wb.submit_input_box(id, text).is_ok() {
         wb.clear_input_box_draft(label);
     }
     // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
@@ -2926,6 +2901,7 @@ fn input_box_editor(
                     .id(field)
                     .char_limit(MAX_INPUT_BOX_EDIT_CHARS)
                     .desired_width(rect.width())
+                    .align(egui::Align2::LEFT_CENTER)
                     .min_size(rect.size());
                 if look.serif || look.multiplier != 1.0 {
                     field = field.font(theme::canvas_font(
@@ -3047,10 +3023,9 @@ pub(crate) fn edit_input_box(app: &mut App, ctx: &egui::Context, id: Id) -> bool
     if !app.wb.is_drawn(id) || editable_input_box(c, id).is_none() {
         return false;
     }
-    let text = app
-        .wb
-        .file_tag(id, "tempUserInput", "eval")
-        .map_or_else(|| c.input_box_edit_text(id), std::borrow::Cow::Borrowed);
+    let saved = app.wb.saved_style(c.label(id));
+    let text = geo_app_core::widget::input_box_draft(c, saved, id)
+        .map_or_else(|| c.input_box_edit_text(id), |(_, eval)| eval.into());
     if text.char_indices().nth(MAX_INPUT_BOX_EDIT_CHARS).is_some() {
         return false;
     }

@@ -526,16 +526,11 @@ impl<'a> Writer<'a> {
                 }
             });
         if object_kind == Kind::InputBox {
-            use geo_kernel::kernel::control::InputBoxStyle;
-            let input = c.input_box_style(id);
-            let [x, y] = input.position;
+            let [x, y] = c.input_box_style(id).position;
             // `XMLBuilder` writes none at 0, so an input box in the corner is
             // back at its first place when the file is opened
             if (x, y) != (0, 0) {
                 self.xml.pixels("labelOffset", x, y)?;
-            }
-            if input.length != InputBoxStyle::default().length {
-                self.xml.val("length", &input.length.to_string())?;
             }
         } else if let Some((x, y)) =
             // `XMLBuilder` writes none at 0, and a check box without one gets
@@ -672,19 +667,8 @@ impl<'a> Writer<'a> {
                 self.xml.val("pointStyle", &point_style.to_string())?;
             }
         }
-        if matches!(object_kind, Kind::Text | Kind::InputBox | Kind::List) {
-            match saved.and_then(|style| style.rounding) {
-                Some(Rounding::Decimals(digits)) => {
-                    self.xml.val("decimals", &digits.to_string())?;
-                }
-                // GeoList forwards figures to anonymous texts while loading,
-                // but its XML writer always uses the decimals branch.
-                Some(Rounding::SignificantFigures(_)) if object_kind == Kind::List => {}
-                Some(Rounding::SignificantFigures(digits)) => {
-                    self.xml.val("significantfigures", &digits.to_string())?;
-                }
-                None => {}
-            }
+        if matches!(object_kind, Kind::Text | Kind::List) {
+            self.rounding(id, saved)?;
         }
 
         if !is_number {
@@ -835,6 +819,8 @@ impl<'a> Writer<'a> {
         let preserved = saved.and_then(|s| s.preserved.as_deref());
         if let Some(properties) = preserved {
             self.properties(id, properties, class, false)?;
+        } else if object_kind == Kind::InputBox {
+            self.input_box_style(id)?;
         }
         // `GeoList.getStyleXML` ends with it
         if object_kind == Kind::List {
@@ -875,16 +861,66 @@ impl<'a> Writer<'a> {
         class: &str,
         before_matrix: bool,
     ) -> Result<(), ExportError> {
+        let mut input_box = class == "textfield" && !before_matrix;
         for tag in properties.for_class(class).iter().filter(|tag| {
             (class != "angle" || !tag.is_angle_style())
                 && (tag.name == "eigenvectors") == before_matrix
                 // the coordinate style of the construction is written by `coordinate_style`
                 && tag.name != "coordStyle"
-                // and the symbolic mode of a number or a list by `symbolic_mode`
-                && (tag.name != "symbolic" || !matches!(class, "numeric" | "angle" | "list"))
+                // and the symbolic mode of a number, a list or an input box by `symbolic_mode`
+                && (tag.name != "symbolic"
+                    || !matches!(class, "numeric" | "angle" | "list" | "textfield"))
+                && (tag.name != "contentSerif" || class != "textfield")
                 && (tag.name != "spreadsheetTrace" || self.presentation.traces.is_none())
         }) {
+            if input_box && matches!(tag.name, "textAlign" | "tempUserInput") {
+                self.input_box_style(id)?;
+                input_box = false;
+            }
             self.property(id, tag)?;
+        }
+        if input_box {
+            self.input_box_style(id)?;
+        }
+        Ok(())
+    }
+
+    fn rounding(&mut self, id: Id, saved: Option<&super::ObjectStyle>) -> Result<(), ExportError> {
+        match saved.and_then(|style| style.rounding) {
+            Some(Rounding::Decimals(digits)) => {
+                self.xml.val("decimals", &digits.to_string())?;
+            }
+            // GeoList forwards figures to anonymous texts while loading,
+            // but its XML writer always uses the decimals branch.
+            Some(Rounding::SignificantFigures(_)) if self.c.kind(id) == Kind::List => {}
+            Some(Rounding::SignificantFigures(digits)) => {
+                self.xml.val("significantfigures", &digits.to_string())?;
+            }
+            None => {}
+        }
+        Ok(())
+    }
+
+    /// The tags `GeoInputBox.getStyleXML` writes between those of the button
+    /// and the alignment: the font of the content only beside the mode.
+    fn input_box_style(&mut self, id: Id) -> Result<(), ExportError> {
+        let saved = self
+            .presentation
+            .object_styles
+            .get(self.c.label(id))
+            .copied();
+        self.rounding(id, saved)?;
+        if self.c.symbolic_mode(id) {
+            self.symbolic_mode(id)?;
+            let serif = crate::FileTags::new("textfield", saved, self.c.appearance(id))
+                .attr("contentSerif", "val")
+                != Some("false");
+            self.xml.charge_items(1)?;
+            self.xml.val("contentSerif", &serif.to_string())?;
+        }
+        let length = self.c.input_box_style(id).length;
+        if length != geo_kernel::kernel::control::InputBoxStyle::default().length {
+            self.xml.val("length", &length.to_string())?;
         }
         Ok(())
     }
@@ -902,7 +938,7 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    /// `<symbolic>` of a number or a list in symbolic mode
+    /// `<symbolic>` of a number, a list or an input box in symbolic mode
     /// (`XMLBuilder.appendSymbolicMode`).
     fn symbolic_mode(&mut self, id: Id) -> Result<(), ExportError> {
         if self.c.symbolic_mode(id) {
