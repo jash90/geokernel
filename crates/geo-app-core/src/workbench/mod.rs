@@ -1959,6 +1959,7 @@ impl Workbench {
                     .restore_conic_intersection_order(&order, true);
             }
         }
+        self.construction.restart_locus_copies();
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -3041,7 +3042,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
-            self.construction.settle_tangents(id);
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {
@@ -3223,6 +3224,8 @@ mod late_line_tests;
 mod late_reader_tests;
 #[cfg(test)]
 mod late_tests;
+#[cfg(test)]
+mod locus_copy_tests;
 #[cfg(test)]
 mod locus_tests;
 mod options;

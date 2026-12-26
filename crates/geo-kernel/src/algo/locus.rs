@@ -79,10 +79,14 @@ pub(crate) const HEADLESS_VIEW: [f64; 6] = [-4.3, 11.700000000000001, -5.7, 6.3,
 /// `AlgoLocusND.MAX_X_PIXEL_DIST` and `MAX_Y_PIXEL_DIST`.
 const MAX_PIXEL_DIST: f64 = 5.0;
 
+#[path = "locus/copy.rs"]
+mod copy;
 #[path = "locus/list_trace.rs"]
 mod list_trace;
 #[path = "locus/numeric.rs"]
 mod numeric;
+use copy::Place;
+pub(crate) use copy::{CopyKey, LocusCopy};
 use list_trace::TracePath;
 pub(crate) use numeric::NumericLocus;
 
@@ -296,7 +300,8 @@ impl Construction {
                 dirty.insert(i);
             }
         }
-        self.propagate_dirty(dirty, 0);
+        // The reference samples the loci at fewer changes of the view.
+        self.resample_loci(dirty);
     }
 
     /// The graphics window the view-dependent objects read.
@@ -1206,12 +1211,13 @@ fn record_path(c: &mut Construction, q: Id, p: Id, owner: Id) -> LocusData {
         def,
         state,
         chain: &chain,
+        part: 0,
     };
     let path = TracePath::new(path);
     if c.list_paths.samples_independently(owner) {
         list_trace::record(c, &mut trace, path)
     } else {
-        trace.sample(c, &path, MIN_STEPS, false)
+        trace.sample(c, &path, MIN_STEPS)
     }
 }
 
@@ -1222,16 +1228,12 @@ struct PathTrace<'a> {
     def: PathDef,
     state: PathState,
     chain: &'a [usize],
+    /// The number of the list element that is sampled, zero without one.
+    part: usize,
 }
 
 impl PathTrace<'_> {
-    fn sample(
-        &self,
-        c: &mut Construction,
-        path: &TracePath,
-        min_steps: usize,
-        sublocus: bool,
-    ) -> LocusData {
+    fn sample(&self, c: &mut Construction, path: &TracePath, min_steps: usize) -> LocusData {
         let Self {
             q,
             p,
@@ -1239,6 +1241,7 @@ impl PathTrace<'_> {
             def,
             state,
             chain,
+            part,
         } = *self;
         let (min, max, closed, on_points) = {
             let g = path.geometry(c);
@@ -1266,21 +1269,33 @@ impl PathTrace<'_> {
         // The macro keeps the original AlgoPointOnPath even when its copy
         // of P has been assigned a different path by AlgoLocusList.
         st = def.update(c, &st);
-        // lines start at 0 rather than at an infinite end
-        if !min.is_finite() && 0.0 < max {
-            st.set_t(0.0);
-        } else {
-            st.set_t(min);
-        }
-        if let Some(id) = path.object() {
-            path::freeze_line_start(c, id, owner);
-        }
-        let copy = PathCopy {
+        let mut copy = PathCopy {
             id: p,
             path,
             st,
             on_points: on_points.clone(),
         };
+        let key = (owner.0, part);
+        let started = c.start_copy(key, chain, |c, place| {
+            let mut copy = copy.clone();
+            if let Some(Place::Path(last)) = place {
+                copy.st = def.update(c, &last);
+            }
+            copy.apply(c);
+        });
+        if !started {
+            saved.restore(c, chain);
+            return LocusData::default();
+        }
+        // lines start at 0 rather than at an infinite end
+        if !min.is_finite() && 0.0 < max {
+            copy.st.set_t(0.0);
+        } else {
+            copy.st.set_t(min);
+        }
+        if let Some(id) = path.object() {
+            path::freeze_line_start(c, id, owner);
+        }
         let mut mover = Mover::new(copy.st.parameter(), min, max, closed, false, min_steps);
         if let Some(points) = on_points {
             mover.points = Some(LocusMoves {
@@ -1289,14 +1304,19 @@ impl PathTrace<'_> {
                 last_no_line_to: false,
             });
         }
-        let data = sample(
-            c,
-            (q, (!sublocus).then_some(owner)),
-            chain,
-            copy,
-            mover,
-            false,
-        );
+        let mut begin = c.copy_begin(key).map(|place| {
+            let mut begin = copy.clone();
+            match place {
+                Some(Place::Path(st)) => begin.st = st,
+                _ => begin.st.set_undefined(),
+            }
+            begin
+        });
+        let owner = (part == 0).then_some(owner);
+        let data = sample(c, (q, owner), chain, (&mut copy, &mut begin), mover, false);
+        if let Some(begin) = begin {
+            c.finish_copy(key, Place::Path(begin.st), Place::Path(copy.st));
+        }
         saved.restore(c, chain);
         data
     }
@@ -1304,7 +1324,7 @@ impl PathTrace<'_> {
 
 /// `AlgoLocusSliderND.compute` for `Locus(Q, slider)`.
 fn record_slider(c: &mut Construction, q: Id, a: Id, owner: Id) -> LocusData {
-    let (Some((min, max)), Value::Number(_)) = (c.slider_interval(a), c.value(a)) else {
+    let (Some((min, max)), Value::Number(live)) = (c.slider_interval(a), c.value(a)) else {
         return LocusData::default();
     };
     // An assigned infinity widens the interval without end: no step of the
@@ -1324,14 +1344,48 @@ fn record_slider(c: &mut Construction, q: Id, a: Id, owner: Id) -> LocusData {
     let Some(saved) = Saved::with_expression_results(c, &ids) else {
         return LocusData::default();
     };
-    let copy = SliderCopy {
+    let mut copy = SliderCopy {
         id: a,
         min,
         max,
         value: min,
     };
+    let key = (owner.0, 0);
+    let started = c.start_copy(key, &chain, |c, place| {
+        let mut copy = copy.clone();
+        copy.value = match place {
+            Some(Place::Number(last)) => last,
+            _ => live,
+        };
+        copy.apply(c);
+    });
+    if !started {
+        saved.restore(c, &chain);
+        return LocusData::default();
+    }
     let mover = Mover::new(min, min, max, false, true, MIN_STEPS);
-    let data = sample(c, (q, Some(owner)), &chain, copy, mover, true);
+    let mut begin = c.copy_begin(key).map(|place| {
+        let mut begin = copy.clone();
+        // the value of a new `GeoNumeric`
+        let value = if let Some(Place::Number(value)) = place {
+            value
+        } else {
+            0.0
+        };
+        begin.calc(c, value);
+        begin
+    });
+    let data = sample(
+        c,
+        (q, Some(owner)),
+        &chain,
+        (&mut copy, &mut begin),
+        mover,
+        true,
+    );
+    if let Some(begin) = begin {
+        c.finish_copy(key, Place::Number(begin.value), Place::Number(copy.value));
+    }
     saved.restore(c, &chain);
     data
 }
@@ -2047,13 +2101,10 @@ impl Branches {
 
     fn step(&mut self, c: &mut Construction, i: usize) {
         let def = c.defs[i];
-        // The tangent at a path point of its own conic is the raw polar, also
-        // where the coordinates overflow. Other tangents follow the live pair
-        // only in the continuous mode (DIFFERENCES.md). Intersect(tangent,
-        // conic) reads the contact from this helper directly. Saved puts the
-        // live state back even on work exhaustion.
-        let tangent = super::TangentDef::of(def);
-        if let Some(d) = tangent.filter(|d| c.continuous() || d.at_path_point(c)) {
+        // The pair has the state of the copy (`start_copy`), from which
+        // Intersect(tangent, conic) reads the contact. Saved puts the live
+        // state back even on work exhaustion.
+        if let Some(d) = super::TangentDef::of(def) {
             c.update_tangent(i, d);
             return;
         }
@@ -2271,11 +2322,13 @@ impl<M: Moving> Run<'_, M> {
 
 /// The sampling loop of `AlgoLocusND.compute` and, with `slider`,
 /// `AlgoLocusSliderND.compute`. All turns share the work and point limits.
+/// `begin` is where the last curve through tangents began (`startPPos`), to
+/// which `copy` goes back when the point is defined nowhere.
 fn sample<M: Moving>(
     c: &mut Construction,
     (q, owner): (Id, Option<Id>),
     chain: &[usize],
-    mut copy: M,
+    (copy, begin): (&mut M, &mut Option<M>),
     mover: Mover,
     slider: bool,
 ) -> LocusData {
@@ -2320,7 +2373,7 @@ fn sample<M: Moving>(
     // a point on a path is joined when either coordinate step is small
     // enough in a shown view, a point of a slider when both are
     let either = !slider;
-    let mut prev_defined = run.update(c, &copy).is_some();
+    let mut prev_defined = run.update(c, copy).is_some();
     let max_loops = 2 * MAX_POINTS * views;
     let mut loops = 0;
     // GeoLocusND.MAX_PATH_RUNS uses a strict bound with a one-based counter.
@@ -2338,7 +2391,7 @@ fn sample<M: Moving>(
             let jump = !run.mover.next();
             copy.calc(c, run.mover.param());
             let mut step_changed = false;
-            let mut qv = run.update(c, &copy);
+            let mut qv = run.update(c, copy);
             if let Some(v) = qv {
                 if !jump {
                     // make steps smaller until the distance to the last point
@@ -2352,7 +2405,7 @@ fn sample<M: Moving>(
                         run.mover.step_back();
                         run.mover.next();
                         copy.calc(c, run.mover.param());
-                        qv = run.update(c, &copy);
+                        qv = run.update(c, copy);
                         match qv {
                             Some(next) => cur = next,
                             None => break,
@@ -2399,13 +2452,13 @@ fn sample<M: Moving>(
         if run.exhausted {
             return LocusData::default();
         }
-        let Some(start) = run.start.as_ref() else {
+        let Some(start) = run.start.as_ref().or(begin.as_ref()) else {
             return LocusData::default();
         };
         // put the copy back at its start and look at Q there; an undefined Q
         // differs from any point, as its NaN coordinates do upstream
         copy.back_to(c, start);
-        let v = run.update(c, &copy).unwrap_or((f64::NAN, f64::NAN));
+        let v = run.update(c, copy).unwrap_or((f64::NAN, f64::NAN));
         if run.exhausted {
             return LocusData::default();
         }
@@ -2425,13 +2478,19 @@ fn sample<M: Moving>(
         }
         run.mover.reset_start();
     };
+    if !run.found {
+        return LocusData::default();
+    }
+    if begin.is_some() {
+        begin.clone_from(&run.start);
+    }
     // An optimizer of the copy moves the live number it searches over, so
     // the first sample updates this locus again while it is being sampled:
     // the points above are those of that inner run. The outer run goes on
     // with the optimum of its first sample, where the inner one left the
     // mover, at the start with no step left.
     if v.0.is_finite() && v.1.is_finite() && moves_live_number(c, chain) {
-        if let Some(first) = run.optimized(c, &copy) {
+        if let Some(first) = run.optimized(c, copy) {
             let line_to = run.distance_small(first, either);
             run.insert(first, line_to);
             run.mover.bigger();

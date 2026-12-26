@@ -65,6 +65,7 @@ impl Construction {
     pub fn carry_tangents_from(&mut self, old: &Construction) {
         self.carry_animations_from(old);
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
+        let mut carried = BTreeMap::new();
         // The slots after a deleted pair move together.
         let mut shift = 0;
         for slot in 0..self.tangent_outputs.len() {
@@ -84,11 +85,13 @@ impl Construction {
                 continue;
             };
             shift = from.wrapping_sub(slot);
+            carried.insert(from, slot);
             let state = old.tangent_outputs[from].state;
             if state.same_place(&self.tangent_outputs[slot].state) {
                 self.set_tangents(slot, state);
             }
         }
+        self.carry_locus_copies_from(old, &carried);
     }
 
     /// The first slots of the pairs of tangents that depend on `id`, and the
@@ -110,8 +113,24 @@ impl Construction {
         (pairs, seen)
     }
 
-    /// `updateCascade` of `id` with the value it has decides the order of the
-    /// pairs below it that is still open.
+    /// `updateCascade` of the objects `ids` with the values they have.
+    pub fn update_again(&mut self, ids: &[Id]) {
+        for &id in ids {
+            self.settle_tangents(id);
+        }
+        self.recalculate_loci_below(ids);
+    }
+
+    fn recalculate_loci_below(&mut self, ids: &[Id]) {
+        self.recalculate_loci(|c| {
+            let below = ids.iter().map(|&id| c.tangents_below(id).1);
+            let below: Vec<_> = below.collect();
+            move |locus| below.iter().any(|below| below[locus])
+        });
+    }
+
+    /// Decides the order of the pairs below `id` that is still open, as its
+    /// `updateCascade` does.
     pub fn settle_tangents(&mut self, id: Id) {
         let mut outputs = self.tangent_outputs.iter().enumerate();
         if !outputs.any(|(slot, output)| output.helper == slot && output.state.is_open()) {
@@ -123,13 +142,16 @@ impl Construction {
         }
     }
 
-    /// `Construction.updateConstruction` updates every pair once.
+    /// `Construction.updateConstruction` updates every pair and locus once.
     pub fn settle_all_tangents(&mut self) {
         for slot in 0..self.tangent_outputs.len() {
             if self.tangent_outputs[slot].helper == slot {
                 self.settle_pair(slot, |_| false);
             }
         }
+        // shortcut: a locus below a random number, which the caller draws
+        // again, is recalculated twice; count both as one when it matters
+        self.recalculate_all_loci();
     }
 
     fn settle_pair(&mut self, slot: usize, over_conic: impl Fn(Id) -> bool) {
@@ -250,6 +272,11 @@ impl Construction {
             self.set_tangents(slot, state);
         }
         self.set_conic_intersections_continuous(continuous);
+        if !same_algorithm {
+            self.restart_locus_copies();
+        } else if let Some(target) = self.id(&old.target) {
+            self.recalculate_loci_below(&[target]);
+        }
     }
 
     /// The objects that a file with a new definition of `target` makes at their
@@ -339,7 +366,7 @@ impl Construction {
         // without continuity.
         let continuous = self.continuous();
         self.set_conic_intersections_continuous(false);
-        self.propagate_dirty(dirty, 0);
+        self.resample_loci(dirty);
         self.set_conic_intersections_continuous(continuous);
     }
 }

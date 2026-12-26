@@ -534,9 +534,13 @@ fn slider_tangent(circle: &str, point: &str, traced: &str, continuous: bool) -> 
     c
 }
 
+/// Each edit ends at the construction it started from. The two tangents of the
+/// copy change places with an update in the default mode, so three moves
+/// exchange them and four do not (`tangentlocus-slider-001`), and an undefined
+/// point leaves them (`tangentlocus-undefined-003`). In the continuous mode
+/// they follow the circle; that was recorded with a harness patched by hand.
 #[test]
-fn a_tangent_locus_does_not_depend_on_earlier_updates() {
-    // each edit ends at the construction it started from
+fn the_tangents_of_a_locus_go_on_from_the_last_update() {
     type Edit = fn(&mut Construction);
     let edits: [(&str, Edit); 3] = [
         ("the reflected point", |c| {
@@ -545,7 +549,7 @@ fn a_tangent_locus_does_not_depend_on_earlier_updates() {
             }
         }),
         ("the circle", |c| {
-            // a pair in continuous mode comes back after the second round
+            // the live pair in continuous mode comes back after two rounds
             for (x, y) in [(0.0, 1.0), (0.0, 0.0), (0.0, 1.0), (0.0, 0.0)] {
                 c.move_point(id(c, "O"), x, y).unwrap();
             }
@@ -569,7 +573,10 @@ fn a_tangent_locus_does_not_depend_on_earlier_updates() {
             }
         }
     }
-    assert_eq!(changed, []);
+    assert_eq!(
+        changed,
+        [("the reflected point", false), ("the circle", true)]
+    );
 }
 
 /// The values are recorded from the reference in continuous mode.
@@ -610,12 +617,15 @@ fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
         let turning = "((n+1)*cos(a),(n+1)*sin(a))";
         let mut c = slider_tangent("Circle(O,1)", turning, second, continuous);
         script::exec(&mut c, "m=Locus(Q,a)").unwrap();
-        let before = points(&c, "l");
+        let [before, other] = ["l", "m"].map(|label| points(&c, label));
         c.set_number(id(&c, "n"), 0.0).unwrap();
         assert!(c.locus(id(&c, "l")).unwrap().defined);
         assert_eq!(points(&c, "l"), points(&c, "m"));
+        // the first update that has two tangents again exchanges them
         c.set_number(id(&c, "n"), 1.0).unwrap();
-        assert_eq!(points(&c, "l"), before);
+        assert_eq!(points(&c, "l"), other);
+        c.set_number(id(&c, "n"), 1.0).unwrap();
+        assert_eq!(points(&c, "l"), if continuous { other } else { before });
 
         // only the first sample is on the circle
         let mut c = slider_tangent("Circle(O,1)", "(a+4,0)", second, continuous);
@@ -625,10 +635,10 @@ fn a_locus_keeps_the_second_tangent_of_a_point_that_reaches_the_circle() {
     }
 }
 
-/// Without two tangent points at the live position the samples have a fixed
-/// order in the default mode, and in the continuous mode the order of the pair
-/// that was there before. The latter was recorded with a harness patched by
-/// hand.
+/// Moves of the slider from the outside into the circle and through it to the
+/// other side leave the tangents of the copy, and the way back exchanges them
+/// in the default mode (`tangentlocus-slider-001`, `-004`). The continuous mode
+/// was recorded with a harness patched by hand.
 #[test]
 fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
     for continuous in [false, true] {
@@ -637,32 +647,37 @@ fn a_tangent_locus_keeps_its_branch_while_the_point_is_inside_the_circle() {
             let before = points(&c, "l");
             // P is on the circle at -1.2 and -2.8, just outside it at
             // -2.800001, and inside at -2
-            for a in [-1.2, -2.0, -2.8, -2.800001, -4.0, 0.0] {
+            for a in [-1.2, -2.0, -2.8, -2.800001, -4.0] {
                 c.set_number(id(&c, "a"), a).unwrap();
                 assert_eq!(points(&c, "l"), before, "{traced} at {a}, {continuous}");
             }
+            c.set_number(id(&c, "a"), 0.0).unwrap();
+            assert_eq!(points(&c, "l") == before, continuous, "{traced}");
         }
     }
 }
 
-/// A pair that changed places loses its order when the circle vanishes. The
-/// pinned GeoGebra has these samples from the second update without the circle
-/// on.
+/// Without a circle at the live position the tangents of the copy still change
+/// places with each update. The pinned GeoGebra has these samples.
 #[test]
-fn a_tangent_locus_starts_in_the_natural_order_without_its_circle() {
-    for (traced, count, x, y) in [
-        ("Q", 230, -2.102, -3.677),
-        ("Reflect(A,g_2)", 200, 1.271, 0.419),
+fn the_tangents_of_a_locus_change_places_without_the_live_circle() {
+    for (traced, counts) in [
+        ("Q", [203, 240, 203, 230]),
+        ("Reflect(A,g_2)", [219, 182, 219, 200]),
     ] {
         // the pair changes places in the continuous mode
         let mut c = slider_tangent("Circle(O,If(a<2,1))", "(a+2,0.5)", traced, true);
         c.set_number(id(&c, "a"), -4.0).unwrap();
         c.set_conic_intersections_continuous(false);
-        c.set_number(id(&c, "a"), 3.0).unwrap();
+        script::exec(&mut c, "m=Locus(T,a)").unwrap();
+        let mut found = vec![points(&c, "m").len()];
+        for a in [3.0, 3.5] {
+            c.set_number(id(&c, "a"), a).unwrap();
+            found.push(points(&c, "m").len());
+        }
         c.move_point(id(&c, "A"), 1.0, 2.0).unwrap();
-        let samples = points(&c, "l");
-        assert_eq!(samples.len(), count, "{traced}");
-        assert!((samples[0].0 - x).abs() < 1e-3 && (samples[0].1 - y).abs() < 1e-3);
+        found.push(points(&c, "m").len());
+        assert_eq!(found, counts, "{traced}");
     }
 }
 
