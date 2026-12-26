@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<command name="StickGraph">
+	<input a0="{-5.32}" a1="{4}"/>
+	<output a0="stick0"/>
+</command>
+<element type="numeric" label="stick0">
+	<value val="4"/>
+	<lineStyle thickness="1" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-5.32}" a1="{-4}" a2="0.4"/>
+	<output a0="bar0"/>
+</command>
+<element type="numeric" label="bar0">
+	<value val="1.6"/>
+	<lineStyle thickness="1" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-4.56}" a1="{4}"/>
+	<output a0="stick1"/>
+</command>
+<element type="numeric" label="stick1">
+	<value val="4"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-4.56}" a1="{-4}" a2="0.4"/>
+	<output a0="bar1"/>
+</command>
+<element type="numeric" label="bar1">
+	<value val="1.6"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-3.80}" a1="{4}"/>
+	<output a0="stick2"/>
+</command>
+<element type="numeric" label="stick2">
+	<value val="4"/>
+	<lineStyle thickness="9" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-3.80}" a1="{-4}" a2="0.4"/>
+	<output a0="bar2"/>
+</command>
+<element type="numeric" label="bar2">
+	<value val="1.6"/>
+	<lineStyle thickness="9" type="0" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-3.04}" a1="{4}"/>
+	<output a0="stick3"/>
+</command>
+<element type="numeric" label="stick3">
+	<value val="4"/>
+	<lineStyle thickness="1" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-3.04}" a1="{-4}" a2="0.4"/>
+	<output a0="bar3"/>
+</command>
+<element type="numeric" label="bar3">
+	<value val="1.6"/>
+	<lineStyle thickness="1" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-2.28}" a1="{4}"/>
+	<output a0="stick4"/>
+</command>
+<element type="numeric" label="stick4">
+	<value val="4"/>
+	<lineStyle thickness="4" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-2.28}" a1="{-4}" a2="0.4"/>
+	<output a0="bar4"/>
+</command>
+<element type="numeric" label="bar4">
+	<value val="1.6"/>
+	<lineStyle thickness="4" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-1.52}" a1="{4}"/>
+	<output a0="stick5"/>
+</command>
+<element type="numeric" label="stick5">
+	<value val="4"/>
+	<lineStyle thickness="9" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-1.52}" a1="{-4}" a2="0.4"/>
+	<output a0="bar5"/>
+</command>
+<element type="numeric" label="bar5">
+	<value val="1.6"/>
+	<lineStyle thickness="9" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{-0.76}" a1="{4}"/>
+	<output a0="stick6"/>
+</command>
+<element type="numeric" label="stick6">
+	<value val="4"/>
+	<lineStyle thickness="1" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{-0.76}" a1="{-4}" a2="0.4"/>
+	<output a0="bar6"/>
+</command>
+<element type="numeric" label="bar6">
+	<value val="1.6"/>
+	<lineStyle thickness="1" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{0.00}" a1="{4}"/>
+	<output a0="stick7"/>
+</command>
+<element type="numeric" label="stick7">
+	<value val="4"/>
+	<lineStyle thickness="4" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{0.00}" a1="{-4}" a2="0.4"/>
+	<output a0="bar7"/>
+</command>
+<element type="numeric" label="bar7">
+	<value val="1.6"/>
+	<lineStyle thickness="4" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{0.76}" a1="{4}"/>
+	<output a0="stick8"/>
+</command>
+<element type="numeric" label="stick8">
+	<value val="4"/>
+	<lineStyle thickness="9" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{0.76}" a1="{-4}" a2="0.4"/>
+	<output a0="bar8"/>
+</command>
+<element type="numeric" label="bar8">
+	<value val="1.6"/>
+	<lineStyle thickness="9" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{1.52}" a1="{4}"/>
+	<output a0="stick9"/>
+</command>
+<element type="numeric" label="stick9">
+	<value val="4"/>
+	<lineStyle thickness="1" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{1.52}" a1="{-4}" a2="0.4"/>
+	<output a0="bar9"/>
+</command>
+<element type="numeric" label="bar9">
+	<value val="1.6"/>
+	<lineStyle thickness="1" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{2.28}" a1="{4}"/>
+	<output a0="stick10"/>
+</command>
+<element type="numeric" label="stick10">
+	<value val="4"/>
+	<lineStyle thickness="4" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{2.28}" a1="{-4}" a2="0.4"/>
+	<output a0="bar10"/>
+</command>
+<element type="numeric" label="bar10">
+	<value val="1.6"/>
+	<lineStyle thickness="4" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{3.04}" a1="{4}"/>
+	<output a0="stick11"/>
+</command>
+<element type="numeric" label="stick11">
+	<value val="4"/>
+	<lineStyle thickness="9" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{3.04}" a1="{-4}" a2="0.4"/>
+	<output a0="bar11"/>
+</command>
+<element type="numeric" label="bar11">
+	<value val="1.6"/>
+	<lineStyle thickness="9" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{3.80}" a1="{4}"/>
+	<output a0="stick12"/>
+</command>
+<element type="numeric" label="stick12">
+	<value val="4"/>
+	<lineStyle thickness="1" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{3.80}" a1="{-4}" a2="0.4"/>
+	<output a0="bar12"/>
+</command>
+<element type="numeric" label="bar12">
+	<value val="1.6"/>
+	<lineStyle thickness="1" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{4.56}" a1="{4}"/>
+	<output a0="stick13"/>
+</command>
+<element type="numeric" label="stick13">
+	<value val="4"/>
+	<lineStyle thickness="4" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{4.56}" a1="{-4}" a2="0.4"/>
+	<output a0="bar13"/>
+</command>
+<element type="numeric" label="bar13">
+	<value val="1.6"/>
+	<lineStyle thickness="4" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StickGraph">
+	<input a0="{5.32}" a1="{4}"/>
+	<output a0="stick14"/>
+</command>
+<element type="numeric" label="stick14">
+	<value val="4"/>
+	<lineStyle thickness="9" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="BarChart">
+	<input a0="{5.32}" a1="{-4}" a2="0.4"/>
+	<output a0="bar14"/>
+</command>
+<element type="numeric" label="bar14">
+	<value val="1.6"/>
+	<lineStyle thickness="9" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+</construction>
+</geogebra>

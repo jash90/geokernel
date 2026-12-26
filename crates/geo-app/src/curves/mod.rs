@@ -30,7 +30,7 @@
 //! - a curve whose drawing lies outside the area costs only that test, and
 //!   a view whose pixels the coordinates cannot tell apart draws nothing.
 
-mod key;
+pub(crate) mod key;
 pub(crate) mod parts;
 
 use eframe::egui::emath::TSTransform;
@@ -463,6 +463,8 @@ struct Cache {
     entries: HashMap<String, Entry>,
     /// What each function depends on, for this generation.
     closures: HashMap<Id, Closure>,
+    /// The replaced definitions `closures` was found after.
+    definitions: u64,
 }
 
 /// How a kept plot relates to the current view.
@@ -613,6 +615,11 @@ impl Curves {
         let mut guard = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         // The fields are borrowed apart from each other.
         let cache = &mut *guard;
+        let definitions = geo_kernel::plot::definitions(c);
+        if cache.definitions != definitions {
+            cache.closures.clear();
+            cache.definitions = definitions;
+        }
         let label = c.label(id);
         let data = match c.value(id) {
             Value::Conic { .. } => key::conic_data(&c.conic(id)?),

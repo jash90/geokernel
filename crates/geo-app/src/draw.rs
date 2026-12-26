@@ -24,6 +24,7 @@ use geo_app_core::fill::FillImage;
 use geo_app_core::geom;
 use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::vector;
+use geo_kernel::kernel::appearance::default_label_mode;
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Kind, Value};
 use geo_kernel::{ConicType, LocusPoint};
 use std::borrow::Cow;
@@ -107,6 +108,11 @@ mod fill_image;
 pub(crate) use fill_image::paint_button_picture;
 pub(crate) mod hatch;
 pub(crate) mod image;
+mod inequality;
+#[cfg(test)]
+mod inequality_tests;
+#[cfg(test)]
+mod label_tests;
 mod locus_label;
 #[cfg(test)]
 mod painting_tests;
@@ -319,7 +325,7 @@ pub fn paint_with_list_budget(
                 .cumulative_frame_nr_for(eframe::egui::ViewportId::ROOT),
         );
     let mut curves = None;
-    let mut regions_left = 2;
+    let mut regions = None;
     for layer in c.drawing_layers() {
         if c.images().len() != 0 {
             image::paint(painter, rect, c, t, Some(layer), scene.visible, scene.ghost);
@@ -335,7 +341,7 @@ pub fn paint_with_list_budget(
                 &mut curves,
                 charts.as_ref(),
                 list_items_left,
-                &mut regions_left,
+                &mut regions,
                 label_capacity,
             ),
         );
@@ -349,11 +355,11 @@ fn paint_layer<'c>(
     t: &ViewTransform,
     scene: &Scene,
     layer: u8,
-    (curves, charts, list_items_left, regions_left, label_capacity): (
+    (curves, charts, list_items_left, regions, label_capacity): (
         &mut Option<crate::curves::Curves>,
         Option<&charts::Frame<'_>>,
         &mut usize,
-        &mut usize,
+        &mut Option<inequality::Kept>,
         usize,
     ),
 ) {
@@ -741,6 +747,7 @@ fn paint_layer<'c>(
         let style = charts::Style {
             opacity,
             line_type: line_type(id),
+            point: style::point_radius(c, saved.and_then(|saved| saved.point_size), id) as f32,
             stroke: if outlined { stroke_color(id) } else { col },
             slices,
         };
@@ -766,14 +773,10 @@ fn paint_layer<'c>(
             }
         }
         if let Some(at) = frame.draw(c, id, chart, col, style) {
-            let local = at - origin;
             labels.push(label(
                 id,
                 Cow::Borrowed(c.label(id)),
-                (
-                    f64::from(local.x.trunc()),
-                    f64::from(local.y.trunc() + label_font()),
-                ),
+                at,
                 col,
                 Align2::LEFT_BOTTOM,
             ));
@@ -978,6 +981,18 @@ fn paint_layer<'c>(
             let Some(pts) = crate::hit::screen_vertices(c, id, t) else {
                 continue;
             };
+            if c.drawing_style(id).show_label {
+                // `DrawPolygon.update`: the mean of the vertices
+                let (x, y) = pts.iter().fold((0.0, 0.0), |(x, y), p| (x + p.0, y + p.1));
+                let n = pts.len() as f64;
+                labels.push(label(
+                    id,
+                    Cow::Borrowed(c.label(id)),
+                    ((x / n).trunc(), (y / n).trunc()),
+                    color(id),
+                    Align2::LEFT_BOTTOM,
+                ));
+            }
             let points: Vec<Pos2> = pts
                 .iter()
                 .map(|&(x, y)| origin + vec2(x as f32, y as f32))
@@ -1231,16 +1246,11 @@ fn paint_layer<'c>(
             let Some(locus) = c.locus(id).filter(|l| l.defined) else {
                 continue;
             };
-            let mut runs: Vec<Vec<fill::Point>> = vec![Vec::new()];
-            for point in geo_app_core::hit::canvas_locus_samples(&locus.points) {
-                if !point.line_to {
-                    runs.push(Vec::new());
-                }
-                let at = p(point.x, point.y);
-                if let Some(run) = runs.last_mut() {
-                    run.push((f64::from(at.x - origin.x), f64::from(at.y - origin.y)));
-                }
-            }
+            let mut runs: Vec<Vec<fill::Point>> = Vec::new();
+            locus_runs(&locus.points, p, rect, &mut Vec::new(), |run| {
+                let local = |at: &Pos2| (f64::from(at.x - origin.x), f64::from(at.y - origin.y));
+                runs.push(run.iter().map(local).collect());
+            });
             if let Some(region) = fill::Region::path(runs) {
                 paint_region(id, region, &fill, opacity);
             }
@@ -1249,7 +1259,7 @@ fn paint_layer<'c>(
             painter,
             c,
             &ids,
-            (t, origin),
+            (t, rect),
             stroke_color,
             line_type,
             scene.generation,
@@ -1350,21 +1360,26 @@ fn paint_layer<'c>(
                     );
                 }
             };
+            // The reference paints nothing of an area outside the view.
+            let on_canvas = |world: &[(f64, f64)]| {
+                let points: Vec<_> = world.iter().map(|&(x, y)| screen(x, y)).collect();
+                geo_app_core::hit::path_meets_view(&points, (w, h))
+            };
             if let Some(([a, b], f, g)) = c.integral_area(id) {
                 if a <= xmax && b >= xmin {
                     let frame = geo_kernel::plot::Frame::fit(t.view(), w, h);
-                    if let Some(contour) = geo_kernel::plot::area::integral(c, id, &frame) {
-                        draw_area(&contour);
+                    let contour = geo_kernel::plot::area::integral(c, id, &frame);
+                    if let Some(contour) = &contour {
+                        draw_area(contour);
                     }
-                    let mid = a.max(xmin).midpoint(b.min(xmax));
-                    if a != b && c.drawing_style(id).show_label {
-                        let front = c.function_value(f, mid).filter(|v| v.is_finite());
-                        let back = g.map_or(0.0, |g| geo_kernel::plot::area::value(c, g, mid));
-                        if let Some(front) = front {
+                    if c.drawing_style(id).show_label
+                        && contour.is_none_or(|contour| on_canvas(&contour))
+                    {
+                        if let Some(at) = integral_label(c, ([a, b], f, g), t, (w, h)) {
                             labels.push(label(
                                 id,
                                 Cow::Borrowed(c.label(id)),
-                                screen(mid, front.midpoint(back)),
+                                at,
                                 color(id),
                                 Align2::LEFT_BOTTOM,
                             ));
@@ -1372,14 +1387,18 @@ fn paint_layer<'c>(
                     }
                 }
             } else if let Some(sum) = c.sum_area(id) {
-                geo_kernel::plot::area::sum(c, id, window, |world| draw_area(&world));
+                let mut shown = false;
+                geo_kernel::plot::area::sum(c, id, window, |world| {
+                    draw_area(&world);
+                    shown |= on_canvas(&world);
+                });
                 let [a, b] = sum.bounds;
-                if c.drawing_style(id).show_label && [a, b].iter().all(|v| v.is_finite()) {
+                if c.drawing_style(id).show_label && shown {
                     let (x, y) = screen(a.midpoint(b), 0.0);
                     labels.push(label(
                         id,
                         Cow::Borrowed(c.label(id)),
-                        (x - 6.0, y - f64::from(label_font())),
+                        ((x + 0.5).floor() - 6.0, y.trunc() - f64::from(label_font())),
                         color(id),
                         Align2::LEFT_BOTTOM,
                     ));
@@ -1571,7 +1590,7 @@ fn paint_layer<'c>(
                         .appearance(id)
                         .label_mode()
                         .or_else(|| saved?.label_mode)
-                        .unwrap_or(0);
+                        .unwrap_or_else(|| default_label_mode(c, id));
                     let text = match slope::label(c, id, &triangle, mode) {
                         Some(text) => Cow::Owned(text),
                         None => Cow::Owned(
@@ -1608,10 +1627,20 @@ fn paint_layer<'c>(
         } else if let Value::FunctionNVar | Value::Function = value {
             // A Boolean function of one variable is a region as well
             // (`DrawInequality`).
-            let region = c.is_plane_inequality(id) || c.line_inequality(id).is_some();
-            if *regions_left > 0 && region {
-                *regions_left -= 1;
-                let frame = geo_kernel::plot::Frame::fit(v, w, h);
+            if c.is_plane_inequality(id) || c.line_inequality(id).is_some() {
+                let saved = scene.palette.imported_style(id);
+                // `showOnAxis`: only its intervals on the x-axis
+                let on_axis = c.line_inequality(id) == Some(false)
+                    && geo_app_core::properties::file_tag(c, saved, id, "showOnAxis", "val")
+                        == Some("true");
+                let kept =
+                    regions.get_or_insert_with(|| inequality::Kept::new(painter, rect, t, scene));
+                let Some(drawing) = kept.region(c, id, on_axis) else {
+                    continue;
+                };
+                // The area the drawing was made for: until it is made again
+                // it moves with the view.
+                let frame = drawing.frame;
                 let place = |sx, sy| {
                     let (x, y) = frame.screen_to_world(sx, sy);
                     p(x, y)
@@ -1619,19 +1648,15 @@ fn paint_layer<'c>(
                 // `DrawInequality`: the region in the fill of the object, at
                 // `DEFAULT_INEQUALITY_ALPHA` unless the file or the dialog
                 // set another.
-                let saved = scene.palette.imported_style(id);
-                if c.line_inequality(id) == Some(false)
-                    && geo_app_core::properties::file_tag(c, saved, id, "showOnAxis", "val")
-                        == Some("true")
-                {
-                    let axis = geo_kernel::plot::inequality::axis(c, id, &frame);
+                if on_axis {
+                    let axis = &drawing.axis;
                     let width = line_width(c, id, CURVE_WIDTH);
                     let radius = width * 2.0;
                     let stroke = Stroke::new(width, color(id));
                     let y = p(0.0, 0.0).y;
-                    let at = |x: f64| Pos2::new(origin.x + x as f32, y);
+                    let at = |x: f64| Pos2::new(place(x, 0.0).x, y);
                     if width > 0.0 {
-                        for [(left, start), (right, end)] in axis.runs {
+                        for &[(left, start), (right, end)] in &axis.runs {
                             let mut a = at(left);
                             let mut b = at(right);
                             a.x += if start { radius } else { 0.0 };
@@ -1640,7 +1665,7 @@ fn paint_layer<'c>(
                                 styled_path(painter, vec![a, b], stroke, line_type(id));
                             }
                         }
-                        for (x, closed) in axis.endpoints {
+                        for &(x, closed) in &axis.endpoints {
                             let fill = if closed {
                                 stroke.color
                             } else {
@@ -1658,8 +1683,7 @@ fn paint_layer<'c>(
                     .unwrap_or(INEQUALITY_OPACITY)
                     .clamp(0.0, 1.0);
                 let mut triangles = Vec::new();
-                let drawing = geo_kernel::plot::inequality::draw(c, id, &frame);
-                for polygon in drawing.fill {
+                for polygon in &drawing.fill {
                     let at = |(x, y)| {
                         let q = place(x, y);
                         let q = q - origin;
@@ -1672,9 +1696,7 @@ fn paint_layer<'c>(
                     let width = line_width(c, id, CURVE_WIDTH);
                     if width > 0.0 {
                         let stroke = Stroke::new(width, color(id));
-                        for (at, closed) in
-                            geo_kernel::plot::inequality::axis(c, id, &frame).endpoints
-                        {
+                        for &(at, closed) in &drawing.axis.endpoints {
                             let points = if of_y {
                                 [place(0.0, at), place(frame.width(), at)]
                             } else {
@@ -1695,19 +1717,17 @@ fn paint_layer<'c>(
                     let width = line_width(c, id, CURVE_WIDTH);
                     if width > 0.0 {
                         let stroke = Stroke::new(width, stroke_color(id));
-                        for (path, strict) in
-                            geo_kernel::plot::inequality::planar_borders(c, id, &frame)
-                        {
+                        for (path, strict) in &drawing.borders {
                             if let [(x1, y1), (x2, y2)] = path.as_slice() {
                                 dash::inequality_border(
                                     painter,
                                     [place(*x1, *y1), place(*x2, *y2)],
                                     stroke,
-                                    strict,
+                                    *strict,
                                 );
                             } else {
-                                let points = path.into_iter().map(|(x, y)| place(x, y)).collect();
-                                styled_path(painter, points, stroke, if strict { 10 } else { 0 });
+                                let points = path.iter().map(|&(x, y)| place(x, y)).collect();
+                                styled_path(painter, points, stroke, if *strict { 10 } else { 0 });
                             }
                         }
                     }
@@ -2158,7 +2178,19 @@ fn paint_layer<'c>(
         let keep_on_screen = clamp && (kind == Kind::Locus || near(sx, sy));
         // `labelOffsetX/Y` of the object, added to where its label goes.
         let (sx, sy) = match (scene.label_offset)(id) {
-            Some((ox, oy)) => (sx + ox as f32, sy + oy as f32),
+            Some((ox, oy)) => {
+                let (x, y) = (sx + ox as f32, sy + oy as f32);
+                // `Drawable.addLabelOffset`: a place outside the view is
+                // refused for an area, a chart and a slope.
+                let refused = (kind == Kind::Polygon
+                    || kind == Kind::Number && !geo_app_core::hit::is_slider(c, id))
+                    && !((5.0..=wf - 15.0).contains(&x) && (15.0..=hf - 5.0).contains(&y));
+                if refused {
+                    (sx, sy)
+                } else {
+                    (x, y)
+                }
+            }
             None => (sx, sy),
         };
         if !keep_on_screen && !near(sx, sy) {
@@ -2278,6 +2310,40 @@ fn curve_regions(
     }
 }
 
+/// Where the label of an integral goes: below the middle of the area on the
+/// screen, or inside it when it lies between two functions
+/// (`DrawIntegral.update`, `DrawIntegralFunctions.update`).
+fn integral_label(
+    c: &Construction,
+    ([a, b], f, g): ([f64; 2], Id, Option<Id>),
+    t: &ViewTransform,
+    (w, h): (f64, f64),
+) -> Option<(f64, f64)> {
+    let (left, _) = t.screen_to_world(0.0, 0.0);
+    let (right, _) = t.screen_to_world(w, 0.0);
+    // five units of the world, and five pixels between two functions
+    let pad = g.map_or(5.0, |_| 5.0 / t.xscale());
+    let (a, b) = (a.max(left - pad), b.min(right + pad));
+    let round = |v: f64| (v + 0.5).floor();
+    let screen = |x, y| t.world_to_screen(x, y);
+    let Some(g) = g else {
+        let x = round(screen(a, 0.0).0.midpoint(screen(b, 0.0).0)) - 6.0;
+        let y = screen(0.0, 0.0).1.trunc() - f64::from(label_font());
+        return ((b - a).abs() > 1e-8).then_some((x, y));
+    };
+    // `toClippedScreenCoordX`, `toClippedScreenCoordY`
+    let clip = |v: f64, size: f64| match round(v) {
+        _ if v < 0.0 => -1.0,
+        _ if v > size => size + 1.0,
+        pixel => pixel,
+    };
+    let x = round(clip(screen(a, 0.0).0, w).midpoint(clip(screen(b, 0.0).0, w)));
+    let at = t.screen_to_world(x, 0.0).0;
+    let [front, back] = [f, g].map(|side| geo_kernel::plot::area::value(c, side, at));
+    let y = clip(screen(0.0, front.midpoint(back)).1, h);
+    y.is_finite().then_some((x, y))
+}
+
 fn object_label<'a>(
     c: &'a Construction,
     id: Id,
@@ -2288,8 +2354,10 @@ fn object_label<'a>(
     use geo_kernel::kernel::control::resolve_label_mode;
 
     let appearance = c.appearance(id);
-    let Some(mode) = appearance.label_mode().or(saved_mode) else {
-        return base;
+    let mode = match appearance.label_mode().or(saved_mode) {
+        Some(mode) => mode,
+        None if c.kind(id) == Kind::Number => default_label_mode(c, id),
+        None => return base,
     };
     let caption = || {
         if let Some(raw) = appearance.caption.as_deref().or(saved_caption) {
@@ -2495,7 +2563,7 @@ fn paint_loci(
     painter: &Painter,
     c: &Construction,
     ids: &[Id],
-    (view, origin): (&ViewTransform, Pos2),
+    (view, rect): (&ViewTransform, Rect),
     color: impl Fn(Id) -> Color32,
     line_type: impl Fn(Id) -> i32,
     generation: u64,
@@ -2519,6 +2587,11 @@ fn paint_loci(
 
     let pixels_per_point = ctx.pixels_per_point();
     let options = ctx.tessellation_options(|o| *o);
+    let origin = rect.min;
+    let place = |x, y| {
+        let (sx, sy) = view.world_to_screen(x, y);
+        origin + vec2(sx as f32, sy as f32)
+    };
     for &id in ids {
         let Some(locus) = c.locus(id).filter(|l| l.defined) else {
             continue;
@@ -2528,26 +2601,14 @@ fn paint_loci(
         let style = line_type(id);
         if dash::is_dashed(style) || VECTOR.get() {
             let stroke = Stroke::new(width, color);
-            let flush = |run: &mut Vec<Pos2>| match run.as_slice() {
-                [] => {}
-                [at] => {
-                    painter.circle_filled(*at, width / 2.0, color);
-                    run.clear();
+            locus_runs(&locus.points, place, rect, run, |run| {
+                match run.as_slice() {
+                    [at] => {
+                        painter.circle_filled(*at, width / 2.0, color);
+                    }
+                    _ => dash::path(painter, std::mem::take(run), false, stroke, style),
                 }
-                _ => dash::path(painter, std::mem::take(run), false, stroke, style),
-            };
-            let mut run = Vec::new();
-            for sample in geo_app_core::hit::canvas_locus_samples(&locus.points) {
-                let (sx, sy) = view.world_to_screen(sample.x, sample.y);
-                let at = origin + vec2(sx as f32, sy as f32);
-                if !sample.line_to || !at.is_finite() {
-                    flush(&mut run);
-                }
-                if at.is_finite() && run.last() != Some(&at) {
-                    run.push(at);
-                }
-            }
-            flush(&mut run);
+            });
             continue;
         }
         let mesh = entries
@@ -2565,10 +2626,8 @@ fn paint_loci(
             .unwrap_or_else(|| {
                 let mesh = Arc::new(locus_mesh(
                     &locus.points,
-                    |x, y| {
-                        let (sx, sy) = view.world_to_screen(x, y);
-                        origin + vec2(sx as f32, sy as f32)
-                    },
+                    place,
+                    rect,
                     Stroke::new(width, color),
                     run,
                     (pixels_per_point, options),
@@ -2594,40 +2653,83 @@ fn paint_loci(
     }
 }
 
+/// Hands the paths of a locus to `draw`, each in `run`. A sample at most
+/// half a pixel from the one before it is no corner of its path
+/// (`GeneralPathClippedForCurvePlotter.drawTo`), nor is one between two
+/// others beyond the same edge of `area`.
+fn locus_runs(
+    points: &[LocusPoint],
+    place: impl Fn(f64, f64) -> Pos2,
+    area: Rect,
+    run: &mut Vec<Pos2>,
+    mut draw: impl FnMut(&mut Vec<Pos2>),
+) {
+    // more than half of the widest line
+    let area = area.expand(16.0);
+    let beyond = |at: Pos2| {
+        [
+            at.x < area.min.x,
+            at.x > area.max.x,
+            at.y < area.min.y,
+            at.y > area.max.y,
+        ]
+    };
+    let mut flush = |run: &mut Vec<Pos2>| {
+        if !run.is_empty() {
+            draw(run);
+            run.clear();
+        }
+    };
+    run.clear();
+    let mut last: Option<(Pos2, bool)> = None;
+    for sample in geo_app_core::hit::canvas_locus_samples(points) {
+        let at = place(sample.x, sample.y);
+        if !at.is_finite() {
+            flush(run);
+            last = None;
+            continue;
+        }
+        let near = |p: Pos2| (at.x - p.x).abs() <= 0.5 && (at.y - p.y).abs() <= 0.5;
+        if last.is_some_and(|(p, line)| line == sample.line_to && near(p)) {
+            continue;
+        }
+        last = Some((at, sample.line_to));
+        if !sample.line_to {
+            flush(run);
+        }
+        match run.as_mut_slice() {
+            [.., one] if *one == at => {}
+            [.., a, b] if (0..4).any(|i| [*a, *b, at].iter().all(|&p| beyond(p)[i])) => *b = at,
+            _ => run.push(at),
+        }
+    }
+    flush(run);
+}
+
 fn locus_mesh(
     points: &[LocusPoint],
-    p: impl Fn(f64, f64) -> Pos2,
+    place: impl Fn(f64, f64) -> Pos2,
+    area: Rect,
     stroke: Stroke,
     scratch: &mut Vec<Pos2>,
     (pixels_per_point, options): (f32, TessellationOptions),
 ) -> Mesh {
     let mut mesh = Mesh::default();
     let mut tess = Tessellator::new(pixels_per_point, options, [1, 1], Vec::new());
-    let mut run = PathShape::line(std::mem::take(scratch), stroke);
-    let mut flush = |run: &mut PathShape| {
-        match *run.points.as_slice() {
-            [] => {}
-            // Epaint collapses a zero-length segment. Draw its round stroke
-            // cap at the sample (CurvePlotterUtils.moveTo).
-            [at] => tess.tessellate_circle(
-                CircleShape::filled(at, stroke.width / 2.0, stroke.color),
-                &mut mesh,
-            ),
-            _ => tess.tessellate_path(run, &mut mesh),
+    let mut path = PathShape::line(Vec::new(), stroke);
+    locus_runs(points, place, area, scratch, |run| match *run.as_slice() {
+        // Epaint collapses a zero-length segment. Draw its round stroke
+        // cap at the sample (CurvePlotterUtils.moveTo).
+        [at] => tess.tessellate_circle(
+            CircleShape::filled(at, stroke.width / 2.0, stroke.color),
+            &mut mesh,
+        ),
+        _ => {
+            std::mem::swap(&mut path.points, run);
+            tess.tessellate_path(&path, &mut mesh);
+            std::mem::swap(&mut path.points, run);
         }
-        run.points.clear();
-    };
-    for pt in geo_app_core::hit::canvas_locus_samples(points) {
-        let at = p(pt.x, pt.y);
-        if !pt.line_to || !at.is_finite() {
-            flush(&mut run);
-        }
-        if at.is_finite() && run.points.last() != Some(&at) {
-            run.points.push(at);
-        }
-    }
-    flush(&mut run);
-    *scratch = run.points;
+    });
     mesh
 }
 
@@ -3030,6 +3132,7 @@ mod tests {
                 line_to: false,
             }],
             |x, y| Pos2::new(x as f32, y as f32),
+            Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0)),
             Stroke::new(CURVE_WIDTH, color),
             &mut Vec::new(),
             (1.0, TessellationOptions::default()),

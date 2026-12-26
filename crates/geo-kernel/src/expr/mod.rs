@@ -280,7 +280,10 @@ pub(crate) use lex::{is_name_char, number_end, plain_number};
 pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
 pub(crate) use list::{same_slots, Slot};
-pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS};
+pub use list::{
+    CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS,
+    MAX_PASS_CANVAS_LIST_ITEMS,
+};
 pub(crate) mod math;
 pub(crate) mod names;
 pub(crate) mod parse;
@@ -2883,6 +2886,10 @@ pub(crate) fn has_random(c: &Construction, d: ExprDef) -> bool {
         .nodes
         .iter()
         .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
+}
+
+pub(crate) fn random_stamp(c: &Construction, d: ExprDef) -> Option<u64> {
+    entry(c, d).draws.stamp()
 }
 
 pub(crate) fn restart_random_draws(c: &Construction, def: ExprDef) -> bool {

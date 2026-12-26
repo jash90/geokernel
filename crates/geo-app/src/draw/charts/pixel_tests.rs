@@ -35,7 +35,9 @@ pub(crate) fn open(name: &str) -> Workbench {
     wb
 }
 
-/// The recorded pixels `pixels` disagrees with by more than two levels.
+/// The recorded pixels `pixels` disagrees with by more than two levels, and at
+/// the edge of a dot, where each rasteriser covers a pixel by its own rule, by
+/// more than an eighth.
 pub(crate) fn differences(pixels: &[[u8; 3]], recorded: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     for line in recorded {
@@ -45,7 +47,8 @@ pub(crate) fn differences(pixels: &[[u8; 3]], recorded: &[&str]) -> Vec<String> 
         let rgb = u32::from_str_radix(word(), 16).unwrap();
         let [_, want @ ..] = rgb.to_be_bytes();
         let got = pixels[y * SIZE + x];
-        if got.iter().zip(want).any(|(a, b)| a.abs_diff(b) > 2) {
+        let allowed = if line.ends_with(", edge") { 32 } else { 2 };
+        if got.iter().zip(want).any(|(a, b)| a.abs_diff(b) > allowed) {
             let [r, g, b] = got;
             found.push(format!("{line}: {r:02x}{g:02x}{b:02x}"));
         }

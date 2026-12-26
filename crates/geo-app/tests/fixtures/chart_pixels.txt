@@ -281,3 +281,492 @@ file saved-button-look-002.xml
 66 23 6557d2 changed text, wider than its own caption
 62 83 6557d2 kept text, wider than its own caption
 62 143 ffffff deleted text, right of its own caption
+file saved-drawall-001.xml
+570 75 c0c0ff corner
+550 550 c0c0ff low
+60 540 c0c0ff left
+25 300 c0c0ff side
+300 25 c0c0ff top
+200 300 c0c0ff disc 1
+300 300 c0c0ff disc 2
+400 300 c0c0ff disc 3
+350 225 ffffff between discs
+475 450 ffffff outside
+file saved-drawall-002.xml
+300 250 c0c0ff inside
+300 400 ffffff outside
+225 222 c0c0ff above parabola at -1.5
+265 317 c0c0ff above parabola at -0.7
+300 345 c0c0ff above parabola at 0
+320 336 c0c0ff above parabola at 0.4
+365 252 c0c0ff above parabola at 1.3
+225 254 ffffff below parabola at -1.5
+265 335 ffffff below parabola at -0.7
+300 355 ffffff below parabola at 0
+320 348 ffffff below parabola at 0.4
+365 280 ffffff below parabola at 1.3
+220 179 c0c0ff below circle at -1.6
+255 162 c0c0ff below circle at -0.9
+315 156 c0c0ff below circle at 0.3
+360 168 c0c0ff below circle at 1.2
+220 167 ffffff above circle at -1.6
+255 152 ffffff above circle at -0.9
+315 146 ffffff above circle at 0.3
+360 158 ffffff above circle at 1.2
+file saved-drawall-003.xml
+300 300 ffffff hole
+450 150 ffffff outside
+440 257 c0c0ff in outer at 17
+447 255 ffffff out of outer at 17
+399 270 c0c0ff in inner at 17
+392 272 ffffff out of inner at 17
+350 163 c0c0ff in outer at 70
+353 155 ffffff out of outer at 70
+336 202 c0c0ff in inner at 70
+333 210 ffffff out of inner at 70
+206 188 c0c0ff in outer at 130
+201 182 ffffff out of outer at 130
+233 220 c0c0ff in inner at 130
+238 226 ffffff out of inner at 130
+163 350 c0c0ff in outer at 200
+155 353 ffffff out of outer at 200
+202 336 c0c0ff in inner at 200
+210 333 ffffff out of inner at 200
+350 437 c0c0ff in outer at 290
+353 445 ffffff out of outer at 290
+336 398 c0c0ff in inner at 290
+333 390 ffffff out of inner at 290
+file saved-drawall-004.xml
+300 200 c0c0ff inside
+400 200 ffffff outside
+240 215 c0c0ff above lower at -1.2
+240 241 ffffff below lower at -1.2
+240 185 c0c0ff below upper at -1.2
+240 159 ffffff above upper at -1.2
+270 274 c0c0ff above lower at -0.6
+270 290 ffffff below lower at -0.6
+270 126 c0c0ff below upper at -0.6
+270 110 ffffff above upper at -0.6
+300 295 c0c0ff above lower at 0
+300 305 ffffff below lower at 0
+300 105 c0c0ff below upper at 0
+300 95 ffffff above upper at 0
+318 288 c0c0ff above lower at 0.35
+318 300 ffffff below lower at 0.35
+318 112 c0c0ff below upper at 0.35
+318 100 ffffff above upper at 0.35
+355 228 c0c0ff above lower at 1.1
+355 252 ffffff below lower at 1.1
+355 172 c0c0ff below upper at 1.1
+355 148 ffffff above upper at 1.1
+file saved-drawall-005.xml
+300 275 c0c0ff inside
+379 275 ffffff outside
+50 247 ffffff above sine at -5
+50 257 ffffff below sine at -5
+50 293 ffffff below cosine at -5
+50 279 ffffff above cosine at -5
+250 336 c0c0ff above sine at -1
+250 348 ffffff below sine at -1
+250 280 c0c0ff below cosine at -1
+250 266 ffffff above cosine at -1
+285 308 c0c0ff above sine at -0.3
+285 322 ffffff below sine at -0.3
+285 257 c0c0ff below cosine at -0.3
+285 247 ffffff above cosine at -0.3
+310 283 c0c0ff above sine at 0.2
+310 297 ffffff below sine at 0.2
+310 256 c0c0ff below cosine at 0.2
+310 246 ffffff above cosine at 0.2
+file saved-drawall-007.xml
+34 193 e5ccbf stick type 0, 1: line 0
+34 100 993300 dot type 0, 1: centre
+31 100 9a9a9a dot type 0, 1: outer half of the rim, edge
+32 100 3c1b0a dot type 0, 1: inner half of the rim, edge
+30 100 ffffff dot type 0, 1: beside the rim
+24 367 debdac bar type 0, 1: line 0 of the left edge
+44 413 e5ccbf bar type 0, 1: line 0 of the right edge
+34 400 f5ebe6 bar type 0, 1: inside
+72 193 993300 stick type 0, 4: line 0
+72 100 993300 dot type 0, 4: centre
+68 100 9a9a9a dot type 0, 4: outer half of the rim, edge
+69 100 411d0a dot type 0, 4: inner half of the rim, edge
+67 100 ffffff dot type 0, 4: beside the rim
+62 367 993300 bar type 0, 4: line 0 of the left edge
+82 413 993300 bar type 0, 4: line 0 of the right edge
+72 400 f5ebe6 bar type 0, 4: inside
+110 193 993300 stick type 0, 9: line 0
+110 100 993300 dot type 0, 9: centre
+104 100 8d8d8d dot type 0, 9: outer half of the rim, edge
+105 100 3f1805 dot type 0, 9: inner half of the rim, edge
+103 100 ffffff dot type 0, 9: beside the rim
+100 367 993300 bar type 0, 9: line 0 of the left edge
+120 413 993300 bar type 0, 9: line 0 of the right edge
+110 400 f5ebe6 bar type 0, 9: inside
+148 195 e5ccbf stick type 10, 1: dash 0
+148 191 ffffff stick type 10, 1: gap 1
+148 100 993300 dot type 10, 1: centre
+145 100 9a9a9a dot type 10, 1: outer half of the rim, edge
+146 100 3c1b0a dot type 10, 1: inner half of the rim, edge
+144 100 ffffff dot type 10, 1: beside the rim
+138 370 debdac bar type 10, 1: dash 0 of the left edge
+138 374 f5ebe6 bar type 10, 1: gap 1 of the left edge
+158 411 e5ccbf bar type 10, 1: dash 0 of the right edge
+158 407 ffffff bar type 10, 1: gap 1 of the right edge
+148 400 f5ebe6 bar type 10, 1: inside
+186 187 993300 stick type 10, 4: dash 0
+186 182 ffffff stick type 10, 4: gap 1
+186 100 993300 dot type 10, 4: centre
+182 100 9a9a9a dot type 10, 4: outer half of the rim, edge
+183 100 411d0a dot type 10, 4: inner half of the rim, edge
+181 100 ffffff dot type 10, 4: beside the rim
+176 373 993300 bar type 10, 4: dash 0 of the left edge
+176 378 f5ebe6 bar type 10, 4: gap 1 of the left edge
+196 407 993300 bar type 10, 4: dash 0 of the right edge
+196 402 ffffff bar type 10, 4: gap 1 of the right edge
+186 400 f5ebe6 bar type 10, 4: inside
+224 183 993300 stick type 10, 9: dash 0
+224 177 ffffff stick type 10, 9: gap 1
+224 100 993300 dot type 10, 9: centre
+218 100 8d8d8d dot type 10, 9: outer half of the rim, edge
+219 100 3f1805 dot type 10, 9: inner half of the rim, edge
+217 100 ffffff dot type 10, 9: beside the rim
+214 366 993300 bar type 10, 9: dash 0 of the left edge
+214 373 f5ebe6 bar type 10, 9: gap 1 of the left edge
+234 403 993300 bar type 10, 9: dash 0 of the right edge
+234 397 ffffff bar type 10, 9: gap 1 of the right edge
+224 400 f5ebe6 bar type 10, 9: inside
+262 180 e5ccbf stick type 15, 1: dash 0
+262 172 ffffff stick type 15, 1: gap 1
+262 100 993300 dot type 15, 1: centre
+259 100 9a9a9a dot type 15, 1: outer half of the rim, edge
+260 100 3c1b0a dot type 15, 1: inner half of the rim, edge
+258 100 ffffff dot type 15, 1: beside the rim
+252 370 debdac bar type 15, 1: dash 0 of the left edge
+252 378 f5ebe6 bar type 15, 1: gap 1 of the left edge
+272 402 e5ccbf bar type 15, 1: dash 0 of the right edge
+272 394 ffffff bar type 15, 1: gap 1 of the right edge
+262 400 f5ebe6 bar type 15, 1: inside
+300 187 993300 stick type 15, 4: dash 0
+300 178 ffffff stick type 15, 4: gap 1
+300 100 993300 dot type 15, 4: centre
+296 100 9a9a9a dot type 15, 4: outer half of the rim, edge
+297 100 411d0a dot type 15, 4: inner half of the rim, edge
+295 100 ffffff dot type 15, 4: beside the rim
+290 377 993300 bar type 15, 4: dash 0 of the left edge
+290 386 f5ebe6 bar type 15, 4: gap 1 of the left edge
+310 409 993300 bar type 15, 4: dash 0 of the right edge
+310 400 ffffff bar type 15, 4: gap 1 of the right edge
+300 400 f5ebe6 bar type 15, 4: inside
+338 191 993300 stick type 15, 9: dash 0
+338 181 ffffff stick type 15, 9: gap 1
+338 100 993300 dot type 15, 9: centre
+332 100 8d8d8d dot type 15, 9: outer half of the rim, edge
+333 100 3f1805 dot type 15, 9: inner half of the rim, edge
+331 100 ffffff dot type 15, 9: beside the rim
+328 367 993300 bar type 15, 9: dash 0 of the left edge
+328 378 f5ebe6 bar type 15, 9: gap 1 of the left edge
+348 406 993300 bar type 15, 9: dash 0 of the right edge
+348 396 ffffff bar type 15, 9: gap 1 of the right edge
+338 400 f5ebe6 bar type 15, 9: inside
+376 196 ffffff stick type 20, 1: gap 0
+376 100 993300 dot type 20, 1: centre
+373 100 9a9a9a dot type 20, 1: outer half of the rim, edge
+374 100 3c1b0a dot type 20, 1: inner half of the rim, edge
+372 100 ffffff dot type 20, 1: beside the rim
+366 365 f5ebe6 bar type 20, 1: gap 0 of the left edge
+386 417 ffffff bar type 20, 1: gap 0 of the right edge
+376 400 f5ebe6 bar type 20, 1: inside
+414 194 993300 stick type 20, 4: dash 0
+414 191 ffffff stick type 20, 4: gap 1
+414 100 993300 dot type 20, 4: centre
+410 100 9a9a9a dot type 20, 4: outer half of the rim, edge
+411 100 411d0a dot type 20, 4: inner half of the rim, edge
+409 100 ffffff dot type 20, 4: beside the rim
+404 366 993300 bar type 20, 4: dash 0 of the left edge
+404 368 f5ebe6 bar type 20, 4: gap 1 of the left edge
+424 414 993300 bar type 20, 4: dash 0 of the right edge
+424 411 ffffff bar type 20, 4: gap 1 of the right edge
+414 400 f5ebe6 bar type 20, 4: inside
+452 192 993300 stick type 20, 9: dash 0
+452 189 ffffff stick type 20, 9: gap 1
+452 100 993300 dot type 20, 9: centre
+446 100 8d8d8d dot type 20, 9: outer half of the rim, edge
+447 100 3f1805 dot type 20, 9: inner half of the rim, edge
+445 100 ffffff dot type 20, 9: beside the rim
+442 369 993300 bar type 20, 9: dash 0 of the left edge
+442 373 f5ebe6 bar type 20, 9: gap 1 of the left edge
+462 410 993300 bar type 20, 9: dash 0 of the right edge
+462 406 ffffff bar type 20, 9: gap 1 of the right edge
+452 400 f5ebe6 bar type 20, 9: inside
+490 193 e5ccbf stick type 30, 1: dash 0
+490 187 ffffff stick type 30, 1: gap 1
+490 183 ffffff stick type 30, 1: gap 2
+490 100 993300 dot type 30, 1: centre
+487 100 9a9a9a dot type 30, 1: outer half of the rim, edge
+488 100 3c1b0a dot type 30, 1: inner half of the rim, edge
+486 100 ffffff dot type 30, 1: beside the rim
+480 372 debdac bar type 30, 1: dash 0 of the left edge
+480 378 f5ebe6 bar type 30, 1: gap 1 of the left edge
+480 383 f5ebe6 bar type 30, 1: gap 2 of the left edge
+500 409 e5ccbf bar type 30, 1: dash 0 of the right edge
+500 403 ffffff bar type 30, 1: gap 1 of the right edge
+500 399 ffffff bar type 30, 1: gap 2 of the right edge
+490 400 f5ebe6 bar type 30, 1: inside
+528 175 993300 stick type 30, 4: dash 0
+528 168 ffffff stick type 30, 4: gap 1
+528 165 993300 stick type 30, 4: dash 2
+528 162 ffffff stick type 30, 4: gap 3
+528 100 993300 dot type 30, 4: centre
+524 100 9a9a9a dot type 30, 4: outer half of the rim, edge
+525 100 411d0a dot type 30, 4: inner half of the rim, edge
+523 100 ffffff dot type 30, 4: beside the rim
+518 385 993300 bar type 30, 4: dash 0 of the left edge
+518 392 f5ebe6 bar type 30, 4: gap 1 of the left edge
+518 395 993300 bar type 30, 4: dash 2 of the left edge
+518 398 f5ebe6 bar type 30, 4: gap 3 of the left edge
+538 395 993300 bar type 30, 4: dash 0 of the right edge
+538 388 ffffff bar type 30, 4: gap 1 of the right edge
+538 385 993300 bar type 30, 4: dash 2 of the right edge
+538 382 ffffff bar type 30, 4: gap 3 of the right edge
+528 400 f5ebe6 bar type 30, 4: inside
+566 168 993300 stick type 30, 9: dash 0
+566 160 ffffff stick type 30, 9: gap 1
+566 156 993300 stick type 30, 9: dash 2
+566 152 ffffff stick type 30, 9: gap 3
+566 100 993300 dot type 30, 9: centre
+560 100 8d8d8d dot type 30, 9: outer half of the rim, edge
+561 100 3f1805 dot type 30, 9: inner half of the rim, edge
+559 100 ffffff dot type 30, 9: beside the rim
+556 381 993300 bar type 30, 9: dash 0 of the left edge
+556 389 f5ebe6 bar type 30, 9: gap 1 of the left edge
+556 393 993300 bar type 30, 9: dash 2 of the left edge
+556 398 f5ebe6 bar type 30, 9: gap 3 of the left edge
+576 388 993300 bar type 30, 9: dash 0 of the right edge
+576 380 ffffff bar type 30, 9: gap 1 of the right edge
+576 376 993300 bar type 30, 9: dash 2 of the right edge
+576 372 ffffff bar type 30, 9: gap 3 of the right edge
+566 400 f5ebe6 bar type 30, 9: inside
+file saved-drawall-008.xml
+316 550 ffffff horizontal stick: gap 1
+367 550 993300 horizontal stick: dash 6
+378 550 ffffff horizontal stick: gap 7
+429 550 993300 horizontal stick: dash 12
+439 550 ffffff horizontal stick: gap 13
+490 550 993300 horizontal stick: dash 18
+500 550 993300 its dot: centre
+495 550 3d1400 its dot: inner half of the rim, edge
+494 550 551c00 its dot: outer half of the rim, edge
+500 555 8c8c8c its dot: rim below, edge
+64 150 ffffff continuous step: gap 1
+88 150 ffffff continuous step: gap 5
+92 150 993300 continuous step: dash 6
+116 150 993300 continuous step: dash 10
+120 150 ffffff continuous step: gap 11
+144 150 ffffff continuous step: gap 15
+150 124 993300 continuous step: dash 20
+150 116 ffffff continuous step: gap 21
+150 92 ffffff continuous step: gap 25
+150 88 993300 continuous step: dash 26
+150 64 993300 continuous step: dash 30
+150 60 ffffff continuous step: gap 31
+148 151 993300 corner of the continuous step
+164 50 ffffff continuous step to the last point: gap 1
+188 50 ffffff continuous step to the last point: gap 5
+192 50 993300 continuous step to the last point: dash 6
+216 50 993300 continuous step to the last point: dash 10
+220 50 ffffff continuous step to the last point: gap 11
+244 50 ffffff continuous step to the last point: gap 15
+250 76 993300 continuous step to the last point: dash 20
+250 84 ffffff continuous step to the last point: gap 21
+333 150 ffffff step of points -2: gap 1
+365 144 993300 step of points -2: dash 8
+365 113 993300 step of points -2: dash 14
+365 108 ffffff step of points -2: gap 15
+365 76 ffffff step of points -2: gap 21
+365 71 993300 step of points -2: dash 22
+325 150 993300 left point -2, centre
+321 150 411d0a left point -2, left, edge
+328 150 3d1400 left point -2, right, edge
+365 150 ffffff right point -2, centre
+369 150 9e3d0d right point -2, right, edge
+369 50 9a9a9a last point -2, right, edge
+365 50 993300 last point -2, centre
+384 150 ffffff step of points -1: gap 1
+415 142 993300 step of points -1: dash 8
+415 109 993300 step of points -1: dash 14
+415 104 ffffff step of points -1: gap 15
+415 71 ffffff step of points -1: gap 21
+415 65 993300 step of points -1: dash 22
+375 150 993300 left point -1, centre
+371 150 411d0a left point -1, left, edge
+378 150 3d1400 left point -1, right, edge
+419 150 ffffff right point -1, right, edge
+419 50 9a9a9a last point -1, right, edge
+415 50 993300 last point -1, centre
+434 150 ffffff step of points 0: gap 1
+465 146 ffffff step of points 0: gap 7
+465 140 993300 step of points 0: dash 8
+465 105 993300 step of points 0: dash 14
+465 100 ffffff step of points 0: gap 15
+465 65 ffffff step of points 0: gap 21
+465 59 993300 step of points 0: dash 22
+425 150 993300 left point 0, centre
+421 150 ffffff left point 0, left, edge
+428 150 993300 left point 0, right, edge
+465 150 993300 right point 0, centre
+469 150 ffffff right point 0, right, edge
+469 50 ffffff last point 0, right, edge
+465 50 993300 last point 0, centre
+485 150 ffffff step of points 1: gap 1
+515 138 993300 step of points 1: dash 8
+515 102 993300 step of points 1: dash 14
+515 96 ffffff step of points 1: gap 15
+515 60 ffffff step of points 1: gap 21
+475 150 993300 left point 1, centre
+470 150 ffffff left point 1, left, edge
+479 150 993300 left point 1, right, edge
+515 150 993300 right point 1, centre
+520 150 993300 right point 1, right, edge
+520 50 ffffff last point 1, right, edge
+515 50 993300 last point 1, centre
+535 150 ffffff step of points 2: gap 1
+565 142 ffffff step of points 2: gap 7
+565 135 993300 step of points 2: dash 8
+565 98 993300 step of points 2: dash 14
+565 92 ffffff step of points 2: gap 15
+565 54 993300 step of points 2: gap 21
+525 150 993300 left point 2, centre
+520 150 993300 left point 2, left, edge
+529 150 993300 left point 2, right, edge
+565 150 993300 right point 2, centre
+570 150 8d8d8d right point 2, right, edge
+570 50 993300 last point 2, right, edge
+565 50 993300 last point 2, centre
+169 200 993300 jump: dash 6
+172 200 ffffff jump: gap 7
+187 200 993300 jump: dash 12
+190 200 ffffff jump: gap 13
+205 200 993300 jump: dash 18
+208 200 ffffff jump: gap 19
+223 200 993300 jump: dash 24
+226 200 ffffff jump: gap 25
+241 200 993300 jump: dash 30
+244 200 ffffff jump: gap 31
+50 308 f5ebe6 histogram: gap 1
+50 338 f5ebe6 histogram: gap 7
+50 343 993300 histogram: dash 8
+50 373 993300 histogram: dash 14
+50 378 f5ebe6 histogram: gap 15
+50 408 f5ebe6 histogram: gap 21
+50 413 993300 histogram: dash 22
+50 443 993300 histogram: dash 28
+78 450 ffffff histogram: gap 35
+83 450 993300 histogram: dash 36
+100 437 993300 histogram: dash 42
+100 432 ffffff histogram: gap 43
+100 402 ffffff histogram: gap 49
+100 397 993300 histogram: dash 50
+100 367 993300 histogram: dash 56
+100 362 ffffff histogram: gap 57
+100 332 993300 histogram: gap 63
+100 327 993300 histogram: dash 64
+100 320 993300 shared edge of the histogram
+100 325 993300 shared edge of the histogram, further
+50 308 f5ebe6 last bar of the histogram: gap 1
+50 348 f5ebe6 last bar of the histogram: gap 9
+50 353 993300 last bar of the histogram: dash 10
+50 393 993300 last bar of the histogram: dash 18
+50 398 f5ebe6 last bar of the histogram: gap 19
+50 438 f5ebe6 last bar of the histogram: gap 27
+50 443 993300 last bar of the histogram: dash 28
+83 450 993300 last bar of the histogram: dash 36
+88 450 ffffff last bar of the histogram: gap 37
+100 422 ffffff last bar of the histogram: gap 45
+100 417 993300 last bar of the histogram: dash 46
+100 377 993300 last bar of the histogram: dash 54
+100 372 ffffff last bar of the histogram: gap 55
+100 332 993300 last bar of the histogram: gap 63
+100 327 993300 last bar of the histogram: dash 64
+100 313 993300 last bar of the histogram: dash 72
+100 318 993300 last bar of the histogram: gap 73
+108 350 ffffff last bar of the histogram: gap 81
+113 350 993300 last bar of the histogram: dash 82
+150 342 993300 last bar of the histogram: gap 91
+150 343 993300 last bar of the histogram: dash 108
+150 348 993300 last bar of the histogram: gap 109
+150 388 f5ebe6 last bar of the histogram: gap 117
+150 393 993300 last bar of the histogram: dash 118
+150 433 993300 last bar of the histogram: dash 126
+150 438 f5ebe6 last bar of the histogram: gap 127
+150 478 f5ebe6 last bar of the histogram: gap 135
+150 483 993300 last bar of the histogram: dash 136
+173 500 993300 last bar of the histogram: dash 144
+178 500 ffffff last bar of the histogram: gap 145
+218 500 ffffff last bar of the histogram: gap 153
+223 500 993300 last bar of the histogram: dash 154
+250 487 993300 last bar of the histogram: dash 162
+250 482 ffffff last bar of the histogram: gap 163
+250 442 ffffff last bar of the histogram: gap 171
+250 437 993300 last bar of the histogram: dash 172
+250 397 993300 last bar of the histogram: dash 180
+250 392 ffffff last bar of the histogram: gap 181
+250 352 ffffff last bar of the histogram: gap 189
+250 347 993300 last bar of the histogram: dash 190
+250 307 993300 last bar of the histogram: dash 198
+212 300 f5ebe6 last bar of the histogram: gap 207
+207 300 993300 last bar of the histogram: dash 208
+167 300 993300 last bar of the histogram: dash 216
+162 300 f5ebe6 last bar of the histogram: gap 217
+122 300 f5ebe6 last bar of the histogram: gap 225
+117 300 993300 last bar of the histogram: dash 226
+77 300 993300 last bar of the histogram: dash 234
+72 300 f5ebe6 last bar of the histogram: gap 235
+75 400 f5ebe6 inside the histogram
+370 428 ffffff minimum of the box plot: gap 1
+370 415 993300 minimum of the box plot: dash 4
+370 408 ffffff minimum of the box plot: gap 5
+370 395 993300 minimum of the box plot: dash 8
+370 388 ffffff minimum of the box plot: gap 9
+370 375 993300 minimum of the box plot: dash 12
+370 368 ffffff minimum of the box plot: gap 13
+382 400 ffffff box: gap 1
+400 385 993300 box: dash 8
+400 378 f5ebe6 box: gap 9
+415 360 993300 box: dash 16
+422 360 f5ebe6 box: gap 17
+435 360 993300 box: dash 20
+442 360 f5ebe6 box: gap 21
+460 375 993300 box: dash 28
+460 382 ffffff box: gap 29
+460 395 993300 box: dash 32
+460 402 ffffff box: gap 33
+445 440 993300 box: dash 44
+438 440 ffffff box: gap 45
+425 440 993300 box: dash 48
+418 440 ffffff box: gap 49
+400 425 993300 box: dash 56
+400 418 f5ebe6 box: gap 57
+470 372 ffffff maximum of the box plot: gap 1
+470 385 993300 maximum of the box plot: dash 4
+470 392 ffffff maximum of the box plot: gap 5
+470 405 993300 maximum of the box plot: dash 8
+470 412 ffffff maximum of the box plot: gap 9
+470 432 ffffff maximum of the box plot: gap 13
+430 372 f5ebe6 median of the box plot: gap 1
+430 385 993300 median of the box plot: dash 4
+430 392 f5ebe6 median of the box plot: gap 5
+430 405 993300 median of the box plot: dash 8
+430 412 f5ebe6 median of the box plot: gap 9
+430 432 f5ebe6 median of the box plot: gap 13
+590 400 993300 outlier, centre
+592 397 993300 outlier, upper arm
+585 400 ffffff outlier, left of the centre
+400 250 006400 dot plot: centre
+395 250 052b05 dot plot: inner half of the rim, edge
+394 250 8d8d8d dot plot: outer half of the rim, edge
+400 255 8c8c8c dot plot: rim below, edge
+350 350 006400 normal quantile plot: centre
+345 350 062a06 normal quantile plot: inner half of the rim, edge
+344 350 8f8f8f normal quantile plot: outer half of the rim, edge
+350 355 9a9e9a normal quantile plot: rim below, edge

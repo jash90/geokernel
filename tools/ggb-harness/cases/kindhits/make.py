@@ -11,6 +11,7 @@ import json
 import pathlib
 
 CASES = []
+LABELS = []
 
 
 def case(topic, script, target, note):
@@ -21,6 +22,19 @@ def case(topic, script, target, note):
         "script": script,
         "target": target,
         "note": note,
+    })
+
+
+def label(script, target, note, width=400, offset=None):
+    """The place and the text of the label of `target`, switched on, in a view
+    of `width` x 400 pixels; `offset` is where the user dragged it."""
+    LABELS.append({
+        "id": f"kindhits-label-{len(LABELS) + 1:03d}",
+        "script": script,
+        "target": target,
+        "note": note,
+        "width": width,
+        **({"offset": offset} if offset else {}),
     })
 
 
@@ -133,7 +147,86 @@ case("list", ["f(x) = x^2", "w = Dilate({f}, 2, (1, 1))"], "w",
 # Two curves without a coefficient matrix.
 case("tracebudget", ["c: sin(x^2 + y^2) = cos(x y)"], "c", "waves crossing a hyperbola pattern")
 case("tracebudget", ["c: sin(x^2) + cos(y^2) = sin(x) cos(y)"], "c", "waves of squares")
+# Every member of a list has its own drawable (`DrawList.update`), however
+# many there are.
+CONIC = "q: x^2 / 3 + y^2 / 4 = 1"
+CURVE = "q = Curve(t^2 / 4, t, t, -2, 2)"
+MOVED = "Vector((k / 2 - 3, 0))"
+for lines, note in (
+    (["L = Sequence(Circle((k / 2 - 3, 0), 1), k, 1, 10)"], "ten circles"),
+    (["L = Sequence((k / 40 - 4, k / 40 - 4), k, 1, 300)"], "300 points"),
+    (["L = Sequence(x / 4 + k / 2 - 3, k, 1, 10)"], "ten functions"),
+    ([CONIC, f"L = Sequence(Translate(q, {MOVED}), k, 1, 10)"], "ten conics"),
+    (["L = Sequence(Semicircle((k / 2 - 2, 0), (k / 2 - 4, 0)), k, 1, 10)"], "ten arcs"),
+    ([CURVE, f"L = Sequence(Translate({{q}}, {MOVED}), k, 1, 10)"], "ten curves in ten lists"),
+    (["L = Sequence(Circle((k / 50 - 3, k / 50 - 3), 0.5), k, 1, 300)"], "300 circles"),
+):
+    case("listall", lines, "L", note)
+
+# Labels of areas, charts, polygons and regions.
+F = "f(x) = x^2 / 4 + 1"
+G = "g(x) = x"
+for lines, note in (
+    ([F, "a = Integral(f, -1, 2)"], "integral of a function"),
+    ([F, "a = Integral(f, 2, -1)"], "integral from right to left"),
+    ([F, "a = Integral(f, -20, 1)"], "integral that begins far outside the view"),
+    ([F, G, "a = Integral(f, g, -1, 2)"], "integral between two functions"),
+    ([F, "a = UpperSum(f, -1, 2, 4)"], "sum"),
+    ([F, "A = (1, f(1))", "t = Tangent(A, f)", "a = Slope(t)"], "slope"),
+    (["a = BarChart({1, 2, 3}, {2, 1, 3})"], "bars"),
+    (["a = BarChart({1, 2, 3}, {2, 1, 0}, 0.5)"], "bars, the last without a height"),
+    (["a = BarChart({1, 2, 3}, {2, 1, 3}, 0)"], "bars without a width"),
+    (["a = BarChart(-2, 1, {1, 2, 3})"], "bars of an interval"),
+    (["a = BoxPlot(1, 0.5, {-2, 0, 1, 2, 3})"], "box plot"),
+    (["a = BoxPlot(1, 0.5, {-3, 0, 0.2, 0.3, 0.5, 3}, true)"], "box plot with outliers"),
+    (["a = Histogram({-2, 0, 1, 2}, {1, 2, 3})"], "histogram"),
+    (["a = StickGraph({1, 2, 3}, {2, 1, 3})"], "sticks"),
+    (["a = StickGraph({1, 2, 3}, {2, 1, 3}, true)"], "horizontal sticks"),
+    (["a = StepGraph({1, 2, 3}, {2, 1, 3})"], "steps"),
+    (["a = StepGraph({1, 2, 3}, {2, 1, 3}, true)"], "joined steps"),
+    (["a = StepGraph({1, 2, 3}, {2, 1, 3}, true, -2)"], "joined steps with points"),
+):
+    label(lines, "a", note)
+label(["a = BarChart({1, 2, 3}, {2, 1, 3})"], "a", "dragged label of bars", offset=[-30, 20])
+label(["p = Polygon({(0, 0), (3, 0), (1, 2)})"], "p", "polygon")
+label(["p = Polygon({(0, 0), (9, 0.2), (1, 2), (-1, 1.3)})"], "p", "polygon leaving the view")
+label(["p = Polyline({(0, 0), (3, 0), (1, 2)})"], "p", "polyline")
+label(["p = Polyline({(1, 1), (?, ?), (3, 0), (1, 2)})"], "p", "polyline with a gap")
+label(["p = Polygon({(0, 0), (3, 0), (1, 2)})"], "p", "dragged label", offset=[20, -10])
+for line, note in (
+    ("r(x) = x > 1", "in x"),
+    ("r(x) = -1 < x < 2", "interval in x"),
+    ("r(x) = x < -1 || x > 2", "two rays in x"),
+    ("r(x) = x > 9", "border outside the view"),
+    ("r(x) = x > -9", "border left of the view"),
+    ("r(y) = y > 1", "in y"),
+    ("r(x, y) = x > 1", "half plane in x"),
+    ("r(x, y) = y > 1", "half plane in y"),
+    ("r(x, y) = y > 9", "half plane above the view"),
+    ("r(x, y) = y > x", "half plane"),
+    ("r(x, y) = y < x / 3 + 1", "flat half plane"),
+    ("r(x, y) = y > -3x + 2", "steep half plane"),
+    ("r(x, y) = x^2 + y^2 < 4", "disc"),
+    ("r(x, y) = x^2 / 4 + y^2 > 1", "outside of an ellipse"),
+    ("r(x, y) = y > x^2 - 1", "above a parabola"),
+    ("r(x, y) = y > sin(x)", "above a function of x"),
+    ("r(x, y) = x > sin(y)", "beside a function of y"),
+    ("r(x, y) = y^4 + x^4 < 3", "implicit border"),
+    ("r(x, y) = y > x && y < 2", "conjunction"),
+    ("r(x, y) = y < 2 && y > x", "conjunction in the other order"),
+    ("r(x, y) = y < 2 || x^2 + y^2 < 4", "disjunction"),
+    ("r(x, y) = (y > 1 && x > 2) || y < x", "nested"),
+    ("r(x, y) = !(y > x)", "negation"),
+):
+    label([line], "r", note)
+label(["r(x) = x > 9"], "r", "border right of the height of a wide view", width=800)
+label(["r(x) = x > 9 || x < 1"], "r", "last border right of the height", width=800)
+label(["r(x) = x > 1"], "r", "dragged label in x", offset=[30, 20])
+label(["r(x, y) = y > 1"], "r", "dragged label in y", offset=[30, 20])
+label(["r(x, y) = y > sin(x)"], "r", "dragged label at a function", offset=[-30, 40])
+label(["r(x, y) = y > x"], "r", "dragged label at a line", offset=[30, 40])
+label(["r(x, y) = x^2 + y^2 < 4"], "r", "dragged label at a conic", offset=[30, 40])
 
 out = pathlib.Path(__file__).with_name("inputs.json")
-out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n")
-print(f"{out}: {len(CASES)} cases")
+out.write_text(json.dumps({"cases": CASES, "labels": LABELS}, indent=1, ensure_ascii=False) + "\n")
+print(f"{out}: {len(CASES)} cases, {len(LABELS)} labels")

@@ -921,10 +921,17 @@ pub struct List<'a> {
 }
 
 /// The number of entries a list can contribute to a canvas traversal.
-pub const MAX_CANVAS_LIST_ITEMS: usize = 256;
+pub const MAX_CANVAS_LIST_ITEMS: usize = 4_096;
 
 /// The number of entries all lists together may contribute to one graphics pass.
-pub const MAX_FRAME_CANVAS_LIST_ITEMS: usize = 4096;
+pub const MAX_FRAME_CANVAS_LIST_ITEMS: usize = 8_192;
+
+/// The same for an SVG file and for one query of the pointer, which are not
+/// made in every frame: 16 full lists.
+pub const MAX_PASS_CANVAS_LIST_ITEMS: usize = 16 * MAX_CANVAS_LIST_ITEMS;
+
+/// The elements whose kinds are read to find out whether a list is drawn.
+const MAX_PROBED_LIST_ITEMS: usize = 16 * MAX_CANVAS_LIST_ITEMS;
 
 /// A member of the graphics traversal. A named member keeps its own
 /// drawable, while an anonymous member is painted by the list.
@@ -1083,10 +1090,19 @@ impl CanvasMember<'_> {
     }
 }
 
-/// Anonymous circles, conics and Cartesian curves require sampled outlines.
-/// Charge them to limit the work to four curves per list and eight per
-/// desktop frame, using the same per-list prefix for painting and picking.
-const CANVAS_CURVED_COST: usize = 64;
+/// What an anonymous member takes of the allowance when its outline is
+/// plotted in each frame: a conic or a function, some 20 us of it. The
+/// pointer can pay for as many of them as one frame then paints.
+const CANVAS_PLOT_COST: usize = 64;
+
+/// A Cartesian curve takes several times as long as a function.
+const CANVAS_CURVE_COST: usize = 2 * CANVAS_PLOT_COST;
+
+/// An arc, or as much of the edges of an anonymous polygon.
+const CANVAS_OUTLINE_COST: usize = 4;
+
+/// The most one polygon takes: a list draws at least 256.
+const MAX_OUTLINE_COST: usize = 16;
 
 pub(super) fn canvas_drawable_slots(slots: &[Slot]) -> bool {
     slots.iter().all(|slot| canvas_drawable_kind(slot.kind))
@@ -1225,10 +1241,16 @@ impl<'a> List<'a> {
     ) -> bool {
         let limit = (*frame_remaining).min(MAX_CANVAS_LIST_ITEMS);
         let mut remaining = limit;
-        let complete = if self
-            .canvas_drawable
-            .unwrap_or_else(|| self.probe_canvas_drawable(&mut remaining))
-        {
+        let drawable = self.canvas_drawable.unwrap_or_else(|| {
+            let mut probe = if limit == 0 { 0 } else { MAX_PROBED_LIST_ITEMS };
+            let drawable = self.probe_canvas_drawable(&mut probe);
+            if !drawable {
+                // the visits of a list that is drawn pay for its probe
+                remaining -= (MAX_PROBED_LIST_ITEMS - probe).div_ceil(16).min(limit);
+            }
+            drawable
+        });
+        let complete = if drawable {
             self.visit_canvas_members(c, &mut remaining, &mut visit, true)
                 .is_continue()
         } else {
@@ -1272,25 +1294,21 @@ impl<'a> List<'a> {
             let object = slot
                 .object_id()
                 .filter(|&id| slot.kind != Kind::Function || !c.label(id).starts_with('\0'));
-            let cost = if (matches!(
-                slot.kind,
-                Kind::Circle
-                    | Kind::Conic
-                    | Kind::Arc
-                    | Kind::Sector
-                    | Kind::Function
-                    | Kind::Curve
-            ) || matches!(slot.extra.as_deref(), Some(SlotExtra::Angle(_))))
-                && slot.is_defined()
-                && object.is_none()
-            {
-                CANVAS_CURVED_COST
-            } else if owns_text && object.is_none() && slot.kind == Kind::Text {
+            let cost = match slot.kind {
+                _ if object.is_some() || !slot.is_defined() => 1,
+                Kind::Conic | Kind::Function => CANVAS_PLOT_COST,
+                Kind::Curve => CANVAS_CURVE_COST,
+                Kind::Arc | Kind::Sector => CANVAS_OUTLINE_COST,
+                Kind::Polygon | Kind::PolyLine => {
+                    let edges = slot.vertices().map_or(0, <[_]>::len);
+                    (CANVAS_OUTLINE_COST * edges.div_ceil(16).max(1)).min(MAX_OUTLINE_COST)
+                }
                 // Charge layout by source bytes, so a list of long strings
                 // cannot send unbounded glyph work to one graphics frame.
-                slot.text_value().map_or(1, |s| s.len().div_ceil(16).max(1))
-            } else {
-                1
+                Kind::Text if owns_text => {
+                    slot.text_value().map_or(1, |s| s.len().div_ceil(16).max(1))
+                }
+                _ => 1,
             };
             let Some(left) = remaining.checked_sub(cost) else {
                 *remaining = 0;
@@ -1653,7 +1671,7 @@ mod matrix_image_tests {
 #[cfg(test)]
 #[test]
 fn canvas_list_scan_has_shared_and_per_list_limits() {
-    let c = crate::script::load("l = Sequence((k, 0), k, 1, 3000)").unwrap();
+    let c = crate::script::load("l = Sequence((k, 0), k, 1, 5000)").unwrap();
     let list = c.elements(c.id("l").unwrap()).unwrap();
     let mut remaining = 300;
     let mut visited = 0;
@@ -1665,18 +1683,22 @@ fn canvas_list_scan_has_shared_and_per_list_limits() {
     }
     assert_eq!(remaining, 0);
     assert_eq!(visited, 300);
-    let mut remaining = 300;
+    let mut remaining = MAX_CANVAS_LIST_ITEMS + 44;
     list.canvas_members(&c, &mut remaining, |_| std::ops::ControlFlow::Continue(()));
-    assert_eq!(remaining, 300 - MAX_CANVAS_LIST_ITEMS);
+    assert_eq!(remaining, 44);
 }
 
 #[cfg(test)]
 #[test]
-fn uncached_canvas_list_charges_eligibility_and_visits_to_the_same_allowance() {
+fn an_uncached_canvas_list_pays_for_its_visits_or_for_its_probe() {
     let c = Construction::new();
-    let slots = [Slot::coords(Kind::Point, 0.0, 0.0)];
-    let list = List::new(&slots, 1);
-    for (mut left, expected_visits) in [(1, 0), (2, 1)] {
+    for (kind, mut left, expected_visits) in [
+        (Kind::Point, 0, 0),
+        (Kind::Point, 1, 1),
+        (Kind::Number, 1, 0),
+    ] {
+        let slots = [Slot::coords(kind, 0.0, 0.0)];
+        let list = List::new(&slots, 1);
         let mut visits = 0;
         list.canvas_members(&c, &mut left, |_| {
             visits += 1;
@@ -1691,11 +1713,11 @@ fn uncached_canvas_list_charges_eligibility_and_visits_to_the_same_allowance() {
 #[test]
 fn canvas_list_checks_eligibility_beyond_the_drawn_prefix() {
     let c = crate::script::load(
-        "L = Append(Sequence((k, 0), k, 1, 256), 7)\nM = Join({7}, Sequence((k, 0), k, 1, 256))",
+        "L = Append(Sequence((k, 0), k, 1, 5000), 7)\nM = Join({7}, Sequence((k, 0), k, 1, 5000))",
     )
     .unwrap();
     for label in ["L", "M"] {
-        let mut remaining = 4096;
+        let mut remaining = MAX_FRAME_CANVAS_LIST_ITEMS;
         c.elements(c.id(label).unwrap())
             .unwrap()
             .canvas_members(&c, &mut remaining, |_| {
@@ -2227,4 +2249,30 @@ L = {P, {"Anonymous sublist"}}"#,
     }));
     assert_eq!(seen, ["Anonymous sublist"]);
     assert_eq!(left, 0);
+}
+
+/// Whether the members can be drawn is found out before the visits and takes
+/// none of them. A polygon with many vertices has a highest price.
+#[cfg(test)]
+#[test]
+fn a_long_list_visits_as_many_members_as_it_has_units() {
+    let visited = |script: &str| {
+        let c = crate::script::load(script).unwrap();
+        let list = c.elements(c.id("l").unwrap()).unwrap();
+        let mut left = MAX_FRAME_CANVAS_LIST_ITEMS;
+        let mut visits = 0;
+        list.canvas_members(&c, &mut left, |_| {
+            visits += 1;
+            std::ops::ControlFlow::Continue(())
+        });
+        visits
+    };
+    for n in [2048, 2049, 4096, 5000, 20_000] {
+        let circles = format!("l = Sequence(Circle((k / {n}, 0), 0.1), k, 1, {n})");
+        assert_eq!(visited(&circles), n.min(MAX_CANVAS_LIST_ITEMS), "{n}");
+    }
+    let polygons = "l = Sequence(Polygon((k / 4, 0), (k / 4 + 0.0005, 0), 1000), k, 1, 40)";
+    assert_eq!(visited(polygons), 40);
+    let polygons = "l = Sequence(Polygon((k / 4, 0), (k / 4 + 0.0005, 0), 72), k, 1, 256)";
+    assert_eq!(visited(polygons), 256);
 }

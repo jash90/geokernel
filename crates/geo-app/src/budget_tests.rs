@@ -25,6 +25,7 @@ use eframe::egui::{self, epaint, vec2, Event, Modifiers, PointerButton, Pos2, Re
 use geo_kernel::kernel::{Kind, Value};
 
 mod charts;
+mod drawings;
 
 const SCREEN: (f32, f32) = (1400.0, 900.0);
 const DT: f64 = 1.0 / 60.0;
@@ -1782,8 +1783,10 @@ fn canvas_list_points_are_drawn_with_a_frame_limit() {
     .settled(2);
     println!("list: hidden {hidden:?}, drawn {drawn:?}");
     assert!(drawn.vertices > hidden.vertices, "{drawn:?}");
+    // All 3000 points, each one shape of some 75 vertices.
+    assert!(drawn.shapes >= hidden.shapes + 2900, "{drawn:?}");
     assert!(
-        drawn.vertices <= 60_000 && drawn.shapes <= 4700,
+        drawn.vertices <= 250_000 && drawn.shapes <= 4700,
         "{drawn:?}"
     );
 }
@@ -1891,8 +1894,9 @@ fn anonymous_list_conics_fit_the_frame_budget() {
     let hidden = Window::with(&script, mid).settled(2);
     println!("list conics: hidden {hidden:?}, drawn {drawn:?}");
     assert!(drawn.vertices > hidden.vertices, "{drawn:?}");
-    assert!(drawn.vertices <= hidden.vertices + 5_000, "{drawn:?}");
-    assert!(drawn.shapes <= hidden.shapes + 32, "{drawn:?}");
+    // The frame draws 128 of the 800 conics.
+    assert!(drawn.vertices <= hidden.vertices + 25_000, "{drawn:?}");
+    assert!(drawn.shapes <= hidden.shapes + 160, "{drawn:?}");
     let start = std::time::Instant::now();
     assert_eq!(w.frames(60), drawn);
     let mean_ms = start.elapsed().as_secs_f64() * 1000.0 / 60.0;
