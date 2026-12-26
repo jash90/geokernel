@@ -328,6 +328,9 @@ fn new_objects_are_saved_with_the_tags_as_recorded() {
         "endStyle",
         "animation",
         "auxiliary",
+        "layer",
+        "labelMode",
+        "arcSize",
     ];
     let mut left = Vec::new();
     for case in [

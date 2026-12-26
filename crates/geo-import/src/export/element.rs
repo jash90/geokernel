@@ -288,10 +288,12 @@ impl<'a> Writer<'a> {
                 // (`GeoElement.isVisibleInView3DNotSet`), a slope field does not
                 (Kind::ImplicitCurve, _)
                 | (_, Def::Locus(LocusDef::Path { .. } | LocusDef::Slider { .. })) => {
-                    if views & 1 == 0 {
-                        4
-                    } else {
+                    // they were in the first view then, unless they came
+                    // from the second one
+                    if views & 3 == 3 {
                         8
+                    } else {
+                        4
                     }
                 }
                 _ => 0,
@@ -300,8 +302,11 @@ impl<'a> Writer<'a> {
         let views = (views != 0).then(|| views.to_string());
         if !reader_decides || views.is_some() || drawable_copy {
             // a free number without bounds stays no slider
-            let shown =
-                shown && !free_angle && !drawable_copy && (!reader_decides || saved.is_some());
+            let shown = shown
+                && !free_angle
+                && !drawable_copy
+                && !free_number
+                && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
             if let Some(views) = &views {
                 attrs.push(("ev", views));
@@ -342,7 +347,12 @@ impl<'a> Writer<'a> {
             });
         // a dependent number is drawable once it was shown or made a slider
         // (`GeoNumeric.setDrawable`)
-        let shown_number = bounded || saved.is_some_and(|saved| !saved.untagged);
+        // and one made here when it is drawn
+        let shown_number = bounded
+            || saved.map_or(
+                c.is_drawn_number(id) || c.angle_geometry(id).is_some(),
+                |s| !s.untagged,
+            );
         let drawable = combo_box || free_number || is_drawable(c, id, shown_number);
         // A number saved with an `<expression>` has a definition even
         // when it is independent.
@@ -538,12 +548,10 @@ impl<'a> Writer<'a> {
             self.angle(id, saved)?;
         }
         if object_kind == Kind::Angle {
+            let usual = geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32;
             let size = saved.map_or_else(
-                || {
-                    (drawable || c.angle_geometry(id).is_some())
-                        .then_some(geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32)
-                },
-                |style| style.arc_size,
+                || (drawable || c.angle_geometry(id).is_some()).then_some(usual),
+                |style| style.arc_size.or((made && bounded).then_some(usual)),
             );
             if let Some(size) = size.filter(|_| !undrawn || look.angle_radius.is_none()) {
                 self.xml.val("arcSize", &size.to_string())?;

@@ -1,7 +1,7 @@
 //! The recorded steps of `saved-kept-look-*` and `saved-copy-look-003`, played
 //! here and compared with the files GeoGebra saved after them.
 
-use super::saved_tag_tests::{changed_defaults, differ, labels, recorded_file, saved, tags};
+use super::saved_tag_tests::{changed_defaults, differ, labels, recorded_file, saved, tags, views};
 use super::template_tests::{case_of, recorded, reopened};
 use super::*;
 use crate::properties::Field;
@@ -164,6 +164,25 @@ fn the_same_colour_chosen_again_is_saved() {
     }
 }
 
+/// `XMLBuilder`: a dependent number defined again as a free one is no slider.
+#[test]
+fn a_number_that_is_free_again_stays_hidden() {
+    let name = "saved-kept-look-001";
+    let wb = played(Workbench::default(), name, "");
+    let shown = |xml: &str| differ(xml, &recorded_file(name), "e", &["show", "slider"]);
+    assert_eq!(shown(&saved(&wb)), NONE);
+    assert_eq!(shown(&saved(&reopened(&wb))), NONE);
+
+    // the same for a number made in this document
+    let mut wb = Workbench::default();
+    wb.run_line("a = 4").unwrap();
+    wb.run_line("b = a + 1").unwrap();
+    wb.apply_template(&recorded("saved-template-001"), &[]);
+    wb.run_line("b = 3").unwrap();
+    let c = reopened(&wb).construction;
+    assert!(!c.has_slider_bounds(c.id("b").unwrap()));
+}
+
 /// `GeoElement.setBasicVisualStyle` copies the numbers of a line as they are,
 /// not as the window shows them, and `setColorVisualStyle` leaves an
 /// inequality the opacity of its kind.
@@ -204,6 +223,19 @@ fn a_new_polygon_takes_changed_default_styles() {
     // made before the default styles changed
     lines.retain(|line| !line.starts_with("T "));
     assert_eq!(lines, NONE);
+}
+
+/// `GeoElement.isVisibleInView3D` is asked when a locus or an implicit curve
+/// is made, and does not change with the first view.
+#[test]
+fn a_curve_taken_out_of_the_first_view_stays_in_the_third() {
+    let name = "saved-kept-look-005";
+    let wb = played(Workbench::default(), name, "");
+    let [here, there] = [saved(&wb), recorded_file(name)];
+    for label in ["L", "i"] {
+        assert_eq!(views(&here, label), views(&there, label), "{label}");
+        assert_eq!(views(&there, label).as_deref(), Some("5"), "{label}");
+    }
 }
 
 /// `isColorSet` goes along with a copied style, also from a point.
