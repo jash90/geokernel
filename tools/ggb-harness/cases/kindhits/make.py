@@ -3,7 +3,8 @@
 Each case builds a construction and names one object. KindHits records
 whether the reference shows the object in the graphics view, which pixels
 of a 400 x 400 view (origin at 200, 200, 50 pixels a unit) hit it, and its
-value and algebra texts. Run `harness.sh kind-hits` (in the pinned
+value and algebra texts. The options of a case are described in
+KindHits.java. Run `harness.sh kind-hits` (in the pinned
 container) afterwards.
 """
 
@@ -14,7 +15,7 @@ CASES = []
 LABELS = []
 
 
-def case(topic, script, target, note):
+def case(topic, script, target, note, **options):
     n = sum(1 for c in CASES if c["topic"] == topic) + 1
     CASES.append({
         "id": f"kindhits-{topic}-{n:03d}",
@@ -22,7 +23,13 @@ def case(topic, script, target, note):
         "script": script,
         "target": target,
         "note": note,
+        **options,
     })
+
+
+def near(x, y, scale=(50, 50), half=15):
+    """The window of 2 half x 2 half pixels around a point of the plane."""
+    return [round(200 + x * scale[0]) - half, round(200 - y * scale[1]) - half, 2 * half, 2 * half]
 
 
 def label(script, target, note, width=400, offset=None):
@@ -162,6 +169,158 @@ for lines, note in (
     (["L = Sequence(Circle((k / 50 - 3, k / 50 - 3), 0.5), k, 1, 300)"], "300 circles"),
 ):
     case("listall", lines, "L", note)
+
+# The stroke belongs to the reach (`strokedShape`), except for functions,
+# lines and segments. Every pixel near one point of the outline.
+CIRCLES = "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+ARC = "k = CircularArc((0, 0), (2, 0), (0, 2))"
+SECTOR = "k = CircularSector((0, 0), (2, 0), (0, 2))"
+POLYLINE = "k = PolyLine((0, 0), (2, 1), (1, 3))"
+LOCUS = ["c = Circle((0, 0), 2)", "P = Point(c)", "M = Midpoint(P, (0, 0))", "k = Locus(M, P)"]
+
+
+def image(shape):
+    """A list `k` with an unnamed copy of a shape."""
+    return [f"k = Sequence({shape}, n, 1, 1)"]
+
+
+for script, at, note, widths in (
+    (["k: x^2 + y^2 = 4"], (1.2, 1.6), "circle of an equation", (0, 1, 5, 13)),
+    (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle", (0, 1, 5, 13)),
+    (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse", (0, 1, 5, 13)),
+    (["k: y = x^2"], (1, 1), "parabola", (0, 1, 5, 13)),
+    (["k: x y = 1"], (1, 1), "hyperbola", (0, 1, 5, 13)),
+    ([ARC], (1.2, 1.6), "arc", (0, 1, 5, 13)),
+    ([ARC], (2, 0), "end of an arc", (13,)),
+    ([SECTOR], (1.2, 1.6), "sector", (0, 1, 5, 13)),
+    ([SECTOR], (2, 0), "corner of a sector", (0, 13)),
+    (["k: x y = 0"], (0, 0), "two lines", (1, 5, 13)),
+    (["k = Curve(t, t^2, t, -2, 2)"], (1, 1), "curve", (1, 5, 13)),
+    ([POLYLINE], (2, 1), "polyline", (1, 5, 13)),
+    (LOCUS, (0.6, 0.8), "locus", (1, 5, 13)),
+    (["k: x^3 + y^3 = 1"], (0.8, 0.8), "implicit curve", (1, 5, 13)),
+    (["k(x) = x^2"], (1, 1), "function", (1, 5, 13)),
+    ([CIRCLES], (1.2, 1.6), "list of circles", (1, 5, 13)),
+    (["k = Sequence(n x^2, n, 1, 1)"], (1, 1), "list of a function", (13,)),
+    (image("PolyLine((0, 0), (2, 1), (1, 3))"), (2, 1), "list of a polyline", (13,)),
+    (image("Semicircle((-2, 0), (2, 0))"), (1.2, 1.6), "list of an arc", (13,)),
+    (image("Segment((0, 0), (2, 1))"), (1, 0.5), "list of a segment", (13,)),
+    (["c: x^2 + 4y^2 = 4", "k = {c}"], (1.2, 0.8), "list of a named ellipse", (13,)),
+):
+    for thickness in widths:
+        # an unfilled sector: the outline alone
+        case("thickness", script, "k", f"{note}, thickness {thickness}", thickness=thickness,
+             window=near(*at), **({"opacity": 0} if script == [SECTOR] else {}))
+# Dashed or not, a conic is hit along its whole outline (`decoStroke`).
+case("thickness", ["k: x^2 + y^2 = 4"], "k", "dashed circle", line_type=15, window=near(1.2, 1.6))
+
+# Another scale on each axis: the shape on the screen is hit.
+for scale in ((50, 25), (25, 50)):
+    for script, at, note in (
+        (["k = Circle((0, 0), 0.3)"], (0, 0), "small circle"),
+        (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle"),
+        (["k: x^2 + y^2 = 4"], (1.2, 1.6), "circle of an equation"),
+        (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse"),
+        (["k: y = x^2"], (1, 1), "parabola"),
+        (["k: x y = 1"], (1, 1), "hyperbola"),
+        (["k: x^2 - 4y^2 = 0"], (1, 0.5), "two lines"),
+        ([ARC], (1.2, 1.6), "arc"),
+        (["k(x) = x^2"], (1.5, 2.25), "function"),
+        ([CIRCLES], (1.2, 1.6), "list of circles"),
+    ):
+        case("scales", script, "k", f"{note} at {scale[0]} and {scale[1]} pixels a unit",
+             scale=scale, window=near(*at, scale, 25 if note == "small circle" else 15))
+case("scales", ["r = 2", "k = Circle((0, 0), r)"], "k", "circle that grows", scale=(50, 25),
+     then=["r = 3", "r = 1"])
+
+# The inside of filled shapes.
+TRIANGLE = "k = Polygon((0, 0), (3, 0), (1, 2))"
+for opacity in (0, 0.5):
+    for script, note in (
+        (["k = Circle((0, 0), 2)"], "circle"),
+        ([ARC], "arc"),
+        ([SECTOR], "sector"),
+        (["k = Curve(2cos(t), sin(t), t, 0, 2pi)"], "closed curve"),
+        ([TRIANGLE], "polygon"),
+        (image("Polygon((0, 0), (3, 0), (1, 2))"), "list of a polygon"),
+        (image("CircularArc((0, 0), (2, 0), (0, 2))"), "list of an arc"),
+        (["k: x^2 + y^2 = 0"], "conic of one point"),
+        (["k = Circle((1, 1), 0)"], "circle of radius 0"),
+        (["k: (x - y)^2 = 0"], "double line"),
+    ):
+        case("filling", script, "k", f"{note}, opacity {opacity}", opacity=opacity)
+for script, at, note, thickness in (
+    (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle without an outline", 0),
+    (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse without an outline", 0),
+    ([ARC], (1.2, 1.6), "arc without an outline", 0),
+    ([ARC], (1, 1), "chord of an arc", 0),
+    ([SECTOR], (1.2, 1.6), "sector without an outline", 0),
+    ([SECTOR], (2, 0), "corner of a sector without an outline", 0),
+    ([TRIANGLE], (3, 0), "corner of a polygon", 5),
+    (["k: x^2 + y^2 = 0"], (0, 0), "conic of one point", 5),
+):
+    case("filling", script, "k", note, opacity=0.5, thickness=thickness,
+         window=near(*at, half=20))
+case("filling", [TRIANGLE], "k", "corner of an unfilled polygon", opacity=0,
+     window=near(3, 0, half=20))
+case("filling", ["k = Polygon((0, 0), (0.3, 0), (0.1, 0.2))"], "k", "small polygon", opacity=0.5,
+     window=near(0.1, 0.1, half=20))
+for shape in ("Polygon((0, 0), (3, 0), (1, 2))", "CircularSector((0, 0), (2, 0), (0, 2))"):
+    case("filling", image(shape), "k", "list with the default filling")
+
+# Curves that turn often or run through poles: every branch of the drawn path
+# is hit, and no piece across a pole.
+WAVES = "Curve(t, sin(200t), t, -3, 3)"
+POLES = "Curve(t, tan(t), t, -5, 5)"
+HYPERBOLA = "Curve(1/t, t, t, -3, 3)"
+for shape, note in ((WAVES, "waves"), (POLES, "poles"), (HYPERBOLA, "pole at infinity"),
+                    ("Curve(t^2, t^3 - 3t, t, -4, 4)", "loop leaving the view")):
+    case("wildcurve", [f"k = {shape}"], "k", note)
+case("wildcurve", [f"k = {WAVES}"], "k", "top of the waves", window=near(1, 1))
+case("wildcurve", [f"k = {POLES}"], "k", "beside a pole", window=near(1.5707963, 3))
+case("wildcurve", ["k = Curve(t, t^2 / 2, t, -2, 2)"], "k", "chord of a filled curve",
+     opacity=0.5, window=near(0, 2))
+case("wildcurve", ["n = 1", "k = Curve(t, sin(n t), t, -3, 3)"], "k", "waves of a slider",
+     then=["n = 150", "n = 2"])
+for shape, note in (("Curve(t, t^2, t, -2, 2)", "parabola"), (WAVES, "waves"),
+                    (HYPERBOLA, "pole at infinity")):
+    case("wildcurve", [f"c = {shape}", "k = {c}"], "k", f"list of a curve, {note}")
+for shape in ("Curve(t, t^2, t, -2, 2)", HYPERBOLA, "Curve(2cos(t), sin(t), t, 0, 2pi)"):
+    case("wildcurve", [f"c = {shape}", "k = Translate({c}, Vector((1, -1)))"], "k",
+         "list of an unnamed image")
+
+# Regions that are never drawn: a comparison is neither polynomial nor linear
+# in one variable, has a degree over 9 in one, or a part is no comparison.
+for region, note in (
+    ("sin(x y) > 0", "sine of both"),
+    ("sin(x) > 0", "sine of x"),
+    ("sin(x) + sin(y) > 0.5", "sum of sines"),
+    ("sin(x) + y > 0.5", "linear in y"),
+    ("x + e^y > 1", "linear in x"),
+    ("x^10 + y^10 < 1", "degree 10"),
+    ("x^11 + y^2 < 1", "degree 11 in x"),
+    ("x^2 + y^10 < 1", "degree 10 in y"),
+    ("x^9 + y^9 < 1", "degree 9"),
+    ("x^6 y^6 < 1", "degree 12 of a product"),
+    ("x^12 < 1", "degree 12 in x alone"),
+    ("y > x^12", "degree 12, linear in y"),
+    ("x > 0 && x^10 + y^10 < 1", "conjunction with degree 10"),
+    ("x < 0 || sin(x y) > 0", "disjunction with a sine"),
+    ("!(x^10 + y^10 < 1)", "negation of degree 10"),
+    ("x == y", "equal numbers"),
+    ("x != y", "different numbers"),
+    ("x > 0 && x == y", "conjunction with equal numbers"),
+    ("(x > 0) == (y > 0)", "equal truth values"),
+    ("(x > 0) != (y > 0)", "different truth values"),
+    ("(x > 0) == (sin(x y) > 0)", "equal truth values with a sine"),
+    ("x > 0 && true", "conjunction with a constant"),
+):
+    case("undrawn", [f"q(x,y) = {region}"], "q", note)
+case("undrawn", ["q(x,y) = y > sin(x) + random() / 10^9 * 5"], "q", "linear in y with a random number")
+case("undrawn", ["b = true", "q(x,y) = x > 0 && b"], "q", "conjunction with a Boolean object",
+     then=["b = false", "b = true"])
+case("undrawn", ["n = 4", "q(x,y) = x^n + y^4 < 1"], "q", "degree of a slider",
+     then=["n = 12", "n = 4"])
 
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"

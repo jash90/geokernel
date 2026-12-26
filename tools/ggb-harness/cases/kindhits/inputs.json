@@ -613,6 +613,2125 @@
    ],
    "target": "L",
    "note": "300 circles"
+  },
+  {
+   "id": "kindhits-thickness-001",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-002",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-003",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-004",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-005",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-006",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-007",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-008",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-009",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-010",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-011",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-012",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-013",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 0",
+   "thickness": 0,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-014",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-015",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-016",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-017",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 0",
+   "thickness": 0,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-018",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-019",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-020",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-021",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-022",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-023",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-024",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-025",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "end of an arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-026",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-027",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-028",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-029",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-030",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a sector, thickness 0",
+   "thickness": 0,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-031",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a sector, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-032",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 1",
+   "thickness": 1,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-033",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 5",
+   "thickness": 5,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-034",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 13",
+   "thickness": 13,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-035",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-036",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-037",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-038",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 1",
+   "thickness": 1,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-039",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 5",
+   "thickness": 5,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-040",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-041",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 1",
+   "thickness": 1,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-042",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 5",
+   "thickness": 5,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-043",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 13",
+   "thickness": 13,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-044",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 1",
+   "thickness": 1,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-045",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 5",
+   "thickness": 5,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-046",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 13",
+   "thickness": 13,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-047",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-048",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-049",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-050",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-051",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-052",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-053",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(n x^2, n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a function, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-054",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(PolyLine((0, 0), (2, 1), (1, 3)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a polyline, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-055",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Semicircle((-2, 0), (2, 0)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of an arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-056",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Segment((0, 0), (2, 1)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a segment, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-057",
+   "topic": "thickness",
+   "script": [
+    "c: x^2 + 4y^2 = 4",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a named ellipse, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-058",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "dashed circle",
+   "line_type": 15,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-001",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 0.3)"
+   ],
+   "target": "k",
+   "note": "small circle at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    175,
+    175,
+    50,
+    50
+   ]
+  },
+  {
+   "id": "kindhits-scales-002",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-003",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-004",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    165,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-005",
+   "topic": "scales",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-006",
+   "topic": "scales",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-007",
+   "topic": "scales",
+   "script": [
+    "k: x^2 - 4y^2 = 0"
+   ],
+   "target": "k",
+   "note": "two lines at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    173,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-008",
+   "topic": "scales",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-009",
+   "topic": "scales",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    260,
+    129,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-010",
+   "topic": "scales",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-011",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 0.3)"
+   ],
+   "target": "k",
+   "note": "small circle at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    175,
+    175,
+    50,
+    50
+   ]
+  },
+  {
+   "id": "kindhits-scales-012",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-013",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-014",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-015",
+   "topic": "scales",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-016",
+   "topic": "scales",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-017",
+   "topic": "scales",
+   "script": [
+    "k: x^2 - 4y^2 = 0"
+   ],
+   "target": "k",
+   "note": "two lines at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-018",
+   "topic": "scales",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-019",
+   "topic": "scales",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    223,
+    73,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-020",
+   "topic": "scales",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-021",
+   "topic": "scales",
+   "script": [
+    "r = 2",
+    "k = Circle((0, 0), r)"
+   ],
+   "target": "k",
+   "note": "circle that grows",
+   "scale": [
+    50,
+    25
+   ],
+   "then": [
+    "r = 3",
+    "r = 1"
+   ]
+  },
+  {
+   "id": "kindhits-filling-001",
+   "topic": "filling",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-002",
+   "topic": "filling",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-003",
+   "topic": "filling",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-004",
+   "topic": "filling",
+   "script": [
+    "k = Curve(2cos(t), sin(t), t, 0, 2pi)"
+   ],
+   "target": "k",
+   "note": "closed curve, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-005",
+   "topic": "filling",
+   "script": [
+    "k = Polygon((0, 0), (3, 0), (1, 2))"
+   ],
+   "target": "k",
+   "note": "polygon, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-006",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(Polygon((0, 0), (3, 0), (1, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a polygon, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-007",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(CircularArc((0, 0), (2, 0), (0, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of an arc, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-008",
+   "topic": "filling",
+   "script": [
+    "k: x^2 + y^2 = 0"
+   ],
+   "target": "k",
+   "note": "conic of one point, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-009",
+   "topic": "filling",
+   "script": [
+    "k = Circle((1, 1), 0)"
+   ],
+   "target": "k",
+   "note": "circle of radius 0, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-010",
+   "topic": "filling",
+   "script": [
+    "k: (x - y)^2 = 0"
+   ],
+   "target": "k",
+   "note": "double line, opacity 0",
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-filling-011",
+   "topic": "filling",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-012",
+   "topic": "filling",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-013",
+   "topic": "filling",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-014",
+   "topic": "filling",
+   "script": [
+    "k = Curve(2cos(t), sin(t), t, 0, 2pi)"
+   ],
+   "target": "k",
+   "note": "closed curve, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-015",
+   "topic": "filling",
+   "script": [
+    "k = Polygon((0, 0), (3, 0), (1, 2))"
+   ],
+   "target": "k",
+   "note": "polygon, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-016",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(Polygon((0, 0), (3, 0), (1, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a polygon, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-017",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(CircularArc((0, 0), (2, 0), (0, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of an arc, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-018",
+   "topic": "filling",
+   "script": [
+    "k: x^2 + y^2 = 0"
+   ],
+   "target": "k",
+   "note": "conic of one point, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-019",
+   "topic": "filling",
+   "script": [
+    "k = Circle((1, 1), 0)"
+   ],
+   "target": "k",
+   "note": "circle of radius 0, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-020",
+   "topic": "filling",
+   "script": [
+    "k: (x - y)^2 = 0"
+   ],
+   "target": "k",
+   "note": "double line, opacity 0.5",
+   "opacity": 0.5
+  },
+  {
+   "id": "kindhits-filling-021",
+   "topic": "filling",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle without an outline",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    240,
+    100,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-022",
+   "topic": "filling",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse without an outline",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    240,
+    140,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-023",
+   "topic": "filling",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc without an outline",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    240,
+    100,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-024",
+   "topic": "filling",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "chord of an arc",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    230,
+    130,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-025",
+   "topic": "filling",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector without an outline",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    240,
+    100,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-026",
+   "topic": "filling",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a sector without an outline",
+   "opacity": 0.5,
+   "thickness": 0,
+   "window": [
+    280,
+    180,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-027",
+   "topic": "filling",
+   "script": [
+    "k = Polygon((0, 0), (3, 0), (1, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a polygon",
+   "opacity": 0.5,
+   "thickness": 5,
+   "window": [
+    330,
+    180,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-028",
+   "topic": "filling",
+   "script": [
+    "k: x^2 + y^2 = 0"
+   ],
+   "target": "k",
+   "note": "conic of one point",
+   "opacity": 0.5,
+   "thickness": 5,
+   "window": [
+    180,
+    180,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-029",
+   "topic": "filling",
+   "script": [
+    "k = Polygon((0, 0), (3, 0), (1, 2))"
+   ],
+   "target": "k",
+   "note": "corner of an unfilled polygon",
+   "opacity": 0,
+   "window": [
+    330,
+    180,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-030",
+   "topic": "filling",
+   "script": [
+    "k = Polygon((0, 0), (0.3, 0), (0.1, 0.2))"
+   ],
+   "target": "k",
+   "note": "small polygon",
+   "opacity": 0.5,
+   "window": [
+    185,
+    175,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "kindhits-filling-031",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(Polygon((0, 0), (3, 0), (1, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list with the default filling"
+  },
+  {
+   "id": "kindhits-filling-032",
+   "topic": "filling",
+   "script": [
+    "k = Sequence(CircularSector((0, 0), (2, 0), (0, 2)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list with the default filling"
+  },
+  {
+   "id": "kindhits-wildcurve-001",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, sin(200t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "waves"
+  },
+  {
+   "id": "kindhits-wildcurve-002",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, tan(t), t, -5, 5)"
+   ],
+   "target": "k",
+   "note": "poles"
+  },
+  {
+   "id": "kindhits-wildcurve-003",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(1/t, t, t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "pole at infinity"
+  },
+  {
+   "id": "kindhits-wildcurve-004",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t^2, t^3 - 3t, t, -4, 4)"
+   ],
+   "target": "k",
+   "note": "loop leaving the view"
+  },
+  {
+   "id": "kindhits-wildcurve-005",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, sin(200t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "top of the waves",
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-006",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, tan(t), t, -5, 5)"
+   ],
+   "target": "k",
+   "note": "beside a pole",
+   "window": [
+    264,
+    35,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-007",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, t^2 / 2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "chord of a filled curve",
+   "opacity": 0.5,
+   "window": [
+    185,
+    85,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-008",
+   "topic": "wildcurve",
+   "script": [
+    "n = 1",
+    "k = Curve(t, sin(n t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "waves of a slider",
+   "then": [
+    "n = 150",
+    "n = 2"
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-009",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, t^2, t, -2, 2)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, parabola"
+  },
+  {
+   "id": "kindhits-wildcurve-010",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, sin(200t), t, -3, 3)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, waves"
+  },
+  {
+   "id": "kindhits-wildcurve-011",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(1/t, t, t, -3, 3)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, pole at infinity"
+  },
+  {
+   "id": "kindhits-wildcurve-012",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, t^2, t, -2, 2)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-wildcurve-013",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(1/t, t, t, -3, 3)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-wildcurve-014",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(2cos(t), sin(t), t, 0, 2pi)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-undrawn-001",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x y) > 0"
+   ],
+   "target": "q",
+   "note": "sine of both"
+  },
+  {
+   "id": "kindhits-undrawn-002",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) > 0"
+   ],
+   "target": "q",
+   "note": "sine of x"
+  },
+  {
+   "id": "kindhits-undrawn-003",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) + sin(y) > 0.5"
+   ],
+   "target": "q",
+   "note": "sum of sines"
+  },
+  {
+   "id": "kindhits-undrawn-004",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) + y > 0.5"
+   ],
+   "target": "q",
+   "note": "linear in y"
+  },
+  {
+   "id": "kindhits-undrawn-005",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x + e^y > 1"
+   ],
+   "target": "q",
+   "note": "linear in x"
+  },
+  {
+   "id": "kindhits-undrawn-006",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^10 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-007",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^11 + y^2 < 1"
+   ],
+   "target": "q",
+   "note": "degree 11 in x"
+  },
+  {
+   "id": "kindhits-undrawn-008",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^2 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "degree 10 in y"
+  },
+  {
+   "id": "kindhits-undrawn-009",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^9 + y^9 < 1"
+   ],
+   "target": "q",
+   "note": "degree 9"
+  },
+  {
+   "id": "kindhits-undrawn-010",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^6 y^6 < 1"
+   ],
+   "target": "q",
+   "note": "degree 12 of a product"
+  },
+  {
+   "id": "kindhits-undrawn-011",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^12 < 1"
+   ],
+   "target": "q",
+   "note": "degree 12 in x alone"
+  },
+  {
+   "id": "kindhits-undrawn-012",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = y > x^12"
+   ],
+   "target": "q",
+   "note": "degree 12, linear in y"
+  },
+  {
+   "id": "kindhits-undrawn-013",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && x^10 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "conjunction with degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-014",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x < 0 || sin(x y) > 0"
+   ],
+   "target": "q",
+   "note": "disjunction with a sine"
+  },
+  {
+   "id": "kindhits-undrawn-015",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = !(x^10 + y^10 < 1)"
+   ],
+   "target": "q",
+   "note": "negation of degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-016",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x == y"
+   ],
+   "target": "q",
+   "note": "equal numbers"
+  },
+  {
+   "id": "kindhits-undrawn-017",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x != y"
+   ],
+   "target": "q",
+   "note": "different numbers"
+  },
+  {
+   "id": "kindhits-undrawn-018",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && x == y"
+   ],
+   "target": "q",
+   "note": "conjunction with equal numbers"
+  },
+  {
+   "id": "kindhits-undrawn-019",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) == (y > 0)"
+   ],
+   "target": "q",
+   "note": "equal truth values"
+  },
+  {
+   "id": "kindhits-undrawn-020",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) != (y > 0)"
+   ],
+   "target": "q",
+   "note": "different truth values"
+  },
+  {
+   "id": "kindhits-undrawn-021",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) == (sin(x y) > 0)"
+   ],
+   "target": "q",
+   "note": "equal truth values with a sine"
+  },
+  {
+   "id": "kindhits-undrawn-022",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && true"
+   ],
+   "target": "q",
+   "note": "conjunction with a constant"
+  },
+  {
+   "id": "kindhits-undrawn-023",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = y > sin(x) + random() / 10^9 * 5"
+   ],
+   "target": "q",
+   "note": "linear in y with a random number"
+  },
+  {
+   "id": "kindhits-undrawn-024",
+   "topic": "undrawn",
+   "script": [
+    "b = true",
+    "q(x,y) = x > 0 && b"
+   ],
+   "target": "q",
+   "note": "conjunction with a Boolean object",
+   "then": [
+    "b = false",
+    "b = true"
+   ]
+  },
+  {
+   "id": "kindhits-undrawn-025",
+   "topic": "undrawn",
+   "script": [
+    "n = 4",
+    "q(x,y) = x^n + y^4 < 1"
+   ],
+   "target": "q",
+   "note": "degree of a slider",
+   "then": [
+    "n = 12",
+    "n = 4"
+   ]
   }
  ],
  "labels": [

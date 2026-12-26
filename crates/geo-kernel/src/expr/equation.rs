@@ -847,6 +847,11 @@ impl Builder {
         Ok(())
     }
 
+    /// What is left of the work of [`Self::limit_expansion`].
+    pub(crate) fn expansion_left(&self) -> u64 {
+        self.expansion_work.unwrap_or(u64::MAX)
+    }
+
     /// Whether a failed expansion ran out of its work allowance.
     pub(crate) fn expansion_spent(&self) -> bool {
         self.expansion_spent
@@ -925,15 +930,9 @@ impl Builder {
                 }
             }
             Node::Apply2(f, x, y) if self.contains_var(c, x) || self.contains_var(c, y) => {
-                let body = super::function_object_entry(c, f)
-                    .filter(|_| c.value(f) == Value::FunctionNVar)
-                    .ok_or(NotPolynomial::ImplicitCurve)?;
-                let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
-                    return Err(NotPolynomial::ImplicitCurve);
-                };
                 self.function_dependent = true;
-                let root = self.copy_body(body, root, x, Some(y), 0)?;
-                self.expand(c, root)
+                let body = self.inline_plane_function(c, f, x, y)?;
+                self.expand(c, body)
             }
             Node::Un(..) if self.contains_var(c, i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
@@ -1137,6 +1136,23 @@ impl Builder {
         };
         let root = body.root;
         self.copy_body(body, root, arg, None, 0)
+    }
+
+    /// [`Self::inline_function`] for a function of two variables.
+    pub(crate) fn inline_plane_function(
+        &mut self,
+        c: &Construction,
+        f: Id,
+        x: u32,
+        y: u32,
+    ) -> Result<u32, NotPolynomial> {
+        let body = super::function_object_entry(c, f)
+            .filter(|_| c.value(f) == Value::FunctionNVar)
+            .ok_or(NotPolynomial::ImplicitCurve)?;
+        let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
+            return Err(NotPolynomial::ImplicitCurve);
+        };
+        self.copy_body(body, root, x, Some(y), 0)
     }
 
     /// One node of that body at `i`, its children copied the same way.

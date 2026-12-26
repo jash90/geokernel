@@ -22,15 +22,11 @@ pub enum Highlight {
         x2: f64,
         y2: f64,
     },
-    Circle {
-        x: f64,
-        y: f64,
-        r: f64,
-    },
 }
 
 /// The highlight for `value`, or `None` for kinds without one (undefined
-/// objects, numbers, kinds this module does not know about).
+/// objects, numbers, kinds this module does not know about, circles, which
+/// the window draws again in the glow).
 ///
 /// `width` and `height` are the drawing area size in pixels; a line is
 /// extended past its edges. Line coefficients need not be normalised.
@@ -46,9 +42,6 @@ pub fn of_value(value: &Value, t: &ViewTransform, width: f64, height: f64) -> Op
             x2 as f32 as f64,
             y2 as f32 as f64,
         ]),
-        Highlight::Circle { x, y, r } => {
-            finite(&[x as f32 as f64, y as f32 as f64, r as f32 as f64])
-        }
     };
     ok.then_some(h)
 }
@@ -69,17 +62,6 @@ fn of_value_unchecked(
             let (x1, y1) = t.world_to_screen(x1, y1);
             let (x2, y2) = t.world_to_screen(x2, y2);
             Some(Highlight::Stroke { x1, y1, x2, y2 })
-        }
-        Value::Circle { cx, cy, r } if finite(&[cx, cy, r]) => {
-            let (x, y) = t.world_to_screen(cx, cy);
-            // With the scales apart the circle is drawn as an ellipse; the
-            // highlight keeps one radius, the geometric mean of the scales
-            // (exact whenever they are equal).
-            Some(Highlight::Circle {
-                x,
-                y,
-                r: r.abs() * t.xscale().mul_add(t.yscale(), 0.0).sqrt(),
-            })
         }
         Value::Line { .. } => {
             let (a, b, c) = value.unit_line()?;
@@ -116,28 +98,6 @@ mod tests {
     fn point_maps_to_screen() {
         let h = of_value(&Value::Point { x: 1.0, y: 2.0 }, &t(), 200.0, 100.0);
         assert_eq!(h, Some(Highlight::Point { x: 110.0, y: 30.0 }));
-    }
-
-    #[test]
-    fn circle_radius_is_scaled() {
-        let h = of_value(
-            &Value::Circle {
-                cx: 0.0,
-                cy: 0.0,
-                r: 3.0,
-            },
-            &t(),
-            200.0,
-            100.0,
-        );
-        assert_eq!(
-            h,
-            Some(Highlight::Circle {
-                x: 100.0,
-                y: 50.0,
-                r: 30.0
-            })
-        );
     }
 
     #[test]
@@ -182,12 +142,6 @@ mod tests {
     #[test]
     fn values_that_overflow_f32_are_skipped() {
         let t = t();
-        let huge_circle = Value::Circle {
-            cx: 0.0,
-            cy: 0.0,
-            r: 1e300,
-        };
-        assert_eq!(of_value(&huge_circle, &t, 200.0, 100.0), None);
         let far_point = Value::Point { x: 1e300, y: 0.0 };
         assert_eq!(of_value(&far_point, &t, 200.0, 100.0), None);
         let far_segment = Value::Segment {

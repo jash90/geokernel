@@ -57,8 +57,15 @@ fn a_shade_only_integral_and_trapezoidal_sum_paint_their_regions() {
 
 /// The shapes one frame of `wb` paints on an 800 by 600 canvas.
 pub(super) fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
+    frame_at(wb, &transform(), None)
+}
+
+fn frame_at(
+    wb: &crate::workbench::Workbench,
+    t: &ViewTransform,
+    selected: Option<Id>,
+) -> Vec<Shape> {
     let c = wb.construction();
-    let t = transform();
     let ctx = Context::default();
     ctx.set_fonts(theme::fonts());
     let mut out = ctx.run_ui(Default::default(), |ui| {
@@ -66,7 +73,7 @@ pub(super) fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
         let scene = Scene {
             visible: &|id| wb.is_drawn(id),
             ghost: &|_| false,
-            selected: None,
+            selected,
             also_selected: &[],
             hovered: None,
             palette: wb.palette(),
@@ -77,10 +84,35 @@ pub(super) fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
             text_rects: None,
             input_box_rects: None,
         };
-        paint(ui.painter(), rect, c, &t, &scene);
+        paint(ui.painter(), rect, c, t, &scene);
     });
     out.textures_delta.clear();
     out.shapes.into_iter().map(|shape| shape.shape).collect()
+}
+
+/// With the scales apart a selected circle glows along the ellipse that is
+/// drawn for it.
+#[test]
+fn a_selected_circle_glows_along_its_drawn_ellipse() {
+    let wb = crate::workbench::Workbench::from_script("k = Circle((1, 1), 2)").unwrap();
+    let k = wb.construction().id("k");
+    let t = geo_app_core::view::Camera {
+        cx: 0.0,
+        cy: 0.0,
+        xscale: 50.0,
+        yscale: 25.0,
+    }
+    .transform(800.0, 600.0);
+    let ellipses: Vec<_> = frame_at(&wb, &t, k)
+        .into_iter()
+        .filter_map(|shape| match shape {
+            Shape::Ellipse(e) => Some((e.center, e.radius, e.stroke.width)),
+            Shape::Circle(e) => Some((e.center, vec2(e.radius, e.radius), e.stroke.width)),
+            _ => None,
+        })
+        .collect();
+    let (center, radius) = (Pos2::new(450.0, 275.0), vec2(100.0, 50.0));
+    assert_eq!(ellipses, [(center, radius, 8.0), (center, radius, 2.5)]);
 }
 
 pub(super) fn paths(shapes: &[Shape]) -> Vec<&PathShape> {

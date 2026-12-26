@@ -17,6 +17,11 @@ import org.geogebra.common.kernel.geos.GeoElement;
 /**
  * Whether the graphics view shows an object, the pixels that hit it and its
  * texts, for the kind cells of docs/kinds.csv; and the labels in the view.
+ *
+ * <p>A case may also have `scale` (pixels a unit on the x and the y axis),
+ * `thickness`, `line_type` and `opacity` of its object, `window` (x, y, width
+ * and height of the only part probed, every pixel of it) and `then`: lines
+ * run one after another, each with a measurement of its own.
  */
 public final class KindHits {
     /** View size in pixels; the origin is at the centre, 50 pixels a unit. */
@@ -25,6 +30,9 @@ public final class KindHits {
     static final int STEP = 5;
     /** The capturing threshold of a mouse pointer. */
     static final int THRESHOLD = 3;
+    /** Keys of a case that are written back only where it has them. */
+    private static final List<String> OPTIONS =
+            List.of("scale", "thickness", "line_type", "opacity", "window");
 
     private KindHits() {
     }
@@ -97,17 +105,65 @@ public final class KindHits {
         return result;
     }
 
+    private static void style(GeoElement geo, Map<?, ?> entry) {
+        if (entry.get("thickness") instanceof Number thickness) {
+            geo.setLineThickness(thickness.intValue());
+        }
+        if (entry.get("line_type") instanceof Number type) {
+            geo.setLineType(type.intValue());
+        }
+        if (entry.get("opacity") instanceof Number opacity) {
+            geo.setAlphaValue(opacity.doubleValue());
+        }
+    }
+
+    /** Runs of hit pixels per probed row: [y, first x, last x]. */
+    private static List<Object> hits(Drawable drawable, List<?> window) {
+        int[] area = {0, 0, SIZE, SIZE};
+        for (int i = 0; window != null && i < area.length; i++) {
+            area[i] = ((Number) window.get(i)).intValue();
+        }
+        int step = window == null ? STEP : 1;
+        int right = area[0] + area[2];
+        List<Object> runs = new ArrayList<>();
+        for (int y = area[1]; y <= area[1] + area[3]; y += step) {
+            int start = -1;
+            for (int x = area[0]; x <= right + step; x += step) {
+                boolean hit = x <= right && drawable.hit(x, y, THRESHOLD);
+                if (hit && start < 0) {
+                    start = x;
+                } else if (!hit && start >= 0) {
+                    runs.add(List.of(y, start, x - step));
+                    start = -1;
+                }
+            }
+        }
+        return runs;
+    }
+
     private static Map<String, Object> record(Map<?, ?> entry) {
         Session session = new Session();
         EuclidianView view = view(session, SIZE);
+        if (entry.get("scale") instanceof List<?> scale) {
+            view.setCoordSystem(SIZE / 2.0, SIZE / 2.0,
+                    ((Number) scale.get(0)).doubleValue(), ((Number) scale.get(1)).doubleValue());
+        }
         run(session, entry);
-        view.updateAllDrawables(true);
         String target = (String) entry.get("target");
         GeoElement geo = session.kernel().lookupLabel(target);
+        if (geo != null) {
+            style(geo, entry);
+        }
+        view.updateAllDrawables(true);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", entry.get("id"));
         result.put("script", entry.get("script"));
         result.put("target", target);
+        for (String key : OPTIONS) {
+            if (entry.containsKey(key)) {
+                result.put(key, entry.get(key));
+            }
+        }
         if (geo == null) {
             result.put("missing", true);
             return result;
@@ -121,23 +177,24 @@ public final class KindHits {
         result.put("shown", shown);
         result.put("value", geo.toValueString(StringTemplate.defaultTemplate));
         result.put("algebra", geo.getAlgebraDescriptionDefault());
-        // Runs of hit pixels per probed row: [y, first x, last x].
-        List<Object> runs = new ArrayList<>();
-        if (shown) {
-            for (int y = 0; y <= SIZE; y += STEP) {
-                int start = -1;
-                for (int x = 0; x <= SIZE + STEP; x += STEP) {
-                    boolean hit = x <= SIZE && drawable.hit(x, y, THRESHOLD);
-                    if (hit && start < 0) {
-                        start = x;
-                    } else if (!hit && start >= 0) {
-                        runs.add(List.of(y, start, x - STEP));
-                        start = -1;
-                    }
-                }
+        List<?> window = (List<?>) entry.get("window");
+        result.put("hits", shown ? hits(drawable, window) : List.of());
+        if (entry.get("then") instanceof List<?> lines) {
+            List<Object> later = new ArrayList<>();
+            for (Object line : lines) {
+                run(session, Map.of("script", List.of(line)));
+                view.updateAllDrawables(true);
+                geo = session.kernel().lookupLabel(target);
+                drawable = (Drawable) view.getDrawableFor(geo);
+                shown = drawable != null && drawable.isEuclidianVisible();
+                Map<String, Object> state = new LinkedHashMap<>();
+                state.put("line", line);
+                state.put("shown", shown);
+                state.put("hits", shown ? hits(drawable, window) : List.of());
+                later.add(state);
             }
+            result.put("then", later);
         }
-        result.put("hits", runs);
         return result;
     }
 }
