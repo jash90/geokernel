@@ -1922,6 +1922,8 @@ impl FormulaReader<'_> {
         if ends.iter().any(|&p| self.c.kind(p) != Kind::Point) {
             return None;
         }
+        // The reference's CAS cannot read a name with an index in braces.
+        self.unknown |= self.c.label(object).contains('{');
         let known = self.segments.iter().position(|s| s.object == object);
         let place = known.unwrap_or(self.segments.len());
         if known.is_none() {

@@ -1069,4 +1069,18 @@ for line in ("m = Line(A, C)", "f_{1} = 3"):
     proof("latername", LATER, "AreEqual(X, E)",
           [{"action": "append", "line": line}, {"action": "redefine", "line": "E = (4, -3)"}])
 
+# The CAS refuses the name of a segment with an index in braces.
+cases.topic("indexname")
+for name in ("s_{1}", "s_1", "s_{12}", "s'", "s1", "\u03b1", "sin1", "\u015b"):
+    INDEXED = [*HALF[:3], f"{name} = Segment(A, M)", HALF[4]]
+    for statement in (f"{name} == t / 2", f"2{name} == t", f"{name} == 3t"):
+        proof("indexname", INDEXED, statement, details=name.isascii())
+INDEXED = [*HALF, "s_{1} = Segment(M, A)"]
+for statement in ("s_{1} == s", "s_{1} == 2", "2s_{1} == 3", "s_{1} + t - s_{1} == 2u", "s_{1} == Distance(A, M)",
+                  "2s == Distance(A, B)", "2s_{1} == Distance(A, B)", "2 == s_{1}", "s_{1} t == 0"):
+    proof("indexname", INDEXED, statement)
+proof("indexname", [*HALF, "a_{1} = 2s"], "t == a_{1}")
+proof("indexname", [*HALF, "a_{1} = 2s"], "2t == 2a_{1}")
+proof("indexname", [*HALF, "a_{1} = 2s"], "2t == 3a_{1}")
+
 cases.write()
