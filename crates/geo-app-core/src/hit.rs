@@ -693,9 +693,9 @@ fn hit_with_work(
             ((x - cx).powi(2) + (y - cy).powi(2) <= pie.radius * pie.radius)
                 .then_some(HitType::Filling)
         }
-        Value::Locus { .. } if half_stroke(c, id) > 0.0 => {
+        Value::Locus { .. } if filled(c, id) || half_stroke(c, id) > 0.0 => {
             let locus = c.locus(id)?;
-            let half = half_stroke(c, id);
+            let half = outline_stroke(c, id);
             boundary(locus_meets_square(&locus.points, to_screen, p, t, half))
         }
         Value::Button => {

@@ -326,3 +326,23 @@ fn a_slanted_stroke_is_hit_as_far_as_it_is_drawn() {
         assert!(!hit(10.7) && !hit(-10.7), "{shape}");
     }
 }
+
+/// `DrawLocus.hit` asks for the filling before the stroke, and tests a filled
+/// locus without its stroke.
+#[test]
+fn a_filled_locus_is_hit_without_its_stroke() {
+    let script = "o = Circle((0, 0), 2)\nP = Point(o)\nM = Midpoint(P, (0, 0))\nk = Locus(M, P)";
+    for thickness in [0, 13] {
+        let mut c = geo_kernel::script::load(script).unwrap();
+        let k = c.id("k").unwrap();
+        let mut look = c.appearance(k).clone();
+        look.fill_opacity = Some(0.5);
+        c.set_appearance(k, look).unwrap();
+        let mut style = c.drawing_style(k);
+        style.line_thickness = thickness;
+        c.set_drawing_style(k, style);
+        // the locus is the unit circle, 50 pixels around (200, 200)
+        let hit = |x| hit(&c, k, &view(), (x, 200.0), 3.0, &Reach::square(3.0)).is_some();
+        assert!(hit(252.9) && !hit(253.2), "{thickness}");
+    }
+}
