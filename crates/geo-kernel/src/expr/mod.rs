@@ -1842,6 +1842,21 @@ fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
     reads_no_list(nodes, tys, false)
 }
 
+/// Whether the evaluator of functions refuses `parsed` for its lists.
+pub(crate) fn reads_other_list(parsed: &Parsed) -> bool {
+    !only_set_tests(&parsed.nodes, &parsed.tys)
+}
+
+/// Whether the function `id` of two and more variables has a list in its
+/// body, which gives no value there.
+pub(crate) fn body_reads_list(c: &Construction, id: Id) -> bool {
+    let Def::Expr(def) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, def);
+    c.kind(id) == Kind::FunctionNVar && !reads_no_list(&e.nodes, &e.tys, true)
+}
+
 /// [`only_set_tests`]; `calls` also accepts calls of functions of two
 /// variables, which the body of such a function evaluates.
 fn reads_no_list(nodes: &[Node], tys: &[Ty], calls: bool) -> bool {

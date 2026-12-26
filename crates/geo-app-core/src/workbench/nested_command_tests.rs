@@ -155,12 +155,55 @@ fn a_formula_with_a_nested_command() {
     assert_eq!(sum(&wb), first);
 }
 
-/// A file would lose the function: its line `w(x) = ...` takes no commands.
 #[test]
-fn a_function_with_a_nested_command_stays_refused() {
-    let mut wb = Workbench::from_script(PLANE).unwrap();
+fn a_function_with_nested_commands_lives_like_a_plain_line() {
+    for (line, input) in [
+        ("w = 2 Derivative(f)", "f"),
+        ("w = Derivative(f)(2)", "f"),
+        ("w(x) = sin(Derivative(f)) + x", "f"),
+        ("w(t) = t^2 + Area(Polygon(A, B, C))", "B"),
+        ("w(x, y) = x y + Area(Polygon(A, B, C))", "B"),
+        ("w(x) = Function(x^2 + Area(Polygon(A, B, C)), 0, 4)", "B"),
+    ] {
+        check(PLANE, line, input);
+    }
+    let list = format!("{PLANE}l = {{2, 1, 4}}\n");
+    for line in [
+        "w(x) = x^2 + Element(l, 1)",
+        "w(x) = Element(l, 1) x^2 + l(2) x",
+        "w(x) = x Length(l) - Max(l)",
+        "w(x, y) = x y + Length(l)",
+    ] {
+        check(&list, line, "l");
+    }
+}
+
+/// The function and all that reads it stay one object when its line changes.
+#[test]
+fn a_function_takes_and_loses_a_nested_command() {
+    let mut wb = Workbench::from_script(&format!(
+        "{PLANE}l = {{2, 1, 4}}\nw(x) = x^2\nu = w(3)\nd = Derivative(w)\ne = d(1)\n"
+    ))
+    .unwrap();
+    let value = |wb: &Workbench, name: &str| {
+        let c = wb.construction();
+        c.value(c.id(name).unwrap())
+    };
+    for (line, u, e) in [
+        ("w(x) = x^2 Length(l)", 27.0, 6.0),
+        ("w(x) = x^2 Length(l) + Element(l, 1)", 29.0, 6.0),
+        ("w(x) = x^2", 9.0, 2.0),
+    ] {
+        wb.run_line(line).unwrap();
+        assert_eq!(value(&wb, "u"), Value::Number(u), "{line}");
+        assert_eq!(value(&wb, "e"), Value::Number(e), "{line}");
+    }
     let before = objects(&wb);
-    for line in ["w = 2 Derivative(f)", "w = Derivative(f)(2)"] {
+    for line in [
+        "w(x) = Length(l)",
+        "w(x) = x Length(nothing)",
+        "w(x) = x + A",
+    ] {
         assert!(wb.run_line(line).is_err(), "{line}");
         assert_eq!(objects(&wb), before, "{line}");
     }

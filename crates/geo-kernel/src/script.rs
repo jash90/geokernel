@@ -642,6 +642,7 @@ fn define_assignment_after_derivatives(
                         | "Derivative"
                         | "NDerivative"
                         | "ParametricDerivative"
+                        | "Function"
                 )
             })
         {
@@ -678,7 +679,9 @@ fn define_assignment_after_derivatives(
                 return result.map(Some);
             }
         }
-        return crate::expr::define_function(c, f, rhs.trim(), variable).map(Some);
+        return define_body(c, rhs.trim(), &[variable], |c, rhs| {
+            crate::expr::define_function(c, f, rhs, variable)
+        });
     }
     if let Some((label, arguments)) = split_call(name) {
         if (2..=17).contains(&arguments.len())
@@ -693,7 +696,9 @@ fn define_assignment_after_derivatives(
             if distinct.len() != arguments.len() {
                 return Err("duplicate function parameter".into());
             }
-            return crate::expr::define_system_function(c, label, rhs.trim(), &arguments).map(Some);
+            return define_body(c, rhs.trim(), &arguments, |c, rhs| {
+                crate::expr::define_system_function(c, label, rhs, &arguments)
+            });
         }
     }
     if !is_output_label(name) {
@@ -701,6 +706,37 @@ fn define_assignment_after_derivatives(
     }
     check_label(name)?;
     define_after_label(c, name, rhs.trim())
+}
+
+/// A function of `variables`. When the evaluator of functions does not take
+/// `rhs`, hidden objects take the place of the commands in it.
+fn define_body(
+    c: &mut Construction,
+    rhs: &str,
+    variables: &[&str],
+    define: impl Fn(&mut Construction, &str) -> Result<Id, String>,
+) -> Result<Option<Id>, String> {
+    let work_start = crate::expr::work_done();
+    let start = c.checkpoint();
+    let typed = define(c, rhs);
+    if typed
+        .as_ref()
+        .is_ok_and(|&id| !crate::expr::body_reads_list(c, id))
+    {
+        return typed.map(Some);
+    }
+    c.discard_since(start);
+    let start = c.checkpoint();
+    let lowered = with_argument_work(work_start, || {
+        let call = lower_calls(c, rhs, 0, variables)?;
+        define(c, &call).ok()
+    });
+    if let Some(id) = lowered.flatten() {
+        c.remember_construction_source(id, rhs);
+        return Ok(Some(id));
+    }
+    c.discard_since(start);
+    typed.and_then(|_| define(c, rhs)).map(Some)
 }
 
 /// `ParametricProcessor.checkParametricEquation`: a `Sum` or `Product` that
@@ -1142,11 +1178,8 @@ pub(crate) fn define_after_label(
             c.discard_since(retry);
             let retry = c.checkpoint();
             let lowered = with_argument_work(work_start, || {
-                let call = lower_calls(c, rhs, 0)?;
-                // shortcut: no functions, a file has them as `w(x) = ...`,
-                // which reads no command and would lose them; until it does.
-                let made = define_resolved(c, name, &call).ok()?;
-                made.filter(|&id| !matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
+                let call = lower_calls(c, rhs, 0, &[])?;
+                define_resolved(c, name, &call).ok()?
             });
             if let Some(id) = lowered.flatten() {
                 c.remember_construction_source(id, rhs);
@@ -1472,7 +1505,13 @@ fn resolve_nested_object_arguments(
 /// `Command.evaluate`: puts hidden objects in the place of the calls in a
 /// formula or a text that the evaluator of expressions does not take
 /// (`Area(Polygon(A, B, C)) / 2`, `"d " + Line(A, B)`). `None` without one.
-fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<String> {
+/// `variables` are those of the function whose body `source` is.
+fn lower_calls(
+    c: &mut Construction,
+    source: &str,
+    depth: usize,
+    variables: &[&str],
+) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
     let tokens = tokens(source).ok()?;
     let mut closes = vec![0; tokens.len()];
@@ -1485,6 +1524,19 @@ fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<Strin
         }
     }
     let bound = crate::bound::Bound::of_saved_text(source, false);
+    // The value of a function reads no lists.
+    let names = |name: &str| {
+        let mut toks = tokens.iter().map(|token| &token.tok);
+        toks.any(|tok| matches!(tok, Tok::Name { text, call: false } if text == name))
+    };
+    let body = !variables.is_empty() || names("x") || names("y");
+    // A command has a function in the place of `x` (`Derivative(x^3) + 1`);
+    // another variable has no meaning in it.
+    let names_variable = |call: &str| {
+        crate::expr::expression_names(call)
+            .into_iter()
+            .any(|name| !matches!(name, "x" | "y") && variables.contains(&name))
+    };
     let mut result = String::new();
     let (mut end, mut index, mut failed) = (0, 0, 0);
     while index < tokens.len() {
@@ -1493,13 +1545,16 @@ fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<Strin
         let Tok::Name { text, call: true } = &tokens[at].tok else {
             continue;
         };
-        if c.id(text).is_some() || crate::expr::is_function_name(text) {
+        let object = c.id(text);
+        if object.is_some_and(|id| !body || c.kind(id) != Kind::List)
+            || crate::expr::is_function_name(text) && !(body && is_command_name(text))
+        {
             continue;
         }
         let close = *closes.get(at + 1).filter(|&&close| close > at)?;
         let start = tokens[at].start;
         let call = &source[start..tokens[close].end];
-        if reads_local(&bound, source, call) || call == source {
+        if reads_local(&bound, source, call) || names_variable(call) || call == source {
             continue;
         }
         let before = at.checked_sub(1).map(|i| &tokens[i].tok);
@@ -1515,6 +1570,7 @@ fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<Strin
         let taken = || {
             crate::expr::parse_text(c, call).is_some_and(|parsed| {
                 !matches!(parsed.tys[parsed.root as usize], crate::expr::Ty::Object)
+                    && !(body && crate::expr::reads_other_list(&parsed))
             })
         };
         let tested = [before, after].contains(&Some(&Tok::Element));
@@ -1525,8 +1581,16 @@ fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<Strin
         match saved_argument(c, call, depth + 1) {
             Ok(label) => {
                 result.push_str(&source[end..start]);
-                // `Derivative(f)(2)` is a product.
                 result.push_str(&label);
+                if body && c.id(&label).is_some_and(|id| c.kind(id) == Kind::Function) {
+                    let variable = match variables {
+                        [variable] => variable,
+                        [] if !names("y") => "x",
+                        _ => return None,
+                    };
+                    result.push_str(&format!("({variable})"));
+                }
+                // `Derivative(f)(2)` is a product.
                 if matches!(after, Some(Tok::LParen)) {
                     result.push_str(" * ");
                 }
@@ -2377,7 +2441,7 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
             return crate::expr::define_saved_argument(c, &label, &list).map(|_| label);
         }
         c.discard_since(start);
-        let lowered = lower_calls(c, source, depth.max(1)).ok_or(error)?;
+        let lowered = lower_calls(c, source, depth.max(1), &[]).ok_or(error)?;
         let label = format!("\0arg{}", c.len());
         let id = if equation {
             crate::expr::equation::define(c, &label, &lowered)?
