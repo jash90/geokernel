@@ -107,6 +107,27 @@ fn each_move_of_a_drag_recalculates_a_locus_once() {
 }
 
 #[test]
+fn moving_the_view_recalculates_a_locus_and_a_zoom_does_not() {
+    for (line, exchanged) in [
+        ("Pan(40, 30)", true),
+        ("CenterView((1, 1))", true),
+        ("ZoomIn(-6, -5, 6, 5)", true),
+        ("ZoomIn(2)", false),
+        ("ZoomOut(2)", false),
+    ] {
+        let mut w = document();
+        w.run_line(line).unwrap();
+        assert_starts(&w, HERE, exchanged, line);
+        w.run_line("SetValue(Q, (3, 2))").unwrap();
+        assert_starts(&w, THERE, !exchanged, line);
+        assert!(w.undo());
+        assert_starts(&w, HERE, true, "undo of the point");
+        assert!(w.undo());
+        assert_starts(&w, HERE, true, "undo of the view");
+    }
+}
+
+#[test]
 fn properties_and_names_keep_the_tangents_of_the_copy() {
     for line in [
         "SetColor(R, \"red\")",

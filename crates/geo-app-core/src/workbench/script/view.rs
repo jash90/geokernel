@@ -429,6 +429,7 @@ impl Workbench {
         }
         if let Some(camera) = self.bounds_camera(bounds) {
             self.set_script_camera(camera);
+            self.view_moved();
         }
     }
 
@@ -520,6 +521,16 @@ impl Workbench {
         view.x_zero += f64::from(dx);
         view.y_zero += f64::from(dy);
         self.set_coord_system(view);
+        self.view_moved();
+    }
+
+    /// The user or a command moved the view. The reference then recalculates
+    /// every locus (`AlgoLocusND.euclidianViewUpdate`), which only those through
+    /// tangents show.
+    pub fn view_moved(&mut self) {
+        if self.construction.recalculate_all_loci() {
+            self.rows_at = None;
+        }
     }
 
     /// `EuclidianView.centerView`.
@@ -530,6 +541,7 @@ impl Workbench {
                 cy,
                 ..self.current_view()
             });
+            self.view_moved();
         }
     }
 

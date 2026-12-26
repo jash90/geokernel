@@ -446,6 +446,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if let Some(key) = app.key_view.take() {
         zoomed = true;
         key.apply(&mut cam, (w, h), app.rules.scale_limits);
+        if matches!(key, geo_app_core::shortcuts::KeyView::Pan { .. }) {
+            app.wb.view_moved();
+        }
     }
     if zoomable && !pinching && zoomed {
         let center = response.hover_pos().unwrap_or(rect.center());
@@ -1150,6 +1153,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     if let Some((dx, dy)) = intents.pan {
         cam.pan_pixels(dx as f64, dy as f64);
+        app.wb.view_moved();
     }
     // What the rectangle of a drag that ended is for (`processZoomRectangle`,
     // `processSelectionRectangle`): the zoom in tool's zooms the view to
