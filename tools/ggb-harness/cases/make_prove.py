@@ -1047,6 +1047,14 @@ for script, statement in (
 cases.case("inlineline", TRI + ["f = Line(A, B)", "p = Prove(Line(C, f) ∥ f)",
                                 "q = ProveDetails(Line(C, f) ∥ f)"], [])
 
+# The side of a regular polygon is the segment of a distance.
+cases.topic("regularside")
+REGULAR = HALF[:3] + ["s = Segment(A, M)", "poly = Polygon(A, B, 4)"]
+for extra, statement in (([], "Distance(A, B) == 2 s"), ([], "Distance(B, A) == 3 s"),
+                         ([], "2 s == Distance(A, B)"), (["t = Segment(A, B)"], "Distance(A, B) == 2 s"),
+                         (["d = Distance(A, B)"], "d == 2 s")):
+    proof("regularside", REGULAR + extra, statement)
+
 # The conditions of a formula in three lengths.
 cases.topic("threelengths")
 for statement in ("s + u == t", "0.5 (t + u) == 1.5 s", "s / (t + u) == 1 / 3", "s / u + t / u == 3",

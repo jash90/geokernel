@@ -1074,7 +1074,8 @@ impl System {
             }
             (0..c.len()).map(Id).find(|&id| {
                 c.exists(id)
-                    && matches!(c.def(id), Def::Segment(a, b) if [a, b] == [p, q] || [b, a] == [p, q])
+                    && (c.side_endpoints(id))
+                        .is_some_and(|(a, b)| [a, b] == [p, q] || [b, a] == [p, q])
             })
         };
         if [lhs, rhs]
@@ -1910,10 +1911,11 @@ impl FormulaReader<'_> {
     }
 
     fn segment(&mut self, object: Id) -> Option<Fraction> {
-        let ends = match self.c.def(object) {
-            Def::Segment(a, b) if [a, b].iter().all(|&p| self.c.kind(p) == Kind::Point) => [a, b],
-            _ => return None,
-        };
+        let (a, b) = self.c.side_endpoints(object)?;
+        let ends = [a, b];
+        if ends.iter().any(|&p| self.c.kind(p) != Kind::Point) {
+            return None;
+        }
         let known = self.segments.iter().position(|s| s.object == object);
         let place = known.unwrap_or(self.segments.len());
         if known.is_none() {

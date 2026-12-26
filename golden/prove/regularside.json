@@ -1,0 +1,271 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "prove-regularside-001",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "poly = Polygon(A, B, 4)",
+        "b = Distance(A, B) == 2 s",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "poly": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 1.0],
+              [4.0, 5.999999999999998],
+              [-0.9999999999999991, 5.0]
+            ],
+            "area": 25.999999999999996,
+            "signed_area": 25.999999999999996
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 4.0, "y2": 5.999999999999998 },
+          "h": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.999999999999998, "x2": -0.9999999999999991, "y2": 5.0 },
+          "i": { "type": "segment", "defined": true, "x1": -0.9999999999999991, "y1": 5.0, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.999999999999998 },
+          "D": { "type": "point", "defined": true, "x": -0.9999999999999991, "y": 5.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-regularside-002",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "poly = Polygon(A, B, 4)",
+        "b = Distance(B, A) == 3 s",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "poly": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 1.0],
+              [4.0, 5.999999999999998],
+              [-0.9999999999999991, 5.0]
+            ],
+            "area": 25.999999999999996,
+            "signed_area": 25.999999999999996
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 4.0, "y2": 5.999999999999998 },
+          "h": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.999999999999998, "x2": -0.9999999999999991, "y2": 5.0 },
+          "i": { "type": "segment", "defined": true, "x1": -0.9999999999999991, "y1": 5.0, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.999999999999998 },
+          "D": { "type": "point", "defined": true, "x": -0.9999999999999991, "y": 5.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-regularside-003",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "poly = Polygon(A, B, 4)",
+        "b = 2 s == Distance(A, B)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "poly": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 1.0],
+              [4.0, 5.999999999999998],
+              [-0.9999999999999991, 5.0]
+            ],
+            "area": 25.999999999999996,
+            "signed_area": 25.999999999999996
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 4.0, "y2": 5.999999999999998 },
+          "h": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.999999999999998, "x2": -0.9999999999999991, "y2": 5.0 },
+          "i": { "type": "segment", "defined": true, "x1": -0.9999999999999991, "y1": 5.0, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.999999999999998 },
+          "D": { "type": "point", "defined": true, "x": -0.9999999999999991, "y": 5.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-regularside-004",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "poly = Polygon(A, B, 4)",
+        "t = Segment(A, B)",
+        "b = Distance(A, B) == 2 s",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "poly": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 1.0],
+              [4.0, 5.999999999999998],
+              [-0.9999999999999991, 5.0]
+            ],
+            "area": 25.999999999999996,
+            "signed_area": 25.999999999999996
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 4.0, "y2": 5.999999999999998 },
+          "h": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.999999999999998, "x2": -0.9999999999999991, "y2": 5.0 },
+          "i": { "type": "segment", "defined": true, "x1": -0.9999999999999991, "y1": 5.0, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.999999999999998 },
+          "D": { "type": "point", "defined": true, "x": -0.9999999999999991, "y": 5.0 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-regularside-005",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "poly = Polygon(A, B, 4)",
+        "d = Distance(A, B)",
+        "b = d == 2 s",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "poly": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 1.0],
+              [4.0, 5.999999999999998],
+              [-0.9999999999999991, 5.0]
+            ],
+            "area": 25.999999999999996,
+            "signed_area": 25.999999999999996
+          },
+          "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 4.0, "y2": 5.999999999999998 },
+          "h": { "type": "segment", "defined": true, "x1": 4.0, "y1": 5.999999999999998, "x2": -0.9999999999999991, "y2": 5.0 },
+          "i": { "type": "segment", "defined": true, "x1": -0.9999999999999991, "y1": 5.0, "x2": 0.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 4.0, "y": 5.999999999999998 },
+          "D": { "type": "point", "defined": true, "x": -0.9999999999999991, "y": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 5.0990195135927845 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
