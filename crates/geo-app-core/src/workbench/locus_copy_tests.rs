@@ -194,6 +194,25 @@ fn changing_another_object_keeps_the_tangents_of_the_copy() {
     }
 }
 
+/// The reference knows no consent: the command recalculates the loci of a
+/// document whose scripts may not run, and the scripts still wait.
+#[test]
+fn update_construction_without_consent_recalculates_loci_and_runs_no_script() {
+    let mut w = document();
+    w.attach_script("Z", "update", "SetValue(Q, (3, 2))")
+        .unwrap();
+    let moved = |w: &Workbench| {
+        w.construction().value(find(w, "Q")) == geo_kernel::Value::Point { x: 3.0, y: 2.0 }
+    };
+    w.set_scripts_allowed(false);
+    w.run_line("UpdateConstruction()").unwrap();
+    assert!(!moved(&w), "the script ran without consent");
+    assert_starts(&w, HERE, true, "UpdateConstruction");
+    w.set_scripts_allowed(true);
+    w.run_line("UpdateConstruction()").unwrap();
+    assert!(moved(&w), "the script did not run with consent");
+}
+
 fn started(w: &Workbench, label: &str) -> f64 {
     let points = &w.construction().locus(find(w, label)).unwrap().points;
     points[0].x
