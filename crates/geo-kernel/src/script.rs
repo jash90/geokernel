@@ -1507,7 +1507,7 @@ fn resolve_nested_object_arguments(
         }
         let start = tokens[index + 1].end;
         let stop = tokens[close].start;
-        if matches!(text.as_str(), "Integral" | "NIntegral" | "IntegralBetween") {
+        if is_integral(text) {
             if scoped {
                 // The walk binds local variables before lowering the body.
                 continue;
@@ -1632,7 +1632,8 @@ fn lower_calls(
         };
         let object = c.id(text);
         if object.is_some_and(|id| !body || c.kind(id) != Kind::List)
-            || crate::expr::is_function_name(text) && !(body && is_command_name(text))
+            || crate::expr::is_function_name(text)
+                && !(reads_no_list && is_command_name(text) || is_integral(text))
         {
             continue;
         }
@@ -1656,9 +1657,15 @@ fn lower_calls(
         let taken = || {
             crate::expr::parse_text(c, call).is_some_and(|parsed| {
                 !matches!(parsed.tys[parsed.root as usize], crate::expr::Ty::Object)
-                    && !(body && crate::expr::reads_other_list(&parsed))
+                    && !(reads_no_list && crate::expr::reads_other_list(&parsed))
             })
         };
+    // `f + Determinant(M)` is a function too.
+    let reads_no_list = body
+        || tokens.iter().any(|token| {
+            matches!(&token.tok, Tok::Name { text, call: false }
+                if c.id(text).is_some_and(|id| c.kind(id) == Kind::Function))
+        });
         let tested = [before, after].contains(&Some(&Tok::Element));
         if member {
             if let Some(results) = list_member(c, call, depth + 1, !in_text) {
@@ -1754,7 +1761,7 @@ fn define_from_arguments(
     let from = c.len();
     let before = c.checkpoint();
     let retried = with_argument_work(work_start, || {
-        let (call, operands) = match evaluate_arguments(c, rhs) {
+        let (call, operands) = match evaluate_arguments(c, rhs, 0) {
             Ok(Some(evaluated)) => evaluated,
             failed => {
                 c.discard_since(before);
@@ -1765,6 +1772,10 @@ fn define_from_arguments(
             // `IndexOf(Circle(A, 2), {c, d})`: a command of the expressions
             // reads the anonymous objects
             Err(error)
+fn is_integral(command: &str) -> bool {
+    matches!(command, "Integral" | "NIntegral" | "IntegralBetween")
+}
+
                 if transforms_list(c, &call)
                     || finds_object(&call)
                     || operands.iter().any(|(label, _)| {
@@ -1812,6 +1823,9 @@ fn zip_with_curves(
     let ("Zip", args) = split_call(rhs)? else {
         return None;
     };
+            Err(error) if split_call(&call).is_some_and(|(command, _)| is_integral(command)) => {
+                crate::algo::calculus::exec(c, name, &call).unwrap_or(Err(error))
+            }
     let mut replacements = Vec::new();
     for (index, arg) in args.iter().enumerate().skip(2).step_by(2) {
         let Some(items) = split_list_literal(arg) else {
@@ -2174,7 +2188,7 @@ fn evaluate_arguments(
         if reads_local(&bound, rhs, arg) {
             return Ok(None);
         }
-        let label = saved_argument(c, arg, 0)?;
+        let label = saved_argument(c, arg, depth)?;
         operands.push((label.clone(), arg.to_string()));
         call.push_str(&label);
     }
@@ -2203,6 +2217,7 @@ fn unknown_command(error: &str) -> bool {
     })
 }
 
+    depth: usize,
 /// Marks inline geometry for the same lowering used by saved definitions.
 fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
     let (command, args) = split_call(rhs)?;
@@ -2471,13 +2486,16 @@ fn lower_argument(
     }
     if matches!(
         call.as_ref(),
-        Some(("Integral" | "NIntegral" | "IntegralBetween", args)) if args.len() >= 3
+        Some((command, args)) if is_integral(command) && args.len() >= 3
     ) {
         let lowered = resolve_geometry_arguments(c, source);
-        let label = format!("\0arg{}", c.len());
-        return crate::algo::calculus::exec(c, &label, lowered.as_deref().unwrap_or(source))
-            .ok_or("invalid integral arguments")?
-            .and_then(|id| id.map(|_| label).ok_or("the integral has no output".into()));
+        return integral(c, lowered.as_deref().unwrap_or(source)).or_else(|error| {
+            c.discard_since(start);
+            let Ok(Some((call, _))) = evaluate_arguments(c, source, depth + 1) else {
+                return Err(error);
+            };
+            integral(c, &call)
+        });
     }
     if let Some(("Polygon", args)) = &call {
         // An intersection at the first vertex may itself allocate argN
@@ -2508,7 +2526,9 @@ fn lower_argument(
     {
         return Ok(label);
     }
-    if source.contains("Integral") {
+    // At the outer level only, or the time doubles with each integral inside
+    // an integral.
+    if depth == 0 && source.contains("Integral") {
         let retry = c.checkpoint();
         if let Some(lowered) = resolve_nested_object_arguments(c, source, depth) {
             let label = format!("\0arg{}", c.len());
@@ -2523,6 +2543,12 @@ fn lower_argument(
     if let Some(walk) = define_walk(c, None, source, depth) {
         // Its operands failed once; a second try of them would double the
         // time with each walk inside a walk.
+        let integral = |c: &mut Construction, source: &str| -> Result<String, String> {
+            let label = format!("\0arg{}", c.len());
+            crate::algo::calculus::exec(c, &label, source)
+                .ok_or("invalid integral arguments")?
+                .and_then(|id| id.map(|_| label).ok_or("the integral has no output".into()))
+        };
         return walk.map(|id| c.label(id).to_owned());
     }
     // `k + Area(q)` is no call of a command `k + Area`.
@@ -4970,7 +4996,7 @@ fn define_outputs(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Opt
         let from = c.len();
         let before = c.checkpoint();
         let retried = with_argument_work(work_start, || {
-            let (call, operands) = match evaluate_arguments(c, rhs) {
+            let (call, operands) = match evaluate_arguments(c, rhs, 0) {
                 Ok(Some(evaluated)) => evaluated,
                 failed => return nested_error(c, failed, rhs).map(Err),
             };
