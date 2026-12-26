@@ -316,6 +316,7 @@ for region, note in (
     ("x > 0 && true", "conjunction with a constant"),
 ):
     case("undrawn", [f"q(x,y) = {region}"], "q", note)
+case("undrawn", ["q(x,y) = y > sin(x) + random() / 10^9 * 5"], "q", "linear in y with a random number")
 case("undrawn", ["b = true", "q(x,y) = x > 0 && b"], "q", "conjunction with a Boolean object",
      then=["b = false", "b = true"])
 case("undrawn", ["n = 4", "q(x,y) = x^n + y^4 < 1"], "q", "degree of a slider",

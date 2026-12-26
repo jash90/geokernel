@@ -179,7 +179,8 @@ fn drawing_tree<'a>(
 /// Whether the view shows the region of a Boolean function of two variables
 /// (`FunctionNVar.initIneqs`): each part is a comparison whose border is
 /// linear in one coordinate or a polynomial of a degree the view can draw. A
-/// part without a tree here, or past its bounds, counts as shown.
+/// part without a tree or with an unread number here, or past the bounds of the
+/// tree, counts as shown.
 pub(crate) fn is_shown(c: &Construction, id: Id) -> bool {
     let Def::Expr(def) = c.def(id) else {
         return true;
@@ -209,9 +210,28 @@ fn part_is_shown(
         _ => {
             let (mut borders, mut stopped) = (Vec::new(), false);
             let tree = Tree::build(c, builder, root, false, &mut borders, &mut stopped, work);
-            tree.is_none() || !stopped && borders.iter().all(Border::is_supported)
+            tree.is_none()
+                || !stopped && borders.iter().all(Border::is_supported)
+                || stopped && has_unread_factor(c, builder, root)
         }
     }
+}
+
+/// Whether a constant factor or divisor below `root` has no value here, such
+/// as `5 random()`: [`coefficient`] then fails where the reference has one.
+fn has_unread_factor(c: &Construction, builder: &Builder, root: u32) -> bool {
+    let mut pending = vec![root];
+    while let Some(i) = pending.pop() {
+        let node = builder.node(i);
+        if let Node::Bin(Bin::Mul | Bin::Div, a, b) = node {
+            let unread = |j| !builder.contains_var(c, j) && builder.number_value(c, j).is_none();
+            if unread(a) || unread(b) {
+                return true;
+            }
+        }
+        pending.extend(super::children(&node));
+    }
+    false
 }
 
 pub(crate) fn implicit_root(c: &Construction, id: Id, work: &IntersectionWork) -> bool {

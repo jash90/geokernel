@@ -1081,7 +1081,7 @@ fn has_something_to_draw(lines: &[String]) -> bool {
 /// * a Boolean only as a checkbox (`GeoBoolean` is created hidden);
 /// * a conic without real points never (`DrawConic`, `CONIC_EMPTY`);
 /// * a function of two variables only as a region (`DrawInequality.update`
-///   needs a Boolean function).
+///   needs a Boolean function) with borders the reference knows.
 fn reference_draws(c: &Construction, id: Id) -> bool {
     match c.value(id) {
         Value::Number(_) if c.kind(id) == Kind::Number => c.slider_interval(id).is_some(),
@@ -1089,7 +1089,7 @@ fn reference_draws(c: &Construction, id: Id) -> bool {
         Value::Conic {
             ty: geo_kernel::ConicType::Empty,
         } => false,
-        Value::FunctionNVar => c.is_plane_inequality(id),
+        Value::FunctionNVar => c.draws_inequality(id),
         _ => true,
     }
 }

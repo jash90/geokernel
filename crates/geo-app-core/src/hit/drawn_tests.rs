@@ -120,6 +120,40 @@ fn a_region_that_is_never_shown_is_not_hit_and_stays_so() {
     });
 }
 
+/// The reference reads these numbers, so it draws the regions.
+#[test]
+fn a_region_with_a_factor_from_elsewhere_stays_shown() {
+    for number in [
+        "random()",
+        "RandomBetween(1, 2)",
+        "f(1)",
+        "g(1)",
+        "p(1)",
+        "x(A)",
+        "L(1)",
+        "Element(L, 1)",
+        "Sum(L)",
+        "Length(L)",
+        "Distance(A, B)",
+        "a b",
+    ] {
+        let wb = Workbench::from_script(&format!(
+            "A = (1, 1)
+B = (0, 0)
+L = {{1, 2}}
+a = 2
+b = 3
+f(x) = x
+g(x) = sin(x) + random()
+p = RandomPolynomial(1, 1, 9)
+r(x, y) = y + 9 > sin(x) - 5 {number}"
+        ))
+        .unwrap();
+        let c = wb.construction();
+        assert!(c.draws_inequality(c.id("r").unwrap()), "{number}");
+    }
+}
+
 /// The object itself is not hidden: its file says that it is shown.
 #[test]
 fn a_region_that_is_never_shown_is_saved_as_shown() {

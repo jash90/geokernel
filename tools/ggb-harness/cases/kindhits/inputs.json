@@ -2700,6 +2700,15 @@
    "id": "kindhits-undrawn-023",
    "topic": "undrawn",
    "script": [
+    "q(x,y) = y > sin(x) + random() / 10^9 * 5"
+   ],
+   "target": "q",
+   "note": "linear in y with a random number"
+  },
+  {
+   "id": "kindhits-undrawn-024",
+   "topic": "undrawn",
+   "script": [
     "b = true",
     "q(x,y) = x > 0 && b"
    ],
@@ -2711,7 +2720,7 @@
    ]
   },
   {
-   "id": "kindhits-undrawn-024",
+   "id": "kindhits-undrawn-025",
    "topic": "undrawn",
    "script": [
     "n = 4",
