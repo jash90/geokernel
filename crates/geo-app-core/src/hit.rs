@@ -34,9 +34,10 @@
 //! - a point is hit within `r = max(size, threshold + 12)`
 //!   (`DrawPoint.hit`, `SELECTION_RADIUS_MIN`); a line, segment, ray or
 //!   vector when its line crosses the square (`Line2D.intersects`); a circle
-//!   when its stroked outline crosses the square (`DrawConic.hit`; circles
-//!   are not filled, so their inside is never hit). Other curves use the
-//!   same stroked-boundary square; a polygon is hit when the
+//!   when its stroked outline crosses the square (`DrawConic.hit`). Other
+//!   curves use the same stroked-boundary square: the stroke is half as wide
+//!   as the thickness of the object, and a conic or locus without a stroke is
+//!   not hit; a function is hit without its stroke. A polygon is hit when the
 //!   square crosses its outline, or lies inside it (it is filled; for a
 //!   filled polygon wider than 20 px the square is the mouse's,
 //!   `DrawPolygon.hit`, `getFillingHitThreshold`);
@@ -59,10 +60,6 @@ use geo_kernel::algo::{arc::ArcData, vector};
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
 use geo_kernel::{ConicData, ConicType, LocusPoint};
 use std::f64::consts::TAU;
-
-/// The width the window draws curves with (`draw::CURVE_WIDTH` in the
-/// window), which is part of a circle's stroked outline.
-pub const CURVE_STROKE: f64 = 2.5;
 
 /// `DrawPolygon.MIN_HITTING_SIZE`: a filled polygon wider than this is hit
 /// with the mouse's square whatever the pointer.
@@ -171,6 +168,12 @@ fn line_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> boo
 
 pub use geo_kernel::algo::vector::vector_head;
 
+/// What the stroke of an object adds to each side of its outline, in pixels:
+/// it is half as wide as the thickness (`Drawable.updateStrokes`).
+fn half_stroke(c: &Construction, id: Id) -> f64 {
+    f64::from(c.drawing_style(id).line_thickness) / 4.0
+}
+
 fn vector_meets_square(
     c: &Construction,
     style: Id,
@@ -184,7 +187,7 @@ fn vector_meets_square(
     }
     let thickness = f64::from(c.drawing_style(style).line_thickness);
     let open = c.appearance(style).vector_arrow.unwrap_or(false);
-    let reach = t + thickness / 4.0;
+    let reach = t + half_stroke(c, style);
     segment_meets_square(from, tip, p, reach)
         || vector_head(from, tip, thickness, open).is_some_and(|head| {
             if open {
@@ -332,7 +335,7 @@ fn hit_with_work(
                         (&mut { geo_kernel::expr::MAX_CANVAS_LIST_ITEMS }, shape_work),
                     )
                 } else if let Some(part) = member.part() {
-                    if part_meets_square(&part, tr, p, t + CURVE_STROKE / 2.0) {
+                    if part_meets_square(&part, tr, p, t, half_stroke(c, id)) {
                         Some(HitType::Boundary)
                     } else {
                         (filled(c, id) && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
@@ -349,7 +352,8 @@ fn hit_with_work(
                         let [Some(a), Some(b)] = pair else {
                             return false;
                         };
-                        segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, t)
+                        let reach = t + half_stroke(c, id);
+                        segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, reach)
                     });
                     match member.value {
                         Value::Polygon { .. } if vertices.iter().all(Option::is_some) => {
@@ -365,12 +369,17 @@ fn hit_with_work(
                 } else if matches!(member.value, Value::Circle { .. } | Value::Conic { .. }) {
                     let conic = member.conic(c);
                     let on_boundary = match member.value {
-                        Value::Circle { .. } => {
-                            primitive_meets_square(member.value, tr, p, t, reach)
-                        }
+                        Value::Circle { .. } => primitive_meets_square(
+                            member.value,
+                            tr,
+                            p,
+                            t,
+                            half_stroke(c, id),
+                            reach,
+                        ),
                         _ => conic
                             .as_ref()
-                            .is_some_and(|d| conic_meets_square(d, tr, p, t + CURVE_STROKE / 2.0)),
+                            .is_some_and(|d| conic_meets_square(d, tr, p, t, half_stroke(c, id))),
                     };
                     boundary(on_boundary).or_else(|| {
                         (filled(c, id) && in_region(c, member.value, id, conic.as_ref(), tr, p))
@@ -385,7 +394,7 @@ fn hit_with_work(
                     curve_hit(
                         tr,
                         p,
-                        t + CURVE_STROKE / 2.0,
+                        curve_reach(c, id, t),
                         filled(c, id),
                         inverse_fill(c, id),
                         |visit| {
@@ -398,7 +407,7 @@ fn hit_with_work(
                         return ControlFlow::Break(());
                     };
                     shape_work.left = left;
-                    boundary(function_meets_square(tr, p, t + CURVE_STROKE / 2.0, |x| {
+                    boundary(function_meets_square(tr, p, t, |x| {
                         member.function_sample(c, x)
                     }))
                 } else {
@@ -409,7 +418,7 @@ fn hit_with_work(
                         Value::Vector { x, y } => {
                             vector_meets_square(c, id, to_screen(0.0, 0.0), to_screen(x, y), p, t)
                         }
-                        value => primitive_meets_square(value, tr, p, t, reach),
+                        value => primitive_meets_square(value, tr, p, t, half_stroke(c, id), reach),
                     })
                 };
                 if found.is_some() {
@@ -424,10 +433,12 @@ fn hit_with_work(
         // `DrawConic.hit`: a filled circle or conic is hit inside.
         value @ (Value::Circle { .. } | Value::Conic { .. }) if filled(c, id) => {
             let boundary = match value {
-                Value::Circle { .. } => primitive_meets_square(value, tr, p, t, reach),
+                Value::Circle { .. } => {
+                    primitive_meets_square(value, tr, p, t, half_stroke(c, id), reach)
+                }
                 Value::Conic { .. } => c
                     .conic(id)
-                    .is_some_and(|d| conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0)),
+                    .is_some_and(|d| conic_meets_square(&d, tr, p, t, half_stroke(c, id))),
                 _ => unreachable!("a circle or a conic"),
             };
             boundary.then_some(HitType::Boundary).or_else(|| {
@@ -453,7 +464,10 @@ fn hit_with_work(
         | Value::Line { .. }
         | Value::Segment { .. }
         | Value::Ray { .. }
-        | Value::Circle { .. }) => boundary(primitive_meets_square(value, tr, p, t, reach)),
+        | Value::Circle { .. }) => {
+            let half = half_stroke(c, id);
+            boundary(primitive_meets_square(value, tr, p, t, half, reach))
+        }
         Value::Vector { x, y } => {
             // the start point the window or the file gave it, else the kernel's
             let (x0, y0) = match crate::start_point::vector(c, id) {
@@ -472,7 +486,7 @@ fn hit_with_work(
         // Degenerate parts may have drawable rays despite an infinite measure.
         Value::Arc { .. } | Value::Sector { .. } | Value::Undefined => {
             let part = c.arc(id)?;
-            if part_meets_square(&part, tr, p, t + CURVE_STROKE / 2.0) {
+            if part_meets_square(&part, tr, p, t, half_stroke(c, id)) {
                 Some(HitType::Boundary)
             } else {
                 (filled(c, id) && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
@@ -481,10 +495,10 @@ fn hit_with_work(
         }
         Value::Conic { .. } => {
             let d = c.conic(id)?;
-            boundary(conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0))
+            boundary(conic_meets_square(&d, tr, p, t, half_stroke(c, id)))
         }
         // `DrawLocus.hit`: the drawn pieces of the traced curve
-        Value::ImplicitCurve => {
+        Value::ImplicitCurve if half_stroke(c, id) > 0.0 => {
             let Some(left) = shape_work.left.checked_sub(256) else {
                 shape_work.refused = true;
                 return None;
@@ -504,7 +518,7 @@ fn hit_with_work(
             let (xmax, ymin) = frame.screen_to_world(frame.width(), frame.height());
             let scale = frame.scale();
             let points = c.implicit_locus(id, [xmin, xmax, ymin, ymax, scale, scale])?;
-            let t = t + CURVE_STROKE / 2.0;
+            let t = t + half_stroke(c, id);
             let met = points.windows(2).any(|pair| {
                 pair[1].line_to
                     && segment_meets_square(
@@ -529,9 +543,8 @@ fn hit_with_work(
             }
             region_hit(c, id, tr, p)
         }
-        Value::Function => boundary(function_meets_square(tr, p, t + CURVE_STROKE / 2.0, |x| {
-            c.function_value(id, x)
-        })),
+        // no stroke: the values at the pointer are compared
+        Value::Function => boundary(function_meets_square(tr, p, t, |x| c.function_value(id, x))),
         // `DrawParametricCurve.hit`: the stroked path, or the inside when filled.
         Value::Curve { .. } => {
             let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
@@ -542,7 +555,7 @@ fn hit_with_work(
             curve_hit(
                 tr,
                 p,
-                t + CURVE_STROKE / 2.0,
+                curve_reach(c, id, t),
                 filled(c, id),
                 inverse_fill(c, id),
                 |visit| {
@@ -596,9 +609,9 @@ fn hit_with_work(
             ((x - cx).powi(2) + (y - cy).powi(2) <= pie.radius * pie.radius)
                 .then_some(HitType::Filling)
         }
-        Value::Locus { .. } => {
+        Value::Locus { .. } if half_stroke(c, id) > 0.0 => {
             let locus = c.locus(id)?;
-            let half = t + f64::from(c.drawing_style(id).line_thickness) * 0.25;
+            let half = t + half_stroke(c, id);
             boundary(locus_meets_square(&locus.points, to_screen, p, half))
         }
         Value::Button => {
@@ -655,7 +668,7 @@ fn hit_with_work(
                                 _ => None,
                             },
                             p,
-                            t,
+                            t + half_stroke(c, id),
                             shape_work,
                         ));
                     }
@@ -665,7 +678,7 @@ fn hit_with_work(
                             ids.len(),
                             |i| c.point(ids[i]).map(|(x, y)| to_screen(x, y)),
                             p,
-                            t,
+                            t + half_stroke(c, id),
                             shape_work,
                         ));
                     }
@@ -673,14 +686,15 @@ fn hit_with_work(
                 }
             }
             let pts = hit_vertices(c, id, tr, shape_work)?;
+            let reach = t + half_stroke(c, id);
             boundary(
                 pts.windows(2)
-                    .any(|e| segment_meets_square(e[0], e[1], p, t)),
+                    .any(|e| segment_meets_square(e[0], e[1], p, reach)),
             )
         }
-        Value::PenStroke { .. } => {
+        Value::PenStroke { .. } if half_stroke(c, id) > 0.0 => {
             let runs = c.stroke(id)?.runs(STROKE_STEPS);
-            let t = t + CURVE_STROKE / 2.0;
+            let t = t + half_stroke(c, id);
             boundary(runs.iter().any(|run| {
                 let pts: Vec<_> = run.iter().map(|&(x, y)| tr.world_to_screen(x, y)).collect();
                 match pts.as_slice() {
@@ -839,6 +853,7 @@ fn primitive_meets_square(
     tr: &ViewTransform,
     p: (f64, f64),
     t: f64,
+    half_stroke: f64,
     reach: &Reach,
 ) -> bool {
     let to_screen = |x, y| tr.world_to_screen(x, y);
@@ -878,7 +893,8 @@ fn primitive_meets_square(
             // The stroked outline (`DrawConic.hit`): the ring between the
             // radii r - w/2 and r + w/2 meets the square when the square's
             // nearest point is inside the outer circle and its farthest
-            // corner outside the inner one.
+            // corner outside the inner one. A circle without a stroke has no
+            // outline to hit.
             let s = to_screen(cx, cy);
             // With the scales apart the drawn shape is an ellipse; the
             // ring test keeps one radius, the geometric mean of the scales
@@ -887,8 +903,7 @@ fn primitive_meets_square(
             let (dx, dy) = ((s.0 - p.0).abs(), (s.1 - p.1).abs());
             let near = (dx - t).max(0.0).hypot((dy - t).max(0.0));
             let far = (dx + t).hypot(dy + t);
-            let w = 0.5 * CURVE_STROKE;
-            near <= rad + w && far >= rad - w
+            half_stroke > 0.0 && near <= rad + half_stroke && far >= rad - half_stroke
         }
         _ => false,
     }
@@ -897,22 +912,45 @@ fn primitive_meets_square(
 /// The chords a cubic piece of a pen stroke is hit with.
 const STROKE_STEPS: usize = 16;
 
-/// A conic's quadratic in its own coordinate system avoids cancellation
-/// from the expanded world coefficients of a translated curve.
-fn conic_meets_square(d: &ConicData, tr: &ViewTransform, p: (f64, f64), t: f64) -> bool {
-    if !d.defined {
+/// `DrawConic.hit`: lines are hit without their stroke, and a curve without
+/// a stroke has no outline to hit.
+fn conic_meets_square(
+    d: &ConicData,
+    tr: &ViewTransform,
+    p: (f64, f64),
+    t: f64,
+    half_stroke: f64,
+) -> bool {
+    let bare = d.ty == ConicType::SinglePoint || d.ty.has_lines();
+    if !d.defined || !bare && half_stroke <= 0.0 {
         return false;
     }
+    if bare {
+        return conic_meets_box(d, tr, p, (t, t));
+    }
+    // The square rounded by the stroke: three boxes inside it, which the
+    // rounded corners leave by less than a tenth of the stroke.
+    let corner = half_stroke * std::f64::consts::FRAC_1_SQRT_2;
+    [(half_stroke, 0.0), (corner, corner), (0.0, half_stroke)]
+        .iter()
+        .any(|&(w, h)| conic_meets_box(d, tr, p, (t + w, t + h)))
+}
+
+/// Whether a conic crosses the box of these half-widths, in pixels. Its
+/// quadratic in its own coordinate system avoids cancellation from the
+/// expanded world coefficients of a translated curve.
+fn conic_meets_box(d: &ConicData, tr: &ViewTransform, p: (f64, f64), half: (f64, f64)) -> bool {
     let (x, y) = tr.screen_to_world(p.0, p.1);
     let [mx, my] = d.midpoint;
-    let h = t / (tr.xscale() * tr.yscale()).sqrt();
+    let scale = (tr.xscale() * tr.yscale()).sqrt();
+    let (hx, hy) = (half.0 / scale, half.1 / scale);
     let [e0, e1] = d.eigenvec;
     let [a, b] = d.half_axes;
     let (dx, dy) = (x - mx, y - my);
     let (u2, v2, u1, constant) = match d.ty {
         ConicType::Circle | ConicType::Ellipse => {
-            if dx.abs() > (a * e0[0]).abs() + (b * e1[0]).abs() + h
-                || dy.abs() > (a * e0[1]).abs() + (b * e1[1]).abs() + h
+            if dx.abs() > (a * e0[0]).abs() + (b * e1[0]).abs() + hx
+                || dy.abs() > (a * e0[1]).abs() + (b * e1[1]).abs() + hy
             {
                 return false;
             }
@@ -920,10 +958,10 @@ fn conic_meets_square(d: &ConicData, tr: &ViewTransform, p: (f64, f64), t: f64) 
         }
         ConicType::Hyperbola => (1.0 / a / a, -1.0 / b / b, 0.0, -1.0),
         ConicType::Parabola => (0.0, 1.0, -2.0 * d.p, 0.0),
-        ConicType::SinglePoint => return dx.hypot(dy) <= h,
+        ConicType::SinglePoint => return dx.hypot(dy) <= hx,
         ty if ty.has_lines() => {
             return d.lines.iter().any(|&[a, b, c]| {
-                (a != 0.0 || b != 0.0) && (a * x + b * y + c).abs() <= h * (a.abs() + b.abs())
+                (a != 0.0 || b != 0.0) && (a * x + b * y + c).abs() <= hx * a.abs() + hy * b.abs()
             });
         }
         _ => return false,
@@ -939,10 +977,13 @@ fn conic_meets_square(d: &ConicData, tr: &ViewTransform, p: (f64, f64), t: f64) 
     let value = |u: f64, v: f64| (u2 * u + u1) * u + (v2 * v) * v + constant;
     // Along each side, the extrema occur at the corners or at the
     // stationary point of a one-variable quadratic.
-    for (du, dv, eu, ev) in [(e0[0], e1[0], e0[1], e1[1]), (e0[1], e1[1], e0[0], e1[0])] {
+    for (du, dv, h, eu, ev, k) in [
+        (e0[0], e1[0], hx, e0[1], e1[1], hy),
+        (e0[1], e1[1], hy, e0[0], e1[0], hx),
+    ] {
         let q = (u2 * du) * du + (v2 * dv) * dv;
         for sign in [-1.0, 1.0] {
-            let (u, v) = (u + sign * h * eu, v + sign * h * ev);
+            let (u, v) = (u + sign * k * eu, v + sign * k * ev);
             include(value(u - h * du, v - h * dv));
             include(value(u + h * du, v + h * dv));
             let linear = (u2 * u + u1 / 2.0) * du + (v2 * v) * dv;
@@ -952,7 +993,7 @@ fn conic_meets_square(d: &ConicData, tr: &ViewTransform, p: (f64, f64), t: f64) 
             }
         }
     }
-    if matches!(d.ty, ConicType::Circle | ConicType::Ellipse) && dx.abs() <= h && dy.abs() <= h {
+    if matches!(d.ty, ConicType::Circle | ConicType::Ellipse) && dx.abs() <= hx && dy.abs() <= hy {
         include(constant);
     }
     min <= 0.0 && max >= 0.0
@@ -1056,7 +1097,15 @@ fn sector_contains(part: &ArcData, (x, y): (f64, f64)) -> bool {
     u.hypot(v) < 1.0 && (v.atan2(u) - part.start).rem_euclid(TAU) < part.extent
 }
 
-fn part_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t: f64) -> bool {
+/// `DrawConicPart.hit`: the segment or the rays of a degenerate part are hit
+/// without their stroke, and a curved part without a stroke is not hit here.
+fn part_meets_square(
+    part: &ArcData,
+    tr: &ViewTransform,
+    p: (f64, f64),
+    t: f64,
+    half_stroke: f64,
+) -> bool {
     if !part.defined {
         return false;
     }
@@ -1074,9 +1123,13 @@ fn part_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t: f64) 
         return segment_meets_square(screen(a), screen((a.0 - far * dx, a.1 - far * dy)), p, t)
             || segment_meets_square(screen(b), screen((b.0 + far * dx, b.1 + far * dy)), p, t);
     }
-    if !part.is_curved() || !conic_meets_square(&part.conic, tr, p, t) && !part.sector {
+    if !part.is_curved()
+        || half_stroke <= 0.0
+        || !conic_meets_square(&part.conic, tr, p, t, half_stroke) && !part.sector
+    {
         return false;
     }
+    let t = t + half_stroke;
     let start = screen(part_at(part, part.start));
     let end = screen(part_at(part, part.start + part.extent));
     let inside = |(x, y): (f64, f64)| (x - p.0).abs() <= t && (y - p.1).abs() <= t;
@@ -1173,6 +1226,16 @@ const CURVE_HIT_COST: usize = 16;
 
 /// Work units of a function in a list, sampled around the pointer only.
 const MEMBER_FUNCTION_COST: usize = 4;
+
+/// The half-width of the square a curve is hit with: a filled one is tested
+/// without its stroke (`DrawParametricCurve.hit`).
+fn curve_reach(c: &Construction, id: Id, t: f64) -> f64 {
+    if filled(c, id) {
+        t
+    } else {
+        t + half_stroke(c, id)
+    }
+}
 
 /// Whether the plotted samples of the curve meet the square of
 /// half-width `t` around `p`, joined as the plot joins them (a sample that
@@ -1871,6 +1934,69 @@ mod tests {
         let circle = |dy: f64| pick(&c, &t, (cx, cy + dy), &mouse(), None, only(&c, "k"));
         assert!(circle(-4.0).is_some() && circle(4.0).is_some());
         assert!(circle(-4.5).is_none() && circle(4.5).is_none());
+    }
+
+    /// The stroke of the hit area is half as wide as the thickness; lines
+    /// and functions are hit without it.
+    #[test]
+    fn a_thicker_outline_is_hit_from_farther_away() {
+        const LOCUS: &str = "A = (4, 0)\nB = (0, 0)\nc = Circle(B, A)\nM = Point(c)\n\
+            P = Midpoint(B, M)\nk = Locus(P, M)";
+        // The script of `k`, a point on its horizontal top and whether the
+        // stroke counts.
+        for (script, at, stroked) in [
+            ("k: x^2 + y^2 = 4", (0.0, 2.0), true),
+            ("k: x^2 + 4 y^2 = 4", (0.0, 1.0), true),
+            ("k = CircularArc((0, 0), (2, 0), (-2, 0))", (0.0, 2.0), true),
+            (
+                "k = Sequence(Circle((0, 0), 2 n), n, 1, 1)",
+                (0.0, 2.0),
+                true,
+            ),
+            ("k: x^4 + y^4 = 16", (0.0, 2.0), true),
+            ("k = Curve(2 cos(t), 2 sin(t), t, 0, 3)", (0.0, 2.0), true),
+            ("k = PolyLine((-2, 1), (2, 1), (2, 3))", (0.0, 1.0), true),
+            (
+                "k = Sequence(PolyLine((-2, 1), (2, 1), (2, 3)), n, 1, 1)",
+                (0.0, 1.0),
+                true,
+            ),
+            ("k = PenStroke((-2, 1), (0, 1), (2, 1))", (0.0, 1.0), true),
+            (LOCUS, (0.0, 2.0), true),
+            ("k: y^2 = 0 x + 1", (0.0, 1.0), false),
+            ("k = Segment((-2, 1), (2, 1))", (0.0, 1.0), false),
+            ("k(x) = 1", (0.0, 1.0), false),
+            ("k = {Segment((-2, 1), (2, 1))}", (0.0, 1.0), false),
+        ] {
+            let mut c = geo_kernel::script::load(script).unwrap();
+            let view = geo_kernel::svg::View {
+                xmin: -4.0,
+                ymin: -4.0,
+                xmax: 4.0,
+                ymax: 4.0,
+            };
+            let t = ViewTransform::new(view, 400.0, 400.0);
+            let k = c.id("k").unwrap();
+            let (sx, sy) = t.world_to_screen(at.0, at.1);
+            for thickness in [0, 1, 5, 13] {
+                let mut style = c.drawing_style(k);
+                style.line_thickness = thickness;
+                c.set_drawing_style(k, style);
+                let hit = |dy: f64| hit(&c, k, &t, (sx, sy - dy), 3.0, &mouse()).is_some();
+                let half = if stroked {
+                    f64::from(thickness) / 4.0
+                } else {
+                    0.0
+                };
+                // a curve or polyline has a stroked shape of any width
+                let shown = !stroked
+                    || thickness > 0
+                    || script.contains("Curve(")
+                    || script.contains("PolyLine(");
+                assert_eq!(hit(2.9 + half), shown, "{script}, thickness {thickness}");
+                assert!(!hit(3.1 + half), "{script}, thickness {thickness}");
+            }
+        }
     }
 
     #[test]

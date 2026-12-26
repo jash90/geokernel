@@ -27,6 +27,11 @@ def case(topic, script, target, note, **options):
     })
 
 
+def near(x, y, scale=(50, 50), half=15):
+    """The window of 2 half x 2 half pixels around a point of the plane."""
+    return [round(200 + x * scale[0]) - half, round(200 - y * scale[1]) - half, 2 * half, 2 * half]
+
+
 def label(script, target, note, width=400, offset=None):
     """The place and the text of the label of `target`, switched on, in a view
     of `width` x 400 pixels; `offset` is where the user dragged it."""
@@ -164,6 +169,50 @@ for lines, note in (
     (["L = Sequence(Circle((k / 50 - 3, k / 50 - 3), 0.5), k, 1, 300)"], "300 circles"),
 ):
     case("listall", lines, "L", note)
+
+# The stroke belongs to the reach (`strokedShape`), except for functions,
+# lines and segments. Every pixel near one point of the outline.
+CIRCLES = "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+ARC = "k = CircularArc((0, 0), (2, 0), (0, 2))"
+SECTOR = "k = CircularSector((0, 0), (2, 0), (0, 2))"
+POLYLINE = "k = PolyLine((0, 0), (2, 1), (1, 3))"
+LOCUS = ["c = Circle((0, 0), 2)", "P = Point(c)", "M = Midpoint(P, (0, 0))", "k = Locus(M, P)"]
+
+
+def image(shape):
+    """A list `k` with an unnamed copy of a shape."""
+    return [f"k = Sequence({shape}, n, 1, 1)"]
+
+
+for script, at, note, widths in (
+    (["k: x^2 + y^2 = 4"], (1.2, 1.6), "circle of an equation", (0, 1, 5, 13)),
+    (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle", (0, 1, 5, 13)),
+    (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse", (0, 1, 5, 13)),
+    (["k: y = x^2"], (1, 1), "parabola", (0, 1, 5, 13)),
+    (["k: x y = 1"], (1, 1), "hyperbola", (0, 1, 5, 13)),
+    ([ARC], (1.2, 1.6), "arc", (0, 1, 5, 13)),
+    ([ARC], (2, 0), "end of an arc", (13,)),
+    ([SECTOR], (1.2, 1.6), "sector", (0, 1, 5, 13)),
+    ([SECTOR], (2, 0), "corner of a sector", (0, 13)),
+    (["k: x y = 0"], (0, 0), "two lines", (1, 5, 13)),
+    (["k = Curve(t, t^2, t, -2, 2)"], (1, 1), "curve", (1, 5, 13)),
+    ([POLYLINE], (2, 1), "polyline", (1, 5, 13)),
+    (LOCUS, (0.6, 0.8), "locus", (1, 5, 13)),
+    (["k: x^3 + y^3 = 1"], (0.8, 0.8), "implicit curve", (1, 5, 13)),
+    (["k(x) = x^2"], (1, 1), "function", (1, 5, 13)),
+    ([CIRCLES], (1.2, 1.6), "list of circles", (1, 5, 13)),
+    (["k = Sequence(n x^2, n, 1, 1)"], (1, 1), "list of a function", (13,)),
+    (image("PolyLine((0, 0), (2, 1), (1, 3))"), (2, 1), "list of a polyline", (13,)),
+    (image("Semicircle((-2, 0), (2, 0))"), (1.2, 1.6), "list of an arc", (13,)),
+    (image("Segment((0, 0), (2, 1))"), (1, 0.5), "list of a segment", (13,)),
+    (["c: x^2 + 4y^2 = 4", "k = {c}"], (1.2, 0.8), "list of a named ellipse", (13,)),
+):
+    for thickness in widths:
+        # an unfilled sector: the outline alone
+        case("thickness", script, "k", f"{note}, thickness {thickness}", thickness=thickness,
+             window=near(*at), **({"opacity": 0} if script == [SECTOR] else {}))
+# Dashed or not, a conic is hit along its whole outline (`decoStroke`).
+case("thickness", ["k: x^2 + y^2 = 4"], "k", "dashed circle", line_type=15, window=near(1.2, 1.6))
 
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"

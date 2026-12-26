@@ -613,6 +613,950 @@
    ],
    "target": "L",
    "note": "300 circles"
+  },
+  {
+   "id": "kindhits-thickness-001",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-002",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-003",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-004",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-005",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-006",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-007",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-008",
+   "topic": "thickness",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-009",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-010",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-011",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-012",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-013",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 0",
+   "thickness": 0,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-014",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-015",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-016",
+   "topic": "thickness",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-017",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 0",
+   "thickness": 0,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-018",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-019",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-020",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-021",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-022",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-023",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-024",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-025",
+   "topic": "thickness",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "end of an arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-026",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 0",
+   "thickness": 0,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-027",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-028",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-029",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "sector, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-030",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a sector, thickness 0",
+   "thickness": 0,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-031",
+   "topic": "thickness",
+   "script": [
+    "k = CircularSector((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "corner of a sector, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    185,
+    30,
+    30
+   ],
+   "opacity": 0
+  },
+  {
+   "id": "kindhits-thickness-032",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 1",
+   "thickness": 1,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-033",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 5",
+   "thickness": 5,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-034",
+   "topic": "thickness",
+   "script": [
+    "k: x y = 0"
+   ],
+   "target": "k",
+   "note": "two lines, thickness 13",
+   "thickness": 13,
+   "window": [
+    185,
+    185,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-035",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-036",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-037",
+   "topic": "thickness",
+   "script": [
+    "k = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "curve, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-038",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 1",
+   "thickness": 1,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-039",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 5",
+   "thickness": 5,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-040",
+   "topic": "thickness",
+   "script": [
+    "k = PolyLine((0, 0), (2, 1), (1, 3))"
+   ],
+   "target": "k",
+   "note": "polyline, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-041",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 1",
+   "thickness": 1,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-042",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 5",
+   "thickness": 5,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-043",
+   "topic": "thickness",
+   "script": [
+    "c = Circle((0, 0), 2)",
+    "P = Point(c)",
+    "M = Midpoint(P, (0, 0))",
+    "k = Locus(M, P)"
+   ],
+   "target": "k",
+   "note": "locus, thickness 13",
+   "thickness": 13,
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-044",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 1",
+   "thickness": 1,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-045",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 5",
+   "thickness": 5,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-046",
+   "topic": "thickness",
+   "script": [
+    "k: x^3 + y^3 = 1"
+   ],
+   "target": "k",
+   "note": "implicit curve, thickness 13",
+   "thickness": 13,
+   "window": [
+    225,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-047",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 1",
+   "thickness": 1,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-048",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 5",
+   "thickness": 5,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-049",
+   "topic": "thickness",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-050",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 1",
+   "thickness": 1,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-051",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 5",
+   "thickness": 5,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-052",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-053",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(n x^2, n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a function, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-054",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(PolyLine((0, 0), (2, 1), (1, 3)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a polyline, thickness 13",
+   "thickness": 13,
+   "window": [
+    285,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-055",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Semicircle((-2, 0), (2, 0)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of an arc, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-056",
+   "topic": "thickness",
+   "script": [
+    "k = Sequence(Segment((0, 0), (2, 1)), n, 1, 1)"
+   ],
+   "target": "k",
+   "note": "list of a segment, thickness 13",
+   "thickness": 13,
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-057",
+   "topic": "thickness",
+   "script": [
+    "c: x^2 + 4y^2 = 4",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a named ellipse, thickness 13",
+   "thickness": 13,
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-thickness-058",
+   "topic": "thickness",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "dashed circle",
+   "line_type": 15,
+   "window": [
+    245,
+    105,
+    30,
+    30
+   ]
   }
  ],
  "labels": [
