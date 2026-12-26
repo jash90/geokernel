@@ -3,10 +3,11 @@
 //! document, which both can decide which tangent is the first.
 
 use super::{
-    ConicIntersectionOrder, Construction, Def, Id, Kind, SavedOrder, TangentDef, TangentOutput,
-    TangentState, Value,
+    ConicIntersectionOrder, Construction, Def, Id, Kind, PolygonDef, SavedOrder, TangentDef,
+    TangentOutput, TangentState, Value,
 };
 use crate::algo::intersect::tangent_state::TangentInputs;
+use crate::expr::independent_definition;
 use crate::script::saved::Property;
 use std::collections::BTreeMap;
 
@@ -16,8 +17,9 @@ pub(crate) type Names<'a> = BTreeMap<&'a str, &'a str>;
 /// The pairs of tangents while an object gets a new definition.
 pub struct TangentsBefore {
     target: String,
-    /// The kind of the target when it was free.
-    free: Option<Kind>,
+    /// The kind of an object that takes the target's place without a new
+    /// document: of a free target, or of a polygon that only its sides read.
+    kept: Option<Kind>,
     /// The pair the target is a tangent of.
     own: Option<usize>,
     /// By the first slot, with the labels of what the pair is taken from.
@@ -75,9 +77,11 @@ impl Construction {
 
     /// The pairs of tangents go on as they are in `old`, when they are still
     /// at the same place, where the last frame took them. `pairs` holds the old
-    /// and the new name of what is called otherwise.
+    /// and the new name of what is called otherwise, and no old name for what
+    /// the edit changed.
     pub fn carry_tangents_from(&mut self, old: &Construction, pairs: &[(String, String)]) {
         self.carry_animations_from(old);
+        let (edited, pairs): (Vec<_>, Vec<_>) = pairs.iter().partition(|(was, _)| was.is_empty());
         let names = pairs.iter().map(|(was, now)| (&**now, &**was)).collect();
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
         let mut carried = BTreeMap::new();
@@ -106,7 +110,8 @@ impl Construction {
             }
         }
         self.carry_locus_copies_from(old, &names, &carried);
-        self.carry_locus_drivers_from(old, &names);
+        let edited: Vec<_> = edited.iter().map(|(_, now)| &**now).collect();
+        self.carry_locus_drivers_from(old, &names, &edited);
     }
 
     /// The first slots of the pairs of tangents that depend on `id`, and the
@@ -215,14 +220,17 @@ impl Construction {
 
     /// The pairs of tangents before another object takes the place of
     /// `target`. When nothing reads `target`, the document stays and its pairs
-    /// go on: `None`.
+    /// go on: `None`. The sides of a polygon read it.
     pub fn tangents_before(&self, target: Id) -> Option<TangentsBefore> {
-        if self.children(target).next().is_none() && !self.is_copied_point(target) {
+        let unread = self.children(target).next().is_none() && !self.is_copied_point(target);
+        let has_sides = matches!(self.def(target), Def::Polygon(PolygonDef::Polygon(_)));
+        if unread && !has_sides {
             return None;
         }
         let mut before = TangentsBefore {
             target: self.label(target).to_owned(),
-            free: self.is_free(target).then(|| self.kind(target)),
+            kept: (unread || independent_definition(self, self.def(target)))
+                .then(|| self.kind(target)),
             own: self
                 .tangent_slot(target.0)
                 .map(|slot| self.tangent_outputs[slot].helper),
@@ -243,10 +251,6 @@ impl Construction {
         Some(before)
     }
 
-    fn is_free(&self, id: Id) -> bool {
-        self.def(id).is_free() || self.is_independent_equation(id)
-    }
-
     /// The pairs of tangents after another object took the place of the target
     /// of `old`. The reference then reads the document from a file
     /// (`Construction.replace`), where an object keeps its old place until it is
@@ -255,8 +259,12 @@ impl Construction {
     /// its pairs go on, as they do when a free object takes the values of
     /// another one of its kind.
     pub fn read_tangents_from(&mut self, old: &TangentsBefore, same_algorithm: bool) {
-        let free = |id| self.is_free(id) && Some(self.kind(id)) == old.free;
-        let same_algorithm = same_algorithm || self.id(&old.target).is_some_and(free);
+        let kept = |id| {
+            let kind = self.kind(id);
+            Some(kind) == old.kept
+                && (kind == Kind::Polygon || independent_definition(self, self.def(id)))
+        };
+        let same_algorithm = same_algorithm || self.id(&old.target).is_some_and(kept);
         let made_anew = self.made_anew(&old.target);
         let continuous = self.continuous();
         // Once, and not for every pair in `set_tangents`.
@@ -362,6 +370,7 @@ impl Construction {
                 break;
             }
             let i = output.owner;
+            self.list_paths.mark_seen(i);
             let d = TangentDef::of(self.defs[i]);
             let value = d.and_then(|d| state.value(d)).unwrap_or(Value::Undefined);
             if !value.identical(&self.values[i]) {

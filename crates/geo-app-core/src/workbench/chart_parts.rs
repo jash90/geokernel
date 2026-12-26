@@ -142,7 +142,8 @@ impl Workbench {
         // A new chart has not seen the rows of the old one.
         let renamed = matches!(change, Some(Redefined::Chart(..))).then_some((&*label, ""));
         let notice = self.notice.clone();
-        self.restore_accepted(next, false, None, &[], renamed, |wb, c, log| {
+        let edited = [(String::new(), label.clone())];
+        self.restore_accepted(next, false, None, &edited, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
             if let Some(parts) = &held {
                 c.carry_chart_parts_from(&wb.construction, renamed);

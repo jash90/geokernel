@@ -31,7 +31,11 @@ pub(crate) struct ListPaths {
     independent_loci: BTreeSet<Id>,
     /// The constructor moves the driver without refreshing its children.
     pending_drivers: BTreeMap<Id, Id>,
+    /// The new locus, the point it moved and where that was before.
     pub(crate) placements: Vec<(Id, Id, PathState)>,
+    /// How many placements there were when each object was computed last. An
+    /// object past the end is newer than all of them.
+    pub(crate) seen: Vec<usize>,
 }
 
 impl ListPaths {
@@ -44,6 +48,7 @@ impl ListPaths {
         self.paths.retain(|_, (owner, _)| owner.0 < len);
         self.independent_loci.retain(|owner| owner.0 < len);
         self.pending_drivers.retain(|_, owner| owner.0 < len);
+        self.seen.truncate(len);
     }
 
     pub(crate) fn samples_independently(&self, owner: Id) -> bool {
@@ -56,6 +61,21 @@ impl ListPaths {
 
     pub(crate) fn take_driver_update(&mut self, driver: Id) -> bool {
         self.pending_drivers.remove(&driver).is_some()
+    }
+
+    /// `driver` waits for an update when `was` does in `old`.
+    pub(crate) fn carry_driver_update(&mut self, driver: Id, old: &Self, was: Id) {
+        self.pending_drivers.remove(&driver);
+        if old.pending_drivers.contains_key(&was) {
+            self.pending_drivers.insert(driver, driver);
+        }
+    }
+
+    /// The object `i` is computed with the points where they are now.
+    pub(crate) fn mark_seen(&mut self, i: usize) {
+        if let Some(seen) = self.seen.get_mut(i) {
+            *seen = self.placements.len();
+        }
     }
 }
 

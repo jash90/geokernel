@@ -45,6 +45,8 @@ mod equation_redefinition_tests;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+#[cfg(test)]
+mod locus_driver_tests;
 mod locus_drivers;
 pub mod output_labels;
 mod parsed_inputs;
@@ -1144,7 +1146,12 @@ enum Propagation<'a> {
     Reload,
     RecordProtocol(&'a mut BTreeMap<usize, ProtocolRecord>),
     RestoreProtocol(&'a [usize]),
+    /// `Live`, with a call before each object that tells whether this has
+    /// already set it.
+    Prepared(PrepareObject<'a>),
 }
+
+type PrepareObject<'a> = &'a mut dyn FnMut(&mut Construction, usize, &mut DirtySet) -> bool;
 
 type CircleRecord = (f64, f64, f64);
 
@@ -3905,6 +3912,7 @@ impl Construction {
             self.parsed_inputs.insert(id, inputs);
         }
         self.values[id.0] = self.store_point_coordinates(id.0, value);
+        self.list_paths.mark_seen(id.0);
         if let Some(locus) = locus {
             self.update_locus(id.0, |_| locus);
         }
@@ -5974,6 +5982,11 @@ impl Construction {
         mut mode: Propagation<'_>,
         within_budget: &mut dyn FnMut() -> bool,
     ) -> Option<usize> {
+        let mut prepare = None;
+        if let Propagation::Prepared(call) = mode {
+            prepare = Some(call);
+            mode = Propagation::Live;
+        }
         let rebuild_records = matches!(
             mode,
             Propagation::Redefinition {
@@ -6027,6 +6040,12 @@ impl Construction {
             {
                 continue;
             }
+            if prepare
+                .as_mut()
+                .is_some_and(|prepare| prepare(self, i, &mut dirty))
+            {
+                continue;
+            }
             let mut def = self.defs[i];
             if self.function_values.contains_key(&Id(i)) && expr::replaces_function_value(self, def)
             {
@@ -6060,6 +6079,7 @@ impl Construction {
                 _ => false,
             };
             recomputed += 1;
+            self.list_paths.mark_seen(i);
             self.forget_symbolic_resolution(Id(i));
             if let Some(children) = self.self_circle_updates.get(&Id(i)) {
                 for &child in children {
@@ -7534,10 +7554,18 @@ impl Construction {
     }
 
     fn reproject_locus_driver(&mut self, path: Id, driver: Id, owner: Id) {
-        if let Some(previous) = self.path_state(driver) {
+        // shortcut: a point stays where the view that traced its curve anew
+        // left it, until that view computes it too
+        let near = self.is_near_parameter(driver);
+        if let Some(previous) = self.path_state(driver).filter(|_| near) {
             let state = self.project_locus_driver(path, previous);
             self.install_locus_driver(driver, owner, state);
         }
+    }
+
+    fn put_path_state(&mut self, id: Id, slot: usize, state: PathState) {
+        self.paths[slot].1 = state;
+        self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&state));
     }
 
     fn install_locus_driver(&mut self, driver: Id, owner: Id, state: PathState) {
@@ -7546,12 +7574,16 @@ impl Construction {
         };
         let previous = self.paths[slot].1;
         if state != previous {
+            let len = self.len().max(owner.0 + 1);
+            let paths = &mut self.list_paths;
             if state.coords() != previous.coords() {
-                self.list_paths.place_driver(driver, owner);
+                paths.place_driver(driver, owner);
             }
-            self.list_paths.placements.push((owner, driver, previous));
-            self.paths[slot].1 = state;
-            self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&state));
+            if paths.seen.len() < len {
+                paths.seen.resize(len, paths.placements.len());
+            }
+            paths.placements.push((owner, driver, previous));
+            self.put_path_state(driver, slot, state);
         }
     }
 

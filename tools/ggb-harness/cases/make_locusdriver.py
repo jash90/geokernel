@@ -174,4 +174,99 @@ for before in ([make], [make, mv("A", 0.5, 1.25)], [make, delete("L")]):
     case("reread", script + [pt("U", 1, 0), "V = U + (1, 1)"], before + [other, delete("Z")])
 case("reread", script + ["K = Circle(Z, 1)", "Q = Point(K, 0.3)"],
      [redefine("K", "Locus(X, P)"), delete("Z"), delete("W")])
+
+# ------------------- everything keeps the place at which it read the moving point last
+update = run("UpdateConstruction()")
+FAR = ["Q = Point(f, 0.9996)", "V = (x(Q) + 1, y(Q))"]
+again, other = run("M = Locus(X, P)"), run("N = Locus(V, Q)")
+for path in (HYPERBOLA, LOCUS):
+    script = driver(path, "0.0004")
+    # The value of a function or of a list does not tell where it read the point.
+    for reader in (["g(x) = x(P) x", "Y = (g(1), 0)"],
+                   ["g = Curve(x(P) t, y(P) t, t, 0, 1)", "Y = g(1)"],
+                   ["g(x) = If(x > 0, x(P) x)", "Y = (g(1), 0)"],
+                   ["g: y > x(P) x"], ["g = Polynomial({(0, 0), (1, x(P)), (2, 1)})", "Y = (g(1), 0)"]):
+        made = [run(line) for line in reader]
+        case("functions", script, [make] + made + [update, delete("Z")])
+        case("functions", script, [make] + made + [undo, redo, delete("Z")])
+        case("functions", script, [make] + made + [again, delete("Z")])
+        case("functions", script + reader, [make, delete("Z"), reload_ggb, delete("W")])
+    for member, reader in (("Circle(P, 1)", "Center(Element(l, 1))"), ("Line(P, A)", "Slope(Element(l, 1))"),
+                           ("Segment(P, A)", "Length(Element(l, 1))"), ("Vector(P)", "Length(Element(l, 1))"),
+                           ("P", "Element(l, 1)")):
+        reader = [f"l = {{{member}}}", f"H = {reader}"]
+        if member not in ("Segment(P, A)", "P"):
+            case("elements", script + reader, [make, delete("Z"), delete("W")])
+        case("elements", script, [make] + [run(line) for line in reader] + [again, delete("Z")])
+    # Two moving points: each has places of its own.
+    script = driver(path, "0.0004") + FAR
+    both = run("Y = (x(P), x(Q))")
+    for between in ([update], [undo, redo], [run("SetCoords(A, 1, 1)")], []):
+        case("two", script, [other, both] + between + [make, delete("Z"), delete("N"), delete("W")])
+    case("two", script, [make, both, other, run("G = (x(P), x(Q))"), again, delete("Z"), delete("M")])
+    # A free point on a path that follows the moving point.
+    for free in ("Point(d)", "PointIn(d)"):
+        free = [run("d = Circle(P, 1)"), run(f"H = {free}")]
+        for before in ([make, update], [make], [make, undo, redo]):
+            case("free", driver(path, "0.0004"), before + free + [delete("Z")])
+            if path is HYPERBOLA or before == [make]:
+                case("free", driver(path, "0.0004"), before + free + [delete("Z"), undo])
+        if path is LOCUS:
+            case("free", driver(path, "0.0004"), [make, update] + free + [reload_ggb, delete("Z")])
+        case("free", driver(path, "0.0004"), [make, update] + free + [run("SetCoords(H, 2, 2)"), delete("Z")])
+
+# An output that is not defined has no name. Only one of the two places of P is in the circle.
+script = driver(LOCUS, "0.0004") + [pt("K", 3.5, 2.5), "o = Circle(K, 2.405)"]
+for reader in ("g = Tangent(P, o)", "g = Intersect(Segment(P, (1, 0.1)), o)", "Tangent(o, Circle(P, 0.001))"):
+    case("unnamed", script, [run(reader), make, delete("Z"), reload_ggb, delete("W")])
+    case("unnamed", script, [make, run(reader), delete("Z"), update, delete("W")])
+# Outputs whose number at the moved place is not the number at the place of the parameter.
+for path, given, reader in ((LOCUS, script[-2:], "r = Tangent(P, o)"),
+                            (HYPERBOLA, [pt("J", 0, 0), "o = Circle(J, 1)"], "r = Intersect(Line(P, J), o)")):
+    made = [make, delete("L"), run(reader), delete("Z"), run('Rename(W, "Y")')]
+    for after in ([update, delete("Y")], [undo, redo], [reload_ggb]):
+        case("unnamed", driver(path, "0.0004") + given, made + after)
+one_name = run("s = Intersect(Line(P, P + (y(P) - 2.5, 3.5 - x(P))), o)")
+case("unnamed", driver(LOCUS, "0.0004") + script[-2:],
+     [make, delete("L"), one_name, delete("Z"), run('Rename(W, "Y")'), update, delete("Y")])
+
+# ------------------------------------------- the path is itself a locus and its point is set
+for command in ("SetCoords(E, 1, 3)", "SetValue(E, (1, 3))"):
+    case("sampled", driver(LOCUS, "0.0004"), [make, run(command), delete("Z")])
+
+# ----------------------------------------------------- the path is a list of segments
+for closed in ("", ", Segment(J, A)"):
+    listed = [pt("A", 1, 1), pt("B", 4, 2), pt("J", 0, 0), pt("Z", 5, 5), pt("W", 6, 5),
+              f"l = {{Segment(A, B), Segment(B, J){closed}}}", "P = Point(l, 0.3)", "X = (x(P) + 1, 2)"]
+    for after in ([update], [undo, redo], [reload_ggb], [run("SetCoords(A, 1, 1)")], [mv("A", 0.5, 1.25)],
+                  [run("H = (x(P), 1)"), delete("Z"), update]):
+        case("listed", listed, [make] + after + [delete("W")])
+
+# --------------- an object that nothing but its own sides reads becomes another kind,
+# and a free object that is read takes the constants of another one
+for path in (HYPERBOLA, LOCUS):
+    script = driver(path, "0.0004") + [pt("J", 0, 0)]
+    for definition in ("3", "(1, 3)", "Midpoint(A, B) + (1, 1)", "Circle(J, B)"):
+        case("replaced", script + ["r = Polygon(J, B, A)"], [make, redefine("r", definition)])
+    for before, after, reader in (
+            ("r = {1, 2}", "r = {1, 3}", "q = r + 1"), ("r = {J, 2}", "r = {J, 3}", "q = Length(r)"),
+            ('r = "a"', 'r = "b"', 'q = r + "c"'), ('r = "a" + x(J)', 'r = "b" + x(J)', 'q = r + "c"'),
+            ("r(x) = x + 1", "r(x) = x + 2", "q = r(1)"),
+            ("r(x) = x + x(J)", "r(x) = x + x(J) + 1", "q = r(1)"),
+            ("r(x, y) = x + y", "r(x, y) = x + 2y", "q = r(1, 2)"),
+            ("r = Sequence(i, i, 1, 3)", "r = Sequence(i, i, 1, 4)", "q = Sum(r)")):
+        case("replaced", script + [before, reader], [make, {"action": "redefine", "line": after}])
+    for before, after, reader in (("r: x^2 + y^2 = 2", "r: x^2 + y^2 = 3", "q = Radius(r)"),
+                                  ("r: y > x", "r: y > 2x", "q = r(1, 2)"),
+                                  ("r: x^3 + y^3 = 2", "r: x^3 + y^3 = 3", "q = Reflect(r, xAxis)")):
+        case("replaced", script + [before, reader], [make, run(after)])
+
+# --------------- what depends on the places that the moving point has had before
+for given in (["q = Circle(A, 0.5)", "r = Tangent(P, q)"], ["r = Hyperbola(A, X, 1)", "R = Point(r, 0.0004)"]):
+    script = driver(LOCUS, "0.0004") + given
+    for after in ([], [undo, redo], [reload_ggb]):
+        # The port writes a file with L before the redefined X that only L reads.
+        if given[1][0] != "r" or after != [reload_ggb]:
+            case("history", script, [make, redefine("X", "(x(P) + 2, y(P))"), delete("Z")] + after + [delete("L")])
+        case("history", script, [make, delete("Z")] + after + [delete("L")])
 cases.write()

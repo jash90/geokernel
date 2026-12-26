@@ -744,17 +744,13 @@ pub(crate) fn convert_tool(
     // The moving point of a locus can be saved where one of its loci put it,
     // or where reading the file does, and so can what reads the point.
     if !c.out.mismatched.is_empty() {
-        let readers = |kernel: &Construction, mut pending: Vec<Id>| {
-            let mut found = BTreeSet::new();
-            while let Some(id) = pending.pop() {
-                let below = kernel.direct_dependents(id).chain(kernel.loci_sampling(id));
-                pending.extend(below.filter(|&child| found.insert(child)));
-            }
-            found
-        };
         let mut drivers: Vec<_> = c.kernel.placed_locus_drivers().into_iter().collect();
+        let mut on_moved_paths = c.kernel.everything_below(drivers.iter().copied());
+        on_moved_paths.retain(|&id| c.kernel.is_movable(id));
         let cells = c.kernel.spreadsheet_cells().map(|(_, id)| id);
-        let mut later = readers(&c.kernel, cells.chain(drivers.iter().copied()).collect());
+        let mut later = c
+            .kernel
+            .everything_below(cells.chain(drivers.iter().copied()));
         later.extend(&drivers);
         // The locus that moved a point can be deleted.
         let mismatched = c.out.mismatched.iter();
@@ -774,7 +770,9 @@ pub(crate) fn convert_tool(
         // What reads a point that is saved elsewhere than at its parameter was
         // computed from any of its places.
         drivers.retain(|&id| differs(&c.kernel, id));
-        let mut moved = readers(&c.kernel, drivers.clone());
+        // A free point was put on its path while a locus had this elsewhere.
+        drivers.extend(on_moved_paths);
+        let mut moved = c.kernel.everything_below(drivers.iter().copied());
         moved.extend(drivers);
         c.out.mismatched.retain(|mismatch| {
             c.kernel.id(&mismatch.label).is_none_or(|id| {

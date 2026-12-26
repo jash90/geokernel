@@ -14,7 +14,7 @@ use super::{is_ancestor, Branches, LocusDef};
 use crate::algo::path::PathState;
 use crate::kernel::tangent_pairs::Names;
 use crate::kernel::{Construction, Def, DirtySet, Id, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The locus and the number of the list element it samples, zero without one.
 pub(crate) type CopyKey = (usize, usize);
@@ -275,10 +275,21 @@ impl Construction {
     }
 
     /// The loci that sample `id`. A locus has no edge from its point.
-    pub fn loci_sampling(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+    pub(crate) fn loci_sampling(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
         let loci = self.loci.iter().map(|&(owner, _)| owner);
         loci.filter(move |&owner| self.sampled_point(owner) == Some(id))
             .map(Id)
+    }
+
+    /// What reads one of `ids`, directly or not, or samples a point that does.
+    pub fn everything_below(&self, ids: impl IntoIterator<Item = Id>) -> BTreeSet<Id> {
+        let mut pending: Vec<_> = ids.into_iter().collect();
+        let mut found = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            let below = self.children(id).chain(self.loci_sampling(id));
+            pending.extend(below.filter(|&child| found.insert(child)));
+        }
+        found
     }
 
     /// Whether a new definition of `id` reads such a document again, as a

@@ -318,11 +318,14 @@ impl Workbench {
             view.xscale(),
             view.yscale(),
         );
-        if changed
-            && self
-                .log
-                .grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs)
-        {
+        if changed {
+            self.grow_after_sampling_view();
+        }
+    }
+
+    fn grow_after_sampling_view(&mut self) {
+        let log = &mut self.log;
+        if log.grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs) {
             self.objects_changed();
             self.version += 1;
         }
@@ -1374,8 +1377,8 @@ impl Workbench {
     }
 
     /// `restore_state` where objects have other labels in `log`: `pairs` holds
-    /// the old and the new ones, and `renamed` those of a turtle or a chart
-    /// that goes on.
+    /// the old and the new ones, with no old one for an object that the edit
+    /// changed, and `renamed` those of a turtle or a chart that goes on.
     fn restore_renamed(
         &mut self,
         log: Log,
@@ -1509,6 +1512,10 @@ impl Workbench {
         self.version += 1;
         self.rebuilds += 1;
         self.release_outputs();
+        // The next frame finds no change in a view that the replay took over.
+        if self.construction.first_locus_view().is_some() {
+            self.grow_after_sampling_view();
+        }
     }
 
     /// Gives `c`, which a replay made in the default view, the live one.
@@ -3242,6 +3249,8 @@ mod late_reader_tests;
 mod late_tests;
 #[cfg(test)]
 mod locus_copy_tests;
+#[cfg(test)]
+mod locus_driver_tests;
 #[cfg(test)]
 mod locus_tests;
 #[cfg(test)]

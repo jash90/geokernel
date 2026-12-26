@@ -2087,13 +2087,15 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 }
                 previous_keys = Some(keys);
             }
-            // A script makes, deletes and renames objects as it likes.
+            // A script makes, deletes and renames objects as it likes, and a
+            // polygon with a new definition loses its sides.
             Some(_)
                 if matches!(
                     &case.steps[i],
                     Step::Click { .. }
                         | Step::DragEnd { .. }
                         | Step::Run { .. }
+                        | Step::Redefine { .. }
                         | Step::Animate { .. }
                         | Step::Undo
                         | Step::Redo

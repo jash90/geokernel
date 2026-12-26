@@ -2116,9 +2116,12 @@ pub(crate) fn forget_decimal(c: &mut Construction, id: Id) -> bool {
     c.exprs.free.get_mut(id.0).and_then(Option::take).is_some() || fraction
 }
 
+/// `GeoElement.isIndependent`: made of constants, by no command.
 pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
     match def {
-        Def::Expr(d) => entry(c, d).inputs.is_empty(),
+        Def::Expr(d) => inline::is_constant(c, d),
+        Def::Equation(d) => equation::parents(c, d).is_empty(),
+        Def::ImplicitCurve(index) => equation::implicit::parents(c, index).is_empty(),
         _ => def.is_free(),
     }
 }

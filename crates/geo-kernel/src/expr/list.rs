@@ -1188,11 +1188,6 @@ impl<'a> List<'a> {
         Self::from_run(slots, 0, len)
     }
 
-    /// Whether both lists hold the same, bit for bit.
-    pub(crate) fn is_the_same(&self, other: &List<'_>) -> bool {
-        same_slots(self.slots, other.slots)
-    }
-
     pub(super) fn with_canvas_drawable(mut self, drawable: bool) -> Self {
         self.canvas_drawable = Some(drawable);
         self
