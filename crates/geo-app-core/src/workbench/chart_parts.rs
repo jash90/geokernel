@@ -11,7 +11,7 @@ use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::{assignment_target, writes_again, writes_other_constants};
-use geo_kernel::{Construction, Id};
+use geo_kernel::{Construction, Id, Kind};
 use std::sync::Arc;
 
 const TOO_LARGE: &str = "object appearance is too large";
@@ -124,6 +124,9 @@ impl Workbench {
         next.drop_labels(&self.lost_commands(target, line));
         let label = c.label(target).to_owned();
         let same_algorithm = self.keeps_algorithm(target, line);
+        let is_locus = c.kind(target) == Kind::Locus;
+        let old = self.log.rhs_of(&label);
+        let same = old.is_some_and(|old| writes_again(c, &format!("{label} = {old}"), line));
         let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());
         let mut held = None;
@@ -147,6 +150,13 @@ impl Workbench {
             }
             if let Some(old) = wb.construction.tangents_before(target) {
                 c.read_tangents_from(&old, same_algorithm);
+            } else if let Some(id) = c.id(&label).filter(|_| !same) {
+                c.restart_locus_copy(id);
+            }
+            // A locus listens to the constants of a command and to no other
+            // object with a definition.
+            if let Some(id) = c.id(&label).filter(|_| same_algorithm && same == is_locus) {
+                c.recalculate_loci_over(id);
             }
             Ok(())
         })

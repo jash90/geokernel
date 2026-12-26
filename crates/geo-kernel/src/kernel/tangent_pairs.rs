@@ -118,10 +118,6 @@ impl Construction {
         for &id in ids {
             self.settle_tangents(id);
         }
-        self.recalculate_loci_below(ids);
-    }
-
-    fn recalculate_loci_below(&mut self, ids: &[Id]) {
         self.recalculate_loci(|c| {
             let below = ids.iter().map(|&id| c.tangents_below(id).1);
             let below: Vec<_> = below.collect();
@@ -204,7 +200,9 @@ impl Construction {
     /// `target`. When nothing reads `target`, the document stays and its pairs
     /// go on: `None`.
     pub fn tangents_before(&self, target: Id) -> Option<TangentsBefore> {
-        self.direct_dependents(target).next()?;
+        if self.children(target).next().is_none() && !self.is_copied_point(target) {
+            return None;
+        }
         let mut before = TangentsBefore {
             target: self.label(target).to_owned(),
             free: self.is_free(target).then(|| self.kind(target)),
@@ -274,8 +272,6 @@ impl Construction {
         self.set_conic_intersections_continuous(continuous);
         if !same_algorithm {
             self.restart_locus_copies();
-        } else if let Some(target) = self.id(&old.target) {
-            self.recalculate_loci_below(&[target]);
         }
     }
 

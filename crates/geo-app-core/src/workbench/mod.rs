@@ -1148,7 +1148,10 @@ impl Workbench {
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
-                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|_| !in_tool)
+                .filter(|&id| {
+                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
             let lost = target.map(|target| self.lost_commands(target, &line));

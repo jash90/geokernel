@@ -10,7 +10,7 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::super::{TangentDef, TangentState};
-use super::Branches;
+use super::{is_ancestor, Branches, LocusDef};
 use crate::algo::path::PathState;
 use crate::kernel::{Construction, Def, DirtySet, Id, Value};
 use std::collections::BTreeMap;
@@ -252,6 +252,49 @@ impl Construction {
     /// the view. Whether there is one.
     pub fn recalculate_all_loci(&mut self) -> bool {
         self.recalculate_loci(|_| |_| true)
+    }
+
+    /// The point that the locus `owner` with a copy follows.
+    fn copied_point(&self, owner: usize) -> Option<Id> {
+        match self.defs[owner] {
+            Def::Locus(LocusDef::Slider { point, .. } | LocusDef::Path { point, .. }) => {
+                Some(point)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn has_locus_copies(&self) -> bool {
+        !self.locus_copies.is_empty()
+    }
+
+    /// Whether `id` is the point of a locus through tangents, which has no
+    /// edge from it.
+    pub(crate) fn is_copied_point(&self, id: Id) -> bool {
+        let mut owners = self.locus_copies.keys();
+        owners.any(|&(owner, _)| self.copied_point(owner) == Some(id))
+    }
+
+    /// `updateCascade` of the locus `id`, or of those that sample `id`.
+    pub fn recalculate_loci_over(&mut self, id: Id) {
+        self.recalculate_loci(|c| {
+            let over = |&owner: &usize| {
+                let point = c.copied_point(owner);
+                owner == id.0 || point.is_some_and(|q| q == id || is_ancestor(c, id, q))
+            };
+            let owners = c.locus_copies.keys().map(|&(owner, _)| owner);
+            let owners: Vec<_> = owners.filter(over).collect();
+            move |owner| owners.contains(&owner)
+        });
+    }
+
+    /// A new locus took the place of `id`, which nothing read.
+    pub fn restart_locus_copy(&mut self, id: Id) {
+        if self.locus_copies.keys().any(|&(owner, _)| owner == id.0) {
+            self.forget_locus_copy(id);
+            let dirty = self.dirty_loci([id.0]);
+            self.propagate_dirty(dirty, 0);
+        }
     }
 
     /// The reference reads the document from a file, which makes the copies

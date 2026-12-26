@@ -217,3 +217,33 @@ fn a_tangent_that_follows_another_comes_back_after_four_recalculations() {
     w.load_bytes(&bytes, "loci.ggb").unwrap();
     at(&w, 2.84, "opened");
 }
+
+#[test]
+fn a_new_definition_goes_on_with_the_copy_or_starts_it() {
+    let (point, center) = ("SetValue(Q, (3, 2))", "SetValue(O, (0, 0.5))");
+    for (lines, x) in [
+        // a free object, or other constants of the same command: once
+        (&["O = (0, 0.5)", point][..], 0.72),
+        (&["O = (0, 0)", point], -1.02),
+        (&["c = Circle(O, 1.5)", point], -3.22),
+        // the point of the locus defined as it is: not at all
+        (&["R = Reflect(Q, g_1)", point], 3.16),
+        // the document is read
+        (&["R = Reflect(Q, g_2)", point], 3.16),
+        (&["R = Midpoint(Q, Reflect(Q, g_1))", point], 0.99),
+        (
+            &["R = Reflect(Q, g_2)", "R = Reflect(Q, g_1)", point],
+            -1.02,
+        ),
+        // the locus defined as it is: once
+        (&["L = Locus(R, a)", point], -1.02),
+        (&[point, "L = Locus(R, a)", center], 2.61),
+    ] {
+        let mut w = document();
+        for line in lines {
+            w.run_line(line).unwrap();
+        }
+        let started = started(&w, "L");
+        assert!((started - x).abs() < 0.01, "{lines:?}: {started}");
+    }
+}
