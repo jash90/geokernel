@@ -4264,6 +4264,9 @@ impl Log {
             log.record_saved_property(Property::RestoreEmptyOutputLabels);
             log.file_labels.slots = true;
         }
+        if file && c.settle_conic_intersections() {
+            log.record_saved_property(Property::SettleConicIntersections);
+        }
         c.end_file_slots();
         log.prune_image_assets(&mut c);
         log.tools = c.tools().clone();

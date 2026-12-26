@@ -309,6 +309,7 @@ fn move_property(
         | Property::DeletedArbitraryConstant { .. }
         | Property::FreedListPoint { .. }
         | Property::ResetCircleRecords
+        | Property::SettleConicIntersections
         | Property::ResetArcRecords
         | Property::ResetTransposeFlags
         | Property::ResetTransformOutputs

@@ -219,6 +219,7 @@ mod tests {
                 "$resetTextBoxes",
                 "$resetTransformOutputs",
                 "$samplingView",
+                "$settleConicIntersections",
                 "$showObject",
                 "$sliderAnimation",
                 "$sliderRandom",

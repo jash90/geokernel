@@ -529,3 +529,32 @@ fn texts_in_conditions_are_saved_without_escapes() {
         assert_eq!(conditions(&wb), first);
     }
 }
+
+/// The slots of two conics stay as the opening of the file fixed them.
+#[test]
+fn an_undo_in_an_opened_file_keeps_the_slots_of_two_conics() {
+    for moved_first in [false, true] {
+        let mut wb = Workbench::default();
+        wb.load_bytes(recorded_xml("saved-reopen-031").as_bytes(), "slots")
+            .unwrap();
+        let to = |wb: &mut Workbench, x, y| {
+            let id = wb.construction().id("A").unwrap();
+            wb.move_point(id, x, y);
+        };
+        to(&mut wb, 0.5, 0.3);
+        let mut wb = reopened("slots", &wb);
+        if moved_first {
+            to(&mut wb, -0.7, 2.4);
+        }
+        wb.rename_object("g", "w").unwrap();
+        wb.run_line("Delete(P_{1})").unwrap();
+        wb.undo();
+        to(&mut wb, -0.7, 2.4);
+        let c = wb.construction();
+        let point = c.value(c.id("P_{1}").unwrap());
+        assert!(
+            matches!(point, geo_kernel::Value::Point { x, .. } if x < 0.0),
+            "{point:?}"
+        );
+    }
+}

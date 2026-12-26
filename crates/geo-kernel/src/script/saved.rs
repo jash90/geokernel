@@ -15,6 +15,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Property {
     ResetCircleRecords,
+    SettleConicIntersections,
     ResetArcRecords,
     ResetTransposeFlags,
     ResetTransformOutputs,
@@ -224,6 +225,7 @@ impl Property {
             | Self::DeletedArbitraryConstant { .. }
             | Self::FreedListPoint { .. }
             | Self::ResetCircleRecords
+            | Self::SettleConicIntersections
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
@@ -245,6 +247,10 @@ impl Property {
             }
             Self::ResetCircleRecords => {
                 c.reset_circle_records();
+                Ok(())
+            }
+            Self::SettleConicIntersections => {
+                c.settle_conic_intersections();
                 Ok(())
             }
             Self::ResetArcRecords => {
@@ -537,6 +543,7 @@ impl fmt::Display for Property {
                 encode_text(body)
             ),
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
+            Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
@@ -827,6 +834,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     }
     if line == "$resetCircleRecords()" {
         return Some(Ok(Property::ResetCircleRecords));
+    }
+    if line == "$settleConicIntersections()" {
+        return Some(Ok(Property::SettleConicIntersections));
     }
     if line == "$resetArcRecords()" {
         return Some(Ok(Property::ResetArcRecords));
