@@ -1476,8 +1476,13 @@ impl Workbench {
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
             log.to_labelled_script()
         );
+        // The text has no command that is not listed.
+        let unseen = self.log.unseen_labels(c);
+        let listed = |label: &str| !unseen.contains(label);
         for tangent in c.first_tangents() {
-            text.push_str(&format!("{tangent}\n"));
+            if tangent.label().is_some_and(listed) {
+                text.push_str(&format!("{tangent}\n"));
+            }
         }
         text
     }
