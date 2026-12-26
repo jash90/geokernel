@@ -1701,20 +1701,20 @@ impl Converter {
         };
         let legacy_interval = name == "Function" && matches!(inputs.len(), 3 | 4);
         let mut args = Vec::with_capacity(inputs.len());
-        for (index, arg) in inputs.iter().enumerate() {
+        for (index, input) in inputs.iter().enumerate() {
+            let arg = expression_line(input)?;
             let raw = text_command
                 || legacy_interval
-                || reads_own_variables(name, inputs.len(), index)
+                || self.reads_own_variables(name, inputs, index, &arg)
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
                 || has_local_variable(name, inputs.len())
                 || (name == "Angle"
                     && inputs.len() == 1
-                    && arg
+                    && input
                         .trim()
                         .strip_suffix('°')
                         .is_some_and(|degrees| degrees.trim().parse::<f64>().is_ok()))
                 || (index == 0 && matches!(name, "Locus" | "SlopeField"));
-            let arg = expression_line(arg)?;
             // The input of a pinned pen stroke is its original Bezier
             // definition. The element stores the transformed display copy.
             if name == "AttachCopyToView" && index == 0 {
@@ -2190,6 +2190,30 @@ impl Converter {
             // A refused line leaves nothing behind.
             (self.kernel.len() == before || self.kernel.rollback(start).is_ok()) && made
         })
+    }
+
+    /// Whether the input at `index` reads variables that the command makes:
+    /// `A`, `B` and `C` of `TriangleCurve`, the variable of the heights of a
+    /// `BarChart` and `x` and `y` of a differential equation.
+    fn reads_own_variables(&self, name: &str, inputs: &[String], index: usize, arg: &str) -> bool {
+        use geo_kernel::expr::{expression_names, slope_variables};
+        let count = inputs.len();
+        match name {
+            "TriangleCurve" => index == 3,
+            "BarChart" if count >= 6 => {
+                index == 3 || index == 2 && expression_names(arg).contains(&inputs[3].trim())
+            }
+            // Without `y` the input is an object, as a nested command is.
+            "SolveODE" => {
+                let functions = match count {
+                    6 => 2,
+                    8 => 3,
+                    _ => 1,
+                };
+                index < functions && matches!(slope_variables(&self.kernel, arg), Some((_, true)))
+            }
+            _ => false,
+        }
     }
 
     /// The line of an intersection or of roots with one name for `count` or
@@ -4217,18 +4241,6 @@ pub(crate) fn has_local_variable(name: &str, count: usize) -> bool {
         "Sum" | "Product" => count == 4,
         "KeepIf" | "CountIf" => count == 3,
         "Zip" => true,
-        _ => false,
-    }
-}
-
-/// Whether the input at `index` can name variables that the command makes:
-/// `A`, `B` and `C` of `TriangleCurve`, the variable of the heights of a
-/// `BarChart` and `x` and `y` of a differential equation.
-fn reads_own_variables(name: &str, count: usize, index: usize) -> bool {
-    match name {
-        "TriangleCurve" => index == 3,
-        "BarChart" => count >= 6 && matches!(index, 2 | 3),
-        "SolveODE" => index == 0 || count == 6 && index == 1,
         _ => false,
     }
 }

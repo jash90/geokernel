@@ -1237,3 +1237,48 @@ fn an_angle_slider_has_its_ends_before_its_readers() {
         assert_eq!(c.slider_interval(alpha), Some((1.0, 2.0)));
     }
 }
+
+/// A slope and the heights of a chart keep the variables of the command; a
+/// nested command is an object of its own.
+#[test]
+fn inputs_with_own_variables_hold_nested_commands() {
+    let command = |name: &str, inputs: &[&str]| {
+        let inputs: String = inputs
+            .iter()
+            .enumerate()
+            .map(|(i, input)| format!(r#" a{i}="{input}""#))
+            .collect();
+        let xml = format!(
+            r#"<geogebra format="5.0" version="5.4.920.0"><construction>
+            <expression label="g" exp="g(x) = x^(2)"/><element type="function" label="g"/>
+            <command name="{name}"><input{inputs}/><output a0="s"/></command>
+            </construction></geogebra>"#
+        );
+        let read = geo_import::import(xml.as_bytes()).unwrap();
+        assert!(read.skipped.is_empty(), "{:?}", read.skipped);
+        geo_kernel::script::load(&read.script.join("\n")).unwrap()
+    };
+    let last = |slope: &[&str]| {
+        let c = command("SolveODE", slope);
+        let id = c.id("s").unwrap();
+        c.locus(id).unwrap().points.last().unwrap().y
+    };
+    let rest = ["0", "1", "1", "0.1"];
+    let slope = |slope| last(&[&[slope], &rest[..]].concat());
+    slope("Element[{x^2, x}, 1]");
+    assert!((slope("If[x < 5, x y, 0]") - 0.5f64.exp()).abs() < 1e-3);
+    let second = last(&["0", "-y", "x", "0", "1", "1", "2", "0.1"]);
+    assert!(second.is_finite());
+    for (heights, sum) in [
+        ("t^2", 275.0 / 6.0),
+        ("Element[{1, 2, 3}, 2]", 10.0),
+        ("Derivative[g]", 0.0),
+    ] {
+        let c = command("BarChart", &["0", "5", heights, "t", "0", "5"]);
+        let value = c.value(c.id("s").unwrap());
+        assert!(
+            matches!(value, geo_kernel::kernel::Value::Number(n) if (n - sum).abs() < 1e-9),
+            "{heights}: {value:?}"
+        );
+    }
+}

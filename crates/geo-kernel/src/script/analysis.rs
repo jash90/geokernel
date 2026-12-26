@@ -633,7 +633,12 @@ fn add_ode(c: &mut Construction, label: &str, command: &str, args: &[&str]) -> R
     };
     let mut ids = [0; 8];
     for (i, &text) in args.iter().enumerate() {
-        ids[i] = if i < functions {
+        let of_y = |c: &Construction| expr::slope_variables(c, text) == Some((false, true));
+        ids[i] = if functions == 3 && i < functions && of_y(c) {
+            // The coefficients have one variable, whatever its name.
+            let label = format!("\0arg{}", c.len());
+            packed(expr::define_function_of_y(c, &label, text)?)?
+        } else if i < functions {
             slope(c, text)?
         } else {
             packed(argument(c, text, Kind::Number)?)?
