@@ -251,3 +251,18 @@ o = 10";
         assert_eq!(c.draws_inequality(c.id("r").unwrap()), shown, "{region}");
     }
 }
+
+/// The regions of one query share an allowance that hundreds of them fit in.
+#[test]
+fn no_hidden_region_of_many_is_hit() {
+    let script: Vec<String> = (0..300)
+        .map(|i| format!("r{i}(x, y) = sin(x y) > {i} / 1000"))
+        .collect();
+    let wb = Workbench::from_script(&script.join("\n")).unwrap();
+    let t = view();
+    let p = t.world_to_screen(1.0, 1.0);
+    let found = pick(wb.construction(), &t, p, &Reach::square(3.0), None, |_| {
+        true
+    });
+    assert_eq!(found, None);
+}

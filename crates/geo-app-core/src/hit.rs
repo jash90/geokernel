@@ -208,15 +208,15 @@ pub(crate) const SHAPE_HIT_WORK: usize = 4096;
 const TURTLE_STEPS_A_UNIT: usize = 32;
 
 /// Evaluation work (`geo_kernel::expr::work_done`) one hit query may spend
-/// on the drawn paths of curves and on whether regions are drawn, as much as one frame spends on regions.
+/// on the drawn paths of curves and on whether regions are drawn, as much as
+/// one frame spends on regions.
 const PLOT_HIT_WORK: u64 = 262_144;
 
 /// What a plot costs besides the evaluations it makes.
 const PLOT_COST: u64 = 2_048;
 
-/// The price of asking whether a region is drawn: the expansion of its
-/// borders is not part of `work_done`.
-const REGION_COST: u64 = 16_384;
+/// What asking whether a region is drawn costs besides the work it counts.
+const REGION_COST: u64 = 256;
 
 /// The work after which a plot stops where it is (`plot::DRAW_DEADLINE`).
 const PLOT_END: u64 = 65_408;
@@ -262,8 +262,11 @@ impl ShapeWork {
         if self.plots == 0 {
             return true;
         }
-        self.plots = self.plots.saturating_sub(REGION_COST);
-        c.draws_inequality(id)
+        let start = geo_kernel::expr::work_done();
+        let drawn = c.draws_inequality(id);
+        let spent = geo_kernel::expr::work_done().saturating_sub(start);
+        self.plots = self.plots.saturating_sub(spent + REGION_COST);
+        drawn
     }
 }
 
