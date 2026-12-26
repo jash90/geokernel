@@ -811,5 +811,67 @@ proof("linecondition", FOUR + ["j = Line(A, B)", "P = Point(j)", "g = Line(D, E)
                                "h = PerpendicularLine(P, g)", "X = Intersect(h, j)"],
       "AreEqual(X, P)", relation=True)
 
+# Elimination ideals of several generators that share variables.
+cases.topic("generators")
+FEET = ["f = Line(C, D)", "g = Line(C, E)", "h = PerpendicularLine(A, f)",
+        "k = PerpendicularLine(A, g)", "P = Intersect(h, f)", "Q = Intersect(k, g)"]
+AC = ["A = (0, 0)", "C = (4, 0)", "D = (5, 3)", "E = (1, 4)"]
+proof("generators", ["D = (5, 3)", "E = (1, 4)", "A = (0, 0)", "C = (4, 0)"] + FEET,
+      "AreConcyclic(A, C, P, Q)")
+proof("generators", ["C = (4, 0)", "D = (5, 3)", "A = (0, 0)", "E = (1, 4)"] + FEET,
+      "AreConcyclic(A, C, P, Q)")
+proof("generators", TRI + ["f = Line(A, C)", "g = Line(B, C)", "P = Intersect(f, g)"],
+      "AreEqual(P, C)")
+proof("generators", TRI + ["a = Line(B, C)", "h = PerpendicularLine(A, a)", "H = Intersect(h, a)",
+                           "k = Line(A, H)"], "ArePerpendicular(k, a)")
+proof("generators", QUAD + ["a = Line(C, D)", "h = PerpendicularLine(A, a)",
+                            "H = Intersect(h, a)", "k = PerpendicularLine(B, a)",
+                            "K = Intersect(k, a)", "l = Line(A, H)", "m = Line(B, K)"],
+      "AreParallel(h, k)")
+proof("generators", QUAD + ["a = Line(C, D)", "h = PerpendicularLine(A, a)",
+                            "H = Intersect(h, a)"], "AreCollinear(C, D, H)")
+proof("generators", QUAD + ["a = Line(C, D)", "h = PerpendicularLine(A, a)",
+                            "H = Intersect(h, a)", "M = Midpoint(A, C)", "c = Circle(M, A)"],
+      "H ∈ c")
+proof("generators", QUAD + ["f = Line(A, C)", "g = Line(A, D)", "h = Line(D, f)",
+                            "k = Line(C, g)", "E = Intersect(h, k)", "M = Midpoint(C, D)"],
+      "AreCollinear(A, M, E)")
+
+# Formulas over more than three segments, and powers beside other factors.
+cases.topic("longformula")
+PARALLELOGRAM = TRI + ["f = Line(A, B)", "g = Line(B, C)", "h = Line(C, f)", "k = Line(A, g)",
+                       "D = Intersect(h, k)", "s = Segment(A, B)", "t = Segment(B, C)",
+                       "u = Segment(C, D)", "v = Segment(D, A)"]
+for statement in ("s + t == u + v", "s t == u v", "s + t + u == v", "s^2 + t^2 == u^2 + v^2",
+                  "s t == 2u v"):
+    proof("longformula", PARALLELOGRAM, statement)
+THALES = TRI + ["f = Line(A, B)", "D = Point(f)", "a = Line(B, C)", "h = Line(D, a)",
+                "g = Line(A, C)", "E = Intersect(h, g)", "s = Segment(A, D)",
+                "t = Segment(A, B)", "u = Segment(A, E)", "v = Segment(A, C)"]
+proof("longformula", THALES, "s v == t u")
+proof("longformula", THALES, "s / t == u / v")
+proof("longformula", THALES, "s t == u v")
+CYCLIC = ["O = (0, 0)", "A = (4, 0)", "c = Circle(O, A)", "B = Point(c)", "C = Point(c)",
+          "D = Point(c)", "s = Segment(A, B)", "t = Segment(C, D)", "u = Segment(B, C)",
+          "v = Segment(A, D)", "w = Segment(A, C)", "j = Segment(B, D)"]
+proof("longformula", CYCLIC, "s t + u v == w j")
+FREE = QUAD + ["s = Segment(A, B)", "t = Segment(C, D)", "u = Segment(B, C)",
+               "v = Segment(A, D)", "w = Segment(A, C)", "j = Segment(B, D)"]
+proof("longformula", FREE, "s t + u v == w j")
+THREE = ["A = (0, 0)", "B = (4, 0)", "f = PerpendicularBisector(A, B)", "P = Point(f)",
+         "s = Segment(P, A)", "t = Segment(P, B)", "u = Segment(A, B)"]
+for statement in ("(s - t)^2 (s - u) == 0", "(s - t) (s - u) == 0", "(s - t)^2 == 0",
+                  "(s - t)^2 (s + u) == 0", "s u == t u",
+                  "s^2 u == s t u"):
+    proof("longformula", THREE, statement)
+LAST, FIRST = THREE[:4] + [THREE[6]] + THREE[4:6], THREE[:4] + [THREE[5], THREE[6], THREE[4]]
+for script in (LAST, FIRST):
+    for statement in ("(s - t)^2 (s - u) == 0", "(s - u) (t - s)^2 == 0",
+                      "(s - t)^2 (t - u) == 0"):
+        proof("longformula", script, statement)
+proof("longformula", TRI + ["D = Midpoint(B, C)", "s = Segment(A, B)", "t = Segment(A, C)",
+                            "u = Segment(A, D)", "v = Segment(B, D)"],
+      "s^2 + t^2 == 2u^2 + 2v^2")
+
 
 cases.write()

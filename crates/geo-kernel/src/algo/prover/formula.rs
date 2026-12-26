@@ -92,8 +92,9 @@ impl Formula {
     }
 
     /// The polynomials the reference reads from `quotient`: the factors its
-    /// CAS prints. A power of one factor stays one polynomial; a power among
-    /// several factors is split in a way that is not derivable. The kernel's
+    /// CAS prints. The text is cut between two factors without powers only: a
+    /// power alone or followed by one other factor stays one polynomial, and
+    /// how a power among more factors is cut is not derivable. The kernel's
     /// factorization takes at most three variables.
     fn factors(&self, quotient: &Poly, budget: &Budget) -> Option<Vec<Poly>> {
         let used: Vec<usize> = self
@@ -102,8 +103,11 @@ impl Formula {
             .map(|&(v, _)| v)
             .filter(|&v| quotient.uses_var(v))
             .collect();
-        if used.is_empty() || used.len() > 3 {
+        if used.is_empty() {
             return None;
+        }
+        if used.len() > 3 {
+            return self.sign_changes(quotient, budget);
         }
         let mut place = [0; MAX_VARS];
         for (index, &v) in used.iter().enumerate() {
@@ -120,7 +124,7 @@ impl Formula {
             terms.insert(power, Rat::new(coefficient.to_i128()?, 1)?);
         }
         let (_, factors) = cas::factor_poly(&CasPoly(terms), &mut Work::new(&|_| true))?;
-        if let [(_, 1..)] = factors.as_slice() {
+        if let [(_, 1..)] | [(_, 1), (_, 2..)] | [(_, 2..), (_, 1)] = factors.as_slice() {
             return Some(vec![quotient.clone()]);
         }
         let mut result = Vec::with_capacity(factors.len());
@@ -135,6 +139,43 @@ impl Formula {
         }
         // Every factor and the quotient are primitive and oriented alike.
         (product == *quotient).then_some(result)
+    }
+
+    /// The factors of a quotient in more than three segments. The generator
+    /// of the elimination ideal is the product of the user's polynomial over
+    /// the signs of the lengths, so for an irreducible one the factors are
+    /// its other sign changes; `None` when their product is not `quotient`.
+    fn sign_changes(&self, quotient: &Poly, budget: &Budget) -> Option<Vec<Poly>> {
+        if !linear_and_irreducible(&self.user) {
+            return None;
+        }
+        let user = self.oriented(self.user.clone())?;
+        let most = quotient.degree() / user.degree() + 1;
+        let mut changes = vec![user];
+        for &(v, _) in &self.lengths {
+            for index in 0..changes.len() {
+                let mut changed = changes[index].clone();
+                budget.charge(changed.terms.len() * (changes.len() + 1))?;
+                for (m, coefficient) in &mut changed.terms {
+                    if m.0[v] % 2 == 1 {
+                        *coefficient = coefficient.neg();
+                    }
+                }
+                let changed = self.oriented(changed)?;
+                if !changes.contains(&changed) {
+                    changes.push(changed);
+                }
+            }
+            if changes.len() as u64 > u64::from(most) {
+                return None;
+            }
+        }
+        let factors = changes.split_off(1);
+        let mut product = Poly::constant(1);
+        for factor in &factors {
+            product = product.mul(factor, budget)?;
+        }
+        (product == *quotient).then_some(factors)
     }
 
     /// A factor of the kernel's factorization, which is monic with rational
@@ -214,6 +255,21 @@ impl Formula {
         }
         Some(Some(format!("{lhs} = {rhs}")))
     }
+}
+
+/// Whether the primitive polynomial `p` is `a x + b` for a variable `x`, with
+/// a single term `a` that shares no variable with every term of `b`: such a
+/// polynomial has no factors.
+fn linear_and_irreducible(p: &Poly) -> bool {
+    (0..MAX_VARS).any(|x| {
+        let mut with = p.terms.iter().filter(|(m, _)| m.0[x] != 0);
+        let (Some((a, _)), None) = (with.next(), with.next()) else {
+            return false;
+        };
+        a.0[x] == 1
+            && (0..MAX_VARS)
+                .all(|v| v == x || a.0[v] == 0 || p.terms.iter().any(|(m, _)| m.0[v] == 0))
+    })
 }
 
 fn gcd(a: i128, b: i128) -> i128 {
@@ -398,10 +454,107 @@ mod tests {
             ),
             Some(vec!["s = t".into()])
         );
-        // How a power among several factors is split is not derivable.
-        let power = square.mul(&s.sub(&t, &b).unwrap(), &b).unwrap();
-        let power = power.mul(&other, &b).unwrap();
+        // A power with one other factor is one condition.
+        let linear = s.sub(&t, &b).unwrap();
+        let power = square.mul(&linear, &b).unwrap().mul(&other, &b).unwrap();
+        assert_eq!(
+            conditions(s.add(&t, &b).unwrap(), power.clone()),
+            Some(vec!["t³ * 2 + s³ = s t² * 3".into()])
+        );
+        // How a power among more factors is split is not derivable.
+        let third = s.add(&t.mul(&Poly::constant(3), &b).unwrap(), &b).unwrap();
+        let power = power.mul(&third, &b).unwrap();
         assert_eq!(conditions(s.add(&t, &b).unwrap(), power), None);
+    }
+
+    /// The conditions of `user` over the segments s, t, u, v from the
+    /// product of its sign changes with `other`.
+    fn four_segments(user: &Poly, other: &Poly) -> Option<Vec<String>> {
+        let b = Budget::new(10_000_000);
+        let c = crate::script::load(
+            "A = (0, 0)\nB = (1, 0)\ns = Segment(A, B)\nt = Segment(B, A)\n\
+             u = Segment(A, B)\nv = Segment(B, A)",
+        )
+        .unwrap();
+        let lengths = ["s", "t", "u", "v"].iter().enumerate();
+        let formula = Formula::new(
+            user.clone(),
+            lengths.map(|(v, l)| (v, c.id(l).unwrap())).collect(),
+        );
+        let mut changes = vec![formula.oriented(user.clone())?];
+        for signs in 1..16u8 {
+            let mut changed = user.clone();
+            for (m, coefficient) in &mut changed.terms {
+                if (0..4)
+                    .filter(|&v| signs >> v & 1 == 1 && m.0[v] % 2 == 1)
+                    .count()
+                    % 2
+                    == 1
+                {
+                    *coefficient = coefficient.neg();
+                }
+            }
+            let changed = formula.oriented(changed)?;
+            if !changes.contains(&changed) {
+                changes.push(changed);
+            }
+        }
+        let extended = changes
+            .iter()
+            .try_fold(other.clone(), |product, p| product.mul(p, &b))?;
+        let mut texts = formula.conditions(&c, &extended, &b)?;
+        texts.sort();
+        Some(texts)
+    }
+
+    #[test]
+    fn words_the_sign_changes_of_four_segments() {
+        let b = budget();
+        let one = Poly::constant(1);
+        let sum = |p: &Poly, q: &Poly| p.add(q, &b).unwrap();
+        let product = |p: &Poly, q: &Poly| p.mul(q, &b).unwrap();
+        let minus = |p: &Poly, q: &Poly| p.sub(q, &b).unwrap();
+        let [s, t, u, v] = [var(0), var(1), var(2), var(3)];
+        // s t = u v: the other sign change has terms of one sign only.
+        let chords = minus(&product(&s, &t), &product(&u, &v));
+        assert_eq!(four_segments(&chords, &one), Some(vec![]));
+        assert_eq!(
+            four_segments(&minus(&sum(&s, &t), &sum(&u, &v)), &one),
+            Some(
+                [
+                    "s = v + u + t",
+                    "u + s = v + t",
+                    "u + t + s = v",
+                    "v + s = u + t",
+                    "v + t + s = u",
+                    "v + u + s = t",
+                ]
+                .map(String::from)
+                .to_vec()
+            )
+        );
+        // Another factor beside the sign changes, or a user's polynomial
+        // that may have factors itself.
+        assert_eq!(four_segments(&chords, &sum(&s, &t)), None);
+        let factors = product(&minus(&s, &t), &minus(&u, &v));
+        assert_eq!(four_segments(&factors, &one), None);
+    }
+
+    #[test]
+    fn a_linear_polynomial_with_a_coprime_coefficient_is_irreducible() {
+        let b = budget();
+        let [x, y, z] = [var(0), var(1), var(2)];
+        let product = x.mul(&y, &b).unwrap();
+        assert!(linear_and_irreducible(&product.sub(&z, &b).unwrap()));
+        assert!(linear_and_irreducible(
+            &x.mul(&x, &b).unwrap().sub(&y, &b).unwrap()
+        ));
+        // x y - x, x^2 - y^2 and x y z.
+        assert!(!linear_and_irreducible(&product.sub(&x, &b).unwrap()));
+        let squares = x.mul(&x, &b).unwrap();
+        let squares = squares.sub(&y.mul(&y, &b).unwrap(), &b).unwrap();
+        assert!(!linear_and_irreducible(&squares));
+        assert!(!linear_and_irreducible(&product.mul(&z, &b).unwrap()));
     }
 
     #[test]

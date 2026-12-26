@@ -477,6 +477,82 @@ fn apply_prover_condition_order(cases: &mut [model::Case]) {
             *condition = "s = t".into();
         }
     }
+
+    // The segments of a longer formula are numbered the same way, so the
+    // sides, terms and factors of its conditions change places from one
+    // construction to the next. The kernel's order is fixed.
+    fn unordered(condition: &str) -> Vec<Vec<Vec<&str>>> {
+        let mut sides: Vec<Vec<Vec<&str>>> = condition
+            .split(" = ")
+            .map(|side| {
+                let mut terms: Vec<Vec<&str>> = side
+                    .split(" + ")
+                    .map(|term| {
+                        let mut factors: Vec<&str> = term.split(' ').collect();
+                        factors.sort_unstable();
+                        factors
+                    })
+                    .collect();
+                terms.sort_unstable();
+                terms
+            })
+            .collect();
+        sides.sort_unstable();
+        sides
+    }
+    let formulas: [(&str, &[&str]); 4] = [
+        (
+            "prove-longformula-001",
+            &[
+                "s = v + u + t",
+                "u + s = v + t",
+                "u + t + s = v",
+                "v + s = u + t",
+                "v + t + s = u",
+                "v + u + s = t",
+            ],
+        ),
+        (
+            "prove-longformula-003",
+            &[
+                "s = v + u + t",
+                "t + s = v + u",
+                "u + s = v + t",
+                "v + s = u + t",
+                "v + t + s = u",
+                "v + u + s = t",
+            ],
+        ),
+        (
+            "prove-longformula-009",
+            &["s t = w j + u v", "w j + s t = u v"],
+        ),
+        (
+            "prove-longformula-014",
+            &["s² t * 2 + s t² + s³ = s t u * 2 + t² u + s² u"],
+        ),
+    ];
+    for (id, texts) in formulas {
+        let List(details) = desktop_snapshot(cases, id, 0, "q") else {
+            panic!("{id} no longer records proof details");
+        };
+        let Some(List(conditions)) = &mut details[1].data else {
+            panic!("{id} no longer records proof conditions");
+        };
+        let mut recorded = Vec::new();
+        for (condition, text) in conditions.iter_mut().zip(texts) {
+            let Some(Text(condition)) = &mut condition.data else {
+                panic!("{id} no longer records conditions of a formula");
+            };
+            recorded.push(std::mem::replace(condition, (*text).into()));
+        }
+        assert_eq!(conditions.len(), texts.len(), "{id}");
+        let mut recorded: Vec<_> = recorded.iter().map(|text| unordered(text)).collect();
+        let mut expected: Vec<_> = texts.iter().map(|text| unordered(text)).collect();
+        recorded.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(recorded, expected, "{id}");
+    }
 }
 
 #[cfg(not(feature = "giac"))]
