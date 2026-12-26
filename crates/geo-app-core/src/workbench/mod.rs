@@ -3238,6 +3238,8 @@ mod late_tests;
 mod locus_copy_tests;
 #[cfg(test)]
 mod locus_tests;
+#[cfg(test)]
+mod nested_command_tests;
 mod options;
 #[cfg(test)]
 mod options_tests;

@@ -1,0 +1,627 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-equations-001",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "t = Tangent(P, x^2 + y^2 = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 4.0, "b": -2.0, "c": 10.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.0, "b": 2.0, "c": -10.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.2601818332105985, "b": -3.986424222385869, "c": 9.16515138991168 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.459818166789402, "b": -1.0535757776141312, "c": -9.16515138991168 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.2601818332105985, "b": -3.986424222385869, "c": 9.16515138991168 },
+          "t_{2}": { "type": "line", "defined": true, "a": 4.459818166789402, "b": -1.0535757776141312, "c": -9.16515138991168 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t_{2}": { "type": "line", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 3.1503423961617942, "b": 0.2744864057573091, "c": 5.47722557505166 },
+          "t_{2}": { "type": "line", "defined": true, "a": 1.4650422192228214, "b": 2.802436671165768, "c": -5.47722557505166 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-002",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "w = Radius(x^2 + y^2 = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 2.23606797749979 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "w": { "type": "number", "defined": true, "value": 1.7320508075688772 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-003",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "W = Center(x^2 + y^2 = y(P) x)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "W": { "type": "point", "defined": true, "x": 2.5, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 2.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "W": { "type": "point", "defined": true, "x": -0.5, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "W": { "type": "point", "defined": true, "x": 1.5, "y": -0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-004",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "W = Intersect(r, y = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "W": { "type": "point", "defined": true, "x": -0.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "W": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "W": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-005",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "W = Intersect(y = y(P) + x, x = x(A))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 6.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-006",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "W = Intersect(r, x^2 + y^2 = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "W_{1}": { "type": "point", "defined": true, "x": 2.0, "y": -0.9999999999999998 },
+          "W_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W_{1}": { "type": "point", "defined": true, "x": -1.8228756555322954, "y": -0.8228756555322954 },
+          "W_{2}": { "type": "point", "defined": true, "x": 0.8228756555322952, "y": 1.8228756555322954 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W_{1}": { "type": "point", "defined": true, "x": -1.8228756555322954, "y": -0.8228756555322954 },
+          "W_{2}": { "type": "point", "defined": true, "x": 0.8228756555322952, "y": 1.8228756555322954 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "W_{1}": { "type": "point", "defined": false },
+          "W_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "W_{1}": { "type": "point", "defined": false },
+          "W_{2}": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-007",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "w = Distance(A, x + y = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 1.4142135623730951 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 0.7071067811865476 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "w": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-008",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "w = Distance(A, y = x(P) x + y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.5811388300841898 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 1.5811388300841898 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "w": { "type": "number", "defined": true, "value": 0.4472135954999579 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-009",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "w = Slope(y = Distance(A, P) x)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 3.1622776601683795 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "w": { "type": "number", "defined": true, "value": 2.8284271247461903 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "w": { "type": "number", "defined": true, "value": 3.605551275463989 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "w": { "type": "number", "defined": true, "value": 3.1622776601683795 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-010",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "W = Reflect(A, y = y(P) x)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "W": { "type": "point", "defined": true, "x": -0.15384615384615397, "y": 2.230769230769231 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 0.058823529411764275, "y": 2.235294117647059 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "W": { "type": "point", "defined": true, "x": 0.058823529411764275, "y": 2.235294117647059 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "W": { "type": "point", "defined": true, "x": -2.0, "y": -1.0000000000000002 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "W": { "type": "point", "defined": true, "x": 0.3999999999999999, "y": 2.2 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-equations-011",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "P = (0, 5)",
+        "r = Line(A, P)",
+        "F = Focus(x^2 + 2y^2 = y(P))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 4.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "P", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": -2.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 5.0 },
+          "r": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 5.0 },
+          "F_{1}": { "type": "point", "defined": true, "x": -1.5811388300841898, "y": 0.0 },
+          "F_{2}": { "type": "point", "defined": true, "x": 1.5811388300841898, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "F_{1}": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "F_{2}": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "line", "defined": true, "a": -2.0, "b": 2.0, "c": -2.0 },
+          "F_{1}": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "F_{2}": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "r": { "type": "line", "defined": true, "a": 3.0, "b": 2.0, "c": -7.0 },
+          "F_{1}": { "type": "point", "defined": false },
+          "F_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "r": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 7.0 },
+          "F_{1}": { "type": "point", "defined": true, "x": -1.224744871391589, "y": 0.0 },
+          "F_{2}": { "type": "point", "defined": true, "x": 1.224744871391589, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}

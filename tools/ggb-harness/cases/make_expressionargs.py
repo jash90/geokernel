@@ -484,4 +484,22 @@ cases.case("refused", TRIANGLE + [
      "error": "cannot intersect a point with a point"},
 ])
 
+# An equation that ends with a call is an equation, not a call.
+cases.topic("equations")
+for line in (
+    "t = Tangent(P, x^2 + y^2 = y(P))",
+    "w = Radius(x^2 + y^2 = y(P))",
+    "W = Center(x^2 + y^2 = y(P) x)",
+    "W = Intersect(r, y = y(P))",
+    "W = Intersect(y = y(P) + x, x = x(A))",
+    "W = Intersect(r, x^2 + y^2 = y(P))",
+    "w = Distance(A, x + y = y(P))",
+    "w = Distance(A, y = x(P) x + y(P))",
+    "w = Slope(y = Distance(A, P) x)",
+    "W = Reflect(A, y = y(P) x)",
+    "F = Focus(x^2 + 2y^2 = y(P))",
+):
+    cases.case("equations", ["A = (1, 2)", "B = (4, 1)", "P = (0, 5)", "r = Line(A, P)", line],
+               [mv("P", 3, 4), {"action": "reload_ggb"}, mv("P", 3, -1), mv("P", -2, 3)])
+
 cases.write()

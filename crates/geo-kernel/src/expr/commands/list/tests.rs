@@ -351,7 +351,6 @@ fn misplaced_lists_are_errors() {
         "b = l < A",
         "b = l && true",
         "f(x) = {x, 1}",
-        "f(x) = x + l(1)",
         "f(x) = Sum({x})",
         "b = Sequence(k, k, 1)",
         "b = Sequence(k, 2, 1, 3)",

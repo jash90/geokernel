@@ -395,6 +395,8 @@ fn list_value(
                     append_list_value(text, fraction);
                 } else if let Value::Ray { a, b, c: d, .. } = value {
                     append_list_value(text, &c.displayed_ray_equation(a, b, d));
+                } else if let (Value::Conic { .. }, Some(conic)) = (value, list.conic_at(c, i)) {
+                    append_list_value(text, &conic_equation(&conic));
                 } else {
                     append_list_value(text, &value_text(&value));
                 }

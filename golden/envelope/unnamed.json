@@ -1,0 +1,1753 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "envelope-unnamed-001",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, 1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "Q = (1, 2)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularBisector(P, Q), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [50.0, -40.0, 1.0],
+              [-20.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 20x + y² - 40y = -50",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [40.0, 0.0, 1.0],
+              [-40.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 40x + y² = -40",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [90.0, -60.0, 1.0],
+              [0.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + y² - 60y = -90",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [40.0, 0.0, 1.0],
+              [-40.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 40x + y² = -40",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [90.0, -60.0, 1.0],
+              [0.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + y² - 60y = -90",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [90.0, -60.0, 1.0],
+              [0.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + y² - 60y = -90",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-002",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, 1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "Q = (1, 2)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(Line(Q, P), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [5.0, -4.0, 1.0],
+              [-2.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² - 2x + y² - 4y = -5",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, 0.0, 1.0],
+              [-4.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² - 4x + y² = -4",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -6.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² - 6y = -9",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, 0.0, 1.0],
+              [-4.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² - 4x + y² = -4",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -6.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² - 6y = -9",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -6.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² - 6y = -9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-003",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, 1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "Q = (1, 2)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(Circle(P, Q), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [25.0, -10.0, 2.0, -2.0, 1.0],
+              [-30.0, 12.0, -6.0, 0.0, 0.0],
+              [18.0, -2.0, 2.0, 0.0, 0.0],
+              [-6.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ - 6x³ + 2x² y² - 2x² y + 18x² - 6x y² + 12x y - 30x + y⁴ - 2y³ + 2y² - 10y = -25",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [80.0, -48.0, 40.0, -12.0, 5.0],
+              [-144.0, 48.0, -36.0, 0.0, 0.0],
+              [104.0, -12.0, 10.0, 0.0, 0.0],
+              [-36.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "5x⁴ - 36x³ + 10x² y² - 12x² y + 104x² - 36x y² + 48x y - 144x + 5y⁴ - 12y³ + 40y² - 48y = -80",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [405.0, -54.0, -54.0, -6.0, 5.0],
+              [-162.0, 108.0, -18.0, 0.0, 0.0],
+              [90.0, -6.0, 10.0, 0.0, 0.0],
+              [-18.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "5x⁴ - 18x³ + 10x² y² - 6x² y + 90x² - 18x y² + 108x y - 162x + 5y⁴ - 6y³ - 54y² - 54y = -405",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [80.0, -48.0, 40.0, -12.0, 5.0],
+              [-144.0, 48.0, -36.0, 0.0, 0.0],
+              [104.0, -12.0, 10.0, 0.0, 0.0],
+              [-36.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "5x⁴ - 36x³ + 10x² y² - 12x² y + 104x² - 36x y² + 48x y - 144x + 5y⁴ - 12y³ + 40y² - 48y = -80",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [405.0, -54.0, -54.0, -6.0, 5.0],
+              [-162.0, 108.0, -18.0, 0.0, 0.0],
+              [90.0, -6.0, 10.0, 0.0, 0.0],
+              [-18.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "5x⁴ - 18x³ + 10x² y² - 6x² y + 90x² - 18x y² + 108x y - 162x + 5y⁴ - 6y³ - 54y² - 54y = -405",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [405.0, -54.0, -54.0, -6.0, 5.0],
+              [-162.0, 108.0, -18.0, 0.0, 0.0],
+              [90.0, -6.0, 10.0, 0.0, 0.0],
+              [-18.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "5x⁴ - 18x³ + 10x² y² - 6x² y + 90x² - 18x y² + 108x y - 162x + 5y⁴ - 6y³ - 54y² - 54y = -405",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-004",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, 1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "Q = (1, 2)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularLine(P, Line(P, Q)), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [25.0, -70.0, 1.0],
+              [-10.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 10x + y² - 70y = -25",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [36.0, 12.0, 1.0],
+              [-44.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 44x + y² + 12y = -36",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -114.0, 1.0],
+              [18.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + 18x + y² - 114y = -9",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [36.0, 12.0, 1.0],
+              [-44.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y - 44x + y² + 12y = -36",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -114.0, 1.0],
+              [18.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + 18x + y² - 114y = -9",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [9.0, -114.0, 1.0],
+              [18.0, 6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² + 6x y + 18x + y² - 114y = -9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-005",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, 1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "Q = (1, 2)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularBisector(P, Element({Q, O}, 1)), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 6.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-006",
+      "group": "envelope",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "k = Circle(A, B)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularBisector(P, Q), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, -2.0, 3.0],
+              [-2.0, -2.0, 0.0],
+              [3.0, 0.0, 0.0]
+            ],
+            "equation": "3x² - 2x y - 2x + 3y² - 2y = 1",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [25.0, -60.0, 20.0],
+              [0.0, 0.0, 0.0],
+              [-16.0, 0.0, 0.0]
+            ],
+            "equation": "-16x² + 20y² - 60y = -25",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-25.0, 60.0, -20.0],
+              [0.0, 0.0, 0.0],
+              [16.0, 0.0, 0.0]
+            ],
+            "equation": "16x² - 20y² + 60y = 25",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-25.0, 60.0, -20.0],
+              [0.0, 0.0, 0.0],
+              [16.0, 0.0, 0.0]
+            ],
+            "equation": "16x² - 20y² + 60y = 25",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-007",
+      "group": "envelope",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "k = Circle(A, B)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(Line(Q, P), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [8.0, -8.0, 3.0],
+              [-8.0, 2.0, 0.0],
+              [3.0, 0.0, 0.0]
+            ],
+            "equation": "3x² + 2x y - 8x + 3y² - 8y = -8",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0],
+              [1.0]
+            ],
+            "equation": "x = 2",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [36.0, -24.0, 4.0],
+              [0.0, 0.0, 0.0],
+              [-5.0, 0.0, 0.0]
+            ],
+            "equation": "-5x² + 4y² - 24y = -36",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0],
+              [1.0]
+            ],
+            "equation": "x = 2",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [36.0, -24.0, 4.0],
+              [0.0, 0.0, 0.0],
+              [-5.0, 0.0, 0.0]
+            ],
+            "equation": "-5x² + 4y² - 24y = -36",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [36.0, -24.0, 4.0],
+              [0.0, 0.0, 0.0],
+              [-5.0, 0.0, 0.0]
+            ],
+            "equation": "-5x² + 4y² - 24y = -36",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-008",
+      "group": "envelope",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "k = Circle(A, B)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(Circle(P, Q), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-28.0, 32.0, -20.0, 0.0, 1.0],
+              [32.0, 0.0, 0.0, 0.0, 0.0],
+              [-20.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 20x² + 32x + y⁴ - 20y² + 32y = 28",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0]
+            ],
+            "equation": "0= 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-63.0, 96.0, -34.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [-34.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 34x² + y⁴ - 34y² + 96y = 63",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0]
+            ],
+            "equation": "0= 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-63.0, 96.0, -34.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [-34.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 34x² + y⁴ - 34y² + 96y = 63",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-63.0, 96.0, -34.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [-34.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 34x² + y⁴ - 34y² + 96y = 63",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-009",
+      "group": "envelope",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "k = Circle(A, B)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularLine(P, Line(P, Q)), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-8.0, 0.0, 3.0],
+              [0.0, -2.0, 0.0],
+              [3.0, 0.0, 0.0]
+            ],
+            "equation": "3x² - 2x y + 3y² = 8",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [20.0, 0.0, -5.0],
+              [0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0]
+            ],
+            "equation": "4x² - 5y² = -20",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-20.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0]
+            ],
+            "equation": "-4x² + 5y² = 20",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-20.0, 0.0, 5.0],
+              [0.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0]
+            ],
+            "equation": "-4x² + 5y² = 20",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-unnamed-010",
+      "group": "envelope",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "k = Circle(A, B)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "O = (0, 4)",
+        "l = {1, 2}",
+        "c = Envelope(PerpendicularBisector(P, Element({Q, O}, 1)), P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "redefine", "line": "Q = (0, 3)" },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "c": { "type": "implicit", "defined": false }
+        }
+      ]
+    }
+  ]
+}

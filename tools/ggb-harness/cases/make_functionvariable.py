@@ -309,4 +309,72 @@ cases.case("reject", [
     reject("c = Curve(f, t, t, 0, 1)"),
 ])
 
+# == commands in the body
+
+PLANE = [
+    "A = (1, 2)", "B = (4, 1)", "C = (2, 5)", "n = 3", "l = {2, 1, 4}",
+    "g(x) = x^3 - x", "k = Ellipse((-2, 0), (2, 0), B)",
+    "c = Circle((0, 0), 2)", "q = Polygon(A, B, C)",
+]
+LIST_STEPS = [setn("n", 2), redefine("l = {3, 5}"), RELOAD, mv("B", 0, 3)]
+
+for line in [
+    "f(x) = x^2 + Element(l, 1)",
+    "f(x) = x Length(l)",
+    "f(x) = x + Sum(l) / Length(l)",
+    "f(x) = x Area(Polygon(A, B, C)) / 2",
+    "f(x) = x + Distance(A, Midpoint(B, C))",
+    "f(x) = Derivative(g) + 1",
+    "f(x) = 2 Derivative(g)",
+    "f(x) = Derivative(g)(2)",
+    "f(x) = Derivative(x^3) + 1",
+    "f(x) = Integral(g) + 3",
+    "f(x) = g(x) + Derivative(g)",
+    "f(x) = sin(Derivative(g))",
+    "f(x) = x + y(Focus(k))",
+    "f(x) = If(x > Length(l), 1, x)",
+    "f(x) = Sum(x^j, j, 0, Length(l))",
+    "f(x) = x Length(Sequence(j, j, 1, n))",
+    "f(x) = x Element({1, 2, 3}, n)",
+    "f(x) = Function(x^2 / 4 + y(A), -1, 3)",
+    "f(x) = Function(x Length(l), 0, 5)",
+    "f(t) = t Area(q)",
+    "f = 2 Derivative(g)",
+    "f = x Length(l)",
+]:
+    cases.case("listvalues", PLANE + [line, "u = f(2)", *texts("f", parts="v")],
+               LIST_STEPS)
+
+# The text of a product of an unnamed number and a variable is not here.
+for line in [
+    "f(x) = Element(l, 1) x^2 + l(2) x",
+    "f(x) = Max(l) - Min(l) x",
+    "f(x) = Length({x, 1}) x",
+]:
+    cases.case("listvalues", PLANE + [line, "u = f(2)"], LIST_STEPS)
+
+for line in [
+    "f(x, y) = x y + Area(Polygon(A, B, C))",
+    "f(x, y) = Length(l) x + y",
+    "f(a, b) = Element(l, 1) a b",
+]:
+    cases.case("listvalues", PLANE + [line, "u = f(2, 3)"], LIST_STEPS)
+
+cases.case("listvalues", PLANE + [
+    "f(x) = x^2 Length(l) + Element(l, 1)",
+    "u = f(2)",
+    "d(x) = f'(x)",
+    "v = d(1)",
+    "w = Integral(f, 0, 1)",
+    *texts("f", parts="v"),
+], [
+    redefine("l = {3, 5}"),
+    {"action": "undo"},
+    {"action": "redo"},
+    RELOAD,
+    redefine("f(x) = x^2"),
+    redefine("f(x) = x^2 Length(l)"),
+    {"action": "delete", "label": "l"},
+])
+
 cases.write()

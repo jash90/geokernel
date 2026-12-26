@@ -201,5 +201,21 @@ for part in ("CircularArc(O, R, A)", "CircularArc(O, A, R)", "Semicircle(R, A)",
                              "P = Point(s, 0.3)", "h = Line(R, P)", "n = PerpendicularLine(R, h)",
                              "m = Line(O, P)", "M = Intersect(n, m)", "c = LocusEquation(M, P)"], [])
 
+undo, redo, reload_ggb = {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}
+# Operands without a name.
+LINE = ["A = (-3, -1)", "B = (3, 1)", "g = Line(A, B)", "P = Point(g)", "Q = (1, 2)", "O = (0, 4)", "l = {1, 2}"]
+CIRCLE = ["A = (0, 0)", "B = (2, 0)", "k = Circle(A, B)", "P = Point(k)", "Q = (1, 1)", "O = (0, 4)", "l = {1, 2}"]
+for path in (LINE, CIRCLE):
+    for operands in ("Midpoint(P, Q), P", "Locus(Midpoint(P, Q), P)", "Midpoint(Midpoint(P, Q), A), P",
+                     "Intersect(PerpendicularLine(P, Line(P, Q)), Line(Q, A)), P", "Translate(P, Vector(Q)), P",
+                     "Centroid(Polygon(P, Q, O)), P", "Locus(Midpoint(P, Midpoint(Q, O)), P)"):
+        cases.case("unnamed", path + [f"c = LocusEquation({operands})"],
+                   [mv("Q", 2, 0), {"action": "redefine", "line": "Q = (0, 3)"}, undo, redo, reload_ggb])
+    cases.case("unnamed", path + ["m = Length({LocusEquation(Midpoint(P, Q), P), 2})"], [mv("Q", 2, 0), reload_ggb])
+SIDES = ["A = (-3, 0)", "B = (3, 0)", "C = (1, 2)", "a = Segment(A, C)", "b = Segment(B, C)"]
+for condition in ("a == b", "Distance(A, C) == Distance(B, C)"):
+    cases.case("unnamed", SIDES + [f"c = LocusEquation({condition}, C)"], [mv("A", -1, 1), undo, redo, reload_ggb])
+for condition in ("Segment(A, C) == Segment(B, C)", "Distance(A, C) == Segment(B, C)", "a == Segment(B, C)"):
+    cases.case("unnamed", SIDES + [f"c = LocusEquation({condition}, C)"], [mv("A", -1, 1), undo, redo, reload_ggb])
 
 cases.write()

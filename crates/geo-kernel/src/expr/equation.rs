@@ -1334,10 +1334,11 @@ impl Builder {
         false
     }
 
-    /// Whether the node is a command that a calculus command finds in a
-    /// coefficient: its result is an object, like that of [`Node::Cmd`].
+    /// Whether the node is a command in a coefficient: its result is an
+    /// object, like that of [`Node::Cmd`], also when it reads none
+    /// (`Command.isConstant`).
     fn is_command_object(&self, node: &Node) -> bool {
-        matches!(self.powers, Powers::Evaluate) && matches!(node, Node::Call(..) | Node::ListOp(..))
+        !matches!(self.powers, Powers::Reject) && matches!(node, Node::Call(..) | Node::ListOp(..))
     }
 
     /// The value of a subtree that reads no object (`isConstant` with
@@ -2043,7 +2044,7 @@ impl Poly {
             // `simplify` drops a term only of a constant coefficient 0; a
             // coefficient that reads an object stays, whatever its value
             let (reads_object, value) = b.coefficient(term.coeff);
-            let constant_zero = !reads_object && value.is_none_or(|v| v == 0.0);
+            let constant_zero = !reads_object && value == Some(0.0);
             if !constant_zero {
                 kept.push(term);
             }
@@ -2382,7 +2383,8 @@ fn evaluate_all(c: &mut Construction, d: EquationDef) -> (Vec<f64>, bool) {
 /// parents.
 fn evaluate_number(c: &Construction, index: u32) -> f64 {
     let entry = &c.exprs.entries[index as usize];
-    match eval::root(c, entry, None).0 {
+    let lists = entry.lists.then(|| eval::Lists::new(Vec::new()));
+    match eval::root(c, entry, lists.as_ref()).0 {
         Raw::Num(v) => v,
         _ => f64::NAN,
     }
