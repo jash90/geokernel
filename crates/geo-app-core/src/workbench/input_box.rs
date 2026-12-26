@@ -50,11 +50,13 @@ impl Workbench {
                 .filter_map(|name| c.resolve_label(name))
                 .any(|id| reads_through(c, id, link));
             let kind = c.kind(link);
+            // the edit can number the objects anew
+            let formula_editor = typed && c.symbolic_mode(field);
             let result = w.edit_input_box(field, source, typed);
             // `InputBoxProcessor.makeGeoIndependent` rebuilds a dependent
             // object and with it the box, which saves its text with the
             // formula of the symbolic editor only.
-            let keep = !circular && (independent || typed && w.construction.symbolic_mode(field));
+            let keep = !circular && (independent || formula_editor);
             // A blank text keeps an equation undefined (the journal cannot
             // write an empty one).
             let equation = is_equation(kind);
@@ -265,9 +267,10 @@ impl Workbench {
         let before = self.copy(&self.log);
         let c = &self.construction;
         let label = c.label(field).to_owned();
+        let symbolic = c.symbolic_mode(field);
         // `RuleCollectionSymbolic`: a list keeps the kind of its elements
         let form = |c: &geo_kernel::Construction, id: Id| {
-            let elements = (c.symbolic_mode(field) && kind == Kind::List)
+            let elements = (symbolic && kind == Kind::List)
                 .then(|| c.elements(id).filter(|list| !list.is_empty()))
                 .flatten();
             (elements.map(element_kind), c.is_boolean_function(id))
@@ -417,6 +420,10 @@ pub(super) fn equation_of_value(
 #[cfg(test)]
 #[path = "input_box_tests.rs"]
 mod entry_tests;
+
+#[cfg(test)]
+#[path = "input_box_replacement_tests.rs"]
+mod replacement_tests;
 
 #[cfg(test)]
 #[test]
