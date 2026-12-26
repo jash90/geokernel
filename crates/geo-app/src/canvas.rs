@@ -962,6 +962,25 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 Kind::Text => tool == Tool::Text,
                 _ => tool == Tool::Slider && hit::is_slider(c, id),
             };
+            // the Text tool only when nothing else is hit, not even an axis
+            if own && tool == Tool::Text {
+                let layer = c.drawing_style(id).layer;
+                let other = |other: Id| {
+                    other != id
+                        && shown(app, other)
+                        && app.wb.selection_allowed(other)
+                        && c.kind(other) != Kind::List
+                        && c.drawing_style(other).layer == layer
+                };
+                let at = (sx, sy);
+                if !hit::hits(c, &pt, at, &press_reach, other).is_empty()
+                    || app.label_at(at).is_some_and(other)
+                    || app.text_at(at, None, other).is_some()
+                    || layer == 0 && axis_under(app, &pt, at, false).is_some()
+                {
+                    return Grab::Nothing;
+                }
+            }
             if own {
                 let press = app
                     .snap(pt.xscale(), pt.yscale())

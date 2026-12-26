@@ -18793,11 +18793,6 @@
           "t": 1500,
           "type": "mouse_move",
           "pos": [2.04, 0.54]
-        },
-        {
-          "t": 1800,
-          "type": "mouse_up",
-          "pos": [2.04, 0.54]
         }
       ],
       "controls": true,
@@ -18810,23 +18805,8 @@
           "locked": false
         }
       },
-      "frames": [
-        {
-          "t": 1800,
-          "objects": {
-            "t": {
-              "type": "text",
-              "defined": true,
-              "text": "hello",
-              "world_position": [1.0, 0.0],
-              "locked": false
-            }
-          }
-        }
-      ],
-      "dialogs": [
-        { "kind": "text" }
-      ],
+      "frames": [],
+      "dialogs": [],
       "interaction": [
         {
           "t": 0,
@@ -18881,15 +18861,6 @@
           "selection": [],
           "undo_steps_added": 0,
           "saved": true
-        },
-        {
-          "t": 1800,
-          "view": [446.0, 373.5, 50.0, 50.0],
-          "grid_step": [1.0, 1.0],
-          "mode": 17,
-          "selection": [],
-          "undo_steps_added": 0,
-          "saved": false
         }
       ],
       "metadata": {},
@@ -18943,11 +18914,6 @@
           "t": 1500,
           "type": "mouse_move",
           "pos": [2.04, 1.54]
-        },
-        {
-          "t": 1800,
-          "type": "mouse_up",
-          "pos": [2.04, 1.54]
         }
       ],
       "controls": true,
@@ -18977,40 +18943,8 @@
         "h": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 0.0, "y2": 5.0, "locked": false },
         "i": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 0.0, "y2": 0.0, "locked": false }
       },
-      "frames": [
-        {
-          "t": 1800,
-          "objects": {
-            "t": {
-              "type": "text",
-              "defined": true,
-              "text": "hello",
-              "world_position": [1.0, 1.0],
-              "locked": false
-            },
-            "q": {
-              "type": "polygon",
-              "defined": true,
-              "vertices": [
-                [0.0, 0.0],
-                [5.0, 0.0],
-                [5.0, 5.0],
-                [0.0, 5.0]
-              ],
-              "area": 25.0,
-              "signed_area": 25.0,
-              "locked": false
-            },
-            "f": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0, "locked": false },
-            "g": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 5.0, "y2": 5.0, "locked": false },
-            "h": { "type": "segment", "defined": true, "x1": 5.0, "y1": 5.0, "x2": 0.0, "y2": 5.0, "locked": false },
-            "i": { "type": "segment", "defined": true, "x1": 0.0, "y1": 5.0, "x2": 0.0, "y2": 0.0, "locked": false }
-          }
-        }
-      ],
-      "dialogs": [
-        { "kind": "text" }
-      ],
+      "frames": [],
+      "dialogs": [],
       "interaction": [
         {
           "t": 0,
@@ -19065,15 +18999,6 @@
           "selection": [],
           "undo_steps_added": 0,
           "saved": true
-        },
-        {
-          "t": 1800,
-          "view": [446.0, 373.5, 50.0, 50.0],
-          "grid_step": [1.0, 1.0],
-          "mode": 17,
-          "selection": [],
-          "undo_steps_added": 0,
-          "saved": false
         }
       ],
       "metadata": {},
@@ -19287,7 +19212,10 @@
       ],
       "events": [
         { "t": 0, "type": "lock", "label": "c" },
-        { "t": 300, "type": "lock", "label": "b", "also": "c" }
+        { "t": 300, "type": "lock", "label": "b", "also": "c" },
+        { "t": 600, "type": "state", "name": "both" },
+        { "t": 900, "type": "lock", "label": "b" },
+        { "t": 1200, "type": "command", "input": "A = (1, 1)" }
       ],
       "controls": true,
       "initial": {
@@ -19332,9 +19260,59 @@
           "selection": [],
           "undo_steps_added": 2,
           "saved": false
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 2,
+          "saved": false
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 3,
+          "saved": false
+        },
+        {
+          "t": 1200,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 0,
+          "selection": [],
+          "undo_steps_added": 4,
+          "saved": false
         }
       ],
-      "metadata": {},
+      "metadata": {
+        "both": {
+          "b": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              5
+            ],
+            "locked": false
+          },
+          "c": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              35
+            ],
+            "locked": true
+          }
+        }
+      },
       "settled": {
         "b": {
           "type": "boolean",
@@ -19344,7 +19322,7 @@
             5,
             5
           ],
-          "locked": false
+          "locked": true
         },
         "c": {
           "type": "boolean",
@@ -19355,13 +19333,60 @@
             35
           ],
           "locked": true
-        }
+        },
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "locked": false, "on_path": false, "in_region": false }
       },
       "undo_views": [
+        [446.0, 373.5, 50.0, 50.0],
+        [446.0, 373.5, 50.0, 50.0],
         [446.0, 373.5, 50.0, 50.0],
         [446.0, 373.5, 50.0, 50.0]
       ],
       "undo": [
+        {
+          "b": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              5
+            ],
+            "locked": true
+          },
+          "c": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              35
+            ],
+            "locked": true
+          }
+        },
+        {
+          "b": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              5
+            ],
+            "locked": true
+          },
+          "c": {
+            "type": "boolean",
+            "defined": true,
+            "value": true,
+            "place": [
+              5,
+              35
+            ],
+            "locked": true
+          }
+        },
         {
           "b": {
             "type": "boolean",

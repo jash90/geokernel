@@ -408,10 +408,11 @@ def on_list(name, mode, xml, right=False):
     return steps(f"drop_down_{name}", mode, [], step("element", xml=xml), step("save"), click)
 
 
-def text(name, *objects, at="(1, 1)", start=(1.04, 1.04)):
+def text(name, *objects, at="(1, 1)", start=(1.04, 1.04), events=6):
+    # a release over a text that stayed opens the dialog of the text: not recorded
     x, y = start
     return steps(f"text_tool_{name}", 17, ['t = "hello"', f"SetCoords(t, {at[1:-1]})", *objects],
-                 drag(start, *((x + 0.2 * i, y + 0.1 * i) for i in range(1, 6))))
+                 drag(start, *((x + 0.2 * i, y + 0.1 * i) for i in range(1, 6)))[:events])
 
 
 cases += [
@@ -425,13 +426,14 @@ cases += [
     steps("keys_right_on_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
           [e for i, key in enumerate("RIGHT ENTER RIGHT RIGHT ENTER LEFT ENTER DOWN ESCAPE".split())
            for e in (step("canvas_key", key=key), step("state", name=f"{i:02} {key}"))]),
-    text("alone"),
+    text("alone", events=7),
     text("on_axis", at="(1, 0)", start=(1.04, 0.04)),
     text("over_polygon", "q = Polygon((0, 0), (5, 0), (5, 5), (0, 5))"),
     steps("script_move_tool", 0, ["a = 0", *CONTROLS["button"][1]],
           step("set_script", label="k", script="SetValue(a, a + 1)", on="CLICK"), drag((-6.82, 1.37))),
     steps("lock_two_check_boxes", 0, ["b = Checkbox()", "c = Checkbox()"], step("lock", label="c"),
-          step("lock", label="b", also="c")),
+          step("lock", label="b", also="c"), step("state", name="both"), step("lock", label="b"),
+          step("command", input="A = (1, 1)")),
 ]
 
 (directory / "pointer" / "parity-scenarios.json").write_text(

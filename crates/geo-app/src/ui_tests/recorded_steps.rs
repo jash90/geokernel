@@ -330,6 +330,12 @@ fn a_press_on_a_drop_down_list_switches_to_the_move_tool() {
     replay(7, |name| name.starts_with("drop_down_"));
 }
 
+/// `wrapMouseDraggedND`: only a text that is hit alone.
+#[test]
+fn the_text_tool_drags_a_text_that_is_alone() {
+    replay(3, |name| name.starts_with("text_tool_"));
+}
+
 #[test]
 fn the_script_of_a_button_runs_once_and_is_one_step() {
     replay(1, |name| name == "script_move_tool");
