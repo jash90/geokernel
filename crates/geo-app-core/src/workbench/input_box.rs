@@ -365,6 +365,8 @@ impl Workbench {
             self.restore(before)?;
             return Err("the input box must keep the linked object's kind".into());
         }
+        // the algebra view shows the new definition
+        self.rows_at = None;
         Ok(())
     }
 }

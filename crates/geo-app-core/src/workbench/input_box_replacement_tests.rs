@@ -395,3 +395,16 @@ fn a_point_typed_in_its_box_is_saved_with_its_coordinates() {
         }
     }
 }
+
+#[test]
+fn the_algebra_row_shows_the_definition_typed_in_the_box() {
+    for (_, mut w) in both("b = 2\na = 5", "a") {
+        for (text, head) in [("b + 1", "a = b + 1"), ("7", "a =")] {
+            w.refresh_rows();
+            enter(&mut w, text).unwrap();
+            w.refresh_rows();
+            let row = w.rows().iter().find(|row| row.label == "a").unwrap();
+            assert_eq!((&*row.head, row.free), (head, text == "7"));
+        }
+    }
+}
