@@ -305,3 +305,24 @@ fn a_polygon_of_a_filled_list_is_hit_inside_after_its_file_is_opened() {
     assert!(!hits_at(&wb, "L", (1.2, -2.4)));
     assert!(hits_at(&wb, "L", (1.2, -3.0)));
 }
+
+/// The stroke of a slanted segment, 3.25 pixels wide on each side.
+#[test]
+fn a_slanted_stroke_is_hit_as_far_as_it_is_drawn() {
+    for shape in [
+        "PolyLine((-2, -2), (2, 2))",
+        "Curve(t, t, t, -2, 2)",
+        "PenStroke((-2, -2), (0, 0), (2, 2))",
+    ] {
+        let mut wb = Workbench::from_script(&format!("k = {shape}")).unwrap();
+        wb.set_scripts_allowed(true);
+        wb.run_command("SetLineThickness(k, 13)").unwrap();
+        let k = wb.construction().id("k").unwrap();
+        let hit = |dx| {
+            let p = (200.0 + dx, 200.0);
+            hit(wb.construction(), k, &view(), p, 3.0, &Reach::square(3.0)).is_some()
+        };
+        assert!(hit(10.5) && hit(-10.5), "{shape}");
+        assert!(!hit(10.7) && !hit(-10.7), "{shape}");
+    }
+}

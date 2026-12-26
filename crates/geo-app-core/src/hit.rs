@@ -156,6 +156,15 @@ fn segment_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> 
     lo <= hi
 }
 
+/// Whether the stroke of the segment `a`..`b`, `half` wide on each side, meets
+/// the square of half-width `t` around `p`.
+fn stroke_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64, half: f64) -> bool {
+    let (nx, ny) = (a.1 - b.1, b.0 - a.0);
+    let distance = nx * (p.0 - a.0) + ny * (p.1 - a.1);
+    segment_meets_square(a, b, p, t + half)
+        && distance.abs() <= t * (nx.abs() + ny.abs()) + half * nx.hypot(ny)
+}
+
 /// The square is closed: rounding must not lose a line on its border.
 const TIE: f64 = 1.0 + 1e-9;
 
@@ -191,12 +200,12 @@ fn vector_meets_square(
     }
     let thickness = f64::from(c.drawing_style(style).line_thickness);
     let open = c.appearance(style).vector_arrow.unwrap_or(false);
-    let reach = t + half_stroke(c, style);
-    segment_meets_square(from, tip, p, reach)
+    let half = half_stroke(c, style);
+    stroke_meets_square(from, tip, p, t, half)
         || vector_head(from, tip, thickness, open).is_some_and(|head| {
             if open {
-                segment_meets_square(head[0], tip, p, reach)
-                    || segment_meets_square(tip, head[2], p, reach)
+                stroke_meets_square(head[0], tip, p, t, half)
+                    || stroke_meets_square(tip, head[2], p, t, half)
             } else {
                 polygon_hit(&head, p, t, &Reach::square(t))
             }
@@ -414,8 +423,8 @@ fn hit_with_work(
                         let [Some(a), Some(b)] = pair else {
                             return false;
                         };
-                        let reach = t + half_stroke(c, id);
-                        segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, reach)
+                        let half = half_stroke(c, id);
+                        stroke_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, t, half)
                     });
                     match member.value {
                         Value::Polygon { .. } if vertices.iter().all(Option::is_some) => {
@@ -467,7 +476,7 @@ fn hit_with_work(
                     curve_hit(
                         tr,
                         p,
-                        curve_reach(c, id, t),
+                        (t, outline_stroke(c, id)),
                         filled(c, id),
                         inverse_fill(c, id),
                         (on_screen(tr, &frame, member.curve_paths(c, &frame)), true),
@@ -587,14 +596,15 @@ fn hit_with_work(
             let (xmax, ymin) = frame.screen_to_world(frame.width(), frame.height());
             let scale = frame.scale();
             let points = c.implicit_locus(id, [xmin, xmax, ymin, ymax, scale, scale])?;
-            let t = t + half_stroke(c, id);
+            let half = half_stroke(c, id);
             let met = points.windows(2).any(|pair| {
                 pair[1].line_to
-                    && segment_meets_square(
+                    && stroke_meets_square(
                         tr.world_to_screen(pair[0].x, pair[0].y),
                         tr.world_to_screen(pair[1].x, pair[1].y),
                         p,
                         t,
+                        half,
                     )
             });
             boundary(met)
@@ -625,7 +635,7 @@ fn hit_with_work(
             curve_hit(
                 tr,
                 p,
-                curve_reach(c, id, t),
+                (t, outline_stroke(c, id)),
                 filled(c, id),
                 inverse_fill(c, id),
                 drawn,
@@ -685,8 +695,8 @@ fn hit_with_work(
         }
         Value::Locus { .. } if half_stroke(c, id) > 0.0 => {
             let locus = c.locus(id)?;
-            let half = t + half_stroke(c, id);
-            boundary(locus_meets_square(&locus.points, to_screen, p, half))
+            let half = half_stroke(c, id);
+            boundary(locus_meets_square(&locus.points, to_screen, p, t, half))
         }
         Value::Button => {
             let look = crate::widget::Look::of(c, None, id);
@@ -747,7 +757,7 @@ fn hit_with_work(
                                 _ => None,
                             },
                             p,
-                            t + half_stroke(c, id),
+                            (t, half_stroke(c, id)),
                             shape_work,
                         ));
                     }
@@ -757,7 +767,7 @@ fn hit_with_work(
                             ids.len(),
                             |i| c.point(ids[i]).map(|(x, y)| to_screen(x, y)),
                             p,
-                            t + half_stroke(c, id),
+                            (t, half_stroke(c, id)),
                             shape_work,
                         ));
                     }
@@ -765,23 +775,23 @@ fn hit_with_work(
                 }
             }
             let pts = hit_vertices(c, id, tr, shape_work)?;
-            let reach = t + half_stroke(c, id);
+            let half = half_stroke(c, id);
             boundary(
                 pts.windows(2)
-                    .any(|e| segment_meets_square(e[0], e[1], p, reach)),
+                    .any(|e| stroke_meets_square(e[0], e[1], p, t, half)),
             )
         }
         Value::PenStroke { .. } if half_stroke(c, id) > 0.0 => {
             let runs = c.stroke(id)?.runs(STROKE_STEPS);
-            let t = t + half_stroke(c, id);
+            let half = half_stroke(c, id);
             boundary(runs.iter().any(|run| {
                 let pts: Vec<_> = run.iter().map(|&(x, y)| tr.world_to_screen(x, y)).collect();
                 match pts.as_slice() {
                     // a lone point is drawn as the round cap of the pen
-                    [q] => (q.0 - p.0).abs() <= t && (q.1 - p.1).abs() <= t,
+                    &[q] => stroke_meets_square(q, q, p, t, half),
                     _ => pts
                         .windows(2)
-                        .any(|e| segment_meets_square(e[0], e[1], p, t)),
+                        .any(|e| stroke_meets_square(e[0], e[1], p, t, half)),
                 }
             }))
         }
@@ -1152,6 +1162,7 @@ fn locus_meets_square(
     points: &[LocusPoint],
     to_screen: impl Fn(f64, f64) -> (f64, f64),
     p: (f64, f64),
+    t: f64,
     half: f64,
 ) -> bool {
     let mut previous = None;
@@ -1161,10 +1172,8 @@ fn locus_meets_square(
             continue;
         }
         let at = to_screen(point.x, point.y);
-        if previous.filter(|_| point.line_to).map_or_else(
-            || (at.0 - p.0).abs() <= half && (at.1 - p.1).abs() <= half,
-            |from| segment_meets_square(from, at, p, half),
-        ) {
+        let from = previous.filter(|_| point.line_to).unwrap_or(at);
+        if stroke_meets_square(from, at, p, t, half) {
             return true;
         }
         previous = Some(at);
@@ -1187,13 +1196,15 @@ fn canvas_remaining_locus_picking_stops_at_the_edge_limit() {
         &points,
         |x, y| (x, y),
         (end - 5.0, 0.0),
-        1.0
+        1.0,
+        0.0
     ));
     assert!(!locus_meets_square(
         &points,
         |x, y| (x, y),
         (end + 5.0, 0.0),
-        1.0
+        1.0,
+        0.0
     ));
 }
 
@@ -1363,32 +1374,32 @@ const CURVE_HIT_COST: usize = 16;
 /// Work units of a function in a list, sampled around the pointer only.
 const MEMBER_FUNCTION_COST: usize = 4;
 
-/// The half-width of the square a curve is hit with: a filled one is tested
-/// without its stroke (`DrawParametricCurve.hit`).
-fn curve_reach(c: &Construction, id: Id, t: f64) -> f64 {
+/// [`half_stroke`] of a curve or locus: a filled one is tested without its
+/// stroke (`DrawParametricCurve.hit`, `DrawLocus.hit`).
+fn outline_stroke(c: &Construction, id: Id) -> f64 {
     if filled(c, id) {
-        t
+        0.0
     } else {
-        t + half_stroke(c, id)
+        half_stroke(c, id)
     }
 }
 
-/// Whether the drawn paths of a curve meet the square of half-width `t`
-/// around `p`; unless they are the whole curve, also whether the samples do,
-/// joined where both are finite. A filled curve is also hit where the square
-/// meets the inside of the samples, closed by the chord between their ends
-/// (the drawn paths are cut at the view).
+/// Whether the drawn paths of a curve, `half` wide on each side, meet the
+/// square of half-width `t` around `p`; unless they are the whole curve, also
+/// whether the samples do, joined where both are finite. A filled curve
+/// is also hit where the square meets the inside of the samples, closed by the
+/// chord between their ends (the drawn paths are cut at the view).
 fn curve_hit(
     tr: &ViewTransform,
     p: (f64, f64),
-    t: f64,
+    (t, half): (f64, f64),
     filled: bool,
     inverse: bool,
     (drawn, whole): (Vec<Path>, bool),
     samples: impl FnOnce(&mut dyn FnMut((f64, f64)) -> std::ops::ControlFlow<()>),
 ) -> Option<HitType> {
     use std::ops::ControlFlow;
-    let meets = |a, b| segment_meets_square(a, b, p, t);
+    let meets = |a, b| stroke_meets_square(a, b, p, t, half);
     let mut met = drawn
         .iter()
         .any(|path| path.windows(2).any(|pair| meets(pair[0], pair[1])));
@@ -1486,7 +1497,7 @@ fn polyline_hit(
     len: usize,
     vertex: impl Fn(usize) -> Option<(f64, f64)>,
     p: (f64, f64),
-    t: f64,
+    (t, half): (f64, f64),
     work: &mut ShapeWork,
 ) -> bool {
     if work.left == 0 {
@@ -1546,7 +1557,7 @@ fn polyline_hit(
         work.left -= 1;
         let current = read(i);
         if let (Some(a), Some(b)) = (previous, current) {
-            if segment_meets_square(a, b, p, t) {
+            if stroke_meets_square(a, b, p, t, half) {
                 return true;
             }
         }
@@ -1996,7 +2007,10 @@ mod tests {
                     reads.set(reads.get() + 1);
                     Some((i as f64, 0.))
                 };
-                assert!(polyline_hit(len, at, (x, 0.), 0.01, &mut work), "{len} {k}");
+                assert!(
+                    polyline_hit(len, at, (x, 0.), (0.01, 0.), &mut work),
+                    "{len} {k}"
+                );
                 assert!(reads.get() <= SHAPE_HIT_WORK / 4);
                 assert_eq!(SHAPE_HIT_WORK - work.left, reads.get() + 1);
             }
@@ -2018,18 +2032,24 @@ mod tests {
             }
         };
         for _ in 0..10 {
-            assert!(!polyline_hit(10001, at, (0., 0.), 1., &mut work));
+            assert!(!polyline_hit(10001, at, (0., 0.), (1., 0.), &mut work));
         }
         assert!(work.refused);
         assert!(reads.get() <= SHAPE_HIT_WORK);
         let mut work = ShapeWork::new();
-        assert!(!polyline_hit(3, |i| at(i + 4999), (0., 0.), 1., &mut work));
+        assert!(!polyline_hit(
+            3,
+            |i| at(i + 4999),
+            (0., 0.),
+            (1., 0.),
+            &mut work
+        ));
         assert!(!work.refused);
         assert!(polyline_hit(
             4,
             |i| [None, Some((-2., 0.)), Some((2., 0.)), None][i],
             (0., 0.),
-            1.,
+            (1., 0.),
             &mut work
         ));
     }
@@ -2609,8 +2629,20 @@ fn canvas_locus_picks_a_lone_sample_without_joining_gaps() {
             line_to: false,
         },
     ];
-    assert!(locus_meets_square(&points, |x, y| (x, y), (0.0, 0.0), 1.0));
-    assert!(!locus_meets_square(&points, |x, y| (x, y), (5.0, 0.0), 1.0));
+    assert!(locus_meets_square(
+        &points,
+        |x, y| (x, y),
+        (0.0, 0.0),
+        1.0,
+        0.0
+    ));
+    assert!(!locus_meets_square(
+        &points,
+        |x, y| (x, y),
+        (5.0, 0.0),
+        1.0,
+        0.0
+    ));
 }
 
 #[test]
