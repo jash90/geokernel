@@ -1,7 +1,7 @@
 //! The recorded steps of `saved-kept-look-*` and `saved-copy-look-003`, played
 //! here and compared with the files GeoGebra saved after them.
 
-use super::saved_tag_tests::{differ, labels, recorded_file, saved};
+use super::saved_tag_tests::{changed_defaults, differ, labels, recorded_file, saved, tags};
 use super::template_tests::{case_of, recorded, reopened};
 use super::*;
 use crate::properties::Field;
@@ -182,6 +182,30 @@ fn copy_visual_style_takes_the_line_as_it_is() {
     assert_eq!(lines, NONE);
 }
 
+/// `GeoPolygon.createSegment`: the sides have the lines of the polygon.
+#[test]
+fn a_new_polygon_takes_changed_default_styles() {
+    let name = "saved-kept-look-004";
+    let wb = Workbench {
+        defaults: recorded("saved-template-001").defaults.clone(),
+        ..Workbench::default()
+    };
+    let wb = played(wb, name, "default_style");
+    let names = [
+        "objColor",
+        "lineStyle",
+        "decoration",
+        "tooltipMode",
+        "fixed",
+        "selectionAllowed",
+        "outlyingIntersections",
+    ];
+    let mut lines = left(&wb, name, &names);
+    // made before the default styles changed
+    lines.retain(|line| !line.starts_with("T "));
+    assert_eq!(lines, NONE);
+}
+
 /// `isColorSet` goes along with a copied style, also from a point.
 #[test]
 fn a_copied_colour_is_saved_as_recorded() {
@@ -194,5 +218,34 @@ fn a_copied_colour_is_saved_as_recorded() {
         assert_eq!(kept, if name.contains("copy") { 0 } else { 2 });
         lines.retain(|line| !dynamic(line));
         assert_eq!(lines, NONE, "{name}");
+    }
+}
+
+/// `GeoAngle.setBasicVisualStyle`: the interval of the default angle is not
+/// for a typed angle, a slider or a computed angle, only for a measured one.
+#[test]
+fn a_typed_angle_keeps_its_value_under_a_changed_default_interval() {
+    let mut wb = changed_defaults();
+    for line in [
+        "w = 200°",
+        "g = w * 2",
+        "s = Slider(0°, 360°, 5°)",
+        "m = Angle((1, 0), (0, 0), (0, -1))",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let value = |label: &str| {
+        let c = &wb.construction;
+        match c.value(c.id(label).unwrap()) {
+            geo_kernel::Value::Number(value) => value.to_degrees(),
+            _ => f64::NAN,
+        }
+    };
+    for (label, degrees) in [("w", 200.0), ("g", 400.0), ("m", 90.0)] {
+        assert!((value(label) - degrees).abs() < 1e-9, "{label}");
+    }
+    let xml = saved(&wb);
+    for (label, style) in [("w", "3"), ("s", "3"), ("m", "1")] {
+        assert_eq!(tags(&xml, label)["angleStyle"][0]["val"], style, "{label}");
     }
 }

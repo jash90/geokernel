@@ -151,19 +151,31 @@ impl Workbench {
         };
         let object = self.construction.kind(id);
         let slider = is_slider(&self.construction, id);
+        let scalar = matches!(object, Kind::Number | Kind::Angle);
+        let free = self.construction.def(id).is_free();
+        let measured = self.construction.angle_geometry(id).is_some();
         let has_lines = has_lines(object);
         let lines = has_lines && !slider && !side;
         let usual = self.template_values(id, kind, factory, lines);
         for (field, value) in self.template_values(id, kind, styles, lines) {
+            // the animation of what never moves is not saved
+            // (`GeoNumeric.needsAnimationAttributes`), and only a measured
+            // angle takes the interval (`GeoAngle.setBasicVisualStyle`)
+            let not_its = match field {
+                Field::AnimationMode | Field::AnimationStep => scalar && !free,
+                Field::AngleInterval => !measured,
+                _ => false,
+            };
             // with the labels, by the equation, or in the file only a slider
-            let left = matches!(
-                field,
-                Field::LabelMode
-                    | Field::LineEquation
-                    | Field::ConicEquation
-                    | Field::SliderFixed
-                    | Field::SliderStep
-            );
+            let left = not_its
+                || matches!(
+                    field,
+                    Field::LabelMode
+                        | Field::LineEquation
+                        | Field::ConicEquation
+                        | Field::SliderFixed
+                        | Field::SliderStep
+                );
             let drawn = field == Field::Thickness && self.construction.is_drawn_number(id);
             if !left && !drawn && !usual.contains(&(field, value.clone())) {
                 self.set_style(id, field, &value);
@@ -174,7 +186,7 @@ impl Workbench {
         // as such, and of an angle without a drawing
         let unset = match object {
             Kind::Number => !slider && !self.construction.is_drawn_number(id),
-            Kind::Angle => self.construction.angle_geometry(id).is_none(),
+            Kind::Angle => !measured,
             _ => false,
         };
         if unset && style != program {

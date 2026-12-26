@@ -248,6 +248,8 @@ fn new_objects_take_changed_default_styles() {
         "pointSize",
         "pointStyle",
         "coordStyle",
+        "angleStyle",
+        "animation",
     ];
     let labels = labels(&recording);
     let left: Vec<_> = labels
@@ -259,7 +261,11 @@ fn new_objects_take_changed_default_styles() {
             let mut left = differ(&here, &recording, label, &names);
             // what differs in the same way without changed defaults; a typed
             // Boolean value is no fixed check box there either
-            left.retain(|line| !usual.contains(line) && !line.starts_with("b1 checkbox"));
+            // and a number typed as such is an expression only in GeoGebra
+            let other = ["b1 checkbox", "n1 animation"];
+            left.retain(|line| {
+                !usual.contains(line) && !other.iter().any(|of| line.starts_with(of))
+            });
             left
         })
         .collect();
