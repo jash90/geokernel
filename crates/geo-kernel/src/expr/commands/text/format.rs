@@ -381,6 +381,9 @@ fn escape_percent(value: String) -> String {
 #[derive(Clone, Copy)]
 struct Format {
     latex: bool,
+    /// The formula of an input box
+    /// (`deriveWithOmittedSpaceInCoefficientProducts`).
+    input_box: bool,
     simplify_coefficients: bool,
     /// Omit unit multipliers while retaining zero terms.
     simplify_unit_factors: bool,
@@ -479,6 +482,7 @@ impl Format {
     fn new(latex: bool) -> Self {
         Self {
             latex,
+            input_box: false,
             simplify_coefficients: false,
             simplify_unit_factors: false,
             keep_zero_terms: false,
@@ -787,7 +791,7 @@ impl Format {
                 return self.expression(&nested, entry.root, false, 0);
             }
         }
-        if !substitute && (!self.latex || kind != Kind::Vector) {
+        if !substitute && (!self.latex || self.input_box || kind != Kind::Vector) {
             if let Some(call) = self.command_source(ctx, input, id) {
                 return Some(call);
             }

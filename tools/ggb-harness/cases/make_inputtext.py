@@ -162,5 +162,67 @@ case("circle", ["A = (0, 0)", "c = Circle(A, 2)", "r = Center(c)"], [
 both("implicit", ["b = 2", "c: x^3 + y^3 = 1"], "c", [
     "x^3 + y^3 = 2", "x^3 +", "x^3 = y^2", "x^3 + y^3 = b"])
 
+
+def formula(topic, script, linked, after=()):
+    """What a symbolic box shows at rest is what a LaTeX text prints of it."""
+    steps = []
+    for i, name in enumerate(linked):
+        steps += [run("s%d = InputBox(%s)" % (i, name)), mode("s%d" % i, True),
+                  run("t%d = LaTeX(s%d)" % (i, i))]
+    case(topic, script, steps + list(after))
+
+
+formula("formulanumber", [
+    "b = 2", "a = 5", "c = -3.5", "d = 1/2", "f = b + 1", "g = 3b / 4", "h = 2pi", "k = sqrt(b)",
+    "m = 0.123456789", "n = b^2 (b + 1)", "o = 1000000.5"], "acdfghkmno",
+    [enter("s0", "2 / 3"), enter("s0", "b^b"), enter("s0", "3 +"), enter("s0", "7"),
+     setn("b", 4)])
+formula("formulanumber", ["A = (0, 0)", "B = (3, 4)", "c = Distance(A, B)", "d = x(B) + 1",
+                          "f = If(d > 1, 2, 3)", "g = ?"], "cdfg")
+formula("formulafunction", ["b = 2", "f(x) = x^2 / 3", "g(x) = b x", "h(x) = sin(x)^2",
+                            "p(x) = If(x > 1, x, -x)", "q(t) = t + 1"], "fghpq",
+        [enter("s0", "x / (x + 1)"), enter("s0", "x^")])
+formula("formulafunction", ["f(x, y) = x^2 y"], "f")
+formula("formulatext", ["b = 2", 'a = "one"', 'c = "two  words"', 'd = "50% & {x}_1 #$"',
+                        'f = "a" + b', 'g = ""', 'h = "ąα"'], "acdfgh",
+        [enter("s0", "3 − 4"), enter("s0", "?"), enter("s0", "x^2")])
+formula("formulapoint", ["b = 2", "A = (1, 2)", "B = (b, 1/2)", "C = (3; 45°)",
+                         "D = Midpoint(A, B)", "E = A + (1, b)"], "ABCDE",
+        [enter("s0", "(b, 3)"), enter("s0", "(1, "), enter("s0", "(0.5, 1/4)")])
+formula("formulapoint", ["c = Circle((0, 0), 2)", "P = Point(c)", "Q = Intersect(c, xAxis, 1)"],
+        "PQ")
+formula("formulavector", ["b = 2", "v = (1, 2)", "w = (b, b + 1)", "u = Vector((0, 0), (3, 4))"],
+        "vwu", [enter("s0", "(b, 1)")])
+case("formulacomplex", ["b = 2"], [run("p = 1 + 2i"), run("q = b + i")] + [
+    step for name in "pq" for step in (
+        run("s%s = InputBox(%s)" % (name, name)), mode("s" + name, True),
+        run("t%s = LaTeX(s%s)" % (name, name)))])
+formula("formulalist", ["b = 2", "l = {1, 2, 3}", "n = {}", "o = {(1, 2), (b, 3)}",
+                        "q = Sequence(k, k, 1, 3)", "r = {b, 3}"], "lnoqr")
+formula("formulalist", ["b = 2", "l = {b + 1, 2}", "m = {-1, 2.5, 12}"], "lm")
+formula("formulalist", ["b = 2", "l = {1, 2, 3}", "m = {b, 1/2}"], "lm", [enter("s0", "{4, b}")])
+formula("formulamatrix", ["b = 2", "m = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}",
+                          "n = {{b, 1/2}, {0, b + 1}}", "o = m + m", "p = {{1, 2}, {3}}"], "mnop")
+formula("formulacells", [
+    "b = 2", "m = {{-1, 12}, {2.5, 2b}}", "v = (-1, 12.5)", "w = (2b - 1, b / 3)",
+    "A = (-1, 12.5)", "B = (2b - 1, b / 3)"], "mvwAB")
+formula("formulacells", [
+    "b = 2", "m = {{sqrt(b), b^2}, {2pi, sin(b)}}", "v = (b^2, sqrt(b))", "w = (sin(b), 2pi)",
+    "A = (b^2, sqrt(b))", "B = (sin(b), 2pi)", "C = ((b + 1) / 2, 3 (b + 1))",
+    "D = (b + 1 / b, b^(b + 1))"], "mvwABCD")
+formula("formulaline", ["b = 2", "g: y = 2x + 1", "h: y = b x", "k: 2x + 3y = 6", "m: x = 3",
+                        "n = Line((0, 0), (1, 1))"], "ghkmn",
+        [enter("s0", "x + y = b")])
+formula("formulaconic", ["b = 2", "c: x^2 + y^2 = 4", "d: x^2 / 4 + y^2 = 1", "k: y = x^2",
+                         "m = Circle((0, 0), 3)", "n: x^2 + b y^2 = 1"], "cdkmn")
+formula("formulaimplicit", ["b = 2", "c: x^3 + y^3 = 1", "d: x^3 + b y^3 = x y"], "cd")
+formula("formulaangle", ["b = 2", "a = 30°", "c = b°",
+                         "d = Angle((1, 0), (0, 0), (0, 1))", "f = 2a"], "acdf",
+        [enter("s0", "45°")])
+formula("formulaboolean", ["b = 2", "a = true", "c = b > 1", "d = !a", "f = a && c"], "acdf",
+        [enter("s0", "b == 3")])
+formula("formulaempty", ["a = 5"], [""])
+
+
 if __name__ == "__main__":
     cases.write()

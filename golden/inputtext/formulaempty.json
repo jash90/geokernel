@@ -1,0 +1,38 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-formulaempty-001",
+      "group": "inputtext",
+      "script": [
+        "a = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s0 = InputBox()", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s0", "on": true },
+        { "action": "run", "line": "t0 = LaTeX(s0)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "" },
+          "t0": { "type": "text", "defined": true, "text": "\\text{}" }
+        }
+      ]
+    }
+  ]
+}

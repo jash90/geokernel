@@ -1313,7 +1313,7 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
-                let sep = product_separator(self.latex, ctx, a, b, &left, &right, self.expanded);
+                let sep = product_separator(self, ctx, a, b, &left, &right);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
                 } else {
@@ -1877,18 +1877,18 @@ fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
 /// digits (`2x`, `2π`, `2sqrt(a)`), and a space in every other case
 /// (`a b`, `π a`); LaTeX writes `\;` for every space, also after a number.
 fn product_separator<const M: bool>(
-    latex: bool,
+    format: Format,
     ctx: &Ctx<'_, M>,
     left_node: u32,
     right_node: u32,
     left: &str,
     right: &str,
-    expanded: bool,
 ) -> &'static str {
+    let latex = format.latex;
     let digit = |c: char| c.is_ascii_digit();
     let (last, first) = (left.chars().next_back(), right.chars().next());
     // the call of a secret function binds like the root of its hidden tree
-    let right_kind = match (expanded, ctx.node(right_node)) {
+    let right_kind = match (format.expanded, ctx.node(right_node)) {
         (true, Node::Apply(id, _)) => ctx
             .c
             .calculus_record(id)
@@ -1896,7 +1896,16 @@ fn product_separator<const M: bool>(
             .map_or(ctx.node(right_node), |e| e.nodes[e.root as usize]),
         _ => ctx.node(right_node),
     };
+    // `canOmitSpaceBeforeBracket`
+    let coefficient = |node| ends_in_number(ctx, node) || product_brackets(ctx.node(node));
     if product_brackets(right_kind) {
+        let factor = match ctx.node(left_node) {
+            Node::Bin(Bin::Mul, _, last) => last,
+            _ => left_node,
+        };
+        if format.input_box && coefficient(factor) {
+            return "";
+        }
         return if latex { r" \; " } else { " " };
     }
     let sign = match (latex, first) {
@@ -1911,6 +1920,26 @@ fn product_separator<const M: bool>(
     };
     if sign {
         return if latex { r" \cdot " } else { " * " };
+    }
+    if format.input_box {
+        let call = match right_kind {
+            Node::Apply(..) | Node::Apply2(..) => true,
+            Node::Un(op, _) => !matches!(
+                op,
+                Un::Factorial
+                    | Un::X
+                    | Un::Y
+                    | Un::Z
+                    | Un::Real
+                    | Un::Imaginary
+                    | Un::Conjugate
+                    | Un::Arg
+                    | Un::Alt
+            ),
+            _ => false,
+        };
+        let joined = matches!(right_kind, Node::Degree) || coefficient(left_node) && !call;
+        return if joined { "" } else { r" \cdot " };
     }
     if !latex && ends_in_number(ctx, left_node) {
         ""

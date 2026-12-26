@@ -1,0 +1,1459 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-formulacells-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "m = {{-1, 12}, {2.5, 2b}}",
+        "v = (-1, 12.5)",
+        "w = (2b - 1, b / 3)",
+        "A = (-1, 12.5)",
+        "B = (2b - 1, b / 3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s0 = InputBox(m)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s0", "on": true },
+        { "action": "run", "line": "t0 = LaTeX(s0)", "reported": false, "message": null },
+        { "action": "run", "line": "s1 = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s1", "on": true },
+        { "action": "run", "line": "t1 = LaTeX(s1)", "reported": false, "message": null },
+        { "action": "run", "line": "s2 = InputBox(w)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s2", "on": true },
+        { "action": "run", "line": "t2 = LaTeX(s2)", "reported": false, "message": null },
+        { "action": "run", "line": "s3 = InputBox(A)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s3", "on": true },
+        { "action": "run", "line": "t3 = LaTeX(s3)", "reported": false, "message": null },
+        { "action": "run", "line": "s4 = InputBox(B)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s4", "on": true },
+        { "action": "run", "line": "t4 = LaTeX(s4)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({-1,12.5}\\right)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({-1,12.5}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(2b - 1, b / 3)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({-1,12.5}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(2b - 1, b / 3)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": -1.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.5 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": -1.0, "y": 12.5 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 12.5 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.6666666666666666 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{-1, 12}, {2.5, 2b}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} & {12} \\\\ {2.5} & {2b} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{-1}, {12.5}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {-1} \\\\ {12.5} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{2b - 1}, {b / 3}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {2b\\nbsp{}-\\nbsp{}1} \\\\ {{\\frac{b}{3}}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(-1, 12.5)" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({-1,12.5}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(2b - 1, b / 3)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({2b-1,{\\frac{b}{3}}}\\right)" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-formulacells-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "m = {{sqrt(b), b^2}, {2pi, sin(b)}}",
+        "v = (b^2, sqrt(b))",
+        "w = (sin(b), 2pi)",
+        "A = (b^2, sqrt(b))",
+        "B = (sin(b), 2pi)",
+        "C = ((b + 1) / 2, 3 (b + 1))",
+        "D = (b + 1 / b, b^(b + 1))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s0 = InputBox(m)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s0", "on": true },
+        { "action": "run", "line": "t0 = LaTeX(s0)", "reported": false, "message": null },
+        { "action": "run", "line": "s1 = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s1", "on": true },
+        { "action": "run", "line": "t1 = LaTeX(s1)", "reported": false, "message": null },
+        { "action": "run", "line": "s2 = InputBox(w)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s2", "on": true },
+        { "action": "run", "line": "t2 = LaTeX(s2)", "reported": false, "message": null },
+        { "action": "run", "line": "s3 = InputBox(A)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s3", "on": true },
+        { "action": "run", "line": "t3 = LaTeX(s3)", "reported": false, "message": null },
+        { "action": "run", "line": "s4 = InputBox(B)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s4", "on": true },
+        { "action": "run", "line": "t4 = LaTeX(s4)", "reported": false, "message": null },
+        { "action": "run", "line": "s5 = InputBox(C)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s5", "on": true },
+        { "action": "run", "line": "t5 = LaTeX(s5)", "reported": false, "message": null },
+        { "action": "run", "line": "s6 = InputBox(D)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s6", "on": true },
+        { "action": "run", "line": "t6 = LaTeX(s6)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" },
+          "t5": { "type": "text", "defined": true, "text": "\\left({{\\frac{b+1}{2}},3\\left({b+1}\\right)}\\right)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" },
+          "t5": { "type": "text", "defined": true, "text": "\\left({{\\frac{b+1}{2}},3\\left({b+1}\\right)}\\right)" },
+          "s6": { "type": "input_box", "defined": true, "text": "(b + 1 / b, b^(b + 1))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" },
+          "t5": { "type": "text", "defined": true, "text": "\\left({{\\frac{b+1}{2}},3\\left({b+1}\\right)}\\right)" },
+          "s6": { "type": "input_box", "defined": true, "text": "(b + 1 / b, b^(b + 1))" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.4142135623730951 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 6.283185307179586 },
+                  { "type": "number", "defined": true, "value": 0.9092974268256817 }
+                ]
+              }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "w": { "type": "vector", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.4142135623730951 },
+          "B": { "type": "point", "defined": true, "x": 0.9092974268256817, "y": 6.283185307179586 },
+          "C": { "type": "point", "defined": true, "x": 1.5, "y": 9.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 8.0 },
+          "s0": { "type": "input_box", "defined": true, "text": "{{sqrt(b), b²}, {2π, sin(b)}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {\\sqrt{b}} & {b^{2}} \\\\ {2\\pi{}} & {{{\\mathrm{sin}}\\left(b\\right)}} \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b²}, {sqrt(b)}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {b^{2}} \\\\ {\\sqrt{b}} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "{{sin(b)}, {2π}}" },
+          "t2": { "type": "text", "defined": true, "text": "\\begin{pmatrix} {{{\\mathrm{sin}}\\left(b\\right)}} \\\\ {2\\pi{}} \\end{pmatrix}" },
+          "s3": { "type": "input_box", "defined": true, "text": "(b², sqrt(b))" },
+          "t3": { "type": "text", "defined": true, "text": "\\left({b^{2},\\sqrt{b}}\\right)" },
+          "s4": { "type": "input_box", "defined": true, "text": "(sin(b), 2π)" },
+          "t4": { "type": "text", "defined": true, "text": "\\left({{{\\mathrm{sin}}\\left(b\\right)},2\\pi{}}\\right)" },
+          "s5": { "type": "input_box", "defined": true, "text": "((b + 1) / 2, 3 (b + 1))" },
+          "t5": { "type": "text", "defined": true, "text": "\\left({{\\frac{b+1}{2}},3\\left({b+1}\\right)}\\right)" },
+          "s6": { "type": "input_box", "defined": true, "text": "(b + 1 / b, b^(b + 1))" },
+          "t6": { "type": "text", "defined": true, "text": "\\left({b+{\\frac{1}{b}},b^{b+1}}\\right)" }
+        }
+      ]
+    }
+  ]
+}

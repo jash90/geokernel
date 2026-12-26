@@ -4,6 +4,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoBoolean.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoInputBox.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInputBox.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/LaTeXTextRenderer.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoElement.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/ScriptType.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
@@ -16,6 +17,8 @@ use crate::algo::path::PathDef;
 use crate::algo::vector::VectorDef;
 use crate::{Construction, Def, Id, Kind};
 
+#[path = "control/formula.rs"]
+mod formula;
 #[path = "control/label.rs"]
 mod label;
 pub(crate) use label::write_decimal;
@@ -30,6 +33,24 @@ pub const CLICK: &str = "click";
 pub const UPDATE: &str = "update";
 pub const DRAG_END: &str = "dragEnd";
 pub const CHANGE: &str = "change";
+
+/// The field of a symbolic input box around a formula of `text_height`
+/// pixels, in the middle of the field of a plain box and inside the view
+/// (`LaTeXTextRenderer.measureBounds`, `DrawInputBox.keepBoxOffscreen`). It
+/// is painted and hit 4 pixels less wide and high.
+pub fn formula_field(
+    [left, top, width, height]: [f64; 4],
+    text_height: f64,
+    multiplier: f64,
+    view_height: f64,
+) -> [f64; 4] {
+    let tall = (text_height + 8.0).max((30.0 * multiplier).round() + 15.0);
+    let mut y = (top + (height - tall) / 2.0).trunc();
+    if top > 0.0 && top < view_height {
+        y = y.min(view_height - tall).max(0.0);
+    }
+    [left, y, width - 4.0, tall - 4.0]
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Control {
@@ -659,6 +680,56 @@ impl Construction {
         )
     }
 
+    fn is_emptied_equation(&self, id: Id) -> bool {
+        self.is_equation(id) && !self.value(id).is_defined() && self.reads(id).is_empty()
+    }
+
+    /// The formula that `LaTeX(box)` gives and a symbolic box shows at rest
+    /// (`InputBoxRenderer.getText`).
+    pub fn input_box_latex(&self, id: Id) -> String {
+        let Some(link) = self.input_box_link(id) else {
+            return formula::text_formula("");
+        };
+        if let Some(input) = self.input_box_temporary_text(id) {
+            return input.to_owned();
+        }
+        let kind = self.kind(link);
+        if kind == Kind::Text {
+            return formula::text_formula(self.text(link).unwrap_or_default());
+        }
+        if self.is_emptied_equation(link) {
+            return String::new();
+        }
+        let def = self.def(link);
+        let on_path = matches!(
+            def,
+            Def::Path(PathDef::On { .. } | PathDef::InRegion { .. })
+        );
+        let edited = match kind {
+            Kind::Point | Kind::Vector
+                if !on_path
+                    && self.coordinate_mode(link)
+                        != Some(crate::algo::point::CoordMode::Complex) =>
+            {
+                Some(self.input_box_value_text(id))
+                    .filter(|text| self.is_coordinate_text(kind, text))
+            }
+            Kind::List if self.has_list_editor(link) => Some(self.input_box_value_text(id)),
+            _ => None,
+        };
+        if let Some(text) = edited {
+            return formula::editor_formula(&text, kind == Kind::Vector);
+        }
+        let rounding = self
+            .appearance(id)
+            .input_rounding
+            .unwrap_or(NumberRounding::Decimals(15));
+        let value = on_path || kind == Kind::Boolean && self.reads(link).is_empty();
+        self.input_box_formula(link, value, rounding)
+            .filter(|text| text != "?")
+            .unwrap_or_default()
+    }
+
     /// The input boxes of `link` that keep a wrong text.
     pub fn input_box_drafts(&self, link: Id) -> Vec<Id> {
         let kept = |id: &Id| {
@@ -710,7 +781,9 @@ impl Construction {
                 self.set_undefined_until_computed(link);
             }
         }
-        self.set_appearance(id, style)
+        self.set_appearance(id, style)?;
+        self.propagate(id);
+        Ok(())
     }
 
     /// The complete linked value, for editing and comparison.
@@ -726,7 +799,7 @@ impl Construction {
             return self.text(link).unwrap_or_default().into();
         }
         let symbolic = self.symbolic_mode(id);
-        if self.is_equation(link) && !self.value(link).is_defined() && self.reads(link).is_empty() {
+        if self.is_emptied_equation(link) {
             return "".into();
         }
         let def = self.def(link);
