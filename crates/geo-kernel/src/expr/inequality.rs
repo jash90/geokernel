@@ -5,7 +5,7 @@
 // at upstream revision 112919f2d450ec7430a5cd3b65dba226fdc43b74.
 // Licensed under the EUPL 1.2.
 
-use super::equation::Builder;
+use super::equation::{Builder, NotPolynomial, Term};
 use super::{entry, Bin, Entry, IntersectionWork, Node, Ty, Un};
 use crate::algo::conic_nd::ConicData;
 use crate::algo::intersect::boundary::line_crossing;
@@ -169,7 +169,10 @@ fn drawing_tree<'a>(
     // operand may be constant). Test the root before flattening it.
     let implicit_root = match tree {
         Tree::Border(i) if borders[i].reference_kind() == BorderType::Implicit => {
-            borders[i].is_supported()
+            // BernsteinPolynomialConverter.isSupported limits each degree
+            // separately. Rows are powers of y, columns are powers of x.
+            let coefficients = &borders[i].polynomial;
+            (2..=10).contains(&coefficients.len()) && coefficients.iter().all(|row| row.len() <= 10)
         }
         _ => false,
     };
@@ -179,8 +182,7 @@ fn drawing_tree<'a>(
 /// Whether the view shows the region of a Boolean function of two variables
 /// (`FunctionNVar.initIneqs`): each part is a comparison whose border is
 /// linear in one coordinate or a polynomial of a degree the view can draw. A
-/// part without a tree or with an unread number here, or past the bounds of the
-/// tree, counts as shown.
+/// region past the bounds of this question counts as shown.
 pub(crate) fn is_shown(c: &Construction, id: Id) -> bool {
     let Def::Expr(def) = c.def(id) else {
         return true;
@@ -189,49 +191,81 @@ pub(crate) fn is_shown(c: &Construction, id: Id) -> bool {
     let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
         return true;
     };
-    part_is_shown(c, e, &mut plane_builder(e), root, &IntersectionWork::new())
+    let deadline = super::work_done().saturating_add(plot::DRAW_DEADLINE);
+    super::with_work_deadline(deadline, || {
+        let mut builder = plane_builder(e);
+        let shown = inline_calls(c, &mut builder, root)
+            .map_or(true, |root| part_is_shown(c, &mut builder, root));
+        super::eval::work(MAX_EXPANSION_WORK - builder.expansion_left());
+        shown
+    })
 }
 
-fn part_is_shown(
-    c: &Construction,
-    e: &Entry,
-    builder: &mut Builder,
-    root: u32,
-    work: &IntersectionWork,
-) -> bool {
-    let mut part = |i| part_is_shown(c, e, builder, i, work);
-    match e.nodes[root as usize] {
-        Node::Bin(op, a, b) if op.is_logic() => part(a) && part(b),
-        // `IS_EQUAL_BOOLEAN` of two truth values, not of two numbers
-        Node::Bin(Bin::Equal | Bin::NotEqual, a, b) => {
-            [a, b].iter().all(|&i| e.tys[i as usize] == Ty::Bool) && part(a) && part(b)
-        }
-        Node::Un(Un::Not, a) => part(a),
+/// The tree at `i` with the bodies of the functions it calls in place of the
+/// calls (`AlgoDependentFunction.expandFunctionDerivativeNodes`).
+fn inline_calls(c: &Construction, builder: &mut Builder, i: u32) -> Result<u32, NotPolynomial> {
+    let node = builder.node(i);
+    if !builder.contains_var(c, i) {
+        return Ok(i);
+    }
+    let body = match node {
+        Node::Apply(f, x) => builder.inline_function(c, f, x)?,
+        Node::Apply2(f, x, y) => builder.inline_plane_function(c, f, x, y)?,
         _ => {
-            let (mut borders, mut stopped) = (Vec::new(), false);
-            let tree = Tree::build(c, builder, root, false, &mut borders, &mut stopped, work);
-            tree.is_none()
-                || !stopped && borders.iter().all(Border::is_supported)
-                || stopped && has_unread_factor(c, builder, root)
+            let node =
+                builder.with_children(node, &|builder, i| builder.node(i), &mut |builder, i| {
+                    inline_calls(c, builder, i)
+                })?;
+            return Ok(builder.push(node));
         }
+    };
+    inline_calls(c, builder, body)
+}
+
+fn part_is_shown(c: &Construction, builder: &mut Builder, root: u32) -> bool {
+    match builder.node(root) {
+        // `EQUAL_BOOLEAN` and `NOT_EQUAL` have a border on neither side when
+        // they compare numbers
+        Node::Bin(op, a, b) if op.is_logic() || matches!(op, Bin::Equal | Bin::NotEqual) => {
+            part_is_shown(c, builder, a) && part_is_shown(c, builder, b)
+        }
+        Node::Un(Un::Not, a) => part_is_shown(c, builder, a),
+        Node::Bin(op, a, b) if is_comparison(op) => has_border(c, builder, a, b),
+        // an `If` without an alternative is no Boolean function
+        Node::If(_, _, _, super::NONE) => true,
+        _ => false,
     }
 }
 
-/// Whether a constant factor or divisor below `root` has no value here, such
-/// as `5 random()`: [`coefficient`] then fails where the reference has one.
-fn has_unread_factor(c: &Construction, builder: &Builder, root: u32) -> bool {
-    let mut pending = vec![root];
-    while let Some(i) = pending.pop() {
-        let node = builder.node(i);
-        if let Node::Bin(Bin::Mul | Bin::Div, a, b) = node {
-            let unread = |j| !builder.contains_var(c, j) && builder.number_value(c, j).is_none();
-            if unread(a) || unread(b) {
-                return true;
-            }
+/// Whether `Inequality.update` finds a border between the sides `a` and `b`.
+fn has_border(c: &Construction, builder: &mut Builder, a: u32, b: u32) -> bool {
+    let (a, b) = rewrite_abs(c, builder, a, b);
+    // The number of a factor such as `random()` is not known here. The
+    // reference has one, which is as good as never 0.
+    let mut normal = |var| {
+        Some(
+            coefficient(c, builder, a, var, Some(1.0))?
+                - coefficient(c, builder, b, var, Some(1.0))?,
+        )
+    };
+    let coefficients = (normal(Node::Var), normal(Node::VarY));
+    if let (Some(v), None) | (None, Some(v)) = coefficients {
+        if !is_zero(v) && !v.is_nan() {
+            return true;
         }
-        pending.extend(super::children(&node));
     }
-    false
+    let difference = builder.push(Node::Bin(Bin::Sub, a, b));
+    let Ok(border) = builder.expand(c, difference) else {
+        return builder.expansion_spent();
+    };
+    // a polynomial in one coordinate may have any degree
+    let one_variable = matches!(coefficients, (Some(_), None) | (None, Some(_)));
+    // `BernsteinPolynomialConverter.isSupported` counts the terms whose
+    // coefficient is 0 only now.
+    let degree = |of: fn(&Term) -> u32| border.terms().iter().map(of).max().unwrap_or(0);
+    one_variable
+        || border.degree() <= 2
+        || degree(|t| t.x) < 10 && (1..10).contains(&degree(|t| t.y))
 }
 
 pub(crate) fn implicit_root(c: &Construction, id: Id, work: &IntersectionWork) -> bool {
@@ -786,8 +820,8 @@ impl Border {
         strict: bool,
     ) -> Self {
         let normal = |var| {
-            let a = coefficient(c, builder, positive, var)?;
-            let b = coefficient(c, builder, negative, var)?;
+            let a = coefficient(c, builder, positive, var, None)?;
+            let b = coefficient(c, builder, negative, var, None)?;
             Some(a - b)
         };
         let usable = |c: Option<f64>| c.filter(|c| !is_zero(*c) && !c.is_nan());
@@ -1169,15 +1203,6 @@ impl Border {
         })
     }
 
-    /// `BernsteinPolynomialConverter.isSupported` limits each degree of an
-    /// implicit border separately. Rows are powers of y, columns of x.
-    fn is_supported(&self) -> bool {
-        let coefficients = &self.polynomial;
-        self.kind != BorderType::Implicit
-            || (2..=10).contains(&coefficients.len())
-                && coefficients.iter().all(|row| row.len() <= 10)
-    }
-
     /// The kind `Inequality.update` gives: a border linear in its one
     /// coordinate is `INEQUALITY_LINEAR`.
     fn reference_kind(&self) -> BorderType {
@@ -1328,8 +1353,15 @@ fn is_comparison(op: Bin) -> bool {
 }
 
 /// `ExpressionNode.getCoefficient`: the coefficient of `var` in the
-/// subtree `i` when the subtree is linear in it, `None` otherwise.
-fn coefficient(c: &Construction, builder: &Builder, i: u32, var: Node) -> Option<f64> {
+/// subtree `i` when the subtree is linear in it, `None` otherwise. `unread`
+/// stands for a number that has no value here.
+fn coefficient(
+    c: &Construction,
+    builder: &Builder,
+    i: u32,
+    var: Node,
+    unread: Option<f64>,
+) -> Option<f64> {
     let node = builder.node(i);
     let reads = |j: u32| {
         let mut pending = vec![j];
@@ -1349,9 +1381,9 @@ fn coefficient(c: &Construction, builder: &Builder, i: u32, var: Node) -> Option
     };
     match node {
         Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul | Bin::Div), a, b) => {
-            let left = coefficient(c, builder, a, var)?;
-            let right = coefficient(c, builder, b, var)?;
-            let constant = |j| builder.number_value(c, j);
+            let left = coefficient(c, builder, a, var, unread)?;
+            let right = coefficient(c, builder, b, var, unread)?;
+            let constant = |j| builder.number_value(c, j).or(unread);
             match op {
                 Bin::Add => Some(left + right),
                 Bin::Sub => Some(left - right),

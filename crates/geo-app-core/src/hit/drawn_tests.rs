@@ -171,3 +171,83 @@ fn a_region_that_is_never_shown_is_saved_as_shown() {
         assert!(element.contains(r#"<show object="true""#), "{element}");
     }
 }
+
+/// Which regions the reference shows, from recordings of it.
+#[test]
+fn the_view_shows_the_regions_that_the_reference_shows() {
+    let given = "s(x, y) = sin(x y) > 0
+t(x, y) = x^10 + y^10 < 1
+u(x, y) = x^2 + y^2 < 4
+v(x, y) = s(x, y) || x > 1
+w(x, y) = y + sin(x)
+i(x) = x
+j(x) = sin(x) > 0
+k(x) = x > 1
+g(x) = x^3
+a = 0
+n = 4
+o = 10";
+    let shown = [
+        // the bodies of the called functions take the place of the calls
+        "u(x, y) && x > 0",
+        "u(x - 1, 2y) || x < -3",
+        "k(x)",
+        "k(x y) && y > 0",
+        "w(x, y) > 0",
+        "w(y, x) + 1 > 0",
+        "sin(y) > i(x)",
+        "g'(x) < y^2",
+        "a x^9 + y^4 < 1",
+        "a x^4 + x^2 + y^2 < 1",
+        "a x^10 + x + y < 1",
+        "a y + x^10 < 1",
+        "x^n + y^n < 5",
+        "y > 2 random() sin(x) - 1",
+        "random() y > sin(x)",
+        "x^2 + y^4 < 5 random()",
+        "x^12 < 1",
+        "x^12 < y",
+        "1 / x > y",
+        "abs(x) < 2",
+        "abs(x) < abs(y)",
+        "(x > 0) != (y > 0)",
+        "x > 0 && 2 > 1",
+        "If(x > 0, y > 0)",
+        "Sum(x^k, k, 1, 3) < y^2",
+    ];
+    let hidden = [
+        "s(x, y)",
+        "s(y, x)",
+        "s(x, y) && x > 0",
+        "x > 0 && !s(x, y)",
+        "t(x, y) && x > 0",
+        "v(x, y) && x > 0",
+        "j(x) && y > 0",
+        // a term counts for the degree while a slider makes it 0
+        "a x^10 + y^4 < 1",
+        "a x^10 + x^2 + y^2 < 1",
+        "a y^10 + x^4 + y^2 < 1",
+        "a y^3 + x^10 < 1",
+        "a y > sin(x)",
+        "x^o + y^o < 5",
+        // no value of the number gives these a border
+        "sin(x y) > 5 random()",
+        "5 random() sin(x y) > 0",
+        "sin(x y) / random() > 0",
+        "random() x^10 + y^10 < 5",
+        "x^12 < y^2",
+        "y / x > 1",
+        "sin(x) > 0",
+        "abs(x) + abs(y) < 2",
+        "(x > 0) == (sin(x y) > 0)",
+        "If(x > 0, y > 0, y < 0)",
+        "(x, y) ∈ {(1, 1), (0, 0)}",
+        "IsDefined(sin(x y))",
+    ];
+    let shown = shown.iter().map(|region| (region, true));
+    for (region, shown) in shown.chain(hidden.iter().map(|region| (region, false))) {
+        let wb = Workbench::from_script(&format!("{given}\nr(x, y) = {region}")).unwrap();
+        let c = wb.construction();
+        assert_eq!(c.draws_inequality(c.id("r").unwrap()), shown, "{region}");
+    }
+}
