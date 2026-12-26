@@ -346,3 +346,20 @@ fn a_filled_locus_is_hit_without_its_stroke() {
         assert!(hit(252.9) && !hit(253.2), "{thickness}");
     }
 }
+
+/// The reference stamps a point where the path of a curve has no length.
+#[test]
+fn a_curve_that_is_one_point_is_hit() {
+    for curve in [
+        "n = 0\nk = Curve(1 + n t, 2, t, 0, 1)",
+        "k = Curve(1 + t / 10^6, 2, t, 0, 1)",
+        "g = Curve(0, 2, t, 0, 1)\nk = Translate({g}, Vector((1, 0)))",
+    ] {
+        let mut wb = Workbench::from_script(curve).unwrap();
+        through_the_life_of(&mut wb, "k", |wb, label| {
+            assert!(hits_at(wb, label, (1.0, 2.0)), "{curve}");
+            assert!(hits_at(wb, label, (1.05, 2.05)), "{curve}");
+            assert!(!hits_at(wb, label, (1.2, 2.0)), "{curve}");
+        });
+    }
+}

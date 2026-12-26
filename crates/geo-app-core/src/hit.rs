@@ -265,7 +265,8 @@ impl ShapeWork {
         let paths = geo_kernel::plot::cartesian_plot(c, id, &frame).paths;
         let spent = work_done().saturating_sub(start);
         self.plots = self.plots.saturating_sub(spent + PLOT_COST);
-        (on_screen(tr, &frame, paths), spent < PLOT_END)
+        let whole = spent < PLOT_END && frame.resolves();
+        (on_screen(tr, &frame, paths), whole)
     }
 
     /// Whether the region `id` is drawn, which is taken for granted when
@@ -1371,6 +1372,9 @@ fn function_meets_square(
 /// Work units of one curve hit: the samples of a plot, a few units each.
 const CURVE_HIT_COST: usize = 16;
 
+/// A piece of a curve this short, in pixels, may have no path of its own.
+const SHORT_PIECE: f64 = 1e-3;
+
 /// Work units of a function in a list, sampled around the pointer only.
 const MEMBER_FUNCTION_COST: usize = 4;
 
@@ -1386,7 +1390,8 @@ fn outline_stroke(c: &Construction, id: Id) -> f64 {
 
 /// Whether the drawn paths of a curve, `half` wide on each side, meet the
 /// square of half-width `t` around `p`; unless they are the whole curve, also
-/// whether the samples do, joined where both are finite. A filled curve
+/// whether the samples do, joined where both are finite. A curve too short for
+/// a path is drawn as a point, so its samples are joined too. A filled curve
 /// is also hit where the square meets the inside of the samples, closed by the
 /// chord between their ends (the drawn paths are cut at the view).
 fn curve_hit(
@@ -1404,12 +1409,15 @@ fn curve_hit(
         .iter()
         .any(|path| path.windows(2).any(|pair| meets(pair[0], pair[1])));
     let mut outline = Vec::new();
-    if !met && (filled || !whole) {
+    let short = |a: (f64, f64), b: (f64, f64)| {
+        drawn.is_empty() && (a.0 - b.0).hypot(a.1 - b.1) < SHORT_PIECE
+    };
+    if !met && (filled || !whole || drawn.is_empty()) {
         let mut previous: Option<(f64, f64)> = None;
         samples(&mut |(x, y)| {
             let at = (x.is_finite() && y.is_finite()).then(|| tr.world_to_screen(x, y));
-            if let (false, Some(a), Some(b)) = (whole, previous, at) {
-                if meets(a, b) {
+            if let (Some(a), Some(b)) = (previous, at) {
+                if (!whole || short(a, b)) && meets(a, b) {
                     met = true;
                     return ControlFlow::Break(());
                 }
