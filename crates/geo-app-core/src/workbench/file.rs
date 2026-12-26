@@ -1472,10 +1472,19 @@ impl Workbench {
             .without_unseen(c)
             .unwrap_or_else(|| self.log.clone());
         log.forget_tool_conditions(c.replaced_tool_conditions().map(|id| c.label(id)));
-        format!(
+        let mut text = format!(
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
             log.to_labelled_script()
-        )
+        );
+        // The text has no command that is not listed.
+        let unseen = self.log.unseen_labels(c);
+        let listed = |label: &str| !unseen.contains(label);
+        for tangent in c.first_tangents() {
+            if tangent.label().is_some_and(listed) {
+                text.push_str(&format!("{tangent}\n"));
+            }
+        }
+        text
     }
 
     /// Replaces the document with a `snapshot_text`, keeping every line that

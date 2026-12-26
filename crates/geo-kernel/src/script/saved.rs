@@ -62,6 +62,12 @@ pub enum Property {
         label: String,
         angle: f64,
     },
+    /// The line `ax + by + c = 0` of the first tangent of a pair, which tells
+    /// the order of the pair after all moves of the journal.
+    FirstTangent {
+        label: String,
+        line: [f64; 3],
+    },
     /// A free number that is the arbitrary constant of a CAS answer, for
     /// the next command to take (`arbitraryConstant` of `<slider>`).
     ArbitraryConstant {
@@ -185,6 +191,7 @@ impl Property {
             | Self::EquationForm { label, .. }
             | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
+            | Self::FirstTangent { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::ArbitraryConstant { label }
             | Self::RegularVertex { label, .. }
@@ -303,6 +310,10 @@ impl Property {
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
                 .map_err(|e| e.to_string()),
+            Self::FirstTangent { label, line } => {
+                c.read_tangent_order(object(c, label)?, *line);
+                Ok(())
+            }
             Self::ArbitraryConstant { label } => c
                 .restore_arbitrary_constant(object(c, label)?)
                 .map_err(|e| e.to_string()),
@@ -604,6 +615,14 @@ impl fmt::Display for Property {
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
             }
+            Self::FirstTangent { label, line } => {
+                let [x, y, z] = line;
+                write!(
+                    f,
+                    "$firstTangent({}, {x:?}, {y:?}, {z:?})",
+                    encode_text(label)
+                )
+            }
             Self::ArbitraryConstant { label } => {
                 write!(f, "$arbitraryConstant({})", encode_text(label))
             }
@@ -838,6 +857,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
+        && !line.starts_with("$firstTangent(")
         && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$arbitraryConstant(")
         && !line.starts_with("$deletedArbitraryConstant(")
@@ -956,6 +976,13 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
             }),
+            ("$firstTangent", [label, x, y, z]) => {
+                let number = |part: &str| part.parse().map_err(|_| "invalid tangent".to_owned());
+                Ok(Property::FirstTangent {
+                    label: decode_text(label)?,
+                    line: [number(x)?, number(y)?, number(z)?],
+                })
+            }
             ("$arbitraryConstant", [label]) => Ok(Property::ArbitraryConstant {
                 label: decode_text(label)?,
             }),

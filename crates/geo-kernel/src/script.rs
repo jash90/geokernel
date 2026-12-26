@@ -142,7 +142,7 @@ mod single_image;
 pub mod text;
 pub mod tools;
 
-pub use same_line::{reads_again, writes_again};
+pub use same_line::{reads_again, writes_again, writes_other_constants};
 
 /// A journal equation that came from assigning a value with `SetValue`.
 pub const EQUATION_VALUE: &str = "# equation value";

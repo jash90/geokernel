@@ -421,7 +421,19 @@ impl Workbench {
         #[cfg(test)]
         self.conic_snapshots.set(self.conic_snapshots.get() + 1);
         let order = self.construction.conic_intersection_order();
-        (!order.is_empty()).then(|| Arc::from(order))
+        // Steps that move no pair hold one copy.
+        let last = self.undo.last().and_then(|step| step.conic_order.as_ref());
+        let same = |last: &&Arc<[(String, ConicIntersectionOrder)]>| {
+            let last = last.iter().map(|(label, order)| (&**label, *order));
+            last.eq(order.iter().copied())
+        };
+        if let Some(last) = last.filter(same) {
+            return Some(last.clone());
+        }
+        let owned = order
+            .iter()
+            .map(|&(label, order)| (label.to_owned(), order));
+        (!order.is_empty()).then(|| owned.collect())
     }
 
     fn before_geometry_change(&self) -> ConicOrders {
@@ -1135,6 +1147,10 @@ impl Workbench {
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
+            let tangents = target
+                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|&id| !self.keeps_algorithm(id, &line))
+                .and_then(|id| self.construction.tangents_before(id));
             let lost = target.map(|target| self.lost_commands(target, &line));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
@@ -1170,6 +1186,9 @@ impl Workbench {
                             || fills_cells
                             || self.construction.step() != step_before);
                     let replaced = target.is_some() && first == target;
+                    if let Some(old) = tangents.filter(|_| replaced) {
+                        self.construction.read_tangents_from(&old, false);
+                    }
                     if replaced || assigns_slider && mutated {
                         targets.extend(target_name.or(slider_name));
                     }
@@ -1264,7 +1283,8 @@ impl Workbench {
                     ) {
                         Ok(()) => {
                             if let Some(order) = order {
-                                self.construction.restore_conic_intersection_order(&order);
+                                self.construction
+                                    .restore_conic_intersection_order(&order, false);
                             }
                         }
                         Err(why) => self.keep_unrevertable(&why),
@@ -1375,9 +1395,12 @@ impl Workbench {
             self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));
             return Err(e);
         }
-        let replayed = self
-            .replay(&log)
-            .and_then(|(mut c, mut kept)| accept(self, &mut c, &mut kept).map(|()| (c, kept)));
+        let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
+            if !snapshot {
+                c.carry_tangents_from(&self.construction);
+            }
+            accept(self, &mut c, &mut kept).map(|()| (c, kept))
+        });
         let (mut c, mut kept) = match replayed {
             Ok(r) => r,
             Err(e) => {
@@ -1742,6 +1765,7 @@ impl Workbench {
             ancestors.insert(c.label(id).to_owned());
             stack.extend(c.reads(id));
         }
+        let target = from;
         let is_read = c.direct_dependents(from).next().is_some();
         let (from, into) = (c.label(from).to_owned(), c.label(into).to_owned());
         let snapshot = self.copy(&self.log);
@@ -1754,7 +1778,11 @@ impl Workbench {
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
-            wb.check_released_labels(c, log)
+            wb.check_released_labels(c, log)?;
+            if let Some(old) = wb.construction.tangents_before(target) {
+                c.read_tangents_from(&old, false);
+            }
+            Ok(())
         });
         if restored.is_err() {
             self.abandon_group(group);
@@ -1927,7 +1955,8 @@ impl Workbench {
         self.restore_options(next.options);
         if !same_objects {
             if let Some(order) = next.conic_order {
-                self.construction.restore_conic_intersection_order(&order);
+                self.construction
+                    .restore_conic_intersection_order(&order, true);
             }
         }
         self.restore_views(next.view, (next.camera, next.decor), next.other);
@@ -2119,13 +2148,18 @@ impl Workbench {
                 self.discard_last_step();
                 self.undo.put_redo(redo);
             }
-            if let Err(why) = self.restore_presentation(
+            match self.restore_presentation(
                 g.snapshot,
                 false,
                 g.file_object_styles,
                 g.label_presentation,
             ) {
-                self.keep_unrevertable(&why);
+                Ok(()) => {
+                    if let Some(order) = g.conic_order {
+                        self.construction.restore_tangent_order(&order, false);
+                    }
+                }
+                Err(why) => self.keep_unrevertable(&why),
             }
         }
     }
@@ -3007,6 +3041,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
+            self.construction.settle_tangents(id);
             return false;
         }
         if self.tool_use_pending() {

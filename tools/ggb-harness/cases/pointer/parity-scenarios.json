@@ -6569,6 +6569,112 @@
           "input": "A = (1, 1)"
         }
       ]
+    },
+    {
+      "name": "tangents_circle_of_points_dragged",
+      "tool_mode": 0,
+      "initial_script": [
+        "O = (0, 0)",
+        "A = (0.5, 0)",
+        "c = Circle(O, A)",
+        "P = (0.4, 0)",
+        "g = Tangent(P, c)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            0.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            1,
+            0.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            0.51
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            0.51
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tangents_circle_dragged_with_the_order_open",
+      "tool_mode": 0,
+      "initial_script": [
+        "O = (0, 0)",
+        "A = (1, 0)",
+        "c = Circle(O, A)",
+        "P = (0.5, 0.01)",
+        "g = Tangent(P, c)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0.5,
+            0.01
+          ]
+        },
+        {
+          "t": 100,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            3.01
+          ]
+        },
+        {
+          "t": 150,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            3.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.99
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            -0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -0.99
+          ]
+        }
+      ]
     }
   ]
 }

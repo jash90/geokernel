@@ -286,6 +286,7 @@ fn move_property(
         | Property::EquationForm { label, .. }
         | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
+        | Property::FirstTangent { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::ArbitraryConstant { label }
         | Property::RegularVertex { label, .. }

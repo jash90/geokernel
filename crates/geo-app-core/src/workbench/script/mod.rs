@@ -1407,7 +1407,12 @@ impl Workbench {
         self.construction.take_hidden_requests();
         accepted?;
         self.charge_items(self.construction.len())?;
-        self.rename_all(&[(label.to_owned(), new.to_owned())], Some((label, new)))
+        self.rename_all(&[(label.to_owned(), new.to_owned())], Some((label, new)))?;
+        // The new name comes with an `updateCascade`.
+        if let Some(id) = self.construction.id(new) {
+            self.construction.settle_tangents(id);
+        }
+        Ok(())
     }
 
     pub(super) fn rename_presentation(

@@ -436,6 +436,23 @@ cases += [
           step("command", input="A = (1, 1)")),
 ]
 
+# A drag of a circle by its curve moves both of its points in one update. `g`
+# gets its name after `g_{1}`, so it is the second tangent.
+def tangents(name, radius, point, *events):
+    script = ["O = (0, 0)", f"A = ({radius}, 0)", "c = Circle(O, A)", f"P = {point}", "g = Tangent(P, c)"]
+    return case(name, 0, script, *events)
+
+
+cases += [
+    tangents("tangents_circle_of_points_dragged", 0.5, "(0.4, 0)",
+             pointer(0, "down", 0, 0.51), pointer(200, "move", 1, 0.51), pointer(260, "move", 2, 0.51),
+             pointer(300, "up", 2, 0.51)),
+    tangents("tangents_circle_dragged_with_the_order_open", 1, "(0.5, 0.01)",
+             pointer(0, "down", 0.5, 0.01), pointer(100, "move", 0, 3.01), pointer(150, "up", 0, 3.01),
+             pointer(200, "down", 0, -0.99), pointer(400, "move", 2, -0.99),
+             pointer(450, "up", 2, -0.99)),
+]
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

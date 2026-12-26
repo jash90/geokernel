@@ -10,7 +10,7 @@ use geo_import::SavedParts;
 use geo_kernel::kernel::appearance::Appearance;
 use geo_kernel::kernel::chart_redefinition::Redefined;
 use geo_kernel::script::saved::Property;
-use geo_kernel::script::{assignment_target, writes_again};
+use geo_kernel::script::{assignment_target, writes_again, writes_other_constants};
 use geo_kernel::{Construction, Id};
 use std::sync::Arc;
 
@@ -95,6 +95,14 @@ impl Workbench {
         (self.written_again(target, line) == Some(Redefined::Same)).then_some(target)
     }
 
+    /// Whether `line` only puts other constants into the command of `target`.
+    pub(super) fn keeps_algorithm(&self, target: Id, line: &str) -> bool {
+        let label = self.construction.label(target);
+        self.log.rhs_of(label).is_some_and(|old| {
+            writes_other_constants(&self.construction, &format!("{label} = {old}"), line)
+        })
+    }
+
     /// Builds the journal `next`, which gives the label of `target` the
     /// definition `line` the construction just refused. A chart that takes the
     /// place of another one gets the colours of its bars or slices alone;
@@ -115,6 +123,7 @@ impl Workbench {
         }
         next.drop_labels(&self.lost_commands(target, line));
         let label = c.label(target).to_owned();
+        let same_algorithm = self.keeps_algorithm(target, line);
         let change = self.redefined_chart(target, line);
         let count = c.chart(target).map(|chart| chart.parts());
         let mut held = None;
@@ -132,13 +141,14 @@ impl Workbench {
         let notice = self.notice.clone();
         self.restore_accepted(next, false, None, renamed, |wb, c, log| {
             wb.check_released_labels(c, log)?;
-            match &held {
-                Some(parts) => {
-                    c.carry_chart_parts_from(&wb.construction, renamed);
-                    wb.check_room(c, log, &label, parts)
-                }
-                None => Ok(()),
+            if let Some(parts) = &held {
+                c.carry_chart_parts_from(&wb.construction, renamed);
+                wb.check_room(c, log, &label, parts)?;
             }
+            if let Some(old) = wb.construction.tangents_before(target) {
+                c.read_tangents_from(&old, same_algorithm);
+            }
+            Ok(())
         })
         .map_err(|error| {
             let too_large = error == TOO_LARGE;
