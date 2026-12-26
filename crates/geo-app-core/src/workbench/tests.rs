@@ -1516,15 +1516,7 @@ fn a_boundary_output_born_during_a_drag_survives_replay() {
     let born = saved.construction().id("R_{2}").unwrap();
     assert_eq!(saved.construction().value(born), Value::Undefined);
     assert_eq!(saved.definition("R_{2}"), Some("Intersect(g, p)"));
-    assert_eq!(
-        saved
-            .rows()
-            .iter()
-            .find(|row| row.id == born)
-            .unwrap()
-            .siblings,
-        ["R_{1}"]
-    );
+    assert_eq!(saved.siblings(born), ["R_{1}"]);
     saved.run_line("S = Midpoint(R_{1}, R_{2})").unwrap();
     assert!(saved.delete(born));
     for label in ["R_{1}", "R_{2}", "S"] {

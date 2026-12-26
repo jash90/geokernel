@@ -386,14 +386,6 @@ fn is_joined(text: &str, parts: &[&str]) -> bool {
     rest.is_empty()
 }
 
-/// The labels of the other objects of `src`'s line.
-fn siblings<'a>(src: Source<'a>, label: &'a str) -> impl Iterator<Item = &'a String> {
-    src.group
-        .unwrap_or_default()
-        .iter()
-        .filter(move |l| l.as_str() != label)
-}
-
 /// The value text of `id` and, for a free number or angle, its number.
 fn value_parts(c: &Construction, id: Id) -> (String, Option<f64>) {
     let text = match (c.kind(id), c.value(id)) {
@@ -418,7 +410,6 @@ fn make_row(c: &Construction, id: Id, src: Source) -> Row {
         formula: formula(c, id),
         free_number: None,
         angle: c.kind(id) == Kind::Angle,
-        siblings: siblings(src, label).cloned().collect(),
         label: label.to_owned(),
     };
     let (text, free_number) = value_parts(c, id);
@@ -451,14 +442,13 @@ fn placeholder(id: Id) -> Row {
         formula: None,
         free_number: None,
         angle: false,
-        siblings: Vec::new(),
     }
 }
 
 /// Whether `row`, made for an object of an earlier construction from
 /// `made_from`, is the row of `id` in `c` with `src` and the key `key`:
-/// the same label (the caller's match), kind, definition line, other
-/// objects of that line and value texts.
+/// the same label (the caller's match), kind, definition line and value
+/// texts.
 fn still_fits(
     c: &Construction,
     id: Id,
@@ -486,7 +476,6 @@ fn still_fits(
         && row.angle == (c.kind(id) == Kind::Angle)
         && row.free_number == number
         && same_row_value(c, id, row, made_from, key)
-        && row.siblings.iter().eq(siblings(src, &row.label))
         && same_head
         // Revision counters identify changes only within a construction.
         && (key.2.is_none() || row.value.as_deref() == Some(&describe::object_text(c, id)))
@@ -609,6 +598,22 @@ impl Workbench {
     /// first and then draws them while reading the rest of the document.
     pub fn current_rows(&self) -> &[Row] {
         &self.rows
+    }
+
+    /// The other objects created by the same line as `id` (deleted together
+    /// with it). Not kept in the rows: a line with n outputs would hold n²
+    /// names.
+    pub fn siblings(&self, id: Id) -> Vec<String> {
+        let c = &self.construction;
+        let grown = self.log.grown_groups();
+        sources(c, &self.log, &grown, id.index())
+            .first()
+            .and_then(|src| src.group)
+            .unwrap_or_default()
+            .iter()
+            .filter(|label| *label != c.label(id))
+            .cloned()
+            .collect()
     }
 
     /// How many times the object list changed: a refresh that replaced,
@@ -933,11 +938,6 @@ impl Workbench {
                         None => (label.clone(), Some(text)),
                     }
                 };
-                let siblings = groups
-                    .iter()
-                    .find(|g| g.contains(&label))
-                    .map(|g| g.iter().filter(|l| **l != label).cloned().collect())
-                    .unwrap_or_default();
                 Row {
                     id,
                     label,
@@ -946,7 +946,6 @@ impl Workbench {
                     head,
                     value: second,
                     formula: formula(c, id),
-                    siblings,
                     free_number,
                     angle: c.kind(id) == Kind::Angle,
                 }
