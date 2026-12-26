@@ -350,7 +350,7 @@ impl translate::System {
             .collect::<Option<Vec<_>>>()?;
         let used = self.used_vars(&polys);
         let (renamed, order) = self.renumber(&polys, &used, true);
-        let basis = groebner::basis(&renamed, &order, budget)?;
+        let basis = groebner::kept_basis(&renamed, &order, budget)?;
         let inverse = self.inverse_numbering(&used, true);
         Some(
             basis
@@ -423,7 +423,7 @@ impl translate::System {
             .collect::<Option<Vec<_>>>()?;
         let naive = self.free_vars.iter().filter(|&&f| f).count() - substitutions.len();
         let (renamed, order) = self.renumber(&polys, &used, false);
-        let basis = groebner::basis(&renamed, &order, budget)?;
+        let basis = groebner::kept_basis(&renamed, &order, budget)?;
         let leads: Vec<u64> = basis
             .iter()
             .map(|p| {
@@ -1622,6 +1622,37 @@ mod tests {
                 c.decide_proofs_again();
             }
         }
+    }
+
+    /// Building a document again, as a step of undo does, decides its proofs
+    /// from the same polynomials: the long eliminations are not repeated.
+    #[test]
+    fn a_proof_built_again_repeats_no_long_elimination() {
+        let runs = || groebner::LONG_RUNS.get();
+        let script = |statement: &str| {
+            format!(
+                "D = (-3, -1)\nE = (3, -1)\nd = Line(D, E)\nF = (0, 1)\nk = Parabola(F, d)\n\
+                 T = Point(k)\nM = Midpoint(F, T)\ns = Segment(F, M)\nt = Segment(F, T)\n\
+                 b = {statement}\np = Prove(b)\nq = ProveDetails(b)"
+            )
+        };
+        let undecided = |c: &Construction| {
+            ["p", "q"].map(|name| c.proof(c.id(name).unwrap()).unwrap().outcome.clone())
+                == [Outcome::Undecided, Outcome::Undecided]
+        };
+        let mut c = crate::script::load(&script("s == 0.4t")).unwrap();
+        assert!(undecided(&c));
+        let first = runs();
+        assert!(first > 0);
+        c.decide_proofs_again();
+        let mut again = crate::script::load(&script("s == 0.4t")).unwrap();
+        again.decide_proofs_again();
+        assert!(undecided(&c) && undecided(&again));
+        assert_eq!(runs(), first);
+        // Another statement is another computation.
+        let other = crate::script::load(&script("s == 0.3t")).unwrap();
+        assert!(undecided(&other));
+        assert!(runs() > first);
     }
 
     #[test]

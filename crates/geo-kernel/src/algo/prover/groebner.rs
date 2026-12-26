@@ -9,7 +9,11 @@
 //! reduced basis up to a positive integer factor per element. All work is
 //! charged to a [`Budget`]; an exhausted budget gives `None`.
 
+#[cfg(test)]
+use std::cell::Cell;
+use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::VecDeque;
 
 use super::int::Int;
 use super::poly::{Mono, Order, Poly};
@@ -26,6 +30,68 @@ struct Pair {
     i: usize,
     j: usize,
     lcm: Mono,
+}
+
+/// The work from which a computation is worth keeping.
+const LONG_WORK: u64 = 100_000;
+/// The number of long computations kept.
+const KEPT: usize = 64;
+
+/// A long computation. The polynomials, the order and the allowance it
+/// started with decide its result and the allowance it leaves.
+struct Kept {
+    polys: Vec<Poly>,
+    order: Order,
+    before: u64,
+    after: u64,
+    basis: Option<Vec<Poly>>,
+}
+
+thread_local! {
+    static LONG: RefCell<VecDeque<Kept>> = const { RefCell::new(VecDeque::new()) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The long computations made so far.
+    pub(super) static LONG_RUNS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// [`basis`], keeping the last long computations: a step of undo builds the
+/// document again and asks for the same ones.
+pub(super) fn kept_basis(polys: &[Poly], order: &Order, budget: &Budget) -> Option<Vec<Poly>> {
+    let before = budget.remaining.get();
+    let found = LONG.with_borrow(|long| {
+        long.iter()
+            .find(|k| k.before == before && k.order == *order && k.polys == polys)
+            .map(|k| (k.after, k.basis.clone()))
+    });
+    if let Some((after, basis)) = found {
+        budget.remaining.set(after);
+        return basis;
+    }
+    let basis = basis(polys, order, budget);
+    let after = budget.remaining.get();
+    let terms = |polys: &[Poly]| polys.iter().map(|p| p.terms.len()).sum::<usize>();
+    if before - after >= LONG_WORK {
+        #[cfg(test)]
+        LONG_RUNS.set(LONG_RUNS.get() + 1);
+        if terms(polys) + basis.as_deref().map_or(0, terms) <= MAX_TERMS {
+            LONG.with_borrow_mut(|long| {
+                if long.len() == KEPT {
+                    long.pop_front();
+                }
+                long.push_back(Kept {
+                    polys: polys.to_vec(),
+                    order: *order,
+                    before,
+                    after,
+                    basis: basis.clone(),
+                });
+            });
+        }
+    }
+    basis
 }
 
 /// The reduced Groebner basis of `polys` for `order`, each element
@@ -471,5 +537,49 @@ mod tests {
         let unit = basis(&[f.clone(), g.clone()], &order, &Budget::new(1_000)).unwrap();
         assert_eq!(unit, vec![Poly::constant(1)]);
         assert!(basis(&[f, g], &order, &Budget::new(2)).is_none());
+    }
+
+    #[test]
+    fn a_kept_computation_answers_and_charges_like_the_first() {
+        // Cyclic 5: long enough to be kept.
+        let order = Order { split: 0, vars: 5 };
+        let mut polys: Vec<Poly> = (1..5)
+            .map(|degree| {
+                let mut terms = Vec::new();
+                for first in 0..5 {
+                    let mut m = Mono::ONE;
+                    for v in 0..degree {
+                        m.0[(first + v) % 5] = 1;
+                    }
+                    terms.push((m, Int::from_i64(1)));
+                }
+                let mut p = Poly { terms };
+                p.sort(&order);
+                p
+            })
+            .collect();
+        let all: Vec<(usize, u8)> = (0..5).map(|v| (v, 1)).collect();
+        polys.push(p(&[(1, &all), (-1, &[])], &order));
+        // One allowance is enough, the other runs out.
+        for (allowance, answered) in [(1_000_000_000, true), (150_000, false)] {
+            let plain = Budget::new(allowance);
+            let expected = basis(&polys, &order, &plain);
+            assert_eq!(expected.is_some(), answered);
+            let runs = LONG_RUNS.get();
+            for _ in 0..2 {
+                let budget = Budget::new(allowance);
+                assert_eq!(kept_basis(&polys, &order, &budget), expected);
+                assert_eq!(budget.remaining.get(), plain.remaining.get());
+                assert_eq!(LONG_RUNS.get(), runs + 1);
+            }
+        }
+        // Many others push it out.
+        for extra in 0..KEPT as u64 {
+            kept_basis(&polys, &order, &Budget::new(150_001 + extra));
+        }
+        assert_eq!(LONG.with_borrow(VecDeque::len), KEPT);
+        let runs = LONG_RUNS.get();
+        kept_basis(&polys, &order, &Budget::new(150_000));
+        assert_eq!(LONG_RUNS.get(), runs + 1);
     }
 }

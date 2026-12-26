@@ -1162,7 +1162,7 @@ impl System {
             split: n,
             vars: 2 * n,
         };
-        let eliminated: Vec<Poly> = groebner::basis(&ideal, &order, budget)?
+        let eliminated: Vec<Poly> = groebner::kept_basis(&ideal, &order, budget)?
             .into_iter()
             .filter(|p| !p.terms[0].0.uses_any(0..n))
             .collect();
