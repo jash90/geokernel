@@ -801,6 +801,15 @@ final class Session {
         objects.entrySet().removeIf(entry -> kernel.lookupLabel(entry.getKey()) == null);
     }
 
+    /** Makes an input box plain or symbolic, as the properties dialog does (`SymbolicModel`). */
+    void setSymbolicInput(String label, boolean on) {
+        if (!(lookup(label) instanceof GeoInputBox box)) {
+            throw new IllegalArgumentException(label + " is not an input box");
+        }
+        box.setSymbolicMode(on);
+        box.updateRepaint();
+    }
+
     /** Attaches a GGB script to an object for an event (`GeoElement.setScript`). */
     void setScript(String label, String event, String text) {
         GeoElement geo = lookup(label);

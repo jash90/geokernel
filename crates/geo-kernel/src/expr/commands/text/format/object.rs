@@ -367,27 +367,69 @@ impl Construction {
         }
     }
 
-    /// The exact tuple the symbolic editor shows for a free point.
-    pub(crate) fn input_box_point_definition(&self, id: Id) -> Option<String> {
-        let source = self.construction_source(id)?;
-        let entry = Entry::new(self, expr::parse::parse(self, source).ok()?, false);
-        if !matches!(entry.nodes[entry.root as usize], Node::Tuple(..)) {
-            return None;
+    /// What an input box shows of its linked object: the definition that
+    /// `Text(object, false)` prints (`getRedefineString(true, true)`).
+    pub(crate) fn input_box_definition(
+        &self,
+        id: Id,
+        symbolic: bool,
+        rounding: NumberRounding,
+    ) -> Option<String> {
+        let format = Format::new(false).rounded(Some(TextRounding {
+            rounding,
+            own: true,
+        }));
+        let meter = Lists::new(Vec::new());
+        if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
+            let entry = expr::function_object_entry(self, id)?;
+            let text = format.entry_value::<true>(self, entry, Some(&meter), false)?;
+            return Some(text.replace('\0', ""));
         }
-        let meter = Lists::new(Vec::new());
-        Format::new(false).entry_value::<true>(self, &entry, Some(&meter), false)
-    }
-
-    pub(crate) fn symbolic_input_box_definition(&self, id: Id) -> Option<String> {
-        let entry = if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
-            expr::function_object_entry(self, id)?
-        } else if let Def::Expr(def) = self.def(id) {
-            expr::source_entry(self, def)
-        } else {
-            return self.formatted_equation(id);
+        let parse = |text: &str| {
+            Some(Entry::new(
+                self,
+                expr::parse::parse(self, text).ok()?,
+                false,
+            ))
         };
-        let meter = Lists::new(Vec::new());
-        Format::new(false).entry_value::<true>(self, entry, Some(&meter), false)
+        let entry = parse(self.label(id))?;
+        let ctx = Ctx::<true> {
+            meter: Some(&meter),
+            lists: Some(&meter),
+            ..Ctx::new(self, &entry, &Env::None)
+        };
+        let mut text = format.object(&ctx, entry.root, id, false)?;
+        if symbolic && self.kind(id) == Kind::List && text.starts_with('{') {
+            // `getStringForFlatList`: the elements alone, as values
+            let flat = self.elements(id).is_some_and(|list| {
+                list.iter()
+                    .all(|item| !matches!(item, expr::Element::List(_)))
+            });
+            if flat {
+                text = format.object(&ctx, entry.root, id, true)?;
+                text = text.strip_prefix('{')?.strip_suffix('}')?.to_owned();
+            }
+        } else if symbolic && self.kind(id) == Kind::Vector {
+            // the editor of a vector is a column
+            let tuple = parse(&text).is_some_and(|e| {
+                matches!(e.nodes[e.root as usize], Node::Tuple(..) | Node::Vector(_))
+            });
+            let inner = text
+                .strip_prefix('(')
+                .and_then(|text| text.strip_suffix(')'));
+            if let Some((inner, at)) = inner
+                .filter(|_| tuple)
+                .and_then(|inner| Some((inner, crate::script::find_top_level(inner, ',')?)))
+            {
+                text = format!(
+                    "{{{{{}}}, {{{}}}}}",
+                    &inner[..at],
+                    inner[at + 1..].trim_start()
+                );
+            }
+        }
+        // a derivative is a hidden object with its name
+        (!meter.over()).then(|| text.replace('\0', ""))
     }
 
     /// The value string of a Cartesian curve, `(x(t), y(t))`, as `Text`

@@ -3592,7 +3592,19 @@ impl Construction {
             });
             let old_bounds = self.saved_slider_bounds.get(&id).copied();
             let def = self.defs[new.0];
-            if self.input_box_replacement == Some(id) && def.kind() != old.kind() {
+            // An angle is a number and a circle a conic to an input box
+            // (`InputBoxProcessor.createRedefinitionRule`).
+            let input_kind = |kind| match kind {
+                Kind::Angle => Kind::Number,
+                Kind::Circle => Kind::Conic,
+                kind => kind,
+            };
+            if self.input_box_replacement == Some(id)
+                && (input_kind(def.kind()) != input_kind(old.kind())
+                    || old.kind() == Kind::Angle
+                        && def.kind() == Kind::Number
+                        && !self.read_ids(&def).is_empty())
+            {
                 return Err(refuse("the input box must keep the linked object's kind"));
             }
             let same_algorithm = old == def
@@ -5249,6 +5261,20 @@ impl Construction {
     pub fn set_undefined_until_computed(&mut self, id: Id) -> Option<usize> {
         *self.values.get_mut(id.0)? = Value::Undefined;
         Some(self.propagate(id))
+    }
+
+    /// Takes `set_undefined_until_computed` back.
+    pub(crate) fn compute_undefined(&mut self, id: Id) {
+        if let Def::Equation(d) = self.defs[id.0] {
+            // The sweep passes over an equation with the same coefficients.
+            self.values[id.0] = expr::equation::current(self, d);
+            self.propagate(id);
+            return;
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        dirty.insert(self.evaluation_rank(id));
+        self.propagate_dirty(dirty, 0);
     }
 
     pub(crate) fn assigned_function(&self, id: Id) -> Option<&expr::Entry> {

@@ -1,0 +1,47 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-fixed-001",
+      "group": "inputtext",
+      "script": [
+        "a = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "SetFixed(a, true)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"7\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"2 +\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 7.0 },
+          "p": { "type": "input_box", "defined": true, "text": "7" }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "2 +" }
+        }
+      ]
+    }
+  ]
+}

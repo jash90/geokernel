@@ -6,97 +6,417 @@ use geo_kernel::algo::path::PathDef;
 use geo_kernel::script::{find_top_level, text::literal};
 
 impl Workbench {
-    /// Commits the symbolic editor's input, keeping a failed submission for re-editing.
-    pub fn submit_symbolic_input_box(&mut self, field: Id, source: &str) -> Result<(), String> {
-        use geo_kernel::script::saved::Property;
+    /// Takes the text typed in an input box (`GeoInputBox.updateLinkedGeo`):
+    /// it becomes the definition of the linked object, or stays in the box
+    /// while the object is undefined.
+    pub fn submit_input_box(&mut self, field: Id, source: &str) -> Result<(), String> {
+        self.enter_in_input_box(field, source, true)
+    }
+
+    /// `typed` text comes from an editor, other text from `SetValue`.
+    pub(crate) fn enter_in_input_box(
+        &mut self,
+        field: Id,
+        source: &str,
+        typed: bool,
+    ) -> Result<(), String> {
         self.run_grouped(|w| {
             let c = w.construction();
             let link = c
                 .editable_input_box_link(field)
-                .filter(|_| c.symbolic_mode(field))
-                .ok_or("the input box has no symbolic editor")?;
+                .ok_or("the input box has no editor")?;
             let label = c.label(field).to_owned();
             let linked = c.label(link).to_owned();
-            let had_draft = c.input_box_temporary_text(field).is_some();
-            let detach = matches!(
-                c.kind(link),
-                Kind::Number | Kind::Angle | Kind::Function | Kind::List
-            );
-            let result = w.edit_symbolic_input_box(field, source);
-            if result.is_err() && detach {
-                let _ = w.run_command(&format!("SetValue({linked}, ?)"));
+            let drafts: Vec<_> = c
+                .input_box_drafts(link)
+                .into_iter()
+                .map(|id| {
+                    let text = c.input_box_temporary_text(id).map(str::to_owned);
+                    (c.label(id).to_owned(), text)
+                })
+                .collect();
+            for (label, _) in &drafts {
+                w.set_input_box_draft(label.clone(), None)?;
             }
-            if result.is_err() || had_draft {
-                let property = Property::InputBoxDraft {
-                    label,
-                    input: result.is_err().then(|| source.to_owned()),
-                };
-                w.note_change();
-                property.apply(&mut w.construction)?;
-                w.log.record_saved_property(property);
-                w.version += 1;
+            let c = w.construction();
+            let Some(link) = c.id(&linked) else {
+                return Err("the input box has no editor".into());
+            };
+            let independent = c.reads(link).is_empty();
+            // A definition that reads what reads the object is refused with
+            // no text (`CircularDefinitionException`).
+            let circular = geo_kernel::expr::expression_names(source)
+                .into_iter()
+                .filter_map(|name| c.resolve_label(name))
+                .any(|id| reads_through(c, id, link));
+            let kind = c.kind(link);
+            let result = w.edit_input_box(field, source, typed);
+            // `InputBoxProcessor.makeGeoIndependent` rebuilds a dependent
+            // object and with it the box, which saves its text with the
+            // formula of the symbolic editor only.
+            let keep = !circular && (independent || typed && w.construction.symbolic_mode(field));
+            // A blank text keeps an equation undefined (the journal cannot
+            // write an empty one).
+            let equation = is_equation(kind);
+            let mut input = result
+                .is_err()
+                .then_some(if keep { source } else { " " })
+                .filter(|_| keep || equation);
+            if result.is_err() {
+                w.make_input_undefined(&linked);
+                // an undefined Boolean is false
+                let link = w.construction.id(&linked);
+                input = input.filter(|_| {
+                    link.is_some_and(|link| w.construction.kind(link) != Kind::Boolean)
+                });
+            }
+            if let Some(input) = input {
+                w.set_input_box_draft(label.clone(), Some(input.to_owned()))?;
+            }
+            // Another box of the still undefined object keeps its wrong text.
+            if result.is_err() && kind != Kind::Boolean {
+                for (other, text) in drafts {
+                    if other != label && text.is_some() {
+                        w.set_input_box_draft(other, text)?;
+                    }
+                }
             }
             result
         })
     }
 
-    /// Interprets plain editor input as a new definition of the linked object.
-    pub fn edit_symbolic_input_box(&mut self, field: Id, source: &str) -> Result<(), String> {
+    fn set_input_box_draft(&mut self, label: String, input: Option<String>) -> Result<(), String> {
+        let property = geo_kernel::script::saved::Property::InputBoxDraft { label, input };
+        self.note_change();
+        property.apply(&mut self.construction)?;
+        self.log.record_saved_property(property);
+        self.version += 1;
+        Ok(())
+    }
+
+    /// `makeGeoIndependent` and `SetValue(linked, ?)` after a wrong text.
+    fn make_input_undefined(&mut self, label: &str) {
+        let c = self.construction();
+        let Some(id) = c.id(label) else { return };
+        let line = match c.kind(id) {
+            // an undefined object of the same kind: the box shows no text
+            Kind::List => format!("{label} = If(false, {{}})"),
+            Kind::Angle => format!("{label} = ?°"),
+            Kind::Number => format!("{label} = ?"),
+            Kind::Point => format!("{label} = $point(?, ?)"),
+            Kind::Vector => format!("{label} = $vector(?, ?)"),
+            Kind::Boolean => format!("{label} = $checkBox(false, _)"),
+            Kind::Function | Kind::FunctionNVar => {
+                let variables = c.function_variable(id).unwrap_or("x");
+                format!("{label}({variables}) = ?")
+            }
+            // The text kept in the box makes an equation undefined.
+            _ if !c.reads(id).is_empty() => match equation_of_value(c, c.kind(id), id) {
+                Some(equation) => format!("{label}: {equation}"),
+                None => return,
+            },
+            _ => return,
+        };
+        let _ = self.replace_definition(&line, c.kind(id), None);
+    }
+
+    /// Reads the text of an input box as a new definition of the linked
+    /// object (`InputBoxProcessor.updateLinkedGeoNoErrorHandling`).
+    fn edit_input_box(&mut self, field: Id, source: &str, typed: bool) -> Result<(), String> {
         let c = self.construction();
         let link = c
             .editable_input_box_link(field)
-            .filter(|_| c.symbolic_mode(field))
-            .ok_or("the input box has no symbolic editor")?;
-        let label = c.label(link);
-        let source = if c.kind(link) == Kind::Text {
-            source
-        } else {
-            source.trim()
-        };
-        if c.input_box_temporary_text(field).is_none() && source == c.input_box_value_text(field) {
-            return Ok(());
+            .ok_or("the input box has no editor")?;
+        let symbolic = c.symbolic_mode(field);
+        let label = c.label(link).to_owned();
+        let kind = c.kind(link);
+        if kind == Kind::Text {
+            let line = format!("{label} = {}", literal(&source.replace('\u{2212}', "-")));
+            return self.replace_input(field, kind, line);
+        }
+        let flat_list = symbolic
+            && kind == Kind::List
+            && !c
+                .elements(link)
+                .is_some_and(|list| !list.is_empty() && list.is_matrix());
+        let source = plain_input(source, !flat_list);
+        let mut source = own_name_removed(&source, &label, kind).to_owned();
+        if source.is_empty() {
+            source.push('?');
+        }
+        if self
+            .construction
+            .input_box_refuses(&source, typed && symbolic)
+        {
+            return Err("an input box takes no command and no such name".into());
         }
         if matches!(
-            c.def(link),
+            self.construction.def(link),
             Def::Path(PathDef::On { .. } | PathDef::InRegion { .. })
         ) {
             let (x, y) = self
-                .probe_point(source)
+                .probe_point(&source)
                 .ok_or("expected point coordinates")?;
-            return self
-                .move_point(link, x, y)
-                .then_some(())
-                .ok_or_else(|| "could not move the point".into());
+            // false when the point stays where it was
+            self.move_point(link, x, y);
+            return Ok(());
         }
-        let source = if source.is_empty() && c.kind(link) != Kind::Text {
-            "?"
-        } else {
-            source
+        if kind == Kind::Angle && typed && source.bytes().all(|b| b.is_ascii_digit()) {
+            source.push('°');
+        }
+        let c = self.construction();
+        if !symbolic && matches!(kind, Kind::Number | Kind::Angle) {
+            if let Some((min, max)) = c.slider_interval(link) {
+                // `maybeClampInputForNumeric`
+                let rounding = c
+                    .appearance(field)
+                    .input_rounding
+                    .unwrap_or(c.number_rounding());
+                let value = self.read(&source)?.number(&self.construction);
+                match value {
+                    Some(value) if value < min => source = rounding.text(min),
+                    Some(value) if value > max => source = rounding.text(max),
+                    _ => {}
+                }
+            }
+        }
+        let c = self.construction();
+        let reads_itself = geo_kernel::expr::expression_names(&source)
+            .into_iter()
+            .any(|name| c.resolve_label(name) == Some(link));
+        if reads_itself
+            && c.reads(link).is_empty()
+            && matches!(
+                kind,
+                Kind::Number | Kind::Angle | Kind::Boolean | Kind::Point | Kind::Vector
+            )
+        {
+            // `Construction.replace` of an independent object that the new
+            // definition reads: it takes the value.
+            return self.set_value(&label, &source);
+        }
+        let free = c.reads(link).is_empty();
+        let number = c
+            .input_box_number(&source)
+            .filter(|_| free || kind == Kind::Point);
+        // `GeoElement.set` of an independent object: it keeps its kind and its
+        // slider, and takes the value with the typed definition.
+        source = match (kind, number) {
+            (Kind::Number, Some(value)) if value.is_nan() => "?".into(),
+            (Kind::Angle, Some(value)) if value.is_nan() => "?°".into(),
+            (Kind::Point, Some(value)) if value.is_nan() => "$point(?, ?)".into(),
+            (Kind::Number, Some(value))
+                if symbolic || c.number_rounding().for_editing().text(value) != source =>
+            {
+                format!("$saved({value}, {source})")
+            }
+            (Kind::Angle, Some(value)) if !is_degrees(&source) => {
+                format!("$saved({value} rad, {source})")
+            }
+            // a number becomes `(7, 0)`
+            (Kind::Point, Some(value)) => format!("$saved($point({value}, 0), {source})"),
+            _ => source,
         };
-        let line = match c.kind(link) {
-            Kind::Text => format!("{label} = {}", literal(source)),
+        let c = self.construction();
+        let line = match kind {
             Kind::Function | Kind::FunctionNVar => {
                 let variables = c.function_variable(link).unwrap_or("x");
                 format!("{label}({variables}) = {source}")
             }
-            Kind::Line
-                if find_top_level(source, '=').is_none()
-                    && !source.starts_with("Line(")
-                    && !source.starts_with("Line[") =>
-            {
+            Kind::Line if find_top_level(&source, '=').is_none() => {
                 format!("{label}: y = {source}")
             }
-            Kind::Line | Kind::Conic | Kind::Circle if find_top_level(source, '=').is_some() => {
-                format!("{label}: {source}")
+            kind if is_equation(kind) => format!("{label}: {source}"),
+            Kind::List if flat_list => format!("{label} = {{{source}}}"),
+            Kind::Vector if source.starts_with('(') && !label.starts_with(char::is_lowercase) => {
+                format!("{label} = Vector({source})")
             }
-            Kind::List if !source.starts_with('{') => format!("{label} = {{{source}}}"),
-            Kind::Vector if source.starts_with('(') => format!("{label} = Vector({source})"),
-            Kind::Angle if source.parse::<f64>().is_ok() => format!("{label} = ({source})°"),
             _ => format!("{label} = {source}"),
         };
-        self.outside_tool_use(|w| w.exec_lines_for_control(&[line], false, Some(field), false))
+        self.replace_input(field, kind, line)
+    }
+
+    /// Gives an object the definition `line`: in place, or in the place where
+    /// it was made. A line tries that place first, because no later
+    /// definition can go there after one made in place.
+    fn replace_definition(
+        &mut self,
+        line: &str,
+        kind: Kind,
+        field: Option<Id>,
+    ) -> Result<(), String> {
+        let notice = self.notice.clone();
+        let result = self.outside_tool_use(|w| {
+            let refused = || "this definition cannot be replaced in place".to_owned();
+            if kind == Kind::Line && w.redefine_by_replay(line, refused()).is_ok() {
+                return Ok(());
+            }
+            w.exec_lines_for_control(&[line.to_owned()], false, field, false)
+                .or_else(|error| w.redefine_by_replay(line, error))
+        });
+        if result.is_err() {
+            // The box shows a wrong text itself.
+            self.notice = notice;
+        }
+        result
+    }
+
+    fn replace_input(&mut self, field: Id, kind: Kind, line: String) -> Result<(), String> {
+        let before = self.copy(&self.log);
+        let c = &self.construction;
+        let label = c.label(field).to_owned();
+        // `RuleCollectionSymbolic`: a list keeps the kind of its elements
+        let form = |c: &geo_kernel::Construction, id: Id| {
+            let elements = (c.symbolic_mode(field) && kind == Kind::List)
+                .then(|| c.elements(id).filter(|list| !list.is_empty()))
+                .flatten();
+            (elements.map(element_kind), c.is_boolean_function(id))
+        };
+        let old = c.input_box_link(field).map(|id| form(c, id));
+        self.replace_definition(&line, kind, Some(field))?;
+        let c = &self.construction;
+        let kept = c
+            .id(&label)
+            .and_then(|id| c.input_box_link(id))
+            .is_some_and(|link| {
+                let (elements, condition) = form(c, link);
+                let (old_elements, old_condition) = old.unwrap_or_default();
+                input_kind(c.kind(link)) == input_kind(kind)
+                    && condition == old_condition
+                    && (elements.is_none()
+                        || elements == Some(old_elements.unwrap_or(Some(Kind::Number))))
+            });
+        if !kept {
+            self.restore(before)?;
+            return Err("the input box must keep the linked object's kind".into());
+        }
+        Ok(())
     }
 }
+
+/// The kinds without an undefined form: the text a box keeps makes them
+/// undefined.
+fn is_equation(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Line | Kind::Conic | Kind::Circle | Kind::ImplicitCurve
+    )
+}
+
+/// An angle is a number and a circle a conic to an input box.
+fn input_kind(kind: Kind) -> Kind {
+    match kind {
+        Kind::Angle => Kind::Number,
+        Kind::Circle => Kind::Conic,
+        kind => kind,
+    }
+}
+
+/// `GeoList.getElementType`: the one kind of all elements.
+fn element_kind(list: geo_kernel::expr::List<'_>) -> Option<Kind> {
+    use geo_kernel::expr::Element;
+    let mut kinds = list.iter().map(|item| match item {
+        Element::Value(kind, _) => input_kind(kind),
+        Element::Text(_) => Kind::Text,
+        Element::List(_) => Kind::List,
+    });
+    let first = kinds.next()?;
+    kinds.all(|kind| kind == first).then_some(first)
+}
+
+/// Whether `id` reads `target`, directly or through other objects.
+fn reads_through(c: &geo_kernel::Construction, id: Id, target: Id) -> bool {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut pending = c.reads(id);
+    while let Some(id) = pending.pop() {
+        if id == target {
+            return true;
+        }
+        if seen.insert(id) {
+            pending.extend(c.reads(id));
+        }
+    }
+    false
+}
+
+fn is_degrees(source: &str) -> bool {
+    source
+        .strip_suffix('°')
+        .is_some_and(|number| number.trim().parse::<f64>().is_ok())
+}
+
+/// The typed text as the parser of an input box reads it: no comma outside
+/// of brackets (`ParserPreprocessor.handleComma`) and no single space
+/// between two digits.
+fn plain_input(source: &str, commas: bool) -> String {
+    let source = source.trim();
+    let mut out = String::with_capacity(source.len());
+    let mut depth = 0i32;
+    let mut chars = source.chars().peekable();
+    let mut last = ' ';
+    while let Some(ch) = chars.next() {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ',' if commas && depth == 0 => continue,
+            ' ' if last.is_ascii_digit() && chars.peek().is_some_and(char::is_ascii_digit) => {
+                last = ch;
+                continue;
+            }
+            _ => {}
+        }
+        last = ch;
+        out.push(ch);
+    }
+    out
+}
+
+/// `a = 6` in the box of `a` is the definition `6`. A function has its
+/// name before the text already.
+fn own_name_removed<'a>(source: &'a str, label: &str, kind: Kind) -> &'a str {
+    if matches!(kind, Kind::Function | Kind::FunctionNVar) {
+        return source;
+    }
+    let Some(rest) = source.strip_prefix(label).map(str::trim_start) else {
+        return source;
+    };
+    let rest = rest
+        .strip_prefix(":=")
+        .or_else(|| rest.strip_prefix(':'))
+        .or_else(|| rest.strip_prefix('=').filter(|rest| !rest.starts_with('=')));
+    rest.map_or(source, str::trim_start)
+}
+
+/// The equation with the values a line or conic has now: a copy of it reads
+/// no object.
+pub(super) fn equation_of_value(
+    c: &geo_kernel::Construction,
+    kind: Kind,
+    source: Id,
+) -> Option<String> {
+    match (kind, c.value(source)) {
+        (Kind::Line, geo_kernel::Value::Line { a, b, c }) => {
+            Some(format!("({a}) x + ({b}) y = {}", -c))
+        }
+        (Kind::Conic | Kind::Circle, value)
+            if value.is_defined() && matches!(c.kind(source), Kind::Conic | Kind::Circle) =>
+        {
+            let [a, b, d, h, u, v] = c.conic(source)?.matrix;
+            Some(format!(
+                "({a}) x^2 + ({b}) y^2 + ({}) x y + ({}) x + ({}) y = {}",
+                2.0 * h,
+                2.0 * u,
+                2.0 * v,
+                -d
+            ))
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+#[path = "input_box_tests.rs"]
+mod entry_tests;
 
 #[cfg(test)]
 #[test]
@@ -110,11 +430,14 @@ fn symbolic_input_box_edits_the_definition_and_preserves_its_kind() {
     let id = c.id("field").unwrap();
     let number = c.id("number").unwrap();
     assert_eq!(c.input_box_value_text(id), "t + 1");
-    w.edit_symbolic_input_box(id, "t^2 - 1").unwrap();
+    w.submit_input_box(id, "t^2 - 1").unwrap();
     let c = w.construction();
     assert_eq!(c.value(c.id("b").unwrap()), geo_kernel::Value::Number(8.0));
     assert_eq!(c.input_box_value_text(id), "t² - 1");
-    assert!(w.edit_symbolic_input_box(number, "(3, 5)").is_err());
+    assert!(w.submit_input_box(number, "(3, 5)").is_err());
+    let c = w.construction();
+    assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Undefined);
+    assert!(w.undo());
     let c = w.construction();
     assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Number(1.0));
     assert!(w.undo());
@@ -127,7 +450,7 @@ fn an_invalid_symbolic_submission_is_reopened_and_undone() {
     let source = "a = 2\nb = 3 a\nfield = $inputBox(a, _)\n$symbolic(field, true)";
     let mut w = Workbench::from_script(source).unwrap();
     let field = w.construction().id("field").unwrap();
-    assert!(w.submit_symbolic_input_box(field, "2 +").is_err());
+    assert!(w.submit_input_box(field, "2 +").is_err());
     let c = w.construction();
     assert_eq!(c.input_box_temporary_text(field), Some("2 +"));
     assert_eq!(c.value(c.id("b").unwrap()), geo_kernel::Value::Undefined);
@@ -150,7 +473,7 @@ fn an_invalid_symbolic_submission_is_reopened_and_undone() {
         c.input_box_temporary_text(c.id("field").unwrap()),
         Some("2 +")
     );
-    w.submit_symbolic_input_box(field, "4").unwrap();
+    w.submit_input_box(field, "4").unwrap();
     assert_eq!(w.construction().input_box_value_text(field), "4");
     assert!(w.undo());
     assert_eq!(w.construction().input_box_value_text(field), "2 +");

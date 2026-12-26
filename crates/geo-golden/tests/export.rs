@@ -338,6 +338,7 @@ fn corpus() -> Vec<Case> {
                 | Step::Append { .. }
                 | Step::AnchorText { .. }
                 | Step::SetScript { .. }
+                | Step::SymbolicInput { .. }
                 | Step::Click { .. }
                 | Step::DragEnd { .. }
                 | Step::Look { .. }

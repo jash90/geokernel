@@ -1,0 +1,112 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-anglesymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = 30°",
+        "r = 2a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"45°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"20°+b°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"60°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(1,2)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"Angle((1,0),(0,0),(0,1))\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "p": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "p": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "p": { "type": "input_box", "defined": true, "text": "30°" },
+          "s": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "r": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "p": { "type": "input_box", "defined": true, "text": "30°" },
+          "s": { "type": "input_box", "defined": true, "text": "30°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "r": { "type": "angle", "defined": true, "value": 1.5707963267948966 },
+          "p": { "type": "input_box", "defined": true, "text": "45°" },
+          "s": { "type": "input_box", "defined": true, "text": "45°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": false },
+          "r": { "type": "angle", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.3839724354387525 },
+          "r": { "type": "angle", "defined": true, "value": 0.767944870877505 },
+          "p": { "type": "input_box", "defined": true, "text": "20° + b°" },
+          "s": { "type": "input_box", "defined": true, "text": "20° + b°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": false },
+          "r": { "type": "angle", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "r": { "type": "angle", "defined": true, "value": 2.0943951023931957 },
+          "p": { "type": "input_box", "defined": true, "text": "60°" },
+          "s": { "type": "input_box", "defined": true, "text": "60°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": false },
+          "r": { "type": "angle", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "(1,2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": false },
+          "r": { "type": "angle", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "Angle((1,0),(0,0),(0,1))" }
+        }
+      ]
+    }
+  ]
+}

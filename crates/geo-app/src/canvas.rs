@@ -2703,9 +2703,9 @@ fn input_box_name(c: &geo_kernel::Construction, id: Id) -> &str {
 
 fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &str) {
     let c = wb.construction();
-    let Some((id, link)) = c
+    let Some(id) = c
         .id(label)
-        .and_then(|id| Some((id, editable_input_box(c, id)?)))
+        .filter(|&id| editable_input_box(c, id).is_some())
     else {
         return;
     };
@@ -2713,35 +2713,15 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
         wb.clear_input_box_draft(label);
         return;
     }
-    if c.symbolic_mode(id) {
-        match wb.submit_symbolic_input_box(id, text) {
-            Ok(()) => {
-                let _ = wb.click(label, Some(text));
-            }
-            Err(error) => wb.notice = Some(error),
+    let symbolic = c.symbolic_mode(id);
+    match wb.submit_input_box(id, text) {
+        Ok(()) => wb.clear_input_box_draft(label),
+        Err(error) if symbolic => {
+            wb.notice = Some(error);
+            return;
         }
-        return;
-    }
-    let accepted = match c.def(link) {
-        geo_kernel::Def::Number(_) => {
-            geo_app_core::app::parse_number(text).is_some_and(|value| wb.set_number(link, value))
-        }
-        geo_kernel::Def::Angle(_) => {
-            geo_app_core::app::parse_number(text.trim().trim_end_matches('°'))
-                .is_some_and(|value| wb.set_number(link, value.to_radians()))
-        }
-        geo_kernel::Def::Boolean(_) => text
-            .trim()
-            .parse::<bool>()
-            .is_ok_and(|value| wb.set_boolean(link, value)),
-        _ => {
-            let literal = geo_kernel::script::text::literal(text);
-            wb.run_line(&format!("{} = {literal}", c.label(link)))
-                .is_ok()
-        }
-    };
-    if accepted {
-        wb.clear_input_box_draft(label);
+        // the box shows the wrong text, and its script runs all the same
+        Err(_) => {}
     }
     // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
     let _ = wb.click(label, Some(text));

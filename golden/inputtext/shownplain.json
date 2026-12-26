@@ -1,0 +1,249 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-shownplain-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = 3b",
+        "c = Slope(Line((0, 0), (1, 2)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"b - 5\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3b" },
+          "s": { "type": "input_box", "defined": true, "text": "3b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3b" },
+          "s": { "type": "input_box", "defined": true, "text": "3b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": -3.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "b - 5" },
+          "s": { "type": "input_box", "defined": true, "text": "b - 5" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-shownplain-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "c = b + 0.123456789"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"b + 0.123456789\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"0.123456789 b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"1000000.123456 b\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 0.123456789" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 0.12" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 0.12" },
+          "s": { "type": "input_box", "defined": true, "text": "b + 0.123456789" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 0.12" },
+          "s": { "type": "input_box", "defined": true, "text": "b + 0.123456789" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 0.12" },
+          "s": { "type": "input_box", "defined": true, "text": "b + 0.123456789" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 0.246913578 },
+          "p": { "type": "input_box", "defined": true, "text": "0.12b" },
+          "s": { "type": "input_box", "defined": true, "text": "0.123456789b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2000000.246912 },
+          "p": { "type": "input_box", "defined": true, "text": "1000000.12b" },
+          "s": { "type": "input_box", "defined": true, "text": "1000000.123456b" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-shownplain-003",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "P = (1.123456789, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(P)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(P)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"(b, 1.123456789)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"(1/3, 1.123456789)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"(1.123456789, 2)\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 1.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "(b, 1.123456789)" },
+          "s": { "type": "input_box", "defined": true, "text": "(b, 1.123456789)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 0.3333333333333333, "y": 1.123456789 },
+          "p": { "type": "input_box", "defined": true, "text": "(1 / 3, 1.123456789)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1 / 3, 1.123456789)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.123456789, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1.123456789, 2)" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-shownplain-004",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = 30.123456°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"20.123456°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"b 1.123456°\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5257534892796409 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5257534892796409 },
+          "p": { "type": "input_box", "defined": true, "text": "30.123456°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5257534892796409 },
+          "p": { "type": "input_box", "defined": true, "text": "30.12°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5257534892796409 },
+          "p": { "type": "input_box", "defined": true, "text": "30.12°" },
+          "s": { "type": "input_box", "defined": true, "text": "30.123456°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.5257534892796409 },
+          "p": { "type": "input_box", "defined": true, "text": "30.12°" },
+          "s": { "type": "input_box", "defined": true, "text": "30.123456°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.351220564080208 },
+          "p": { "type": "input_box", "defined": true, "text": "20.12°" },
+          "s": { "type": "input_box", "defined": true, "text": "20.123456°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.03921601240257083 },
+          "p": { "type": "input_box", "defined": true, "text": "b * 1.12°" },
+          "s": { "type": "input_box", "defined": true, "text": "b * 1.123456°" }
+        }
+      ]
+    }
+  ]
+}

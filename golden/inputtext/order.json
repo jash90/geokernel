@@ -1,0 +1,76 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-order-001",
+      "group": "inputtext",
+      "script": [
+        "a = 5",
+        "b = 2",
+        "c = a + b",
+        "r = a + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "SetValue(p, \"b + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"c\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"r\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"3\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 7.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 7.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 7.0 },
+          "r": { "type": "number", "defined": true, "value": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 1" }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "r": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" }
+        }
+      ]
+    }
+  ]
+}
