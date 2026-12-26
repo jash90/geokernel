@@ -1865,8 +1865,19 @@ fn a_locus_through_tangents_follows_the_recorded_events() {
         }
         replayed += 1;
         // The window keeps the samples of a locus for a small zoom, and the
-        // recorder zooms to a rectangle in a view of 800 x 600.
-        let ends = name.contains("_wheel") || name.ends_with("_corners");
+        // recorder shows bounds and hides axes in a view of 800 x 600. Where
+        // a point comes near its circle, the ninth digit of a sample differs.
+        let ends = [
+            "_wheel",
+            "_corners",
+            "_drag_axis",
+            "_zoom_tool",
+            "_bound",
+            "_nested",
+        ]
+        .iter()
+        .any(|part| name.contains(part))
+            || name.ends_with("_axes");
         for idle in [false, true] {
             let out = replay(case, idle, "ours").unwrap_or_else(|error| panic!("{name}: {error}"));
             let mut diffs = Vec::new();
@@ -1898,7 +1909,7 @@ fn a_locus_through_tangents_follows_the_recorded_events() {
             mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
         }
     }
-    assert_eq!(replayed, 34);
+    assert_eq!(replayed, 63);
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
 

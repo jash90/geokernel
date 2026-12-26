@@ -514,6 +514,49 @@ cases += [
     locus("hide_other", typed("SetVisibleInView(Z, 1, false)"), extra=["Z = (5, 5)"]),
 ]
 
+nested = ["a = Slider(-5, 5, 0.1)", "O = (0, 0)", "Q = (2, 1)", "P = (a + 2, 0.5)", "c = Circle(O, 1)",
+          "g = Tangent(P, c)", "S = Reflect(Q, g_1)", "k = Circle(Q, 0.5)", "h = Tangent(S, k)",
+          "R = Reflect(O, h_1)", "L = Locus(R, a)"]
+for name, lines in {
+    "axes_ratio": ["SetAxesRatio(1, 2)"],
+    "axes_ratio_same": ["SetAxesRatio(1, 1)"],
+    "standard_view": ["ZoomIn()"],
+    "standard_view_after_pan": ["Pan(40, 30)", "ZoomIn()", "ZoomIn()"],
+    "standard_view_after_ratio": ["SetAxesRatio(1, 2)", "ZoomIn()"],
+    "axes": ["ShowAxes(false)"],
+    "rename_center": ['Rename(O, "N")'],
+    "trace": ["SetTrace(O, true)"],
+    "point_style": ["SetPointStyle(O, 1)"],
+    "tooltip": ["SetTooltipMode(O, 1)"],
+    "visible": ["SetVisibleInView(O, 1, false)"],
+    "condition": ["SetConditionToShowObject(O, true)"],
+    "trace_image": ["SetTrace(R, true)"],
+    "looks": ['SetColor(O, "red")', "SetFixed(O, true)", "SetPointSize(O, 7)"],
+    "bound": ["j = 6", "ZoomIn(-j, -5, 6, 5)", "SetValue(j, 7)"],
+    "bounds": ["j = 6", "ZoomIn(-j, -5, j, 5)", "SetValue(j, 7)"],
+    "retype_center": ["O = (0, 0.5)"],
+    "retype_circle": ["c = Circle(O, 1.5)"],
+    "retype_image": ["R = Reflect(Q, g_2)"],
+    "retype_image_deep": ["R = Midpoint(Q, Reflect(Q, g_1))"],
+}.items():
+    cases.append(locus(name, *map(typed, lines), set_q))
+bound = [typed("j = 6"), typed("ZoomIn(-j, -5, 6, 5)")]
+move_view, zoom_in = (event(0, "select_tool", mode=mode) for mode in (40, 41))
+tap = [pointer(0, kind, -4, -3.01) for kind in ("down", "up")]
+cases += [
+    locus("bound_resize", bound, resized[0], set_q),
+    locus("retype_point_dependent", typed("Q = Midpoint(O, (6, 4))"), typed("SetValue(O, (0, 0.5))")),
+    locus("drag_axis", move_view, dragged((3, 0.01), (4, 0.01)), set_q),
+    locus("drag_axis_two_moves", move_view, dragged((3, 0.01), (4, 0.01), (5, 0.01)), set_q),
+    locus("zoom_tool_click", zoom_in, tap, set_q),
+    locus("zoom_tool_rectangle", zoom_in, dragged((-4, 3.99), (2, -0.81)), set_q),
+    *(dict(locus("nested_" + name, *events), initial_script=nested) for name, events in {
+        "set_point": [set_q],
+        "set_center": [typed("SetValue(O, (0.3, 0.2))"), typed("SetValue(O, (0.6, 0.4))")],
+        "pan": [typed("Pan(40, 30)"), set_q],
+    }.items()),
+]
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

@@ -7865,6 +7865,1032 @@
         "Q",
         "L"
       ]
+    },
+    {
+      "name": "tangent_locus_axes_ratio",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetAxesRatio(1, 2)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_axes_ratio_same",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetAxesRatio(1, 1)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_standard_view",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "ZoomIn()"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_standard_view_after_pan",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "Pan(40, 30)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "ZoomIn()"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "ZoomIn()"
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_standard_view_after_ratio",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetAxesRatio(1, 2)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "ZoomIn()"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_axes",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "ShowAxes(false)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_rename_center",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "Rename(O, \"N\")"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_trace",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetTrace(O, true)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_point_style",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetPointStyle(O, 1)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_tooltip",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetTooltipMode(O, 1)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_visible",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetVisibleInView(O, 1, false)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_condition",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetConditionToShowObject(O, true)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_trace_image",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetTrace(R, true)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_looks",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetColor(O, \"red\")"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetFixed(O, true)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetPointSize(O, 7)"
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_bound",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "j = 6"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "ZoomIn(-j, -5, 6, 5)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetValue(j, 7)"
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_bounds",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "j = 6"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "ZoomIn(-j, -5, j, 5)"
+        },
+        {
+          "t": 200,
+          "type": "command",
+          "input": "SetValue(j, 7)"
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_retype_center",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "O = (0, 0.5)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_retype_circle",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "c = Circle(O, 1.5)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_retype_image",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "R = Reflect(Q, g_2)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_retype_image_deep",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "R = Midpoint(Q, Reflect(Q, g_1))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_bound_resize",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "j = 6"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "ZoomIn(-j, -5, 6, 5)"
+        },
+        {
+          "t": 200,
+          "type": "resize_canvas",
+          "width": 900,
+          "height": 760
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_retype_point_dependent",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "Q = Midpoint(O, (6, 4))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(O, (0, 0.5))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_drag_axis",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "select_tool",
+          "mode": 40
+        },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            3,
+            0.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            4,
+            0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            0.01
+          ]
+        },
+        {
+          "t": 400,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_drag_axis_two_moves",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "select_tool",
+          "mode": 40
+        },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            3,
+            0.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            4,
+            0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_move",
+          "pos": [
+            5,
+            0.01
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.01
+          ]
+        },
+        {
+          "t": 500,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_zoom_tool_click",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "select_tool",
+          "mode": 41
+        },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            -3.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            -3.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_zoom_tool_rectangle",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "c = Circle(O, 1)",
+        "P = (a + 2, 0.5)",
+        "g = Tangent(P, c)",
+        "Q = (2, 1)",
+        "R = Reflect(Q, g_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "select_tool",
+          "mode": 41
+        },
+        {
+          "t": 100,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            -0.81
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -0.81
+          ]
+        },
+        {
+          "t": 400,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_nested_set_point",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "Q = (2, 1)",
+        "P = (a + 2, 0.5)",
+        "c = Circle(O, 1)",
+        "g = Tangent(P, c)",
+        "S = Reflect(Q, g_1)",
+        "k = Circle(Q, 0.5)",
+        "h = Tangent(S, k)",
+        "R = Reflect(O, h_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_nested_set_center",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "Q = (2, 1)",
+        "P = (a + 2, 0.5)",
+        "c = Circle(O, 1)",
+        "g = Tangent(P, c)",
+        "S = Reflect(Q, g_1)",
+        "k = Circle(Q, 0.5)",
+        "h = Tangent(S, k)",
+        "R = Reflect(O, h_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "SetValue(O, (0.3, 0.2))"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(O, (0.6, 0.4))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
+    },
+    {
+      "name": "tangent_locus_nested_pan",
+      "tool_mode": 0,
+      "initial_script": [
+        "a = Slider(-5, 5, 0.1)",
+        "O = (0, 0)",
+        "Q = (2, 1)",
+        "P = (a + 2, 0.5)",
+        "c = Circle(O, 1)",
+        "g = Tangent(P, c)",
+        "S = Reflect(Q, g_1)",
+        "k = Circle(Q, 0.5)",
+        "h = Tangent(S, k)",
+        "R = Reflect(O, h_1)",
+        "L = Locus(R, a)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "command",
+          "input": "Pan(40, 30)"
+        },
+        {
+          "t": 100,
+          "type": "command",
+          "input": "SetValue(Q, (3, 2))"
+        }
+      ],
+      "observe": [
+        "Q",
+        "L"
+      ]
     }
   ]
 }
