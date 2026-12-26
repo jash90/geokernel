@@ -3,7 +3,8 @@
 Each case builds a construction and names one object. KindHits records
 whether the reference shows the object in the graphics view, which pixels
 of a 400 x 400 view (origin at 200, 200, 50 pixels a unit) hit it, and its
-value and algebra texts. Run `harness.sh kind-hits` (in the pinned
+value and algebra texts. The options of a case are described in
+KindHits.java. Run `harness.sh kind-hits` (in the pinned
 container) afterwards.
 """
 
@@ -14,7 +15,7 @@ CASES = []
 LABELS = []
 
 
-def case(topic, script, target, note):
+def case(topic, script, target, note, **options):
     n = sum(1 for c in CASES if c["topic"] == topic) + 1
     CASES.append({
         "id": f"kindhits-{topic}-{n:03d}",
@@ -22,6 +23,7 @@ def case(topic, script, target, note):
         "script": script,
         "target": target,
         "note": note,
+        **options,
     })
 
 
