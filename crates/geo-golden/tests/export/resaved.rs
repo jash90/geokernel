@@ -141,6 +141,24 @@ fn an_intersection_saves_its_points_without_a_name() {
     }
 }
 
+/// `GeoFunction.initStringBuilder`: the text of a function that was typed as
+/// an equation starts with its label.
+#[test]
+fn a_function_typed_as_an_equation_is_saved_with_its_label() {
+    let wb = saved_case(&case("saved-openfiles-005"));
+    let recorded = recorded_xml("saved-openfiles-005");
+    for wb in [reopened("equations", &wb), wb] {
+        let xml = exported_xml(&wb);
+        for label in ["f_1", "f_3", "f_6"] {
+            let spaces = |text: Vec<String>| text[0].replace(['(', ')', ' ', '*'], "");
+            let (ours, theirs) = (definition(&xml, label), definition(&recorded, label));
+            assert_eq!(spaces(ours), spaces(theirs));
+        }
+        // A line and a parabola have none.
+        assert!(definition(&xml, "f_4")[0].starts_with("y = "));
+    }
+}
+
 /// `CmdFunction` makes a condition of the interval; only a file still has the
 /// command.
 #[test]

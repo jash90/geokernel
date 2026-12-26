@@ -1286,6 +1286,20 @@ impl Writer<'_> {
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
         }
+        // `GeoFunction.initStringBuilder`: the text of a function that was typed
+        // as an equation starts with its label.
+        if c.kind(id) == Kind::Function && lhs == label {
+            let equals = crate::convert::defining_equals(source);
+            if let Some(at) = equals.filter(|&at| source[..at].trim() == "y") {
+                let (equation, body) = (syntax(source)?, source[at + 1..].trim());
+                let text = if c.reads(id).is_empty() {
+                    format!("{label}: {equation}")
+                } else {
+                    format!("{label}(x) = {body}")
+                };
+                return self.expression(id, &text);
+            }
+        }
         // Only a function on an interval from an old file is still a command.
         if let Some((variable, condition)) = source::interval_condition(c, source) {
             return self.expression(id, &format!("{label}({variable}) = {condition}"));

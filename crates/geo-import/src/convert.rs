@@ -4050,7 +4050,7 @@ fn legacy_function_list(rhs: String) -> String {
 /// The byte index of the `=` that separates a signature from a body: one
 /// outside texts and brackets that is no part of `<=`, `>=`, `==`, `!=` or
 /// `:=`.
-fn defining_equals(exp: &str) -> Option<usize> {
+pub(crate) fn defining_equals(exp: &str) -> Option<usize> {
     let mut depth = 0usize;
     let mut quoted = false;
     let mut previous = ' ';
