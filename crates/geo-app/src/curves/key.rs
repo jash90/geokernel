@@ -48,7 +48,13 @@ impl Closure {
         while let Some(a) = stack.pop() {
             if a != id && seen.insert(a) {
                 ids.push(a);
-                stack.extend(c.reads(a));
+                // all that is read of these is their value
+                if !matches!(
+                    c.value(a),
+                    Value::Number(_) | Value::Bool(_) | Value::Point { .. }
+                ) {
+                    stack.extend(c.reads(a));
+                }
             }
         }
         let prints = std::iter::once(id)

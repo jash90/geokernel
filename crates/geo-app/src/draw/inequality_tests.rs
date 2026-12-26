@@ -232,6 +232,21 @@ fn a_picture_has_every_region() {
     assert_eq!(fills(&shapes, Pos2::new(x as f32, y as f32)), 40);
 }
 
+/// The value of the point is all that the region reads of the curve.
+#[test]
+fn a_region_that_reads_a_point_of_a_curve_is_kept() {
+    let work = |script: &str| {
+        let mut w = Window::new(Workbench::from_script(script).unwrap());
+        w.settled();
+        let before = geo_kernel::expr::work_done();
+        w.frame();
+        geo_kernel::expr::work_done() - before
+    };
+    let point = "i: x^3 + y^3 = 1\nP = Point(i)\n";
+    let region = "r(x, y) = y > sin(x) + y(P) / 100 && y < cos(x) + 1";
+    assert_eq!(work(&format!("{point}{region}")), work(point));
+}
+
 /// Regions that share the work of a frame take turns while a value they all
 /// read changes in every frame.
 #[test]
