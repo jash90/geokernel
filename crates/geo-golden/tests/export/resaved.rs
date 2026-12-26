@@ -143,6 +143,27 @@ fn an_intersection_saves_its_points_without_a_name() {
     }
 }
 
+/// `AlgoIntersectLineConic.initElements`
+#[test]
+fn a_tangent_has_one_point_in_the_file() {
+    let wb = document(&[
+        "F = (-3, 0)",
+        "G = (3, 0)",
+        "P = (0, 4)",
+        "k = Ellipse(F, G, P)",
+        "Q = (7, 5)",
+        "t = Tangent(Q, k)",
+        "S = Intersect(t_{1}, k)",
+        "r = Line(F, P)",
+        "T = Intersect(r, k)",
+    ]);
+    for wb in [reopened("tangent", &wb), wb] {
+        let xml = exported_xml(&wb);
+        assert!(xml.contains(r#"<output a0="S"/>"#), "{xml}");
+        assert!(xml.contains(r#"<output a0="T_{1}" a1="T_{2}"/>"#), "{xml}");
+    }
+}
+
 /// `GeoFunction.initStringBuilder`: the text of a function that was typed as
 /// an equation starts with its label.
 #[test]

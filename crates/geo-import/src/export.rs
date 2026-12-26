@@ -1542,7 +1542,7 @@ impl Writer<'_> {
         // also one without a name.
         if let ("Intersect", [_, _], Some(&id)) = (name, inputs, outputs.first()) {
             let points = match self.c.def(id) {
-                Def::IntersectLineConic(_) => 2,
+                Def::IntersectLineConic(def) => def.output_count(self.c),
                 Def::IntersectConics(_) => 4,
                 _ => 0,
             };

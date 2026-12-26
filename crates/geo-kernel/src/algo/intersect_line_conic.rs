@@ -136,6 +136,12 @@ impl LineConicDef {
             })
     }
 
+    /// `AlgoIntersectLineConic.initElements`: a line that is a tangent of the
+    /// conic meets it in one point.
+    pub fn output_count(self, c: &Construction) -> usize {
+        2 - usize::from(self.tangent(c).is_some())
+    }
+
     pub(super) fn hidden_parents(self, c: &Construction) -> Vec<Id> {
         let def = if c.kind(self.conic) == Kind::Circle {
             Def::IntersectLineCircle {
