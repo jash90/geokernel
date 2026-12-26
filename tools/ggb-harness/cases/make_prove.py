@@ -873,5 +873,15 @@ proof("longformula", TRI + ["D = Midpoint(B, C)", "s = Segment(A, B)", "t = Segm
                             "u = Segment(A, D)", "v = Segment(B, D)"],
       "s^2 + t^2 == 2u^2 + 2v^2")
 
+# A segment that cancels out, a difference that is zero, and one segment alone.
+cases.topic("cancelled")
+for statement in ("s + t - s == u", "s + t - s == 2u", "s - s == 0", "s + t == s", "0 / s == 0",
+                  "(s / t) / (u / t) == 1", "(t - s) / (t - u) == 1", "s / (s - u) == 1",
+                  "s / (s - u) == t / (s - u)", "(s - u) / (s - u) == 1", "t / (t - 2s) == 0",
+                  "2t == 0", "t / 2 == 0", "s^2 == 0", "t == 0", "s / t == 0", "s t == 0",
+                  "s^0 == 1", "s == t * 0", "s (t - 2s) / (t - 2s) == u"):
+    proof("cancelled", HALF, statement)
+proof("cancelled", HALF + ["a = 2s"], "a == a")
+proof("cancelled", HALF + ["a = 2s", "c = 3s"], "a + s == 1c")
 
 cases.write()

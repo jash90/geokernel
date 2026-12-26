@@ -1088,9 +1088,17 @@ impl System {
         if n == 0 || 2 * n > MAX_VARS {
             return None;
         }
-        // A segment that cancels out makes the reference's reading fail.
-        if (0..n).any(|i| !difference.uses_var(i)) {
-            return None;
+        if difference.is_zero() {
+            self.fixed_coordinates = self.fixed_coordinates.min(2);
+            return Some(vec![difference]);
+        }
+        // The reference has no answer for one segment, or a power of it,
+        // that is zero, whatever else cancelled.
+        if let [(m, _)] = difference.terms.as_slice() {
+            if (0..n).filter(|&i| m.0[i] != 0).count() == 1 {
+                self.unknown = true;
+                return None;
+            }
         }
         let mut ideal = vec![difference.clone()];
         for i in 0..n {

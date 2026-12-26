@@ -1263,13 +1263,18 @@ mod tests {
     }
 
     #[test]
-    fn a_segment_that_cancels_out_leaves_the_formula_undecided() {
-        let iso = "A = (0, 0)\nB = (4, 0)\nf = PerpendicularBisector(A, B)\nP = Point(f)\n\
-                   s = Segment(P, A)\nt = Segment(P, B)\n";
-        assert_eq!(
-            outcome(&format!("{iso}b = s + t == s"), Question::Prove),
-            Outcome::Undecided
-        );
+    fn a_segment_that_cancels_out_does_not_stop_the_proof() {
+        for (statement, expected) in [
+            ("s + t - s == 2u", Outcome::True(Vec::new())),
+            ("s + t - s == u", Outcome::False),
+            ("s - s == 0", Outcome::True(Vec::new())),
+            ("s t == 0", Outcome::False),
+            // One segment alone that is zero.
+            ("s + t == s", Outcome::Unknown),
+            ("t / 2 == 0", Outcome::Unknown),
+        ] {
+            assert_eq!(half(statement), expected, "{statement}");
+        }
     }
 
     #[test]
