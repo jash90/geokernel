@@ -1,0 +1,44 @@
+{
+  "schema": 2,
+  "id": "saved-window-look-001",
+  "script": [
+    "show = true",
+    "f(x) = x^2",
+    "l: y = 2x",
+    "bars = BarChart({1, 2}, {2, 4}, 1)",
+    "area = Integral(f, 0, 1)",
+    "slope = Slope(l)",
+    "n = 5",
+    "d = n + 1",
+    "b = true",
+    "c = n > 1"
+  ],
+  "objects": {
+    "show": { "type": "boolean", "defined": true, "value": true },
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, 64.0],
+        [-4.0, 16.0],
+        [-2.0, 4.0],
+        [-1.0, 1.0],
+        [-0.5, 0.25],
+        [0.0, 0.0],
+        [0.5, 0.25],
+        [1.0, 1.0],
+        [2.0, 4.0],
+        [4.0, 16.0],
+        [8.0, 64.0]
+      ]
+    },
+    "l": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+    "bars": { "type": "number", "defined": true, "value": 6.0 },
+    "area": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+    "slope": { "type": "number", "defined": true, "value": 2.0 },
+    "n": { "type": "number", "defined": true, "value": 5.0 },
+    "d": { "type": "number", "defined": true, "value": 6.0 },
+    "b": { "type": "boolean", "defined": true, "value": true },
+    "c": { "type": "boolean", "defined": true, "value": true }
+  }
+}

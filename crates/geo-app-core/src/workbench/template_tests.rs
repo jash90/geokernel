@@ -15,7 +15,7 @@ fn documents() -> Vec<(String, String)> {
         .collect()
 }
 
-fn recorded(name: &str) -> Workbench {
+pub(super) fn recorded(name: &str) -> Workbench {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
     let file = ["xml", "ggb"]
         .map(|kind| format!("{dir}/{name}.{kind}"))
@@ -29,7 +29,7 @@ fn recorded(name: &str) -> Workbench {
 }
 
 /// The document after a save and a new start.
-fn reopened(wb: &Workbench) -> Workbench {
+pub(super) fn reopened(wb: &Workbench) -> Workbench {
     let mut again = Workbench::default();
     again
         .load_bytes(&wb.export_ggb(None).unwrap(), "file.ggb")
@@ -41,34 +41,12 @@ fn reopened(wb: &Workbench) -> Workbench {
 /// objects, the property, the value here and the one recorded.
 #[rustfmt::skip]
 const LEFT: &[(&str, &str, Field, &str, &str)] = &[
-    // GeoGebra writes no colour of a number or an angle after a template
-    // (`GeoElement.isColorSet`), so the template's colour is gone when the
-    // file is opened again.
-    ("04", "a a2", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
-    ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("12", "n m", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("13", "n", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("18", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("16", "a1", Field::Color, "#0A6E3C", "#1C1C1F"),
-    ("16", "angle1 w1", Field::Color, "#6E0A3C", "#006400"),
     // The automatic colours go on from document to document in GeoGebra.
     ("05", "f", Field::Color, "#9933FF", "#666666"),
     ("05", "f2", Field::Color, "#666666", "#993300"),
     ("18", "f", Field::Color, "#C75000", "#666666"),
-    // Of a number that is not drawn GeoGebra writes the value only (and the
-    // way it moves, once a script has set it), and of such an angle no line
-    // style and no size of the arc.
-    ("04", "n", Field::Color, "#A8C48A", "#1C1C1F"),
-    ("04", "n", Field::FillOpacity, "75", "10"),
-    ("04", "n", Field::LabelMode, "2", "1"),
-    ("04", "n", Field::Tooltip, "3", "0"),
-    ("04", "n", Field::Selectable, "false", "true"),
+    // GeoGebra writes the way a number moves once a script has set it.
     ("21", "n", Field::AnimationMode, "0", "3"),
-    ("04", "t", Field::Thickness, "4", "5"),
-    ("04", "t", Field::AngleRadius, "55", "30"),
-    // The opacity of a list of points, which no one sees.
-    ("06", "pts", Field::FillOpacity, "75", "0"),
     // GeoGebra makes an input box auxiliary when it opens the file before
     // the template.
     ("08", "field", Field::Auxiliary, "false", "true"),
@@ -83,11 +61,29 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     ("16", "menu1", Field::ShowLabel, "false", "true"),
 ];
 
+/// What a template gives and no file keeps: a colour that no one chose for the
+/// number or the angle (`GeoElement.isColorSet`), and the line and the arc of an
+/// angle that is not drawn.
+#[rustfmt::skip]
+const NOT_SAVED: &[(&str, &str, Field, &str, &str)] = &[
+    ("04", "a a2 n", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
+    ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("12", "n m", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("13", "n", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("18", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("16", "a1", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("16", "angle1 w1", Field::Color, "#6E0A3C", "#006400"),
+    ("04", "t", Field::Thickness, "4", "5"),
+    ("04", "t", Field::AngleRadius, "55", "30"),
+];
+
 /// The values, the pictures and the properties that differ. Before a save
 /// (`live`) neither a property that no window shows counts, nor the place of
 /// a check box or an input box: in the corner it is not written, and opening
-/// the file gives it the place of a new one.
-fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
+/// the file gives it the place of a new one. A file has no layer of a number
+/// that is not drawn either.
+pub(super) fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
     let has = |wb: &Workbench, field: Field, id| {
         let style = wb.saved_style(wb.construction.label(id));
         field.supports_with(&wb.construction, style, id)
@@ -118,6 +114,7 @@ fn different(here: &Workbench, there: &Workbench, live: bool) -> Vec<String> {
             let skipped = match field {
                 Field::SliderTrackColor => !shown,
                 Field::PositionX | Field::PositionY => live && (control || !shown),
+                Field::Layer => live && !(shown && has(here, Field::Condition, own)),
                 _ => live && !shown,
             };
             let value = here.property_value(own, field);
@@ -134,19 +131,21 @@ fn line(label: &str, field: Field, value: &str, recorded: &str) -> String {
     format!("{label} {field:?} {value:?} recorded {recorded:?}")
 }
 
-const NOTHING: Vec<String> = Vec::new();
+pub(super) const NOTHING: Vec<String> = Vec::new();
 
 #[test]
 fn a_template_leaves_every_object_as_recorded() {
     let template = recorded("saved-template-001");
-    let mut left: Vec<String> = LEFT
-        .iter()
-        .flat_map(|&(n, labels, field, value, recorded)| {
-            labels
-                .split(' ')
-                .map(move |label| format!("{n} {}", line(label, field, value, recorded)))
-        })
-        .collect();
+    let [mut left, not_saved] = [LEFT, NOT_SAVED].map(|rows| {
+        let lines = rows
+            .iter()
+            .flat_map(|&(n, labels, field, value, recorded)| {
+                labels
+                    .split(' ')
+                    .map(move |label| format!("{n} {}", line(label, field, value, recorded)))
+            });
+        lines.collect::<Vec<String>>()
+    });
     let mut all = Vec::new();
     // A script that sets a number leaves the old definition in the window,
     // with a template or without.
@@ -166,7 +165,8 @@ fn a_template_leaves_every_object_as_recorded() {
         };
         all.extend(named(different(&reopened(&wb), &there, false)));
         let live: Vec<String> = named(different(&wb, &there, true))
-            .filter(|line| !left.contains(line) && line != old_definition)
+            .filter(|line| !left.contains(line) && !not_saved.contains(line))
+            .filter(|line| line != old_definition)
             .collect();
         assert_eq!(live, NOTHING, "before a save");
     }
@@ -191,7 +191,7 @@ fn objects_typed_after_a_template_take_its_styles() {
     let mut wb = recorded("saved-template-019");
     wb.apply_template(&recorded("saved-template-001"), &[]);
     let mut there = recorded("saved-template-016");
-    for line in typed_after() {
+    for line in typed_in("saved-template-016", "steps") {
         let line = line.replace('2', "3");
         wb.run_line(&line).unwrap();
         there.run_line(&line).unwrap();
@@ -212,15 +212,22 @@ fn objects_typed_after_a_template_take_its_styles() {
     );
 }
 
-/// The lines that case 016 types after the template.
-fn typed_after() -> Vec<String> {
+/// A recorded case.
+pub(super) fn case_of(id: &str) -> serde_json::Value {
     let file = "/../../tools/ggb-harness/saved/saved.json";
     let text = std::fs::read_to_string(format!("{}{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let all: serde_json::Value = serde_json::from_str(&text).unwrap();
     let cases = all["cases"].as_array().unwrap();
-    let case = cases.iter().find(|case| case["id"] == "saved-template-016");
-    let steps = case.unwrap()["steps"].as_array().unwrap();
-    let lines = steps.iter().filter_map(|step| step["input"].as_str());
+    cases.iter().find(|case| case["id"] == id).unwrap().clone()
+}
+
+/// The lines that a recorded case types, in its script or in its steps.
+pub(super) fn typed_in(id: &str, part: &str) -> Vec<String> {
+    let case = case_of(id);
+    let steps = case[part].as_array().unwrap();
+    let lines = steps
+        .iter()
+        .filter_map(|step| step.as_str().or(step["input"].as_str()));
     lines.map(str::to_owned).collect()
 }
 

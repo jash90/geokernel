@@ -19,12 +19,18 @@ pub struct Appearance {
     pub point_style: Option<i32>,
     pub line_type: Option<i32>,
     pub line_opacity: Option<i32>,
+    /// `typeHidden` of `<lineStyle>`, which only the 3D view draws.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden_line_type: Option<i32>,
     #[serde(with = "saved_opacity")]
     pub fill_opacity: Option<f64>,
     pub fill: Option<FillStyle>,
     /// The fill read from a construction file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_fill: Option<SavedFill>,
+    /// The colour a template gave a number or an angle.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub template_color: Option<TemplateColor>,
     pub text_background: Option<[u8; 4]>,
     /// The foreground read from the file, available to commands such as TableText.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,6 +270,15 @@ pub struct SavedFill {
     pub style: Option<FillStyle>,
 }
 
+/// The colour a template or a default style left a number or an angle, and
+/// whether the view drew it then. While both stay, no colour was chosen for the
+/// object (`GeoElement.isColorSet`) and a file does not name it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TemplateColor {
+    pub color: [u8; 3],
+    pub drawn: bool,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DynamicColor {
@@ -372,9 +387,11 @@ static DEFAULT: Appearance = Appearance {
     point_style: None,
     line_type: None,
     line_opacity: None,
+    hidden_line_type: None,
     fill_opacity: None,
     fill: None,
     saved_fill: None,
+    template_color: None,
     text_background: None,
     saved_foreground: None,
     angle_radius: None,
@@ -495,6 +512,37 @@ impl Construction {
             || angle.radius(scale),
             |cap| angle.radius_with_cap(scale, f64::from(cap.clamp(10, 100))),
         )
+    }
+
+    /// The colour the object has now, for [`Appearance::template_color`].
+    pub fn as_template_color(&self, id: Id) -> Option<TemplateColor> {
+        Some(TemplateColor {
+            color: self.drawing_style(id).color?,
+            drawn: self.has_slider_bounds(id) || self.is_drawn_number(id),
+        })
+    }
+
+    /// Whether the number or the angle still has the colour a template gave
+    /// it. A colour that depends on numbers was chosen, and one that went to
+    /// an object of another kind counts as chosen.
+    pub fn keeps_template_color(&self, id: Id) -> bool {
+        let look = self.appearance(id);
+        matches!(self.kind(id), Kind::Number | Kind::Angle)
+            && look.dynamic.channels.iter().all(Option::is_none)
+            && look.template_color.is_some()
+            && look.template_color == self.as_template_color(id)
+    }
+
+    /// A chart, an area or a slope: a number the view draws that is no slider
+    /// (`GeoNumeric.isFillable`, a drawn number with a drawing algorithm).
+    pub fn is_drawn_number(&self, id: Id) -> bool {
+        use crate::algo::measure::MeasureDef;
+        self.kind(id) == Kind::Number
+            && (self.is_function_area(id)
+                || matches!(
+                    self.def(id),
+                    Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
+                ))
     }
 
     pub fn appearance(&self, id: Id) -> &Appearance {
@@ -628,7 +676,7 @@ impl Construction {
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
                 let mut animation = Animation::saved(step, playback.speed, mode, playback.playing);
                 if let Some(previous) = self.animations.get(&id) {
-                    animation.resume_direction_from(previous);
+                    animation.resume_from(previous);
                 }
                 // A speed object is not a value of the dialog: it stays
                 // while the speed shown is the one the animation reads, also

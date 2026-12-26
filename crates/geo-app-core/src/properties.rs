@@ -676,11 +676,21 @@ impl Field {
         let fillable = crate::fill::is_fillable(c, id);
         let pattern = crate::fill::fill(c, saved, id)
             .map_or(crate::hatching::Pattern::Standard, |fill| fill.pattern);
-        let drawable = slider || checkbox || !matches!(kind, K::Number | K::Boolean);
+        // an area, a chart or the triangle of a slope
+        let chart = c.is_drawn_number(id);
+        let drawable = slider || checkbox || chart || !matches!(kind, K::Number | K::Boolean);
+        // `GeoNumeric.isDrawable`: also a number typed as such, which shows
+        // nothing; every Boolean value is
+        let listed = drawable || kind == K::Boolean || matches!(c.def(id), Def::Number(_));
         // a turtle is a point without a point's drawing
         let turtle = c.turtle(id).is_some();
         let label =
             drawable && !turtle && !matches!(kind, K::Image | K::Text | K::Locus | K::PenStroke);
+        // `isLabelShowable`: a locus shows its label too, a Boolean value or
+        // a plain number only while it depends on nothing
+        let labelled = label
+            || matches!(kind, K::Locus | K::PenStroke)
+            || (listed && matches!(kind, K::Number | K::Boolean) && c.reads(id).is_empty());
         // `GeoList.showLineProperties` and `showPointProperties`: a list
         // shows them for the unnamed members that do.
         let list_member = |of: &dyn Fn(Kind) -> bool| {
@@ -729,12 +739,19 @@ impl Field {
             // `TextEditPanel` for an independent text.
             TextContent => c.is_independent_text(id),
             // `ObjectNameModel`: every object but a text
-            Caption => label || (drawable && matches!(kind, K::Image | K::Locus | K::PenStroke)),
-            Visible | Condition | Selectable | Layer | Tooltip | InFirstView | InSecondView => {
-                drawable
+            Caption => !text && !turtle,
+            // `SelectionAllowedModel`: every object
+            Selectable => true,
+            // `ShowObjectModel`: not for a locked number, as a box plot is
+            // from the start
+            Visible => {
+                let box_plot = matches!(c.def(id), Def::Chart(chart) if chart.is_box_plot());
+                drawable && !(chart && c.appearance(id).fixed.unwrap_or(box_plot))
             }
-            // `isLabelShowable`: a locus shows its label
-            ShowLabel => label || (drawable && matches!(kind, K::Locus | K::PenStroke)),
+            Condition | InFirstView | InSecondView => drawable,
+            // `LayerModel`, `TooltipModel`
+            Layer | Tooltip => listed,
+            ShowLabel => labelled,
             // `AnimationStepProperty` and `VerticalStepProperty`: an object
             // that moves by itself (`needsAnimationAttributes`) and is no
             // slider, which has a step of its own
@@ -743,7 +760,7 @@ impl Field {
             // `DynamicCaptionPanelD`: any object takes a text as its caption
             UseDynamicCaption | DynamicCaption => drawable,
             // `ShowLabelModel` offers the mode combo with the check box
-            LabelMode => label || (drawable && matches!(kind, K::Locus | K::PenStroke)),
+            LabelMode => labelled,
             // the offset of an image, and of a text at a start point, which
             // `GeoText` writes there only
             LabelX | LabelY => {
@@ -766,7 +783,8 @@ impl Field {
             Auxiliary => true,
             Color => (drawable || kind == K::Boolean || kind == K::Number && fillable) && !image,
             DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
-            DynamicAlpha => fill,
+            // `ColorFunctionModel`: with the colours of what can be filled
+            DynamicAlpha => fillable && drawable,
             FillOpacity => fillable || image,
             // The filling panel of the style tab (`FillingPanelD`): the
             // type for every fillable object, the angle slider for the
@@ -814,6 +832,7 @@ impl Field {
                 line || fill
                     || slider
                     || list_lines
+                    || chart
                     || matches!(
                         kind,
                         K::Circle
@@ -834,6 +853,7 @@ impl Field {
             LineType => {
                 line || angle
                     || list_lines
+                    || chart
                     || matches!(kind, K::PieChart | K::FunctionNVar)
                     || matches!(
                         kind,
@@ -854,6 +874,7 @@ impl Field {
                 line || fill
                     || slider
                     || list_lines
+                    || chart
                     || kind == K::PieChart
                     || matches!(
                         kind,

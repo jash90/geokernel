@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "id": "saved-kept-look-004",
+  "script": [
+    "T = (0, 0)",
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (0, 4)",
+    "q = Polygon(A, B, C)"
+  ],
+  "objects": {
+    "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+    "q": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 }
+  }
+}

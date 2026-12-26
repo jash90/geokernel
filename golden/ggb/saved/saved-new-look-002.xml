@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<uses3D val="true"/>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="A1" exp="(1, 2)" type="point"/>
+<element type="point" label="A1">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="1" y="2" z="1"/>
+</element>
+<expression label="B1" exp="(4, 1)" type="point"/>
+<element type="point" label="B1">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<expression label="C1" exp="(0, 5)" type="point"/>
+<element type="point" label="C1">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="5" z="1"/>
+</element>
+<command name="Line">
+	<input a0="A1" a1="B1"/>
+	<output a0="l1"/>
+</command>
+<element type="line" label="l1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<coords x="1" y="3" z="-7"/>
+</element>
+<command name="Segment">
+	<input a0="A1" a1="B1"/>
+	<output a0="s1"/>
+</command>
+<element type="segment" label="s1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<startStyle val="default"/>
+	<endStyle val="default"/>
+	<coords x="1" y="3" z="-7"/>
+</element>
+<command name="Ray">
+	<input a0="B1" a1="A1"/>
+	<output a0="h1"/>
+</command>
+<element type="ray" label="h1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<coords x="-1" y="-3" z="7"/>
+</element>
+<command name="Vector">
+	<input a0="A1" a1="B1"/>
+	<output a0="v1"/>
+</command>
+<element type="vector" label="v1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<coordStyle style="cartesian"/>
+	<startPoint exp="A1"/>
+	<coords x="3" y="-1" z="0"/>
+</element>
+<command name="Circle">
+	<input a0="A1" a1="1"/>
+	<output a0="k1"/>
+</command>
+<element type="conic" label="k1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="4" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Point">
+	<input a0="k1"/>
+	<output a0="P1"/>
+</command>
+<element type="point" label="P1">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0.5527864045000421" y="1.1055728090000843" z="1"/>
+</element>
+<command name="PointIn">
+	<input a0="k1"/>
+	<output a0="R1"/>
+</command>
+<element type="point" label="R1">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0.5527864045000421" y="1.1055728090000843" z="1"/>
+</element>
+<command name="Midpoint">
+	<input a0="A1" a1="B1"/>
+	<output a0="M1"/>
+</command>
+<element type="point" label="M1">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="2.5" y="1.5" z="1"/>
+</element>
+<expression label="z1" exp="2 + (3 * ί)" type="point"/>
+<element type="point" label="z1">
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<coordStyle style="complex"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="2" y="3" z="1"/>
+</element>
+<expression label="J1" exp="(2; 45°)" type="point"/>
+<element type="point" label="J1">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<coordStyle style="polar"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="1.4142135623730951" y="1.414213562373095" z="1"/>
+</element>
+<command name="Vector">
+	<input a0="(1; 30°)"/>
+	<output a0="V1"/>
+</command>
+<element type="vector" label="V1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<coordStyle style="cartesian"/>
+	<coords x="0.8660254037844387" y="0.49999999999999994" z="0"/>
+</element>
+<command name="CircleSector">
+	<input a0="A1" a1="B1" a2="C1"/>
+	<output a0="d1"/>
+</command>
+<element type="conicpart" label="d1">
+	<show object="true" label="false"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-5.000000000000002" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="CircleArc">
+	<input a0="A1" a1="B1" a2="C1"/>
+	<output a0="e1"/>
+</command>
+<element type="conicpart" label="e1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-5.000000000000002" A3="0" A4="-1" A5="-2"/>
+</element>
+<expression label="n1" exp="4"/>
+<element type="numeric" label="n1">
+	<value val="4"/>
+	<show object="false" label="true"/>
+</element>
+<element type="numeric" label="a1">
+	<value val="0"/>
+	<slider min="0" max="5" absoluteScreenLocation="true" width="200" x="38" y="58" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1" opacity="100"/>
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<element type="angle" label="angle1">
+	<angleStyle val="3"/>
+	<value val="0"/>
+	<slider min="0°" max="90°" absoluteScreenLocation="true" width="180" x="38" y="98" fixed="true" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="2" opacity="100"/>
+	<arcSize val="30"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation step="5°" type="0" playing="false"/>
+</element>
+<command name="Angle">
+	<input a0="B1" a1="A1" a2="C1"/>
+	<output a0="w1"/>
+</command>
+<element type="angle" label="w1">
+	<angleStyle val="0"/>
+	<value val="2.214297435588181"/>
+	<lineStyle thickness="5" type="0" typeHidden="2" opacity="178"/>
+	<arcSize val="30"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<expression label="f1" exp="f1(x) = x^(2)" type="function"/>
+<element type="function" label="f1">
+	<show object="true" label="false"/>
+	<objColor r="199" g="80" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="g1" exp="g1(x, y) = (x * y)" type="function"/>
+<element type="functionnvar" label="g1">
+	<show object="true" label="false"/>
+	<objColor r="204" g="0" b="0" alpha="0.75"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+</element>
+<expression label="i1" exp="i1(x, y) = x &lt; y" type="inequality"/>
+<element type="functionnvar" label="i1">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+</element>
+<expression label="j1" exp="j1(x) = x &gt; 3" type="inequality"/>
+<element type="function" label="j1">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="PolyLine">
+	<input a0="A1" a1="B1" a2="C1"/>
+	<output a0="o1"/>
+</command>
+<element type="polyline" label="o1">
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<startStyle val="default"/>
+	<endStyle val="default"/>
+</element>
+<expression label="Q1" exp="(x(P1), 3)" type="point"/>
+<element type="point" label="Q1">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="0.5527864045000421" y="3" z="1"/>
+</element>
+<command name="Locus">
+	<input a0="Q1" a1="P1"/>
+	<output a0="L1"/>
+</command>
+<element type="locus" label="L1">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<auxiliary val="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+</element>
+<expression label="t1" exp="&quot;text&quot;"/>
+<element type="text" label="t1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<expression label="b1" exp="true"/>
+<element type="boolean" label="b1">
+	<value val="true"/>
+	<show object="true" label="false"/>
+	<objColor r="153" g="51" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<checkbox fixed="true"/>
+</element>
+<expression label="m1" exp="{1, 2}"/>
+<element type="list" label="m1">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<expression label="menu1" exp="{1, 2, 3}"/>
+<element type="list" label="menu1">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="CurveCartesian">
+	<input a0="t" a1="t^(2)" a2="t" a3="0" a4="1"/>
+	<output a0="c1"/>
+</command>
+<element type="curvecartesian" label="c1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+</element>
+<expression label="p1" exp="x^(3) + y^(3) = 1" type="implicitpoly"/>
+<element type="implicitpoly" label="p1">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<userinput show="true"/>
+	<coefficients rep="array" data="[[-1.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0]]"/>
+</element>
+<command name="BarChart">
+	<input a0="{1, 2}" a1="{2, 4}" a2="1"/>
+	<output a0="u1"/>
+</command>
+<element type="numeric" label="u1">
+	<value val="6"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="PieChart">
+	<input a0="{1, 2}" a1="(0, 0)"/>
+	<output a0="y1"/>
+</command>
+<element type="piechart" label="y1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="1"/>
+	<layer val="0"/>
+	<labelMode val="4"/>
+	<lineStyle thickness="0" type="0" typeHidden="1"/>
+	<tags>
+		<tag key="barColor" barNumber="1" value="rgba(101,87,210,1.0)"/>
+		<tag key="barColor" barNumber="2" value="rgba(224,191,0,1.0)"/>
+</tags>
+</element>
+<element type="button" label="E1">
+	<show object="true" label="true"/>
+	<objColor r="255" g="255" b="255" alpha="0"/>
+	<bgColor r="101" g="87" b="210" alpha="255"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<auxiliary val="true"/>
+	<caption val="Go"/>
+</element>
+<command name="Textfield">
+	<input a0="n1"/>
+	<output a0="I1"/>
+</command>
+<element type="textfield" label="I1">
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<bgColor r="255" g="255" b="255" alpha="255"/>
+	<layer val="0"/>
+	<labelOffset x="30" y="30"/>
+	<labelMode val="0"/>
+	<auxiliary val="true"/>
+	<symbolic val="true"/>
+	<contentSerif val="true"/>
+</element>
+<expression label="D1" exp="{A1, B1}" type="list"/>
+<element type="list" label="D1">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<expression label="K1" exp="x^(2) + (2 * y^(2)) = 4" type="conic"/>
+<element type="conic" label="K1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="2" A2="-4" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="S1" exp="x^(2) + y^(2) = 4" type="conic"/>
+<element type="conic" label="S1">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/>
+</element>
+</construction>
+</geogebra>

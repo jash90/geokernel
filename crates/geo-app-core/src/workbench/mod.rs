@@ -94,6 +94,8 @@ struct ToolUse {
 struct UndoState {
     log: Log,
     conic_order: ConicOrders,
+    /// Where the animations stopped, which the journal does not have.
+    stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
     label_presentation: Arc<LabelPresentation>,
     cas: crate::cas::Table,
@@ -402,6 +404,7 @@ impl Workbench {
         UndoState {
             log,
             conic_order,
+            stopped: self.construction.stopped_values(),
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
             cas: self.cas.clone(),
@@ -1429,6 +1432,8 @@ impl Workbench {
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();
+            // It has its own values of what stopped.
+            self.construction.forget_stopped_values();
         }
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
@@ -1940,6 +1945,7 @@ impl Workbench {
                 .with_tools(&self.log.tools)
                 .without_deleted_constants();
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
+            self.construction.restore_stopped_values(&next.stopped);
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -3211,6 +3217,8 @@ mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;
+#[cfg(test)]
+mod kept_look_tests;
 pub mod keys;
 mod late;
 #[cfg(test)]
@@ -3249,6 +3257,8 @@ mod redefinition_tests;
 mod reopened_tests;
 #[cfg(test)]
 mod save_refusal_tests;
+#[cfg(test)]
+mod saved_tag_tests;
 #[cfg(test)]
 mod single_slot_tests;
 #[cfg(test)]

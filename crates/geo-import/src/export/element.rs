@@ -277,11 +277,36 @@ impl<'a> Writer<'a> {
             // while a point or the parametric plotter queries the domain.
             views |= if views & 1 == 0 { 4 } else { 8 };
         }
+        // made here, in no file yet: `GeoElement` saves what a file can leave
+        // out, also when it is the usual
+        let made = saved.is_none_or(|style| !style.untagged && style.show_label.is_none());
+        if made && views & 12 == 0 {
+            use geo_kernel::LocusDef;
+            views |= match (object_kind, c.def(id)) {
+                (Kind::PenStroke, _) => 8,
+                // their points and samples ask for the views at once
+                // (`GeoElement.isVisibleInView3DNotSet`), a slope field does not
+                (Kind::ImplicitCurve, _)
+                | (_, Def::Locus(LocusDef::Path { .. } | LocusDef::Slider { .. })) => {
+                    // they were in the first view then, unless they came
+                    // from the second one
+                    if views & 3 == 3 {
+                        8
+                    } else {
+                        4
+                    }
+                }
+                _ => 0,
+            };
+        }
         let views = (views != 0).then(|| views.to_string());
         if !reader_decides || views.is_some() || drawable_copy {
             // a free number without bounds stays no slider
-            let shown =
-                shown && !free_angle && !drawable_copy && (!reader_decides || saved.is_some());
+            let shown = shown
+                && !free_angle
+                && !drawable_copy
+                && !free_number
+                && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
             if let Some(views) = &views {
                 attrs.push(("ev", views));
@@ -322,7 +347,12 @@ impl<'a> Writer<'a> {
             });
         // a dependent number is drawable once it was shown or made a slider
         // (`GeoNumeric.setDrawable`)
-        let shown_number = bounded || saved.is_some_and(|saved| !saved.untagged);
+        // and one made here when it is drawn
+        let shown_number = bounded
+            || saved.map_or(
+                c.is_drawn_number(id) || c.angle_geometry(id).is_some(),
+                |s| !s.untagged,
+            );
         let drawable = combo_box || free_number || is_drawable(c, id, shown_number);
         // A number saved with an `<expression>` has a definition even
         // when it is independent.
@@ -349,7 +379,20 @@ impl<'a> Writer<'a> {
         {
             self.xml.val("labelMode", &mode.to_string())?;
         }
-        if let Some(mode) = saved.and_then(|style| style.tooltip_mode) {
+        // `GeoNumeric.getStyleXML` and `GeoAngle.getStyleXML`: a number or an
+        // angle that is not drawn has its look, but it is not saved. What its
+        // file holds stays.
+        let look = c.appearance(id);
+        let undrawn = is_number
+            && !bounded
+            && layout.is_none()
+            && !drawable_copy
+            && match object_kind {
+                Kind::Angle => !drawable,
+                _ => !shown && !c.is_drawn_number(id),
+            };
+        let tooltip = saved.and_then(|style| style.tooltip_mode);
+        if let Some(mode) = tooltip.filter(|_| !is_number || drawable || look.tooltip.is_none()) {
             self.xml.val("tooltipMode", &mode.to_string())?;
         }
         if let Some(trace) = saved
@@ -375,7 +418,7 @@ impl<'a> Writer<'a> {
         if matches!(object_kind, Kind::Segment | Kind::PolyLine) {
             let ends = saved.map_or([None; 2], |style| style.ends);
             for (tag, end) in ["startStyle", "endStyle"].into_iter().zip(ends) {
-                if let Some(end) = end {
+                if let Some(end) = end.or(made.then_some(super::SegmentEnd::Default)) {
                     self.xml.val(tag, end.xml_name())?;
                 }
             }
@@ -390,11 +433,13 @@ impl<'a> Writer<'a> {
                 self.xml.val("pointSize", &number(size))?;
             }
         }
+        let no_lines = matches!(
+            object_kind,
+            Kind::Point | Kind::Image | Kind::Text | Kind::Boolean | Kind::Button | Kind::InputBox
+        );
         match saved {
             Some(saved) => {
-                let line = if style.color.is_some()
-                    && !matches!(object_kind, Kind::Button | Kind::InputBox)
-                {
+                let line = if style.color.is_some() && !no_lines {
                     let mut line = saved.line.unwrap_or_default();
                     line.thickness = Some(style.line_thickness);
                     Some(line)
@@ -407,13 +452,24 @@ impl<'a> Writer<'a> {
                         })
                     })
                 };
-                if let Some(line) = line.filter(|_| class != "turtle") {
+                let edited = style.color.is_some()
+                    || look.line_type.is_some()
+                    || look.line_opacity.is_some()
+                    || look.edited_thickness;
+                let of_default = look.template_color.is_some();
+                let line = line.filter(|line| {
+                    let look_only = edited && line.hidden_kind.is_none();
+                    class != "turtle"
+                        && !(no_lines && edited)
+                        && !(undrawn && (of_default || look_only))
+                });
+                if let Some(line) = line {
                     // A tag the reader left early is written as far as it got.
                     let mut attrs = vec![("type", line.kind.to_string())];
                     if let Some(thickness) = line.thickness {
                         attrs.push(("thickness", thickness.to_string()));
                     }
-                    if let Some(hidden) = line.hidden_kind.or_else(|| {
+                    if let Some(hidden) = look.hidden_line_type.or(line.hidden_kind).or_else(|| {
                         line.thickness
                             .map(|_| if object_kind == Kind::Angle { 2 } else { 1 })
                     }) {
@@ -422,26 +478,16 @@ impl<'a> Writer<'a> {
                     if let Some(opacity) = line.opacity {
                         attrs.push(("opacity", opacity.to_string()));
                     }
-                    if let Some(arrows) = line
-                        .draw_arrow
-                        .filter(|_| matches!(object_kind, Kind::Locus | Kind::PenStroke))
+                    if line.draw_arrow == Some(true)
+                        && matches!(object_kind, Kind::Locus | Kind::PenStroke)
                     {
-                        attrs.push(("drawArrow", flag(arrows).to_owned()));
+                        attrs.push(("drawArrow", "true".to_owned()));
                     }
                     let attrs: Vec<_> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
                     self.xml.tag("lineStyle", &attrs)?;
                 }
             }
-            None if !matches!(
-                object_kind,
-                Kind::Point
-                    | Kind::Image
-                    | Kind::Text
-                    | Kind::Boolean
-                    | Kind::Button
-                    | Kind::InputBox
-            ) =>
-            {
+            None if !no_lines => {
                 let thickness = style.line_thickness.to_string();
                 let hidden = default_hidden_line_type(object_kind).to_string();
                 let mut attrs = vec![
@@ -502,14 +548,12 @@ impl<'a> Writer<'a> {
             self.angle(id, saved)?;
         }
         if object_kind == Kind::Angle {
+            let usual = geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32;
             let size = saved.map_or_else(
-                || {
-                    (drawable || c.angle_geometry(id).is_some())
-                        .then_some(geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32)
-                },
-                |style| style.arc_size,
+                || (drawable || c.angle_geometry(id).is_some()).then_some(usual),
+                |style| style.arc_size.or((made && bounded).then_some(usual)),
             );
-            if let Some(size) = size {
+            if let Some(size) = size.filter(|_| !undrawn || look.angle_radius.is_none()) {
                 self.xml.val("arcSize", &size.to_string())?;
             }
         }
@@ -521,7 +565,13 @@ impl<'a> Writer<'a> {
             }
             let user = c.equation_form(id) == Some(&geo_kernel::kernel::EquationForm::User);
             self.xml.tag("userinput", &[("show", flag(user))])?;
-        } else if let Some(form) = c.equation_form(id) {
+        } else if let Some(form) =
+            c.equation_form(id).or((object_kind == Kind::Segment)
+                .then_some(&geo_kernel::kernel::EquationForm::Implicit))
+        {
+            // the form of a segment never changes; a line and an arc without
+            // one are left without the tag, as its reader would keep a form
+            // that no later object of another kind with the label could take
             let mut attrs = vec![("style", form.xml_style())];
             if let geo_kernel::kernel::EquationForm::Parametric(parameter) = form {
                 attrs.push(("parameter", parameter));
@@ -569,7 +619,9 @@ impl<'a> Writer<'a> {
             Some(style) => style.auxiliary,
             None => matches!(object_kind, Kind::Button | Kind::InputBox).then_some(true),
         };
-        if let Some(auxiliary) = auxiliary {
+        // auxiliary by default (`GeoLocusND.isAuxiliaryObjectByDefault`)
+        let shown_in_algebra = made && matches!(object_kind, Kind::Locus | Kind::PenStroke);
+        if let Some(auxiliary) = auxiliary.or(shown_in_algebra.then_some(false)) {
             self.xml.val("auxiliary", flag(auxiliary))?;
         }
         let caption = c.control(id).map_or_else(
@@ -745,12 +797,26 @@ impl<'a> Writer<'a> {
                     | PathDef::FixedEndpoint { .. }
                     | PathDef::RigidEndpoint { .. }
                     | PathDef::RigidCopyEndpoint { .. },
-                ) => {
-                    // A point constructed by the XML reader keeps the step
-                    // of the free point it was initialized from.
-                    Some((if saved.is_some() { "0.1" } else { "1" }, "1"))
-                }
+                ) => Some(("0.1", "1")),
                 Def::Button | Def::Image(_) => Some(("0.1", "0")),
+                // `isIndependent`: typed without another object
+                _ if made
+                    && self.defined_by_expression.contains(&id)
+                    && c.reads(id).is_empty()
+                    && matches!(
+                        object_kind,
+                        Kind::Function
+                            | Kind::FunctionNVar
+                            | Kind::ImplicitCurve
+                            | Kind::Line
+                            | Kind::Circle
+                            | Kind::Conic
+                            | Kind::Vector
+                            | Kind::List
+                    ) =>
+                {
+                    Some(("0.1", "0"))
+                }
                 _ => None,
             };
             if let Some((step, mode)) = defaults {
@@ -941,6 +1007,10 @@ impl<'a> Writer<'a> {
     /// `<objColor>` with the opacity, the dynamic channels and the fill pattern.
     fn color(&mut self, id: Id, saved: Option<&'a ObjectStyle>) -> Result<(), ExportError> {
         let c = self.c;
+        // `XMLBuilder.appendObjectColorXML`: only a colour that is set
+        if c.keeps_template_color(id) {
+            return Ok(());
+        }
         let label = c.label(id);
         let rgb = c.drawing_style(id).color.or_else(|| match saved {
             Some(saved) => saved

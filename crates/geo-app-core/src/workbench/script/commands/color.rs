@@ -44,6 +44,8 @@ fn set_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         return Ok(());
     };
     w.edit_drawing(id, |style| style.color = Some([r, g, b]))?;
+    // `setObjColor`: chosen, also when it was the colour already
+    w.edit_appearance(id, |style| style.template_color = None)?;
     if alpha > 0 && alpha < 255 {
         w.edit_appearance(id, |style| {
             style.fill_opacity = Some(f64::from(alpha) / 255.0);
