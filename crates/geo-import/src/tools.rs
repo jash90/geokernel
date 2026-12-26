@@ -74,11 +74,41 @@ fn raw_macro(e: &BytesStart) -> Result<Raw, ImportError> {
     })
 }
 
+/// The construction of a tool that an older version of this program saved. Its
+/// files name no platform and list the parts of a clipped line from the last
+/// to the first.
+fn parts_along_path(xml: &str) -> String {
+    const COMMAND: &str = "<command name=\"";
+    let reversed = |command: &str| -> Option<String> {
+        let name = command.split('"').next()?;
+        if !matches!(
+            name,
+            "IntersectPath" | "IntersectionPaths" | "IntersectRegion"
+        ) {
+            return None;
+        }
+        let (head, tail) = command.split_once("<output ")?;
+        let (tag, rest) = tail.split_once("/>")?;
+        let labels: Vec<_> = tag.split('"').skip(1).step_by(2).collect();
+        let segment = format!("type=\"segment\" label=\"{}\"", labels.first()?);
+        let labels = labels.iter().rev().enumerate();
+        let outputs: String = labels.map(|(i, l)| format!(" a{i}=\"{l}\"")).collect();
+        xml.contains(&segment)
+            .then(|| format!("{head}<output{outputs}/>{rest}"))
+    };
+    let commands = xml.split(COMMAND);
+    let commands: Vec<_> = commands
+        .map(|command| reversed(command).map_or(command.into(), std::borrow::Cow::Owned))
+        .collect();
+    commands.join(COMMAND)
+}
+
 /// The `<macro>` elements of the XML of the tools.
 fn scan(text: &str) -> Result<Vec<Raw>, ImportError> {
     let mut reader = Reader::from_str(text);
     let mut found: Vec<Raw> = Vec::new();
     let mut current: Option<Raw> = None;
+    let mut names_platform = false;
     loop {
         let before = reader.buffer_position() as usize;
         let event = reader.read_event().map_err(bad)?;
@@ -97,6 +127,9 @@ fn scan(text: &str) -> Result<Vec<Raw>, ImportError> {
             _ => continue,
         };
         match (e.name().as_ref(), &mut current) {
+            ("geogebra", None) => {
+                names_platform = attr(e, "platform")?.is_some() || attr(e, "version")?.is_some();
+            }
             ("macro", None) if !empty => {
                 if found.len() >= MAX_TOOLS {
                     return Err(ImportError::TooManyItems);
@@ -112,6 +145,9 @@ fn scan(text: &str) -> Result<Vec<Raw>, ImportError> {
                 }
                 let end = reader.buffer_position() as usize;
                 raw.xml = text.get(before..end).unwrap_or_default().to_owned();
+                if !names_platform {
+                    raw.xml = parts_along_path(&raw.xml);
+                }
             }
             _ => {}
         }

@@ -210,6 +210,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 request,
                 Some(ViewRequest::Fit | ViewRequest::Standard | ViewRequest::Show(_))
             ) {
+                if request == Some(ViewRequest::Standard) {
+                    app.wb.moves_to_standard_view(before);
+                }
                 app.wb.set_camera(now);
                 app.wb.record_view_step(before);
             }
@@ -362,6 +365,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             } else {
                 cam.zoom_at(f, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits);
             }
+            app.wb.view_animated();
         }
     }
 
@@ -446,6 +450,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if let Some(key) = app.key_view.take() {
         zoomed = true;
         key.apply(&mut cam, (w, h), app.rules.scale_limits);
+        app.wb.view_moved();
     }
     if zoomable && !pinching && zoomed {
         let center = response.hover_pos().unwrap_or(rect.center());
@@ -1126,6 +1131,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             if axis.x { sx } else { sy },
             app.rules.scale_limits,
         );
+        app.wb.view_moved();
     }
     // The rectangle the drag pulls out, for its preview: the pointer only
     // moves its corner.
@@ -1150,6 +1156,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     if let Some((dx, dy)) = intents.pan {
         cam.pan_pixels(dx as f64, dy as f64);
+        app.wb.view_moved();
     }
     // What the rectangle of a drag that ended is for (`processZoomRectangle`,
     // `processSelectionRectangle`): the zoom in tool's zooms the view to
@@ -1191,6 +1198,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                             h,
                             app.rules.scale_limits,
                         );
+                        app.wb.view_animated();
                     }
                 }
                 Rectangle::Selection(selection) if selection.started() => {
@@ -2068,6 +2076,7 @@ fn zoom_click(app: &mut App, cam: &mut Camera, factor: f64, at: (f64, f64), w: f
         app.zoom_clicks = Some((tool, *cam, document));
     }
     cam.zoom_at(factor, at.0, at.1, w, h, app.rules.scale_limits);
+    app.wb.view_animated();
     app.wb.set_camera(*cam);
 }
 
@@ -3296,20 +3305,18 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
             }
             // The zoom buttons (`zoomInOut`): x1.5 about the centre, never
             // an undo step. A fixed-bounds view does not zoom.
-            Icon::ZoomIn if app.wb.view_bounds().is_none() => {
-                cam.zoom_at(ZOOM_BUTTON, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits)
+            Icon::ZoomIn | Icon::ZoomOut if app.wb.view_bounds().is_none() => {
+                let factor = match icon {
+                    Icon::ZoomIn => ZOOM_BUTTON,
+                    _ => 1.0 / ZOOM_BUTTON,
+                };
+                cam.zoom_at(factor, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits);
+                app.wb.view_animated();
             }
-            Icon::ZoomOut if app.wb.view_bounds().is_none() => cam.zoom_at(
-                1.0 / ZOOM_BUTTON,
-                0.5 * w,
-                0.5 * h,
-                w,
-                h,
-                app.rules.scale_limits,
-            ),
             // The standard view (`onHomePressed`), stored as a step.
             Icon::Home => {
                 let before = *cam;
+                app.wb.moves_to_standard_view(before);
                 *cam = Camera::STANDARD;
                 app.wb.set_camera(*cam);
                 app.wb.record_view_step(before);

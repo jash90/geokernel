@@ -154,6 +154,7 @@ impl Entry {
             .map_or("", str::trim);
         geo_kernel::script::saved_definition(rhs)
             .or_else(|| geo_kernel::script::saved_clip(rhs).map(|(call, _)| call))
+            .or_else(|| geo_kernel::script::saved_path_clip(rhs))
             .unwrap_or(rhs)
     }
 
@@ -4264,6 +4265,9 @@ impl Log {
         if file && (c.unlabelled_outputs().next().is_some() || late.leaves_slots()) {
             log.record_saved_property(Property::RestoreEmptyOutputLabels);
             log.file_labels.slots = true;
+        }
+        if file && c.settle_conic_intersections() {
+            log.record_saved_property(Property::SettleConicIntersections);
         }
         c.end_file_slots();
         log.prune_image_assets(&mut c);

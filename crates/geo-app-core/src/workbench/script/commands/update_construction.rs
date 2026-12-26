@@ -10,7 +10,7 @@
 //! kernel; they take new values. F9 and Ctrl+R do the same from the
 //! keyboard ([`Workbench::recompute_construction`]).
 
-use super::super::{Consent, Event};
+use super::super::Event;
 use super::{argument_error, count_error, Command};
 use crate::workbench::Workbench;
 
@@ -70,9 +70,6 @@ impl Workbench {
     /// of every independent object, then of every dependent one, in
     /// construction order.
     pub(crate) fn update_construction(&mut self, rounds: usize) -> Result<(), String> {
-        if self.scripting.consent != Consent::Allowed {
-            return Ok(());
-        }
         // `CmdUpdateConstruction` calls `app.setUnsaved()`.
         self.mark_unsaved();
         for _ in 0..rounds {

@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-013",
+  "script": [
+    "A = (0, 0)",
+    "B = (2, 2)",
+    "h = SlowPlot(Line(A, B), 0)",
+    "v = h(-8)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "h": { "type": "function", "defined": false },
+    "v": { "type": "number", "defined": false }
+  }
+}

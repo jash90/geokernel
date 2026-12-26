@@ -8,6 +8,31 @@ use std::sync::Mutex;
 /// The objects that are lost, one sorted line per script: `<case>: <labels>`.
 const LOSSES: &str = include_str!("reopen_losses.txt");
 
+/// Why the scripts of a group still lose objects.
+const REASONS: [(&str, &str); 5] = [
+    (
+        "cas-",
+        "an unknown other than `x` in an argument of a CAS command (`{x, y}`) is read as an object",
+    ),
+    (
+        "geomextras-rigidpolygon-",
+        "the file has the points and the sides of a copied polygon, the kernel makes one object",
+    ),
+    (
+        "geomforms-rigidpolygon-",
+        "the same copy of a polygon",
+    ),
+    (
+        "georestclip-longpath-001",
+        "a path of 100,000 points is over the limit of the import",
+    ),
+    (
+        "keptvalues-pointgrowth-002",
+        "`ConstructionStep` counts one more after opening, in the reference too, where a second point \
+         then takes the name `A` again; here it is `B`",
+    ),
+];
+
 /// What the document of `script` loses when it is saved and opened again, and
 /// the first reason. `None` for a script that the port does not run.
 fn losses(name: &str, script: &str) -> Option<(String, String)> {
@@ -22,7 +47,9 @@ fn losses(name: &str, script: &str) -> Option<(String, String)> {
         return Some(("(not opened)".into(), why.unwrap_or_default()));
     }
     let (before, after) = (wb.construction(), again.construction());
-    let (old, new) = (labelled(before), labelled(after));
+    let (mut old, new) = (labelled(before), labelled(after));
+    // The reference shows a relation in a dialog; its file has none.
+    old.retain(|_, id| before.relation_reports(*id).is_none());
     let mut lost: Vec<String> = Vec::new();
     for (label, &id) in &old {
         match new.get(label).map(|&id| after.kind(id)) {
@@ -81,15 +108,30 @@ fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
     difference.extend(cured.map(|line| format!("- {line}")));
     assert!(difference.is_empty(), "{}", difference.join("\n"));
     assert!(LOSSES.lines().is_sorted());
+    let explains = |line: &str, (group, _): &(&str, &str)| line.starts_with(group);
+    for line in LOSSES.lines() {
+        assert!(
+            REASONS.iter().any(|reason| explains(line, reason)),
+            "{line}"
+        );
+    }
+    for reason in &REASONS {
+        let (group, why) = reason;
+        assert!(
+            LOSSES.lines().any(|line| explains(line, reason)),
+            "{group}: {why}"
+        );
+    }
 }
 
 /// The document of a case of `saved.json`: its lines and steps on the port.
-fn saved_case(case: &Value) -> Workbench {
+pub(super) fn saved_case(case: &Value) -> Workbench {
     let name = case["id"].as_str().unwrap();
     let mut wb = Workbench::default();
     let line = |wb: &mut Workbench, line: &Value| {
-        let line = line.as_str().unwrap();
-        wb.run_line(line)
+        // A line of a script holds a break as an escape.
+        let line = line.as_str().unwrap().replace('\n', r"\u{a}");
+        wb.run_line(&line)
             .unwrap_or_else(|e| panic!("{name}: `{line}`: {e}"));
     };
     for input in case["script"].as_array().unwrap() {
@@ -115,32 +157,56 @@ fn saved_case(case: &Value) -> Workbench {
     wb
 }
 
-fn reopened(name: &str, wb: &Workbench) -> Workbench {
-    let bytes = wb.export_ggb(None).unwrap();
+pub(super) fn reopened(name: &str, wb: &Workbench) -> Workbench {
+    reopened_in(name, wb, None)
+}
+
+/// The document saved with a graphics view and opened again.
+pub(super) fn reopened_in(name: &str, wb: &Workbench, view: Option<FileView>) -> Workbench {
+    let bytes = wb.export_ggb(view).unwrap();
     let read = geo_import::import(&bytes).unwrap();
     assert!(read.skipped.is_empty(), "{name}: {:?}", read.skipped);
-    assert!(read.mismatched.is_empty(), "{name}: {:?}", read.mismatched);
+    // GeoGebra too loses the slow plot of a line without a name in its file.
+    assert!(
+        read.mismatched.is_empty() || name == "saved-reopen-013",
+        "{name}: {:?}",
+        read.mismatched
+    );
     let mut again = Workbench::default();
     again.load_bytes(&bytes, name).unwrap();
     again
 }
 
-/// Cases in which GeoGebra names the second point of an intersection when it
-/// appears after the file was opened.
-const LATE_NAMES: [&str; 2] = ["saved-openfiles-011", "saved-openfiles-012"];
+/// Cases in which GeoGebra names the second point of an intersection or the
+/// second part of a clipped line when it appears later.
+const LATE_NAMES: [(&str, &str); 10] = [
+    ("saved-openfiles-011", "C"),
+    ("saved-openfiles-012", "C"),
+    ("saved-reopen-010", "C"),
+    ("saved-reopen-010", "E"),
+    ("saved-reopen-024", "t_{2}"),
+    ("saved-reopen-024", "u_{2}"),
+    ("saved-reopen-025", "t_{2}"),
+    ("saved-reopen-025", "u_{2}"),
+    ("saved-reopen-026", "t_{2}"),
+    ("saved-reopen-026", "u_{2}"),
+];
 
 /// Whether the port reaches the state of the case by the same steps: it drags
-/// no conic that an equation defines and undefines only points by a script.
+/// no conic that an equation defines, undefines only points by a script and
+/// reads two typed backslashes as one.
 fn runs_on_the_port(case: &Value) -> bool {
-    case["steps"].as_array().unwrap().iter().all(|step| {
-        step["action"] != "translate"
-            && !step["input"]
-                .as_str()
-                .is_some_and(|line| line.starts_with("SetValue(") && line.ends_with(", ?)"))
-    })
+    let mut lines = case["script"].as_array().unwrap().iter();
+    lines.all(|line| !line.as_str().unwrap().contains(r"\\"))
+        && case["steps"].as_array().unwrap().iter().all(|step| {
+            step["action"] != "translate"
+                && !step["input"]
+                    .as_str()
+                    .is_some_and(|line| line.starts_with("SetValue(") && line.ends_with(", ?)"))
+        })
 }
 
-/// The port's own documents of the `openfiles` cases, and the files that
+/// The port's own documents of the `openfiles` and `reopen` cases, and the files that
 /// GeoGebra saved, have the objects that GeoGebra has in the same state, also
 /// when they are saved and opened again.
 #[test]
@@ -152,7 +218,7 @@ fn opened_documents_match_the_recorded_ones() {
     let mut compared = 0;
     for case in cases["cases"].as_array().unwrap() {
         let name = case["id"].as_str().unwrap();
-        if !name.starts_with("saved-openfiles-") {
+        if !name.starts_with("saved-openfiles-") && !name.starts_with("saved-reopen-") {
             continue;
         }
         let snapshot: Value =
@@ -171,8 +237,8 @@ fn opened_documents_match_the_recorded_ones() {
             let c = wb.construction();
             for (label, expected) in snapshot["objects"].as_object().unwrap() {
                 let expected = expected_from_json_in(expected, schema).unwrap();
-                // The name of a point that appears later is not given yet.
-                if label == "C" && c.id(label).is_none() && LATE_NAMES.contains(&name) {
+                // The name of an output that appears later is not given yet.
+                if c.id(label).is_none() && LATE_NAMES.contains(&(name, label.as_str())) {
                     continue;
                 }
                 compared += 1;

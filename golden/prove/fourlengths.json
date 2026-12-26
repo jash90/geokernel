@@ -1,0 +1,407 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "prove-fourlengths-001",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = (s + u) v w == t v w",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-002",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = v^2 + w^2 == 2m^2 + t^2 / 2",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-003",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = v^2 + w^2 == 2m^2 + t^2 / 3",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-004",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = s v / u == w",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-005",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = (v^2 + w^2) / 2 == m^2 + s^2",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-006",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = (s - u)^2 (v - w) == 0",
+        "p = Prove(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-007",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = v^2 + w^2 == 2m^2 + 2s u",
+        "p = Prove(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-008",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = (s + u) (v^2 + w^2) == t (2m^2 + 2s^2)",
+        "p = Prove(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-009",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "C = (2, 4)",
+        "v = Segment(A, C)",
+        "w = Segment(B, C)",
+        "m = Segment(M, C)",
+        "b = s^3 + v^3 == u^3 + v^3",
+        "p = Prove(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "v": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "w": { "type": "segment", "defined": true, "x1": 5.0, "y1": 1.0, "x2": 2.0, "y2": 4.0 },
+          "m": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 2.0, "y2": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "prove-fourlengths-010",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "s = Segment(A, M)",
+        "t = Segment(A, B)",
+        "u = Segment(M, B)",
+        "b = 1 / s + 1 / t + 1 / u == 5 / t",
+        "p = Prove(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.5, "y2": 0.5 },
+          "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 1.0 },
+          "u": { "type": "segment", "defined": true, "x1": 2.5, "y1": 0.5, "x2": 5.0, "y2": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

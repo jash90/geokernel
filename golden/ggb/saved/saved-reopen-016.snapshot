@@ -1,0 +1,66 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-016",
+  "script": [
+    "f = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2})",
+    "g = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2}, 2 x)",
+    "p(x) = x^2 + f(x)",
+    "a = g(1)",
+    "b = p(2)"
+  ],
+  "objects": {
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, null],
+        [1.0, 3.0],
+        [2.0, 5.0],
+        [4.0, 1.0],
+        [8.0, null]
+      ]
+    },
+    "g": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, 3.0],
+        [1.0, 5.0],
+        [2.0, 1.0],
+        [4.0, null],
+        [8.0, null]
+      ]
+    },
+    "p": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, null],
+        [1.0, 4.0],
+        [2.0, 9.0],
+        [4.0, 17.0],
+        [8.0, null]
+      ]
+    },
+    "a": { "type": "number", "defined": true, "value": 5.0 },
+    "b": { "type": "number", "defined": true, "value": 9.0 }
+  }
+}

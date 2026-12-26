@@ -354,6 +354,11 @@ impl PairState {
         }
     }
 
+    /// One more update with the same operands. It fixes the slots.
+    pub(crate) fn settle(&mut self) {
+        self.recompute(false);
+    }
+
     fn recompute(&mut self, continuous: bool) {
         if let [Some(a), Some(b)] = &self.operands {
             self.intersection.update(

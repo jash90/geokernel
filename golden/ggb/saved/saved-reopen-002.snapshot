@@ -1,0 +1,41 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-002",
+  "script": [
+    "n = 2",
+    "A = (1, 2)",
+    "t = \"\\frac{\" + n + \"}{3}\"",
+    "u = Text(\"\\alpha\", A)",
+    "v = If(n > 1, \"\\alpha\", \"\\beta\")",
+    "L = {\"\\alpha\", \"\\beta\"}",
+    "m = Length(\"\\alpha\")",
+    "b = \"one\u000atwo \" + n",
+    "c = Length(\"one\u000atwo\")",
+    "q = \"c\" + UnicodeToLetter(34) + \"d\" + n",
+    "d = Length(\"c\" + UnicodeToLetter(34) + \"d\")",
+    "w = \"\\alpha\"",
+    "o = \"one\u000atwo\""
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 2.0 },
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+    "t": { "type": "text", "defined": true, "text": "\\frac{2}{3}" },
+    "u": { "type": "text", "defined": true, "text": "\\alpha" },
+    "v": { "type": "text", "defined": true, "text": "\\alpha" },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "text", "defined": true, "text": "\\alpha" },
+        { "type": "text", "defined": true, "text": "\\beta" }
+      ]
+    },
+    "m": { "type": "number", "defined": true, "value": 6.0 },
+    "b": { "type": "text", "defined": true, "text": "one\u000atwo 2" },
+    "c": { "type": "number", "defined": true, "value": 7.0 },
+    "q": { "type": "text", "defined": true, "text": "c\"d2" },
+    "d": { "type": "number", "defined": true, "value": 3.0 },
+    "w": { "type": "text", "defined": true, "text": "\\alpha" },
+    "o": { "type": "text", "defined": true, "text": "one\u000atwo" }
+  }
+}

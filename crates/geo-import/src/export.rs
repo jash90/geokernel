@@ -13,6 +13,8 @@ mod lossless;
 pub use lossless::{check_native_file, preserve_native_file, Origin, Origins};
 pub(crate) mod options;
 mod protocol;
+mod source;
+pub(crate) use source::literal_texts;
 pub mod tools;
 
 use crate::options::Section;
@@ -579,7 +581,7 @@ pub fn ggb<'a>(
         expressions: crate::convert::StyleExpressions::default(),
     };
     writer.xml.buffer.push_str(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\">\n",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\" platform=\"d\">\n",
     );
     writer.settings()?;
     writer
@@ -639,12 +641,32 @@ pub fn ggb<'a>(
                 ids[1..].sort_unstable();
             }
         }
+        // `Relation` opens a dialog in the reference and leaves no object.
+        if let Some(&id) = ids
+            .first()
+            .filter(|&&id| construction.relation_reports(id).is_some())
+        {
+            if construction.has_dependents(id) {
+                return Err(failure(format!(
+                    "relation report `{}` has no saved object form",
+                    construction.label(id)
+                )));
+            }
+            continue;
+        }
         // `MyXMLHandler` leaves out a command without a label.
         if ids
             .first()
             .is_some_and(|&id| construction.awaits_first_label(id))
         {
             continue;
+        }
+        // The reference lists the parts of a clipped path in their order.
+        if ids
+            .iter()
+            .all(|&id| script::path_clip_slot(construction.def(id)).is_some())
+        {
+            ids.sort_by_key(|&id| script::path_clip_slot(construction.def(id)));
         }
         // An empty cell an expression names is an undefined object of the
         // reference (`createSpreadsheetGeoElement`), saved before its reader.
@@ -674,7 +696,9 @@ pub fn ggb<'a>(
                     writer.live_rigid_vertex(id, construction.def(id))?;
                     writer.element(id, source, false)?;
                 }
-            } else if !writer.live_fixed_segment(&ids, source)? {
+            } else if !writer.live_fixed_segment(&ids, source)?
+                && !writer.slow_plot(&ids, source)?
+            {
                 let start = writer.xml.buffer.len();
                 writer.definition(first, &ids, source)?;
                 // Without a definition the element tag creates the object.
@@ -1092,11 +1116,6 @@ impl Writer<'_> {
             outputs
         };
         let label = c.label(id);
-        if c.relation_reports(id).is_some() {
-            return Err(failure(format!(
-                "relation report `{label}` has no saved object form"
-            )));
-        }
         if let Some(source) = frozen_copy_source(c, id, line) {
             return self.frozen_definition(id, source);
         }
@@ -1173,7 +1192,11 @@ impl Writer<'_> {
             _ => {}
         }
         let line = script::split_comment(line).0;
-        if line.starts_with("$implicitCoefficients(") {
+        // An object without a value has no definition, only its element.
+        if line.starts_with("$implicitCoefficients(")
+            || crate::convert::undefined_line(label, element::kind(c.kind(id)))
+                .is_some_and(|undefined| undefined == line)
+        {
             return Ok(());
         }
         let separator = line
@@ -1198,7 +1221,7 @@ impl Writer<'_> {
         // come from its outputs.
         let call = match script::saved_clip(source) {
             Some((inner, _)) => script::split_call(inner),
-            None => script::split_call(source),
+            None => script::split_call(script::saved_path_clip(source).unwrap_or(source)),
         };
 
         match def {
@@ -1247,7 +1270,7 @@ impl Writer<'_> {
             }
         }
         if c.is_independent_text(id) {
-            return self.expression(id, &text_expression(c.text(id).unwrap_or_default()));
+            return self.file_expression(id, &text_expression(c.text(id).unwrap_or_default()));
         }
         if let Some((form @ ("$pointOnPath" | "$pointInRegion"), args)) = &call {
             let command = if *form == "$pointOnPath" {
@@ -1285,15 +1308,37 @@ impl Writer<'_> {
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
         }
+        // `GeoFunction.initStringBuilder`: the text of a function that was typed
+        // as an equation starts with its label.
+        if c.kind(id) == Kind::Function && lhs == label {
+            let equals = crate::convert::defining_equals(source);
+            if let Some(at) = equals.filter(|&at| source[..at].trim() == "y") {
+                let (equation, body) = (syntax(source)?, source[at + 1..].trim());
+                let text = if c.reads(id).is_empty() {
+                    format!("{label}: {equation}")
+                } else {
+                    format!("{label}(x) = {body}")
+                };
+                return self.expression(id, &text);
+            }
+        }
+        // Only a function on an interval from an old file is still a command.
+        if let Some((variable, condition)) = source::interval_condition(c, source) {
+            return self.expression(id, &format!("{label}({variable}) = {condition}"));
+        }
         if c.is_plane_inequality(id) {
             return self.expression(id, &format!("{label}(x, y) = {}", syntax(source)?));
         }
         // A data function is an expression in the reference, with the cells
         // its lists have now.
         if let Some(("DataFunction", inputs)) = &call {
-            let points = c
-                .data_function_points(id)
-                .or_else(|| c.inputs(id).find_map(|input| c.data_function_points(input)));
+            // The function of an argument other than `x` has the data below.
+            let (mut points, mut below, mut seen) = (None, vec![id], HashSet::new());
+            while let (None, Some(id)) = (&points, below.pop()) {
+                points = c.data_function_points(id);
+                let hidden = |id: &Id| c.label(*id).starts_with('\0') && seen.insert(*id);
+                below.extend(c.reads(id).into_iter().filter(hidden));
+            }
             let [keys, values] = points
                 .ok_or_else(|| failure(format!("data function `{label}` has no lists")))?
                 .map(|cells| cells.into_iter().map(cell).collect::<Vec<_>>().join(", "));
@@ -1388,17 +1433,22 @@ impl Writer<'_> {
     }
 
     fn expression(&mut self, id: Id, source: &str) -> Result<(), ExportError> {
-        self.defined_by_expression.insert(id);
         let normalized;
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
             normalized.as_ref()
-        } else if self.c.kind(id) == Kind::List && source.contains("$functionInterval") {
-            normalized = saved_interval_list(source);
+        } else if self.c.kind(id) == Kind::List {
+            normalized = saved_interval_list(self.c, source);
             normalized.as_ref()
         } else {
             source
         };
+        self.file_expression(id, &source::literal_texts(source))
+    }
+
+    /// An expression as it stands in the file.
+    fn file_expression(&mut self, id: Id, source: &str) -> Result<(), ExportError> {
+        self.defined_by_expression.insert(id);
         self.xml.tag(
             "expression",
             &[
@@ -1431,7 +1481,7 @@ impl Writer<'_> {
         let inputs: Vec<_> = inputs
             .iter()
             .filter(|input| !input.is_empty())
-            .map(|input| syntax(input).map(distribution_function_defaults))
+            .map(|input| command_input(self.c, input))
             .collect::<Result<_, _>>()?;
         self.xml.numbered("input", inputs)?;
         let label = |&id: &Id| Some(self.c.label(id)).filter(|label| !label.starts_with('\0'));
@@ -1455,7 +1505,12 @@ impl Writer<'_> {
             "input",
             inputs
                 .iter()
-                .map(|input| syntax(input).map(distribution_function_defaults))
+                .map(|input| {
+                    if crate::convert::has_local_variable(name, inputs.len()) {
+                        return Ok(source::literal_texts(syntax(input)?).into_owned());
+                    }
+                    command_input(self.c, input)
+                })
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
         if let Some([polygons, points, edges]) = sizes {
@@ -1483,6 +1538,16 @@ impl Writer<'_> {
             if let Def::Analysis(def) = self.c.def(id) {
                 slots.resize(slots.len().max(def.output_count(self.c)), "");
             }
+        }
+        // `AlgoElement.getCmdOutputXML` writes every point of an intersection,
+        // also one without a name.
+        if let ("Intersect", [_, _], Some(&id)) = (name, inputs, outputs.first()) {
+            let points = match self.c.def(id) {
+                Def::IntersectLineConic(def) => def.output_count(self.c),
+                Def::IntersectConics(_) => 4,
+                _ => 0,
+            };
+            slots.resize(slots.len().max(points), "");
         }
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
@@ -1659,8 +1724,13 @@ fn frozen_copy_source<'a>(c: &'a Construction, id: Id, line: &'a str) -> Option<
     script::has_frozen_copy(source).then_some(source)
 }
 
-fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
-    let Some(items) = script::split_list_literal(source) else {
+fn saved_interval_list<'a>(c: &Construction, source: &'a str) -> std::borrow::Cow<'a, str> {
+    let items = if source.contains("Function(") || source.contains("$functionInterval(") {
+        script::split_list_literal(source)
+    } else {
+        None
+    };
+    let Some(items) = items else {
         return source.into();
     };
     let items = items
@@ -1669,7 +1739,7 @@ fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
             if let Some(args) = item.strip_prefix("$functionInterval(") {
                 format!("Function({args}")
             } else {
-                item.to_owned()
+                source::argument_condition(c, item).unwrap_or_else(|| item.to_owned())
             }
         })
         .collect::<Vec<_>>();
@@ -1694,6 +1764,17 @@ fn syntax(mut source: &str) -> Result<&str, ExportError> {
         return Err(failure(format!("unsupported definition `{source}`")));
     }
     Ok(source)
+}
+
+/// A parameter of a command as it stands in the file.
+fn command_input(c: &Construction, source: &str) -> Result<String, ExportError> {
+    if let Some(("$point" | "$vector", args)) = script::split_call(source) {
+        return command_input(c, &format!("({})", args.join(", ")));
+    }
+    let source = syntax(source)?;
+    let condition = source::argument_condition(c, source);
+    let source = distribution_function_defaults(condition.as_deref().unwrap_or(source));
+    Ok(source::literal_texts(&source).into_owned())
 }
 
 // File expressions use literal backslashes. An ASCII quote inside a text

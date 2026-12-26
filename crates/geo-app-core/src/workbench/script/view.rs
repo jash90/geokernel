@@ -15,6 +15,7 @@ use crate::view::{Bounds, Camera};
 use crate::views::ViewId;
 use geo_import::options::Section;
 use geo_kernel::algo::predicate::RelationReport;
+use std::collections::BTreeSet;
 
 pub(crate) type RelationRequest = (Vec<RelationReport>, Vec<String>);
 
@@ -300,6 +301,7 @@ impl Workbench {
             if now.axes != decor.axes {
                 self.set_axes_options(decor.axes);
             }
+            self.view_moved();
         }
     }
 
@@ -312,6 +314,7 @@ impl Workbench {
             self.begin_view_change();
             self.set_axes_options(axes);
             self.script_view.side.decor_changed = true;
+            self.view_moved();
         }
     }
 
@@ -429,6 +432,7 @@ impl Workbench {
         }
         if let Some(camera) = self.bounds_camera(bounds) {
             self.set_script_camera(camera);
+            self.view_moved();
         }
     }
 
@@ -478,15 +482,40 @@ impl Workbench {
                 }) else {
                     return;
                 };
-                if camera == w.current_view() {
+                let old = w.current_view();
+                if camera == old {
                     return;
                 }
+                let (width, height) = w.view_size();
+                let old = old.transform(width, height).view();
+                let changed = sources
+                    .into_iter()
+                    .zip([xmin, ymin, xmax, ymax])
+                    .zip([old.xmin, old.ymin, old.xmax, old.ymax])
+                    .filter(|((_, now), old)| (now - old).abs() > 1e-8)
+                    .map(|((source, _), _)| source);
+                let moves = changed.collect::<BTreeSet<_>>().len();
                 w.camera = Some(camera);
                 w.restored_view = Some(camera);
                 w.script_view.side.waits = true;
-                let (width, height) = w.view_size();
                 w.set_locus_view(camera.transform(width, height));
+                // each number that the bounds follow moves the view
+                for _ in 0..moves {
+                    w.view_moved();
+                }
             });
+        }
+    }
+
+    /// A file was read: then the numbers that the bounds follow move the view.
+    pub(crate) fn restart_locus_copies(&mut self) {
+        self.construction.restart_locus_copies();
+        for section in [Section::View, Section::SecondView] {
+            let sources = self.options.view_bounds(section).into_iter().flatten();
+            let numbers = sources.filter(|s| !self.construction.constant_numeric_argument(s));
+            for _ in 0..numbers.collect::<BTreeSet<_>>().len() {
+                self.view_moved();
+            }
         }
     }
 
@@ -501,6 +530,7 @@ impl Workbench {
         let now = self.coord_system();
         let ratio = now.yscale / now.xscale;
         let standard = crate::view::STANDARD_SCALE;
+        self.moves_to_standard_view(before);
         self.set_coord_system(CoordSystem {
             x_zero: 0.5 * width,
             y_zero: 0.5 * height,
@@ -520,6 +550,36 @@ impl Workbench {
         view.x_zero += f64::from(dx);
         view.y_zero += f64::from(dy);
         self.set_coord_system(view);
+        self.view_moved();
+    }
+
+    /// The user or a command moved the view. The reference then recalculates
+    /// every locus (`AlgoLocusND.euclidianViewUpdate`), which only those through
+    /// tangents show.
+    pub fn view_moved(&mut self) {
+        if self.construction.recalculate_all_loci() {
+            self.rows_at = None;
+        }
+    }
+
+    /// The view moved in the steps of an animation (`CoordSystemAnimation`).
+    pub fn view_animated(&mut self) {
+        for _ in 0..MAX_STEPS {
+            self.view_moved();
+        }
+    }
+
+    /// The moves of `setStandardView` from the view `from`: one animation
+    /// makes the scales equal, the next one zooms or moves to the standard.
+    pub fn moves_to_standard_view(&mut self, from: Camera) {
+        if (from.yscale / from.xscale - 1.0).abs() > 0.001 {
+            self.view_animated();
+        }
+        let to = Camera::STANDARD;
+        let away = [from.cx - to.cx, from.cy - to.cy, from.xscale - to.xscale];
+        if away.iter().any(|by| by.abs() > 1e-8) {
+            self.view_animated();
+        }
     }
 
     /// `EuclidianView.centerView`.
@@ -530,6 +590,7 @@ impl Workbench {
                 cy,
                 ..self.current_view()
             });
+            self.view_moved();
         }
     }
 
@@ -556,6 +617,7 @@ impl Workbench {
                 view.yscale = scale;
             }
             self.set_coord_system(view);
+            self.view_moved();
         }
     }
 }

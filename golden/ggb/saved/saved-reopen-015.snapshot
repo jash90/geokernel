@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-015",
+  "script": [
+    "v = Vector($vector(1, 2))",
+    "M = Midpoint($point(1, 2), (3, 4))"
+  ],
+  "objects": {
+    "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+    "M": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+  }
+}

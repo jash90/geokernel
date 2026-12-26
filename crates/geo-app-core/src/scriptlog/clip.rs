@@ -308,7 +308,9 @@ impl Op {
                     .map(|_| Op::TextProperties(rename_labels(line, names, &|_| false).into()))
             }
             Op::SavedProperty(property) => match property.as_ref() {
-                Property::ImageAsset { .. } => Some(self.clone()),
+                Property::ImageAsset { .. } | Property::SettleConicIntersections => {
+                    Some(self.clone())
+                }
                 property => match property.label() {
                     Some(label) if names.contains_key(label) => Some(Op::SavedProperty(Box::new(
                         rename_property(property, names, texts.contains(label))?,

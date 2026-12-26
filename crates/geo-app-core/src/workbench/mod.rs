@@ -43,8 +43,6 @@ pub struct Row {
     /// The free number is an angle: kept in radians, shown and set in
     /// degrees.
     pub angle: bool,
-    /// The other objects created by the same line (deleted together).
-    pub siblings: Vec<String>,
 }
 
 // Keep imported presentation shared across journal snapshots. Only an edit
@@ -1151,7 +1149,10 @@ impl Workbench {
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
-                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|_| !in_tool)
+                .filter(|&id| {
+                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
             let lost = target.map(|target| self.lost_commands(target, &line));
@@ -1965,6 +1966,7 @@ impl Workbench {
                     .restore_conic_intersection_order(&order, true);
             }
         }
+        self.restart_locus_copies();
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -2676,7 +2678,7 @@ impl Workbench {
         self.follow_output_labels(&changes);
         if relabelled || self.construction.len() != before {
             self.objects_changed();
-            // Existing outputs acquire new siblings for the same command.
+            // The rows of the existing outputs may name another line now.
             self.rows_at = None;
         }
     }
@@ -3047,7 +3049,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
-            self.construction.settle_tangents(id);
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {
@@ -3232,6 +3234,8 @@ mod late_reader_tests;
 #[cfg(test)]
 mod late_tests;
 #[cfg(test)]
+mod locus_copy_tests;
+#[cfg(test)]
 mod locus_tests;
 mod options;
 #[cfg(test)]
@@ -3255,6 +3259,8 @@ mod random_tests;
 mod redefinition_tests;
 #[cfg(test)]
 mod reopened_tests;
+#[cfg(test)]
+mod row_size_tests;
 #[cfg(test)]
 mod save_refusal_tests;
 #[cfg(test)]

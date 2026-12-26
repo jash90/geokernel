@@ -1987,6 +1987,106 @@ case("box-pixels", ["a = 5"] + [f"s{i} = InputBox(a)" for i in range(3)], [
     st(f"s{i}", label_offset=[x, 40 + 80 * i], input_length=length,
        label_visible=False, symbolic=i == 1)
     for i, (x, length) in enumerate(((-1500, 150), (-1400, 150), (40, 1)))])
+# Documents that are saved, opened and saved again: texts with backslashes,
+# quotes and line breaks, functions on an interval and points without a name.
+topic("reopen")
+twice = reopen + reopen
+texts = ["n = 2", "A = (1, 2)", r't = "\frac{" + n + "}{3}"', r'u = Text("\alpha", A)',
+         r'v = If(n > 1, "\alpha", "\beta")', r'L = {"\alpha", "\beta"}', r'm = Length("\alpha")',
+         'b = "one\ntwo " + n', 'c = Length("one\ntwo")', 'q = "c" + UnicodeToLetter(34) + "d" + n',
+         'd = Length("c" + UnicodeToLetter(34) + "d")', r'w = "\alpha"', 'o = "one\ntwo"']
+case("reopen", texts, [])
+case("reopen", texts, twice)
+case("reopen", ["n = 2", r't = "a\\b" + n', r'm = Length("a\\b")', r'w = "a\\b"'], twice)
+interval = ["k = 3", "f = Function(x^2, 0, k)", "g = Function(x^2, 0, 2)", "h = Function(t^2, t, 1, 3)",
+            "p(x) = x^3", "q = Function(p, 0, k)", "r = Function(p, t, 0, 2)",
+            "L = {Function(x^2, 0, 2), Function(sin(x), 1, k)}", "a = f(-1)", "b = g(5)", "c = f(2)",
+            "d = q(4)", "u = h(0)", "v = r(3)"]
+grown = [{"action": "set_number", "label": "k", "value": 5}]
+case("reopen", interval, [])
+case("reopen", interval, reopen)
+case("reopen", interval, reopen + grown)
+case("reopen", ["k = 3", "p(x) = x^3", "q = Function(p, k - 3, 4)",
+                "l = Length(Function(p, -1, k), 0, 1)"], reopen)
+# The other conics, with one point or none, and a move that gives the rest.
+single = [pt("A", 0, 0), pt("B", 5, 1), "r = Segment(A, B)", "c: x^2 + y^2 = 4", "P = Intersect(r, c)",
+          "s: x = 1", "p: y = x^2", "Q = Intersect(s, p)", "h: x^2 - y^2 = 1", "g: y = x + 1",
+          "R = Intersect(g, h)", pt("D", 9, 0), "e = Circle(D, 1)", "S = Intersect(c, e)",
+          "o = Semicircle((-2, 0), (2, 0))", "T = Intersect(s, o)",
+          "U = Intersect(r, c, 1)", "V = Intersect(s, g)"]
+case("reopen", single, [])
+case("reopen", single, twice)
+case("reopen", single, reopen + [mv("D", 2.5, 0), mv("A", -5, 0)])
+# A slow plot is a slider, two corners of the view and a function.
+slow = ["f(x) = sin(x)", "g = SlowPlot(f)", "h = SlowPlot(x^2, 0)"]
+case("reopen", slow, twice)
+case("reopen", slow, reopen + [{"action": "set_number", "label": "a", "value": 0.5}])
+# A slow plot of a line without a name.
+case("reopen", ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = h(-8)"], reopen)
+# A command inside a command that makes a function of its own.
+case("reopen", ["l = First(Function({0, 4, 1, 2, 3, 4, 5}), 2)", "n = Length(Function({0, 2, 1, 3, 5}))"],
+     reopen)
+# A point and a vector inside a command, and data functions of data functions.
+case("reopen", ["v = Vector($vector(1, 2))", "M = Midpoint($point(1, 2), (3, 4))"], twice)
+case("reopen", ["f = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2})", "g = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2}, 2 x)",
+                "p(x) = x^2 + f(x)", "a = g(1)", "b = p(2)"], twice)
+# The pieces of a line in a polygon: one, two, or none at first.
+region = ["A = (0, 0)", "B = (6, 0)", "C = (6, 5)", "D = (0, 5)", "p = Polygon(A, B, C, D)",
+          "E = (3, 1)", "q = Polygon(A, B, C, E, D)", "g: y = 2", "r = Segment((-1, 1), (8, 1))",
+          "s = IntersectPath(g, p)", "t = IntersectPath(q, g)", "u = IntersectRegion(g, q)",
+          "v = IntersectionPaths(p, r)", "k = IntersectPath(p, -3 x + 2 y = 1)"]
+filled, notched = [mv("E", 3, 4)], [mv("E", 3, 1)]
+case("reopen", region, [])
+case("reopen", region, twice)
+case("reopen", region, reopen + filled)
+case("reopen", region, reopen + filled + notched)
+case("reopen", region, filled + reopen)
+case("reopen", region, filled + twice + notched)
+region = [*region[:5], "E = (3, 4)", *region[6:]]
+case("reopen", region, notched)
+case("reopen", region, reopen + notched)
+case("reopen", region, notched + twice)
+case("reopen", region, notched + reopen + filled)
+# Arguments with a variable of their own.
+case("reopen", ["A = (0, 0)", "B = (4, 0)", "C = (0, 2)", "h = 2", "c = TriangleCurve(A, B, C, A^2 + h*B*C = C^2)",
+                "d = TriangleCurve((1, 1), (2, 1/2), (3, 1/3), A + B = C)"],
+     reopen + [{"action": "set_number", "label": "h", "value": 3}])
+case("reopen", ["n = 50", "chart = BarChart(42, n, t^2, t, 4, 4)", "wide = BarChart(42, 50, t^2, t, 4, 4, 0.05)"],
+     reopen + [{"action": "set_number", "label": "n", "value": 48}])
+case("reopen", ["s = SolveODE(-y, 0, 1, 1, 0.01)", "r = SolveODE(-100*y, 0, 1, 1, 0.01)",
+                "t = SolveODE(-y, x + y / 2, 1, 1, 3, 0.1)", "u = SolveODE(x / 5, x / 2, x, 0, 1, 1, 3, 0.1)"], twice)
+case("reopen", ["A = (0, 0)", "a = Perimeter(ShortestDistance({Segment(A, (0, 1)), Segment(A, (2, 0))}, (2, 0), (0, 1), false))"],
+     reopen + [mv("A", 1, 1)])
+# An opened document is updated once more before the first move.
+case("reopen", ["A = (0.5, 0.3)", "B = (3, 0)", "g = Circle(A, B)", "C = (-1.5, 0.4)", "D = (1.7, -0.2)",
+                "h = Ellipse(C, D, 3)", "P = Intersect(g, h)"], reopen + [mv("A", -0.7, 2.4)])
+case("reopen", ["A = (-3.7, 7.9)", "B = (0, -1)", "g = Parabola(A, Line(B, B + (1, 0.1)))", "C = (0.6, 1.6)",
+                "D = (0.6, -0.4)", "h = Parabola(C, Line(D, D + (1, 0.1)))", "P = Intersect(g, h)"],
+     reopen + [mv("A", 0, 1)])
+case("reopen", ["s = SolveODE(0, -y, x, 0, 1, 1, 2, 0.1)"], twice)
+# Roots counted in the view of the file. The start view is on screen when it is opened.
+topic("rootsview")
+
+
+def screen(*view):
+    return {"action": "view", "view": view}
+
+
+start, near, middle, wide, far = (215, 315, 50, 50), (-100, 315, 100, 50), (-80, 315, 80, 50), (320, 315, 30, 50), (-1600, 315, 80, 50)
+run = lambda line: {"action": "run", "input": line}
+roots = [run("P = Root(f)"), run("M = Midpoint(P_{1}, P_{2})")]
+opened = [{"action": "reopen", "view": start}]
+case("rootsview", ["f(x) = sin(x)"], [screen(*near), *roots])
+case("rootsview", ["f(x) = sin(x)"], [screen(*near), *roots, *opened])
+case("rootsview", ["f(x) = sin(x)"], [screen(*near), *roots, *opened, screen(*start)])
+case("rootsview", ["f(x) = sin(x)"], [screen(*middle), *roots, *opened])
+case("rootsview", ["f(x) = sin(x)"], [screen(*wide), *roots, *opened])
+case("rootsview", ["f(x) = sin(x)"], [screen(*far), *roots, *opened])
+case("rootsview", ["f(x) = sin(x)", "a = 1"], [screen(*near), *roots, *opened, {"action": "delete_and_undo", "label": "a"}])
+case("rootsview", ["f(x) = sin(x)", "a = 1"],
+     [screen(*near), *roots, *opened, screen(*start), {"action": "delete_and_undo", "label": "a"}])
+case("rootsview", ["f(x) = sin(x)"], [screen(*near), run("E = Extremum(f)"), run("R = Roots(f, -4, 11)"), *opened])
+case("rootsview", ["f(x) = sin(x)"], [screen(*far), run("L = {Root(f)}"), *opened])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

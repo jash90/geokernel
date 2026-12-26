@@ -294,7 +294,7 @@ impl translate::System {
                 for m in meanings {
                     score += match m {
                         conditions::Meaning::Text { score, .. } => *score,
-                        conditions::Meaning::Lines | conditions::Meaning::Congruent(_) => 3,
+                        conditions::Meaning::Lines { .. } | conditions::Meaning::Unnamed => 3,
                         conditions::Meaning::Hidden { .. } => return None,
                     };
                 }
@@ -309,25 +309,11 @@ impl translate::System {
             .filter(|(score, _)| *score == best)
             .map(|(_, meanings)| *meanings)
             .collect();
-        let texts = |meanings: &Vec<conditions::Meaning>| -> Option<Vec<String>> {
-            let mut assigned = std::collections::BTreeMap::new();
-            let mut reserved = std::collections::HashSet::new();
-            meanings
-                .iter()
-                .map(|m| match m {
-                    conditions::Meaning::Text { text, .. } => Some(text.clone()),
-                    conditions::Meaning::Congruent(ends) => {
-                        conditions::congruent_text(c, *ends, &mut assigned, &mut reserved, budget)
-                    }
-                    _ => None,
-                })
-                .collect()
-        };
-        let first = texts(chosen[0])?;
+        let first = conditions::texts(c, chosen[0], self.replay_rank, budget)?;
         // Among equally readable generators the reference keeps the first
         // in an unordered iteration.
         for other in &chosen[1..] {
-            let mut a = texts(other)?;
+            let mut a = conditions::texts(c, other, self.replay_rank, budget)?;
             let mut b = first.clone();
             a.sort();
             b.sort();
@@ -364,7 +350,7 @@ impl translate::System {
             .collect::<Option<Vec<_>>>()?;
         let used = self.used_vars(&polys);
         let (renamed, order) = self.renumber(&polys, &used, true);
-        let basis = groebner::basis(&renamed, &order, budget)?;
+        let basis = groebner::kept_basis(&renamed, &order, budget)?;
         let inverse = self.inverse_numbering(&used, true);
         Some(
             basis
@@ -437,7 +423,7 @@ impl translate::System {
             .collect::<Option<Vec<_>>>()?;
         let naive = self.free_vars.iter().filter(|&&f| f).count() - substitutions.len();
         let (renamed, order) = self.renumber(&polys, &used, false);
-        let basis = groebner::basis(&renamed, &order, budget)?;
+        let basis = groebner::kept_basis(&renamed, &order, budget)?;
         let leads: Vec<u64> = basis
             .iter()
             .map(|p| {
@@ -1277,11 +1263,267 @@ mod tests {
     }
 
     #[test]
-    fn a_segment_that_cancels_out_leaves_the_formula_undecided() {
-        let iso = "A = (0, 0)\nB = (4, 0)\nf = PerpendicularBisector(A, B)\nP = Point(f)\n\
-                   s = Segment(P, A)\nt = Segment(P, B)\n";
+    fn a_segment_that_cancels_out_does_not_stop_the_proof() {
+        for (statement, expected) in [
+            ("s + t - s == 2u", Outcome::True(Vec::new())),
+            ("s + t - s == u", Outcome::False),
+            ("s - s == 0", Outcome::True(Vec::new())),
+            ("s t == 0", Outcome::False),
+            // One segment alone that is zero.
+            ("s + t == s", Outcome::Unknown),
+            ("t / 2 == 0", Outcome::Unknown),
+        ] {
+            assert_eq!(half(statement), expected, "{statement}");
+        }
+    }
+
+    #[test]
+    fn a_focal_ellipse_that_is_a_circle_is_translated_as_one() {
+        let same = "F = (0, 0)\nT = (0, 2)\nk = Ellipse(F, F, T)\nA = (-4, 1)\nB = (4, 1)\n\
+                    s = Line(A, B)\nP = Intersect(s, k, 1)\nQ = Intersect(s, k, 2)\n\
+                    M = Midpoint(P, Q)\nh = Line(F, M)\nR = Point(k)\nc = Circle(F, T)\n\
+                    d = Circle(F, R)\n";
+        for (statement, expected) in [
+            ("ArePerpendicular(h, s)", true),
+            ("AreEqual(c, d)", true),
+            ("T ∈ k", true),
+            ("AreEqual(T, R)", false),
+            ("A ∈ k", false),
+        ] {
+            let proved = outcome(&format!("{same}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+        // Foci that are two points at one place.
+        let script = "F = (-2, 0)\nG = (-2, 0)\nT = (0, 2)\nk = Ellipse(F, G, T)\nA = (-4, 1)\n\
+                      B = (4, 1)\ns = Line(A, B)\nP = Intersect(s, k, 1)\nb = AreCollinear(A, B, P)";
         assert_eq!(
-            outcome(&format!("{iso}b = s + t == s"), Question::Prove),
+            outcome(script, Question::Details),
+            Outcome::True(vec!["AreEqual[F,G]".into()])
+        );
+    }
+
+    #[test]
+    fn an_object_without_polynomials_leaves_the_proof_unknown() {
+        let tri = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nc = Circle(A, B)\nl = {A, B}\n\
+                   F = (-2, 0)\nk = Ellipse(F, C, B)\n";
+        for (object, statement) in [
+            ("f: x + y = 3\nD = Point(f)", "AreEqual(D, A)"),
+            ("g(x) = x^2\nD = Point(g)", "AreEqual(D, A)"),
+            ("D = Center(c)", "AreEqual(D, A)"),
+            ("D = Center(k)", "AreEqual(D, A)"),
+            ("D = Centroid(Polygon(A, B, C))", "AreEqual(D, A)"),
+            ("D = Dilate(A, 2, B)", "AreCollinear(A, B, D)"),
+            ("D = ClosestPoint(Line(B, C), A)", "AreCollinear(B, C, D)"),
+            ("D = Element(l, 1)", "AreEqual(D, A)"),
+            ("D = Intersect(k, c, 1)", "D ∈ c"),
+        ] {
+            for question in [Question::Prove, Question::Details] {
+                let script = format!("{tri}{object}\nb = {statement}");
+                assert_eq!(outcome(&script, question), Outcome::Unknown, "{object}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_circle_with_equations_beside_an_ellipse_is_only_undecided() {
+        for (circle, expected) in [
+            ("Circle(S, F)", Outcome::Unknown),
+            ("Circle(F, G, S)", Outcome::Undecided),
+            ("Circle(S, 3)", Outcome::Undecided),
+            ("Circle(S, Segment(F, G))", Outcome::Undecided),
+        ] {
+            let script = format!(
+                "F = (-2, 0)\nG = (2, 0)\nT = (0, 2)\nk = Ellipse(F, G, T)\nS = (0, 1)\n\
+                 c = {circle}\nP = Intersect(k, c, 1)\nb = P ∈ c"
+            );
+            assert_eq!(outcome(&script, Question::Details), expected, "{circle}");
+        }
+    }
+
+    #[test]
+    fn a_midpoint_or_bisector_of_a_segment_has_the_equations_of_its_ends() {
+        let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nd = Segment(A, B)\ne = Segment(A, C)\n\
+                      D = Midpoint(d)\nE = Midpoint(e)\nf = Line(D, E)\ng = Line(B, C)\n\
+                      k = PerpendicularBisector(d)\nl = PerpendicularBisector(e)\n\
+                      m = PerpendicularBisector(B, C)\n";
+        for (statement, expected) in [
+            ("AreParallel(f, g)", true),
+            ("ArePerpendicular(f, g)", false),
+            ("AreConcurrent(k, l, m)", true),
+            ("AreParallel(k, l)", false),
+        ] {
+            let proved = outcome(&format!("{script}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+    }
+
+    /// Segments of a halved segment: `2s == t` and `2u == t`.
+    const HALF: &str = "A = (0, 0)\nB = (5, 1)\nM = Midpoint(A, B)\ns = Segment(A, M)\n\
+                        t = Segment(A, B)\nu = Segment(M, B)\n";
+
+    fn half(statement: &str) -> Outcome {
+        outcome(&format!("{HALF}b = {statement}"), Question::Prove)
+    }
+
+    #[test]
+    fn a_formula_takes_quotients_and_decimals() {
+        for statement in [
+            "s == t / 2",
+            "s == 0.5t",
+            "s / t == 1 / 2",
+            "1 / s == 2 / t",
+            "(s / t)^2 == 1 / 4",
+            "s == 2^(-1) t",
+            "0.000001t == 0.000002s",
+        ] {
+            assert_eq!(half(statement), Outcome::True(Vec::new()), "{statement}");
+        }
+        for statement in [
+            "s == t / 3",
+            "s == 0.4t",
+            "s^2 / 2 == t^2",
+            "s / t == t / s",
+            // a common denominator that is zero proves nothing
+            "s / (t - 2s) == t / (t - 2s)",
+        ] {
+            assert_eq!(half(statement), Outcome::False, "{statement}");
+        }
+        for statement in ["s == t / 0", "s / (t - t) == 1", "1 / t == 0"] {
+            assert_eq!(half(statement), Outcome::Unknown, "{statement}");
+        }
+        for statement in ["s == pi t", "s == 0.12345678901234567t"] {
+            assert_eq!(half(statement), Outcome::Undecided, "{statement}");
+        }
+    }
+
+    #[test]
+    fn powers_of_powers_stay_within_the_bounds() {
+        let mut tower = String::from("(2 / 3)");
+        for _ in 0..20 {
+            tower = format!("({tower}^8)");
+        }
+        assert_eq!(half(&format!("s == {tower} t")), Outcome::Undecided);
+        let sum = "1 / (s + t) + ".repeat(60);
+        assert_eq!(half(&format!("{sum} s == t")), Outcome::Undecided);
+        assert_eq!(half("((s + t + u)^8)^8 == 0"), Outcome::Undecided);
+        // Numbers of numbers grow in the same way: this one is refused by
+        // the bound on reading, long before the proof is out of work.
+        let mut numbers = String::new();
+        let mut last = String::from("s");
+        for name in ["k", "d", "c", "b_1", "a"] {
+            let mut sum = last;
+            for _ in 0..4 {
+                sum = format!("({sum} + {sum})");
+            }
+            numbers += &format!("{name} = {sum}\n");
+            last = name.into();
+        }
+        let sum = format!("{HALF}{numbers}b = a + b_1 + c + d + k == t");
+        assert_eq!(outcome(&sum, Question::Prove), Outcome::Undecided);
+    }
+
+    #[test]
+    fn a_formula_that_the_reference_cannot_read_back_has_no_answer() {
+        for (statement, expected) in [
+            // a segment or a power beside two sums
+            ("s (t + u) == 3 s^2", Outcome::Unknown),
+            ("s (s + u) == 0", Outcome::True(Vec::new())),
+            // the sign of a lone segment
+            ("s + t^3 == s", Outcome::Unknown),
+            ("s == s + t^3", Outcome::False),
+            ("s (t^2 - 4 s^2) == 0", Outcome::True(Vec::new())),
+            // a quotient that the kernel does not factor
+            ("(s - t)^2 (s - u) (s + 2u) / 2 == 0", Outcome::Undecided),
+            ("1 / s + 1 / t == 1 / u", Outcome::False),
+            ("1 / s + 1 / u == 4 / t", Outcome::True(Vec::new())),
+            // a fraction in one length
+            ("2s == 1", Outcome::False),
+            ("1 / s == 2", Outcome::Unknown),
+            // a number before a segment, and an exponent that is a quotient
+            ("2.5 == s", Outcome::Unknown),
+            ("2.5 == 1s", Outcome::False),
+            ("s^(4/2) == u^2", Outcome::Unknown),
+            ("s^(8/4) == t^(1/2)", Outcome::Unknown),
+            ("s == t^(1/2)", Outcome::Undecided),
+        ] {
+            assert_eq!(half(statement), expected, "{statement}");
+        }
+    }
+
+    #[test]
+    fn the_operators_for_parallel_and_perpendicular_lines_are_the_predicates() {
+        let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = Midpoint(A, B)\n\
+                      E = Midpoint(A, C)\nf = Line(D, E)\ng = Line(B, C)\nr = Ray(D, E)\n\
+                      s = Segment(B, C)\nh = PerpendicularLine(A, g)\n";
+        for (statement, expected) in [
+            ("f ∥ g", true),
+            ("r ∥ s", true),
+            ("f ∥ Line(B, C)", true),
+            ("h ⟂ f", true),
+            ("f ⟂ g", false),
+            ("h ∥ s", false),
+        ] {
+            let proved = outcome(&format!("{script}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+        assert_eq!(
+            outcome(&format!("{script}b = f ∥ g && h ⟂ f"), Question::Prove),
+            Outcome::Unknown
+        );
+    }
+
+    #[test]
+    fn a_formula_puts_in_the_expressions_of_its_numbers() {
+        let of = |numbers: &str, statement: &str| {
+            outcome(
+                &format!("{HALF}{numbers}\nb = {statement}"),
+                Question::Prove,
+            )
+        };
+        for (numbers, statement) in [
+            ("a = 2s", "t == a"),
+            ("a = 2s", "a - t == 0"),
+            ("a = 2s\nc = 2a", "2t == c"),
+            // a distance on one side is the segment between its points
+            ("d = Distance(B, A)", "2s == d"),
+            ("", "Distance(A, B) == 2s"),
+        ] {
+            assert_eq!(
+                of(numbers, statement),
+                Outcome::True(Vec::new()),
+                "{statement}"
+            );
+        }
+        assert_eq!(of("a = 3s", "t == a"), Outcome::False);
+        for (numbers, statement) in [
+            // a free number, a labelled distance, a number of no object
+            ("a = 2.5", "s == a"),
+            ("a = 2.5", "s + a == t"),
+            ("d = Distance(A, B)", "2d == 4s"),
+            ("a = 2 * 3", "s == a"),
+            ("C = (2, 4)\nd = Distance(A, C)", "2s == d"),
+            // the numbers are put in once, in the order of their labels
+            ("a = 1s\nc = 2a", "t + a == 1c"),
+            ("a = 1s\nc = 2a", "t + t == 2c"),
+        ] {
+            assert_eq!(of(numbers, statement), Outcome::Unknown, "{statement}");
+        }
+    }
+
+    #[test]
+    fn numbers_of_numbers_stay_within_the_bounds() {
+        // each number reads the next one twice
+        let mut script = format!("{HALF}n39 = 2s\n");
+        let mut sum = String::from("s + n39");
+        for k in (10..39).rev() {
+            script.push_str(&format!("n{k} = n{next} + n{next}\n", next = k + 1));
+            sum.push_str(&format!(" + n{k}"));
+        }
+        assert_eq!(
+            outcome(&format!("{script}b = {sum} == t"), Question::Prove),
             Outcome::Undecided
         );
     }
@@ -1322,6 +1564,95 @@ mod tests {
         .unwrap();
         assert_eq!(c.value(c.id("q").unwrap()), c.value(c.id("r").unwrap()));
         assert_eq!(c.value(c.id("q").unwrap()), Value::List { len: 2 });
+    }
+
+    #[test]
+    fn words_conditions_on_two_lines() {
+        const POINTS: &str = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = (-1, 3)\nE = (4, -2)\n";
+        let details = |script: &str| outcome(&format!("{POINTS}{script}"), Question::Details);
+        let texts = |texts: &[&str]| Outcome::True(texts.iter().map(|&t| t.into()).collect());
+        // The two lines have names, or get the next free ones.
+        for (lines, names) in [
+            ("n = Line(A, C)\nm = Segment(D, B)\n", ["n", "m"]),
+            ("", ["Line(A, C)", "Line(B, D)"]),
+        ] {
+            let labels = if lines.is_empty() { "f,g" } else { "m,n" };
+            for (command, relation) in [
+                ("Line", "AreParallel"),
+                ("PerpendicularLine", "ArePerpendicular"),
+            ] {
+                assert_eq!(
+                    details(&format!(
+                        "{lines}h = Line(E, {})\nk = {command}(E, {})\n\
+                         X = Intersect(h, k)\nb = AreEqual(X, E)",
+                        names[0], names[1]
+                    )),
+                    texts(&["AreEqual[A,B]", &format!("{relation}[{labels}]")])
+                );
+            }
+        }
+        // Which of three new lines gets which name depends on a hash set.
+        assert_eq!(
+            details(
+                "h = Line(E, Line(A, C))\nk = Line(E, Line(B, D))\n\
+                 l = PerpendicularLine(E, Line(C, D))\nX = Intersect(h, k)\n\
+                 Y = Intersect(h, l)\nN = Midpoint(X, Y)\nb = AreEqual(N, E)"
+            ),
+            Outcome::Undecided
+        );
+        assert_eq!(
+            details("h = Line(E, Line(A, C))\nX = Point(h)\nb = AreEqual(X, E)"),
+            Outcome::False
+        );
+    }
+
+    #[test]
+    fn the_names_of_lines_do_not_follow_later_objects() {
+        for later in ["f = 3", "m = Line(A, C)", "i = Line(A, D)\nj = Line(B, E)"] {
+            let mut c = crate::script::load(&format!(
+                "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = (-1, 3)\nE = (4, -2)\n\
+                 h = Line(E, Line(A, C))\nk = Line(E, Line(B, D))\nX = Intersect(h, k)\n\
+                 b = AreEqual(X, E)\nq = ProveDetails(b)\n{later}"
+            ))
+            .unwrap();
+            let expected = ["AreEqual[A,B]", "AreParallel[f,g]"].map(String::from);
+            for _ in 0..2 {
+                let proof = c.proof(c.id("q").unwrap()).unwrap();
+                assert_eq!(proof.outcome, Outcome::True(expected.to_vec()), "{later}");
+                c.decide_proofs_again();
+            }
+        }
+    }
+
+    /// Building a document again, as a step of undo does, decides its proofs
+    /// from the same polynomials: the long eliminations are not repeated.
+    #[test]
+    fn a_proof_built_again_repeats_no_long_elimination() {
+        let runs = || groebner::LONG_RUNS.get();
+        let script = |statement: &str| {
+            format!(
+                "D = (-3, -1)\nE = (3, -1)\nd = Line(D, E)\nF = (0, 1)\nk = Parabola(F, d)\n\
+                 T = Point(k)\nM = Midpoint(F, T)\ns = Segment(F, M)\nt = Segment(F, T)\n\
+                 b = {statement}\np = Prove(b)\nq = ProveDetails(b)"
+            )
+        };
+        let undecided = |c: &Construction| {
+            ["p", "q"].map(|name| c.proof(c.id(name).unwrap()).unwrap().outcome.clone())
+                == [Outcome::Undecided, Outcome::Undecided]
+        };
+        let mut c = crate::script::load(&script("s == 0.4t")).unwrap();
+        assert!(undecided(&c));
+        let first = runs();
+        assert!(first > 0);
+        c.decide_proofs_again();
+        let mut again = crate::script::load(&script("s == 0.4t")).unwrap();
+        again.decide_proofs_again();
+        assert!(undecided(&c) && undecided(&again));
+        assert_eq!(runs(), first);
+        // Another statement is another computation.
+        let other = crate::script::load(&script("s == 0.3t")).unwrap();
+        assert!(undecided(&other));
+        assert!(runs() > first);
     }
 
     #[test]

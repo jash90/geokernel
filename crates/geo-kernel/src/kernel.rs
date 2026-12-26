@@ -1491,6 +1491,10 @@ pub struct Construction {
     /// The points of the loci, with the index of each object, in creation
     /// order.
     loci: Vec<(usize, LocusData)>,
+    /// The pairs of tangents in the copies that the loci sample.
+    locus_copies: BTreeMap<locus::CopyKey, locus::LocusCopy>,
+    /// Whether the loci are sampled again without a recalculation of theirs.
+    resampling_loci: bool,
     /// The calculus records: the tree or list elements of the calculus
     /// objects that keep one (`algo::calculus`), by owner index.
     calculus: Vec<(usize, CalcRecord)>,
@@ -1654,7 +1658,7 @@ enum DefinitionRefresh {
 /// however far away it is, and a drag with few dirty objects touches little
 /// more than level 0.
 #[derive(Clone, Default)]
-struct DirtySet {
+pub(crate) struct DirtySet {
     levels: Vec<Vec<u64>>,
     /// How many objects are in the set.
     len: usize,
@@ -3366,6 +3370,7 @@ impl Construction {
         while self.loci.last().is_some_and(|&(owner, _)| owner >= at.len) {
             self.loci.pop();
         }
+        self.locus_copies.split_off(&(at.len, 0));
         while self
             .calculus
             .last()
@@ -4512,7 +4517,7 @@ impl Construction {
     }
 
     /// Whether other objects read `id`.
-    pub(crate) fn has_dependents(&self, id: Id) -> bool {
+    pub fn has_dependents(&self, id: Id) -> bool {
         self.children.get(id.0).is_some_and(|c| !c.is_empty())
     }
 
@@ -4670,6 +4675,7 @@ impl Construction {
                         .map(|path| (path, mover)),
                     _ => None,
                 };
+                self.forget_locus_copy(id);
                 let data = locus::record(self, d, id);
                 if let Some((path, mover)) = ordered_driver {
                     self.reproject_locus_list_driver(path, mover, id);
@@ -5727,9 +5733,7 @@ impl Construction {
     /// commands below `starts` whose last build failed compute again, as
     /// the reference's `updateCascade` does. `None` when there was none.
     fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
-        for &id in starts {
-            self.settle_tangents(id);
-        }
+        self.update_again(starts);
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         let mut from = starts
@@ -6867,6 +6871,27 @@ impl Construction {
                 self.propagate(id);
             }
         }
+    }
+
+    /// The reference updates every algorithm once more after it has read a
+    /// file (`MyXMLio`), which fixes the slots of two conics. Returns whether
+    /// there are any.
+    pub fn settle_conic_intersections(&mut self) -> bool {
+        for slot in 0..self.conic_intersections.len() {
+            let id = Id(self.conic_intersections[slot].0);
+            let Def::IntersectConics(d) = self.def(id) else {
+                continue;
+            };
+            let mut state = std::mem::take(&mut self.conic_intersections[slot].1);
+            state.settle();
+            let value = state.value(d, self).unwrap_or(Value::Undefined);
+            self.conic_intersections[slot].1 = state;
+            if !self.values[id.0].identical(&value) {
+                self.values[id.0] = value;
+                self.propagate(id);
+            }
+        }
+        !self.conic_intersections.is_empty()
     }
 
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {

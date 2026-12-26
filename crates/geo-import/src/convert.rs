@@ -121,6 +121,7 @@ pub(crate) fn convert_tool(
         function_path_bounds: doc.function_path_bounds,
         tool_inputs: inputs.cloned().unwrap_or_default(),
         in_tool: inputs.is_some(),
+        parts_along_path: inputs.is_some() || doc.names_platform,
         ..Converter::default()
     };
     c.kernel.set_tools(tools);
@@ -138,6 +139,33 @@ pub(crate) fn convert_tool(
         property
             .apply(&mut c.kernel)
             .expect("rounding does not require an object");
+        c.out.script.push(property.to_string());
+    }
+    // The reference makes roots in the view on screen and removes those that
+    // the view of the file does not show when its settings follow.
+    let nested = |text: &String| text.contains("Root") || text.contains("Extremum");
+    let counts_in_view = |item: &Item| match item {
+        Item::Command { name, inputs, .. } => {
+            inputs.len() == 1 && matches!(name.as_str(), "Root" | "Roots" | "Extremum")
+                || inputs.iter().any(nested)
+        }
+        Item::Expression { exp, .. } => nested(exp),
+        Item::Element(_) => false,
+    };
+    if let Some(view) = doc.view.filter(|_| doc.items.iter().any(counts_in_view)) {
+        let [width, height] = view.size.map(f64::from);
+        let ([x, y], [xscale, yscale]) = (view.origin, view.scale);
+        let property = Property::SamplingView([
+            -x / xscale,
+            (width - x) / xscale,
+            (y - height) / yscale,
+            y / yscale,
+            xscale,
+            yscale,
+        ]);
+        property
+            .apply(&mut c.kernel)
+            .expect("a view does not require an object");
         c.out.script.push(property.to_string());
     }
     let mut flags = Flags::default();
@@ -978,6 +1006,11 @@ impl StyleExpressions {
     pub fn format_xml(&mut self, c: &Construction, source: &str) -> Option<String> {
         self.charge_source(source).ok()?;
         c.presentation_expression_xml(source)
+            .or_else(|| {
+                // The template does not know every condition with a text.
+                let texts = crate::export::literal_texts(source);
+                (texts != source).then(|| texts.into_owned())
+            })
             .filter(|text| text.len() <= crate::xml::MAX_ATTRIBUTE_BYTES)
     }
 }
@@ -1093,6 +1126,8 @@ struct Converter {
     /// The construction is the one of a custom tool, whose outputs keep the
     /// visibility `AlgoMacro` gives them.
     in_tool: bool,
+    /// The outputs of a clipped path are its parts in order.
+    parts_along_path: bool,
     /// Labels of objects made by a command, to tell their elements from free ones.
     produced: BTreeSet<String>,
     /// The arbitrary constants commands made while they loaded: their
@@ -1676,19 +1711,20 @@ impl Converter {
         };
         let legacy_interval = name == "Function" && matches!(inputs.len(), 3 | 4);
         let mut args = Vec::with_capacity(inputs.len());
-        for (index, arg) in inputs.iter().enumerate() {
+        for (index, input) in inputs.iter().enumerate() {
+            let arg = expression_line(input)?;
             let raw = text_command
                 || legacy_interval
+                || self.reads_own_variables(name, inputs, index, &arg)
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
                 || has_local_variable(name, inputs.len())
                 || (name == "Angle"
                     && inputs.len() == 1
-                    && arg
+                    && input
                         .trim()
                         .strip_suffix('°')
                         .is_some_and(|degrees| degrees.trim().parse::<f64>().is_ok()))
                 || (index == 0 && matches!(name, "Locus" | "SlopeField"));
-            let arg = expression_line(arg)?;
             // The input of a pinned pen stroke is its original Bezier
             // definition. The element stores the transformed display copy.
             if name == "AttachCopyToView" && index == 0 {
@@ -1871,6 +1907,21 @@ impl Converter {
                 }]);
             }
         }
+        // A single point of a line and a conic (or two conics) is read as a
+        // command with one output below.
+        let outputs = match (name, args.as_slice(), outputs) {
+            ("Intersect", [_, _], [point, rest @ ..])
+                if !point.is_empty()
+                    && rest.iter().all(String::is_empty)
+                    && !args.iter().any(|arg| {
+                        let kind = self.kernel.id(arg).map(|id| self.kernel.kind(id));
+                        matches!(kind, Some(Kind::Curve | Kind::Function))
+                    }) =>
+            {
+                &outputs[..1]
+            }
+            _ => outputs,
+        };
         // GeoGebra saves `Intersect(a, b)` of a line and a conic (or two
         // conics) without an index and lists both points as outputs.
         if name == "Intersect"
@@ -2063,6 +2114,15 @@ impl Converter {
             }]);
         }
         let lowered = args.iter().any(|arg| arg.starts_with("$arg("));
+        // The parts of a path inside a polygon or a conic. Each has a slot,
+        // also one that has no value now.
+        let parts = matches!(
+            name,
+            "IntersectPath" | "IntersectionPaths" | "IntersectRegion"
+        ) && labelled
+            .first()
+            .and_then(|label| elements.get(label.as_str()))
+            .is_some_and(|el| el.kind == "segment");
         let line = match (!lowered)
             .then(|| multi_output_count(&self.kernel, &call))
             .flatten()
@@ -2086,6 +2146,10 @@ impl Converter {
             }
             // A command that makes several objects: every output gets its label.
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
+            None if parts && self.parts_along_path => {
+                format!("{{{}}} = $clip({call})", outputs.join(", "))
+            }
+            None if parts => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
             None => match self.image_line(name, &call, outputs) {
                 Some(line) => line,
@@ -2136,6 +2200,30 @@ impl Converter {
             // A refused line leaves nothing behind.
             (self.kernel.len() == before || self.kernel.rollback(start).is_ok()) && made
         })
+    }
+
+    /// Whether the input at `index` reads variables that the command makes:
+    /// `A`, `B` and `C` of `TriangleCurve`, the variable of the heights of a
+    /// `BarChart` and `x` and `y` of a differential equation.
+    fn reads_own_variables(&self, name: &str, inputs: &[String], index: usize, arg: &str) -> bool {
+        use geo_kernel::expr::{expression_names, slope_variables};
+        let count = inputs.len();
+        match name {
+            "TriangleCurve" => index == 3,
+            "BarChart" if count >= 6 => {
+                index == 3 || index == 2 && expression_names(arg).contains(&inputs[3].trim())
+            }
+            // Without `y` the input is an object, as a nested command is.
+            "SolveODE" => {
+                let functions = match count {
+                    6 => 2,
+                    8 => 3,
+                    _ => 1,
+                };
+                index < functions && matches!(slope_variables(&self.kernel, arg), Some((_, true)))
+            }
+            _ => false,
+        }
     }
 
     /// The line of an intersection or of roots with one name for `count` or
@@ -3069,8 +3157,12 @@ impl Converter {
         let Some([Some(min), Some(max)]) = &el.slider else {
             return;
         };
-        if el.kind != "numeric" || literal_slider_bounds(el).is_some() {
-            return;
+        // The bounds of an angle are no part of its line, also when they are
+        // numbers.
+        match el.kind.as_str() {
+            "numeric" if literal_slider_bounds(el).is_none() => {}
+            "angle" => {}
+            _ => return,
         }
         let (Ok(min), Ok(max)) = (expression_line(min), expression_line(max)) else {
             return;
@@ -3751,10 +3843,19 @@ fn undefined_object(el: &Element, typed: bool) -> Option<String> {
         }
         // `GeoConicND.checkDefined`: a number is not finite or all are 0
         "conic" if el.matrix.as_ref()?.iter().all(|v| java_double(v).is_some()) => {
-            format!("{label}: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0")
+            undefined_line(label, "conic")?
         }
-        // An undefined list has no definition.
-        "list" => format!("{label} = If(false, {{}})"),
+        "list" => undefined_line(label, "list")?,
+        _ => return None,
+    })
+}
+
+/// The line of a conic or a list without a value. The object has no
+/// definition in the file. A second space tells it from a typed line.
+pub(crate) fn undefined_line(label: &str, kind: &str) -> Option<String> {
+    Some(match kind {
+        "conic" => format!("{label}: ?  x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0"),
+        "list" => format!("{label} = If(false,  {{}})"),
         _ => return None,
     })
 }
@@ -4035,7 +4136,7 @@ fn legacy_function_list(rhs: String) -> String {
 /// The byte index of the `=` that separates a signature from a body: one
 /// outside texts and brackets that is no part of `<=`, `>=`, `==`, `!=` or
 /// `:=`.
-fn defining_equals(exp: &str) -> Option<usize> {
+pub(crate) fn defining_equals(exp: &str) -> Option<usize> {
     let mut depth = 0usize;
     let mut quoted = false;
     let mut previous = ' ';
@@ -4144,7 +4245,7 @@ fn normalized_expression_line(
 }
 
 /// Whether the command reads its first input with a variable of its own.
-fn has_local_variable(name: &str, count: usize) -> bool {
+pub(crate) fn has_local_variable(name: &str, count: usize) -> bool {
     match name {
         "Sequence" | "Iteration" | "IterationList" => count >= 4,
         "Sum" | "Product" => count == 4,
@@ -4529,7 +4630,12 @@ fn cross_check(
                 }
             }
             Kind::List => {
-                if let Some(parts) = geo_kernel::expr::list_literal_elements(exp) {
+                // A command can give several elements.
+                let call = |part: &&str| {
+                    part.ends_with(']') || geo_kernel::script::split_call(part).is_some()
+                };
+                let parts = geo_kernel::expr::list_literal_elements(exp);
+                if let Some(parts) = parts.filter(|parts| !parts.iter().any(call)) {
                     if let Some(list) = c.elements(id) {
                         if !list_agrees(list, parts) {
                             return report();

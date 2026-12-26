@@ -113,29 +113,32 @@ fn write_archive(path: &Path, bytes: &[u8]) -> io::Result<()> {
 fn run(path: &str, out: Option<&str>) -> Result<(), String> {
     // A construction file is told from a script by its content, not its name.
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    let (src, hidden, conditions, assets, label_offsets, styles) =
-        if geo_import::looks_like_construction(&bytes) {
-            let imported = import_file(path, &bytes)?;
-            let assets = imported.assets();
-            (
-                imported.script.join("\n"),
-                imported.hidden,
-                imported.conditions,
-                assets,
-                imported.label_offsets,
-                imported.object_styles,
-            )
-        } else {
-            (
-                String::from_utf8(bytes).map_err(|e| format!("{path}: {e}"))?,
-                Vec::new(),
-                Vec::new(),
-                Vec::new(),
-                Default::default(),
-                Default::default(),
-            )
-        };
+    let is_construction = geo_import::looks_like_construction(&bytes);
+    let (src, hidden, conditions, assets, label_offsets, styles) = if is_construction {
+        let imported = import_file(path, &bytes)?;
+        let assets = imported.assets();
+        (
+            imported.script.join("\n"),
+            imported.hidden,
+            imported.conditions,
+            assets,
+            imported.label_offsets,
+            imported.object_styles,
+        )
+    } else {
+        (
+            String::from_utf8(bytes).map_err(|e| format!("{path}: {e}"))?,
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Default::default(),
+            Default::default(),
+        )
+    };
     let mut c = script::load_with_assets(&src, &assets).map_err(|e| format!("{path}: {e}"))?;
+    if is_construction {
+        c.restart_locus_copies();
+    }
     print_objects(&c);
     if let Some(out) = out {
         let mut hidden: std::collections::HashSet<_> =

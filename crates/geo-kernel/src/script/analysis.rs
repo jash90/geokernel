@@ -118,12 +118,19 @@ pub(super) fn exec_slots(
         _ => resolve_outputs(c, command, &args)?,
     }
     .and_then(|mut defs| {
+        let mut slots = slots.to_vec();
+        if let Some(Def::Analysis(def)) = defs.first() {
+            // Another view can show more roots than the line has names.
+            if def.uses_view() {
+                slots.resize(slots.len().max(defs.len()), "");
+            }
+        }
         if let Some(Def::Analysis(AnalysisDef::Root { input, .. })) = defs.first().copied() {
             if input.grows() {
                 defs.extend((defs.len()..slots.len()).filter_map(|slot| input.slot(slot)));
             }
         }
-        add_named_outputs(c, slots, defs)
+        add_named_outputs(c, &slots, defs)
     });
     if result.is_err() {
         c.discard_since(start);
@@ -626,7 +633,12 @@ fn add_ode(c: &mut Construction, label: &str, command: &str, args: &[&str]) -> R
     };
     let mut ids = [0; 8];
     for (i, &text) in args.iter().enumerate() {
-        ids[i] = if i < functions {
+        let of_y = |c: &Construction| expr::slope_variables(c, text) == Some((false, true));
+        ids[i] = if functions == 3 && i < functions && of_y(c) {
+            // The coefficients have one variable, whatever its name.
+            let label = format!("\0arg{}", c.len());
+            packed(expr::define_function_of_y(c, &label, text)?)?
+        } else if i < functions {
             slope(c, text)?
         } else {
             packed(argument(c, text, Kind::Number)?)?

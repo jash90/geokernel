@@ -190,9 +190,18 @@ public final class SavedExporter {
                 reloaded = true;
                 continue;
             }
+            if ("view".equals(action)) {
+                setView(app, step.get("view"));
+                continue;
+            }
             if ("reopen".equals(action)) {
+                String saved = app.getXML();
+                if (step.get("view") != null) {
+                    // the view on screen before the file is opened
+                    setView(app, step.get("view"));
+                }
                 try {
-                    app.getXMLio().processXMLString(app.getXML(), true, false);
+                    app.getXMLio().processXMLString(saved, true, false);
                 } catch (org.geogebra.common.io.XMLParseException error) {
                     throw new IllegalArgumentException(error);
                 }
@@ -369,6 +378,12 @@ public final class SavedExporter {
         LocalizationCommon loc = new LocalizationCommon(2);
         loc.setResourceBundleControl(new Utf8Control());
         return new SavedApp(loc);
+    }
+
+    /** The place of the origin in pixels and the scales of the first graphics view. */
+    private static void setView(SavedApp app, Object value) {
+        double[] view = ((List<?>) value).stream().mapToDouble(SavedExporter::number).toArray();
+        app.getEuclidianView1().setCoordSystem(view[0], view[1], view[2], view[3]);
     }
 
     /** The application of AppCommon, whose view can wait with painting as a window does. */

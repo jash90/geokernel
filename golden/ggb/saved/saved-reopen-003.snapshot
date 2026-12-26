@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-003",
+  "script": [
+    "n = 2",
+    "t = \"a\\\\b\" + n",
+    "m = Length(\"a\\\\b\")",
+    "w = \"a\\\\b\""
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 2.0 },
+    "t": { "type": "text", "defined": true, "text": "a\\\\b2" },
+    "m": { "type": "number", "defined": true, "value": 4.0 },
+    "w": { "type": "text", "defined": true, "text": "a\\\\b" }
+  }
+}

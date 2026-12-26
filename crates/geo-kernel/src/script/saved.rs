@@ -15,6 +15,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Property {
     ResetCircleRecords,
+    SettleConicIntersections,
     ResetArcRecords,
     ResetTransposeFlags,
     ResetTransformOutputs,
@@ -45,6 +46,9 @@ pub enum Property {
         form: EquationForm,
     },
     NumberRounding(NumberRounding),
+    /// The window and the scales of the graphics view of the file: the
+    /// commands after it find the roots that lie in this view.
+    SamplingView([f64; 6]),
     /// The rounding of a dependent text (`<decimals>`, `<significantfigures>`).
     TextRounding {
         label: String,
@@ -217,9 +221,11 @@ impl Property {
             Self::ImageAsset { .. }
             | Self::Tool(_)
             | Self::NumberRounding(_)
+            | Self::SamplingView(_)
             | Self::DeletedArbitraryConstant { .. }
             | Self::FreedListPoint { .. }
             | Self::ResetCircleRecords
+            | Self::SettleConicIntersections
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
@@ -241,6 +247,10 @@ impl Property {
             }
             Self::ResetCircleRecords => {
                 c.reset_circle_records();
+                Ok(())
+            }
+            Self::SettleConicIntersections => {
+                c.settle_conic_intersections();
                 Ok(())
             }
             Self::ResetArcRecords => {
@@ -291,6 +301,10 @@ impl Property {
                 .map_err(|e| e.to_string()),
             Self::NumberRounding(rounding) => {
                 c.set_number_rounding(*rounding);
+                Ok(())
+            }
+            &Self::SamplingView([xmin, xmax, ymin, ymax, xscale, yscale]) => {
+                c.set_locus_view(xmin, xmax, ymin, ymax, xscale, yscale);
                 Ok(())
             }
             Self::TextRounding { label, rounding } => c.apply_text_properties(
@@ -529,6 +543,7 @@ impl fmt::Display for Property {
                 encode_text(body)
             ),
             Self::ResetCircleRecords => f.write_str("$resetCircleRecords()"),
+            Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
@@ -595,6 +610,10 @@ impl fmt::Display for Property {
                 };
                 write!(f, "$numberRounding({mode}, {digits})")
             }
+            Self::SamplingView([xmin, xmax, ymin, ymax, xscale, yscale]) => write!(
+                f,
+                "$samplingView({xmin}, {xmax}, {ymin}, {ymax}, {xscale}, {yscale})"
+            ),
             Self::TextRounding { label, rounding } => {
                 let (mode, digits) = match rounding {
                     NumberRounding::Decimals(digits) => ("decimals", digits),
@@ -816,6 +835,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     if line == "$resetCircleRecords()" {
         return Some(Ok(Property::ResetCircleRecords));
     }
+    if line == "$settleConicIntersections()" {
+        return Some(Ok(Property::SettleConicIntersections));
+    }
     if line == "$resetArcRecords()" {
         return Some(Ok(Property::ResetArcRecords));
     }
@@ -840,6 +862,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$randomValues(")
         && !line.starts_with("$numberRounding(")
+        && !line.starts_with("$samplingView(")
         && !line.starts_with("$textRounding(")
         && !line.starts_with("$sliderLabel(")
         && !line.starts_with("$sliderStyle(")
@@ -953,6 +976,13 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     "figures" => NumberRounding::SignificantFigures(digits),
                     _ => return Err("invalid number rounding mode".into()),
                 }))
+            }
+            ("$samplingView", view) if view.len() == 6 => {
+                let mut bounds = [0.0; 6];
+                for (bound, source) in bounds.iter_mut().zip(view) {
+                    *bound = source.parse().map_err(|_| "invalid sampling view")?;
+                }
+                Ok(Property::SamplingView(bounds))
             }
             ("$textRounding", [label, mode, digits]) => {
                 let digits = digits.parse().map_err(|_| "invalid rounding precision")?;

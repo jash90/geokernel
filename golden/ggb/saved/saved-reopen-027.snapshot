@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-027",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (0, 2)",
+    "h = 2",
+    "c = TriangleCurve(A, B, C, A^2 + h*B*C = C^2)",
+    "d = TriangleCurve((1, 1), (2, 1/2), (3, 1/3), A + B = C)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+    "h": { "type": "number", "defined": true, "value": 3.0 },
+    "c": {
+      "type": "implicit",
+      "defined": true,
+      "coefficients": [
+        [1.0, -1.0, 0.0],
+        [-0.5, 0.625, 0.0],
+        [0.0625, 0.0, 0.0]
+      ],
+      "equation": "0.06x² + 0.63x y - 0.5x - y = -1",
+      "input_form": false
+    },
+    "d": {
+      "type": "implicit",
+      "defined": true,
+      "coefficients": [
+        [10.0, -5.999999999999999],
+        [-3.0, 0.0]
+      ],
+      "equation": "-3x - 6y = -10",
+      "input_form": false
+    }
+  }
+}

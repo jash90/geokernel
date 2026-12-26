@@ -19,12 +19,16 @@
 //! without a reading.
 
 use super::int::Int;
-use super::poly::Poly;
+use super::poly::{Poly, MAX_VARS};
 use super::translate::{collinear, linear, parallel, perpendicular, square_distance, System};
 use super::Budget;
 use crate::algo::vector::VectorDef;
 use crate::kernel::{Construction, Def, Id};
 use std::collections::{BTreeMap, HashSet};
+
+/// The command of two distances whose equality makes the construction
+/// degenerate.
+const CONGRUENT: &str = "AreCongruent";
 
 /// What a factor of a generator means.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,10 +39,21 @@ pub(super) enum Meaning {
     /// Two equal first (or `second`) coordinates of the variables `pair`:
     /// matched, with an infinite readability.
     Hidden { second: bool, pair: (usize, usize) },
-    /// Line conditions: the reference names lines it looks up or creates.
-    Lines,
-    /// Two distances whose equality makes the construction degenerate.
-    Congruent([(Id, Id); 2]),
+    /// A command on the lines through two pairs of points. The reference
+    /// looks the lines up or creates them.
+    Lines {
+        command: &'static str,
+        ends: [(Id, Id); 2],
+    },
+    /// A condition on two lines whose text follows the order of a hash set
+    /// of the reference.
+    Unnamed,
+}
+
+impl Meaning {
+    fn names_two_lines(&self) -> bool {
+        matches!(self, Meaning::Lines { command, .. } if *command != CONGRUENT)
+    }
 }
 
 /// Reads `generator` (canonical, in the original variables): the meanings
@@ -56,7 +71,9 @@ pub(super) fn read(
         return Some(Some(Vec::new()));
     }
     let mut meanings = Vec::new();
-    for (candidate, meaning) in candidates(c, system, budget)? {
+    let mut factors: Vec<Poly> = Vec::new();
+    let candidates = candidates(c, system, budget)?;
+    for (index, (candidate, meaning)) in candidates.iter().enumerate() {
         let candidate = candidate.substitute(substitutions, budget)?;
         if candidate.is_constant() || !candidate.content().is_unit() || !irreducible(&candidate)? {
             continue;
@@ -67,7 +84,21 @@ pub(super) fn read(
             matched = true;
         }
         if matched {
-            meanings.push(meaning?);
+            let mut meaning = meaning.clone()?;
+            // The reference takes the first match in the order of a hash set.
+            if meaning.names_two_lines() {
+                for (other, reading) in &candidates[index + 1..] {
+                    let other = other.substitute(substitutions, budget)?;
+                    if (other == candidate || other.neg() == candidate)
+                        && reading.as_ref() != Some(&meaning)
+                    {
+                        meaning = Meaning::Unnamed;
+                        break;
+                    }
+                }
+            }
+            meanings.push(meaning);
+            factors.push(candidate);
         }
         if rest.is_constant() {
             break;
@@ -75,6 +106,18 @@ pub(super) fn read(
     }
     if !rest.is_constant() {
         return Some(None);
+    }
+    // The reference divides the generator by the common factor of its
+    // coefficients in the first variable of its input, which follows the
+    // order of a hash set: a factor without that variable gets lost.
+    if (0..MAX_VARS)
+        .any(|v| generator.uses_var(v) && factors.iter().any(|factor| !factor.uses_var(v)))
+    {
+        for meaning in &mut meanings {
+            if meaning.names_two_lines() {
+                *meaning = Meaning::Unnamed;
+            }
+        }
     }
     Some(Some(meanings))
 }
@@ -129,28 +172,90 @@ fn candidates(
         for &(d, e) in &pairs {
             let g = [vars(&a)[0], vars(&a)[1], vars(&b)[0], vars(&b)[1]];
             let h = [vars(&d)[0], vars(&d)[1], vars(&e)[0], vars(&e)[1]];
-            list.push((perpendicular(g, h, budget)?, Some(Meaning::Lines)));
-            list.push((parallel(g, h, budget)?, Some(Meaning::Lines)));
+            let lines = |command| {
+                let ends = [(a, b).min((d, e)), (a, b).max((d, e))];
+                Some(Meaning::Lines { command, ends })
+            };
+            list.push((perpendicular(g, h, budget)?, lines("ArePerpendicular")));
+            list.push((parallel(g, h, budget)?, lines("AreParallel")));
             let congruent = square_distance(vars(&a), vars(&b), budget)?
                 .sub(&square_distance(vars(&d), vars(&e), budget)?, budget)?;
-            list.push((congruent, Some(Meaning::Congruent([(a, b), (d, e)]))));
+            list.push((congruent, lines(CONGRUENT)));
         }
     }
     Some(list)
 }
 
+fn ordered((a, b): (Id, Id)) -> (Id, Id) {
+    (a.min(b), a.max(b))
+}
+
+/// The texts of the conditions of one generator. The reference rewrites them
+/// in the order of a hash set and names the lines it creates in that order:
+/// `None` when the names in the texts depend on it. Objects from
+/// `replay_rank` on are made after the proof.
+pub(super) fn texts(
+    c: &Construction,
+    meanings: &[Meaning],
+    replay_rank: Option<usize>,
+    budget: &Budget,
+) -> Option<Vec<String>> {
+    let mut assigned = BTreeMap::new();
+    let mut reserved = HashSet::new();
+    let texts = meanings
+        .iter()
+        .map(|meaning| match meaning {
+            Meaning::Text { text, .. } => Some(text.clone()),
+            Meaning::Lines { command, ends } => {
+                let made = |id| replay_rank.is_none_or(|rank| c.proof_rank(id) < rank);
+                lines_text(
+                    c,
+                    made,
+                    command,
+                    *ends,
+                    &mut assigned,
+                    &mut reserved,
+                    budget,
+                )
+            }
+            Meaning::Hidden { .. } | Meaning::Unnamed => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let created: Vec<_> = meanings
+        .iter()
+        .filter_map(|meaning| match meaning {
+            Meaning::Lines { command, ends }
+                if ends
+                    .iter()
+                    .any(|&pair| assigned.contains_key(&ordered(pair))) =>
+            {
+                Some((*command, ends))
+            }
+            _ => None,
+        })
+        .collect();
+    if assigned.len() > 1
+        && created.iter().any(|&(_, ends)| ends != created[0].1)
+        && created.iter().any(|&(command, _)| command != CONGRUENT)
+    {
+        return None;
+    }
+    Some(texts)
+}
+
 /// `NDGCondition.rewrite` reuses a line through the two points or gives a
 /// temporary line its default name. Only the names are needed for the proof.
-pub(super) fn congruent_text(
+fn lines_text(
     c: &Construction,
+    made: impl Fn(Id) -> bool,
+    command: &str,
     ends: [(Id, Id); 2],
     assigned: &mut BTreeMap<(Id, Id), String>,
     reserved: &mut HashSet<String>,
     budget: &Budget,
 ) -> Option<String> {
-    let order = |(a, b): (Id, Id)| (a.min(b), a.max(b));
     let mut label = |pair| {
-        let pair = order(pair);
+        let pair = ordered(pair);
         if let Some(name) = assigned.get(&pair) {
             return Some(name.clone());
         }
@@ -160,21 +265,23 @@ pub(super) fn congruent_text(
                 Def::Line(a, b) | Def::Vector(VectorDef::RayPoints(a, b)) => Some((a, b)),
                 _ => c.segment_endpoints(id),
             };
-            if points.is_some_and(|points| order(points) == pair) {
+            if points.is_some_and(|points| ordered(points) == pair) && made(id) {
                 let name = c.label(id);
                 if !name.is_empty() && !name.starts_with('\0') {
                     return Some(name.to_owned());
                 }
             }
         }
-        let name = crate::algo::polygon::default_line_label(c, reserved)?;
+        let name = crate::algo::polygon::default_label_beside(false, &mut 0, |name| {
+            reserved.contains(name) || c.id(name).is_some_and(&made)
+        });
         reserved.insert(name.clone());
         assigned.insert(pair, name.clone());
         Some(name)
     };
     let mut names = [label(ends[0])?, label(ends[1])?];
     names.sort_unstable();
-    Some(format!("AreCongruent[{},{}]", names[0], names[1]))
+    Some(format!("{command}[{},{}]", names[0], names[1]))
 }
 
 /// The points whose coordinates are `u` and `w`, as the pair of their first
