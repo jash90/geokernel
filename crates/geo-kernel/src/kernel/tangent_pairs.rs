@@ -92,11 +92,12 @@ impl Construction {
             }
         }
         self.carry_locus_copies_from(old, &carried);
+        self.carry_locus_drivers_from(old);
     }
 
     /// The first slots of the pairs of tangents that depend on `id`, and the
     /// objects that do.
-    fn tangents_below(&self, id: Id) -> (Vec<usize>, Vec<bool>) {
+    pub(super) fn tangents_below(&self, id: Id) -> (Vec<usize>, Vec<bool>) {
         let mut seen = vec![false; self.len()];
         let mut pairs = Vec::new();
         let mut stack: Vec<_> = self.direct_dependents(id).collect();
@@ -126,8 +127,9 @@ impl Construction {
     }
 
     /// Decides the order of the pairs below `id` that is still open, as its
-    /// `updateCascade` does.
+    /// `updateCascade` does, and puts the points that a locus moved back.
     pub fn settle_tangents(&mut self, id: Id) {
+        self.update_locus_drivers(id);
         let mut outputs = self.tangent_outputs.iter().enumerate();
         if !outputs.any(|(slot, output)| output.helper == slot && output.state.is_open()) {
             return;
@@ -140,6 +142,7 @@ impl Construction {
 
     /// `Construction.updateConstruction` updates every pair and locus once.
     pub fn settle_all_tangents(&mut self) {
+        self.restore_locus_drivers();
         for slot in 0..self.tangent_outputs.len() {
             if self.tangent_outputs[slot].helper == slot {
                 self.settle_pair(slot, |_| false);

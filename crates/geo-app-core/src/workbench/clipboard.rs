@@ -834,6 +834,7 @@ impl Workbench {
             .filter_map(|(label, order)| Some((names.get(label)?.clone(), *order)))
             .collect();
         self.construction.restore_tangent_order(&tangents, true);
+        self.construction.restore_locus_drivers();
         for label in &overwritten {
             std::sync::Arc::make_mut(&mut self.label_presentation)
                 .offsets

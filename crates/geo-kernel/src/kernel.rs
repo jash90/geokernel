@@ -45,6 +45,7 @@ mod equation_redefinition_tests;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+mod locus_drivers;
 pub mod output_labels;
 mod parsed_inputs;
 mod protocol;
@@ -4657,16 +4658,16 @@ impl Construction {
                 value
             }
             Def::Locus(d) => {
-                let ordered_driver = match d {
+                let driver = match d {
                     LocusDef::Path { mover, .. } => self
-                        .register_locus_list_path(mover, id)
+                        .register_locus_path(mover, id)
                         .map(|path| (path, mover)),
                     _ => None,
                 };
                 self.forget_locus_copy(id);
                 let data = locus::record(self, d, id);
-                if let Some((path, mover)) = ordered_driver {
-                    self.reproject_locus_list_driver(path, mover, id);
+                if let Some((path, mover)) = driver {
+                    self.reproject_locus_driver(path, mover, id);
                 }
                 self.store_locus(id, data)
             }
@@ -7521,14 +7522,14 @@ impl Construction {
         }
     }
 
-    fn reproject_locus_list_driver(&mut self, path: Id, driver: Id, owner: Id) {
+    fn reproject_locus_driver(&mut self, path: Id, driver: Id, owner: Id) {
         if let Some(previous) = self.path_state(driver) {
-            let state = self.project_ordered_list_driver(path, previous);
-            self.install_locus_list_driver(driver, owner, state);
+            let state = self.project_locus_driver(path, previous);
+            self.install_locus_driver(driver, owner, state);
         }
     }
 
-    fn install_locus_list_driver(&mut self, driver: Id, owner: Id, state: PathState) {
+    fn install_locus_driver(&mut self, driver: Id, owner: Id, state: PathState) {
         let Some(slot) = self.path_slot(driver.0) else {
             return;
         };

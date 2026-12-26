@@ -60,17 +60,18 @@ impl ListPaths {
 }
 
 impl Construction {
-    pub(crate) fn register_locus_list_path(&mut self, driver: Id, owner: Id) -> Option<Id> {
+    /// The path of the moving point `driver` of the locus `owner`. A list is
+    /// registered as the path of a locus.
+    pub(crate) fn register_locus_path(&mut self, driver: Id, owner: Id) -> Option<Id> {
         let Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) = self.def(driver)
         else {
             return None;
         };
-        if self.kind(path) != Kind::List {
-            return None;
-        }
-        self.track_locus_list_path(path, owner);
-        if self.list_paths.paths[&path].1.is_none() {
-            self.list_paths.independent_loci.insert(owner);
+        if self.kind(path) == Kind::List {
+            self.track_locus_list_path(path, owner);
+            if self.list_paths.paths[&path].1.is_none() {
+                self.list_paths.independent_loci.insert(owner);
+            }
         }
         Some(path)
     }
@@ -102,12 +103,33 @@ impl Construction {
         true
     }
 
-    pub(crate) fn project_ordered_list_driver(&self, path: Id, previous: PathState) -> PathState {
+    /// The constructors of `AlgoLocusND` and `AlgoLocusList` end with
+    /// `path.pointChanged(P)`: the point gets the parameter of its place anew.
+    /// On conics, implicit curves, loci and lists it also shows the place of
+    /// that parameter. On a list without an order the sampling of the new
+    /// locus has already placed the point.
+    pub(crate) fn project_locus_driver(&self, path: Id, previous: PathState) -> PathState {
         let geom = super::geom(self, path);
+        if !previous.is_defined() || matches!(geom, Geom::List { order: None, .. }) {
+            return previous;
+        }
         let mut state = previous;
-        if state.is_defined() && matches!(geom, Geom::List { order: Some(_), .. }) {
-            geom.point_changed(&mut state);
-            state.update_coords();
+        geom.point_changed(&mut state);
+        state.update_coords();
+        if !state.is_defined() {
+            // a point at infinity on a line, whose locus is drawn all the same
+            return previous;
+        }
+        let shown = matches!(
+            geom,
+            Geom::Conic(_)
+                | Geom::Arc(_)
+                | Geom::Implicit { .. }
+                | Geom::Locus { .. }
+                | Geom::List { .. }
+        );
+        if !shown {
+            (state.x, state.y, state.z) = (previous.x, previous.y, previous.z);
         }
         state
     }

@@ -219,7 +219,7 @@ impl Construction {
         }
     }
 
-    fn dirty_loci(&mut self, owners: impl IntoIterator<Item = usize>) -> DirtySet {
+    pub(crate) fn dirty_loci(&mut self, owners: impl IntoIterator<Item = usize>) -> DirtySet {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         for owner in owners {
@@ -254,8 +254,8 @@ impl Construction {
         self.recalculate_loci(|_| |_| true)
     }
 
-    /// The point that the locus `owner` with a copy follows.
-    fn copied_point(&self, owner: usize) -> Option<Id> {
+    /// The point that the locus `owner` samples.
+    pub(crate) fn sampled_point(&self, owner: usize) -> Option<Id> {
         match self.defs[owner] {
             Def::Locus(LocusDef::Slider { point, .. } | LocusDef::Path { point, .. }) => {
                 Some(point)
@@ -264,22 +264,30 @@ impl Construction {
         }
     }
 
+    /// Whether reading the document from a file can change a locus or the
+    /// point that a new one moved.
     pub fn has_locus_copies(&self) -> bool {
-        !self.locus_copies.is_empty()
+        !self.locus_copies.is_empty() || !self.moved_locus_drivers().is_empty()
     }
 
-    /// Whether `id` is the point of a locus through tangents, which has no
-    /// edge from it.
+    /// The loci that sample `id`. A locus has no edge from its point.
+    pub fn loci_sampling(&self, id: Id) -> impl Iterator<Item = Id> + '_ {
+        let loci = self.loci.iter().map(|&(owner, _)| owner);
+        loci.filter(move |&owner| self.sampled_point(owner) == Some(id))
+            .map(Id)
+    }
+
+    /// Whether a new definition of `id` reads such a document again, as a
+    /// locus samples the object.
     pub(crate) fn is_copied_point(&self, id: Id) -> bool {
-        let mut owners = self.locus_copies.keys();
-        owners.any(|&(owner, _)| self.copied_point(owner) == Some(id))
+        self.has_locus_copies() && self.loci_sampling(id).next().is_some()
     }
 
     /// `updateCascade` of the locus `id`, or of those that sample `id`.
     pub fn recalculate_loci_over(&mut self, id: Id) {
         self.recalculate_loci(|c| {
             let over = |&owner: &usize| {
-                let point = c.copied_point(owner);
+                let point = c.sampled_point(owner);
                 owner == id.0 || point.is_some_and(|q| q == id || is_ancestor(c, id, q))
             };
             let owners = c.locus_copies.keys().map(|&(owner, _)| owner);
@@ -298,11 +306,14 @@ impl Construction {
     }
 
     /// The reference reads the document from a file, which makes the copies
-    /// anew and recalculates each locus three times.
+    /// anew and recalculates each locus three times. A point that a new locus
+    /// moved is at its parameter again.
     pub fn restart_locus_copies(&mut self) {
         let copies = std::mem::take(&mut self.locus_copies);
-        if !copies.is_empty() {
-            let dirty = self.dirty_loci(copies.into_keys().map(|(owner, _)| owner));
+        let mut changed: Vec<_> = copies.into_keys().map(|(owner, _)| owner).collect();
+        changed.extend(self.locus_driver_updates());
+        if !changed.is_empty() {
+            let dirty = self.dirty_loci(changed);
             self.propagate_dirty(dirty, 0);
             for _ in 0..3 {
                 self.recalculate_all_loci();

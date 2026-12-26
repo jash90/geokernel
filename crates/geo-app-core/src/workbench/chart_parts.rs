@@ -150,8 +150,8 @@ impl Workbench {
             }
             if let Some(old) = wb.construction.tangents_before(target) {
                 c.read_tangents_from(&old, same_algorithm);
-            } else if let Some(id) = c.id(&label).filter(|_| !same) {
-                c.restart_locus_copy(id);
+            } else if let Some(id) = c.id(&label) {
+                c.make_locus_again(id, same);
             }
             // A locus listens to the constants of a command and to no other
             // object with a definition.
