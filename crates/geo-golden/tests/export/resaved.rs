@@ -112,6 +112,35 @@ fn quotes_and_last_backslashes_of_texts_survive_a_file() {
     }
 }
 
+/// `AlgoElement.getCmdOutputXML` writes every point of an intersection.
+#[test]
+fn an_intersection_saves_its_points_without_a_name() {
+    let intersections = |xml: &str| -> Vec<Vec<String>> {
+        definitions(xml)
+            .into_iter()
+            .filter(|(_, texts)| texts[0] == "Intersect")
+            .map(|(outputs, _)| outputs)
+            .collect()
+    };
+    let recorded = intersections(&recorded_xml("saved-reopen-008"));
+    assert_eq!(recorded.len(), 7);
+    let mut wb = saved_case(&case("saved-reopen-008"));
+    for _ in 0..3 {
+        assert_eq!(intersections(&exported_xml(&wb)), recorded);
+        wb = reopened("intersections", &wb);
+    }
+    for name in ["cc-006", "cc-012", "firstmove-021", "openfiles-007"] {
+        let name = format!("saved-{name}");
+        let recorded = recorded_xml(&name);
+        let mut file = Workbench::default();
+        file.load_bytes(recorded.as_bytes(), &name).unwrap();
+        for wb in [reopened(&name, &file), saved_case(&case(&name)), file] {
+            let written = intersections(&exported_xml(&wb));
+            assert_eq!(written, intersections(&recorded), "{name}");
+        }
+    }
+}
+
 /// `CmdFunction` makes a condition of the interval; only a file still has the
 /// command.
 #[test]

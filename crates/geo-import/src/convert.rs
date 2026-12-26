@@ -1871,6 +1871,21 @@ impl Converter {
                 }]);
             }
         }
+        // A single point of a line and a conic (or two conics) is read as a
+        // command with one output below.
+        let outputs = match (name, args.as_slice(), outputs) {
+            ("Intersect", [_, _], [point, rest @ ..])
+                if !point.is_empty()
+                    && rest.iter().all(String::is_empty)
+                    && !args.iter().any(|arg| {
+                        let kind = self.kernel.id(arg).map(|id| self.kernel.kind(id));
+                        matches!(kind, Some(Kind::Curve | Kind::Function))
+                    }) =>
+            {
+                &outputs[..1]
+            }
+            _ => outputs,
+        };
         // GeoGebra saves `Intersect(a, b)` of a line and a conic (or two
         // conics) without an index and lists both points as outputs.
         if name == "Intersect"

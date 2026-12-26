@@ -1843,6 +1843,15 @@ case("reopen", interval, reopen)
 case("reopen", interval, reopen + grown)
 case("reopen", ["k = 3", "p(x) = x^3", "q = Function(p, k - 3, 4)",
                 "l = Length(Function(p, -1, k), 0, 1)"], reopen)
+# The other conics, with one point or none, and a move that gives the rest.
+single = [pt("A", 0, 0), pt("B", 5, 1), "r = Segment(A, B)", "c: x^2 + y^2 = 4", "P = Intersect(r, c)",
+          "s: x = 1", "p: y = x^2", "Q = Intersect(s, p)", "h: x^2 - y^2 = 1", "g: y = x + 1",
+          "R = Intersect(g, h)", pt("D", 9, 0), "e = Circle(D, 1)", "S = Intersect(c, e)",
+          "o = Semicircle((-2, 0), (2, 0))", "T = Intersect(s, o)",
+          "U = Intersect(r, c, 1)", "V = Intersect(s, g)"]
+case("reopen", single, [])
+case("reopen", single, twice)
+case("reopen", single, reopen + [mv("D", 2.5, 0), mv("A", -5, 0)])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

@@ -1499,6 +1499,16 @@ impl Writer<'_> {
                 slots.resize(slots.len().max(def.output_count(self.c)), "");
             }
         }
+        // `AlgoElement.getCmdOutputXML` writes every point of an intersection,
+        // also one without a name.
+        if let ("Intersect", [_, _], Some(&id)) = (name, inputs, outputs.first()) {
+            let points = match self.c.def(id) {
+                Def::IntersectLineConic(_) => 2,
+                Def::IntersectConics(_) => 4,
+                _ => 0,
+            };
+            slots.resize(slots.len().max(points), "");
+        }
         let empty = [""];
         // The edge of an empty clip has no label; it is saved as an empty slot.
         if let Some(sizes) = sizes {

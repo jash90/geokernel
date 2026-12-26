@@ -128,7 +128,12 @@ pub(super) fn reopened(name: &str, wb: &Workbench) -> Workbench {
 
 /// Cases in which GeoGebra names the second point of an intersection when it
 /// appears after the file was opened.
-const LATE_NAMES: [(&str, &str); 2] = [("saved-openfiles-011", "C"), ("saved-openfiles-012", "C")];
+const LATE_NAMES: [(&str, &str); 4] = [
+    ("saved-openfiles-011", "C"),
+    ("saved-openfiles-012", "C"),
+    ("saved-reopen-010", "C"),
+    ("saved-reopen-010", "E"),
+];
 
 /// Whether the port reaches the state of the case by the same steps: it drags
 /// no conic that an equation defines, undefines only points by a script and
