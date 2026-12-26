@@ -294,7 +294,7 @@ impl translate::System {
                 for m in meanings {
                     score += match m {
                         conditions::Meaning::Text { score, .. } => *score,
-                        conditions::Meaning::Lines | conditions::Meaning::Congruent(_) => 3,
+                        conditions::Meaning::Lines { .. } | conditions::Meaning::Unnamed => 3,
                         conditions::Meaning::Hidden { .. } => return None,
                     };
                 }
@@ -309,25 +309,11 @@ impl translate::System {
             .filter(|(score, _)| *score == best)
             .map(|(_, meanings)| *meanings)
             .collect();
-        let texts = |meanings: &Vec<conditions::Meaning>| -> Option<Vec<String>> {
-            let mut assigned = std::collections::BTreeMap::new();
-            let mut reserved = std::collections::HashSet::new();
-            meanings
-                .iter()
-                .map(|m| match m {
-                    conditions::Meaning::Text { text, .. } => Some(text.clone()),
-                    conditions::Meaning::Congruent(ends) => {
-                        conditions::congruent_text(c, *ends, &mut assigned, &mut reserved, budget)
-                    }
-                    _ => None,
-                })
-                .collect()
-        };
-        let first = texts(chosen[0])?;
+        let first = conditions::texts(c, chosen[0], budget)?;
         // Among equally readable generators the reference keeps the first
         // in an unordered iteration.
         for other in &chosen[1..] {
-            let mut a = texts(other)?;
+            let mut a = conditions::texts(c, other, budget)?;
             let mut b = first.clone();
             a.sort();
             b.sort();
@@ -1466,6 +1452,46 @@ mod tests {
         .unwrap();
         assert_eq!(c.value(c.id("q").unwrap()), c.value(c.id("r").unwrap()));
         assert_eq!(c.value(c.id("q").unwrap()), Value::List { len: 2 });
+    }
+
+    #[test]
+    fn words_conditions_on_two_lines() {
+        const POINTS: &str = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = (-1, 3)\nE = (4, -2)\n";
+        let details = |script: &str| outcome(&format!("{POINTS}{script}"), Question::Details);
+        let texts = |texts: &[&str]| Outcome::True(texts.iter().map(|&t| t.into()).collect());
+        // The two lines have names, or get the next free ones.
+        for (lines, names) in [
+            ("n = Line(A, C)\nm = Segment(D, B)\n", ["n", "m"]),
+            ("", ["Line(A, C)", "Line(B, D)"]),
+        ] {
+            let labels = if lines.is_empty() { "f,g" } else { "m,n" };
+            for (command, relation) in [
+                ("Line", "AreParallel"),
+                ("PerpendicularLine", "ArePerpendicular"),
+            ] {
+                assert_eq!(
+                    details(&format!(
+                        "{lines}h = Line(E, {})\nk = {command}(E, {})\n\
+                         X = Intersect(h, k)\nb = AreEqual(X, E)",
+                        names[0], names[1]
+                    )),
+                    texts(&["AreEqual[A,B]", &format!("{relation}[{labels}]")])
+                );
+            }
+        }
+        // Which of three new lines gets which name depends on a hash set.
+        assert_eq!(
+            details(
+                "h = Line(E, Line(A, C))\nk = Line(E, Line(B, D))\n\
+                 l = PerpendicularLine(E, Line(C, D))\nX = Intersect(h, k)\n\
+                 Y = Intersect(h, l)\nN = Midpoint(X, Y)\nb = AreEqual(N, E)"
+            ),
+            Outcome::Undecided
+        );
+        assert_eq!(
+            details("h = Line(E, Line(A, C))\nX = Point(h)\nb = AreEqual(X, E)"),
+            Outcome::False
+        );
     }
 
     #[test]

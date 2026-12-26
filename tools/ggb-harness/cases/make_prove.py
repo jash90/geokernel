@@ -758,4 +758,58 @@ cases.case("outside", TWIN_CIRCLES + ["M = Midpoint(A, B)", "h = Line(M, Q)", "f
                                       "b = ArePerpendicular(f, h)", "p = Prove(b)"]
            + TWIN_PROOF, [])
 
+# Conditions on two lines: the point where two lines through E meet is E
+# unless they are the same line.
+cases.topic("linecondition")
+FOUR = ["A = (0, 0)", "B = (5, 1)", "C = (2, 4)", "D = (-1, 3)", "E = (4, -2)"]
+
+
+def through_e(first, second, names=("f", "g")):
+    return [f"h = {first}(E, {names[0]})", f"k = {second}(E, {names[1]})", "X = Intersect(h, k)"]
+
+
+for script in (
+        FOUR + ["f = Line(A, C)", "g = Line(B, D)"] + through_e("Line", "Line"),
+        FOUR + ["f = Line(A, C)", "g = Line(B, D)"] + through_e("Line", "PerpendicularLine"),
+        FOUR + ["f = Segment(C, A)", "g = Ray(B, D)"] + through_e("Line", "Line", ("f", "Line(B, D)")),
+        FOUR + ["f = Segment(C, A)", "g = Ray(D, B)"]
+        + through_e("Line", "PerpendicularLine", ("f", "Line(B, D)")),
+        FOUR + ["n = Line(A, C)", "m = Line(B, D)"] + through_e("Line", "Line", ("n", "m")),
+        FOUR + through_e("Line", "Line", ("Line(A, C)", "Line(B, D)")),
+        FOUR + through_e("Line", "PerpendicularLine", ("Line(A, C)", "Line(B, D)")),
+        FOUR + ["n = Line(C, D)", "m = Line(B, E)", "h = Line(A, n)", "k = Line(A, m)",
+                "X = Intersect(h, k)", "Y = Midpoint(X, E)", "Z = Midpoint(A, E)"]):
+    proof("linecondition", script, "AreEqual(Y, Z)" if "Z = Midpoint(A, E)" in script else "AreEqual(X, E)", relation=True)
+# Lines that meet in a corner of a triangle.
+CORNER = TRI + ["f = Line(A, C)", "g = Line(B, C)", "h = PerpendicularLine(C, f)",
+                "X = Intersect(h, g)"]
+proof("linecondition", CORNER, "AreEqual(X, C)", relation=True)
+APEX = ["M = Midpoint(A, B)", "h = Line(C, M)", "j = Line(A, B)", "k = PerpendicularLine(C, j)",
+        "X = Intersect(h, k)"]
+proof("linecondition", TRI + APEX, "AreEqual(X, C)", relation=True)
+proof("linecondition", TRI + ["a = Segment(A, C)", "b_{1} = Line(B, C)"] + APEX,
+      "AreEqual(X, C)", relation=True)
+proof("linecondition", ["C = (2, 4)"] + TRI[:2] + APEX, "AreEqual(X, C)", relation=True)
+# Two conditions of one generator.
+BOTH = ["f = Line(A, C)", "g = Line(B, D)", "h = Line(E, f)", "k = Line(E, g)",
+        "l = PerpendicularLine(E, g)", "X = Intersect(h, k)", "Y = Intersect(h, l)",
+        "N = Midpoint(X, Y)"]
+proof("linecondition", FOUR + BOTH, "AreEqual(N, E)", relation=True)
+proof("linecondition", FOUR + ["n = Line(A, C)", "m = Line(B, D)", "h = Line(E, n)",
+                               "k = Line(E, m)", "l = PerpendicularLine(E, m)",
+                               "X = Intersect(h, k)", "Y = Intersect(h, l)",
+                               "N = Midpoint(X, Y)"], "AreEqual(N, E)")
+UNNAMED = FOUR + ["h = Line(E, Line(A, C))", "k = Line(E, Line(B, D))",
+                  "l = PerpendicularLine(E, Line(B, D))", "X = Intersect(h, k)",
+                  "Y = Intersect(h, l)", "N = Midpoint(X, Y)"]
+proof("linecondition", UNNAMED, "AreEqual(N, E)")
+# A point on a line keeps the second point free.
+proof("linecondition", FOUR + ["j = Line(A, B)", "P = Point(j)", "f = Line(P, C)",
+                               "g = Line(D, E)", "h = Line(A, g)", "X = Intersect(h, j)"],
+      "AreEqual(X, A)", relation=True)
+proof("linecondition", FOUR + ["j = Line(A, B)", "P = Point(j)", "g = Line(D, E)",
+                               "h = PerpendicularLine(P, g)", "X = Intersect(h, j)"],
+      "AreEqual(X, P)", relation=True)
+
+
 cases.write()
