@@ -1,0 +1,1543 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-formulamatrix-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "m = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}",
+        "n = {{b, 1/2}, {0, b + 1}}",
+        "o = m + m",
+        "p = {{1, 2}, {3}}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "s0 = InputBox(m)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s0", "on": true },
+        { "action": "run", "line": "t0 = LaTeX(s0)", "reported": false, "message": null },
+        { "action": "run", "line": "s1 = InputBox(n)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s1", "on": true },
+        { "action": "run", "line": "t1 = LaTeX(s1)", "reported": false, "message": null },
+        { "action": "run", "line": "s2 = InputBox(o)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s2", "on": true },
+        { "action": "run", "line": "t2 = LaTeX(s2)", "reported": false, "message": null },
+        { "action": "run", "line": "s3 = InputBox(p)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s3", "on": true },
+        { "action": "run", "line": "t3 = LaTeX(s3)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" },
+          "t2": { "type": "text", "defined": true, "text": "m + m" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" },
+          "t2": { "type": "text", "defined": true, "text": "m + m" },
+          "s3": { "type": "input_box", "defined": true, "text": "{1, 2}, {3}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" },
+          "t2": { "type": "text", "defined": true, "text": "m + m" },
+          "s3": { "type": "input_box", "defined": true, "text": "{1, 2}, {3}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 7.0 },
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 9.0 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.5 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 6.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 8.0 },
+                  { "type": "number", "defined": true, "value": 10.0 },
+                  { "type": "number", "defined": true, "value": 12.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 14.0 },
+                  { "type": "number", "defined": true, "value": 16.0 },
+                  { "type": "number", "defined": true, "value": 18.0 }
+                ]
+              }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "s0": { "type": "input_box", "defined": true, "text": "{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}" },
+          "t0": { "type": "text", "defined": true, "text": "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}" },
+          "s1": { "type": "input_box", "defined": true, "text": "{{b, 1 / 2}, {0, b + 1}}" },
+          "t1": { "type": "text", "defined": true, "text": "\\begin{pmatrix} b & {{\\frac{1}{2}}} \\\\ 0 & {b+1} \\end{pmatrix}" },
+          "s2": { "type": "input_box", "defined": true, "text": "m + m" },
+          "t2": { "type": "text", "defined": true, "text": "m + m" },
+          "s3": { "type": "input_box", "defined": true, "text": "{1, 2}, {3}" },
+          "t3": { "type": "text", "defined": true, "text": "\\left\\{1,2\\right\\},\\left\\{3\\right\\}" }
+        }
+      ]
+    }
+  ]
+}

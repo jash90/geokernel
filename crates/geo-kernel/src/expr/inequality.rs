@@ -49,10 +49,15 @@ pub(crate) fn is_line_inequality(c: &Construction, id: Id) -> bool {
     e.function && e.tys[e.root as usize] == Ty::Bool && e.variable(c) != "y"
 }
 
-/// `Some(of_y)` for a Boolean function of one variable
-/// (`GeoFunction.isBooleanFunction`), `true` when its variable is `y`.
+/// `Some(of_y)` for a defined Boolean function of one variable, `true` when
+/// its variable is `y`.
 pub(crate) fn line_inequality(c: &Construction, id: Id) -> Option<bool> {
-    if c.value(id) != crate::Value::Function {
+    boolean_function(c, id).filter(|_| c.value(id) == crate::Value::Function)
+}
+
+/// The same for an undefined one too (`GeoFunction.isBooleanFunction`).
+pub(crate) fn boolean_function(c: &Construction, id: Id) -> Option<bool> {
+    if c.kind(id) != crate::Kind::Function {
         return None;
     }
     let e = super::function_object_entry(c, id)?;

@@ -27,6 +27,7 @@ mod files;
 mod fit_line;
 mod gestures;
 mod ggbscript;
+mod input_boxes;
 mod insert;
 mod measure_texts;
 mod modes;

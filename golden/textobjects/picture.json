@@ -1,0 +1,76 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "textobjects-picture-001",
+      "group": "textobjects",
+      "script": [
+        "a = 2",
+        "$imageAsset(_66697273742e706e67, _89504e470d0a1a0a0000000d494844520000000c000000080802000000428689a60000001149444154789c63102c9f4910318c2a0200794a6c61e52114330000000049454e44ae426082)",
+        "pic = $image(_66697273742e706e67, 1, false, true, _, screen(10, 40))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t1 = Text(pic)", "reported": false, "message": null },
+        { "action": "run", "line": "t2 = LaTeX(pic)", "reported": false, "message": null },
+        { "action": "run", "line": "t3 = \"\" + pic", "reported": false, "message": null },
+        { "action": "run", "line": "t4 = Text(pic, false)", "reported": false, "message": null },
+        { "action": "run", "line": "t5 = LaTeX(pic, false)", "reported": false, "message": null },
+        { "action": "run", "line": "u3 = \"x\" + pic + \"y\"", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "pic" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "pic" },
+          "t4": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "pic" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "t5": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "pic": { "type": "image", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "pic" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "t5": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xpicy" }
+        }
+      ]
+    }
+  ]
+}

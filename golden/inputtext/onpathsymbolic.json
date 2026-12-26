@@ -1,0 +1,96 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-onpathsymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "c = Circle((0, 0), 2)",
+        "P = Point(c)",
+        "r = 2P"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(P)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(P)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"(3, 0)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(0, 1/2)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"foo\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(0, 3)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(1, \")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2,0)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 0)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 0)" },
+          "s": { "type": "input_box", "defined": true, "text": "(2,0)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 0)" },
+          "s": { "type": "input_box", "defined": true, "text": "(2,0)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 0)" },
+          "s": { "type": "input_box", "defined": true, "text": "(2,0)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.4492935982947064E-16, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(0, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "(0,2)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "(?, ?)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "r": { "type": "vector", "defined": true, "x": 0.0, "y": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(0, 3)" },
+          "s": { "type": "input_box", "defined": true, "text": "(0, 3)" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "P": { "type": "point", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1, " }
+        }
+      ]
+    }
+  ]
+}

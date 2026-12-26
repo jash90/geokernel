@@ -1,0 +1,120 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-degreessymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "d = 30°",
+        "a = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"b°\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"d\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2d\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"d + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" },
+          "s": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "p": { "type": "input_box", "defined": true, "text": "5" },
+          "s": { "type": "input_box", "defined": true, "text": "5" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "angle", "defined": true, "value": 0.03490658503988659 },
+          "p": { "type": "input_box", "defined": true, "text": "b°" },
+          "s": { "type": "input_box", "defined": true, "text": "b°" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" },
+          "s": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "p": { "type": "input_box", "defined": true, "text": "d" },
+          "s": { "type": "input_box", "defined": true, "text": "d" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" },
+          "s": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "p": { "type": "input_box", "defined": true, "text": "2d" },
+          "s": { "type": "input_box", "defined": true, "text": "2d" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" },
+          "s": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 1.523598775598299 },
+          "p": { "type": "input_box", "defined": true, "text": "d + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "d + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" },
+          "s": { "type": "input_box", "defined": true, "text": "3" }
+        }
+      ]
+    }
+  ]
+}

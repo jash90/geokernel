@@ -276,6 +276,16 @@ public final class GoldenGenerator {
                     outStep.put("allowed", allowed);
                     break;
                 }
+                case "symbolic_input": {
+                    String label = (String) step.get("label");
+                    if (!(step.get("on") instanceof Boolean on)) {
+                        throw new IllegalArgumentException("symbolic_input needs a boolean `on` in " + step);
+                    }
+                    session.setSymbolicInput(label, on);
+                    outStep.put("label", label);
+                    outStep.put("on", on);
+                    break;
+                }
                 case "anchor_text": {
                     String label = (String) step.get("label");
                     String point = (String) step.get("point");

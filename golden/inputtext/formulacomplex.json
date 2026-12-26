@@ -1,0 +1,83 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-formulacomplex-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = 1 + 2i", "reported": false, "message": null },
+        { "action": "run", "line": "q = b + i", "reported": false, "message": null },
+        { "action": "run", "line": "sp = InputBox(p)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "sp", "on": true },
+        { "action": "run", "line": "tp = LaTeX(sp)", "reported": false, "message": null },
+        { "action": "run", "line": "sq = InputBox(q)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "sq", "on": true },
+        { "action": "run", "line": "tq = LaTeX(sq)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" },
+          "tp": { "type": "text", "defined": true, "text": "1 + 2i" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" },
+          "tp": { "type": "text", "defined": true, "text": "1 + 2i" },
+          "sq": { "type": "input_box", "defined": true, "text": "b + ί" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" },
+          "tp": { "type": "text", "defined": true, "text": "1 + 2i" },
+          "sq": { "type": "input_box", "defined": true, "text": "b + ί" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "q": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "sp": { "type": "input_box", "defined": true, "text": "1 + 2ί" },
+          "tp": { "type": "text", "defined": true, "text": "1 + 2i" },
+          "sq": { "type": "input_box", "defined": true, "text": "b + ί" },
+          "tq": { "type": "text", "defined": true, "text": "b + i" }
+        }
+      ]
+    }
+  ]
+}

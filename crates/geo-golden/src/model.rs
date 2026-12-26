@@ -253,6 +253,11 @@ pub enum Step {
         event: String,
         text: String,
     },
+    /// Whether the input box edits formulas (`GeoInputBox.setSymbolicMode`).
+    SymbolicInput {
+        label: String,
+        on: bool,
+    },
     /// A click on the object runs its click script; `reported`: the
     /// reference reported an error.
     Click {
@@ -325,6 +330,7 @@ struct RawStep {
     random: Option<bool>,
     seed: Option<f64>,
     playing: Option<bool>,
+    on: Option<bool>,
 }
 
 impl<'de> Deserialize<'de> for Step {
@@ -351,6 +357,11 @@ impl<'de> Deserialize<'de> for Step {
         if raw.action != "set_script" && (raw.event.is_some() || raw.text.is_some()) {
             return Err(D::Error::custom(
                 "only `set_script` takes `event` and `text`",
+            ));
+        }
+        if (raw.action == "symbolic_input") != raw.on.is_some() {
+            return Err(D::Error::custom(
+                "step `symbolic_input` and only it takes `on`",
             ));
         }
         if raw.action != "look" && (raw.fields.is_some() || raw.seen.is_some()) {
@@ -522,6 +533,10 @@ impl<'de> Deserialize<'de> for Step {
                     Ok(Step::Redefine { line })
                 }
             }
+            "symbolic_input" => Ok(Step::SymbolicInput {
+                label: raw.label.ok_or_else(|| need("label"))?,
+                on: raw.on.ok_or_else(|| need("on"))?,
+            }),
             "set_script" => {
                 if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
                     return Err(D::Error::custom(

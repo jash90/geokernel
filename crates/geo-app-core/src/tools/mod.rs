@@ -709,6 +709,8 @@ impl ToolState {
         let caption = encode_text(bounded_input_box_text(caption));
         let linked = linked.unwrap_or_default();
         let definition = format!("{label} = $inputBox({linked}, {caption})");
+        // a new box has the symbolic editor (`GeoInputBox`)
+        let symbolic = format!("$symbolic({label}, true)");
         let style = Property::InputBoxStyle {
             label,
             style: InputBoxStyle {
@@ -716,7 +718,7 @@ impl ToolState {
                 ..InputBoxStyle::default()
             },
         };
-        Outcome::Run(vec![definition, style.to_string()])
+        Outcome::Run(vec![definition, symbolic, style.to_string()])
     }
 
     /// A button with a click script (`ButtonDialogModel.apply`).

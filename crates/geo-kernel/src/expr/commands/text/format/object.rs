@@ -367,27 +367,159 @@ impl Construction {
         }
     }
 
-    /// The exact tuple the symbolic editor shows for a free point.
-    pub(crate) fn input_box_point_definition(&self, id: Id) -> Option<String> {
-        let source = self.construction_source(id)?;
-        let entry = Entry::new(self, expr::parse::parse(self, source).ok()?, false);
-        if !matches!(entry.nodes[entry.root as usize], Node::Tuple(..)) {
-            return None;
-        }
+    /// What an input box shows of its linked object: the definition that
+    /// `Text(object, false)` prints (`getRedefineString(true, true)`).
+    pub(crate) fn input_box_definition(
+        &self,
+        id: Id,
+        symbolic: bool,
+        rounding: NumberRounding,
+    ) -> Option<String> {
+        let format = Format::new(false).rounded(Some(TextRounding {
+            rounding,
+            own: true,
+        }));
         let meter = Lists::new(Vec::new());
-        Format::new(false).entry_value::<true>(self, &entry, Some(&meter), false)
+        if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
+            let entry = expr::function_object_entry(self, id)?;
+            let text = format.entry_value::<true>(self, entry, Some(&meter), false)?;
+            return Some(text.replace('\0', ""));
+        }
+        let parse = |text: &str| {
+            Some(Entry::new(
+                self,
+                expr::parse::parse(self, text).ok()?,
+                false,
+            ))
+        };
+        let entry = parse(self.label(id))?;
+        let ctx = Ctx::<true> {
+            meter: Some(&meter),
+            lists: Some(&meter),
+            ..Ctx::new(self, &entry, &Env::None)
+        };
+        let mut text = format.object(&ctx, entry.root, id, false)?;
+        if symbolic && self.kind(id) == Kind::List {
+            // `getStringForFlatList`: the elements alone, objects as values
+            let items = self
+                .list_editor_items(id, &text)
+                .filter(|_| !self.elements(id).is_some_and(|list| list.is_matrix()));
+            if let Some(items) = items {
+                let value = |item: &&str| match self.id(item) {
+                    Some(item) => format.object(&ctx, entry.root, item, true),
+                    None => Some((*item).to_owned()),
+                };
+                text = items
+                    .iter()
+                    .map(value)
+                    .collect::<Option<Vec<_>>>()?
+                    .join(", ");
+            }
+        } else if symbolic && self.kind(id) == Kind::Vector {
+            // the editor of a vector is a column
+            let tuple = parse(&text).is_some_and(|e| {
+                matches!(e.nodes[e.root as usize], Node::Tuple(..) | Node::Vector(_))
+            });
+            let inner = text
+                .strip_prefix('(')
+                .and_then(|text| text.strip_suffix(')'));
+            if let Some((inner, at)) = inner
+                .filter(|_| tuple)
+                .and_then(|inner| Some((inner, crate::script::find_top_level(inner, ',')?)))
+            {
+                text = format!(
+                    "{{{{{}}}, {{{}}}}}",
+                    &inner[..at],
+                    inner[at + 1..].trim_start()
+                );
+            }
+        }
+        // a derivative is a hidden object with its name
+        (!meter.over()).then(|| text.replace('\0', ""))
     }
 
-    pub(crate) fn symbolic_input_box_definition(&self, id: Id) -> Option<String> {
-        let entry = if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
-            expr::function_object_entry(self, id)?
-        } else if let Def::Expr(def) = self.def(id) {
-            expr::source_entry(self, def)
-        } else {
-            return self.formatted_equation(id);
+    /// The definition of `id` as the formula of a symbolic input box, its
+    /// value with `value`.
+    pub(crate) fn input_box_formula(
+        &self,
+        id: Id,
+        value: bool,
+        rounding: NumberRounding,
+    ) -> Option<String> {
+        let format = Format {
+            input_box: true,
+            ..Format::new(true).rounded(Some(TextRounding {
+                rounding,
+                own: true,
+            }))
         };
         let meter = Lists::new(Vec::new());
-        Format::new(false).entry_value::<true>(self, entry, Some(&meter), false)
+        let text = if matches!(self.kind(id), Kind::Function | Kind::FunctionNVar) {
+            let entry = expr::function_object_entry(self, id)?;
+            format.entry_value::<true>(self, entry, Some(&meter), false)?
+        } else {
+            let entry = Entry::new(self, expr::parse::parse(self, self.label(id)).ok()?, false);
+            let ctx = Ctx::<true> {
+                meter: Some(&meter),
+                lists: Some(&meter),
+                ..Ctx::new(self, &entry, &Env::None)
+            };
+            format.object(&ctx, entry.root, id, value)?
+        };
+        // an angle typed in degrees keeps its definition
+        (!meter.over()).then(|| text.replace('\0', "").replace('°', r"^{\circ}"))
+    }
+
+    /// Whether the text an input box edits is a pair of coordinates, which
+    /// has an editor of its own (`GeoPoint.hasSpecialEditor`).
+    pub(crate) fn is_coordinate_text(&self, kind: Kind, text: &str) -> bool {
+        if kind == Kind::Vector {
+            return text.starts_with("{{");
+        }
+        text.starts_with('(')
+            && expr::parse::parse(self, text).is_ok_and(|e| {
+                matches!(e.nodes[e.root as usize], Node::Tuple(..) | Node::Polar(..))
+            })
+    }
+
+    /// The elements of a list with an editor of its own, whose definition is
+    /// `text`: each is independent or a list itself
+    /// (`GeoList.hasSpecialEditor`).
+    fn list_editor_items<'a>(&self, id: Id, text: &'a str) -> Option<Vec<&'a str>> {
+        let literal = |id: Id| {
+            matches!(self.def(id), Def::Expr(def) if {
+                let entry = expr::entry(self, def);
+                matches!(entry.nodes[entry.root as usize], Node::List(..))
+            })
+        };
+        let mut rest = text.strip_prefix('{')?.strip_suffix('}')?;
+        if !literal(id) {
+            return None;
+        }
+        let mut items = Vec::new();
+        loop {
+            let end = crate::script::find_top_level(rest, ',');
+            let item = rest[..end.unwrap_or(rest.len())].trim();
+            let editable = item.is_empty()
+                || item.starts_with('{')
+                || match self.id(item) {
+                    Some(item) => self.reads(item).is_empty() || literal(item),
+                    None => expr::parse::parse(self, item).is_ok_and(|e| e.parents.is_empty()),
+                };
+            if !editable {
+                return None;
+            }
+            items.push(item);
+            match end {
+                Some(end) => rest = &rest[end + 1..],
+                None => return Some(items),
+            }
+        }
+    }
+
+    pub fn has_list_editor(&self, id: Id) -> bool {
+        self.input_box_definition(id, false, NumberRounding::Decimals(15))
+            .is_some_and(|text| self.list_editor_items(id, &text).is_some())
     }
 
     /// The value string of a Cartesian curve, `(x(t), y(t))`, as `Text`
@@ -719,6 +851,19 @@ impl Format {
                 self.shown(kind, value)
             });
         }
+        match value {
+            // `toValueString` of the three
+            Value::Button => return Some(String::new()),
+            Value::Image => return Some(ctx.c.label(id).to_owned()),
+            Value::InputBox => {
+                return Some(if self.latex && ctx.c.symbolic_mode(id) {
+                    ctx.c.input_box_latex(id)
+                } else {
+                    ctx.c.input_box_edit_text(id).into_owned()
+                });
+            }
+            _ => {}
+        }
         if let Some(entry) = ctx.c.assigned_function(id) {
             return self.assigned_function_text(ctx, entry, true);
         }
@@ -878,7 +1023,7 @@ impl Format {
 
     /// An argument of a command in a definition: the label, or the value of
     /// an unlabelled literal argument.
-    fn argument_label(self, c: &Construction, id: Id) -> String {
+    pub(super) fn argument_label(self, c: &Construction, id: Id) -> String {
         let label = c.label(id);
         if label.starts_with('\0') {
             // an unlabelled function prints its value (`getLabel` gives

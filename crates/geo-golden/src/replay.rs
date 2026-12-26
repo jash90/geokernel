@@ -75,6 +75,7 @@ fn replay_case(case: &Case) -> CaseOutcome {
                     | Step::Redo
                     | Step::Reload
                     | Step::SetScript { .. }
+                    | Step::SymbolicInput { .. }
                     | Step::Click { .. }
                     | Step::DragEnd { .. }
                     | Step::Run { .. }
@@ -294,6 +295,14 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                         format!("cannot set outlying intersections of `{label}`: {error:?}")
                     })
             }
+            Step::SymbolicInput { label, on } => document
+                .edit_property(
+                    std::slice::from_ref(label),
+                    geo_app_core::properties::Field::Symbolic,
+                    &on.to_string(),
+                    None,
+                )
+                .map_err(|error| format!("{error:?}")),
             Step::SetScript { label, event, text } => document
                 .attach_script(label, event, text)
                 .map_err(|error| format!("cannot attach the script to `{label}`: {error}")),
@@ -958,6 +967,7 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
     match step {
         Step::Initial | Step::Append { .. } => Ok(None),
         Step::SetScript { .. }
+        | Step::SymbolicInput { .. }
         | Step::Click { .. }
         | Step::DragEnd { .. }
         | Step::Run { .. }

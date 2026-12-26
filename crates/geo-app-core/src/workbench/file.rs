@@ -3325,8 +3325,8 @@ mod presentation_tests {
     #[test]
     fn a_saved_input_box_draft_has_separate_display_and_editor_text() {
         let file = br#"<geogebra format="5.0"><construction>
-<expression label="a" exp="1"/>
-<element type="numeric" label="a"><value val="1"/></element>
+<expression label="a" exp="?"/>
+<element type="numeric" label="a"><value val="NaN"/></element>
 <element type="textfield" label="field">
   <linkedGeo exp="a"/><symbolic val="true"/>
   <tempUserInput eval="x/2" display="\frac{x}{2}"/>
@@ -3343,7 +3343,7 @@ mod presentation_tests {
             let expected = Some((r"\frac{x}{2}".to_owned(), "x/2".to_owned()));
             assert_eq!(draft(&wb), expected);
             wb.run_grouped(|wb| {
-                assert!(wb.set_number(wb.construction.id("a").unwrap(), 4.0));
+                wb.run_line("a = 4").unwrap();
                 wb.clear_input_box_draft("field");
             });
             assert_eq!(draft(&wb), None);
