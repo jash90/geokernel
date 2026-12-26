@@ -2714,15 +2714,9 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
         wb.clear_input_box_draft(label);
         return;
     }
-    let symbolic = c.symbolic_mode(id);
-    match wb.submit_input_box(id, text) {
-        Ok(()) => wb.clear_input_box_draft(label),
-        Err(error) if symbolic => {
-            wb.notice = Some(error);
-            return;
-        }
-        // the box shows the wrong text, and its script runs all the same
-        Err(_) => {}
+    // the box shows a wrong text, and its script runs all the same
+    if wb.submit_input_box(id, text).is_ok() {
+        wb.clear_input_box_draft(label);
     }
     // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
     let _ = wb.click(label, Some(text));
@@ -2898,6 +2892,7 @@ fn input_box_editor(
                     .id(field)
                     .char_limit(MAX_INPUT_BOX_EDIT_CHARS)
                     .desired_width(rect.width())
+                    .align(egui::Align2::LEFT_CENTER)
                     .min_size(rect.size());
                 if look.serif || look.multiplier != 1.0 {
                     field = field.font(theme::canvas_font(
@@ -3019,10 +3014,9 @@ pub(crate) fn edit_input_box(app: &mut App, ctx: &egui::Context, id: Id) -> bool
     if !app.wb.is_drawn(id) || editable_input_box(c, id).is_none() {
         return false;
     }
-    let text = app
-        .wb
-        .file_tag(id, "tempUserInput", "eval")
-        .map_or_else(|| c.input_box_edit_text(id), std::borrow::Cow::Borrowed);
+    let saved = app.wb.saved_style(c.label(id));
+    let text = geo_app_core::widget::input_box_draft(c, saved, id)
+        .map_or_else(|| c.input_box_edit_text(id), |(_, eval)| eval.into());
     if text.char_indices().nth(MAX_INPUT_BOX_EDIT_CHARS).is_some() {
         return false;
     }

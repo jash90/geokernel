@@ -58,12 +58,16 @@ pub fn is_drop_down(c: &Construction, id: Id) -> bool {
         && crate::properties::file_tag(c, None, id, "comboBox", "val") == Some("true")
 }
 
-/// Display and editor strings from a saved unfinished input box edit.
+/// Display and editor strings of the wrong text that an input box keeps
+/// until its object is defined (`AlgoInputBox.compute`).
 pub fn input_box_draft<'a>(
     c: &'a Construction,
     saved: Option<&'a ObjectStyle>,
     id: Id,
 ) -> Option<(&'a str, &'a str)> {
+    if c.value(c.input_box_link(id)?).is_defined() {
+        return None;
+    }
     let tags = crate::properties::file_tags(c, saved, id);
     let eval = tags.attr("tempUserInput", "eval")?;
     let display = if c.symbolic_mode(id) {
