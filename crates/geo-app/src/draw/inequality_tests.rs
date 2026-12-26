@@ -232,6 +232,24 @@ fn a_picture_has_every_region() {
     assert_eq!(fills(&shapes, Pos2::new(x as f32, y as f32)), 40);
 }
 
+/// The kernel draws new numbers without a new definition.
+#[test]
+fn a_region_with_random_numbers_follows_a_recomputation() {
+    for script in [
+        "r(x, y) = y > sin(x) + 5 random()",
+        "f(x) = sin(x) + 5 random()\nr(x, y) = y > f(x)",
+        "p = RandomPolynomial(1, 1, 90)\nr(x, y) = y > sin(x) + p(1) / 90",
+        "f(x) = x + 5 random()",
+    ] {
+        let mut w = Window::new(Workbench::from_script(script).unwrap());
+        let before = w.settled();
+        assert!(w.app.wb.recompute_construction());
+        let kept = w.settled();
+        assert!(kept == w.afresh(), "{script}");
+        assert!(kept != before, "{script}: no new number");
+    }
+}
+
 /// The value of the point is all that the region reads of the curve.
 #[test]
 fn a_region_that_reads_a_point_of_a_curve_is_kept() {

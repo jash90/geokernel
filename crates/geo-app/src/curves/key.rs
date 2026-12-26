@@ -38,6 +38,8 @@ pub(crate) struct Closure {
     /// The fingerprint of its own definition, then of each function among
     /// `ids`.
     prints: Vec<u64>,
+    /// Those of it and of `ids` that draw random numbers.
+    random: Vec<Id>,
 }
 
 impl Closure {
@@ -66,7 +68,15 @@ impl Closure {
             }))
             .map(|a| fingerprint(c, a, &ids, id))
             .collect();
-        Closure { ids, prints }
+        let random = std::iter::once(id)
+            .chain(ids.iter().copied())
+            .filter(|&a| c.has_own_random_draws(a))
+            .collect();
+        Closure {
+            ids,
+            prints,
+            random,
+        }
     }
 
     /// Whether the construction gives `bits` now.
@@ -86,7 +96,11 @@ impl Closure {
                 return false;
             }
         }
-        i == bits.len()
+        for &a in &self.random {
+            same &= bits.get(i) == Some(&draws(c, a));
+            i += 1;
+        }
+        same && i == bits.len()
     }
 
     /// The key data of the function now.
@@ -95,8 +109,17 @@ impl Closure {
         for &a in &self.ids {
             feed(c, a, &mut |b| bits.push(b));
         }
+        bits.extend(self.random.iter().map(|&a| draws(c, a)));
         Data::Function(bits)
     }
+}
+
+/// Tells the numbers the random commands of `a` drew from other ones; for a
+/// `RandomPolynomial` its value at an irrational number does.
+fn draws(c: &Construction, a: Id) -> u64 {
+    let value = || c.function_value(a, std::f64::consts::FRAC_1_PI);
+    c.random_stamp(a)
+        .unwrap_or_else(|| value().map_or(0, f64::to_bits))
 }
 
 /// The key data of a conic.

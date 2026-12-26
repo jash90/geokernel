@@ -2888,6 +2888,10 @@ pub(crate) fn has_random(c: &Construction, d: ExprDef) -> bool {
         .any(|node| matches!(node, Node::Random(..) | Node::RandomList(..)))
 }
 
+pub(crate) fn random_stamp(c: &Construction, d: ExprDef) -> Option<u64> {
+    entry(c, d).draws.stamp()
+}
+
 pub(crate) fn restart_random_draws(c: &Construction, def: ExprDef) -> bool {
     entry(c, def).draws.restart()
 }

@@ -78,6 +78,15 @@ impl Construction {
         }
     }
 
+    /// What changes whenever the random commands in the expression of `id`
+    /// draw new numbers; `None` without such a command.
+    pub fn random_stamp(&self, id: Id) -> Option<u64> {
+        match self.defs.get(id.0) {
+            Some(Def::Expr(d)) => expr::random_stamp(self, *d),
+            _ => None,
+        }
+    }
+
     pub(crate) fn is_full_random_update(&self) -> bool {
         self.full_random_update
     }
