@@ -1031,6 +1031,22 @@ for statement in ("s + t^4 == s", "s == s + t^4", "s + 2t^3 == s", "s + t^5 == s
 proof("onesegment", FOURTH, "s + t + u + v == s + t + u")
 proof("onesegment", FOURTH, "s + t + u == s + t + u + v")
 
+# Parallel and perpendicular with a line that is another command.
+cases.topic("inlineline")
+for script, statement in (
+        (["g = Line(B, C)"], "PerpendicularLine(A, g) ⟂ g"),
+        (["f = Line(A, B)"], "Line(C, f) ∥ f"),
+        (["f = Line(A, B)"], "f ∥ Line(C, f)"),
+        (["f = Line(A, B)"], "Line(C, f) ⟂ f"),
+        (["f = Line(A, B)"], "PerpendicularLine(C, f) ⟂ f"),
+        (["f = Line(A, B)"], "PerpendicularLine(C, f) ∥ f"),
+        (["f = Line(A, B)", "s = Segment(A, B)"], "PerpendicularBisector(s) ⟂ f"),
+        (["f = Line(A, B)"], "PerpendicularBisector(A, B) ⟂ f"),
+        (["f = Line(A, B)"], "PerpendicularLine(A, f) ∥ PerpendicularLine(B, f)")):
+    proof("inlineline", TRI + script, statement)
+cases.case("inlineline", TRI + ["f = Line(A, B)", "p = Prove(Line(C, f) ∥ f)",
+                                "q = ProveDetails(Line(C, f) ∥ f)"], [])
+
 # The conditions of a formula in three lengths.
 cases.topic("threelengths")
 for statement in ("s + u == t", "0.5 (t + u) == 1.5 s", "s / (t + u) == 1 / 3", "s / u + t / u == 3",

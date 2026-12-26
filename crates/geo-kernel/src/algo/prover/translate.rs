@@ -330,12 +330,14 @@ impl System {
                 self.point_vars.insert(id, [x, y]);
                 self.free_points.push(id);
             }
-            Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q))
-                if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point =>
-            {
-                let [a, b] = self.point(p)?;
-                let [d, e] = self.point(q)?;
-                self.line_vars.insert(id, [a, b, d, e]);
+            Def::Line(..)
+            | Def::Segment(..)
+            | Def::Vector(VectorDef::RayPoints(..))
+            | Def::Perpendicular { .. }
+            | Def::Parallel { .. }
+            | Def::Lines(LineDef::BisectorPoints(..) | LineDef::BisectorSegment(_)) => {
+                let vars = self.line_of(c, def)?;
+                self.line_vars.insert(id, vars);
             }
             Def::Lines(LineDef::TangentPoint { point, circle, .. }) => {
                 let vars = self.tangent_from_point(c, point, circle, budget)?;
@@ -414,31 +416,6 @@ impl System {
             | Def::IntersectCircles { .. } => {
                 self.circle_intersection(c, id, budget, intersections)?;
             }
-            Def::Perpendicular { through, to } => {
-                // The second point of the line is the through point moved
-                // by the direction of `to` turned a quarter.
-                let [p1, p2] = self.point(through)?;
-                let [a1, a2, b1, b2] = self.line(to)?;
-                let n1 = self.new_var(false)?;
-                let n2 = self.new_var(false)?;
-                self.add(linear(&[(1, b1), (-1, a1), (1, p2), (-1, n2)]));
-                self.add(linear(&[(1, p1), (-1, b2), (1, a2), (-1, n1)]));
-                self.line_vars.insert(id, [n1, n2, p1, p2]);
-            }
-            Def::Parallel { through, to } => {
-                let [c1, c2] = self.point(through)?;
-                let [a1, a2, b1, b2] = self.line(to)?;
-                let d1 = self.new_var(false)?;
-                let d2 = self.new_var(false)?;
-                self.add(linear(&[(1, d1), (-1, c1), (-1, b1), (1, a1)]));
-                self.add(linear(&[(1, d2), (-1, c2), (-1, b2), (1, a2)]));
-                self.line_vars.insert(id, [d1, d2, c1, c2]);
-            }
-            Def::Lines(LineDef::BisectorPoints(p, q)) => {
-                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
-                self.bisector(id, [a1, a2, b1, b2])?;
-            }
-            Def::Lines(LineDef::BisectorSegment(s)) => self.bisector(id, self.line(s)?)?,
             Def::CircleThrough { center, through } => {
                 let [m1, m2] = self.point(center)?;
                 let [p1, p2] = self.point(through)?;
@@ -777,22 +754,53 @@ impl System {
         Some(())
     }
 
-    /// The perpendicular bisector `id` of two points, given or the ends of
-    /// a segment.
-    fn bisector(&mut self, id: Id, [a1, a2, b1, b2]: [usize; 4]) -> Option<()> {
-        let vars = [
+    /// The variables of two points on a line, ray or segment, an object or a
+    /// command inside the statement, with their equations.
+    fn line_of(&mut self, c: &Construction, def: Def) -> Option<[usize; 4]> {
+        let ends = match def {
+            Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q))
+                if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point =>
+            {
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                return Some([a1, a2, b1, b2]);
+            }
+            Def::Perpendicular { through, to } => {
+                // The second point of the line is the through point moved
+                // by the direction of `to` turned a quarter.
+                let [p1, p2] = self.point(through)?;
+                let [a1, a2, b1, b2] = self.line(to)?;
+                let [n1, n2] = [self.new_var(false)?, self.new_var(false)?];
+                self.add(linear(&[(1, b1), (-1, a1), (1, p2), (-1, n2)]));
+                self.add(linear(&[(1, p1), (-1, b2), (1, a2), (-1, n1)]));
+                return Some([n1, n2, p1, p2]);
+            }
+            Def::Parallel { through, to } => {
+                let [c1, c2] = self.point(through)?;
+                let [a1, a2, b1, b2] = self.line(to)?;
+                let [d1, d2] = [self.new_var(false)?, self.new_var(false)?];
+                self.add(linear(&[(1, d1), (-1, c1), (-1, b1), (1, a1)]));
+                self.add(linear(&[(1, d2), (-1, c2), (-1, b2), (1, a2)]));
+                return Some([d1, d2, c1, c2]);
+            }
+            Def::Lines(LineDef::BisectorPoints(p, q)) => {
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                [a1, a2, b1, b2]
+            }
+            Def::Lines(LineDef::BisectorSegment(s)) => self.line(s)?,
+            _ => return None,
+        };
+        let [a1, a2, b1, b2] = ends;
+        let vars @ [c1, c2, d1, d2] = [
             self.new_var(false)?,
             self.new_var(false)?,
             self.new_var(false)?,
             self.new_var(false)?,
         ];
-        let [c1, c2, d1, d2] = vars;
         self.add(linear(&[(2, c1), (-1, a1), (-1, b1)]));
         self.add(linear(&[(2, c2), (-1, a2), (-1, b2)]));
         self.add(linear(&[(1, d2), (-1, c2), (-1, c1), (1, a1)]));
         self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
-        self.line_vars.insert(id, vars);
-        Some(())
+        Some(vars)
     }
 
     fn distinct_from_output(&mut self, p: [usize; 2], other: Id, budget: &Budget) -> Option<()> {
@@ -930,13 +938,22 @@ impl System {
         let expr = crate::expr::boolean_entry(c, statement)?;
         if let Node::Bin(Bin::Parallel | Bin::Perpendicular, g, h) = expr.nodes[expr.root as usize]
         {
-            let lines = [g, h].map(|side| self.line_operand(c, expr.nodes[side as usize]));
+            let sides = [g, h].map(|side| expr.nodes[side as usize]);
+            let lines = sides.map(|side| match side {
+                Node::Obj(id) => self.line(id),
+                Node::Cmd(def, _) => self.line_of(c, def),
+                _ => None,
+            });
             if let [Some(g), Some(h)] = lines {
                 self.thesis.push(match op {
                     Bin::Parallel => parallel(g, h, budget)?,
                     _ => perpendicular(g, h, budget)?,
                 });
                 return Some(());
+            }
+            // The reference translates more commands than the kernel.
+            if sides.iter().any(|side| matches!(side, Node::Cmd(..))) {
+                return None;
             }
         }
         if op != Bin::Equal {
@@ -977,22 +994,6 @@ impl System {
         };
         self.push_alternatives(alternatives);
         Some(())
-    }
-
-    /// The variables of a line, ray or segment operand: an object, or a
-    /// command of two points inside the statement.
-    fn line_operand(&self, c: &Construction, node: Node) -> Option<[usize; 4]> {
-        match node {
-            Node::Obj(id) => self.line(id),
-            Node::Cmd(
-                Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q)),
-                _,
-            ) if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point => {
-                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
-                Some([a1, a2, b1, b2])
-            }
-            _ => None,
-        }
     }
 
     /// The endpoint variables of a segment operand.
