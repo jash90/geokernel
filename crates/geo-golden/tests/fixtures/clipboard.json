@@ -17290,6 +17290,214 @@
       ]
     },
     {
+      "id": "clipboard-moved-driver",
+      "script": [
+        "A=(1,1)",
+        "B=(4,2)",
+        "f=Hyperbola(A,B,1)",
+        "P=Point(f,0.0004)",
+        "X=(x(P)+1,y(P))",
+        "W=(6,5)",
+        "L=Locus(X,P)",
+        "G=(x(P),1)"
+      ],
+      "steps": [
+        [
+          "select",
+          "W"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "paste"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 4.0, "y": 2.0 },
+            { "label": "f", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.816227766016838 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 4.0, "y": 2.0 },
+            { "label": "f", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.816227766016838 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.0 }
+          ],
+          "selected": [
+            "W"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 4.0, "y": 2.0 },
+            { "label": "f", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.816227766016838 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 3.448683298050514, "y": 1.0 }
+          ],
+          "selected": [
+            "W"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 4.0, "y": 2.0 },
+            { "label": "f", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": 1.0 },
+            { "label": "W_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "B", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 4.0, "y": 2.0 },
+            { "label": "f", "type": "conic", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": -4.225968132895445E270 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.676167117679657E270, "y": 1.0 },
+            { "label": "W_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "W_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
+      "id": "clipboard-moved-driver-implicit",
+      "script": [
+        "A=(1,1)",
+        "f: x^3 + y^3 - 3 x y = x(A) - 1",
+        "P=Point(f,0.3)",
+        "X=(x(P)+1,y(P))",
+        "W=(6,5)",
+        "L=Locus(X,P)",
+        "G=(x(P),1)"
+      ],
+      "steps": [
+        [
+          "select",
+          "W"
+        ],
+        [
+          "copy"
+        ],
+        [
+          "paste"
+        ],
+        [
+          "paste"
+        ]
+      ],
+      "states": [
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "f", "type": "implicitpoly", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.4895770331933629 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "f", "type": "implicitpoly", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.4895770331933629 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.0 }
+          ],
+          "selected": [
+            "W"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "f", "type": "implicitpoly", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.4895770331933629 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5098735726821202, "y": 1.0 }
+          ],
+          "selected": [
+            "W"
+          ],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "f", "type": "implicitpoly", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5099157644198926, "y": 1.0 },
+            { "label": "W_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        },
+        {
+          "objects": [
+            { "label": "A", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.0, "y": 1.0 },
+            { "label": "f", "type": "implicitpoly", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "P", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "X", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 2.5099157644198926, "y": 1.4895300008900862 },
+            { "label": "W", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "L", "type": "locus", "visible": true, "label_visible": false, "layer": 0 },
+            { "label": "G", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 1.5099157644198926, "y": 1.0 },
+            { "label": "W_{1}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 },
+            { "label": "W_{2}", "type": "point", "visible": true, "label_visible": true, "layer": 0, "x": 6.0, "y": 5.0 }
+          ],
+          "selected": [],
+          "mode": 0
+        }
+      ]
+    },
+    {
       "id": "clipboard-scripts-cut",
       "script": [
         "a=1",

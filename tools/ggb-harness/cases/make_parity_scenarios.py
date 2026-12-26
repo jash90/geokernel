@@ -557,6 +557,30 @@ cases += [
     }.items()),
 ]
 
+# Making a locus projects its moving point onto the path again.
+far = {
+    "hyperbola": ["B = (4, 2)", "f = Hyperbola(A, B, 1)", "P = Point(f, 0.0004)"],
+    "implicit": ["f: x^3 + y^3 - 3 x y = x(A) - 1", "P = Point(f, 0.3)"],
+    "locus": ["B = (4, 2)", "c = Circle(A, 2)", "E = Point(c)", "F = Midpoint(E, B)", "f = Locus(F, E)",
+              "P = Point(f, 0.0004)"],
+}
+made = typed("L = Locus(X, P)")
+for path, lines in far.items():
+    for name, events in {
+        "made": [made],
+        "then_step": [made, step],
+        "then_delete": [made, typed("Delete(L)")],
+        "then_retype": [made, typed("L = Locus(Y, P)")],
+        "then_move": [made, typed("SetValue(A, (1.5, 1.25))")],
+    }.items():
+        for kind, point, before in [("", lines[-1], []),
+                                    ("free_", "P = Point(f)", [typed("SetValue(A, (1.3, 0.4))")])]:
+            cases.append(dict(case(f"locus_driver_{path}_{kind}{name}", 0,
+                                   ["A = (1, 1)", *lines[:-1], point, "X = (x(P) + 1, y(P))",
+                                    "Y = (x(P) + 2, y(P))"],
+                                   *({**e, "t": 100 * i} for i, e in enumerate(before + events))),
+                              observe=["P", "X"]))
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

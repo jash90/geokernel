@@ -135,5 +135,7 @@
 {"id": "clipboard-scripts-dependent-boolean", "script": ["a=1", "m=a>0"], "other": ["a=1", "c=2"], "steps": [["scripts", ["m", "update", "GGBSCRIPT", "SetValue(a, 5)"]], ["select", "m"], ["copy"], ["paste"], ["select", "m"], ["duplicate"], ["other"], ["paste"]]},
 {"id": "clipboard-scripts-text", "script": ["a=1", "t=\"text\""], "other": ["a=1", "c=2"], "steps": [["scripts", ["t", "click", "GGBSCRIPT", "SetValue(a, 5)"], ["t", "update", "GGBSCRIPT", "SetValue(a, 5)"]], ["select", "t"], ["copy"], ["paste"], ["select", "t"], ["duplicate"], ["other"], ["paste"]]},
 {"id": "clipboard-scripts-dependent-text", "script": ["a=1", "u=\"v\"+a"], "other": ["a=1", "c=2"], "steps": [["scripts", ["u", "update", "GGBSCRIPT", "SetValue(a, 5)"]], ["select", "u"], ["copy"], ["paste"], ["select", "u"], ["duplicate"], ["other"], ["paste"]]},
+{"id": "clipboard-moved-driver", "script": ["A=(1,1)", "B=(4,2)", "f=Hyperbola(A,B,1)", "P=Point(f,0.0004)", "X=(x(P)+1,y(P))", "W=(6,5)", "L=Locus(X,P)", "G=(x(P),1)"], "steps": [["select", "W"], ["copy"], ["paste"], ["paste"]]},
+{"id": "clipboard-moved-driver-implicit", "script": ["A=(1,1)", "f: x^3 + y^3 - 3 x y = x(A) - 1", "P=Point(f,0.3)", "X=(x(P)+1,y(P))", "W=(6,5)", "L=Locus(X,P)", "G=(x(P),1)"], "steps": [["select", "W"], ["copy"], ["paste"], ["paste"]]},
 {"id": "clipboard-scripts-cut", "script": ["a=1", "b=Button(\"go\")"], "steps": [["scripts", ["b", "click", "GGBSCRIPT", "SetValue(a, 5)"]], ["select", "b"], ["cut"], ["paste"]]}
 ]
