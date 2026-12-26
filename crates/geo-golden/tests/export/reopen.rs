@@ -8,6 +8,31 @@ use std::sync::Mutex;
 /// The objects that are lost, one sorted line per script: `<case>: <labels>`.
 const LOSSES: &str = include_str!("reopen_losses.txt");
 
+/// Why the scripts of a group still lose objects.
+const REASONS: [(&str, &str); 5] = [
+    (
+        "cas-",
+        "an unknown other than `x` in an argument of a CAS command (`{x, y}`) is read as an object",
+    ),
+    (
+        "geomextras-rigidpolygon-",
+        "the file has the points and the sides of a copied polygon, the kernel makes one object",
+    ),
+    (
+        "geomforms-rigidpolygon-",
+        "the same copy of a polygon",
+    ),
+    (
+        "georestclip-longpath-001",
+        "a path of 100,000 points is over the limit of the import",
+    ),
+    (
+        "keptvalues-pointgrowth-002",
+        "`ConstructionStep` counts one more after opening, in the reference too, where a second point \
+         then takes the name `A` again; here it is `B`",
+    ),
+];
+
 /// What the document of `script` loses when it is saved and opened again, and
 /// the first reason. `None` for a script that the port does not run.
 fn losses(name: &str, script: &str) -> Option<(String, String)> {
@@ -83,6 +108,20 @@ fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
     difference.extend(cured.map(|line| format!("- {line}")));
     assert!(difference.is_empty(), "{}", difference.join("\n"));
     assert!(LOSSES.lines().is_sorted());
+    let explains = |line: &str, (group, _): &(&str, &str)| line.starts_with(group);
+    for line in LOSSES.lines() {
+        assert!(
+            REASONS.iter().any(|reason| explains(line, reason)),
+            "{line}"
+        );
+    }
+    for reason in &REASONS {
+        let (group, why) = reason;
+        assert!(
+            LOSSES.lines().any(|line| explains(line, reason)),
+            "{group}: {why}"
+        );
+    }
 }
 
 /// The document of a case of `saved.json`: its lines and steps on the port.
