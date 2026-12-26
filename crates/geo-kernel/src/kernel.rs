@@ -6784,7 +6784,7 @@ impl Construction {
 
     /// Compact branch assignments of the conic pairs and of the pairs of
     /// tangents in an undo checkpoint.
-    pub fn conic_intersection_order(&self) -> Vec<(String, ConicIntersectionOrder)> {
+    pub fn conic_intersection_order(&self) -> Vec<(&str, ConicIntersectionOrder)> {
         let mut pairs = std::collections::BTreeMap::new();
         let conics = self.conic_intersections.iter().take(1024).rev();
         let mut orders: Vec<_> = conics
@@ -6802,7 +6802,7 @@ impl Construction {
         orders.sort_by_key(|&(index, _)| std::cmp::Reverse(index));
         orders
             .into_iter()
-            .map(|(index, order)| (self.labels[index].clone(), ConicIntersectionOrder(order)))
+            .map(|(index, order)| (&*self.labels[index], ConicIntersectionOrder(order)))
             .collect()
     }
 

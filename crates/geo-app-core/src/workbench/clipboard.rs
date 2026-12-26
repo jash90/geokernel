@@ -548,7 +548,8 @@ impl Workbench {
             tangents: c
                 .conic_intersection_order()
                 .into_iter()
-                .filter(|(label, _)| copied.contains(label.as_str()))
+                .filter(|(label, _)| copied.contains(*label))
+                .map(|(label, order)| (label.to_owned(), order))
                 .collect(),
             offsets: labels
                 .iter()

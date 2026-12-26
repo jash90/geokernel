@@ -422,10 +422,17 @@ impl Workbench {
         let order = self.construction.conic_intersection_order();
         // Steps that move no pair hold one copy.
         let last = self.undo.last().and_then(|step| step.conic_order.as_ref());
-        if let Some(last) = last.filter(|last| ***last == *order) {
+        let same = |last: &&Arc<[(String, ConicIntersectionOrder)]>| {
+            let last = last.iter().map(|(label, order)| (&**label, *order));
+            last.eq(order.iter().copied())
+        };
+        if let Some(last) = last.filter(same) {
             return Some(last.clone());
         }
-        (!order.is_empty()).then(|| Arc::from(order))
+        let owned = order
+            .iter()
+            .map(|&(label, order)| (label.to_owned(), order));
+        (!order.is_empty()).then(|| owned.collect())
     }
 
     fn before_geometry_change(&self) -> ConicOrders {

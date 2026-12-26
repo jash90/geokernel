@@ -65,14 +65,17 @@ impl Construction {
     pub fn carry_tangents_from(&mut self, old: &Construction) {
         self.carry_animations_from(old);
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
+        // The slots after a deleted pair move together.
+        let mut shift = 0;
         for slot in 0..self.tangent_outputs.len() {
             if self.tangent_outputs[slot].helper != slot {
                 continue;
             }
             let label = &self.labels[self.tangent_outputs[slot].owner];
-            let same = old.tangent_outputs.get(slot);
+            let near = slot.wrapping_add(shift);
+            let same = old.tangent_outputs.get(near);
             let from = if same.is_some_and(|same| old.labels[same.owner] == *label) {
-                Some(slot)
+                Some(near)
             } else {
                 old.id(label)
                     .map_or(renamed.then_some(slot), |id| old.tangent_slot(id.0))
@@ -80,6 +83,7 @@ impl Construction {
             let Some(from) = from.map(|from| old.tangent_outputs[from].helper) else {
                 continue;
             };
+            shift = from.wrapping_sub(slot);
             let state = old.tangent_outputs[from].state;
             if state.same_place(&self.tangent_outputs[slot].state) {
                 self.set_tangents(slot, state);
