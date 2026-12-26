@@ -5564,7 +5564,7 @@ impl Construction {
     /// still change has already been handled. Unlike a heap, inserting and
     /// taking cost a few bit operations, which matters when a point has tens
     /// of thousands of children.
-    fn propagate(&mut self, start: Id) -> usize {
+    pub(crate) fn propagate(&mut self, start: Id) -> usize {
         // Taken out so that `compute` can borrow `self`. If `compute` panics
         // the set is lost, and `fit` gives a clean one on the next update.
         let mut dirty = std::mem::take(&mut self.dirty);
