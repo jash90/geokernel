@@ -815,6 +815,10 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     // The style oracle checks the ray and conic defaults.
                     // This snapshot describes a ray by its carrier line.
                     "saved-class-defaults-003",
+                    // They hold a ray, a button and an input box too; geo-app-core's
+                    // `saved_tag_tests` compares the saved style of each object.
+                    "saved-new-look-001",
+                    "saved-new-look-002",
                     // Rays, an input box and a list that commands inside it
                     // make are outside this comparison; geo-app's property
                     // window tests compare these fixtures.
@@ -920,6 +924,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             let agrees = match kind {
                 Kind::ImplicitCurve
                 | Kind::Conic
+                | Kind::Locus
                 | Kind::Arc
                 | Kind::Sector
                 | Kind::Function

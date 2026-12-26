@@ -653,8 +653,10 @@ fn default_boolean_colors_reach_dependent_objects_after_reopening() {
     std::fs::remove_dir_all(directory).unwrap();
 }
 
+/// A default style keeps the length of a slider, but the command does not take
+/// it, as recorded (`saved-new-look-001`).
 #[test]
-fn slider_commands_keep_saved_defaults_except_for_the_track_defined_by_the_command() {
+fn a_slider_command_has_its_own_track_beside_the_saved_defaults() {
     let mut h = harness("A = (0, 0)");
     h.state_mut()
         .wb
@@ -668,7 +670,10 @@ fn slider_commands_keep_saved_defaults_except_for_the_track_defined_by_the_comma
         wb.run_line(&format!("{label} = Slider(-1, 1)")).unwrap();
         let c = wb.construction();
         let id = c.id(label).unwrap();
-        assert_eq!(wb.property_value(id, Field::SliderWidth), "135");
+        assert_eq!(wb.property_value(id, Field::SliderWidth), "200");
+        let style = wb.defaults().style(defaults::NUMBER).unwrap();
+        let width = defaults::value(style, Field::SliderWidth);
+        assert_eq!(width.as_deref(), Some("135"));
         assert_eq!(c.drawing_style(id).line_thickness, 10);
         assert_eq!(c.appearance(id).line_opacity, Some(100));
     };

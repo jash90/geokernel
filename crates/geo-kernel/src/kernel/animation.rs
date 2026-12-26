@@ -96,6 +96,28 @@ pub struct Animation {
     serial: u64,
 }
 
+/// The values where animations stopped, by label.
+#[derive(Clone, Debug, Default)]
+pub struct StoppedValues(Vec<(String, Stopped)>);
+
+#[derive(Clone, Copy, Debug)]
+enum Stopped {
+    Number(f64),
+    /// The place on the path and the normalized position there.
+    OnPath(PathState, Option<f64>),
+}
+
+impl StoppedValues {
+    /// The objects of `pairs` have their new labels.
+    pub fn rename(&mut self, pairs: &[(String, String)]) {
+        for (label, _) in &mut self.0 {
+            if let Some((_, new)) = pairs.iter().find(|(old, _)| old == label) {
+                label.clone_from(new);
+            }
+        }
+    }
+}
+
 /// The time, in seconds, the interval takes at speed 1.
 const STANDARD_ANIMATION_TIME: f64 = 10.0;
 /// The frame rate of the first frame and the highest one.
@@ -109,8 +131,10 @@ const MIN_PRECISION: f64 = 1e-5;
 
 impl Animation {
     /// Pausing resets the fractional position, but only changing the
-    /// animation type resets the direction after a bounce.
-    pub(super) fn resume_direction_from(&mut self, previous: &Self) {
+    /// animation type resets the direction after a bounce. The value the last
+    /// frame gave stays the one of the object.
+    pub(super) fn resume_from(&mut self, previous: &Self) {
+        self.frame_value = previous.frame_value;
         if self.mode == previous.mode {
             self.direction = previous.direction;
         }
@@ -466,6 +490,59 @@ impl Construction {
             .any(|(id, a)| a.playing && !carried.contains(id));
         self.animation_running =
             (old.animation_running && self.has_animations()) || (self.animation_running && started);
+    }
+
+    /// What frames gave to the objects that play no more, in their order: a
+    /// journal does not have it.
+    pub fn stopped_values(&self) -> StoppedValues {
+        let stopped = self.animations.iter().filter(|(_, a)| !a.playing);
+        let values = stopped.filter_map(|(&id, a)| {
+            let value = match self.path_state(id) {
+                Some(state) if state.parameter() == a.frame_value => {
+                    Stopped::OnPath(state, self.path_animation_values.get(&id).copied())
+                }
+                None if matches!(self.value(id), Value::Number(v) if v == a.frame_value) => {
+                    Stopped::Number(a.frame_value)
+                }
+                _ => return None,
+            };
+            Some((self.label(id).to_owned(), value))
+        });
+        StoppedValues(values.collect())
+    }
+
+    /// Gives the objects that do not play the values frames gave them.
+    pub fn restore_stopped_values(&mut self, stopped: &StoppedValues) {
+        for (label, value) in &stopped.0 {
+            let Some(id) = self.id(label) else { continue };
+            if self.animations.get(&id).is_none_or(|a| a.playing) {
+                continue;
+            }
+            let frame_value = match (value, self.defs[id.0]) {
+                (Stopped::OnPath(state, position), Def::Path(d @ PathDef::On { .. })) => {
+                    let _ = self.restore_path_state(id, d.update(self, state));
+                    if let Some(position) = position {
+                        self.path_animation_values.insert(id, *position);
+                    }
+                    self.path_state(id).map(|state| state.parameter())
+                }
+                (Stopped::Number(v), Def::Number(_) | Def::Angle(_)) => {
+                    let _ = self.update_number(id, *v, false);
+                    Some(*v)
+                }
+                _ => None,
+            };
+            if let (Some(value), Some(a)) = (frame_value, self.animations.get_mut(&id)) {
+                a.frame_value = value;
+            }
+        }
+    }
+
+    /// The objects that do not play have the values of the journal from here.
+    pub fn forget_stopped_values(&mut self) {
+        for a in self.animations.values_mut().filter(|a| !a.playing) {
+            a.frame_value = f64::NAN;
+        }
     }
 
     /// Whether an object plays, the timer running or paused (the reference
@@ -914,6 +991,10 @@ impl Construction {
         let (min, max) = geometry.range();
         let value = algo::path::to_normalized(state.animation_parameter(), min, max);
         self.path_animation_values.insert(id, value);
+        // placed by hand, not by a frame
+        if let Some(a) = self.animations.get_mut(&id) {
+            a.frame_value = f64::NAN;
+        }
     }
 
     /// One frame of every playing object at `frame_rate` frames per second
@@ -1196,11 +1277,12 @@ impl Construction {
             self.animations.insert(id, a);
             return false;
         }
+        // kept in the interval
         let new = match self.values[id.0] {
             Value::Number(v) => Some(v),
             _ => None,
         };
-        a.frame_value = value;
+        a.frame_value = new.unwrap_or(f64::NAN);
         self.animations.insert(id, a);
         new != old
     }

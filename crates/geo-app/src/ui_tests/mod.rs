@@ -1872,7 +1872,7 @@ fn closing_settled_canvas_skips_the_bounds_pass() {
         "L0 = Sequence((k, 0), k, 1, 256)\nL1 = Sequence((k, 1), k, 1, 256)\n\
          L2 = Sequence((k, 2), k, 1, 256)",
     );
-    assert_eq!(h.state().camera.unwrap().cy, 0.5);
+    assert_eq!(h.state().camera.unwrap().cy, 1.0);
     let before = crate::canvas::BOUNDS_PASSES.with(std::cell::Cell::get);
     h.step();
     assert_eq!(

@@ -56,7 +56,7 @@ impl ScaleLimits {
 /// Scale of an empty construction (`EuclidianView.SCALE_STANDARD`).
 pub const STANDARD_SCALE: f64 = 50.0;
 /// List entries available to both camera fitting and painting in one desktop frame.
-pub const MAX_DESKTOP_FRAME_LIST_ITEMS: usize = 512;
+pub const MAX_DESKTOP_FRAME_LIST_ITEMS: usize = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
 /// The fraction of the content's extent that "fit" keeps free on every
 /// side (`calculateRectangleOfAllObjects`: `xGap = (x1 - x0) * 0.03`).
 const FIT_MARGIN: f64 = 0.03;
@@ -629,7 +629,7 @@ mod tests {
              L2 = Sequence((k, 2), k, 1, 256)",
         )
         .unwrap();
-        let mut remaining = MAX_DESKTOP_FRAME_LIST_ITEMS;
+        let mut remaining = 512;
         let bounds = visible_content_bounds_with_list_budget(&c, |_| true, &mut remaining).unwrap();
         assert_eq!(bounds.ymax, 1.0);
         assert_eq!(remaining, 0);

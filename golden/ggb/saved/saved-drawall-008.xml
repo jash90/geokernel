@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<command name="StickGraph">
+	<input a0="{4, 5}" a1="{-5, -4}" a2="true"/>
+	<output a0="row"/>
+</command>
+<element type="numeric" label="row">
+	<value val="9"/>
+	<lineStyle thickness="9" type="15" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{-5, -3, -1}" a1="{3, 5, 4}" a2="true"/>
+	<output a0="joined"/>
+</command>
+<element type="numeric" label="joined">
+	<value val="12"/>
+	<lineStyle thickness="8" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{1 - 0.5, 1 + 0.3}" a1="{3, 5}" a2="true" a3="-2"/>
+	<output a0="step1"/>
+</command>
+<element type="numeric" label="step1">
+	<value val="8"/>
+	<lineStyle thickness="5" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{2 - 0.5, 2 + 0.3}" a1="{3, 5}" a2="true" a3="-1"/>
+	<output a0="step2"/>
+</command>
+<element type="numeric" label="step2">
+	<value val="8"/>
+	<lineStyle thickness="6" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{3 - 0.5, 3 + 0.3}" a1="{3, 5}" a2="true" a3="0"/>
+	<output a0="step3"/>
+</command>
+<element type="numeric" label="step3">
+	<value val="8"/>
+	<lineStyle thickness="7" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{4 - 0.5, 4 + 0.3}" a1="{3, 5}" a2="true" a3="1"/>
+	<output a0="step4"/>
+</command>
+<element type="numeric" label="step4">
+	<value val="8"/>
+	<lineStyle thickness="8" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{5 - 0.5, 5 + 0.3}" a1="{3, 5}" a2="true" a3="2"/>
+	<output a0="step5"/>
+</command>
+<element type="numeric" label="step5">
+	<value val="8"/>
+	<lineStyle thickness="9" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="StepGraph">
+	<input a0="{-5, -3, -1}" a1="{1, 2, 1}" a2="false" a3="2"/>
+	<output a0="jump"/>
+</command>
+<element type="numeric" label="jump">
+	<value val="4"/>
+	<lineStyle thickness="6" type="20" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<tags>
+</tags>
+</element>
+<command name="Histogram">
+	<input a0="{-5, -4, -3, -1}" a1="{-3, -1, -4}"/>
+	<output a0="hist"/>
+</command>
+<element type="numeric" label="hist">
+	<value val="-12"/>
+	<lineStyle thickness="4" type="10" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>
+<command name="BoxPlot">
+	<input a0="-2" a1="0.8" a2="{1.4, 2, 2, 2.6, 2.6, 3, 3.4, 5.8}" a3="true"/>
+	<output a0="box"/>
+</command>
+<element type="numeric" label="box">
+	<value val="2.6"/>
+	<lineStyle thickness="4" type="30" typeHidden="1" opacity="255"/>
+	<show object="true" label="true"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<fixed val="true"/>
+</element>
+<command name="DotPlot">
+	<input a0="{1, 1, 2, 3, 3}"/>
+	<output a0="dots"/>
+</command>
+<element type="list" label="dots">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="NormalQuantilePlot">
+	<input a0="{1, 2, 3, 4}"/>
+	<output a0="normal"/>
+</command>
+<element type="list" label="normal">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+</construction>
+</geogebra>

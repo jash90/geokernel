@@ -23,6 +23,10 @@ pub fn planar_borders(c: &Construction, id: Id, frame: &Frame) -> Vec<(super::Pa
 mod borders;
 mod linear;
 
+/// The evaluation work the polygons between the borders of one region may
+/// take. The cells of [`tiles`] are what is left for a dearer region.
+const FILL_WORK: u64 = 1_000_000;
+
 #[derive(Default)]
 pub struct Drawing {
     /// Convex polygons in screen coordinates. Their interiors are disjoint.
@@ -65,15 +69,11 @@ pub fn draw(c: &Construction, id: Id, frame: &Frame) -> Drawing {
         return Drawing::default();
     }
     if c.is_plane_inequality(id) {
-        let start = crate::expr::work_done();
-        let deadline = start.saturating_add(super::DRAW_DEADLINE);
+        let deadline = crate::expr::work_done().saturating_add(FILL_WORK);
         return crate::expr::with_work_deadline(deadline, || {
-            let analytic = crate::expr::with_work_deadline(
-                start.saturating_add(super::DRAW_DEADLINE / 2),
-                || linear::draw(c, id, frame).or_else(|| borders::draw(c, id, frame)),
-            );
-            analytic.unwrap_or_else(|| tiled(c, id, frame))
-        });
+            linear::draw(c, id, frame).or_else(|| borders::draw(c, id, frame))
+        })
+        .unwrap_or_else(|| tiled(c, id, frame));
     }
     tiled(c, id, frame)
 }

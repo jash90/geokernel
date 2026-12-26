@@ -184,3 +184,17 @@ fn the_trace_of_many_frames_is_bounded() {
     assert!(count < 400 && vertices <= 400_000, "{count} {vertices}");
     assert!(count > 1);
 }
+
+/// Samples closer than half a pixel cost the trace of a locus nothing.
+#[test]
+fn a_long_locus_leaves_a_trace() {
+    let mut h = window(
+        "a = Slider(0, 9)\nl = SolveODE(x, -y, 3, a, 100, 0.001)",
+        &["l"],
+    );
+    for k in 1..=8 {
+        set(&mut h, "a", f64::from(k) / 4.0);
+    }
+    let (drawings, vertices) = kept(h.ctx());
+    assert!(drawings >= 3, "{drawings} {vertices}");
+}

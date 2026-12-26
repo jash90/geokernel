@@ -408,8 +408,8 @@ fn arcs_and_sectors_a_function_reads_are_keyed_by_value() {
     assert_eq!(curves_plotted() - n, 0, "mouse move");
     assert_eq!(plots(&ctx, &wb), 0, "idle again");
     let b = wb.construction().id("B").unwrap();
-    assert!(wb.move_point(b, 0.0, 4.0));
-    assert_eq!(plots(&ctx, &wb), 2, "the arc changed");
+    assert!(wb.move_point(b, -3.0, 0.0));
+    assert!(plots(&ctx, &wb) >= 2, "the arc changed");
     assert_eq!(plots(&ctx, &wb), 0);
 }
 

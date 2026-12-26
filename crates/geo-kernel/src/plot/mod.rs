@@ -31,6 +31,12 @@ mod function_tests;
 
 use crate::svg::View;
 
+/// Changes with every definition that is replaced in place, so that what was
+/// kept of the definitions of `c` can be found again.
+pub fn definitions(c: &crate::Construction) -> u64 {
+    c.definition_revision()
+}
+
 /// How far outside the area, in pixels, a path may run before it is cut:
 /// `GeneralPathClipped`'s padding for GeoGebra's default line thickness 5
 /// (`lineThickness + 5`), more than half of any stroke drawn.

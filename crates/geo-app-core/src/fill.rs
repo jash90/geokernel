@@ -83,24 +83,11 @@ fn list_fillable(c: &Construction, id: Id) -> bool {
     })
 }
 
-/// A chart or an area: a number the view draws that is no slider
-/// (`GeoNumeric.isFillable`, a drawn number with a drawing algorithm).
-pub fn is_drawn_number(c: &Construction, id: Id) -> bool {
-    use geo_kernel::algo::measure::MeasureDef;
-    use geo_kernel::Def;
-    c.kind(id) == Kind::Number
-        && (c.is_function_area(id)
-            || matches!(
-                c.def(id),
-                Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
-            ))
-}
-
 /// Whether the dialog offers a fill to `id` (`GeoElement.isFillable`).
 pub fn is_fillable(c: &Construction, id: Id) -> bool {
     match c.kind(id) {
         Kind::List => list_fillable(c, id),
-        Kind::Number => is_drawn_number(c, id),
+        Kind::Number => c.is_drawn_number(id),
         // `GeoFunctionNVar.isFillable`: a function of two variables, drawn
         // here as the region of an inequality
         Kind::FunctionNVar => c.is_plane_inequality(id),

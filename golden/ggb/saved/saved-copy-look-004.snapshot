@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "id": "saved-copy-look-004",
+  "script": [
+    "a = Slider(0, 5)",
+    "b = Slider(0, 5)",
+    "d = Slider(0, 5)",
+    "h = Slider(0, 5)",
+    "w = 30°",
+    "v = 40°"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "b": { "type": "number", "defined": true, "value": 0.0 },
+    "d": { "type": "number", "defined": true, "value": 0.0 },
+    "h": { "type": "number", "defined": true, "value": 0.0 },
+    "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+    "v": { "type": "angle", "defined": true, "value": 0.6981317007977318 }
+  }
+}

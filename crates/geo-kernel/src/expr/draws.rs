@@ -14,7 +14,10 @@
 //! update of its object and keeps that number.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
+
+static STAMPS: AtomicU64 = AtomicU64::new(1);
 
 /// Which number of a tree: the node, the positions of the variables around
 /// it from the innermost out, and the index of the number in the command.
@@ -42,6 +45,8 @@ pub(crate) struct Records {
     updating: bool,
     /// The number of updates so far.
     generation: u64,
+    /// The last update, told from every other one of the process.
+    stamp: u64,
     /// Numbers given to the next update (`SetRandomValue`), and whether a
     /// number the command refuses is drawn again (a file that loads) or
     /// leaves the old one (`SetValue`).
@@ -114,7 +119,13 @@ impl Draws {
             r.updating = true;
             r.giving = r.given.take();
             r.generation += 1;
+            r.stamp = STAMPS.fetch_add(1, Ordering::Relaxed);
         }
+    }
+
+    /// What changes whenever the tree draws new numbers.
+    pub(super) fn stamp(&self) -> Option<u64> {
+        self.lock().as_ref().map(|r| r.stamp)
     }
 
     /// Whether the update in progress is the first of the object: the

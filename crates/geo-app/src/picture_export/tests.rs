@@ -269,8 +269,10 @@ fn bars_that_share_a_pattern_keep_their_opacity_and_colour_in_an_svg_file() {
 #[test]
 fn the_dots_of_a_step_graph_cover_all_its_lines_in_an_svg_file() {
     // the first line in the colour of the dots, the second one in blue
-    let file = include_bytes!("../../../../golden/ggb/saved/saved-chart-pixels-009.xml");
-    let svg = svg_file(file, "steps");
+    let file = include_str!("../../../../golden/ggb/saved/saved-chart-pixels-009.xml");
+    // without the letters of the label
+    let file = file.replace("label=\"true\"", "label=\"false\"");
+    let svg = svg_file(file.as_bytes(), "steps");
     let paths: Vec<&str> = svg.split("<path ").collect();
     let line = |path: &&str| path.contains("fill=\"#0000ff\"");
     let after = &paths[paths.iter().rposition(line).unwrap()..];

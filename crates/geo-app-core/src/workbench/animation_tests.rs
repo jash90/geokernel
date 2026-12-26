@@ -210,3 +210,178 @@ fn the_speed_of_an_animated_point_is_saved() {
         "{saved}"
     );
 }
+
+/// GeoGebra keeps a slider and a point where they stopped when another object
+/// gets a new name or a step is undone.
+#[test]
+fn a_stopped_animation_stays_where_it_stopped() {
+    for label in ["k", "P"] {
+        let shown = |wb: &Workbench| {
+            let c = wb.construction();
+            c.value(c.id(label).unwrap())
+        };
+        let mut wb = Workbench::default();
+        for line in [
+            "A = (0, 0)",
+            "k = Slider(0, 5, 0.1)",
+            "c = Circle((0, 0), 2)",
+            "P = Point(c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let typed = shown(&wb);
+        let play = |wb: &mut Workbench, raw| {
+            wb.edit_property(&[label.to_owned()], Field::Animating, raw, None)
+                .unwrap();
+        };
+        play(&mut wb, "true");
+        wb.set_animation_running(true);
+        for _ in 0..60 {
+            wb.animate(30.0);
+        }
+        play(&mut wb, "false");
+        let stopped = shown(&wb);
+        assert_ne!(stopped, typed, "{label}");
+
+        wb.rename_object("A", "B").unwrap();
+        assert_eq!(shown(&wb), stopped, "{label} rename");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb), stopped, "{label} undone rename");
+        assert!(wb.redo());
+        assert_eq!(shown(&wb), stopped, "{label} redone rename");
+        wb.run_line("Z = (1, 1)").unwrap();
+        assert!(wb.undo());
+        assert_eq!(shown(&wb), stopped, "{label} undone object");
+
+        // a value given by hand wins
+        let line = if label == "k" {
+            "SetValue(k, 2)"
+        } else {
+            "SetValue(P, (0, 2))"
+        };
+        wb.set_scripts_allowed(true);
+        wb.run_command(line).unwrap();
+        let set = shown(&wb);
+        assert_ne!(set, stopped, "{label}");
+        wb.rename_object("B", "A").unwrap();
+        assert_eq!(shown(&wb), set, "{label} rename after a new value");
+    }
+}
+
+/// An undo step has the value where an animation stopped, as the file that the
+/// reference reads then: a later value set by hand, a deletion and the stop
+/// itself go back to it, and a new name keeps it.
+#[test]
+fn a_step_has_the_value_where_an_animation_stopped() {
+    for (label, line) in [("k", "SetValue(k, 4)"), ("P", "SetValue(P, (0, 2))")] {
+        let shown = |wb: &Workbench, label: &str| {
+            let c = wb.construction();
+            c.id(label).map(|id| c.value(id))
+        };
+        let mut wb = Workbench::default();
+        for line in [
+            "k = Slider(0, 5, 0.1)",
+            "c = Circle((0, 0), 2)",
+            "P = Point(c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let typed = shown(&wb, label);
+        let play = |wb: &mut Workbench, raw| {
+            wb.edit_property(&[label.to_owned()], Field::Animating, raw, None)
+                .unwrap();
+        };
+        play(&mut wb, "true");
+        wb.set_animation_running(true);
+        for _ in 0..60 {
+            wb.animate(30.0);
+        }
+        play(&mut wb, "false");
+        let stopped = shown(&wb, label);
+        assert_ne!(stopped, typed, "{label}");
+
+        assert!(wb.undo());
+        assert!(wb.redo());
+        assert_eq!(shown(&wb, label), stopped, "{label} redone stop");
+
+        wb.set_scripts_allowed(true);
+        wb.run_command(line).unwrap();
+        let set = shown(&wb, label);
+        assert_ne!(set, stopped, "{label}");
+        for _ in 0..2 {
+            assert!(wb.undo());
+            assert_eq!(shown(&wb, label), stopped, "{label} undone value");
+            assert!(wb.redo());
+            assert_eq!(shown(&wb, label), set, "{label} redone value");
+        }
+        assert!(wb.undo());
+
+        assert!(wb.delete(wb.construction().id(label).unwrap()));
+        assert_eq!(shown(&wb, label), None, "{label}");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb, label), stopped, "{label} undone deletion");
+
+        wb.rename_object(label, "Q").unwrap();
+        assert_eq!(shown(&wb, "Q"), stopped, "{label} new name");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb, label), stopped, "{label} old name");
+        wb.run_line("Z = (1, 1)").unwrap();
+        assert_eq!(shown(&wb, label), stopped, "{label} after them all");
+    }
+}
+
+/// The end of a slider need not be a multiple of its step: the last step goes
+/// beyond it and `GeoNumeric.setValue` keeps the value in the interval.
+#[test]
+fn a_slider_stopped_at_its_end_stays_there() {
+    let mut wb = Workbench::default();
+    wb.run_line("A = (0, 0)").unwrap();
+    wb.run_line("k = Slider(0, 1, 0.4)").unwrap();
+    let k = ["k".to_owned()];
+    let shown = |wb: &Workbench| {
+        let c = wb.construction();
+        c.value(c.id("k").unwrap())
+    };
+    let end = geo_kernel::Value::Number(1.0);
+    wb.edit_property(&k, Field::Animating, "true", None)
+        .unwrap();
+    wb.set_animation_running(true);
+    let frames = (0..600).take_while(|_| {
+        wb.animate(30.0);
+        shown(&wb) != end
+    });
+    assert!(frames.count() < 600);
+    wb.edit_property(&k, Field::Animating, "false", None)
+        .unwrap();
+    wb.rename_object("A", "B").unwrap();
+    assert_eq!(shown(&wb), end);
+}
+
+/// A move by hand is not the place that the last frame gave, also when it goes
+/// back to that place.
+#[test]
+fn a_point_moved_by_hand_goes_back_on_undo() {
+    let mut wb = Workbench::default();
+    for line in ["s = Segment((0, 0), (4, 0))", "P = Point(s)"] {
+        wb.run_line(line).unwrap();
+    }
+    wb.set_scripts_allowed(true);
+    let edit = |wb: &mut Workbench, field, raw: &str| {
+        wb.edit_property(&["P".to_owned()], field, raw, None)
+            .unwrap();
+    };
+    let once = geo_kernel::kernel::animation::AnimationMode::IncreasingOnce;
+    let once = once.code().to_string();
+    edit(&mut wb, Field::AnimationMode, &once);
+    edit(&mut wb, Field::Animating, "true");
+    wb.set_animation_running(true);
+    for _ in 0..900 {
+        wb.animate(30.0);
+    }
+    assert_eq!(at(&wb, "P"), (4.0, 0.0));
+    edit(&mut wb, Field::AnimationSpeed, "2");
+    wb.run_command("SetValue(P, (2, 0))").unwrap();
+    wb.run_command("SetValue(P, (4, 0))").unwrap();
+    assert!(wb.undo());
+    assert_eq!(at(&wb, "P"), (2.0, 0.0));
+}

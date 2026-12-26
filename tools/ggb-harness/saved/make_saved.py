@@ -1777,6 +1777,170 @@ case("button-look", [
     {"action": "rename", "label": "words", "name": "text"},
     {"action": "run", "input": "Delete(left)"},
 ])
+# Every region and every member of a list is drawn: five half planes with
+# three discs, areas between curved borders, and long lists.
+topic("drawall")
+case("drawall", [
+    "corner(x, y) = x + y > 9", "low(x, y) = x - y > 9", "left(x, y) = x + y < -9",
+    "side(x) = x < -5", "top(y) = y > 5",
+    "one(x, y) = (x + 2)^2 + y^2 < 1", "two(x, y) = x^2 + y^2 <= 1",
+    "three(x, y) = (x - 2)^2 + y^2 < 1",
+], [])
+for region in ("x^2 + y^2 < 9 && y > x^2 - 1", "x^2 + y^2 < 9 && x^2 + y^2 > 4",
+               "y > x^2 && y < 4 - x^2", "y > sin(x) && y < cos(x)"):
+    case("drawall", [f"region(x, y) = {region}"], [])
+case("drawall", [
+    "circles = Sequence(Circle((k - 5.5, 4), 0.4), k, 1, 10)",
+    "q: x^2 + 2 y^2 = 0.16",
+    "ellipses = Sequence(Translate(q, Vector((k - 5.5, 2))), k, 1, 10)",
+    "arcs = Sequence(Semicircle((k - 5.1, 0), (k - 5.9, 0)), k, 1, 10)",
+    "c = Curve(0.4 cos(t), 0.4 sin(t), t, 0, 5)",
+    "curves = Sequence(Translate({c}, Vector((k - 5.5, -2))), k, 1, 10)",
+    "graphs = Sequence(x / 100 - 3 - k / 4, k, 1, 10)",
+    "points = Sequence((k / 30 - 5, 5.5), k, 1, 300)",
+], [])
+# Every line type and thickness at a stick upwards and a bar downwards, then the
+# paths of the other charts and the dots of the step graphs.
+strokes = [(kind, thickness) for kind in (0, 10, 15, 20, 30) for thickness in (1, 4, 9)]
+sticks = [(f"stick{n}", f"bar{n}", (n - 7) * 0.76) for n in range(len(strokes))]
+case("drawall", [line for stick, bar, x in sticks for line in (
+    f"{stick} = StickGraph({{{x:.2f}}}, {{4}})", f"{bar} = BarChart({{{x:.2f}}}, {{-4}}, 0.4)",
+)], [
+    outline(label, 255, line=list(stroke))
+    for stroke, names in zip(strokes, sticks) for label in names[:2]
+])
+case("drawall", [
+    "row = StickGraph({4, 5}, {-5, -4}, true)", "joined = StepGraph({-5, -3, -1}, {3, 5, 4}, true)",
+    *(f"step{n} = StepGraph({{{n} - 0.5, {n} + 0.3}}, {{3, 5}}, true, {n - 3})" for n in range(1, 6)),
+    "jump = StepGraph({-5, -3, -1}, {1, 2, 1}, false, 2)",
+    "hist = Histogram({-5, -4, -3, -1}, {-3, -1, -4})", "box = BoxPlot(-2, 0.8, {1.4, 2, 2, 2.6, 2.6, 3, 3.4, 5.8}, true)",
+    "dots = DotPlot({1, 1, 2, 3, 3})", "normal = NormalQuantilePlot({1, 2, 3, 4})",
+], [
+    outline("row", 255, line=[15, 9]), outline("joined", 255, line=[30, 8]),
+    *(outline(f"step{n}", 255, line=[10, 4 + n]) for n in range(1, 6)),
+    outline("jump", 255, line=[20, 6]), outline("hist", 255, line=[10, 4]),
+    outline("box", 255, line=[30, 4]),
+])
+# What the properties window sets on numbers that are drawn, on a plain number
+# and on a Boolean value.
+drawn_numbers = ["f(x) = x^2", "l: y = 2x", "bars = BarChart({1, 2}, {2, 4}, 1)",
+                 "area = Integral(f, 0, 1)", "slope = Slope(l)"]
+others = ["n = 5", "d = n + 1", "b = true", "c = n > 1"]
+case("window-look", ["show = true"] + drawn_numbers + others, [
+    step for n, label in enumerate(["bars", "area", "slope"]) for step in [
+        st(label, line=[15, 3 + n], line_opacity=100, layer=2 + n, label_visible=True,
+           label_mode=3, caption="Shown", selection_allowed=False, tooltip_mode=1 + n,
+           dynamic_color=["0.25", "0.5", "0.75", "0.5"], color_space=1, views=2),
+        {"action": "condition", "label": label, "expression": "show"}]
+] + [
+    st("n", layer=3, label_visible=True, label_mode=1, caption="Plain", selection_allowed=False,
+       tooltip_mode=2),
+    st("d", caption="Computed", selection_allowed=False),
+    st("b", layer=3, label_visible=True, label_mode=3, caption="Box", selection_allowed=False,
+       tooltip_mode=2),
+    st("c", layer=3, caption="Compared", selection_allowed=False, tooltip_mode=2),
+])
+case("window-look", drawn_numbers + others, [st("n", label_visible=True)],
+     hidden=["bars", "area", "slope"])
+
+# Copy Visual Style takes the picture, the layer, and the hatch whatever its
+# angle and distance are.
+triangles = ["A = (0, 0)", "B = (4, 0)", "C = (0, 4)"] + [
+    f"{name} = Polygon(A, B, C)" for name in ("q", "r", "s", "t", "u", "v")]
+case("copy-look", triangles + [
+    "bars = BarChart({1, 2}, {2, 4}, 1)", "plain = BarChart({5, 6}, {2, 4}, 1)",
+    "k = Slider(0, 5)", "seg = Segment(A, B)",
+], [
+    {"action": "fill_image", "label": "q", "file": "tile.png"},
+    st("q", alpha=0.5, layer=4),
+    st("s", fill=["CROSSHATCHED", 200, 80], alpha=0.5),
+    st("t", inverse_fill=True), st("u", layer=3),
+    {"action": "fill_image", "label": "v", "file": "photo.jpg"},
+    st("v", fill=["STANDARD", 45, 10]),
+    *copy_styles(("r", "q"), ("bars", "q"), ("t", "s"), ("plain", "s"), ("u", "v"),
+                 ("k", "q"), ("seg", "q")),
+])
+case("copy-look", triangles, [
+    {"action": "fill_image", "label": "q", "file": "tile.png"},
+    {"action": "fill_image", "label": "s", "file": "photo.jpg"},
+    st("t", fill=["SYMBOLS", 45, 10], fill_symbol="@"),
+    *copy_styles(("r", "q"), ("s", "q"), ("t", "q"), ("q", "u")),
+    {"action": "delete_and_run", "label": "q", "input": "D = (1, 1)"},
+])
+# The colour of a number is written only once it was chosen for it.
+case("copy-look", ["n = 5", "m = 6", "o = 7", "a = Slider(0, 5)", "b = Slider(0, 5)",
+                   "w = 30°", "v = 40°", "A = (1, 2)"], [
+    st("n", color=[10, 110, 60]), *copy_styles(("m", "n"), ("o", "a"), ("w", "n"), ("v", "o")),
+    *copy_styles(("n", "A"), ("b", "m")),
+])
+sliders = [f"{name} = Slider(0, 5)" for name in "abdh"]
+case("copy-look", sliders + ["w = 30°", "v = 40°"], [
+    {"action": "reopen"},
+    {"action": "apply_template", "file": "saved-template-001.ggb",
+     "selected": ["a", "d", "h", "w", "v"]},
+    st("d", color=[10, 20, 30]), st("v", color=[10, 20, 30]),
+    st("h", dynamic_color=["0.25", "0.5", "0.75"]),
+    *copy_styles(("b", "a")),
+])
+
+# Objects of every kind made under changed default styles, and under those of
+# the program. A number with dynamic colours only.
+changed = next(c for c in cases if c["id"] == "saved-template-001")["steps"]
+conics = ["K1: x^2 + 2y^2 = 4", "S1: x^2 + y^2 = 4"]
+case("new-look", ["T = (0, 0)"], changed + [
+    default_style(20, line_hidden=2), default_style(21, line_hidden=2, line_opacity=77),
+    default_style(40, line_hidden=0), default_style(41, line_hidden=2, line_opacity=133),
+    default_style(70, line_hidden=0, line_opacity=133), default_style(130, line_hidden=2),
+    default_style(50, line_hidden=2, line_opacity=133),
+] + [{"action": "run", "input": line} for line in of_every_kind(1) + conics])
+case("new-look", of_every_kind(1) + conics, [])
+case("new-look", ["n = 4", "m = n + 1", "a = Slider(0, 5)"], [
+    st("n", dynamic_color=["0.25", "0.5", "0.75"]),
+    st("m", dynamic_color=["0.25", "0.5", "0.75", "0.5"], color_space=1),
+    st("a", dynamic_color=["0.25", "0.5", "0.75"]),
+])
+
+# What an object keeps after a template when it is defined again, gets the same
+# colour or another opacity, and the same definitions under the program's styles.
+template = {"action": "apply_template", "file": "saved-template-001.ggb"}
+
+
+def run(*lines):
+    return [{"action": "run", "input": line} for line in lines]
+
+
+redefined = run("p = (1, 2)", "f(x) = x^2", "s = Slider(0, 3)", "u = BarChart({1, 2}, {2, 4}, 1)",
+                "q = (3, 2)", "e = 3", "d = Slider(0, 3)")
+numbers = [f"{name} = 4" for name in ("p", "f", "s", "u", "n")] + [
+    "q = 30\u00b0", "w = 30\u00b0", "e = n + 1", "a = Slider(0, 5)", "b = Slider(0, 5)",
+    "d = Slider(0, 5)"]
+case("kept-look", numbers, [
+    {"action": "reopen"}, template, *redefined,
+    st("n", color=[10, 110, 60]), st("w", color=[110, 10, 60]), st("a", alpha=0.6),
+    st("b", color=[10, 110, 60]),
+])
+case("kept-look", numbers, redefined)
+# Copy Visual Style takes the numbers of a line as they are, and an inequality
+# has an opacity of its own.
+case("kept-look", triangles[:4] + [
+    "t = Slider(0, 5)", "r = Slider(0, 5)", "f(x) = x^2 + 2", "area = Integral(f, 0, 2)",
+    "bars = BarChart({1, 2}, {2, 4}, 1)", "k = Circle((9, 9), 1)", "o = Circle((9, 9), 2)",
+    "g = Segment(A, B)", "h = Segment(A, C)", "l = Line(A, B)", "slope = Slope(l)",
+    "i: x < -6", "j: y > 10", "m: x + y > 16"], [
+    st("g", line=[15, 9], line_hidden=2, line_opacity=111),
+    st("q", alpha=0.7),
+    *copy_styles(("area", "t"), ("r", "bars"), ("k", "t"), ("h", "g"), ("i", "q"), ("j", "q"),
+                 ("m", "q")),
+    st("q", dynamic_color=["0.25", "0.5", "0.75", "0.4"]),
+    *copy_styles(("o", "q"), ("slope", "q")),
+])
+# A polygon and its sides under changed default styles, and a locus and a curve
+# taken out of the first view.
+case("kept-look", ["T = (0, 0)"], changed + run(
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "q = Polygon(A, B, C)"))
+case("kept-look", ["k = Circle((0, 0), 2)", "P = Point(k)", "Q = (x(P), 3)", "L = Locus(Q, P)",
+                   "i: x^3 + y^3 = 1"],
+     run("SetVisibleInView(L, 1, false)", "SetVisibleInView(i, 1, false)"))
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
