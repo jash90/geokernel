@@ -7,7 +7,7 @@
 //! - the drawings of one frame share [`FRAME_WORK`]. One that does not fit
 //!   is made in a next frame, which is asked for; until then the old one is
 //!   shown where the view puts it. A frame makes at least one, and those
-//!   that waited longest go first;
+//!   that wait longest go first;
 //! - a picture and a trace are painted once, so they make every region.
 
 use super::Scene;
@@ -54,15 +54,14 @@ struct Entry {
     seen: u64,
     /// Whether `drawing` was made from `data` and `style`.
     current: bool,
-    waiting: bool,
+    /// The first of the passes in a row that put it off.
+    waits_since: Option<u64>,
     drawing: Option<Arc<Drawing>>,
 }
 
 #[derive(Default)]
 struct Cache {
     passes: u64,
-    /// How many drawings the last pass put off.
-    waiting: usize,
     entries: HashMap<String, Entry>,
 }
 
@@ -76,7 +75,9 @@ pub(super) struct Kept {
     /// Whether nothing may be put off.
     whole: bool,
     left: Cell<u64>,
-    /// How many of the last pass still wait for their turn.
+    /// Since when the regions that go first wait.
+    oldest: Option<u64>,
+    /// How many of them this pass has not come to.
     ahead: Cell<usize>,
 }
 
@@ -87,17 +88,15 @@ impl Kept {
         let cache = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Cache>>>(id).clone());
         // Only a frame of the window gathers the places of the labels.
         let whole = scene.label_rects.is_none();
-        let (pass, ahead) = {
+        let (pass, oldest, ahead) = {
             let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
             cache.passes += 1;
             let pass = cache.passes;
             cache.entries.retain(|_, e| e.seen + KEEP_PASSES >= pass);
-            let ahead = if whole {
-                0
-            } else {
-                std::mem::take(&mut cache.waiting)
-            };
-            (pass, ahead)
+            let waits = |e: &Entry| e.waits_since.filter(|_| e.seen + 1 == pass);
+            let oldest = cache.entries.values().filter_map(waits).min();
+            let first = |e: &&Entry| oldest.is_some() && waits(e) == oldest;
+            (pass, oldest, cache.entries.values().filter(first).count())
         };
         Kept {
             cache,
@@ -107,6 +106,7 @@ impl Kept {
             pass,
             whole,
             left: Cell::new(FRAME_WORK),
+            oldest,
             ahead: Cell::new(ahead),
         }
     }
@@ -131,7 +131,7 @@ impl Kept {
                     style,
                     seen: self.pass,
                     current: false,
-                    waiting: false,
+                    waits_since: None,
                     drawing: None,
                 },
             );
@@ -149,10 +149,10 @@ impl Kept {
             entry.style = style;
             entry.current = false;
         }
-        let waited = std::mem::take(&mut entry.waiting);
-        let first = self.ahead.get().saturating_sub(usize::from(waited));
-        if waited {
-            self.ahead.set(first);
+        let since = entry.waits_since.take();
+        let first = since.is_some() && since == self.oldest;
+        if first {
+            self.ahead.set(self.ahead.get().saturating_sub(1));
         }
         let done = entry.current
             && entry
@@ -162,10 +162,9 @@ impl Kept {
         if done {
             return entry.drawing.clone();
         }
-        let turn = self.left.get() > 0 && (waited || first == 0);
+        let turn = self.left.get() > 0 && (first || self.ahead.get() == 0);
         if !(self.whole || turn) {
-            entry.waiting = true;
-            cache.waiting += 1;
+            entry.waits_since = since.or(Some(self.pass));
             self.ctx.request_repaint();
             return entry.drawing.clone().filter(|d| {
                 let scale = (self.frame.scale() / d.frame.scale()) as f32;

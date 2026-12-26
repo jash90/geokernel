@@ -231,3 +231,45 @@ fn a_picture_has_every_region() {
     let (x, y) = t.world_to_screen(-4.0, 4.0);
     assert_eq!(fills(&shapes, Pos2::new(x as f32, y as f32)), 40);
 }
+
+/// Regions that share the work of a frame take turns while a value they all
+/// read changes in every frame.
+#[test]
+fn every_region_of_a_heavy_document_follows_a_moving_value() {
+    let centre = |k: usize| (-7.5 + 3.75 * (k % 5) as f64, -7.0 + 3.8 * (k / 5) as f64);
+    let mut lines = vec!["a = 0".to_owned()];
+    for k in 0..20 {
+        let (x, y) = centre(k);
+        lines.push(format!(
+            "s{k}(x, y) = (x - ({x}))^2 + (y - ({y}) - a)^2 < 0.64 && y > x^2 / 100 - 20 \
+             && y < 20 - x^2 / 100 && x < 20 + y^2 / 50"
+        ));
+    }
+    let mut w = Window::new(Workbench::from_script(&lines.join("\n")).unwrap());
+    w.app.camera = Some(Camera {
+        cx: 0.0,
+        cy: 0.0,
+        ..scaled(30.0, 30.0)
+    });
+    let shapes = w.settled();
+    let filled = |k: &usize| {
+        let (x, y) = centre(*k);
+        w.fills(&shapes, x + 0.1, y + 0.2) == 1
+    };
+    let start: Vec<_> = (0..20).filter(filled).collect();
+    assert_eq!(start.len(), 20, "{start:?} {:?}", w.app.view);
+    let a = w.app.wb.construction().id("a").unwrap();
+    let mut shapes = Vec::new();
+    for frame in 1..=120 {
+        w.app.wb.set_export_frame(a, 1.9 * f64::from(frame) / 120.0);
+        shapes = w.frame().0;
+    }
+    let late: Vec<_> = (0..20)
+        .filter(|&k| {
+            let (x, y) = centre(k);
+            // six frames move a disc by 0.1
+            w.fills(&shapes, x + 0.1, y + 1.9 + 0.65) == 0
+        })
+        .collect();
+    assert!(late.is_empty(), "{late:?}");
+}
