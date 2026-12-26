@@ -642,10 +642,11 @@ fn paint_row(
     );
     let menu = egui::Popup::menu(&kebab).show(|ui| {
         ui.set_min_width(120.0);
-        let text = if row.siblings.is_empty() {
+        let siblings = app.wb.siblings(row.id);
+        let text = if siblings.is_empty() {
             text::label(Label::Delete).to_owned()
         } else {
-            format!("Usuń razem z {}", row.siblings.join(", "))
+            format!("Usuń razem z {}", siblings.join(", "))
         };
         if ui.button(text).clicked() {
             actions.delete = Some(row.id);

@@ -43,8 +43,6 @@ pub struct Row {
     /// The free number is an angle: kept in radians, shown and set in
     /// degrees.
     pub angle: bool,
-    /// The other objects created by the same line (deleted together).
-    pub siblings: Vec<String>,
 }
 
 // Keep imported presentation shared across journal snapshots. Only an edit
@@ -2676,7 +2674,7 @@ impl Workbench {
         self.follow_output_labels(&changes);
         if relabelled || self.construction.len() != before {
             self.objects_changed();
-            // Existing outputs acquire new siblings for the same command.
+            // The rows of the existing outputs may name another line now.
             self.rows_at = None;
         }
     }
@@ -3255,6 +3253,8 @@ mod random_tests;
 mod redefinition_tests;
 #[cfg(test)]
 mod reopened_tests;
+#[cfg(test)]
+mod row_size_tests;
 #[cfg(test)]
 mod save_refusal_tests;
 #[cfg(test)]
