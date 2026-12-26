@@ -287,6 +287,7 @@ fn same_pixel(got: f64, want: &Value) -> bool {
 struct Window {
     server: Server,
     view_min: (f64, f64),
+    size: (f64, f64),
 }
 
 impl Window {
@@ -327,6 +328,7 @@ impl Window {
         Ok(Window {
             server,
             view_min: (gx, gy),
+            size,
         })
     }
 
@@ -372,6 +374,10 @@ impl Window {
             if c.kind(id) == Kind::Point {
                 object["label_visible"] = json!(c.drawing_style(id).show_label);
                 object["auxiliary"] = json!(wb.auxiliary_object(id));
+            }
+            if let Some(locus) = c.locus(id) {
+                let points = locus.points.iter().map(|p| json!([p.x, p.y, p.line_to]));
+                object["points"] = points.collect();
             }
             if c.kind(id) == Kind::Text {
                 let background = palette.text_background(id).map(|[r, g, b, _]| [r, g, b]);
@@ -563,6 +569,15 @@ fn frame_events(
             vec![json!({"type": "button", "name": name})]
         }
         "focus_input_row" => vec![json!({"type": "focus_input_row"})],
+        // The window changes by as much as the canvas of the recorder.
+        "resize_canvas" => {
+            let side = |total: f64, canvas: f64, to: &Value| total - canvas + num(to);
+            let size = [
+                side(w.size.0, VIEW.0, &e["width"]),
+                side(w.size.1, VIEW.1, &e["height"]),
+            ];
+            vec![json!({"type": "resize_window", "viewport": size})]
+        }
         "resize_window" => {
             let v = e["viewport"]
                 .as_array()
@@ -793,6 +808,28 @@ fn replay(s: &Value, idle: bool, rules: &str) -> Result<Outcome, String> {
             let mode = e["mode"].as_i64().unwrap_or(-1);
             let tool = tool_name(mode).ok_or(format!("tool mode {mode}"))?;
             call(&mut w.server, "select_tool", json!({ "tool": tool }))?;
+            continue;
+        }
+        if e["type"] == "command" {
+            frames.push(json!({"dt": dt, "events": []}));
+            call(
+                &mut w.server,
+                "input",
+                json!({"frames": std::mem::take(&mut frames), "settle": false}),
+            )?;
+            // The window of the replay has no sidebar, so no input row to type in.
+            let app = &mut w.server.session.headless_mut().app;
+            app.set_input_draft(e["input"].as_str().unwrap().to_owned());
+            app.submit_input();
+            if let Some(error) = &app.input_error {
+                return Err(error.clone());
+            }
+            app.focus_input = false;
+            // The window moves to the view that a command set, and then
+            // samples the loci for it.
+            frames.push(json!({"dt": 1.0 / 60.0, "events": []}));
+            frames.push(json!({"dt": 0.1, "events": []}));
+            frames.push(json!({"dt": 0.1, "events": []}));
             continue;
         }
         // The recorded dialog edit targets a ready text field. Give the
@@ -1765,6 +1802,103 @@ fn replay_fresh_controller_gestures() {
             mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
         }
     }
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+/// What differs in the observed objects of a scenario of a locus.
+/// `ends`: only the ends of the locus, which the two orders of the tangents
+/// have apart.
+fn compare_locus_objects(
+    reference: &Value,
+    state: &Value,
+    ends: bool,
+    when: &str,
+    diffs: &mut Vec<String>,
+) {
+    let count = state["objects"].as_array().unwrap().len();
+    if reference["$object_count"] != count {
+        diffs.push(format!(
+            "{when}: {count} objects, reference {}",
+            reference["$object_count"]
+        ));
+    }
+    let got = object(state, "Q").unwrap();
+    for axis in ["x", "y"] {
+        if !same(num(&got["coords"][axis]), num(&reference["Q"][axis])) {
+            diffs.push(format!("{when}: Q is at {}", got["coords"]));
+        }
+    }
+    let got = object(state, "L").unwrap();
+    let points = |locus: &Value| {
+        let mut points = locus["points"].as_array().cloned().unwrap_or_default();
+        if ends {
+            points.drain(1..points.len() - 1);
+        }
+        points
+    };
+    let (ours, wanted) = (points(got), points(&reference["L"]));
+    let differs = |(a, b): (&Value, &Value)| {
+        !same(num(&a[0]), num(&b[0])) || !same(num(&a[1]), num(&b[1])) || a[2] != b[2]
+    };
+    let first = ours.iter().zip(&wanted).position(differs);
+    if got["defined"] != reference["L"]["defined"] || ours.len() != wanted.len() || first.is_some()
+    {
+        diffs.push(format!(
+            "{when}: L has {} points, reference {}, the first other one is {first:?}",
+            ours.len(),
+            wanted.len()
+        ));
+    }
+}
+
+/// Which of the two tangents the samples of a locus take depends on how
+/// often the locus has been recalculated.
+#[test]
+fn a_locus_through_tangents_follows_the_recorded_events() {
+    let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
+    let mut mismatches = Vec::new();
+    let mut replayed = 0;
+    for case in capture["scenarios"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        if !name.starts_with("tangent_locus_") {
+            continue;
+        }
+        replayed += 1;
+        // The window keeps the samples of a locus for a small zoom, and the
+        // recorder zooms to a rectangle in a view of 800 x 600.
+        let ends = name.contains("_wheel") || name.ends_with("_corners");
+        for idle in [false, true] {
+            let out = replay(case, idle, "ours").unwrap_or_else(|error| panic!("{name}: {error}"));
+            let mut diffs = Vec::new();
+            compare_locus_objects(&case["initial"], &out.before, ends, "initial", &mut diffs);
+            let frames = case["frames"].as_array().unwrap();
+            assert_eq!(frames.len(), out.tool_frames.len(), "{name}");
+            for (frame, (time, state)) in frames.iter().zip(&out.tool_frames) {
+                let when = format!("frame {time}");
+                compare_locus_objects(&frame["objects"], state, ends, &when, &mut diffs);
+            }
+            compare_locus_objects(&case["settled"], &out.after, ends, "settled", &mut diffs);
+            let undo = case["undo"].as_array().unwrap();
+            if undo.len() != out.tool_undo.len() {
+                diffs.push(format!(
+                    "{} undo steps, reference {}",
+                    out.tool_undo.len(),
+                    undo.len()
+                ));
+            }
+            for (i, (expected, state)) in undo.iter().zip(&out.tool_undo).enumerate() {
+                compare_locus_objects(
+                    expected,
+                    state,
+                    ends,
+                    &format!("undo {}", i + 1),
+                    &mut diffs,
+                );
+            }
+            mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
+        }
+    }
+    assert_eq!(replayed, 34);
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
 
