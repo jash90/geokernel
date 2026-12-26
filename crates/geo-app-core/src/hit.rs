@@ -312,7 +312,7 @@ fn hit_with_work(
             list.canvas_members(c, list_items_left, |member| {
                 let found = if let Some(object) = member.object {
                     let cost = match member.value {
-                        Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 32,
+                        Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 320,
                         Value::PenStroke { len } => len as usize / 8,
                         Value::Function | Value::FunctionNVar => MEMBER_FUNCTION_COST,
                         _ => 0,
@@ -2373,4 +2373,34 @@ fn canvas_picking_reaches_the_lists_after_full_ones() {
             assert_eq!(picked.map(|id| c.label(id)), Some(label));
         }
     }
+}
+
+/// A press tests both of two long loci in a list, also for a tool that puts
+/// a point on the object.
+#[test]
+fn a_press_reaches_the_second_long_locus_of_a_list() {
+    let c = geo_kernel::script::load(
+        "a = SolveODE(x, -y, 3, 0, 100, 0.001)\nb = SolveODE(x, -y, 5, 0, 100, 0.001)\nL = {a, b}",
+    )
+    .unwrap();
+    let view = geo_kernel::svg::View {
+        xmin: -10.0,
+        xmax: 10.0,
+        ymin: -10.0,
+        ymax: 10.0,
+    };
+    let tr = ViewTransform::new(view, 1000.0, 1000.0);
+    let list = c.id("L").unwrap();
+    let reach = Reach::square(3.0);
+    let Value::Locus { len } = c.value(c.id("b").unwrap()) else {
+        panic!("a locus")
+    };
+    assert_eq!(len, 100_000);
+    let (x, y) = c
+        .locus(c.id("b").unwrap())
+        .map(|l| (l.points[500].x, l.points[500].y))
+        .unwrap();
+    let at = tr.world_to_screen(x, y);
+    let found = pick_with_shape_limit(&c, &tr, at, &reach, None, None, |id| id == list);
+    assert_eq!(found, (Some(list), false));
 }
