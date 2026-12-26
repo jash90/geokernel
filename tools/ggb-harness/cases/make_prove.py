@@ -706,4 +706,56 @@ cases.case("number", HALF + [
     "p = Prove(s == t / 2)", "q = ProveDetails(s == t / 2)", "a = 2s", "p_{2} = Prove(t == a)",
     "a_{2} = 3", "p_{3} = Prove(t == a_{2})"], [])
 
+# The other output of a helper outside the statement: an earlier proof has
+# given it variables, which no equation of the later proof binds. There are
+# only two outputs, so the choice does not depend on a hash.
+cases.topic("outside")
+SECANT = ["O = (0, 0)", "A = (4, 0)", "B = (-5, 1)", "C = (6, 2)", "c = Circle(O, A)",
+          "g = Line(B, C)", "Q = Intersect(g, c, 1)"]
+cases.case("outside", INDEXED_DIAMETER + [
+    "b = AreEqual(A, Q)", "p = Prove(b)", "R = Intersect(g, c, 2)",
+    "b_{2} = AreCollinear(O, A, R)", "p_{2} = Prove(b_{2})", "q_{2} = ProveDetails(b_{2})",
+    "b_{3} = AreEqual(A, R)", "p_{3} = Prove(b_{3})", "q_{3} = ProveDetails(b_{3})",
+    "M = Midpoint(A, R)", "b_{4} = AreEqual(M, O)", "p_{4} = Prove(b_{4})",
+    "q_{4} = ProveDetails(b_{4})", "b_{5} = AreEqual(O, R)", "p_{5} = Prove(b_{5})",
+    "q_{5} = ProveDetails(b_{5})"], [])
+cases.case("outside", SECANT + [
+    "b = AreCollinear(B, C, Q)", "p = Prove(b)", "R = Intersect(g, c, 2)",
+    "b_{2} = AreCollinear(B, C, R)", "p_{2} = Prove(b_{2})", "q_{2} = ProveDetails(b_{2})",
+    "b_{3} = AreCollinear(O, A, R)", "p_{3} = Prove(b_{3})", "q_{3} = ProveDetails(b_{3})",
+    "M = Midpoint(Q, R)", "h = Line(O, M)", "b_{4} = ArePerpendicular(h, g)",
+    "p_{4} = Prove(b_{4})", "q_{4} = ProveDetails(b_{4})"], [])
+cases.case("outside", ["A = (0, 0)", "B = (4, 1)", "c = Circle(A, B)", "d = Circle(B, A)",
+                       "Q = Intersect(c, d, 1)", "f = Line(A, B)", "M = Midpoint(A, B)",
+                       "h = Line(Q, M)", "b = ArePerpendicular(f, h)", "p = Prove(b)",
+                       "R = Intersect(c, d, 2)", "k = Line(R, M)",
+                       "b_{2} = ArePerpendicular(f, k)", "p_{2} = Prove(b_{2})",
+                       "q_{2} = ProveDetails(b_{2})", "b_{3} = AreCollinear(A, B, R)",
+                       "p_{3} = Prove(b_{3})", "q_{3} = ProveDetails(b_{3})",
+                       "S = Midpoint(Q, R)", "b_{4} = AreEqual(S, M)", "p_{4} = Prove(b_{4})",
+                       "q_{4} = ProveDetails(b_{4})"], [])
+# The point that the circle was drawn through is excluded.
+proof("outside", ["O = (0, 0)", "A = (4, 0)", "C = (-3, 1)", "c = Circle(O, A)", "g = Line(A, C)",
+                  "Q = Intersect(g, c, 2)", "D = Midpoint(Q, A)", "h = Line(O, D)"],
+      "ArePerpendicular(g, h)")
+proof("outside", ["O = (0, 0)", "A = (4, 0)", "c = Circle(O, A)", "g = Line(A, O)",
+                  "Q = Intersect(g, c, 2)", "D = Midpoint(O, Q)"], "AreCollinear(D, O, A)")
+# A second circle or pair of circles in the same place, whose first output
+# shares the translation with the excluded one.
+TWIN = ["O = (0, 0)", "A = (3, 1)", "B = (1, 4)", "c = Circle(O, A)", "d = Circle(O, A)",
+        "g = Line(O, B)", "Q = Intersect(g, c, 1)", "R = Intersect(g, c, 2)",
+        "E = Intersect(g, d, 1)"]
+TWIN_PROOF = ["b_{2} = AreEqual(E, R)", "p_{2} = Prove(b_{2})", "q_{2} = ProveDetails(b_{2})"]
+cases.case("outside", TWIN + TWIN_PROOF, [])
+for point in ("Q", "R"):
+    cases.case("outside", TWIN + [f"b = AreCollinear(O, B, {point})", "p = Prove(b)"]
+               + TWIN_PROOF, [])
+TWIN_CIRCLES = ["A = (0, 0)", "B = (4, 1)", "c = Circle(A, B)", "d = Circle(B, A)",
+                "k = Circle(A, B)", "l = Circle(B, A)", "Q = Intersect(c, d, 1)",
+                "R = Intersect(c, d, 2)", "E = Intersect(k, l, 1)"]
+cases.case("outside", TWIN_CIRCLES + TWIN_PROOF, [])
+cases.case("outside", TWIN_CIRCLES + ["M = Midpoint(A, B)", "h = Line(M, Q)", "f = Line(A, B)",
+                                      "b = ArePerpendicular(f, h)", "p = Prove(b)"]
+           + TWIN_PROOF, [])
+
 cases.write()

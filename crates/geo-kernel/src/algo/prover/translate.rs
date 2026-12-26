@@ -236,13 +236,12 @@ impl System {
             })?;
         }
         for (other, p) in std::mem::take(&mut system.pending_distinct_outputs) {
-            // Without hypotheses for the other output, its unconstrained
-            // coordinates can always satisfy the distinctness equation.
-            if let Some(q) = system.point(other) {
-                system
-                    .add_distinct(p, q, budget)
-                    .ok_or(Outcome::Undecided)?;
-            }
+            // An output that the statement does not read has no equations,
+            // but the reference names it in the distinctness equation all
+            // the same, with two variables that are bound to nothing.
+            system
+                .distinct_from_output(p, other, budget)
+                .ok_or(Outcome::Undecided)?;
         }
         Ok(system)
     }
@@ -761,6 +760,18 @@ impl System {
         self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
         self.line_vars.insert(id, vars);
         Some(())
+    }
+
+    fn distinct_from_output(&mut self, p: [usize; 2], other: Id, budget: &Budget) -> Option<()> {
+        let q = match self.point(other) {
+            Some(q) => q,
+            None => {
+                let q = [self.new_var(false)?, self.new_var(false)?];
+                self.point_vars.insert(other, q);
+                q
+            }
+        };
+        self.add_distinct(p, q, budget)
     }
 
     fn add_distinct(&mut self, p: [usize; 2], q: [usize; 2], budget: &Budget) -> Option<()> {

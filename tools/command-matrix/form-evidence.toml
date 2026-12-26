@@ -6769,13 +6769,11 @@ cases = ["commandformsclosure-pen-001"]
 command = "Prove"
 form = "boolean"
 cases = ["commandformsclosure-prove-001"]
-forced_gaps = ["prove-peer-001"]
 
 [[form]]
 command = "ProveDetails"
 form = "boolean"
 cases = ["commandformsclosure-prove-001"]
-forced_gaps = ["prove-peer-001"]
 
 [[form]]
 command = "Derivative"
