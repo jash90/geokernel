@@ -125,4 +125,53 @@ for path, parameter in ((HYPERBOLA, "0.0004"), (IMPLICIT, "0.3")):
     # The point gets another path when nothing reads it.
     lone = path + ["d = Circle(A, 1)", f"P = Point(f, {parameter})", "X = (x(P) + 1, y(P))"] + OTHERS
     case("redefined", lone, [make, delete("X"), redefine("P", "Point(d, 0.3)"), delete("Z"), delete("W")])
+
+# ------------ what stands above the moving point is computed again, and the point with it
+def driver(path, parameter):
+    return path + [f"P = Point(f, {parameter})"] + IMAGE + OTHERS
+
+
+CIRCLE = [pt("A", 1, 1), "f = Circle(A, 2)"]
+for path, parameter, definitions in (
+        (HYPERBOLA, "0.0004", ("Hyperbola(A, B, 0.75)", "Hyperbola(A, B, 1)")),
+        (CIRCLE, "0.45", ("Circle(A, 3)", "Circle(A, 2)"))):
+    for definition in definitions:
+        case("constants", driver(path, parameter), [make, redefine("f", definition), delete("Z")])
+HALVED = [pt("A", 1, 1), pt("B", 4, 2), "a = 2", "r = a / 2", "f = Hyperbola(A, B, r)"]
+for definition in ("a / 2.5", "a / 2"):
+    case("constants", driver(HALVED, "0.0004"), [make, redefine("r", definition), delete("Z")])
+for definition in ("(0.5, 1.25)", "(1, 1)"):
+    case("constants", driver(HYPERBOLA, "0.0004"), [make, redefine("A", definition), delete("Z")])
+
+# ------------------------- a value between the change and the moving point stays the same
+for source, radius, changes in (
+        ("a = 2", "floor(a) / 2", (setn("a", 2.5), setn("a", 2))),
+        ("b = true", "If(b, 1, 1)", (run("SetValue(b, false)"), run("SetValue(b, true)"))),
+        (pt("Q", 2, 0), "floor(x(Q)) / 2", (mv("Q", 2.5, 1), run("SetCoords(Q, 2, 0)")))):
+    path = [pt("A", 1, 1), pt("B", 4, 2), source, f"r = {radius}", "f = Hyperbola(A, B, r)"]
+    for change in changes:
+        case("absorbed", driver(path, "0.0004"), [make, change, delete("Z")])
+
+# ---------------------------------------- several loci move the point one after the other
+for path, parameter in ((HYPERBOLA, "0.0004"), (IMPLICIT, "0.3"), (LOCUS, "0.0004")):
+    script = driver(path, parameter)
+    again = run("M = Locus(X, P)")
+    case("several", script, [make, again, reload_ggb, delete("Z")])
+    case("several", script, [make, again, run("N = Locus(X, P)"), delete("L"), reload_ggb, delete("Z")])
+    # What is computed between the two loci stays at the place that the point had then.
+    for between in ([], [run("UpdateConstruction()")], [reload_ggb], [undo, redo]):
+        case("several", script, [make, run("G = (x(P), 1)")] + between + [again, delete("Z"), delete("L")])
+
+# --------------------------------------------------------------- the same definition again
+script = driver(HYPERBOLA, "0.0004")
+case("retyped", script, [make, redefine("P", "Point(f, 0.0004)"), delete("Z")])
+case("retyped", script, [make, redefine("X", "(x(P) + 1, y(P))"), delete("Z")])
+case("retyped", script, [make, mv("A", 0.5, 1.25), make, delete("Z")])
+
+# ----------- a new definition of an object that others read reads the whole document again
+other = redefine("U", "W + (1, 2)")
+for before in ([make], [make, mv("A", 0.5, 1.25)], [make, delete("L")]):
+    case("reread", script + [pt("U", 1, 0), "V = U + (1, 1)"], before + [other, delete("Z")])
+case("reread", script + ["K = Circle(Z, 1)", "Q = Point(K, 0.3)"],
+     [redefine("K", "Locus(X, P)"), delete("Z"), delete("W")])
 cases.write()

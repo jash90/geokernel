@@ -560,7 +560,6 @@ cases += [
 # Making a locus projects its moving point onto the path again.
 far = {
     "hyperbola": ["B = (4, 2)", "f = Hyperbola(A, B, 1)", "P = Point(f, 0.0004)"],
-    "implicit": ["f: x^3 + y^3 - 3 x y = x(A) - 1", "P = Point(f, 0.3)"],
     "locus": ["B = (4, 2)", "c = Circle(A, 2)", "E = Point(c)", "F = Midpoint(E, B)", "f = Locus(F, E)",
               "P = Point(f, 0.0004)"],
 }
@@ -580,6 +579,13 @@ for path, lines in far.items():
                                     "Y = (x(P) + 2, y(P))"],
                                    *({**e, "t": 100 * i} for i, e in enumerate(before + events))),
                               observe=["P", "X"]))
+# Dragging a segment moves both its ends at once. The number r stays the same.
+cases.append(dict(case("locus_driver_segment_dragged", 0,
+                       ["A = (1, 1)", "Q = (-3, -2)", "R = (-3, -4)", "s = Segment(Q, R)", "B = (4, 2)",
+                        "r = floor(x(Q)) + 4", "f = Hyperbola(A, B, r)", "P = Point(f, 0.0004)",
+                        "X = (x(P) + 1, y(P))"],
+                       *({**e, "t": 100 * i} for i, e in enumerate([made, *dragged((-3, -2.99), (-2.5, -2.99))]))),
+                  observe=["P", "X", "Q", "r"]))
 
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
