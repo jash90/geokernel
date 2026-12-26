@@ -373,6 +373,9 @@ fn vector_encloses(
     }
 }
 
+/// The work of the members of a list that one unit of the rectangle pays for.
+const MEMBERS_A_UNIT: usize = 16;
+
 /// DrawList.isInside requires a nonempty drawable list and every drawable.
 fn list_encloses(
     c: &Construction,
@@ -390,12 +393,15 @@ fn list_encloses(
     }
     let outside = |(x, y)| !holds(bounds, t.world_to_screen(x, y));
     let mut items = MAX_CANVAS_LIST_ITEMS;
+    // The members pay a sixteenth of what an object pays: a full list then
+    // leaves something for the objects after it.
+    let mut members_left = work_left.saturating_mul(MEMBERS_A_UNIT);
     let mut result = Some(false);
     let mut visited = false;
     let complete = list.canvas_members(c, &mut items, |member| {
         visited = true;
         if let Some(object) = member.object {
-            result = encloses(c, palette, object, t, bounds, work_left);
+            result = encloses(c, palette, object, t, bounds, &mut members_left);
         } else {
             result = Some(match member.value {
                 Value::Point { x, y } => {
@@ -419,9 +425,9 @@ fn list_encloses(
                     curve_encloses(|p| !outside(p), |visit| member.curve_samples(c, visit))
                 }
                 Value::Function => {
-                    let Some(inside) = plotted_curve_encloses(t, bounds, work_left, |frame| {
-                        member.curve_paths(c, frame)
-                    }) else {
+                    let plot = |frame: &_| member.curve_paths(c, frame);
+                    let Some(inside) = plotted_curve_encloses(t, bounds, &mut members_left, plot)
+                    else {
                         result = None;
                         return ControlFlow::Break(());
                     };
@@ -432,11 +438,11 @@ fn list_encloses(
                         result = Some(false);
                         return ControlFlow::Break(());
                     };
-                    let Some(left) = work_left.checked_sub(text.len().div_ceil(16)) else {
+                    let Some(left) = members_left.checked_sub(text.len().div_ceil(16)) else {
                         result = None;
                         return ControlFlow::Break(());
                     };
-                    *work_left = left;
+                    members_left = left;
                     let look = crate::widget::Look::of(c, palette.imported_style(id), id);
                     let style = geo_kernel::kernel::text::TextPresentation {
                         size: look.multiplier,
@@ -472,11 +478,11 @@ fn list_encloses(
                         result = Some(false);
                         return ControlFlow::Break(());
                     };
-                    let Some(left) = work_left.checked_sub(vertices.len()) else {
+                    let Some(left) = members_left.checked_sub(vertices.len()) else {
                         result = None;
                         return ControlFlow::Break(());
                     };
-                    *work_left = left;
+                    members_left = left;
                     !vertices.is_empty() && vertices.iter().all(|p| p.is_some_and(|p| !outside(p)))
                 }
                 _ => false,
@@ -489,7 +495,9 @@ fn list_encloses(
         }
     });
     // A member is a few comparisons, or paid for above.
-    *work_left = work_left.checked_sub((MAX_CANVAS_LIST_ITEMS - items).div_ceil(4))?;
+    let left = members_left.checked_sub((MAX_CANVAS_LIST_ITEMS - items).div_ceil(4));
+    *work_left = left.unwrap_or(members_left) / MEMBERS_A_UNIT;
+    left?;
     Some(result? && complete && visited)
 }
 
@@ -698,6 +706,59 @@ mod tests {
         let contains = |bounds| encloses(c, &palette, id, &t, bounds, &mut 1_024);
         assert_eq!(contains((140.0, 140.0, 260.0, 210.0)), Some(true));
         assert_eq!(contains((180.0, 140.0, 260.0, 210.0)), Some(false));
+    }
+
+    /// Every list pays from the one allowance of the rectangle, and the
+    /// objects after it still find theirs.
+    #[test]
+    fn a_rectangle_takes_what_comes_after_long_lists() {
+        let t = ViewTransform::new(
+            geo_kernel::svg::View {
+                xmin: -10.0,
+                xmax: 10.0,
+                ymin: -10.0,
+                ymax: 10.0,
+            },
+            1000.0,
+            1000.0,
+        );
+        let last =
+            "P = Polygon((-2, -2), (-1, -2), (-1, -1))\np = PolyLine((-4, -4), (-3, -4), (-3, -3))";
+        let points: Vec<_> = (1..=4)
+            .map(|k| format!("l{k} = Sequence((k / 800 - 3, sin(k + {k})), k, 1, 4096)"))
+            .collect();
+        let functions: Vec<_> = (0..20)
+            .map(|k| format!("If(0 < x < 1, x + 0.{k:02})"))
+            .collect();
+        for (lists, count) in [
+            (points.join("\n"), 4),
+            (format!("L = {{{}}}", functions.join(", ")), 1),
+            (
+                "L = Sequence(Polygon((k / 200, 0), (k / 200, 1), 4), k, 1, 1000)".to_owned(),
+                1,
+            ),
+        ] {
+            let w = crate::workbench::Workbench::from_script(&format!("{lists}\n{last}")).unwrap();
+            let c = w.construction();
+            let palette = w.palette();
+            // `App::enclosed`
+            let mut work = 4_096;
+            let bounds = (1.0, 1.0, 999.0, 999.0);
+            let found: Vec<_> = c
+                .ids()
+                .filter(|&id| w.is_drawn(id))
+                .filter(|&id| encloses(c, &palette, id, &t, bounds, &mut work) == Some(true))
+                .map(|id| c.label(id))
+                .collect();
+            for label in ["P", "p"] {
+                assert!(found.contains(&label), "{lists:.40}: {found:?}");
+            }
+            let lists_found = found
+                .iter()
+                .filter(|l| l.to_lowercase().starts_with('l'))
+                .count();
+            assert_eq!(lists_found, count, "{lists:.40}: {found:?}");
+        }
     }
 
     #[test]
