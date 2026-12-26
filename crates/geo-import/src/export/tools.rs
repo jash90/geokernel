@@ -101,7 +101,7 @@ fn icons<'a>(
 fn macros_xml(tools: &[Arc<Tool>], icons: &[Cow<str>]) -> Result<String, ExportError> {
     let mut xml = Xml::default();
     xml.buffer.push_str(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\">\n",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\" platform=\"d\">\n",
     );
     for (tool, icon) in tools.iter().zip(icons) {
         let view = tool.view.map(|view| view.to_string());

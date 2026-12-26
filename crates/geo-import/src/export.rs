@@ -580,7 +580,7 @@ pub fn ggb<'a>(
         expressions: crate::convert::StyleExpressions::default(),
     };
     writer.xml.buffer.push_str(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\">\n",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\" platform=\"d\">\n",
     );
     writer.settings()?;
     writer
@@ -653,6 +653,13 @@ pub fn ggb<'a>(
             .is_some_and(|&id| construction.awaits_first_label(id))
         {
             continue;
+        }
+        // The reference lists the parts of a clipped path in their order.
+        if ids
+            .iter()
+            .all(|&id| script::path_clip_slot(construction.def(id)).is_some())
+        {
+            ids.sort_by_key(|&id| script::path_clip_slot(construction.def(id)));
         }
         // An empty cell an expression names is an undefined object of the
         // reference (`createSpreadsheetGeoElement`), saved before its reader.
@@ -1207,7 +1214,7 @@ impl Writer<'_> {
         // come from its outputs.
         let call = match script::saved_clip(source) {
             Some((inner, _)) => script::split_call(inner),
-            None => script::split_call(source),
+            None => script::split_call(script::saved_path_clip(source).unwrap_or(source)),
         };
 
         match def {

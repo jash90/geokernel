@@ -281,3 +281,23 @@ fn objects_without_a_definition_are_saved_as_their_elements() {
     assert!(!xml.contains("Relation") && !xml.contains(r#"label="r""#));
     assert!(reopened("relation", &wb).construction().id("M").is_some());
 }
+
+/// `AlgoIntersectPathLinePolygon` lists the parts of a line in their order.
+#[test]
+fn the_parts_of_a_clipped_line_are_saved_in_their_order() {
+    for name in ["saved-reopen-017", "saved-reopen-018", "saved-reopen-020"] {
+        let recorded = recorded_xml(name);
+        let live = saved_case(&case(name));
+        let mut file = Workbench::default();
+        file.load_bytes(recorded.as_bytes(), name).unwrap();
+        for wb in [reopened("live", &live), live, reopened("file", &file), file] {
+            let parts = |xml: &str| -> Vec<Vec<String>> {
+                let outputs = definitions(xml).into_iter().map(|(outputs, _)| outputs);
+                outputs
+                    .filter(|outputs| outputs[0].ends_with('}'))
+                    .collect()
+            };
+            assert_eq!(parts(&exported_xml(&wb)), parts(&recorded), "{name}");
+        }
+    }
+}

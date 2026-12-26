@@ -121,6 +121,7 @@ pub(crate) fn convert_tool(
         function_path_bounds: doc.function_path_bounds,
         tool_inputs: inputs.cloned().unwrap_or_default(),
         in_tool: inputs.is_some(),
+        parts_along_path: inputs.is_some() || doc.names_platform,
         ..Converter::default()
     };
     c.kernel.set_tools(tools);
@@ -1093,6 +1094,8 @@ struct Converter {
     /// The construction is the one of a custom tool, whose outputs keep the
     /// visibility `AlgoMacro` gives them.
     in_tool: bool,
+    /// The outputs of a clipped path are its parts in order.
+    parts_along_path: bool,
     /// Labels of objects made by a command, to tell their elements from free ones.
     produced: BTreeSet<String>,
     /// The arbitrary constants commands made while they loaded: their
@@ -2078,6 +2081,15 @@ impl Converter {
             }]);
         }
         let lowered = args.iter().any(|arg| arg.starts_with("$arg("));
+        // The parts of a path inside a polygon or a conic. Each has a slot,
+        // also one that has no value now.
+        let parts = matches!(
+            name,
+            "IntersectPath" | "IntersectionPaths" | "IntersectRegion"
+        ) && labelled
+            .first()
+            .and_then(|label| elements.get(label.as_str()))
+            .is_some_and(|el| el.kind == "segment");
         let line = match (!lowered)
             .then(|| multi_output_count(&self.kernel, &call))
             .flatten()
@@ -2101,6 +2113,10 @@ impl Converter {
             }
             // A command that makes several objects: every output gets its label.
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
+            None if parts && self.parts_along_path => {
+                format!("{{{}}} = $clip({call})", outputs.join(", "))
+            }
+            None if parts => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
             None => match self.image_line(name, &call, outputs) {
                 Some(line) => line,

@@ -59,24 +59,13 @@ charts-barchart-005: chart
 charts-barchart-006: chart
 discrete-upstream-007: b d f
 funcanalysis-odeedge-002: s
-geomclip-carrier-001: s_{1} t_{1}
-geomclip-carrier-002: s_{1} t_{1}
-geomclip-carrier-003: s_{1} t_{1}
-geomclip-carrier-004: s_{1} t_{1}
 geomextras-rigidpolygon-001: D E F d e f p
 geomextras-rigidpolygon-002: D E F d e f p
 geomforms-rigidpolygon-002: D E F d e f q
 geomforms-rigidpolygon-003: D E F d e f q
-georestclip-homogeneous-001: s_{1}
-georestclip-longcarrier-001: s_{1}
 georestclip-longpath-001: (not saved)
-georestclip-paths-001: q_{1}
-georestclip-region-001: q_{1}
 implicit-barycentric-002: c
 implicit-trianglecurve-001: c
 implicit-trianglecurve-002: c
 implicit-trianglecurve-003: c
-inlineargs-equations-024: s_{1}
 keptvalues-pointgrowth-002: +B
-misc-alias-004: q_{1}
-misc-alias-005: q_{1}

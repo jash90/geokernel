@@ -1176,3 +1176,27 @@ fn the_symbolic_mode_of_numbers_and_lists_is_saved_and_read_again() {
         Some("5 / 6")
     );
 }
+
+/// Files of this program that name no platform list the parts of a clipped
+/// line from the last to the first.
+#[test]
+fn an_older_file_keeps_the_order_of_its_clipped_parts() {
+    let body = r#"><construction>
+        <command name="Polygon"><input a0="(0, 0)" a1="(6, 0)" a2="(6, 5)" a3="(3, 1)" a4="(0, 5)"/>
+        <output a0="q"/></command><element type="polygon" label="q"/>
+        <command name="IntersectPath"><input a0="q" a1="y = 2"/><output a0="t_{1}" a1="t_{2}"/></command>
+        <element type="segment" label="t_{1}"/><element type="segment" label="t_{2}"/>
+        </construction></geogebra>"#;
+    for (writer, left) in [("", "t_{2}"), (r#" platform="d""#, "t_{1}")] {
+        let xml = format!(r#"<geogebra format="5.0" app="classic"{writer}{body}"#);
+        let r = import(xml.as_bytes()).unwrap();
+        assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+        let c = script::load(&r.script.join("\n")).unwrap();
+        for label in ["t_{1}", "t_{2}"] {
+            let Value::Segment { x1, x2, .. } = c.value(c.id(label).unwrap()) else {
+                panic!("{label} is no segment");
+            };
+            assert_eq!(x1.min(x2) == 0.0, label == left, "{writer}{label}");
+        }
+    }
+}

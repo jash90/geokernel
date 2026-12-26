@@ -133,13 +133,19 @@ pub(super) fn reopened(name: &str, wb: &Workbench) -> Workbench {
     again
 }
 
-/// Cases in which GeoGebra names the second point of an intersection when it
-/// appears after the file was opened.
-const LATE_NAMES: [(&str, &str); 4] = [
+/// Cases in which GeoGebra names the second point of an intersection or the
+/// second part of a clipped line when it appears later.
+const LATE_NAMES: [(&str, &str); 10] = [
     ("saved-openfiles-011", "C"),
     ("saved-openfiles-012", "C"),
     ("saved-reopen-010", "C"),
     ("saved-reopen-010", "E"),
+    ("saved-reopen-024", "t_{2}"),
+    ("saved-reopen-024", "u_{2}"),
+    ("saved-reopen-025", "t_{2}"),
+    ("saved-reopen-025", "u_{2}"),
+    ("saved-reopen-026", "t_{2}"),
+    ("saved-reopen-026", "u_{2}"),
 ];
 
 /// Whether the port reaches the state of the case by the same steps: it drags
@@ -187,7 +193,7 @@ fn opened_documents_match_the_recorded_ones() {
             let c = wb.construction();
             for (label, expected) in snapshot["objects"].as_object().unwrap() {
                 let expected = expected_from_json_in(expected, schema).unwrap();
-                // The name of a point that appears later is not given yet.
+                // The name of an output that appears later is not given yet.
                 if c.id(label).is_none() && LATE_NAMES.contains(&(name, label.as_str())) {
                     continue;
                 }

@@ -1865,6 +1865,23 @@ case("reopen", ["l = First(Function({0, 4, 1, 2, 3, 4, 5}), 2)", "n = Length(Fun
 case("reopen", ["v = Vector($vector(1, 2))", "M = Midpoint($point(1, 2), (3, 4))"], twice)
 case("reopen", ["f = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2})", "g = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2}, 2 x)",
                 "p(x) = x^2 + f(x)", "a = g(1)", "b = p(2)"], twice)
+# The pieces of a line in a polygon: one, two, or none at first.
+region = ["A = (0, 0)", "B = (6, 0)", "C = (6, 5)", "D = (0, 5)", "p = Polygon(A, B, C, D)",
+          "E = (3, 1)", "q = Polygon(A, B, C, E, D)", "g: y = 2", "r = Segment((-1, 1), (8, 1))",
+          "s = IntersectPath(g, p)", "t = IntersectPath(q, g)", "u = IntersectRegion(g, q)",
+          "v = IntersectionPaths(p, r)", "k = IntersectPath(p, -3 x + 2 y = 1)"]
+filled, notched = [mv("E", 3, 4)], [mv("E", 3, 1)]
+case("reopen", region, [])
+case("reopen", region, twice)
+case("reopen", region, reopen + filled)
+case("reopen", region, reopen + filled + notched)
+case("reopen", region, filled + reopen)
+case("reopen", region, filled + twice + notched)
+region = [*region[:5], "E = (3, 4)", *region[6:]]
+case("reopen", region, notched)
+case("reopen", region, reopen + notched)
+case("reopen", region, notched + twice)
+case("reopen", region, notched + reopen + filled)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
