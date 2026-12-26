@@ -507,3 +507,25 @@ fn a_copy_of_the_reader_of_a_part_leaves_the_original_parts() {
     }
     assert_eq!(copied[0], copied[1]);
 }
+
+#[test]
+fn texts_in_conditions_are_saved_without_escapes() {
+    let mut wb = document(&[
+        r#"t = "\a""#,
+        "C = (3, 3)",
+        r#"SetConditionToShowObject(C, {"\a"} == {t})"#,
+        "D = (1, 3)",
+        r#"SetConditionToShowObject(D, Length("\a" + t) == 4)"#,
+    ]);
+    let conditions = |wb: &Workbench| -> Vec<String> {
+        let xml = exported_xml(wb);
+        let lines = xml.lines().filter(|line| line.contains("showObject"));
+        lines.map(str::to_owned).collect()
+    };
+    let first = conditions(&wb);
+    assert!(first.len() == 2 && first.iter().all(|line| line.matches('\\').count() == 1));
+    for _ in 0..2 {
+        wb = reopened("conditions", &wb);
+        assert_eq!(conditions(&wb), first);
+    }
+}

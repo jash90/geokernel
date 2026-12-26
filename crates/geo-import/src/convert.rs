@@ -1006,6 +1006,11 @@ impl StyleExpressions {
     pub fn format_xml(&mut self, c: &Construction, source: &str) -> Option<String> {
         self.charge_source(source).ok()?;
         c.presentation_expression_xml(source)
+            .or_else(|| {
+                // The template does not know every condition with a text.
+                let texts = crate::export::literal_texts(source);
+                (texts != source).then(|| texts.into_owned())
+            })
             .filter(|text| text.len() <= crate::xml::MAX_ATTRIBUTE_BYTES)
     }
 }

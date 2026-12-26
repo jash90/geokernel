@@ -14,6 +14,7 @@ pub use lossless::{check_native_file, preserve_native_file, Origin, Origins};
 pub(crate) mod options;
 mod protocol;
 mod source;
+pub(crate) use source::literal_texts;
 pub mod tools;
 
 use crate::options::Section;

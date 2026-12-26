@@ -6,7 +6,7 @@ use std::borrow::Cow;
 /// `source` with the characters of its texts as they are (`MyStringBuffer`):
 /// only the journal escapes them. A text with a quote is a sum, in brackets
 /// inside a larger expression.
-pub(super) fn literal_texts(source: &str) -> Cow<'_, str> {
+pub(crate) fn literal_texts(source: &str) -> Cow<'_, str> {
     if !source.contains('\\') {
         return source.into();
     }
