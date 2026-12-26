@@ -390,8 +390,8 @@ fn case_with_views(case: &Value) -> (Workbench, FileView) {
 #[test]
 fn roots_are_counted_in_the_view_of_the_file() {
     let mut failures = Vec::new();
-    for n in 1..=9 {
-        let name = format!("saved-rootsview-00{n}");
+    for n in 1..=10 {
+        let name = format!("saved-rootsview-{n:03}");
         let snapshot = repo_root().join(format!("golden/ggb/saved/{name}.snapshot"));
         let snapshot: Value = serde_json::from_str(&fs::read_to_string(snapshot).unwrap()).unwrap();
         let schema = snapshot["schema"].as_u64().unwrap() as u32;
@@ -454,6 +454,16 @@ fn named_roots_survive_another_view() {
     let mut objects = file.copy_for_insert().unwrap().unwrap();
     wb.insert_objects(&mut objects, false).unwrap();
     assert!(roots(&wb, "P") >= roots(&file, "P") && names(&wb).contains(&"f".to_owned()));
+
+    let live = document(&["f(x) = sin(x)", "L = {Root(f)}", "n = Length({Root(f)})"]);
+    let rows = |view| {
+        let mut wb = Workbench::default();
+        let bytes = live.export_ggb(Some(view)).unwrap();
+        wb.load_bytes(&bytes, "roots in a list").unwrap();
+        let id = wb.construction().id("L").unwrap();
+        wb.construction().elements(id).unwrap().len()
+    };
+    assert!(rows(wide) > rows(FileView::default()));
 
     let live = document(&["f(x) = sin(x)", "P = Root(f)", "k = 1"]);
     let count = roots(&live, "P");

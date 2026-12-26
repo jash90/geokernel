@@ -143,9 +143,14 @@ pub(crate) fn convert_tool(
     }
     // The reference makes roots in the view on screen and removes those that
     // the view of the file does not show when its settings follow.
-    let counts_in_view = |item: &Item| {
-        matches!(item, Item::Command { name, inputs, .. } if inputs.len() == 1
-            && matches!(name.as_str(), "Root" | "Roots" | "Extremum"))
+    let nested = |text: &String| text.contains("Root") || text.contains("Extremum");
+    let counts_in_view = |item: &Item| match item {
+        Item::Command { name, inputs, .. } => {
+            inputs.len() == 1 && matches!(name.as_str(), "Root" | "Roots" | "Extremum")
+                || inputs.iter().any(nested)
+        }
+        Item::Expression { exp, .. } => nested(exp),
+        Item::Element(_) => false,
     };
     if let Some(view) = doc.view.filter(|_| doc.items.iter().any(counts_in_view)) {
         let [width, height] = view.size.map(f64::from);
@@ -4620,7 +4625,12 @@ fn cross_check(
                 }
             }
             Kind::List => {
-                if let Some(parts) = geo_kernel::expr::list_literal_elements(exp) {
+                // A command can give several elements.
+                let call = |part: &&str| {
+                    part.ends_with(']') || geo_kernel::script::split_call(part).is_some()
+                };
+                let parts = geo_kernel::expr::list_literal_elements(exp);
+                if let Some(parts) = parts.filter(|parts| !parts.iter().any(call)) {
                     if let Some(list) = c.elements(id) {
                         if !list_agrees(list, parts) {
                             return report();
