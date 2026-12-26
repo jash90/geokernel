@@ -1962,7 +1962,7 @@ impl Workbench {
                     .restore_conic_intersection_order(&order, true);
             }
         }
-        self.construction.restart_locus_copies();
+        self.restart_locus_copies();
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())

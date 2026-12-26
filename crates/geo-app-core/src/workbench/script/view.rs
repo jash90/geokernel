@@ -15,6 +15,7 @@ use crate::view::{Bounds, Camera};
 use crate::views::ViewId;
 use geo_import::options::Section;
 use geo_kernel::algo::predicate::RelationReport;
+use std::collections::BTreeSet;
 
 pub(crate) type RelationRequest = (Vec<RelationReport>, Vec<String>);
 
@@ -481,15 +482,40 @@ impl Workbench {
                 }) else {
                     return;
                 };
-                if camera == w.current_view() {
+                let old = w.current_view();
+                if camera == old {
                     return;
                 }
+                let (width, height) = w.view_size();
+                let old = old.transform(width, height).view();
+                let changed = sources
+                    .into_iter()
+                    .zip([xmin, ymin, xmax, ymax])
+                    .zip([old.xmin, old.ymin, old.xmax, old.ymax])
+                    .filter(|((_, now), old)| (now - old).abs() > 1e-8)
+                    .map(|((source, _), _)| source);
+                let moves = changed.collect::<BTreeSet<_>>().len();
                 w.camera = Some(camera);
                 w.restored_view = Some(camera);
                 w.script_view.side.waits = true;
-                let (width, height) = w.view_size();
                 w.set_locus_view(camera.transform(width, height));
+                // each number that the bounds follow moves the view
+                for _ in 0..moves {
+                    w.view_moved();
+                }
             });
+        }
+    }
+
+    /// A file was read: then the numbers that the bounds follow move the view.
+    pub(crate) fn restart_locus_copies(&mut self) {
+        self.construction.restart_locus_copies();
+        for section in [Section::View, Section::SecondView] {
+            let sources = self.options.view_bounds(section).into_iter().flatten();
+            let numbers = sources.filter(|s| !self.construction.constant_numeric_argument(s));
+            for _ in 0..numbers.collect::<BTreeSet<_>>().len() {
+                self.view_moved();
+            }
         }
     }
 

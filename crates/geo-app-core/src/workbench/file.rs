@@ -139,7 +139,7 @@ impl Workbench {
             self.construction.refresh_table_text_colors();
             self.randomize_on_open();
             self.refresh_script_bounds();
-            self.construction.restart_locus_copies();
+            self.restart_locus_copies();
             if self.file_import_losses != (0, 0) {
                 let c = &self.construction;
                 let labels = c

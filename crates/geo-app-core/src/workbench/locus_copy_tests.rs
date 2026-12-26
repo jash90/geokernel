@@ -270,3 +270,18 @@ fn a_command_for_the_looks_of_an_origin_recalculates_the_locus() {
         assert_starts(&w, HERE, exchanged, line);
     }
 }
+
+#[test]
+fn a_view_that_follows_numbers_moves_once_for_each_of_them() {
+    for (right, exchanged) in [("6", true), ("j", false)] {
+        let mut w = document();
+        w.run_line("j = 6").unwrap();
+        w.run_line(&format!("ZoomIn(-j, -5, {right}, 5)")).unwrap();
+        let before = started(&w, "L");
+        w.run_line("SetValue(j, 7)").unwrap();
+        assert_eq!(started(&w, "L") != before, exchanged, "{right}");
+        assert!(w.undo());
+        // the document is read with three recalculations and one for each number
+        assert_starts(&w, HERE, !exchanged, right);
+    }
+}
