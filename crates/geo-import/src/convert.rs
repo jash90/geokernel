@@ -3766,9 +3766,18 @@ fn undefined_object(el: &Element, typed: bool) -> Option<String> {
         }
         // `GeoConicND.checkDefined`: a number is not finite or all are 0
         "conic" if el.matrix.as_ref()?.iter().all(|v| java_double(v).is_some()) => {
-            format!("{label}: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0")
+            undefined_line(label, "conic")?
         }
-        // An undefined list has no definition.
+        "list" => undefined_line(label, "list")?,
+        _ => return None,
+    })
+}
+
+/// The line of a conic or a list without a value. The object has no
+/// definition in the file.
+pub(crate) fn undefined_line(label: &str, kind: &str) -> Option<String> {
+    Some(match kind {
+        "conic" => format!("{label}: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0"),
         "list" => format!("{label} = If(false, {{}})"),
         _ => return None,
     })

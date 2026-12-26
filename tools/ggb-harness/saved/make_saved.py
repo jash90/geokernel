@@ -1861,6 +1861,10 @@ case("reopen", ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = 
 # A command inside a command that makes a function of its own.
 case("reopen", ["l = First(Function({0, 4, 1, 2, 3, 4, 5}), 2)", "n = Length(Function({0, 2, 1, 3, 5}))"],
      reopen)
+# A point and a vector inside a command, and data functions of data functions.
+case("reopen", ["v = Vector($vector(1, 2))", "M = Midpoint($point(1, 2), (3, 4))"], twice)
+case("reopen", ["f = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2})", "g = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2}, 2 x)",
+                "p(x) = x^2 + f(x)", "a = g(1)", "b = p(2)"], twice)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

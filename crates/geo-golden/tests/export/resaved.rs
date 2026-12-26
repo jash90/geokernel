@@ -228,3 +228,56 @@ fn a_slow_plot_is_saved_as_the_function_that_it_makes() {
     assert_eq!(at(&again, "g", 1.0), Some(1f64.sin()));
     assert!(definition(&exported_xml(&again), "g")[0].ends_with(", p(x))"));
 }
+
+/// `RigidPolygon` gives the endpoint of the segment a circle of its own.
+#[test]
+fn a_rigid_polygon_on_a_fixed_segment_keeps_its_points() {
+    let lines = ["A = (0, 0)", "B = (0, 3)", "s = Segment(A, 2)"];
+    let mut wb = document(&[&lines[..], &["p = RigidPolygon(A, C, B)"]].concat());
+    let mut again = reopened("rigid", &wb);
+    let xml = plain(&exported_xml(&again));
+    assert_eq!(definition(&xml, "C"), ["Point", "Circle(A, 2)"]);
+    assert_eq!(definition(&xml, "s"), ["Segment", "A", "C"]);
+    for wb in [&mut wb, &mut again] {
+        let a = wb.construction().id("A").unwrap();
+        wb.move_point(a, 1.0, 0.0);
+    }
+    for label in ["A", "C", "s"] {
+        let value = |wb: &Workbench| {
+            let c = wb.construction();
+            c.value(c.id(label).unwrap())
+        };
+        assert_eq!(value(&wb), value(&again), "{label}");
+    }
+}
+
+/// `GeoElement.getExpressionXML`: an object without a definition has only
+/// its element, and `Relation` leaves no object at all.
+#[test]
+fn objects_without_a_definition_are_saved_as_their_elements() {
+    let mut file = Workbench::default();
+    let recorded = recorded_xml("saved-openfiles-017");
+    file.load_bytes(recorded.as_bytes(), "undefined").unwrap();
+    for wb in [reopened("undefined", &file), file] {
+        for xml in [&exported_xml(&wb), &recorded] {
+            let named = |label: &str| {
+                let mut all = definitions(xml).into_iter();
+                all.any(|(outputs, _)| outputs == [label])
+            };
+            assert!(!named("L") && !named("c") && named("s"));
+        }
+        let c = wb.construction();
+        for label in ["L", "c"] {
+            assert!(!c.value(c.id(label).unwrap()).is_defined());
+        }
+    }
+    let wb = document(&[
+        "A = (0, 0)",
+        "B = (1, 0)",
+        "r = Relation(A, B)",
+        "M = A + B",
+    ]);
+    let xml = exported_xml(&wb);
+    assert!(!xml.contains("Relation") && !xml.contains(r#"label="r""#));
+    assert!(reopened("relation", &wb).construction().id("M").is_some());
+}

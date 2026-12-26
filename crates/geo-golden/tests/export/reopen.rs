@@ -22,7 +22,9 @@ fn losses(name: &str, script: &str) -> Option<(String, String)> {
         return Some(("(not opened)".into(), why.unwrap_or_default()));
     }
     let (before, after) = (wb.construction(), again.construction());
-    let (old, new) = (labelled(before), labelled(after));
+    let (mut old, new) = (labelled(before), labelled(after));
+    // The reference shows a relation in a dialog; its file has none.
+    old.retain(|_, id| before.relation_reports(*id).is_none());
     let mut lost: Vec<String> = Vec::new();
     for (label, &id) in &old {
         match new.get(label).map(|&id| after.kind(id)) {

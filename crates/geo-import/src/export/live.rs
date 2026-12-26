@@ -244,6 +244,20 @@ impl Writer<'_> {
             return Ok(false);
         };
         let c = self.c;
+        // `RigidPolygon` gives the endpoint of a side a circle of its own.
+        if let Def::Path(PathDef::RigidEndpoint { anchor, .. }) = c.def(endpoint) {
+            let points = [anchor, endpoint];
+            if c.def(segment) != Def::Segment(anchor, endpoint)
+                || points.iter().any(|&id| c.label(id).starts_with('\0'))
+            {
+                return Ok(false);
+            }
+            self.live_rigid_vertex(endpoint, c.def(endpoint))?;
+            self.element(endpoint, source, false)?;
+            self.command("Segment", &points.map(|id| c.label(id)), &[segment])?;
+            self.element(segment, source, false)?;
+            return Ok(true);
+        }
         let Def::Path(PathDef::FixedEndpoint { start, length }) = c.def(endpoint) else {
             return Ok(false);
         };

@@ -640,6 +640,13 @@ pub fn ggb<'a>(
                 ids[1..].sort_unstable();
             }
         }
+        // `Relation` opens a dialog in the reference and leaves no object.
+        if ids
+            .first()
+            .is_some_and(|&id| construction.relation_reports(id).is_some())
+        {
+            continue;
+        }
         // `MyXMLHandler` leaves out a command without a label.
         if ids
             .first()
@@ -1095,11 +1102,6 @@ impl Writer<'_> {
             outputs
         };
         let label = c.label(id);
-        if c.relation_reports(id).is_some() {
-            return Err(failure(format!(
-                "relation report `{label}` has no saved object form"
-            )));
-        }
         if let Some(source) = frozen_copy_source(c, id, line) {
             return self.frozen_definition(id, source);
         }
@@ -1176,7 +1178,11 @@ impl Writer<'_> {
             _ => {}
         }
         let line = script::split_comment(line).0;
-        if line.starts_with("$implicitCoefficients(") {
+        // An object without a value has no definition, only its element.
+        if line.starts_with("$implicitCoefficients(")
+            || crate::convert::undefined_line(label, element::kind(c.kind(id)))
+                .is_some_and(|undefined| undefined == line)
+        {
             return Ok(());
         }
         let separator = line
@@ -1312,9 +1318,13 @@ impl Writer<'_> {
         // A data function is an expression in the reference, with the cells
         // its lists have now.
         if let Some(("DataFunction", inputs)) = &call {
-            let points = c
-                .data_function_points(id)
-                .or_else(|| c.inputs(id).find_map(|input| c.data_function_points(input)));
+            // The function of an argument other than `x` has the data below.
+            let (mut points, mut below, mut seen) = (None, vec![id], HashSet::new());
+            while let (None, Some(id)) = (&points, below.pop()) {
+                points = c.data_function_points(id);
+                let hidden = |id: &Id| c.label(*id).starts_with('\0') && seen.insert(*id);
+                below.extend(c.reads(id).into_iter().filter(hidden));
+            }
             let [keys, values] = points
                 .ok_or_else(|| failure(format!("data function `{label}` has no lists")))?
                 .map(|cells| cells.into_iter().map(cell).collect::<Vec<_>>().join(", "));
@@ -1744,6 +1754,9 @@ fn syntax(mut source: &str) -> Result<&str, ExportError> {
 
 /// A parameter of a command as it stands in the file.
 fn command_input(c: &Construction, source: &str) -> Result<String, ExportError> {
+    if let Some(("$point" | "$vector", args)) = script::split_call(source) {
+        return command_input(c, &format!("({})", args.join(", ")));
+    }
     let source = syntax(source)?;
     let condition = source::argument_condition(c, source);
     let source = distribution_function_defaults(condition.as_deref().unwrap_or(source));
