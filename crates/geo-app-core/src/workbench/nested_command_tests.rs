@@ -124,3 +124,79 @@ fn a_nested_polygon_of_expressions() {
         check(PLANE, line, input);
     }
 }
+
+#[test]
+fn a_formula_with_a_nested_command() {
+    for (line, input) in [
+        ("w = Area(Polygon(A, B, C)) / 2", "A"),
+        ("w = Slope(Tangent(B, c)) + 1", "c"),
+        ("w = \"f' = \" + Derivative(f)", "f"),
+        ("w = If(Area(q) > 2, 1, 0)", "q"),
+        ("W = Centroid(Polygon(A, B, C)) + (0, 1)", "B"),
+        ("w = Circle(A, Area(q) / 2)", "q"),
+        ("w = Radius(x^2 + y^2 = Distance(A, Midpoint(B, C)))", "B"),
+        ("w = Sequence(k + Area(q), k, 1, 3)", "q"),
+        (
+            "w = Iteration(Distance((k, 1), Midpoint(A, B)), k, {1}, 3)",
+            "A",
+        ),
+    ] {
+        check(PLANE, line, input);
+    }
+    // A slider with the name of a local variable.
+    let mut wb =
+        Workbench::from_script(&format!("{PLANE}k = 7\n").replace("k = Ell", "e = Ell")).unwrap();
+    wb.run_line("w = Sum(k Area(Polygon(A, B, C)), k, 1, 3)")
+        .unwrap();
+    let sum = |wb: &Workbench| wb.construction.value(wb.construction.id("w").unwrap());
+    let first = sum(&wb);
+    assert_eq!(first, Value::Number(30.0));
+    wb.run_line("k = 2").unwrap();
+    assert_eq!(sum(&wb), first);
+}
+
+/// A file would lose the function: its line `w(x) = ...` takes no commands.
+#[test]
+fn a_function_with_a_nested_command_stays_refused() {
+    let mut wb = Workbench::from_script(PLANE).unwrap();
+    let before = objects(&wb);
+    for line in ["w = 2 Derivative(f)", "w = Derivative(f)(2)"] {
+        assert!(wb.run_line(line).is_err(), "{line}");
+        assert_eq!(objects(&wb), before, "{line}");
+    }
+}
+
+#[test]
+fn many_nested_commands_take_no_long_time() {
+    let mut wb = Workbench::from_script(PLANE).unwrap();
+    let nest = |depth: usize, open: &str, inner: &str, close: &str| {
+        format!("{}{inner}{}", open.repeat(depth), close.repeat(depth))
+    };
+    let before = objects(&wb);
+    let start = std::time::Instant::now();
+    wb.run_line(&format!(
+        "w = {} / 2",
+        nest(12, "Distance(A, (1, ", "Area(q)", "))")
+    ))
+    .unwrap();
+    assert!(wb.undo());
+    for (open, inner, close) in [
+        ("1 + Area(Polygon(A, B, (1, ", "nothing", ")))"),
+        ("Radius(Circle(A, 1 + ", "nothing", "))"),
+        ("Sequence(1 + ", "Area(nothing)", ", k, 1, 2)"),
+        ("Iteration(1 + ", "Area(nothing)", ", k, {1}, 2)"),
+        ("Zip(1 + ", "Area(nothing)", ", k, {1, 2})"),
+        ("Tangent(Focus(", "nothing", "), c)"),
+        ("Area(", "nothing", ")"),
+    ] {
+        for depth in [12, 100] {
+            let line = format!("w = 1 + {}", nest(depth, open, inner, close));
+            assert!(wb.run_line(&line).is_err());
+            assert_eq!(objects(&wb), before, "{depth} {open}");
+        }
+    }
+    let wide = vec!["Area(Polygon(A, B, C))"; 40].join(" + ");
+    wb.run_line(&format!("w = {wide}")).unwrap();
+    let time = start.elapsed();
+    assert!(time < std::time::Duration::from_secs(20), "{time:?}");
+}

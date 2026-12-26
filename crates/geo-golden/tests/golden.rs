@@ -169,7 +169,7 @@ fn set_operators_match_geogebra() {
 #[test]
 fn line_operators_match_geogebra() {
     let cases = selected_cases(|case| case.id.starts_with("lineops-"));
-    assert_eq!(cases.len(), 26);
+    assert_eq!(cases.len(), 27);
     let gaps: gaps::Gaps = gaps::load()
         .unwrap()
         .into_iter()

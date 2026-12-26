@@ -1140,6 +1140,19 @@ pub(crate) fn define_after_label(
                 return Ok(Some(id));
             }
             c.discard_since(retry);
+            let retry = c.checkpoint();
+            let lowered = with_argument_work(work_start, || {
+                let call = lower_calls(c, rhs, 0)?;
+                // shortcut: no functions, a file has them as `w(x) = ...`,
+                // which reads no command and would lose them; until it does.
+                let made = define_resolved(c, name, &call).ok()?;
+                made.filter(|&id| !matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
+            });
+            if let Some(id) = lowered.flatten() {
+                c.remember_construction_source(id, rhs);
+                return Ok(Some(id));
+            }
+            c.discard_since(retry);
             return Err(error);
         }
         result => result,
@@ -1456,6 +1469,104 @@ fn resolve_nested_object_arguments(
     Some(result)
 }
 
+/// `Command.evaluate`: puts hidden objects in the place of the calls in a
+/// formula or a text that the evaluator of expressions does not take
+/// (`Area(Polygon(A, B, C)) / 2`, `"d " + Line(A, B)`). `None` without one.
+fn lower_calls(c: &mut Construction, source: &str, depth: usize) -> Option<String> {
+    use crate::expr::lex::{tokens, Tok};
+    let tokens = tokens(source).ok()?;
+    let mut closes = vec![0; tokens.len()];
+    let mut opens = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        match token.tok {
+            Tok::LParen => opens.push(index),
+            Tok::RParen => closes[opens.pop()?] = index,
+            _ => (),
+        }
+    }
+    let bound = crate::bound::Bound::of_saved_text(source, false);
+    let mut result = String::new();
+    let (mut end, mut index, mut failed) = (0, 0, 0);
+    while index < tokens.len() {
+        let at = index;
+        index += 1;
+        let Tok::Name { text, call: true } = &tokens[at].tok else {
+            continue;
+        };
+        if c.id(text).is_some() || crate::expr::is_function_name(text) {
+            continue;
+        }
+        let close = *closes.get(at + 1).filter(|&&close| close > at)?;
+        let start = tokens[at].start;
+        let call = &source[start..tokens[close].end];
+        if reads_local(&bound, source, call) || call == source {
+            continue;
+        }
+        let before = at.checked_sub(1).map(|i| &tokens[i].tok);
+        let after = tokens.get(close + 1).map(|token| &token.tok);
+        // A list takes all results of a command.
+        let member = matches!(before, Some(Tok::LBrace | Tok::Comma))
+            && matches!(after, Some(Tok::RBrace | Tok::Comma));
+        if !crate::expr::reserve_work(tokens.len() as u64) {
+            return None;
+        }
+        // The evaluator takes `Segment(A, B)` and `Midpoint(A, B)` alone, but
+        // not in `Segment(A, B) / 2` and `Midpoint(A, B) ∈ g`.
+        let taken = || {
+            crate::expr::parse_text(c, call).is_some_and(|parsed| {
+                !matches!(parsed.tys[parsed.root as usize], crate::expr::Ty::Object)
+            })
+        };
+        let tested = [before, after].contains(&Some(&Tok::Element));
+        if member || (!tested && taken()) {
+            index = close;
+            continue;
+        }
+        match saved_argument(c, call, depth + 1) {
+            Ok(label) => {
+                result.push_str(&source[end..start]);
+                // `Derivative(f)(2)` is a product.
+                result.push_str(&label);
+                if matches!(after, Some(Tok::LParen)) {
+                    result.push_str(" * ");
+                }
+                end = tokens[close].end;
+                index = close;
+            }
+            // Entered at the outer level only, or the time doubles with each
+            // command inside a command.
+            Err(_) if depth == 0 && failed < 32 => failed += 1,
+            Err(_) => return None,
+        }
+    }
+    if end == 0 {
+        return None;
+    }
+    result.push_str(&source[end..]);
+    Some(result)
+}
+
+/// Whether `part` of `source` names the variable of a command around it
+/// (`Sequence(k + 1, k, 1, 3)`): no object of the construction then.
+fn reads_local(bound: &crate::bound::Bound, source: &str, part: &str) -> bool {
+    let at = part.as_ptr() as usize - source.as_ptr() as usize;
+    !bound.is_empty()
+        && crate::expr::expression_names(part)
+            .into_iter()
+            .any(|name| bound.binds(name, at))
+}
+
+/// Whether `source` has a call of a command.
+fn has_command(c: &Construction, source: &str) -> bool {
+    use crate::expr::lex::{tokens, Tok};
+    tokens(source).is_ok_and(|tokens| {
+        tokens.iter().any(|token| {
+            matches!(&token.tok, Tok::Name { text, call: true }
+                if c.id(text).is_none() && !crate::expr::is_function_name(text))
+        })
+    })
+}
+
 /// `CommandProcessor.resArgs`: every operand that names no object is
 /// evaluated to an anonymous object before the command checks the kinds
 /// (`Segment(A + A, (2, 2))`, `Circle(A, a + b)`, `Polygon(A, B, n + 1)`).
@@ -1609,11 +1720,7 @@ fn define_walk(
         "Zip" if args.len() >= 3 && args.len() % 2 == 1 => true,
         _ => return None,
     };
-    if split_call(args[0]).is_none()
-        && !crate::expr::expression_names(args[0])
-            .iter()
-            .any(|name| matches!(*name, "Integral" | "NIntegral" | "IntegralBetween"))
-    {
+    if split_call(args[0]).is_none() && !has_command(c, args[0]) {
         return None;
     }
     let names: Vec<&str> = args[1..].iter().step_by(2).copied().collect();
@@ -1699,7 +1806,9 @@ fn define_iteration_walk(
     args: &[&str],
     depth: usize,
 ) -> Option<Result<Id, String>> {
-    split_call(args[0])?;
+    if split_call(args[0]).is_none() && !has_command(c, args[0]) {
+        return None;
+    }
     let names = &args[1..args.len() - 2];
     let plain = |n: &str| {
         crate::expr::lex::tokens(n).is_ok_and(|t| {
@@ -1731,13 +1840,29 @@ fn define_iteration_walk(
         let mut hidden = Vec::new();
         for j in 0..names.len() {
             // the variable starts as a copy of a seed and takes its kind
-            let var = object(c, &format!("Element({seeds_label}, {})", j + 1))?;
+            let start = c.checkpoint();
+            let mut var = object(c, &format!("Element({seeds_label}, {})", j + 1))?;
+            if c.kind(var) == Kind::Number {
+                // An expression has its last result next to the value, which
+                // the walk does not set.
+                let value = c.number(var).unwrap_or(f64::NAN);
+                c.discard_since(start);
+                let label = format!("\0walk{}", c.len());
+                var = c
+                    .add(&label, Def::Number(value))
+                    .map_err(|e| e.to_string())?;
+            }
             hidden.push(c.label(var).to_owned());
             ids.push(var);
         }
         let expression = rename_names(args[0], names, &hidden)?;
         ids[0] = match object(c, &expression) {
             Ok(id) => id,
+            // a second try of a formula would double the time with each
+            // iteration inside an iteration
+            Err(error) if !split_call(&expression).is_some_and(|(name, _)| is_identifier(name)) => {
+                return Err(error);
+            }
             // a hidden object of its own, as a typed command is; its label
             // must not be one the command gives its own hidden inputs
             Err(error) => {
@@ -1874,6 +1999,7 @@ fn evaluate_arguments(
     if !is_identifier(command) || command.starts_with('$') {
         return Ok(None);
     }
+    let bound = crate::bound::Bound::of_saved_text(rhs, false);
     let mut call = String::with_capacity(rhs.len() + 8);
     let mut operands = Vec::new();
     call.push_str(command);
@@ -1885,6 +2011,9 @@ fn evaluate_arguments(
         if c.id(arg).is_some() {
             call.push_str(arg);
             continue;
+        }
+        if reads_local(&bound, rhs, arg) {
+            return Ok(None);
         }
         let label = saved_argument(c, arg, 0)?;
         operands.push((label.clone(), arg.to_string()));
@@ -2222,13 +2351,21 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         c.discard_since(retry);
     }
     // the walk makes hidden objects first, so its label comes last
-    if let Some(Ok(id)) = define_walk(c, None, source, depth) {
-        return Ok(c.label(id).to_owned());
+    if let Some(walk) = define_walk(c, None, source, depth) {
+        // Its operands failed once; a second try of them would double the
+        // time with each walk inside a walk.
+        return walk.map(|id| c.label(id).to_owned());
     }
+    // `k + Area(q)` is no call of a command `k + Area`.
+    let call = call.filter(|(command, _)| is_identifier(command) || command.starts_with('$'));
     let Some((command, args)) = call else {
-        if !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok() {
-            return crate::expr::equation::define(c, &label, source).map(|_| label);
-        }
+        let equation =
+            !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok();
+        let error = match equation.then(|| crate::expr::equation::define(c, &label, source)) {
+            Some(Ok(_)) => return Ok(label),
+            Some(Err(error)) => error,
+            None => format!("cannot evaluate command input `{source}`"),
+        };
         // A list with members that commands make (`{Segment(A, B), ...}`).
         if let Some(items) = split_list_literal(source) {
             let members = items
@@ -2239,8 +2376,18 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
             let list = format!("{{{}}}", members.join(", "));
             return crate::expr::define_saved_argument(c, &label, &list).map(|_| label);
         }
-        return Err(format!("cannot evaluate command input `{source}`"));
+        c.discard_since(start);
+        let lowered = lower_calls(c, source, depth.max(1)).ok_or(error)?;
+        let label = format!("\0arg{}", c.len());
+        let id = if equation {
+            crate::expr::equation::define(c, &label, &lowered)?
+        } else {
+            crate::expr::define_saved_argument(c, &label, &lowered)?
+        };
+        c.remember_construction_source(id, source);
+        return Ok(label);
     };
+    let bound = crate::bound::Bound::of_saved_text(source, false);
     let mut sources = Vec::new();
     let args = args
         .into_iter()
@@ -2248,6 +2395,9 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
             if !optimize && crate::expr::plain_number(arg).is_some() {
                 Ok(arg.to_owned())
             } else {
+                if c.id(arg).is_none() && reads_local(&bound, source, arg) {
+                    return Err(format!("cannot evaluate command input `{arg}`"));
+                }
                 let label = saved_argument(c, arg, depth + 1)?;
                 sources.push((label.clone(), arg.to_owned()));
                 Ok(label)

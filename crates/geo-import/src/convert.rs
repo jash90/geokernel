@@ -3585,19 +3585,7 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || (matches!(
-                                kind,
-                                Some(
-                                    Kind::Number
-                                        | Kind::Text
-                                        | Kind::Function
-                                        | Kind::List
-                                        | Kind::Curve
-                                        | Kind::Boolean
-                                )
-                            ) || matches!(self.kernel.def(id), Def::Conditional { .. })
-                                || !self.kernel.tools().is_empty())
-                                && self.kernel.label(made).starts_with('\0')
+                            || self.kernel.label(made).starts_with('\0')
                     })
             }) else {
                 return Err(
