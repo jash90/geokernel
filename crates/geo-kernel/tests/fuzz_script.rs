@@ -1131,6 +1131,19 @@ fn the_nested_sequence_mutation_does_bounded_work() {
 }
 
 #[test]
+fn nested_operands_in_lists_do_bounded_work() {
+    // Each level was tried anew with all levels inside it: about 500 s.
+    with_timeout("nested operands", 120, || {
+        for (open, close) in [("{Line(", ") + 1}"), ("{Midpoint(A, ", ") + A}")] {
+            let line = format!("l = {}B{}", open.repeat(4_000), close.repeat(4_000));
+            if let Err(p) = check_line(&mut context(), &line) {
+                panic!("{open}: {}: {}", p.key, p.detail);
+            }
+        }
+    });
+}
+
+#[test]
 fn a_costly_function_in_a_sequence_does_bounded_work() {
     // A function of about 240 000 nodes, functions expanded, applied for
     // each value of a range of 30 000 took 19 s of a release build before

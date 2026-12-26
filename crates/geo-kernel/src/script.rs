@@ -1301,6 +1301,24 @@ fn define_with_list_commands(c: &mut Construction, name: &str, rhs: &str) -> Opt
     Some(output)
 }
 
+/// For each opening bracket the index of the one that closes it, 0 for every
+/// other token. In one pass: a search from each call of `Line(Line(...))`
+/// would take time with the square of the length. `None` with a bracket that
+/// closes nothing.
+fn closing_brackets(tokens: &[crate::expr::lex::Token]) -> Option<Vec<usize>> {
+    use crate::expr::lex::Tok;
+    let mut closes = vec![0; tokens.len()];
+    let mut opens = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => opens.push(index),
+            Tok::RParen | Tok::RBrace => closes[opens.pop()?] = index,
+            _ => (),
+        }
+    }
+    Some(closes)
+}
+
 /// The tokens of the member of a list that is the call `at..=close` alone,
 /// also as `(Focus(k))` or `+Focus(k)`: `AlgoDependentList` asks the unwrapped
 /// element for the other results. `braces` tells of each bracket that is open
@@ -1365,6 +1383,7 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
         return Some(format!("{{{}}}", members.join(", ")));
     }
     let tokens = tokens(rhs).ok()?;
+    let closes = closing_brackets(&tokens)?;
     let bound = crate::bound::Bound::of_saved_text(rhs, false);
     let in_text = joins_text(&tokens);
     let mut result = String::new();
@@ -1387,19 +1406,14 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                         Tok::LBrace | Tok::Comma | Tok::LParen | Tok::Plus
                     ) =>
             {
-                let mut depth = 0usize;
-                let close = (index + 1..tokens.len()).find(|&j| {
-                    match tokens[j].tok {
-                        Tok::LParen | Tok::LBrace => depth += 1,
-                        Tok::RParen | Tok::RBrace => depth = depth.saturating_sub(1),
-                        _ => return false,
-                    }
-                    depth == 0
-                })?;
+                let close = *closes.get(index + 1).filter(|&&close| close > index)?;
                 let member = &rhs[token.start..tokens[close].end];
                 let Some((first, last)) = list_member_range(&tokens, &braces, index, close) else {
                     // An operator after the command takes its first result only.
-                    let operand = braces.last() == Some(&true)
+                    // Not deeper than `saved_argument` goes: each level tries
+                    // the levels inside it.
+                    let operand = braces.len() < 32
+                        && braces.last() == Some(&true)
                         && matches!(tokens[index - 1].tok, Tok::LBrace | Tok::Comma)
                         && !matches!(tokens.get(close + 1)?.tok, Tok::LParen)
                         && !reads_local(&bound, rhs, member);
@@ -1653,15 +1667,7 @@ fn lower_calls(
 ) -> Option<String> {
     use crate::expr::lex::{tokens, Tok};
     let tokens = tokens(source).ok()?;
-    let mut closes = vec![0; tokens.len()];
-    let mut opens = Vec::new();
-    for (index, token) in tokens.iter().enumerate() {
-        match token.tok {
-            Tok::LParen => opens.push(index),
-            Tok::RParen => closes[opens.pop()?] = index,
-            _ => (),
-        }
-    }
+    let closes = closing_brackets(&tokens)?;
     let bound = crate::bound::Bound::of_saved_text(source, false);
     // The value of a function reads no lists.
     let names = |name: &str| {
