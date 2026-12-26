@@ -1682,6 +1682,7 @@ impl Converter {
         for (index, arg) in inputs.iter().enumerate() {
             let raw = text_command
                 || legacy_interval
+                || reads_own_variables(name, inputs.len(), index)
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
                 || has_local_variable(name, inputs.len())
                 || (name == "Angle"
@@ -4190,6 +4191,18 @@ pub(crate) fn has_local_variable(name: &str, count: usize) -> bool {
         "Sum" | "Product" => count == 4,
         "KeepIf" | "CountIf" => count == 3,
         "Zip" => true,
+        _ => false,
+    }
+}
+
+/// Whether the input at `index` can name variables that the command makes:
+/// `A`, `B` and `C` of `TriangleCurve`, the variable of the heights of a
+/// `BarChart` and `x` and `y` of a differential equation.
+fn reads_own_variables(name: &str, count: usize, index: usize) -> bool {
+    match name {
+        "TriangleCurve" => index == 3,
+        "BarChart" => count >= 6 && matches!(index, 2 | 3),
+        "SolveODE" => index == 0 || count == 6 && index == 1,
         _ => false,
     }
 }

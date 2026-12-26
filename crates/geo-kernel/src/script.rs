@@ -2227,6 +2227,16 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         if !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok() {
             return crate::expr::equation::define(c, &label, source).map(|_| label);
         }
+        // A list with members that commands make (`{Segment(A, B), ...}`).
+        if let Some(items) = split_list_literal(source) {
+            let members = items
+                .into_iter()
+                .map(|item| saved_argument(c, item, depth + 1))
+                .collect::<Result<Vec<_>, _>>()?;
+            let label = format!("\0arg{}", c.len());
+            let list = format!("{{{}}}", members.join(", "));
+            return crate::expr::define_saved_argument(c, &label, &list).map(|_| label);
+        }
         return Err(format!("cannot evaluate command input `{source}`"));
     };
     let mut sources = Vec::new();

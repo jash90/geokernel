@@ -924,6 +924,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 | Kind::Text
                 | Kind::PieChart => compare_construction_object(expected, &c, id),
                 Kind::List => compare_list(&c, expected, kind, c.elements(id)),
+                Kind::Locus => compare_locus(expected, kind, &c.value(id), c.locus(id)),
                 _ => compare_object(expected, kind, &c.value(id), &vertices),
             };
             match agrees {

@@ -1882,6 +1882,16 @@ case("reopen", region, notched)
 case("reopen", region, reopen + notched)
 case("reopen", region, notched + twice)
 case("reopen", region, notched + reopen + filled)
+# Arguments with a variable of their own.
+case("reopen", ["A = (0, 0)", "B = (4, 0)", "C = (0, 2)", "h = 2", "c = TriangleCurve(A, B, C, A^2 + h*B*C = C^2)",
+                "d = TriangleCurve((1, 1), (2, 1/2), (3, 1/3), A + B = C)"],
+     reopen + [{"action": "set_number", "label": "h", "value": 3}])
+case("reopen", ["n = 50", "chart = BarChart(42, n, t^2, t, 4, 4)", "wide = BarChart(42, 50, t^2, t, 4, 4, 0.05)"],
+     reopen + [{"action": "set_number", "label": "n", "value": 48}])
+case("reopen", ["s = SolveODE(-y, 0, 1, 1, 0.01)", "r = SolveODE(-100*y, 0, 1, 1, 0.01)",
+                "t = SolveODE(-y, x + y / 2, 1, 1, 3, 0.1)", "u = SolveODE(x / 5, x / 2, x, 0, 1, 1, 3, 0.1)"], twice)
+case("reopen", ["A = (0, 0)", "a = Perimeter(ShortestDistance({Segment(A, (0, 1)), Segment(A, (2, 0))}, (2, 0), (0, 1), false))"],
+     reopen + [mv("A", 1, 1)])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
