@@ -1997,22 +1997,6 @@ reason = "List { len: 1 } does not match `{}` (expected 0 elements, kernel has 1
 mismatches = ["l1"]
 
 [[gap]]
-id = "commands/CommandsUsingMockedCasTest.java:223"
-phase = 2
-phase_step = "4"
-category = "unsupported-command"
-reason = "Phase 2 (step 4): CAS and the CAS toolbar. the kernel refuses the input: expected a named object, got `2*A`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsUsingMockedCasTest.java:224"
-phase = 2
-phase_step = "4"
-category = "unsupported-command"
-reason = "Phase 2 (step 4): CAS and the CAS toolbar. the kernel refuses the input: expected a named object, got `x(A)==2`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsUsingMockedCasTest.java:230"
 phase = 2
 phase_step = "4"
