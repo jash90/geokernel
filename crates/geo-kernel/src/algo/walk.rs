@@ -15,8 +15,8 @@
 //! read their local variables, and the expression is copied into the list.
 
 use crate::expr::Slot;
-use crate::kernel::locus::{chain, recompute, Saved};
-use crate::kernel::{Construction, Error, Id, IdList, Kind, Value};
+use crate::kernel::locus::{chain, Saved};
+use crate::kernel::{Construction, Def, Error, Id, IdList, Kind, Value};
 
 /// `Kernel.MIN_PRECISION`, the slack of the bounds of `Sequence`.
 const MIN_PRECISION: f64 = 1e-5;
@@ -217,7 +217,8 @@ impl WalkDef {
         let mut saved_ids = order.clone();
         saved_ids.extend(vars.iter().map(|v| v.0));
         // a function copy reads these as the values of the step
-        let fixed: Vec<Id> = saved_ids.iter().map(|&i| Id(i)).collect();
+        let mut fixed: Vec<Id> = saved_ids.iter().map(|&i| Id(i)).collect();
+        fixed.sort_unstable();
         let end = crate::expr::deadline_from(crate::expr::work_done());
         let slots = crate::expr::with_work_deadline(end, || {
             let saved = Saved::with_expression_results(c, &saved_ids)?;
@@ -260,7 +261,7 @@ impl WalkDef {
                 }
                 let slot = match kind {
                     Kind::Function => function_copy(c, element, &fixed),
-                    Kind::List => match copy_row(c, element, &mut rows) {
+                    Kind::List => match copy_row(c, element, &mut rows, &fixed) {
                         Some(row) => Some(row),
                         None => {
                             complete = false;
@@ -273,7 +274,7 @@ impl WalkDef {
                 crate::expr::charge(slot.copy_cost());
                 slots.push(slot);
             }
-            saved.restore(c, &order);
+            restore(c, saved, &order);
             if !complete || crate::expr::work_done() >= end {
                 return None;
             }
@@ -430,7 +431,7 @@ impl WalkDef {
             for &var in &vars {
                 c.set_walk_conic(var, None);
             }
-            saved.restore(c, &order);
+            restore(c, saved, &order);
             (complete && crate::expr::work_done() < end).then_some(())
         });
         match made {
@@ -461,7 +462,33 @@ impl WalkData {
     }
 }
 
-fn copy_row(c: &Construction, id: Id, rows: &mut Vec<Slot>) -> Option<Slot> {
+/// [`recompute`](crate::kernel::locus::recompute), which leaves the record of
+/// an equation (`x^2 + y^2 = Distance(A, B)`) as it is.
+fn recompute(c: &mut Construction, i: usize) {
+    let Def::Equation(d) = c.def(Id(i)) else {
+        return crate::kernel::locus::recompute(c, i);
+    };
+    let record = c.conic(Id(i)).unwrap_or_default();
+    let (changed, value, record) = crate::expr::equation::recompute(c, d, record);
+    if changed {
+        c.set_walk_variable(Id(i), value);
+        c.set_walk_conic(Id(i), record);
+    }
+}
+
+fn restore(c: &mut Construction, saved: Saved, order: &[usize]) {
+    saved.restore(c, order);
+    for &i in order {
+        if matches!(c.def(Id(i)), Def::Equation(_)) {
+            recompute(c, i);
+            c.set_walk_conic(Id(i), None);
+        }
+    }
+}
+
+/// The list `id` with its elements as they are now: one that a variable
+/// changes (`fixed`) is no longer the object when the walk goes on.
+fn copy_row(c: &Construction, id: Id, rows: &mut Vec<Slot>, fixed: &[Id]) -> Option<Slot> {
     let Value::List { len } = c.value(id) else {
         return Some(Slot::undefined(Kind::List));
     };
@@ -473,6 +500,17 @@ fn copy_row(c: &Construction, id: Id, rows: &mut Vec<Slot>) -> Option<Slot> {
     }
     let start = rows.len() as u32;
     crate::expr::list::copy_tree(source, 0, len, rows, None);
+    for slot in &mut rows[start as usize..] {
+        let changed = |id: &Id| fixed.binary_search(id).is_ok();
+        if let Some(id) = slot.object_id().filter(changed) {
+            let copy = match slot.kind {
+                Kind::Function => function_copy(c, id, fixed),
+                Kind::Text => slot.text_value().map(|text| Slot::text(text, None)),
+                _ => detached(c, id),
+            };
+            *slot = copy.unwrap_or_else(|| Slot::undefined(slot.kind));
+        }
+    }
     Some(Slot::list(start, len))
 }
 
