@@ -103,3 +103,13 @@ fn the_first_result_of_a_nested_command() {
         check(PLANE, line, input);
     }
 }
+
+#[test]
+fn an_equation_with_a_nested_command() {
+    for (line, input) in [
+        ("w = Radius(x^2 + y^2 = Distance(A, B))", "A"),
+        ("w = Slope(y = Distance(A, B) x + 1)", "B"),
+    ] {
+        check(PLANE, line, input);
+    }
+}

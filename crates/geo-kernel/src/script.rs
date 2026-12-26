@@ -2156,7 +2156,9 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     {
         return crate::expr::equation::define(c, &label, source).map(|_| label);
     }
-    let call = split_call(source);
+    // `x^2 + y^2 = y(P)` is an equation that ends with a call.
+    let call = split_call(source)
+        .filter(|(command, _)| !crate::expr::equation::has_equation_separator(command));
     if frozen_command(source).is_some() {
         return define_frozen(c, &label, source).map(|_| label);
     }
