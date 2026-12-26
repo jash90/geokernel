@@ -140,5 +140,27 @@ case("shownkinds", [
      for step in (run("p%d = InputBox(%s)" % (i, linked)), mode("p%d" % i, False))]
     + [setn("b", 0), setn("b", 3)])
 
+both("line", ["b = 2", "g: y = 2x + 1", "A = Point(g)"], "g", ["y = 3x - 1", "x = 3"])
+both("line", ["b = 2", "g: y = 2x + 1", "r = Intersect(g, yAxis)"], "g", [
+    "y = 3x - 1", "x = 3", "b x + 1", "y = b x", "Line((0, 0), (1, 1))", "y = 2 +", "y = x",
+    "x^2 = y", "x + y"])
+both("line", ["b = 2", "A = (0, 0)", "B = (1, 1)", "g = Line(A, B)", "r = Intersect(g, yAxis)"],
+     "g", ["y = 3x - 1", "y = 2 +", "y = x + 1", "x = b"])
+both("line", ["b = 2", "g: y = 2x + 1", "f(x) = x^2"], "g", between("y = x", [
+    "g: y = 3x", "f(x) = 3x", "2x + 3y = 6", "2x + 3y = b", "Tangent((1, 1), f)", "3", "?", ""])
+    + ["y = 1,5x"])
+both("conic", ["c: x^2 + y^2 = 4", "b = 2", "r = Center(c)"], "c", [
+    "x^2 + y^2 = 9", "x^2 / 4 + y^2 = 1", "x^2 + y^2 = b", "y = x^2", "Circle((0, 0), 3)",
+    "x^2 +", "(x - 1)^2 + y^2 = 1", "x^2 + y^2"])
+case("circle", ["A = (0, 0)", "c = Circle(A, 2)", "r = Center(c)", "P = Point(c)"], [
+    run("p = InputBox(c)"), mode("p", False),
+    enter("p", "x^2 + y^2 = 9"), enter("p", "(x - 1)^2 + y^2 = 4"),
+    enter("p", "x^2 / 4 + y^2 = 1")])
+case("circle", ["A = (0, 0)", "c = Circle(A, 2)", "r = Center(c)"], [
+    run("p = InputBox(c)"), mode("p", False),
+    enter("p", "x^2 +"), enter("p", "x^2 + y^2 = 9")])
+both("implicit", ["b = 2", "c: x^3 + y^3 = 1"], "c", [
+    "x^3 + y^3 = 2", "x^3 +", "x^3 = y^2", "x^3 + y^3 = b"])
+
 if __name__ == "__main__":
     cases.write()

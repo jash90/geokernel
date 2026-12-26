@@ -69,3 +69,34 @@ fn a_wrong_text_stays_in_its_box_until_the_next_edit() {
         ("5", Value::Number(6.0))
     );
 }
+
+#[test]
+fn a_line_takes_the_equation_of_its_box_in_its_place() {
+    let mut w = Workbench::from_script(
+        "m = 3\nA = (0, 0)\nB = (1, 1)\ng = Line(A, B)\nr = Intersect(g, yAxis)\np = $inputBox(g, _)",
+    )
+    .unwrap();
+    enter(&mut w, "p", "y = 3x - 1").unwrap();
+    assert_eq!(value(&w, "r"), Value::Point { x: 0.0, y: -1.0 });
+    enter(&mut w, "p", "y = m x + 2").unwrap();
+    assert_eq!(value(&w, "r"), Value::Point { x: 0.0, y: 2.0 });
+    assert_eq!(value(&reopened(&w), "r"), Value::Point { x: 0.0, y: 2.0 });
+    assert!(enter(&mut w, "p", "x^2 = y").is_err());
+    assert!(w.undo() && w.undo() && w.undo());
+    assert_eq!(value(&w, "r"), Value::Point { x: 0.0, y: 0.0 });
+}
+
+#[test]
+fn an_implicit_curve_takes_the_equation_of_its_box() {
+    let mut w = Workbench::from_script("c: x^3 + y^3 = 1\np = $inputBox(c, _)").unwrap();
+    assert_eq!(shown(&w, "p"), "x³ + y³ = 1");
+    enter(&mut w, "p", "x^3 = y^2").unwrap();
+    assert_eq!(shown(&w, "p"), "x³ = y²");
+    assert!(enter(&mut w, "p", "x^3 +").is_err());
+    assert!(!value(&w, "c").is_defined());
+    let mut again = Workbench::default();
+    assert!(again.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    assert_eq!(shown(&again, "p"), "x^3 +");
+    assert!(w.undo() && w.undo());
+    assert_eq!(shown(&w, "p"), "x³ + y³ = 1");
+}

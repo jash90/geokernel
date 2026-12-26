@@ -509,6 +509,7 @@ impl Construction {
                 | Kind::List
                 | Kind::Conic
                 | Kind::Circle
+                | Kind::ImplicitCurve
         );
         editable.then_some(link)
     }

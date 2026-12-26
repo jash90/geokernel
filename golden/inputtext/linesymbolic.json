@@ -1,0 +1,854 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-linesymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "g: y = 2x + 1",
+        "A = Point(g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"y = 3x - 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"x = 3\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "A": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 0.3, "y": -0.1 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 3x - 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 3x - 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x = 3" },
+          "s": { "type": "input_box", "defined": true, "text": "x = 3" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-linesymbolic-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "g: y = 2x + 1",
+        "r = Intersect(g, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"y = 3x - 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"x = 3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b x + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = b x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"Line((0, 0), (1, 1))\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = 2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"x^2 = y\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"x + y\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 3x - 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 3x - 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -3.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "x = 3" },
+          "s": { "type": "input_box", "defined": true, "text": "x = 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = b x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = b x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = b x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = b x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2 +" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "x^2 = y" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "y = x + y" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x + y" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-linesymbolic-003",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "A = (0, 0)",
+        "B = (1, 1)",
+        "g = Line(A, B)",
+        "r = Intersect(g, yAxis)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"y = 3x - 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = 2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x + 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"x = b\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Line(A, B)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Line(A, B)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Line(A, B)" },
+          "s": { "type": "input_box", "defined": true, "text": "Line(A, B)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Line(A, B)" },
+          "s": { "type": "input_box", "defined": true, "text": "Line(A, B)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = 3x - 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 3x - 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": false },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2 +" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": -1.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "y = x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.0 },
+          "yAxis": { "type": "line", "defined": true, "a": -1.0, "b": 0.0, "c": 0.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "x = b" },
+          "s": { "type": "input_box", "defined": true, "text": "x = b" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-linesymbolic-004",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "g: y = 2x + 1",
+        "f(x) = x^2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(g)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"g: y = 3x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"f(x) = 3x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2x + 3y = 6\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2x + 3y = b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"Tangent((1, 1), f)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"?\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = x\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"y = 1,5x\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 2x + 1" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 2x + 1" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 3x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 3x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "f(x) = 3x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": 3.0, "c": -6.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "2x + 3y = 6" },
+          "s": { "type": "input_box", "defined": true, "text": "2x + 3y = 6" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": 3.0, "c": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "2x + 3y = b" },
+          "s": { "type": "input_box", "defined": true, "text": "2x + 3y = b" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "Tangent((1, 1), f)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 3" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -15.0, "b": 1.0, "c": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "p": { "type": "input_box", "defined": true, "text": "y = 15x" },
+          "s": { "type": "input_box", "defined": true, "text": "y = 15x" }
+        }
+      ]
+    }
+  ]
+}
