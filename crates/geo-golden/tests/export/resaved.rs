@@ -273,7 +273,7 @@ fn objects_without_a_definition_are_saved_as_their_elements() {
             assert!(!c.value(c.id(label).unwrap()).is_defined());
         }
     }
-    let wb = document(&[
+    let mut wb = document(&[
         "A = (0, 0)",
         "B = (1, 0)",
         "r = Relation(A, B)",
@@ -282,6 +282,10 @@ fn objects_without_a_definition_are_saved_as_their_elements() {
     let xml = exported_xml(&wb);
     assert!(!xml.contains("Relation") && !xml.contains(r#"label="r""#));
     assert!(reopened("relation", &wb).construction().id("M").is_some());
+    // Its reader would be lost.
+    wb.run_line("n = Length(r)").unwrap();
+    let error = wb.export_ggb(None).unwrap_err().to_string();
+    assert!(error.contains("relation report `r`"), "{error}");
 }
 
 /// `AlgoIntersectPathLinePolygon` lists the parts of a line in their order.

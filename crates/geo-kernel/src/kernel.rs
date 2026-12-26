@@ -4500,7 +4500,7 @@ impl Construction {
     }
 
     /// Whether other objects read `id`.
-    pub(crate) fn has_dependents(&self, id: Id) -> bool {
+    pub fn has_dependents(&self, id: Id) -> bool {
         self.children.get(id.0).is_some_and(|c| !c.is_empty())
     }
 

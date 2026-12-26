@@ -641,10 +641,16 @@ pub fn ggb<'a>(
             }
         }
         // `Relation` opens a dialog in the reference and leaves no object.
-        if ids
+        if let Some(&id) = ids
             .first()
-            .is_some_and(|&id| construction.relation_reports(id).is_some())
+            .filter(|&&id| construction.relation_reports(id).is_some())
         {
+            if construction.has_dependents(id) {
+                return Err(failure(format!(
+                    "relation report `{}` has no saved object form",
+                    construction.label(id)
+                )));
+            }
             continue;
         }
         // `MyXMLHandler` leaves out a command without a label.
