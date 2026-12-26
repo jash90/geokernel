@@ -843,7 +843,8 @@ impl System {
     /// (`DependentBooleanAdapter.getBotanaPolynomials`). Two objects
     /// compared with `==` are congruent (`AlgoAreCongruent`); a formula over
     /// segments is rewritten by eliminating the segment variables
-    /// ([`Self::formula`]). The other operations have no translation.
+    /// ([`Self::formula`]); `∥` and `⟂` of two lines are `AlgoAreParallel`
+    /// and `AlgoArePerpendicular`. The other operations have no translation.
     fn expression(&mut self, c: &Construction, statement: Id, budget: &Budget) -> Option<()> {
         let (op, [left, right]) = crate::expr::comparison(c, statement)?;
         if let (Bin::Element, Operand::Object(point_id)) = (op, left) {
@@ -882,11 +883,22 @@ impl System {
             self.thesis.push(thesis);
             return Some(());
         }
+        let expr = crate::expr::boolean_entry(c, statement)?;
+        if let Node::Bin(Bin::Parallel | Bin::Perpendicular, g, h) = expr.nodes[expr.root as usize]
+        {
+            let lines = [g, h].map(|side| self.line_operand(c, expr.nodes[side as usize]));
+            if let [Some(g), Some(h)] = lines {
+                self.thesis.push(match op {
+                    Bin::Parallel => parallel(g, h, budget)?,
+                    _ => perpendicular(g, h, budget)?,
+                });
+                return Some(());
+            }
+        }
         if op != Bin::Equal {
             self.unknown = true;
             return None;
         }
-        let expr = crate::expr::boolean_entry(c, statement)?;
         let objects = match expr.nodes[expr.root as usize] {
             Node::Bin(_, l, r) => match (expr.nodes[l as usize], expr.nodes[r as usize]) {
                 (Node::Obj(a), Node::Obj(b)) => Some((a, b)),
@@ -921,6 +933,22 @@ impl System {
         };
         self.push_alternatives(alternatives);
         Some(())
+    }
+
+    /// The variables of a line, ray or segment operand: an object, or a
+    /// command of two points inside the statement.
+    fn line_operand(&self, c: &Construction, node: Node) -> Option<[usize; 4]> {
+        match node {
+            Node::Obj(id) => self.line(id),
+            Node::Cmd(
+                Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q)),
+                _,
+            ) if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point => {
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                Some([a1, a2, b1, b2])
+            }
+            _ => None,
+        }
     }
 
     /// The endpoint variables of a segment operand.

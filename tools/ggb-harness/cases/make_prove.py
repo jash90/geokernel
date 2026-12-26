@@ -608,4 +608,37 @@ for statement in ("s / t == u / v", "s / t == v / u", "s / u == t / v", "s v / 2
 for statement in ("1 / s + 1 / u == 4 / t", "(s + u) / t == 1", "(s + u) / t == t / (s + u)"):
     proof("quotient", HALF, statement, details=False)
 
+# The operators for parallel and perpendicular objects.
+cases.topic("operator")
+OPERATOR_MIDLINE = TRI + ["D = Midpoint(A, B)", "E = Midpoint(A, C)"]
+proof("operator", OPERATOR_MIDLINE + ["f = Line(D, E)", "g = Line(B, C)"], "f ∥ g",
+      [mv("A", 1, 1), mv("A", 5, 1)], relation=True)
+proof("operator", OPERATOR_MIDLINE + ["f = Line(D, E)", "g = Line(B, C)"], "f ⟂ g",
+      relation=True)
+proof("operator", OPERATOR_MIDLINE + ["f = Segment(D, E)", "g = Segment(B, C)"], "f ∥ g")
+proof("operator", OPERATOR_MIDLINE + ["f = Segment(D, E)", "g = Segment(B, C)"], "f ⟂ g")
+proof("operator", OPERATOR_MIDLINE + ["f = Ray(D, E)", "g = Ray(B, C)"], "f ∥ g")
+proof("operator", OPERATOR_MIDLINE + ["f = Ray(D, E)", "g = Line(B, C)"], "f ∥ g")
+proof("operator", OPERATOR_MIDLINE + ["f = Segment(D, E)", "g = Line(A, C)"], "f ∥ g")
+proof("operator", TRI + ["f = Line(A, B)", "g = PerpendicularLine(C, f)"], "f ⟂ g",
+      relation=True)
+proof("operator", TRI + ["f = Line(A, B)", "g = PerpendicularLine(C, f)"], "f ∥ g")
+proof("operator", TRI + ["f = Segment(A, B)", "g = PerpendicularBisector(A, B)"], "g ⟂ f")
+proof("operator", ["O = (0, 0)", "A = (3, 1)", "B = (1, 4)", "M = Midpoint(A, B)",
+                   "c = Circle(M, A)", "P = Point(c)", "f = Line(A, P)", "g = Line(B, P)"],
+      "f ⟂ g")
+proof("operator", TRI + ["f = Line(A, B)", "g = Line(A, B)"], "f ∥ g")
+proof("operator", TRI + ["f = Line(A, B)"], "f ∥ f")
+proof("operator", TRI + ["f = Line(A, B)", "g = Line(C, xAxis)"], "f ∥ g")
+proof("operator", TRI + ["f = Line(A, B)"], "f ⟂ xAxis")
+proof("operator", TRI + ["f = Line(A, B)", "D = Midpoint(A, C)", "E = Midpoint(B, C)"],
+      "f ∥ Line(D, E)")
+proof("operator", TRI + ["f = Line(A, B)", "g = Line(C, f)"], "Line(A, B) ∥ g")
+proof("operator", OPERATOR_MIDLINE + ["s = Segment(D, E)", "t = Segment(B, C)"],
+      "Segment(D, E) ∥ t")
+# The operator inside the command, and two statements over the same lines.
+cases.case("operator", OPERATOR_MIDLINE + [
+    "f = Line(D, E)", "g = Line(B, C)", "p = Prove(f ∥ g)", "q = ProveDetails(f ∥ g)",
+    "p_{2} = Prove(f ⟂ g)"], [])
+
 cases.write()

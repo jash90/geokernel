@@ -1355,6 +1355,29 @@ mod tests {
     }
 
     #[test]
+    fn the_operators_for_parallel_and_perpendicular_lines_are_the_predicates() {
+        let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = Midpoint(A, B)\n\
+                      E = Midpoint(A, C)\nf = Line(D, E)\ng = Line(B, C)\nr = Ray(D, E)\n\
+                      s = Segment(B, C)\nh = PerpendicularLine(A, g)\n";
+        for (statement, expected) in [
+            ("f ∥ g", true),
+            ("r ∥ s", true),
+            ("f ∥ Line(B, C)", true),
+            ("h ⟂ f", true),
+            ("f ⟂ g", false),
+            ("h ∥ s", false),
+        ] {
+            let proved = outcome(&format!("{script}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+        assert_eq!(
+            outcome(&format!("{script}b = f ∥ g && h ⟂ f"), Question::Prove),
+            Outcome::Unknown
+        );
+    }
+
+    #[test]
     fn words_the_conditions_of_a_formula() {
         // The quotient of the extended polynomial by the formula is a
         // constant, or has terms of one sign only.
