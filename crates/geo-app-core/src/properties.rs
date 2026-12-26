@@ -677,7 +677,7 @@ impl Field {
         let pattern = crate::fill::fill(c, saved, id)
             .map_or(crate::hatching::Pattern::Standard, |fill| fill.pattern);
         // an area, a chart or the triangle of a slope
-        let chart = crate::fill::is_drawn_number(c, id);
+        let chart = c.is_drawn_number(id);
         let drawable = slider || checkbox || chart || !matches!(kind, K::Number | K::Boolean);
         // `GeoNumeric.isDrawable`: also a number typed as such, which shows
         // nothing; every Boolean value is

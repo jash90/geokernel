@@ -117,7 +117,11 @@ impl Workbench {
                 continue;
             }
             self.begin_style_edits();
-            self.style_property(target, field, &value);
+            if field == Field::Color {
+                self.set_style(target, field, &value);
+            } else {
+                self.style_property(target, field, &value);
+            }
         }
         // `isColorSet` goes along
         let c = &self.construction;
@@ -204,6 +208,11 @@ impl Workbench {
 
     fn copies(&self, field: Field, source: Id, target: Id, from: Kind, to: Kind) -> bool {
         let c = &self.construction;
+        // a number that is not drawn has a colour too, which the window
+        // does not offer
+        if field == Field::Color && (from.is_number() || to.is_number()) {
+            return ![from, to].contains(&Kind::Image);
+        }
         if !field.supports(c, target) || !self.offers_to(field, target) {
             return false;
         }

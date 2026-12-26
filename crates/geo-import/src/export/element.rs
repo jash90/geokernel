@@ -379,7 +379,7 @@ impl<'a> Writer<'a> {
             && !drawable_copy
             && match object_kind {
                 Kind::Angle => !drawable,
-                _ => !shown && !c.is_function_area(id) && !is_drawn_measure(c, id),
+                _ => !shown && !c.is_drawn_number(id),
             };
         let tooltip = saved.and_then(|style| style.tooltip_mode);
         if let Some(mode) = tooltip.filter(|_| !is_number || drawable || look.tooltip.is_none()) {
@@ -1495,15 +1495,6 @@ fn is_drawable(c: &geo_kernel::Construction, id: Id, shown: bool) -> bool {
         Kind::List => c.elements(id).is_none_or(|list| list_drawable(c, list)),
         _ => true,
     }
-}
-
-/// Whether a slope or a chart draws the number.
-fn is_drawn_measure(c: &geo_kernel::Construction, id: Id) -> bool {
-    use geo_kernel::algo::measure::MeasureDef;
-    matches!(
-        c.def(id),
-        Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
-    )
 }
 
 fn list_drawable(c: &geo_kernel::Construction, list: geo_kernel::expr::List<'_>) -> bool {

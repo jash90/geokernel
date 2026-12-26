@@ -1079,7 +1079,9 @@ impl Workbench {
             let differs = if field == Symbolic && self.construction.kind(id) == Kind::List {
                 self.construction.list_symbolic_setting(id).to_string() != raw
             } else {
+                // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
+                    || (field == Color && self.construction.keeps_template_color(id))
             };
             if differs {
                 changes.push((
@@ -1658,7 +1660,11 @@ impl Workbench {
                     bounds,
                 });
             }
-            Color => drawing.color = Some(rgb(raw).ok_or(invalid)?),
+            Color => {
+                drawing.color = Some(rgb(raw).ok_or(invalid)?);
+                // recorded with the look when the colour stays the same
+                appearance.template_color = None;
+            }
             ShowLabel => {
                 drawing.show_label = checked;
                 drawing.label_edited = true;

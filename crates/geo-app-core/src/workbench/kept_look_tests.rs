@@ -96,6 +96,74 @@ fn left(wb: &Workbench, name: &str, names: &[&str]) -> Vec<String> {
         .collect()
 }
 
+/// `GeoNumeric.appendObjectColorXML`: only a number leaves out a colour that
+/// nobody chose. The same colour chosen again counts, an opacity does not, and
+/// a number defined again as another object keeps its colour in the file.
+#[test]
+fn an_object_defined_again_keeps_the_colour_of_a_template() {
+    for name in ["saved-kept-look-001", "saved-kept-look-002"] {
+        let wb = played(Workbench::default(), name, "");
+        let mut lines = left(&wb, name, &["objColor"]);
+        // GeoGebra hides a chart that was a number, and saves no look of it;
+        // the opacity of what has no fill is another one there
+        // a number typed as such has no colour there
+        let typed = |label: &str| name.ends_with("002") && ["n", "e"].contains(&label);
+        lines.retain(|line| {
+            let label = line.split(' ').next().unwrap();
+            label != "u"
+                && !typed(label)
+                && (!["p", "q", "f"].contains(&label) || line.contains(" None"))
+        });
+        assert_eq!(lines, NONE, "{name}");
+        let opened = reopened(&wb);
+        let color = |wb: &Workbench, label: &str| {
+            wb.property_value(wb.construction.id(label).unwrap(), Field::Color)
+        };
+        for label in ["p", "q", "f", "s"] {
+            assert_eq!(color(&opened, label), color(&wb, label), "{name} {label}");
+        }
+    }
+}
+
+/// The colour the number has already, chosen by the tool or by a script.
+#[test]
+fn the_same_colour_chosen_again_is_saved() {
+    let given = "#0A6E3C";
+    for how in ["window", "tool", "script"] {
+        let mut wb = Workbench::default();
+        wb.run_line("A = (1, 2)").unwrap();
+        wb.run_line("a = Slider(0, 5)").unwrap();
+        wb.apply_template(&recorded("saved-template-001"), &[]);
+        let ids = ["A", "a"].map(|label| wb.construction.id(label).unwrap());
+        let color = |wb: &Workbench, label: &str| {
+            wb.property_value(wb.construction.id(label).unwrap(), Field::Color)
+        };
+        assert_eq!(color(&wb, "a"), given);
+        assert_ne!(color(&reopened(&wb), "a"), given, "nobody chose it");
+        let mut set = |label: &str| {
+            wb.edit_property(&[label.to_owned()], Field::Color, given, None)
+                .unwrap();
+        };
+        match how {
+            "window" => set("a"),
+            "tool" => {
+                set("A");
+                wb.copy_visual_style(ids[0], ids[1]);
+                wb.finish_style_edits();
+            }
+            _ => {
+                wb.set_scripts_allowed(true);
+                wb.run_command("SetColor(a, \"#0A6E3C\")").unwrap();
+            }
+        }
+        assert_eq!(color(&reopened(&wb), "a"), given, "{how}");
+        assert!(wb.undo());
+        assert_ne!(color(&reopened(&wb), "a"), given, "{how} undone");
+        assert!(wb.redo());
+        assert_eq!(color(&reopened(&wb), "a"), given, "{how} redone");
+    }
+}
+
 /// `GeoElement.setBasicVisualStyle` copies the numbers of a line as they are,
 /// not as the window shows them, and `setColorVisualStyle` leaves an
 /// inequality the opacity of its kind.
@@ -112,4 +180,19 @@ fn copy_visual_style_takes_the_line_as_it_is() {
     let channel = "\"dynamica\": \"0.4\"";
     lines.retain(|line| line.matches(channel).count() != 2);
     assert_eq!(lines, NONE);
+}
+
+/// `isColorSet` goes along with a copied style, also from a point.
+#[test]
+fn a_copied_colour_is_saved_as_recorded() {
+    for name in ["saved-copy-look-003", "saved-new-look-003"] {
+        let wb = played(Workbench::default(), name, "");
+        let mut lines = left(&wb, name, &["objColor"]);
+        // GeoGebra loses a dynamic colour that is alone, here it is saved
+        let dynamic = |line: &String| line.contains("dynamicr") && line.ends_with(" None");
+        let kept = lines.iter().filter(|line| dynamic(line)).count();
+        assert_eq!(kept, if name.contains("copy") { 0 } else { 2 });
+        lines.retain(|line| !dynamic(line));
+        assert_eq!(lines, NONE, "{name}");
+    }
 }

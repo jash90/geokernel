@@ -152,7 +152,7 @@ impl Workbench {
             };
             // a chart or an area gets the colour of polygons with its drawing
             // (`EuclidianDraw.newDrawable`), whatever the style of numbers says
-            let drawn = crate::fill::is_drawn_number(&self.construction, id);
+            let drawn = self.construction.is_drawn_number(id);
             let turn = defaults::auto_color(style) && !button;
             let input = self.construction.kind(id) == Kind::InputBox;
             // a pie chart takes nothing from the default line
@@ -414,7 +414,7 @@ impl Workbench {
             // The reference takes a chart or an area off the drawing here
             // (`GeoNumeric.setAllVisualPropertiesExceptEuclidianVisible`). It
             // stays drawn, as it looks.
-            let drawn = crate::fill::is_drawn_number(&self.construction, id);
+            let drawn = self.construction.is_drawn_number(id);
             if turn {
                 let color = self.next_default_color(kind);
                 if !drawn {

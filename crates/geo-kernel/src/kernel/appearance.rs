@@ -270,14 +270,13 @@ pub struct SavedFill {
     pub style: Option<FillStyle>,
 }
 
-/// The colour, the opacity and the fill of a number or an angle as a template
-/// left them. While they stay, no colour was chosen for the object
-/// (`GeoElement.isColorSet`) and a file does not name it.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// The colour a template or a default style left a number or an angle, and
+/// whether the view drew it then. While both stay, no colour was chosen for the
+/// object (`GeoElement.isColorSet`) and a file does not name it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TemplateColor {
-    pub color: Option<[u8; 3]>,
-    pub opacity: Option<f64>,
-    pub fill: Option<FillStyle>,
+    pub color: [u8; 3],
+    pub drawn: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -515,22 +514,35 @@ impl Construction {
         )
     }
 
-    /// The colour, the opacity and the fill the object has now.
-    pub fn as_template_color(&self, id: Id) -> TemplateColor {
-        let look = self.appearance(id);
-        TemplateColor {
-            color: self.drawing_style(id).color,
-            opacity: look.fill_opacity,
-            fill: look.fill.clone(),
-        }
+    /// The colour the object has now, for [`Appearance::template_color`].
+    pub fn as_template_color(&self, id: Id) -> Option<TemplateColor> {
+        Some(TemplateColor {
+            color: self.drawing_style(id).color?,
+            drawn: self.has_slider_bounds(id) || self.is_drawn_number(id),
+        })
     }
 
     /// Whether the number or the angle still has the colour a template gave
-    /// it. A colour that depends on numbers was chosen.
+    /// it. A colour that depends on numbers was chosen, and one that went to
+    /// an object of another kind counts as chosen.
     pub fn keeps_template_color(&self, id: Id) -> bool {
         let look = self.appearance(id);
-        look.dynamic.channels.iter().all(Option::is_none)
-            && look.template_color.as_ref() == Some(&self.as_template_color(id))
+        matches!(self.kind(id), Kind::Number | Kind::Angle)
+            && look.dynamic.channels.iter().all(Option::is_none)
+            && look.template_color.is_some()
+            && look.template_color == self.as_template_color(id)
+    }
+
+    /// A chart, an area or a slope: a number the view draws that is no slider
+    /// (`GeoNumeric.isFillable`, a drawn number with a drawing algorithm).
+    pub fn is_drawn_number(&self, id: Id) -> bool {
+        use crate::algo::measure::MeasureDef;
+        self.kind(id) == Kind::Number
+            && (self.is_function_area(id)
+                || matches!(
+                    self.def(id),
+                    Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
+                ))
     }
 
     pub fn appearance(&self, id: Id) -> &Appearance {

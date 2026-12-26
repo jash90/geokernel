@@ -73,7 +73,7 @@ impl Workbench {
             }
             // A chart or an area leaves the drawing in the reference. It
             // stays drawn here, as it looks.
-            let drawn = crate::fill::is_drawn_number(&self.construction, id);
+            let drawn = self.construction.is_drawn_number(id);
             if !drawn {
                 self.set_style(id, Field::Layer, &layer);
             }
@@ -137,9 +137,7 @@ impl Workbench {
     /// Notes that nobody chose the colour the object has now.
     pub(super) fn mark_template_color(&mut self, id: Id) {
         let color = self.construction.as_template_color(id);
-        if color.color.is_some() {
-            self.set_look(id, |look| look.template_color = Some(color));
-        }
+        self.set_look(id, |look| look.template_color = color);
     }
 
     /// Gives a new object what the properties window does not offer for it and
@@ -166,8 +164,7 @@ impl Workbench {
                     | Field::SliderFixed
                     | Field::SliderStep
             );
-            let drawn =
-                field == Field::Thickness && crate::fill::is_drawn_number(&self.construction, id);
+            let drawn = field == Field::Thickness && self.construction.is_drawn_number(id);
             if !left && !drawn && !usual.contains(&(field, value.clone())) {
                 self.set_style(id, field, &value);
             }
@@ -176,7 +173,7 @@ impl Workbench {
         // `isColorSet`: nobody chose the colour of a number that was typed
         // as such, and of an angle without a drawing
         let unset = match object {
-            Kind::Number => !slider && !crate::fill::is_drawn_number(&self.construction, id),
+            Kind::Number => !slider && !self.construction.is_drawn_number(id),
             Kind::Angle => self.construction.angle_geometry(id).is_none(),
             _ => false,
         };
