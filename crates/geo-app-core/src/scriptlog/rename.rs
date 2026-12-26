@@ -305,6 +305,7 @@ fn move_property(
         Property::ImageAsset { .. }
         | Property::Tool(_)
         | Property::NumberRounding(_)
+        | Property::SamplingView(_)
         | Property::DeletedArbitraryConstant { .. }
         | Property::FreedListPoint { .. }
         | Property::ResetCircleRecords

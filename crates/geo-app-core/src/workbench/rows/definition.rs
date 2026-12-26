@@ -218,6 +218,7 @@ mod tests {
                 "$resetInequalityHelpers",
                 "$resetTextBoxes",
                 "$resetTransformOutputs",
+                "$samplingView",
                 "$showObject",
                 "$sliderAnimation",
                 "$sliderRandom",

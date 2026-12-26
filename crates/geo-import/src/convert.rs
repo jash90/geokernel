@@ -141,6 +141,28 @@ pub(crate) fn convert_tool(
             .expect("rounding does not require an object");
         c.out.script.push(property.to_string());
     }
+    // The reference makes roots in the view on screen and removes those that
+    // the view of the file does not show when its settings follow.
+    let counts_in_view = |item: &Item| {
+        matches!(item, Item::Command { name, inputs, .. } if inputs.len() == 1
+            && matches!(name.as_str(), "Root" | "Roots" | "Extremum"))
+    };
+    if let Some(view) = doc.view.filter(|_| doc.items.iter().any(counts_in_view)) {
+        let [width, height] = view.size.map(f64::from);
+        let ([x, y], [xscale, yscale]) = (view.origin, view.scale);
+        let property = Property::SamplingView([
+            -x / xscale,
+            (width - x) / xscale,
+            (y - height) / yscale,
+            y / yscale,
+            xscale,
+            yscale,
+        ]);
+        property
+            .apply(&mut c.kernel)
+            .expect("a view does not require an object");
+        c.out.script.push(property.to_string());
+    }
     let mut flags = Flags::default();
     let mut elements = BTreeMap::new();
     let mut polygon_inputs = BTreeMap::new();

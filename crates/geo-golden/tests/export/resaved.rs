@@ -1,8 +1,10 @@
 //! What the port writes for a document beside what GeoGebra wrote for it, and
 //! what is left of it when the file is opened and saved again.
 
-use super::reopen::{reopened, saved_case};
+use super::reopen::{reopened, reopened_in, saved_case};
 use super::*;
+use geo_app_core::view::{Camera, ScaleLimits};
+use geo_golden::model::expected_from_json_in;
 use geo_import::xml::Item;
 
 fn recorded_xml(name: &str) -> String {
@@ -300,4 +302,87 @@ fn the_parts_of_a_clipped_line_are_saved_in_their_order() {
             assert_eq!(parts(&exported_xml(&wb)), parts(&recorded), "{name}");
         }
     }
+}
+
+/// The document of a case that moves the graphics view, and the last view.
+fn case_with_views(case: &Value) -> (Workbench, FileView) {
+    let name = case["id"].as_str().unwrap();
+    let mut wb = Workbench::default();
+    let mut view = FileView::default();
+    let lines = case["script"].as_array().unwrap().iter();
+    lines.for_each(|line| wb.run_line(line.as_str().unwrap()).unwrap());
+    for step in case["steps"].as_array().unwrap() {
+        match step["action"].as_str().unwrap() {
+            "view" => {
+                let part = |i: usize| step["view"][i].as_f64().unwrap();
+                view.origin = [part(0), part(1)];
+                view.scale = [part(2), part(3)];
+            }
+            "run" => wb.run_line(step["input"].as_str().unwrap()).unwrap(),
+            "reopen" => wb = reopened_in(name, &wb, Some(view)),
+            "delete_and_undo" => {
+                let id = wb.construction().id(step["label"].as_str().unwrap());
+                wb.delete(id.unwrap());
+                wb.undo();
+            }
+            other => panic!("{name}: unexpected step {other}"),
+        }
+        // The view on screen counts after every step.
+        let camera = Camera::from_file(view, ScaleLimits::OURS).unwrap();
+        wb.set_locus_view(camera.transform(800.0, 600.0));
+    }
+    (wb, view)
+}
+
+/// `AlgoRoots` finds the roots that the view of the file shows.
+#[test]
+fn roots_are_counted_in_the_view_of_the_file() {
+    let mut failures = Vec::new();
+    for n in 1..=9 {
+        let name = format!("saved-rootsview-00{n}");
+        let snapshot = repo_root().join(format!("golden/ggb/saved/{name}.snapshot"));
+        let snapshot: Value = serde_json::from_str(&fs::read_to_string(snapshot).unwrap()).unwrap();
+        let schema = snapshot["schema"].as_u64().unwrap() as u32;
+        let mut file = Workbench::default();
+        file.load_bytes(recorded_xml(&name).as_bytes(), &name)
+            .unwrap();
+        let (live, view) = case_with_views(&case(&name));
+        let states = [
+            ("file saved again", reopened(&name, &file)),
+            ("file", file),
+            ("opened", reopened_in(&name, &live, Some(view))),
+            ("live", live),
+        ];
+        for (state, wb) in &states {
+            let c = wb.construction();
+            let objects = snapshot["objects"].as_object().unwrap();
+            let recorded: BTreeSet<&str> = objects.keys().map(String::as_str).collect();
+            let found: BTreeSet<&str> = labelled(c).into_keys().collect();
+            if found != recorded {
+                failures.push(format!("{name} ({state}): {found:?}, not {recorded:?}"));
+            }
+            for (label, expected) in objects {
+                let expected = expected_from_json_in(expected, schema).unwrap();
+                let Some(id) = c.id(label) else { continue };
+                if let Err(why) = compare_construction_object(&expected, c, id) {
+                    failures.push(format!("{name} ({state}) {label}: {why}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    // The journal of the opened document is read again for a new name.
+    let mut wb = Workbench::default();
+    let recorded = recorded_xml("saved-rootsview-002");
+    wb.load_bytes(recorded.as_bytes(), "roots").unwrap();
+    wb.rename_object("f", "p").unwrap();
+    wb.rename_object("P_{2}", "Q").unwrap();
+    wb.undo();
+    let labels = |wb: &Workbench| -> Vec<String> {
+        let all = labelled(wb.construction());
+        all.into_keys().map(str::to_owned).collect()
+    };
+    assert_eq!(labels(&wb), ["M", "P_{1}", "P_{2}", "p"]);
+    let bytes = wb.export_ggb(None).unwrap();
+    assert!(bytes == reopened("roots", &wb).export_ggb(None).unwrap());
 }

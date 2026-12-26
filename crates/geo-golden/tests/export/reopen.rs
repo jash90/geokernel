@@ -119,7 +119,12 @@ pub(super) fn saved_case(case: &Value) -> Workbench {
 }
 
 pub(super) fn reopened(name: &str, wb: &Workbench) -> Workbench {
-    let bytes = wb.export_ggb(None).unwrap();
+    reopened_in(name, wb, None)
+}
+
+/// The document saved with a graphics view and opened again.
+pub(super) fn reopened_in(name: &str, wb: &Workbench, view: Option<FileView>) -> Workbench {
+    let bytes = wb.export_ggb(view).unwrap();
     let read = geo_import::import(&bytes).unwrap();
     assert!(read.skipped.is_empty(), "{name}: {:?}", read.skipped);
     // GeoGebra too loses the slow plot of a line without a name in its file.
