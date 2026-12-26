@@ -445,6 +445,7 @@ fn the_window_sets_on_a_drawn_number_what_a_file_holds() {
                 (DynamicRed, "0.25"),
                 (DynamicGreen, "0.5"),
                 (DynamicBlue, "0.75"),
+                (DynamicAlpha, "0.5"),
                 (DynamicSpace, "1"),
                 (InSecondView, "true"),
                 (InFirstView, "true"),
@@ -478,9 +479,9 @@ fn the_window_sets_on_a_drawn_number_what_a_file_holds() {
     let looks = |wb: &Workbench| {
         let names = ["bars", "area", "slope", "n", "d", "b", "c"];
         let mut lines = of(&names, different(wb, &there, true));
-        // the recorded colour has a fourth channel, and GeoGebra fixes the
-        // box of a value
-        let other = [" FillOpacity ", " DynamicAlpha ", "b CheckboxFixed "];
+        // GeoGebra writes the opacity that the fourth channel gives now, and
+        // fixes the box of a value
+        let other = [" FillOpacity ", "b CheckboxFixed "];
         lines.retain(|line| !other.iter().any(|of| line.contains(of)));
         lines
     };

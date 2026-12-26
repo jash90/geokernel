@@ -783,7 +783,8 @@ impl Field {
             Auxiliary => true,
             Color => (drawable || kind == K::Boolean || kind == K::Number && fillable) && !image,
             DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
-            DynamicAlpha => fill,
+            // `ColorFunctionModel`: with the colours of what can be filled
+            DynamicAlpha => fillable && drawable,
             FillOpacity => fillable || image,
             // The filling panel of the style tab (`FillingPanelD`): the
             // type for every fillable object, the angle slider for the
