@@ -2487,7 +2487,7 @@ fn partial_integral(c: &Construction, id: Id, parameter: u32) -> Option<Entry> {
 /// integration, even though its value is unknown until a function call.
 fn integral_constant(c: &Construction, b: &Builder, i: u32) -> bool {
     matches!(b.node(i), Node::Local(_, expr::Elem::Num))
-        || (!b.contains_var(i) && b.number_value(c, i).is_some())
+        || (!b.contains_var(c, i) && b.number_value(c, i).is_some())
 }
 
 /// One step of the integrator for the subtree at `i`, producing a node in
@@ -2674,7 +2674,7 @@ fn integrate_unary(c: &Construction, b: &mut Builder, op: Un, arg: u32, i: u32, 
         Un::Cbrt => root_rule(c, b, arg, Un::Cbrt, 4.0, 3.0),
         // GeoGebra resolves Length of a point or vector to a number object.
         // Like XCOORD and YCOORD, a constant length integrates to this times x.
-        Un::Length if b.contains_var(arg) => b.push(Node::Num(f64::NAN)),
+        Un::Length if b.contains_var(c, arg) => b.push(Node::Num(f64::NAN)),
         Un::X | Un::Y | Un::Length => {
             let var = b.push(Node::Var);
             b.push(Node::Bin(Bin::Mul, i, var))
@@ -2781,7 +2781,7 @@ fn integrate_binary(
         }
         Bin::Pow => {
             // x^c
-            if b.node(a) == Node::Var && !b.contains_var(d) {
+            if b.node(a) == Node::Var && !b.contains_var(c, d) {
                 return match b.number_value(c, d).filter(|v| v.is_finite()) {
                     Some(index) => {
                         if is_zero(index + 1.0) {
@@ -2798,7 +2798,7 @@ fn integrate_binary(
                 };
             }
             // c^x (the chain stops here: any other exponent is unhandled)
-            if !b.contains_var(a) {
+            if !b.contains_var(c, a) {
                 if b.node(d) == Node::Var {
                     return match b.number_value(c, a).filter(|v| v.is_finite()) {
                         Some(base) => {
@@ -2818,7 +2818,7 @@ fn integrate_binary(
                 return nan(b);
             }
             // u^c with u linear in x
-            if !b.contains_var(d) {
+            if !b.contains_var(c, d) {
                 if let Some(index) = b.number_value(c, d).filter(|v| v.is_finite()) {
                     if let Some(coeff) = linear_coefficient(c, b, a) {
                         if is_equal(index, -1.0, crate::tol::STANDARD_PRECISION) {
@@ -2875,12 +2875,12 @@ fn linear_coefficient(c: &Construction, b: &Builder, i: u32) -> Option<f64> {
         return Some(factor);
     }
     if let Node::Bin(Bin::Mul, l, r) = b.node(ev) {
-        if b.node(l) == Node::Var && !b.contains_var(r) {
+        if b.node(l) == Node::Var && !b.contains_var(c, r) {
             if let Some(v) = b.number_value(c, r) {
                 return Some(v * factor);
             }
         }
-        if b.node(r) == Node::Var && !b.contains_var(l) {
+        if b.node(r) == Node::Var && !b.contains_var(c, l) {
             if let Some(v) = b.number_value(c, l) {
                 return Some(v * factor);
             }
@@ -2904,7 +2904,7 @@ fn linear_coefficient_div(c: &Construction, b: &Builder, i: u32) -> Option<f64> 
         }
     }
     if let Node::Bin(Bin::Div, l, r) = b.node(ev) {
-        if b.node(l) == Node::Var && !b.contains_var(r) {
+        if b.node(l) == Node::Var && !b.contains_var(c, r) {
             if let Some(v) = b.number_value(c, r) {
                 return Some(v * factor);
             }
@@ -3058,9 +3058,18 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
         // `Algo*DF` builds
         Node::Probability(..) => match expr::derivative::distribution_tree(c, b, i) {
             Some(root) => differentiate_node(c, b, root, depth + 1),
-            None => b.push(Node::Num(0.0)),
+            None => b.push(Node::Num(f64::NAN)),
         },
-        // MyDouble.derivative and every object leaf: the constant 0
+        // the function that `Sum` or `Product` makes is that of its terms
+        Node::Call(..) | Node::ListOp(..) if b.is_function_fold(c, i) => {
+            match b.unroll_fold(c, i) {
+                Some(terms) => differentiate_node(c, b, terms, depth + 1),
+                None => b.push(Node::Num(f64::NAN)),
+            }
+        }
+        // MyDouble.derivative and every object leaf: the constant 0; no
+        // rule for anything else that reads the variable
+        _ if b.contains_var(c, i) => b.push(Node::Num(f64::NAN)),
         _ => b.push(Node::Num(0.0)),
     }
 }
@@ -3157,10 +3166,10 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
             minus_one(b, t)
         }
         Un::Asin | Un::AsinD => {
-            // u' / sqrt(u^2 - 1)
+            // `u.square().subtractR(1)` is 1 - u^2: u' / sqrt(1 - u^2)
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let sqrt = b.push(Node::Un(Un::Sqrt, m));
             let d = du(b);
             b.push(Node::Bin(Bin::Div, d, sqrt))
@@ -3168,7 +3177,7 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         Un::Acos | Un::AcosD => {
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let sqrt = b.push(Node::Un(Un::Sqrt, m));
             let d = du(b);
             let t = b.push(Node::Bin(Bin::Div, d, sqrt));
@@ -3203,7 +3212,7 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         Un::Atanh => {
             let sq = u_squared(b, u);
             let one = one(b);
-            let m = b.push(Node::Bin(Bin::Sub, sq, one));
+            let m = b.push(Node::Bin(Bin::Sub, one, sq));
             let d = du(b);
             b.push(Node::Bin(Bin::Div, d, m))
         }
@@ -3261,12 +3270,12 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         }
         Un::Floor | Un::Ceil | Un::Round | Un::Not => b.push(Node::Num(0.0)),
         // CmdLength supplies a number object for a fixed point or vector.
-        Un::Length if !b.contains_var(u) => b.push(Node::Num(0.0)),
+        Un::Length if !b.contains_var(c, u) => b.push(Node::Num(0.0)),
         Un::X | Un::Y => {
             // x(A) / y(A): 0 unless the argument reads the function
             // variable, which the coordinate rules would have to expand
             // (not ported; GeoGebra logs and answers undefined)
-            if b.contains_var(u) {
+            if b.contains_var(c, u) {
                 nan(b)
             } else {
                 b.push(Node::Num(0.0))
@@ -3320,6 +3329,11 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
         // the derivative tree is `Dirac(u, fv)`: the delta of `u`, not
         // times `u'`
         Un::Dirac | Un::Heaviside => b.push(Node::Un(Un::Dirac, u)),
+        Un::LambertW => {
+            let function = b.push(Node::Un(op, u));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
+        }
         // everything else is outside these rules
         _ => nan(b),
     }
@@ -3329,6 +3343,16 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
 fn u_squared(b: &mut Builder, u: u32) -> u32 {
     let two = b.push(Node::Num(2.0));
     b.push(Node::Bin(Bin::Pow, u, two))
+}
+
+/// `(exp(W) + u)^(-1) u'` for the node `w` of `LambertW(u)` or
+/// `LambertW(u, branch)`.
+fn lambert_rule(b: &mut Builder, w: u32, u: u32, du: u32) -> u32 {
+    let exponential = b.push(Node::Un(Un::Exp, w));
+    let sum = rule_plus(b, exponential, u);
+    let minus_one = b.push(Node::Num(-1.0));
+    let reciprocal = b.push(Node::Bin(Bin::Pow, sum, minus_one));
+    rule_multiply(b, du, reciprocal)
 }
 
 /// `Derivative.get` of a binary operation; `u` and `v` are the operands.
@@ -3345,7 +3369,7 @@ fn differentiate_binary(
     let dv = |b: &mut Builder| differentiate_node(c, b, v, depth + 1);
     // `isNumberValue() && !contains(fv)`: a number object counts as a
     // number, with its current value
-    let is_number = |b: &Builder, i: u32| !b.contains_var(i) && b.number_value(c, i).is_some();
+    let is_number = |b: &Builder, i: u32| !b.contains_var(c, i) && b.number_value(c, i).is_some();
     match op {
         Bin::Add => {
             let l = du(b);
@@ -3380,7 +3404,7 @@ fn differentiate_binary(
                 let d = du(b);
                 rule_divide_simplify(b, d, v)
             } else if let Node::Bin(Bin::Pow, rl, rr) = b.node(v) {
-                if !b.contains_var(rr) {
+                if !b.contains_var(c, rr) {
                     // u / rl^rr: (u' rl - rl' u rr) / rl^(rr + 1)
                     let d_u = du(b);
                     let left = rule_multiply(b, rl, d_u);
@@ -3438,7 +3462,7 @@ fn differentiate_binary(
         }
         // `u' polygamma(n + 1, u)` for an order `n` that reads no variable
         Bin::Polygamma => {
-            if let Some(n) = b.number_value(c, u).filter(|_| !b.contains_var(u)) {
+            if let Some(n) = b.number_value(c, u).filter(|_| !b.contains_var(c, u)) {
                 let order = b.push(Node::Num(n + 1.0));
                 let polygamma = b.push(Node::Bin(Bin::Polygamma, order, v));
                 let d = dv(b);
@@ -3446,6 +3470,11 @@ fn differentiate_binary(
             } else {
                 nan(b)
             }
+        }
+        Bin::LambertW => {
+            let function = b.push(Node::Bin(op, u, v));
+            let d = du(b);
+            lambert_rule(b, function, u, d)
         }
         // comparisons and the boolean operations derive to 0
         Bin::Less | Bin::Greater | Bin::LessEqual | Bin::GreaterEqual => b.push(Node::Num(0.0)),
@@ -3556,7 +3585,7 @@ fn rule_power(b: &mut Builder, base: u32, exponent: u32) -> u32 {
 
 /// `Derivative.derivativePower`: the derivative of `u^v`.
 fn derivative_power(c: &Construction, b: &mut Builder, u: u32, v: u32, depth: u32) -> u32 {
-    if !b.contains_var(v) {
+    if !b.contains_var(c, v) {
         if let Some(exponent) = b.number_value(c, v) {
             // x^0 derives to 0
             if is_zero(exponent) {
@@ -3635,12 +3664,13 @@ fn derivative_constant_power(
 }
 
 /// Whether the subtree at `i` is a literal (`ExpressionNode.isConstant`):
-/// no object and no function application inside.
+/// no object, no function application and no variable of a fold inside.
 fn is_literal(b: &Builder, i: u32) -> bool {
     let mut stack = vec![i];
     while let Some(i) = stack.pop() {
         match b.node(i) {
             Node::Obj(_) | Node::Apply(..) | Node::FnName(_) | Node::Cmd(..) => return false,
+            Node::Num(_) if b.is_fold_number(i) => return false,
             node => stack.extend(crate::expr::children(&node)),
         }
     }
@@ -3666,34 +3696,14 @@ fn clone_with_subst(
             return s;
         }
     }
-    let node = src.node(i);
-    let child = |dst: &mut Builder, j: u32| clone_with_subst(dst, src, j, subst, depth + 1);
-    let node = match node {
-        Node::Un(op, a) => {
-            let a = child(dst, a);
-            Node::Un(op, a)
-        }
-        Node::Bin(op, a, d) => {
-            let a = child(dst, a);
-            let d = child(dst, d);
-            Node::Bin(op, a, d)
-        }
-        Node::If(mode, cond, then, rest) => {
-            let cond = child(dst, cond);
-            let then = child(dst, then);
-            let rest = if rest == u32::MAX {
-                u32::MAX
-            } else {
-                child(dst, rest)
-            };
-            Node::If(mode, cond, then, rest)
-        }
-        Node::Apply(f, a) => {
-            let a = child(dst, a);
-            Node::Apply(f, a)
-        }
-        other => other,
-    };
+    let node = dst.with_children(
+        src.node(i),
+        &|_, slot| src.node(slot),
+        &mut |dst: &mut Builder, child| {
+            Ok::<_, std::convert::Infallible>(clone_with_subst(dst, src, child, subst, depth + 1))
+        },
+    );
+    let Ok(node) = node;
     dst.push(node)
 }
 

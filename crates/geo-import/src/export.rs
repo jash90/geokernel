@@ -639,6 +639,13 @@ pub fn ggb<'a>(
                 ids[1..].sort_unstable();
             }
         }
+        // `MyXMLHandler` leaves out a command without a label.
+        if ids
+            .first()
+            .is_some_and(|&id| construction.awaits_first_label(id))
+        {
+            continue;
+        }
         // An empty cell an expression names is an undefined object of the
         // reference (`createSpreadsheetGeoElement`), saved before its reader.
         for &id in &ids {

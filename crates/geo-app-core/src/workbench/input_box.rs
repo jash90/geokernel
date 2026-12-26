@@ -94,7 +94,7 @@ impl Workbench {
             Kind::Angle if source.parse::<f64>().is_ok() => format!("{label} = ({source})°"),
             _ => format!("{label} = {source}"),
         };
-        self.outside_tool_use(|w| w.exec_lines_for_control(&[line], false, Some(field)))
+        self.outside_tool_use(|w| w.exec_lines_for_control(&[line], false, Some(field), false))
     }
 }
 

@@ -225,44 +225,29 @@ impl Regions {
 /// the notice, the tool hint and its close button, the error pill), as they
 /// were last painted: a press or a finger that lands on one of them belongs
 /// to the widget, never to the drawing. Each widget adds its rectangle when
-/// it is painted, into a fixed array, so keeping it costs a few stores a
-/// frame and nothing is allocated.
-#[derive(Clone, Copy, Debug)]
+/// it is painted; the room is kept from frame to frame.
+#[derive(Clone, Debug)]
 pub struct Overlays {
-    rects: [Rect; Overlays::MAX],
-    len: usize,
+    rects: Vec<Rect>,
 }
 
 impl Overlays {
-    /// Room for every widget over the drawing (eleven at most today).
-    pub const MAX: usize = 16;
-
     pub const fn new() -> Overlays {
-        Overlays {
-            rects: [Rect::ZERO; Overlays::MAX],
-            len: 0,
-        }
+        Overlays { rects: Vec::new() }
     }
 
     /// Starts a new frame of widgets.
     pub fn clear(&mut self) {
-        self.len = 0;
+        self.rects.clear();
     }
 
     pub fn add(&mut self, rect: Rect) {
-        debug_assert!(
-            self.len < Self::MAX,
-            "more widgets over the drawing than room"
-        );
-        if let Some(slot) = self.rects.get_mut(self.len) {
-            *slot = rect;
-            self.len += 1;
-        }
+        self.rects.push(rect);
     }
 
     /// Whether `p` is on one of the widgets.
     pub fn contains(&self, p: Point) -> bool {
-        self.rects[..self.len].iter().any(|r| r.contains(p))
+        self.rects.iter().any(|r| r.contains(p))
     }
 }
 

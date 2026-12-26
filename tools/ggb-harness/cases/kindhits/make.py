@@ -130,6 +130,10 @@ case("implicit", ["c: (x^2 + y^2 - 4)((x - 3)^2 + (y - 1)^2) = 0"], "c",
 case("list", ["f(x) = x^2", "w = Dilate({f}, 2, (1, 1))"], "w",
      "anonymous function in a transformed list")
 
+# Two curves without a coefficient matrix.
+case("tracebudget", ["c: sin(x^2 + y^2) = cos(x y)"], "c", "waves crossing a hyperbola pattern")
+case("tracebudget", ["c: sin(x^2) + cos(y^2) = sin(x) cos(y)"], "c", "waves of squares")
+
 out = pathlib.Path(__file__).with_name("inputs.json")
 out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n")
 print(f"{out}: {len(CASES)} cases")

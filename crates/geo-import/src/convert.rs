@@ -22,7 +22,7 @@ use geo_kernel::kernel::control::{
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
 use geo_kernel::kernel::text::{TextFont, TextOverrides, TextPosition};
 use geo_kernel::kernel::tools::{find, Tools};
-use geo_kernel::kernel::{Def, DrawingStyle};
+use geo_kernel::kernel::{Def, DrawingStyle, EquationForm};
 use geo_kernel::script::equation::Style as EquationStyle;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::{
@@ -1275,24 +1275,30 @@ impl Converter {
                     );
                 }
                 let rhs = format!("If({})", inputs.join(", "));
-                let result = if let Some(el) = element {
-                    expression_kind(&el.kind).and_then(|kind| {
-                        let rhs = match (kind, variables) {
-                            (Kind::Function | Kind::FunctionNVar, Some(parameters)) => {
-                                if !parameters.split(',').all(|name| is_label(name.trim())) {
-                                    return Err(
-                                        "unsupported function parameter in saved command".into()
-                                    );
-                                }
+                // `AlgoIf` gives a copy of any element, also of one that no
+                // expression makes: an arc or a polygon.
+                let kind = element.and_then(|el| expression_kind(&el.kind).ok());
+                let result = match (kind, variables) {
+                    (None, _) => {
+                        expression_line(&rhs).map(|rhs| (format!("{label} = {rhs}"), None))
+                    }
+                    (Some(Kind::Function | Kind::FunctionNVar), Some(parameters))
+                        if !parameters.split(',').all(|name| is_label(name.trim())) =>
+                    {
+                        Err("unsupported function parameter in saved command".into())
+                    }
+                    (Some(kind), variables) => {
+                        let rhs = match variables {
+                            Some(parameters)
+                                if matches!(kind, Kind::Function | Kind::FunctionNVar) =>
+                            {
                                 format!("{label}({parameters}) = {rhs}")
                             }
                             _ => rhs,
                         };
                         object_expression(&self.kernel, label, kind, &rhs)
                             .map(|line| (line, Some(kind)))
-                    })
-                } else {
-                    expression_line(&rhs).map(|rhs| (format!("{label} = {rhs}"), None))
+                    }
                 };
                 return self.accept_expression(label, name, result, None);
             }
@@ -1390,12 +1396,13 @@ impl Converter {
     }
 
     /// Runs a line on the scratch construction. The line is accepted only when
-    /// it creates exactly the objects the file has for it. The outer error is
-    /// a bug: a line the kernel refused that nevertheless changed it, or
-    /// created other objects than it was told to (the forms the importer
-    /// writes cannot, and are checked before the run).
+    /// it creates exactly the objects the file has for it. A line that makes
+    /// other ones is taken back: how many a command gives can depend on more
+    /// than the file tells. The outer error is a bug: a line the kernel
+    /// refused that nevertheless changed it.
     fn run(&mut self, line: &str, expected: &[String]) -> Result<Result<(), String>, ImportError> {
         let before = self.kernel.len();
+        let start = self.kernel.checkpoint();
         let vacancies: BTreeSet<_> = expected
             .iter()
             .filter(|label| {
@@ -1443,9 +1450,17 @@ impl Converter {
                 );
                 Ok(Ok(()))
             }
-            Ok(_) => Err(ImportError::Internal(format!(
-                "`{line}` created {created} objects, expected {expected:?}"
-            ))),
+            Ok(_) => {
+                let reason = format!("`{line}` created {created} objects, expected {expected:?}");
+                // A cell that was filled cannot be emptied again.
+                if !vacancies.is_empty() || self.kernel.rollback(start).is_err() {
+                    return Err(ImportError::Internal(reason));
+                }
+                let kernel = &self.kernel;
+                self.constants_made
+                    .retain(|label| kernel.id(label).is_some());
+                Ok(Err(reason))
+            }
             Err(e) if self.kernel.len() == before => Ok(Err(e)),
             Err(e) => Err(ImportError::Internal(format!(
                 "`{line}` failed ({e}) after it had created objects"
@@ -2058,22 +2073,114 @@ impl Converter {
                     self.tangent_names(&call, outputs).join(", ")
                 )
             }
+            // This program names the first of the points and leaves out the
+            // others.
+            count
+                if outputs.len() == 1
+                    && matches!(name, "Intersect" | "Root" | "Roots")
+                    && (count.is_some() || lowered)
+                    && !matches!(count, Some(Ok(0 | 1))) =>
+            {
+                let count = count.and_then(Result::ok).unwrap_or(1);
+                self.single_point_line(&call, count, &outputs[0], elements)?
+            }
             // A command that makes several objects: every output gets its label.
             Some(_) => format!("{{{}}} = {call}", outputs.join(", ")),
             None if outputs.len() == 1 => format!("{} = {call}", outputs[0]),
-            None if lowered => format!("{{{}}} = {call}", outputs.join(", ")),
-            None => {
-                return Err(format!(
-                    "the file lists {} outputs, the kernel makes one object for this command",
-                    outputs.len()
-                ))
-            }
+            None => match self.image_line(name, &call, outputs) {
+                Some(line) => line,
+                None if lowered => format!("{{{}}} = {call}", outputs.join(", ")),
+                None => {
+                    return Err(format!(
+                        "the file lists {} outputs, the kernel makes one object for this command",
+                        outputs.len()
+                    ))
+                }
+            },
         };
         Ok(vec![Step {
             line,
             labels: labelled,
             auto: false,
         }])
+    }
+
+    /// The line of a command that is known to make one object and still has
+    /// several outputs in the file: this program saves the image of a polygon
+    /// or polyline as one command with its vertices and sides. `None` when no
+    /// line gives just the objects of the file. A rigid copy has a free
+    /// vertex, whose place the line cannot tell.
+    fn image_line(&mut self, name: &str, call: &str, outputs: &[String]) -> Option<String> {
+        if name == "RigidPolygon" {
+            return None;
+        }
+        // Not every image takes names; its own ones may be those of the file.
+        let lines = [
+            format!("{{{}}} = {call}", outputs.join(", ")),
+            format!("{} = {call}", outputs[0]),
+        ];
+        lines.into_iter().find(|line| {
+            let start = self.kernel.checkpoint();
+            let before = self.kernel.len();
+            let made = self
+                .kernel
+                .with_explicit_labels(|kernel| exec(kernel, line))
+                .is_ok_and(|_| {
+                    let ids = self.kernel.ids_from(before);
+                    let labels = ids.map(|id| self.kernel.label(id));
+                    // A number in the command is an object without a name.
+                    labels
+                        .filter(|label| !label.starts_with('\0'))
+                        .eq(outputs.iter().map(String::as_str))
+                });
+            // A refused line leaves nothing behind.
+            (self.kernel.len() == before || self.kernel.rollback(start).is_ok()) && made
+        })
+    }
+
+    /// The line of an intersection or of roots with one name for `count` or
+    /// more points. The name goes to a point that is there, wherever the file
+    /// has it. Several points would each get a name: then it goes to the one
+    /// where the file has it.
+    fn single_point_line(
+        &mut self,
+        call: &str,
+        count: usize,
+        label: &str,
+        elements: &BTreeMap<&str, &Element>,
+    ) -> Result<String, String> {
+        let line = format!("{label} = {call}");
+        let (mut slot, mut count) = (0, count);
+        // A blank cell that is filled cannot be emptied again.
+        if self.kernel.id(label).is_none() {
+            let (before, start) = (self.kernel.len(), self.kernel.checkpoint());
+            let made = self
+                .kernel
+                .with_explicit_labels(|kernel| exec(kernel, &line));
+            let mut points: Vec<_> = self.kernel.ids_from(before).collect();
+            points.retain(|&id| !self.kernel.label(id).starts_with('\0'));
+            let saved = elements.get(label).and_then(|el| coords3(el));
+            let is_there = |&id: &Id| match (self.kernel.value(id), saved) {
+                (Value::Point { x, y }, Some([u, v, w])) => {
+                    same_coordinate(u, x * w) && same_coordinate(v, y * w)
+                }
+                _ => false,
+            };
+            let at = points.iter().position(is_there).unwrap_or(0);
+            let alone = matches!(points[..], [id] if self.kernel.label(id) == label);
+            self.kernel.rollback(start).map_err(|e| e.to_string())?;
+            made?;
+            if alone {
+                return Ok(line);
+            }
+            // Only the points that are there now were made.
+            let slots = initial_output_slots(&self.kernel, call).unwrap_or_default();
+            let mut there = (0..slots.len()).filter(|&n| slots[n]);
+            slot = there.nth(at).unwrap_or(at);
+            count = count.max(points.len()).max(slot + 1);
+        }
+        let (skipped, rest) = (", ".repeat(slot), ", ".repeat(count - 1 - slot));
+        Ok(format!("{{{skipped}{label}{rest}}} = {call}"))
     }
 
     /// The names of the common tangents of two conics with an empty one for
@@ -2083,7 +2190,9 @@ impl Converter {
     fn tangent_names(&self, call: &str, outputs: &[String]) -> Vec<String> {
         let slots = initial_output_slots(&self.kernel, call).unwrap_or_default();
         if slots.iter().filter(|&&defined| defined).count() != outputs.len() {
-            return outputs.to_vec();
+            let mut names = outputs.to_vec();
+            names.resize(outputs.len().max(4), String::new());
+            return names;
         }
         let mut names = outputs.iter().cloned();
         let name = |defined| if defined { names.next() } else { None };
@@ -2611,9 +2720,18 @@ impl Converter {
             }
             return Ok(());
         }
-        if let Some(exp) = expression.filter(|exp| !has_saved_literal(el, exp)) {
+        // `(?, ?)` leaves a free object too, which can take a value.
+        let typed_undefined = expression.is_some_and(|exp| exp.trim() == "(?, ?)")
+            && matches!(el.kind.as_str(), "point" | "vector")
+            && el.coords.as_ref().is_none_or(|c| has_nan(c));
+        if let Some(exp) = expression.filter(|exp| !typed_undefined && !has_saved_literal(el, exp))
+        {
             let result = expression_kind(&el.kind).and_then(|kind| {
-                object_expression(&self.kernel, &el.label, kind, exp).map(|line| (line, Some(kind)))
+                let line = match self.typed_function_line(&el.label, kind, exp) {
+                    Some(line) => line,
+                    None => object_expression(&self.kernel, &el.label, kind, exp)?,
+                };
+                Ok((line, Some(kind)))
             });
             return self.accept_expression(&el.label, &el.kind, result, Some((el, exp)));
         }
@@ -2621,6 +2739,11 @@ impl Converter {
             return Ok(());
         }
         match self.free_object(el)? {
+            // Without a square term the equation would make a line.
+            Ok(line) if el.kind == "conic" => {
+                let made = Ok((line, Some(Kind::Conic)));
+                return self.accept_expression(&el.label, &el.kind, made, None);
+            }
             Ok(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
                 Ok(()) => self.out.script.push(line),
                 Err(e) => self.skip(&el.label, &el.kind, e),
@@ -2631,9 +2754,30 @@ impl Converter {
                     .contains(&el.label)
                     .then(|| crate::tools::sample(el))
                     .flatten();
-                match sample {
+                let undefined = sample.is_none();
+                // The reader finds the object and has nothing to set on it.
+                if undefined
+                    && self.redefining.is_some()
+                    && matches!(el.kind.as_str(), "point" | "list")
+                    && el.coords.is_none()
+                {
+                    return Ok(());
+                }
+                match sample.or_else(|| undefined_object(el, typed_undefined)) {
                     Some(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
-                        Ok(()) => self.out.script.push(line),
+                        Ok(()) => {
+                            self.out.script.push(line);
+                            // A free point or vector keeps no expression: its
+                            // value is taken away once it is there.
+                            if undefined && matches!(el.kind.as_str(), "point" | "vector") {
+                                let label = el.label.clone();
+                                let property = Property::UndefinedValue { label };
+                                property
+                                    .apply(&mut self.kernel)
+                                    .map_err(ImportError::Internal)?;
+                                self.out.script.push(property.to_string());
+                            }
+                        }
                         Err(e) => self.skip(&el.label, &el.kind, e),
                     },
                     None => self.skip(&el.label, &el.kind, reason),
@@ -2641,6 +2785,37 @@ impl Converter {
             }
         }
         Ok(())
+    }
+
+    /// The line of a function that the file holds as the equation the user
+    /// typed, `f: y = sin(x)` or `f: z = x y`. The file says that it is a
+    /// function (`setForceFunction`): an equation that alone would make
+    /// another object, as `y = x^2`, is written with a signature.
+    fn typed_function_line(&mut self, label: &str, kind: Kind, exp: &str) -> Option<String> {
+        let at = defining_equals(exp).filter(|_| is_label(label))?;
+        let side = exp[..at].trim();
+        let side = side
+            .strip_prefix(label)
+            .and_then(|side| side.trim_start().strip_prefix(':'))
+            .map_or(side, str::trim);
+        let body = expression_line(&exp[at + 1..]).ok()?;
+        match (kind, side) {
+            (Kind::Function, "y") => {}
+            (Kind::FunctionNVar, "z") => return Some(format!("{label}(x, y) = {body}")),
+            _ => return None,
+        }
+        let typed = format!("{label}: y = {body}");
+        let (before, start) = (self.kernel.len(), self.kernel.checkpoint());
+        let function = matches!(exec(&mut self.kernel, &typed),
+            Ok(Some(id)) if self.kernel.kind(id) == Kind::Function);
+        if self.kernel.len() != before {
+            self.kernel.rollback(start).ok()?;
+        }
+        Some(if function {
+            typed
+        } else {
+            format!("{label}(x) = {body}")
+        })
     }
 
     /// `handleUserInput`: an independent implicit curve is defined by the
@@ -2676,11 +2851,20 @@ impl Converter {
 
     fn record_element(&mut self, el: &Element, expression: Option<&str>) {
         if let Some(id) = self.kernel.id(&el.label) {
-            if let Some(form) = el
-                .equation_form
-                .as_ref()
-                .filter(|form| self.kernel.equation_form(id) != Some(*form))
-            {
+            // A conic that has no definition any more shows the equation of
+            // its coefficients (`GeoConicND.toValueString`).
+            let implicit = EquationForm::Implicit;
+            let saved = match &el.equation_form {
+                None | Some(EquationForm::User)
+                    if el.kind == "conic"
+                        && expression.is_none()
+                        && matches!(self.kernel.def(id), Def::Equation(_)) =>
+                {
+                    Some(&implicit)
+                }
+                form => form.as_ref(),
+            };
+            if let Some(form) = saved.filter(|form| self.kernel.equation_form(id) != Some(*form)) {
                 let line = EquationStyle {
                     label: &el.label,
                     form: form.clone(),
@@ -3317,6 +3501,7 @@ impl Converter {
                                         | Kind::Function
                                         | Kind::List
                                         | Kind::Curve
+                                        | Kind::Boolean
                                 )
                             ) || matches!(self.kernel.def(id), Def::Conditional { .. })
                                 || !self.kernel.tools().is_empty())
@@ -3523,10 +3708,55 @@ impl Converter {
                 .as_ref()
                 .map(|s| format!("{label} = {}", text_literal(s)))
                 .ok_or_else(|| "the text has no saved expression or value".into()),
-            "conic" => Err("a conic that no command made: the kernel only has circles".into()),
+            // Dragging a conic leaves only its matrix (`GeoConicND.translate`).
+            "conic" => matrix6(el)
+                .filter(|matrix| matrix.iter().any(|v| v.abs() > 1e-8))
+                .map(|matrix| crate::tools::conic_line(label, matrix))
+                .ok_or_else(|| "the matrix of the conic is not finite or 0".into()),
             other => Err(unsupported_element(other)),
         })
     }
+}
+
+fn has_nan(texts: &[String]) -> bool {
+    texts.iter().any(|text| text.trim() == "NaN")
+}
+
+/// The line of an object that the file has without a value, as a script
+/// (`SetValue(A, ?)`) or an update of the view left it.
+/// `typed` is a point or vector whose expression is `(?, ?)`.
+fn undefined_object(el: &Element, typed: bool) -> Option<String> {
+    use crate::xml::java_double;
+    use geo_kernel::spreadsheet::Address;
+    let label = el.label.as_str();
+    let coords = el.coords.as_ref();
+    Some(match el.kind.as_str() {
+        // A vector and a cell are saved with their definition: it must not be
+        // the value that they have for a moment here.
+        // `new GeoPoint` is undefined until it gets coordinates.
+        "point" if typed || coords.is_none_or(|c| has_nan(c)) => {
+            if typed || Address::parse(label).is_some() {
+                format!("{label} = $saved($point(0, 0), (?, ?))")
+            } else if is_vector_label(label) {
+                format!("{label} = $point(0, 0)")
+            } else {
+                format!("{label} = (0, 0)")
+            }
+        }
+        "vector" if typed || coords.is_some_and(|c| has_nan(c)) => {
+            format!("{label} = $saved($vector(0, 0), (?, ?))")
+        }
+        "line" if coords.is_some_and(|c| has_nan(c)) => {
+            format!("{label}: (?) * x + (?) * y = ?")
+        }
+        // `GeoConicND.checkDefined`: a number is not finite or all are 0
+        "conic" if el.matrix.as_ref()?.iter().all(|v| java_double(v).is_some()) => {
+            format!("{label}: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0")
+        }
+        // An undefined list has no definition.
+        "list" => format!("{label} = If(false, {{}})"),
+        _ => return None,
+    })
 }
 
 fn boolean_value(element: Option<&Element>) -> &'static str {

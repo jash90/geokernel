@@ -237,16 +237,19 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, places: &Places) {
     graphics(app, ui, places, titles);
     dividers(app, ui, places);
     frames::show(app, ui.ctx());
-    ask_over_graphics(app, ui.ctx(), places);
+    notices_over_graphics(app, ui.ctx(), places);
 }
 
-/// Asks about the scripts over the graphics view when no other view is open:
-/// the others show the question themselves (`app::file_notices`).
-fn ask_over_graphics(app: &mut App, ctx: &egui::Context, places: &Places) {
-    let asks = |id: i32| {
+/// The question about the scripts and the errors of files over the graphics
+/// view when no other view is open: the others show them themselves
+/// (`app::file_notices`).
+fn notices_over_graphics(app: &mut App, ctx: &egui::Context, places: &Places) {
+    let shows = |id: i32| {
         ViewId::of_panel(id).is_none() && (places.panel(id).is_some() || frames::has_frame(app, id))
     };
-    if !crate::app::asks_for_scripts(app) || dock::PANELS.into_iter().any(asks) {
+    let any =
+        crate::app::asks_for_scripts(app) || app.save_error.is_some() || app.load_error.is_some();
+    if !any || dock::PANELS.into_iter().any(shows) {
         return;
     }
     let mut over = app.regions.graphics;
@@ -254,10 +257,10 @@ fn ask_over_graphics(app: &mut App, ctx: &egui::Context, places: &Places) {
         // the active view has a window of its own
         over = places.panels.first().map_or(over, |(_, rect)| *rect);
     }
-    egui::Area::new(Id::unique("script_question"))
+    egui::Area::new(Id::unique("file_notices"))
         .fixed_pos(over.egui().min)
         .show(ctx, |ui| {
-            egui::Frame::popup(ui.style()).show(ui, |ui| crate::app::script_consent(app, ui))
+            egui::Frame::popup(ui.style()).show(ui, |ui| crate::app::file_notices(app, ui))
         });
 }
 

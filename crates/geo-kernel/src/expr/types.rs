@@ -64,6 +64,123 @@ impl State {
     }
 }
 
+/// The type of node `i` as an operand: a segment, a polygon, a polyline, an
+/// arc and a sector are numbers (`GeoNumberValue`), their length or area.
+pub(super) fn operand_type(c: &Construction, nodes: &[Node], i: usize, ty: Ty) -> Ty {
+    match (nodes[i], ty) {
+        (Node::Obj(id), Ty::Object)
+            if matches!(
+                c.kind(id),
+                Kind::Segment | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
+            ) =>
+        {
+            Ty::Num(0)
+        }
+        (_, ty) => ty,
+    }
+}
+
+/// Whether node `i` is an arc or a sector. As a branch of an `If` that reads
+/// `x`, or compared with `x`, the reference takes the graph of its conic.
+fn is_arc(c: &Construction, nodes: &[Node], i: usize) -> bool {
+    matches!(nodes[i], Node::Obj(id) if matches!(c.kind(id), Kind::Arc | Kind::Sector))
+}
+
+/// Whether node `i` is a comparison, a logic operator or `!`. With a list it
+/// gives a list, which keeps numbers in place of its booleans when an object
+/// is read (see [`member_test_type`]), and is still an operand of logic.
+pub(super) fn is_member_test(nodes: &[Node], i: usize) -> bool {
+    match nodes[i] {
+        Node::Bin(op, ..) => op.is_comparison() || op.is_logic(),
+        Node::Un(op, _) => op == Un::Not,
+        _ => false,
+    }
+}
+
+/// Whether the tree at `i` is made of constants only, so that the list it
+/// gives is no `AlgoDependentListExpression`.
+pub(super) fn is_independent(nodes: &[Node], i: u32) -> bool {
+    let node = nodes[i as usize];
+    let constant = matches!(
+        node,
+        Node::Num(_)
+            | Node::MinusOne
+            | Node::Degree
+            | Node::AngleLiteral(_)
+            | Node::Bool(_)
+            | Node::List(..)
+            | Node::Item(_)
+            | Node::Un(..)
+            | Node::Bin(..)
+    ) && !matches!(node, Node::Bin(op, ..) if op.is_command());
+    constant && super::children(&node).all(|child| is_independent(nodes, child))
+}
+
+/// Whether the list at `i` has only numbers, booleans and lists of them, at
+/// every depth. The type of a list of lists does not tell.
+fn holds_numbers(c: &Construction, nodes: &[Node], tys: &[Ty], i: usize) -> bool {
+    let number = |kind| matches!(kind, Kind::Number | Kind::Angle | Kind::Boolean);
+    let holds = |i: u32| holds_numbers(c, nodes, tys, i as usize);
+    match (nodes[i], tys[i]) {
+        (_, Ty::Num(_) | Ty::Bool | Ty::List(Elem::Num | Elem::Bool | Elem::Empty)) => true,
+        // the slots hold the members of the inner lists too
+        (Node::Obj(id) | Node::ItemObject(id), _) => {
+            number(c.kind(id))
+                || c.kind(id) == Kind::List
+                    && super::list_slots(c, id).is_some_and(|slots| {
+                        slots.iter().all(|s| s.kind == Kind::List || number(s.kind))
+                    })
+        }
+        (Node::List(..) | Node::Item(_) | Node::Bin(..) | Node::Un(..), _) => {
+            super::children(&nodes[i]).all(holds)
+        }
+        (Node::Seq(member, ..), _) => holds(member),
+        _ => false,
+    }
+}
+
+/// `MyList.apply` for `<`, `<=`, `>`, `>=` and the logic operators: member by
+/// member, or every member with the other operand. The members are booleans
+/// in a constant list, and the numbers 1 and 0 in a list that depends on an
+/// object (`MyBoolean` is a `NumberValue`).
+fn member_test_type(
+    c: &Construction,
+    nodes: &[Node],
+    tys: &[Ty],
+    op: Bin,
+    operands: [(usize, Ty); 2],
+) -> Result<Ty, String> {
+    let logic = op.is_logic();
+    let mut nested = false;
+    let mut members = [Ty::Bool; 2];
+    for (member, (i, ty)) in members.iter_mut().zip(operands) {
+        *member = match ty {
+            Ty::List(Elem::Empty) if logic => Ty::Bool,
+            Ty::List(Elem::Num) if logic && is_member_test(nodes, i) => Ty::Bool,
+            Ty::List(Elem::List) if !logic && holds_numbers(c, nodes, tys, i) => {
+                nested = true;
+                Ty::Num(0)
+            }
+            Ty::List(elem) => ty_of(elem)?,
+            ty => ty,
+        };
+        if !logic && !matches!(member, Ty::Num(_) | Ty::Bool) {
+            return Err("only numbers can be ordered".into());
+        }
+    }
+    scalar_binary_type(op, members[0], members[1])?;
+    Ok(Ty::List(if nested {
+        Elem::List
+    } else if operands
+        .iter()
+        .all(|&(i, _)| is_independent(nodes, i as u32))
+    {
+        Elem::Bool
+    } else {
+        Elem::Num
+    }))
+}
+
 /// What `check` returns: the type, depth, cost and variable count of every
 /// node, in the order of the arena.
 pub(crate) type Checked = (Vec<Ty>, Vec<u32>, Vec<u64>, Vec<u64>);
@@ -433,7 +550,7 @@ fn type_node(
         Node::FnName(_) => return Err("a function name needs an argument".into()),
         Node::Tuple(a, b) | Node::Polar(a, b) => {
             let (a, b) = (a as usize, b as usize);
-            let coords = [state.tys[a], state.tys[b]];
+            let coords = [a, b].map(|i| operand_type(c, nodes, i, state.tys[i]));
             let scalar = |ty| matches!(ty, Ty::Num(_) | Ty::Bool);
             let numeric_list = |ty| {
                 matches!(
@@ -460,18 +577,23 @@ fn type_node(
         }
         Node::Un(op, a) => {
             let a = a as usize;
-            // A segment is a number, its length (see `Node::Bin` below).
-            let ta = match (nodes[a], state.tys[a]) {
-                (_, Ty::Object)
+            let ta = match state.tys[a] {
+                Ty::Object
                     if matches!(op, Un::X | Un::Y | Un::Z) && is_line(c, nodes, a as u32) =>
                 {
                     Ty::Vec
                 }
-                (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
-                (_, t) => t,
+                Ty::List(Elem::Num) if op == Un::Not && is_member_test(nodes, a) => {
+                    Ty::List(Elem::Bool)
+                }
+                t => operand_type(c, nodes, a, t),
+            };
+            let ty = match unary_type(op, ta)? {
+                Ty::List(Elem::Bool) if !is_independent(nodes, a as u32) => Ty::List(Elem::Num),
+                ty => ty,
             };
             (
-                unary_type(op, ta)?,
+                ty,
                 1 + state.depth[a],
                 state.cost[a].saturating_add(1),
                 state.vars[a],
@@ -483,24 +605,18 @@ fn type_node(
                 // GeoGebra rejects `Mod(x, 3)` in a function
                 return Err("a command cannot take `x`".into());
             }
-            // A segment is a number, its length (`GeoSegment` is a
-            // `NumberValue`); `==` and `!=` also compare geometric objects
+            // `==` and `!=` also compare geometric objects
             // (`ExpressionNode.isEqual`).
             let equality = matches!(op, Bin::Equal | Bin::NotEqual);
-            let operand = |i: usize| match (nodes[i], state.tys[i]) {
-                (Node::Obj(id), Ty::Object) if c.kind(id) == Kind::Segment => Ty::Num(0),
-                (Node::Obj(id), Ty::Object)
-                    if equality
-                        && matches!(
-                            c.kind(id),
-                            Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
-                        ) =>
-                {
-                    Ty::Num(0)
-                }
-                (_, t) => t,
-            };
+            let operand = |i: usize| operand_type(c, nodes, i, state.tys[i]);
             let (ta, tb) = (operand(a), operand(b));
+            if op.is_comparison()
+                && !equality
+                && (is_arc(c, nodes, a) && state.vars[b] > 0
+                    || is_arc(c, nodes, b) && state.vars[a] > 0)
+            {
+                return Err("an arc cannot be compared with `x`".into());
+            }
             // `CmdMod` and `CmdDiv` take two numbers or two polynomials,
             // never a list
             if matches!(op, Bin::Mod | Bin::IntDiv)
@@ -537,6 +653,11 @@ fn type_node(
             } else if equality && (ta == Ty::Object || tb == Ty::Object) && simple(ta) && simple(tb)
             {
                 Ty::Bool
+            } else if !equality
+                && (op.is_comparison() || op.is_logic())
+                && [ta, tb].iter().any(|t| matches!(t, Ty::List(_)))
+            {
+                member_test_type(c, nodes, &state.tys, op, [(a, ta), (b, tb)])?
             } else {
                 binary_type(op, ta, tb)?
             };
@@ -715,14 +836,20 @@ fn type_node(
                 // `CmdIf`: `argErr` for a condition that is no boolean
                 return Err("the condition of `If` must be a boolean".into());
             }
+            let branch = |i: usize| match mode {
+                IfMode::Else | IfMode::List | IfMode::ListNext if !is_arc(c, nodes, i) => {
+                    operand_type(c, nodes, i, state.tys[i])
+                }
+                _ => state.tys[i],
+            };
             let (ty, d, k, v) = if rest == NONE {
-                (state.tys[then], 0, 0, 0)
+                (branch(then), 0, 0, 0)
             } else {
                 let r = rest as usize;
                 let ty = match mode {
                     IfMode::Algo => conditional_type(nodes, &state.tys, then, r),
                     IfMode::AlgoNext => state.tys[then],
-                    _ => join(state.tys[then], state.tys[r])?,
+                    _ => join(branch(then), branch(r))?,
                 };
                 (ty, state.depth[r], state.cost[r], state.vars[r])
             };
@@ -816,7 +943,8 @@ fn type_node(
             } else {
                 // a point or a vector is evaluated to its first coordinate
                 // (`evaluateDouble`), so `f((3, 4))` is `f(3)`
-                if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                let argument = operand_type(c, nodes, a, state.tys[a]);
+                if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                     return Err("a function takes a number".into());
                 }
                 // A direct line call samples its cached coefficients once.
@@ -1259,7 +1387,9 @@ fn type_node(
                 (Ty::Vec, 1 + md, mk, mv)
             } else if matches!(ty, Ty::Function | Ty::Object) {
                 for arg in args {
-                    if !matches!(state.tys[arg as usize], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                    let arg = arg as usize;
+                    let argument = operand_type(c, nodes, arg, state.tys[arg]);
+                    if !matches!(argument, Ty::Num(_) | Ty::Bool | Ty::Vec) {
                         return Err("a function takes a number".into());
                     }
                 }
@@ -1809,7 +1939,6 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         // `ExpressionNode.isEqual`: two lists by their elements
         // (`MyList.isEqual`), a list and another value are not equal
         _ if matches!(op, Bin::Equal | Bin::NotEqual) => Ok(Ty::Bool),
-        _ if op.is_comparison() || op.is_logic() => Err("comparing lists is not supported".into()),
         // `MyList.apply`: element by element, or every element with the
         // other operand
         _ if matches!(a, Ty::List(Elem::List)) || matches!(b, Ty::List(Elem::List)) => {

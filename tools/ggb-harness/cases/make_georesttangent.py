@@ -78,4 +78,13 @@ cases.case(
     [mv("A", 1, 2), mv("A", -1, 1)],
 )
 
+# Functions whose slope has the sign of the function.
+for body in ("cosh(x)", "sec(x)", "3cosh(x / 3)", "sech(x) + csch(x + 3)"):
+    cases.case(
+        "hyperbolic",
+        [f"f(x) = {body}", "s = 1", "t = Tangent(s, f)", "A = (2, 0)", "u = Tangent((-0.5, 0), f)",
+         "d = Distance(A, f)", "C = ClosestPoint(f, A)", "m = Slope(t)"],
+        [setn("s", -1), setn("s", 0), mv("A", 3, 1), mv("A", 0.5, 4)],
+    )
+
 cases.write()

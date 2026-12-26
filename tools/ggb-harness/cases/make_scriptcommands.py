@@ -6,7 +6,7 @@ the input bar, so it is also what a typed scripting command does.
 """
 
 from caselib import Cases
-from scriptlib import look, run
+from scriptlib import click, look, run, script
 
 cases = Cases("scriptcommands")
 
@@ -98,5 +98,11 @@ cases.case("setvalueboolean", ["b = true"], [
     run("SetValue(b, 2)"),
     run("SetValue(b, true)"),
 ])
+
+# == Undo and redo of a script that clears a cell range
+# The cells of the range are made by lines, because a snapshot does not list a cell again that came back.
+CELLS = [run("A2 = 3"), run("A3 = 4"), run("s = Sum(A1:A3)"), script("P", "click", "Delete(A2:A3)"), click("P")]
+cases.case("rangeundo", ["A1 = 2", "P = (1, 1)"], CELLS + UNDO[:1] + [run("t = A2 + A3")])
+cases.case("rangeundo", ["A1 = 2", "P = (1, 1)"], CELLS + UNDO + UNDO[:1] + [run("t = A2 + A3")])
 
 cases.write()

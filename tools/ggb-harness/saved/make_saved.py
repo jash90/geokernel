@@ -1691,6 +1691,93 @@ template_case(filled, [], selected=["p", "k"], archive=True, **pictures,
               after=["SetImage(q2, p)", "SetImage(q3, k)", "SetImage(q1, k)",
                      "SetImage(k, o)", "SetImage(q4, k)"])
 
+# Files that are opened again: images of polygons and polylines.
+points = ["A = (0, 0)", "B = (4, 0)", "C = (3, 2)", "D = (1, 5)", "E = (6, 3)"]
+images = [f"{label} = {command}" for label, command in (
+    ("m", "Mirror({}, g)"), ("n", "Mirror({}, D)"), ("o", "Rotate({}, a, D)"),
+    ("r", "Translate({}, v)"), ("s", "Dilate({}, k, D)"), ("u", "Shear({}, g, k)"),
+    ("w", "Stretch({}, g, k)"), ("am", "ApplyMatrix(M, {})"))]
+inputs = ["g = Line(D, E)", "v = Vector(A, E)", "a = 40°", "k = 2", "M = {{1, 2}, {0, 1}}"]
+for source in ("Polygon(A, B, C)", "Polygon(A, B, 4)", "PolyLine(A, B, C)"):
+    case("openfiles", points + inputs + [f"p = {source}"]
+         # a polyline has no shear and no stretch
+         + [line.format("p") for line in images if source.startswith("Polygon") or line[0] not in "uw"],
+         [{"action": "reopen"}])
+case("openfiles", points + inputs + [
+    "p = Polygon(A, B, C)", "m = Mirror(p, g)", "n = Mirror(m, D)", "q = Translate(n, v)",
+    "F = Midpoint(A', B')", "t = Area(q)"],
+     [{"action": "rename", "label": "B'", "name": "Z"}, {"action": "reopen"},
+      mv("C", 2, 4)])
+
+# Functions typed as an equation, and a line and a parabola typed alike.
+case("openfiles", ["a = 2", "h(x) = a x^2"] + [
+    line for n, body in enumerate(("sin(x)", "1 / (x + 0.3)", "x^3 - x", "x^2", "a x", "a x + sin(x)", "h(x)",
+                                   "x^a"), 1)
+    for line in (f"f_{n}: y = {body}", f"P_{n} = Point(f_{n})")],
+     [{"action": "reopen"}, {"action": "set_number", "label": "a", "value": 3}])
+
+# One named point of an intersection that has room for two: the segment meets
+# the circle in its first or second point, touches it or misses it. Opening
+# gives the name to a point that is there, also when the file has it undefined.
+grow = [mv("A", -5, 0), mv("B", 5, 1)]
+reopen = [{"action": "reopen"}]
+for start, end, steps in (
+        ((0, 0), (5, 0), reopen), ((0, 0), (-5, 0), reopen), ((-3, 2), (5, 2), reopen),
+        ((3, 0), (5, 1), reopen), ((0, 0), (5, 0), grow + [mv("A", 0, 0)] + reopen),
+        ((0, 0), (5, 0), reopen + grow), ((3, 0), (5, 1), reopen + grow)):
+    case("openfiles", ["c: x^2 + y^2 = 4", pt("A", *start), pt("B", *end), "s = Segment(A, B)",
+                       "P = Intersect(s, c)", "M = Midpoint(P, A)"], steps)
+
+# Conics that were dragged: the file has only their matrix.
+for equation, x, y in (("x^2 + 2 y^2 = 4", 1, -2), ("x^2 - y^2 = 1", -1, 0.5),
+                       ("(x - 1)^2 + y^2 = 4", 2, 1), ("y = x^2", 1, 3)):
+    case("openfiles", [f"c: {equation}", "P = Point(c)", "t = Tangent(P, c)", "C = Center(c)"],
+         [{"action": "translate", "label": "c", "x": x, "y": y}] + reopen)
+
+# Free objects without a value.
+undefined = ["A = (1, 2)", "B = (3, 0)", "v = (1, 2)", "g: x + y = 1", "h: y = 0", "a = 30°",
+             "L = {1, 2}", "c: x^2 + y^2 = 4", "M = Midpoint(A, B)", "w = 2 v", "P = Intersect(g, h)",
+             "b = 2 a", "s = Sum(L)", "C = Center(c)", "t = Line(A, B)"]
+undefine = [{"action": "run", "input": f"SetValue({label}, ?)"} for label in "AvgaLc"]
+case("openfiles", undefined, undefine)
+case("openfiles", undefined, undefine + reopen)
+case("openfiles", undefined, undefine + reopen
+     + [{"action": "run", "input": "SetValue(A, (5, 4))"}, mv("A", 7, 2)] + reopen)
+
+# Buttons in the reference view: size, font, colours, picture and caption text.
+def button(label, x, y, font=(False, 1, 0), **style):
+    return st(label, button_position=[x, y], font=list(font), **style)
+
+
+names = ["half", "plain", "large", "double", "quad", "bold", "italic", "serif", "both",
+         "small", "fixed", "tight", "tinted", "image", "bare", "empty", "long", "lines"]
+case("button-look", [f'{name} = Button("Go")' for name in names], [
+    button("half", 20, 20, (False, 0.5, 0)), button("plain", 20, 60),
+    button("large", 20, 110, (False, 1.4, 0)), button("double", 20, 160, (False, 2, 0)),
+    button("quad", 20, 220, (False, 4, 0)), button("small", 20, 300, (False, 0.7, 0)),
+    button("bold", 120, 20, (False, 1, 1)), button("italic", 120, 60, (False, 1, 2)),
+    button("serif", 120, 110, (True, 1, 0)), button("both", 120, 160, (True, 2, 3)),
+    button("fixed", 220, 20, button_size=[120, 40]),
+    button("tight", 220, 80, (False, 4, 0), button_size=[60, 30]),
+    button("tinted", 220, 130, background=[90, 180, 240, 255], color=[200, 0, 0]),
+    button("image", 220, 200), {"action": "fill_image", "label": "image", "file": "chart.png"},
+    button("bare", 340, 200, caption=""),
+    {"action": "fill_image", "label": "bare", "file": "chart.png"},
+    button("empty", 340, 300, caption=" "), button("lines", 220, 300, caption="Go\nOn"),
+    button("long", 20, 400, caption="A caption of a button that is longer than others"),
+], archive=True)
+# A text object is the caption of a button; it is renamed or deleted.
+case("button-look", [
+    "n = Slider(0, 9, 1)", 'words = "Step " + n', 'gone = "gone"', 'left = "left"',
+    *(f'{name} = Button("Go")' for name in ["b", "c", "d"]),
+], [
+    button("b", 20, 20, dynamic_caption="words"), button("c", 20, 80, dynamic_caption="gone"),
+    button("d", 20, 140, dynamic_caption="left"),
+    {"action": "set_number", "label": "n", "value": 7},
+    {"action": "rename", "label": "words", "name": "text"},
+    {"action": "run", "input": "Delete(left)"},
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

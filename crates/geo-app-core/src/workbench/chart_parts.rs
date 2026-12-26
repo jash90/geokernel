@@ -121,6 +121,7 @@ impl Workbench {
         if self.log.line_labels.come_back(c, &gone) {
             return Err(None);
         }
+        next.drop_labels(&self.lost_commands(target, line));
         let label = c.label(target).to_owned();
         let same_algorithm = self.keeps_algorithm(target, line);
         let change = self.redefined_chart(target, line);

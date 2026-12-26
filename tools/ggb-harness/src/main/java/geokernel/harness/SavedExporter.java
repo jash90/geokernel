@@ -257,6 +257,9 @@ public final class SavedExporter {
             } else if ("move".equals(action) && geo instanceof GeoPoint p
                     && (p.isIndependent() || p.isPointOnPath())) {
                 p.setCoords(number(step.get("x")), number(step.get("y")), 1.0);
+            } else if ("translate".equals(action) && geo instanceof GeoConic conic) {
+                // dragging a conic (`MoveMode.CONIC`)
+                conic.translate(number(step.get("x")), number(step.get("y")));
             } else if ("point_coords".equals(action) && geo instanceof GeoPoint p
                     && p.isIndependent()) {
                 p.setCoords(number(step.get("x")), number(step.get("y")), number(step.get("z")));

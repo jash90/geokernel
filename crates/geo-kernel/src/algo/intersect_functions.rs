@@ -478,12 +478,10 @@ impl FunctionIntersection {
                     (Some((p, q)), Some((r, s)))
                         if work.charge((p.len() * s.len() + r.len() * q.len()) as u64) =>
                     {
-                        graph_roots(&subtract(product(&p, &s), product(&r, &q)), &|units| {
-                            work.charge(units)
-                        })
-                        .into_iter()
-                        .filter(|&x| difference(x).abs() < MIN_PRECISION)
-                        .collect()
+                        distinct_roots(&subtract(product(&p, &s), product(&r, &q)), work)
+                            .into_iter()
+                            .filter(|&x| difference(x).abs() < MIN_PRECISION)
+                            .collect()
                     }
                     _ => Vec::new(),
                 },
@@ -567,9 +565,7 @@ impl FunctionIntersection {
             if !work.charge((2 * q.len()) as u64) {
                 return Vec::new();
             }
-            graph_roots(&subtract(p, product(&[-d / b, -a / b], &q)), &|units| {
-                work.charge(units)
-            })
+            distinct_roots(&subtract(p, product(&[-d / b, -a / b], &q)), work)
         } else {
             return Vec::new();
         };
@@ -613,9 +609,7 @@ impl FunctionIntersection {
             let mut residual = vec![constant, 2.0 * linear_x, xx];
             add(&mut residual, product(&y, &[2.0 * linear_y, 2.0 * xy]));
             add(&mut residual, product(&y, &product(&y, &[yy])));
-            let mut roots = graph_roots(&residual, &|units| work.charge(units));
-            roots.dedup_by(|a, b| (*a - *b).abs() <= MIN_PRECISION);
-            roots
+            distinct_roots(&residual, work)
         } else {
             let (left, right) = if matches!(conic.ty, ConicType::Circle | ConicType::Ellipse) {
                 let radius = 1.05 * conic.half_axes[0].max(conic.half_axes[1]);
@@ -710,6 +704,14 @@ fn polynomial(c: &Construction, id: Id) -> bool {
     IntersectionWork::new()
         .fraction(c, id)
         .is_some_and(|(_, q)| q.len() == 1)
+}
+
+/// The roots of `AlgoRootsPolynomial`: `Solution.sortAndMakeUnique` keeps one
+/// of the close numbers that the solver finds for a multiple root.
+fn distinct_roots(polynomial: &[f64], work: &IntersectionWork) -> Vec<f64> {
+    let mut roots = graph_roots(polynomial, &|units| work.charge(units));
+    roots.dedup_by(|a, b| *a - *b <= MIN_PRECISION);
+    roots
 }
 
 fn finite_point(x: f64, y: f64) -> Option<(f64, f64)> {
@@ -819,6 +821,31 @@ mod tests {
             c.set_number(b, 0.0).unwrap();
             let (x, _) = c.point(r).unwrap();
             assert!((x - 4.0).abs() < 1e-9, "{x}");
+        }
+    }
+
+    #[test]
+    fn close_roots_of_a_difference_are_one_point() {
+        for (function, count) in [
+            ("x (x - 0.00002) (x - 1)", 3),
+            ("x (x - 0.000005) (x - 1)", 2),
+            // the solver finds the triple root 1 as three numbers
+            ("x^4 - 5x^3 + 9x^2 - 7x + 2", 2),
+        ] {
+            let c = script::load(&format!(
+                "f(x) = {function}\nh(x) = 0\ng: y = 0\n\
+                 R = Intersect(f, h)\nS = Intersect(f, g)\nT = Root(f)"
+            ))
+            .unwrap();
+            for name in ["R", "S", "T"] {
+                let points = (1..=4)
+                    .filter(|i| {
+                        c.id(&format!("{name}_{{{i}}}"))
+                            .is_some_and(|id| c.value(id).is_defined())
+                    })
+                    .count();
+                assert_eq!(points, count, "{name} of {function}");
+            }
         }
     }
 }

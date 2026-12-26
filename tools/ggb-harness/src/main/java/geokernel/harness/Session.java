@@ -1987,8 +1987,8 @@ final class Session {
 
     /**
      * What `Sum` of the list `expression` (a literal such as `{A, B}`, or the
-     * list object `lead`) gives when the list holds points (a point) or
-     * vectors (a vector); null for any other list.
+     * list object `lead`) gives when the list holds points (a point),
+     * vectors (a vector) or functions (a function); null for any other list.
      */
     private String foldedListType(String expression, GeoElement lead) {
         GeoElement element = null;
@@ -2005,6 +2005,9 @@ final class Session {
         }
         if (element instanceof GeoVector) {
             return "vector";
+        }
+        if (element instanceof GeoFunction) {
+            return "function";
         }
         return element instanceof GeoPoint || first != null && POINT.matcher(first).matches()
                 ? "point" : null;

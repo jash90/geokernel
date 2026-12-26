@@ -361,7 +361,8 @@ impl Workbench {
 
     /// Objects exposed to the algebra view and document clients.
     pub fn object_ids(&self) -> impl Iterator<Item = Id> + '_ {
-        crate::scriptlog::object_ids(&self.construction)
+        let listed = |&id: &Id| !self.construction.awaits_first_label(id);
+        crate::scriptlog::object_ids(&self.construction).filter(listed)
     }
 
     /// The colours of the objects. The sides of the polygons they need are
@@ -685,9 +686,10 @@ impl Workbench {
                 }
                 return Err("a custom tool cannot be assigned to a list of cells".into());
             }
+            let bare = find_top_level(&line, '=').is_none();
             let line = w.with_label(line);
             let replaced = w.replaced_with_dependents(&line);
-            match w.exec_lines(std::slice::from_ref(&line), false) {
+            match w.exec_lines_for_control(std::slice::from_ref(&line), false, None, bare) {
                 Ok(()) => Ok(line),
                 Err(error) => {
                     w.redefine_by_replay(&line, error)?;
@@ -786,20 +788,23 @@ impl Workbench {
     /// `clearConstruction` of a redefinition that rebuilt the reference's
     /// construction: not a free object given another free value (set in
     /// place), nor the same definition again (updated in place). It stops
-    /// the playing objects without a label.
-    fn after_replace(&mut self, replaced: Option<(String, Option<Kind>, String)>) {
+    /// the playing objects without a label. Returns whether the reference
+    /// rebuilt its construction.
+    fn after_replace(&mut self, replaced: Option<(String, Option<Kind>, String)>) -> bool {
         let Some((label, was_free, definition)) = replaced else {
-            return;
+            return false;
         };
         let Some(id) = self.construction.id(&label) else {
-            return;
+            return false;
         };
         // `AlgebraProcessor`: both independent and of compatible types
         let c = &self.construction;
         let in_place = was_free.is_some_and(|kind| c.def(id).is_free() && c.kind(id) == kind);
-        if !in_place && self.definition(&label) != Some(definition.as_str()) {
+        let rebuilt = !in_place && self.definition(&label) != Some(definition.as_str());
+        if rebuilt {
             self.construction.clear_unlabelled_animations();
         }
+        rebuilt
     }
 
     /// Adds `label = ` to a bare definition such as `Midpoint(A, B)` or
@@ -846,8 +851,9 @@ impl Workbench {
     /// `made`: `LabelManager.setLabels` gives them default ones when the
     /// command has no name. An output that is not defined waits for its name,
     /// and so does a line after the first defined one: the kernel gives it as
-    /// soon as the output is defined. `None` when the command has no fixed
-    /// number of outputs.
+    /// soon as the output is defined. Without a defined line all names are in
+    /// quotes, and the command is not listed. `None` when the command has no
+    /// fixed number of outputs.
     fn output_names(&self, made: &Construction, id: Id, line: &str) -> Option<String> {
         geo_kernel::script::retained_output_index(made.def(id))?;
         let slots = made.output_slots(id).filter(|slots| slots.len() > 1)?;
@@ -872,6 +878,9 @@ impl Workbench {
             names[at] = next_label(kind, |label| {
                 self.construction.id(label).is_some() || names.iter().any(|name| name == label)
             });
+        }
+        if geo_kernel::script::has_no_defined_line(&self.construction, line) {
+            names[0] = format!("\"{}\"", names[0]);
         }
         Some(names.join(", "))
     }
@@ -1042,14 +1051,17 @@ impl Workbench {
     }
 
     fn exec_lines(&mut self, lines: &[String], in_tool: bool) -> Result<(), String> {
-        self.exec_lines_for_control(lines, in_tool, None)
+        self.exec_lines_for_control(lines, in_tool, None, in_tool)
     }
 
+    /// `own_names`: the program wrote the names in the lines, so they can say
+    /// that a command is not listed (`Construction::with_unseen_names`).
     fn exec_lines_for_control(
         &mut self,
         lines: &[String],
         in_tool: bool,
         input_box: Option<Id>,
+        own_names: bool,
     ) -> Result<(), String> {
         let snapshot = self.copy(&self.log);
         let file_object_styles = self.file_object_styles.clone();
@@ -1139,6 +1151,7 @@ impl Workbench {
                 .filter(|&id| !in_tool && self.construction.moves_tangents(id))
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
+            let lost = target.map(|target| self.lost_commands(target, &line));
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
@@ -1155,7 +1168,8 @@ impl Workbench {
                 self.construction
                     .with_input_box_replacement(field, |c| exec_definition(c, &line))
             } else {
-                exec_definition(&mut self.construction, &line)
+                self.construction
+                    .with_unseen_names(own_names, |c| exec_definition(c, &line))
             };
             match result {
                 // An unlabelled fill keeps the cells it wrote, one line each.
@@ -1242,8 +1256,8 @@ impl Workbench {
                     }
                     updated |= mutated;
                     redefined |= replaced;
-                    if replaced {
-                        self.after_replace(rebuilds);
+                    if replaced && self.after_replace(rebuilds) {
+                        self.lose_commands(&lost.unwrap_or_default());
                     }
                 }
                 Err(e) => {
@@ -1398,6 +1412,12 @@ impl Workbench {
         if snapshot {
             if let Some(frozen) = kept.with_frozen_data_functions(&c) {
                 if let Ok((replayed, journal)) = self.replay(&frozen) {
+                    c = replayed;
+                    kept = journal;
+                }
+            }
+            if let Some(seen) = kept.without_unseen(&c) {
+                if let Ok((replayed, journal)) = self.replay(&seen) {
                     c = replayed;
                     kept = journal;
                 }
@@ -1746,11 +1766,15 @@ impl Workbench {
             stack.extend(c.reads(id));
         }
         let target = from;
+        let is_read = c.direct_dependents(from).next().is_some();
         let (from, into) = (c.label(from).to_owned(), c.label(into).to_owned());
         let snapshot = self.copy(&self.log);
         let Some(next) = snapshot.merged(&from, &into, &ancestors) else {
             return false;
         };
+        // As in `lost_commands`.
+        let seen = next.without_unseen(&self.construction);
+        let next = seen.filter(|_| is_read).unwrap_or(next);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
@@ -1898,12 +1922,15 @@ impl Workbench {
 
     /// Goes to the state `next` of a step: the journal is replayed — a
     /// `view_only` step changed no object and holds the very journal the
-    /// document has, so it needs none unless `whole` — and the camera it
-    /// names is handed to the window. On error the document stays as it was.
+    /// document has, so it needs none unless `whole`, or a command that is not
+    /// listed is lost — and the camera it names is handed to the window. On
+    /// error the document stays as it was.
     fn step_back(&mut self, next: UndoState, whole: bool) -> Result<(), String> {
         // the step of a playing animation may be the one taken back
         self.forget_frame_step();
-        let same_objects = !whole && (next.view_only || next.cas_only);
+        let same_objects = !whole
+            && (next.view_only || next.cas_only)
+            && self.log.unseen_labels(&self.construction).is_empty();
         if same_objects {
             self.notice = None;
         } else {
@@ -3246,6 +3273,8 @@ mod undo_after_drag_tests;
 mod undo_of_dragged_kinds_tests;
 #[cfg(test)]
 mod undo_of_strokes_tests;
+#[cfg(test)]
+mod unseen_group_tests;
 mod vector_polygon;
 mod views;
 #[cfg(test)]

@@ -1389,6 +1389,10 @@ pub struct Construction {
     file_slots: bool,
     /// A replay receives the actual output labels from the journal or XML.
     explicit_labels: bool,
+    /// Whether a list with all names in quotes makes a command that is not
+    /// listed. Only the journal and the program write one: from anybody else
+    /// it is an error.
+    pub(crate) unseen_names: bool,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
     drawing_layers: u16,
     text_presentations: HashMap<Id, text::TextOverrides>,
@@ -2029,6 +2033,17 @@ impl Construction {
         let previous = std::mem::replace(&mut self.explicit_labels, true);
         let result = define(self);
         self.explicit_labels = previous;
+        result
+    }
+
+    pub fn with_unseen_names<T>(
+        &mut self,
+        allowed: bool,
+        define: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let previous = std::mem::replace(&mut self.unseen_names, allowed);
+        let result = define(self);
+        self.unseen_names = previous;
         result
     }
 

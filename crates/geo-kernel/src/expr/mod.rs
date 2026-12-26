@@ -1540,6 +1540,15 @@ impl Entry {
         (self.cas_root()?.0 == i).then(|| form.quotient()).flatten()
     }
 
+    /// The tree that the command at `i` answered with, where it has no
+    /// exact quotient: `Expand` with Giac.
+    pub(crate) fn cas_tree(&self, i: u32) -> Option<&Entry> {
+        let StoredExtra::Cas(form) = &self.extra else {
+            return None;
+        };
+        (self.cas_root()?.0 == i).then(|| form.tree()).flatten()
+    }
+
     pub(crate) fn root_ty(&self) -> Ty {
         self.tys[self.root as usize]
     }
@@ -3109,13 +3118,23 @@ fn inputs_defined(c: &Construction, e: &Entry) -> bool {
     if e.interval.is_some_and(|interval| !interval.defined) {
         return false;
     }
-    if e.checks_branches {
+    // only `AlgoDependentFunction` asks for a graph, not a function of several
+    // variables or a coordinate of a curve
+    let reads_arcs = !matches!(e.nodes[e.root as usize], Node::SystemFunction(..))
+        && (e.curve_parameter.is_none() || e.interval.is_some())
+        && e.inputs.iter().any(|&id| is_arc(c, id));
+    if e.checks_branches || reads_arcs {
         let meter = eval::Lists::new(Vec::new());
         let ctx = eval::Ctx::<true> {
             meter: Some(&meter),
             ..eval::Ctx::new(c, e, &eval::Env::None)
         };
-        return defined_below(&ctx, e.root) && !meter.over();
+        if reads_arcs && reads_arc(&ctx, e.root) || meter.over() {
+            return false;
+        }
+        if e.checks_branches {
+            return defined_below(&ctx, e.root) && !meter.over();
+        }
     }
     e.inputs.iter().all(|&id| function_input_defined(c, id))
         && e.nodes.iter().all(|n| match *n {
@@ -3132,6 +3151,37 @@ pub(crate) fn object_defined(c: &Construction, id: Id) -> bool {
         (Kind::Circle, _) => c.value(id).is_defined() || c.has_infinite_circle_center(id),
         _ => c.value(id).is_defined(),
     }
+}
+
+/// `AlgoDependentFunction.isInputElemInvalid`: whether an arc or a sector
+/// is an input of the subtree at `i`, where it counts as the function of its
+/// graph, which it does not have. A command is an object of its own, and the
+/// objects inside an `If` operation do not count.
+fn reads_arc(ctx: &eval::Ctx<'_, true>, i: u32) -> bool {
+    if ctx.stop(1) {
+        return false;
+    }
+    match ctx.node(i) {
+        Node::Obj(id) | Node::ItemObject(id) => is_arc(ctx.c, id),
+        Node::If(IfMode::Algo | IfMode::AlgoNext, ..) => ctx
+            .if_alternative(i)
+            .is_some_and(|branch| reads_arc(ctx, branch)),
+        Node::Un(Un::Length, _) => false,
+        Node::Bin(op, ..) if op.is_command() => false,
+        node @ (Node::Un(..)
+        | Node::Bin(..)
+        | Node::Tuple(..)
+        | Node::Polar(..)
+        | Node::Vector(_)
+        | Node::List(..)
+        | Node::Item(_)
+        | Node::Apply(..)) => children(&node).any(|child| reads_arc(ctx, child)),
+        _ => false,
+    }
+}
+
+fn is_arc(c: &Construction, id: Id) -> bool {
+    matches!(c.kind(id), Kind::Arc | Kind::Sector)
 }
 
 fn function_input_defined(c: &Construction, id: Id) -> bool {
@@ -5440,9 +5490,30 @@ pub(crate) fn define_parametric_coordinate(
         // local parameter. These commands return a function.
         return Err("`Curve` needs numeric coordinates".into());
     }
-    let id = numeric_function(c, label, parsed)?;
-    set_function_parameter_name(c, id, parameter);
-    Ok(id)
+    coordinate_function(c, label, parsed, parameter)
+}
+
+/// A coordinate of a curve, whose parameter the entry has from the start:
+/// whether it is defined depends on that.
+fn coordinate_function(
+    c: &mut Construction,
+    label: &str,
+    parsed: parse::Parsed,
+    parameter: &str,
+) -> Result<Id, String> {
+    numeric_only(&parsed)?;
+    let parsed = function_tree(c, parsed, false)?;
+    let mut entry = Entry::new(c, parsed, true);
+    entry.curve_parameter = Some(parameter.into());
+    add_entry(
+        c,
+        label,
+        entry,
+        Kind::Function,
+        AngleStyle::Unbounded,
+        false,
+    )
+    .map_err(|e| e.to_string())
 }
 
 pub(crate) use commands::text::{expand_function_calls, parameter_expression};
@@ -5524,10 +5595,15 @@ pub(crate) fn define_slope(c: &mut Construction, label: &str, rhs: &str) -> Resu
 }
 
 fn numeric_function(c: &mut Construction, name: &str, parsed: parse::Parsed) -> Result<Id, String> {
+    numeric_only(&parsed)?;
+    function(c, name, parsed, false)
+}
+
+fn numeric_only(parsed: &parse::Parsed) -> Result<(), String> {
     if parsed.tys[parsed.root as usize] == Ty::Bool {
         return Err("a function that gives a boolean is not supported here".into());
     }
-    function(c, name, parsed, false)
+    Ok(())
 }
 
 fn function(
@@ -5536,7 +5612,18 @@ fn function(
     parsed: parse::Parsed,
     of_y: bool,
 ) -> Result<Id, String> {
-    match parsed.tys[parsed.root as usize] {
+    let parsed = function_tree(c, parsed, of_y)?;
+    add_parsed(c, name, parsed, Kind::Function, AngleStyle::Unbounded, of_y)
+        .map_err(|e| e.to_string())
+}
+
+/// The tree a function keeps, checked.
+fn function_tree(
+    c: &Construction,
+    parsed: parse::Parsed,
+    of_y: bool,
+) -> Result<parse::Parsed, String> {
+    match parsed.root_operand(c) {
         Ty::Vec | Ty::Complex | Ty::Object | Ty::Function | Ty::Text => {
             return Err("a function must give a number or a boolean".into());
         }
@@ -5555,14 +5642,12 @@ fn function(
             "name the polynomial division result before using it in another function".into(),
         );
     }
-    let parsed = if only_set_tests(&parsed.nodes, &parsed.tys) {
-        parsed
+    if only_set_tests(&parsed.nodes, &parsed.tys) {
+        Ok(parsed)
     } else {
         sequence_product::expand(c, &parsed)
-            .ok_or_else(|| "a list in a function is not supported".to_owned())?
-    };
-    add_parsed(c, name, parsed, Kind::Function, AngleStyle::Unbounded, of_y)
-        .map_err(|e| e.to_string())
+            .ok_or_else(|| "a list in a function is not supported".to_owned())
+    }
 }
 
 fn add(c: &mut Construction, name: &str, parsed: parse::Parsed, kind: Kind) -> Result<Id, String> {

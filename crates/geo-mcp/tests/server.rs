@@ -1148,6 +1148,22 @@ fn a_retina_window_lays_out_in_points_and_clicks_land() {
     assert!(e.contains("scale"), "{e}");
 }
 
+/// Only the journal of a document has all names of a command in quotes.
+#[test]
+fn the_form_of_the_journal_is_an_error() {
+    let start = "A = (0, 0)\nP = (0.5, 0)\nc = Circle(A, 1)\n";
+    let line = r#"{"t", "t"} = Tangent(P, c)"#;
+    let mut s = Server::new();
+    let script = format!("{start}{line}\n");
+    let e = call_err(&mut s, "reset", json!({ "script": script }));
+    assert_eq!(e, "line 4: no output is given a label");
+    call(&mut s, "reset", json!({ "script": start }));
+    call(&mut s, "type_line", json!({ "text": line }));
+    let st = state(&mut s);
+    assert!(st["input"]["error"].is_string(), "{}", st["input"]);
+    assert_eq!(objects(&st), ["A", "P", "c"]);
+}
+
 #[test]
 fn a_touch_window_clicks_with_a_finger() {
     let mut s = Server::new();

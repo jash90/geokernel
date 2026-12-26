@@ -152,8 +152,10 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1244"
+phase = 2
+phase_step = "4"
 category = "kernel-mismatch"
-reason = "Forced: phase-2 scope (CAS compatibility). The recorded CAS stub leaves the derivatives of sin(x) undefined. The kernel computes the curvature vector numerically."
+reason = "CommandsTest runs without a CAS and the recording has (NaN, NaN); with its CAS the reference gives the vector that the kernel calculates (golden funcanalysis-curvatureupstream-004 agrees)."
 mismatches = ["cv"]
 
 [[gap]]

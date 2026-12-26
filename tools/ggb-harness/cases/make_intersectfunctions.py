@@ -77,4 +77,20 @@ case("fallback", ["g: y = 1", "f(x) = ln(x - 2)"], "f, g")
 
 case("interval", ["f(x) = x^2", "h(x) = 0.000000000001"], "f, h, -5, 5")
 
+
+# Graphs that touch: a double root of the difference is one point.
+case("doubleroots", ["a = 2", "f(x) = x^4 - 2a x^2 + a^2", "h(x) = 0"], "f, h",
+     [setn("a", 3), setn("a", 0.7), setn("a", 0), setn("a", -1)])
+case("doubleroots", ["a = 2", "f(x) = x^4 - 2a x^2 + a^2"], "f, xAxis",
+     [setn("a", 3), setn("a", 0.7), setn("a", 0), setn("a", -1)])
+case("doubleroots", ["f(x) = x^4 - 8x^3 + 24x^2 - 32x + 17", "g: y = 1"], "f, g")
+case("doubleroots", ["f(x) = x^4 - 4x^2 + 4", "A = (-2, 0)", "B = (0, 0)", "s = Segment(A, B)"], "f, s",
+     [mv("B", 2, 0), mv("A", -1, 0)])
+case("doubleroots", ["f(x) = x^4 - 4x^2 + 4", "h(x) = 0"], "f, h, 2")
+case("doubleroots", ["f(x) = x^4 - 4x^2 + 4", "g: y = 0"], "f, g, 2")
+case("doubleroots", ["d = 0.00002", "f(x) = x (x - d) (x - 1)", "h(x) = 0"], "f, h",
+     [setn("d", 0.000005), setn("d", 0.0002)])
+case("doubleroots", ["d = 0.00002", "f(x) = x (x - d) (x - 1)"], "f, xAxis",
+     [setn("d", 0.000005), setn("d", 0.0002)])
+
 cases.write()

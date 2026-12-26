@@ -1,6 +1,6 @@
 use super::{brace_twin, Construction, Def, Error, Id, Kind};
 use crate::algo::polygon::{self, PolygonDef};
-use crate::script;
+use crate::{bound, script};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A slot can exist without a public label, independently of its value.
@@ -9,6 +9,9 @@ pub enum LateLabel {
     Dormant,
     Default,
     Wanted(String),
+    /// The first line of a command that has never had a defined one. It has
+    /// its label, but the command is not listed (`GeoElement.setLabel`).
+    Unseen,
 }
 
 /// What updates did to labels since the last look at it.
@@ -21,11 +24,14 @@ pub struct OutputLabelChanges {
     pub displaced: Vec<Id>,
     /// The outputs that got their first label.
     pub published: Vec<Id>,
+    /// The first outputs of the commands that are listed since then.
+    pub shown: Vec<Id>,
 }
 
 impl OutputLabelChanges {
     pub(crate) fn discard_since(&mut self, len: usize) {
         self.published.retain(|id| id.0 < len);
+        self.shown.retain(|id| id.0 < len);
         let mut kept = self.displaced.iter().map(|id| id.0 < len);
         self.renames.retain(|_| kept.next().unwrap_or(false));
         self.displaced.retain(|id| id.0 < len);
@@ -86,6 +92,58 @@ impl Construction {
         self.output_labels.remove(&id);
     }
 
+    /// `owner` is the first of the lines that a new command made without a
+    /// defined one. A line of the journal says it with all names in quotes.
+    pub(crate) fn await_first_label(&mut self, owner: Id) {
+        if self.held_outputs.is_none() && !self.file_slots {
+            self.set_output_label(owner, LateLabel::Unseen);
+        }
+    }
+
+    /// Whether the command that made `id` has never had a defined line:
+    /// GeoGebra has no label for it yet, so the document does not list it. A
+    /// line that another object reads is listed.
+    pub fn awaits_first_label(&self, id: Id) -> bool {
+        self.output_labels.get(&id) == Some(&LateLabel::Unseen)
+            && self.children(id).next().is_none()
+    }
+
+    /// The first lines of the commands that are not listed.
+    pub fn unseen_commands(&self) -> impl Iterator<Item = Id> + '_ {
+        let waiting = self.output_labels.keys().copied();
+        waiting.filter(|&id| self.awaits_first_label(id))
+    }
+
+    /// The commands whose first line is read are listed from now on, also
+    /// when what reads it goes.
+    pub fn show_read_outputs(&mut self) {
+        let unseen = self.output_labels.iter();
+        let unseen = unseen.filter(|(_, label)| **label == LateLabel::Unseen);
+        let unseen = unseen.map(|(id, _)| *id);
+        let read: Vec<Id> = unseen.filter(|&id| !self.awaits_first_label(id)).collect();
+        for id in read {
+            self.show_output(id);
+        }
+    }
+
+    /// A text that is no definition, such as a dynamic color, makes no child of
+    /// what it names: the commands that it names are listed here.
+    pub fn show_named_outputs(&mut self, text: &str) {
+        let named = |&id: &Id| bound::words(text).any(|(_, word)| word == self.label(id));
+        let named: Vec<Id> = self.unseen_commands().filter(named).collect();
+        for id in named {
+            self.show_output(id);
+        }
+    }
+
+    fn show_output(&mut self, owner: Id) {
+        if self.output_labels.get(&owner) == Some(&LateLabel::Unseen) {
+            self.output_labels.remove(&owner);
+            self.output_label_changes.shown.push(owner);
+            self.output_label_changes.relabelled = true;
+        }
+    }
+
     /// From here the lines say in quotes which outputs have no label at their
     /// end (`{t, "t"} = ...`): what the lines define in between decides nothing.
     pub fn hold_outputs(&mut self) {
@@ -133,7 +191,11 @@ impl Construction {
         if matches!(pending, LateLabel::Dormant) || !script::is_finite(&self.value(id)) {
             return;
         }
-        let label = match self.output_labels.remove(&id).expect("pending label") {
+        self.show_output(self.output_owner(id).unwrap_or(id));
+        let Some(pending) = self.output_labels.remove(&id) else {
+            return;
+        };
+        let label = match pending {
             LateLabel::Wanted(label) => label,
             LateLabel::Default if self.kind(id) == Kind::Point => {
                 polygon::default_point_label(self)
@@ -141,7 +203,7 @@ impl Construction {
             LateLabel::Default => {
                 polygon::default_line_label(self, &Default::default()).expect("free line label")
             }
-            LateLabel::Dormant => unreachable!(),
+            LateLabel::Dormant | LateLabel::Unseen => unreachable!(),
         };
         self.reclaim_output_label(id, &label);
         self.mark_labelled_saved_slot(id);
@@ -196,6 +258,9 @@ impl Construction {
         let slots: Vec<_> = self.output_labels.keys().copied().collect();
         let mut visible = BTreeSet::new();
         for id in slots {
+            if self.output_labels[&id] == LateLabel::Unseen {
+                continue;
+            }
             self.set_output_label(id, LateLabel::Default);
             if script::is_finite(&self.value(id)) && !self.is_held(id) {
                 visible.insert(id);

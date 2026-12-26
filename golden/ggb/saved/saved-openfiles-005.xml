@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<element type="numeric" label="a">
+	<value val="3"/>
+	<show object="false" label="true"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<expression label="h" exp="h(x) = (a * x^(2))"/>
+<element type="function" label="h">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="f_1" exp="f_1: y = sin(x)" type="function"/>
+<element type="function" label="f_1">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="204" g="0" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_1"/>
+	<output a0="P_1"/>
+</command>
+<element type="point" label="P_1">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_2" exp="f_2: y = 1 / (x + 0.3)" type="function"/>
+<element type="function" label="f_2">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="0" g="0" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_2"/>
+	<output a0="P_2"/>
+</command>
+<element type="point" label="P_2">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="3.3333333333333335" z="1"/>
+</element>
+<expression label="f_3" exp="f_3: y = x^(3) - x" type="function"/>
+<element type="function" label="f_3">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="199" g="80" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_3"/>
+	<output a0="P_3"/>
+</command>
+<element type="point" label="P_3">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_4" exp="y = x^(2)" type="conic"/>
+<element type="conic" label="f_4">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="0" y0="1" z0="1" x1="-1" y1="0" z1="1"/>
+	<matrix A0="-1" A1="0" A2="0" A3="0" A4="0" A5="0.5"/>
+</element>
+<command name="Point">
+	<input a0="f_4"/>
+	<output a0="P_4"/>
+</command>
+<element type="point" label="P_4">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_5" exp="y = (a * x)" type="line"/>
+<element type="line" label="f_5">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<coords x="-3" y="1" z="0"/>
+</element>
+<command name="Point">
+	<input a0="f_5"/>
+	<output a0="P_5"/>
+</command>
+<element type="point" label="P_5">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_6" exp="f_6(x) = (a * x) + sin(x)"/>
+<element type="function" label="f_6">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="153" g="51" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_6"/>
+	<output a0="P_6"/>
+</command>
+<element type="point" label="P_6">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_7" exp="f_7(x) = h(x)"/>
+<element type="function" label="f_7">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="102" g="102" b="102" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_7"/>
+	<output a0="P_7"/>
+</command>
+<element type="point" label="P_7">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="f_8" exp="f_8(x) = x^(a)"/>
+<element type="function" label="f_8">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="153" g="51" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Point">
+	<input a0="f_8"/>
+	<output a0="P_8"/>
+</command>
+<element type="point" label="P_8">
+	<show object="true" label="true"/>
+	<objColor r="125" g="125" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+</construction>
+</geogebra>

@@ -160,13 +160,13 @@ impl Entry {
     fn replay(&self, c: &mut Construction) -> Result<Option<Id>, String> {
         let labels = BoundaryOutputs::is_command(self.rhs())
             .then(|| self.labels.iter().map(String::as_str).collect::<Vec<_>>());
-        if geo_kernel::script::assignment_label(&self.line)
-            .is_none_or(|name| self.labels.iter().any(|label| label == name))
-        {
-            c.with_explicit_labels(|c| exec_stored_definition(c, &self.line, labels.as_deref()))
-        } else {
-            exec_stored_definition(c, &self.line, labels.as_deref())
-        }
+        let explicit = geo_kernel::script::assignment_label(&self.line)
+            .is_none_or(|name| self.labels.iter().any(|label| label == name));
+        let run = |c: &mut Construction| exec_stored_definition(c, &self.line, labels.as_deref());
+        c.with_unseen_names(true, |c| match explicit {
+            true => c.with_explicit_labels(run),
+            false => run(c),
+        })
     }
 }
 
@@ -541,6 +541,7 @@ fn defined_labels(line: &str) -> impl Iterator<Item = &str> {
     lhs.split(',')
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.contains('"'))
+        .chain(late::unseen_label(line))
 }
 
 /// Refuses a definition that takes the name of a directive, as a label or
@@ -2158,7 +2159,7 @@ impl Log {
         self
     }
 
-    fn drop_labels(&mut self, labels: &BTreeSet<String>) {
+    pub(crate) fn drop_labels(&mut self, labels: &BTreeSet<String>) {
         self.ops.retain(|op| match op {
             Op::Define(e) => !e.labels.iter().any(|label| labels.contains(label)),
             Op::Set { label, .. } | Op::EquationStyle { label, .. } => !labels.contains(label),
@@ -2368,16 +2369,21 @@ impl Log {
                         return Err(format!("`{to}` is a variable in `{}`", entry.line));
                     }
                     let labels: Vec<String> = entry.labels.iter().map(|l| name(l)).collect();
-                    let line = match named_output(&entry.line, &entry.labels, &new) {
+                    // The label of a command that is not listed is in quotes.
+                    let seen = late::seen_line(&entry.line);
+                    let source = seen.as_deref().unwrap_or(&entry.line);
+                    let line = match named_output(source, &entry.labels, &new) {
                         // Keep the labels of outputs the line names implicitly.
                         Some(rhs) => {
                             format!("{{{}}} = {}", labels.join(", "), rename_words(rhs, &new))
                         }
                         None => {
                             let text = text(entry.labels.first().map(String::as_str), at);
-                            rename_line(&entry.line, &new, text)
+                            rename_line(source, &new, text)
                         }
                     };
+                    let unseen = seen.and_then(|_| late::unseen_line(&line));
+                    let line = unseen.unwrap_or(line);
                     Op::Define(Entry { labels, line })
                 }
                 Op::Set {
@@ -2765,7 +2771,9 @@ impl Log {
         probe.removed.clear();
         let (mut c, _) = probe.rebuild().ok()?;
         let before = c.len();
-        let first = exec_definition(&mut c, line).ok()?;
+        // The line of a command that waits has all names in quotes.
+        let first = c.with_unseen_names(true, |c| exec_definition(c, line));
+        let first = first.ok()?;
         let labels: Vec<String> = definition_outputs(&c, before, first, line)
             .map(|id| c.label(id).to_owned())
             .collect();

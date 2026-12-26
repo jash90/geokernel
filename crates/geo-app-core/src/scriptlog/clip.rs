@@ -177,6 +177,15 @@ pub(super) fn renamed_line(
     growing: &BTreeSet<String>,
     keep: &dyn Fn(&str) -> bool,
 ) -> Result<String, String> {
+    // The label of a command that is not listed is in quotes.
+    if let Some(line) = late::seen_line(&entry.line) {
+        let seen = Entry {
+            labels: entry.labels.clone(),
+            line,
+        };
+        let line = renamed_line(&seen, labels, names, growing, keep)?;
+        return Ok(late::unseen_line(&line).unwrap_or(line));
+    }
     let body = split_comment(&entry.line).0;
     let split = body.find([':', '=']).unwrap_or(0);
     let rhs = body[split..].trim_start_matches([':', '=']).trim_start();
@@ -586,12 +595,16 @@ impl Log {
     /// Drops what the journal keeps by label for objects that `c` no longer
     /// has, so that a new object of such a label starts without it.
     pub(crate) fn forget_missing(&mut self, c: &Construction) {
-        self.hidden.retain(|label| c.id(label).is_some());
-        self.protocol
-            .breakpoints
-            .retain(|label| c.id(label).is_some());
-        self.views.retain(|label| c.id(label).is_some());
-        Arc::make_mut(&mut self.traces).retain(|label, _| c.id(label).is_some());
+        self.keep_labels(|label| c.id(label).is_some());
+    }
+
+    /// Drops what the journal keeps by label beside its lines, except for the
+    /// labels of `keep`.
+    pub(super) fn keep_labels(&mut self, keep: impl Fn(&str) -> bool) {
+        self.hidden.retain(|label| keep(label));
+        self.protocol.breakpoints.retain(|label| keep(label));
+        self.views.retain(&keep);
+        Arc::make_mut(&mut self.traces).retain(|label, _| keep(label));
     }
 
     /// [`Log::remove`] for several objects at once, with the starts the

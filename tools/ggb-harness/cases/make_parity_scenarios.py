@@ -223,6 +223,218 @@ cases += [
              [[2, 0.99], [1.42, 1.83], [-1, 2.01]]),
 ]
 
+# Presses and drags on the controls of a drawing, at places of the screen: the
+# press switches to the Move tool, the secondary button and the tool of a
+# control move it whatever its lock.
+CONTROLS = {
+    "slider": ("a", ["a = Slider(0, 5, 0.1)", "SetCoords(a, 100, 100)"], (160, 100)),
+    "check_box": ("b", ["b = Checkbox()", "SetCoords(b, 100, 200)"], (105, 205)),
+    "button": ("k", ['k = Button("Go")', "SetCoords(k, 100, 300)"], (105, 305)),
+    "input_box": ("n", ["c = 1", "n = InputBox(c)", "ShowLabel(n, true)", "SetCoords(n, 200, 400)"],
+                  (203, 410)),
+}
+
+
+def control(name, mode, objects, *gestures, lock=None):
+    """Gestures are (x, y) for a click or (x, y, dx, dy) for a drag, with True at the end for the
+    secondary button."""
+    events, t = [], 0
+    if lock:
+        events.append({"t": 0, "type": "lock", "label": lock})
+    for gesture in gestures:
+        right = gesture[-1] is True
+        x, y, *by = gesture[:-1] if right else gesture
+        steps = [(x, y)] if not by else [(x + by[0] * i // 6, y + by[1] * i // 6) for i in range(7)]
+        kinds = ["mouse_down"] + ["mouse_move"] * (len(steps) - 1) + ["mouse_up"]
+        for kind, (px, py) in zip(kinds, steps + steps[-1:]):
+            event = {"t": t, "type": kind,
+                     "pos": [round((px - 446) / 50, 4), round((373.5 - py) / 50, 4)]}
+            events.append(event | ({"right_click": True} if right else {}))
+            t += 60
+        t += 1000
+    return {"name": f"control_{name}", "tool_mode": mode, "initial_script": objects,
+            "controls": True, "events": events}
+
+
+def press(name, mode, kind, right=False, **more):
+    _, objects, at = CONTROLS[kind]
+    return control(name, mode, objects, (*at, True) if right else at, **more)
+
+
+def pull(name, mode, kind, right=False, **more):
+    _, objects, at = CONTROLS[kind]
+    return control(name, mode, objects, (*at, 30, -24, True) if right else (*at, 30, -24), **more)
+
+
+FREE_BOX = {"lock": "b"}  # a new check box is locked
+POLYGON = "q = Polygon((-8, 7), (0, 7), (0, -2), (-8, -2))"
+cases += [
+    press("click_locked_check_box", 0, "check_box"),
+    press("right_click_locked_check_box", 0, "check_box", right=True),
+    press("point_tool_on_slider", 1, "slider"),
+    press("point_tool_on_check_box", 1, "check_box"),
+    press("point_tool_on_button", 1, "button"),
+    press("point_tool_on_input_box", 1, "input_box"),
+    press("right_point_tool_on_slider", 1, "slider", right=True),
+    press("slider_tool_on_slider", 25, "slider"),
+    press("locus_tool_on_slider", 47, "slider"),
+    press("pen_on_slider", 62, "slider"),
+    press("move_view_on_check_box", 40, "check_box"),
+    press("check_box_tool_on_check_box", 52, "check_box"),
+    press("delete_tool_on_slider", 6, "slider"),
+    press("delete_tool_on_check_box", 6, "check_box"),
+    control("half_made_segment", 15, ["A = (6, 3)", *CONTROLS["slider"][1]],
+            (746, 223.5), (160, 100), (546, 323.5)),
+    control("point_tool_on_polygon_over_button", 1, [*CONTROLS["button"][1], POLYGON], (105, 305)),
+    control("point_tool_on_polygon_over_slider", 1, [*CONTROLS["slider"][1], POLYGON], (160, 100)),
+    control("point_tool_on_line_over_slider", 1,
+            [*CONTROLS["slider"][1], "g = Line((-5.72, 5.47), (20, 20))"], (160, 100)),
+    pull("right_drag_locked_slider", 0, "slider", right=True, lock="a"),
+    pull("right_drag_locked_check_box", 0, "check_box", right=True),
+    pull("right_drag_locked_button", 0, "button", right=True, lock="k"),
+    pull("right_drag_locked_input_box", 0, "input_box", right=True, lock="n"),
+    pull("drag_locked_slider", 0, "slider", lock="a"),
+    pull("drag_locked_check_box", 0, "check_box"),
+    pull("drag_free_check_box", 0, "check_box", **FREE_BOX),
+    pull("drag_locked_button", 0, "button", lock="k"),
+    pull("drag_locked_input_box", 0, "input_box", lock="n"),
+    pull("drag_free_input_box", 0, "input_box"),
+    pull("slider_tool_drags_locked_slider", 25, "slider", lock="a"),
+    pull("check_box_tool_drags_locked_check_box", 52, "check_box"),
+    pull("button_tool_drags_locked_button", 60, "button", lock="k"),
+    pull("input_box_tool_drags_locked_input_box", 61, "input_box", lock="n"),
+    pull("point_tool_drags_slider", 1, "slider"),
+    control("slider_tool_on_check_box", 25, CONTROLS["check_box"][1], (105, 205, 30, -24)),
+]
+
+# Keys on the selected objects, what asks for saving, the lock row of the menu
+# and a drag that leaves the drawing.
+
+
+def step(kind, **fields):
+    return {"type": kind, **fields}
+
+
+def keys(names, **more):
+    """A press of each key named in `names`; undo, redo and save stand for themselves."""
+    return [step(name) if name in ("undo", "redo", "save") else step("canvas_key", key=name, **more)
+            for name in names.split()]
+
+
+def chosen(*labels):
+    return step("select", labels=list(labels))
+
+
+def drag(*places, exit_after=None):
+    """A drag through these places of the plane; the pointer leaves after `exit_after` of them."""
+    kinds = ["mouse_down"] + ["mouse_move"] * (len(places) - 1)
+    out = [step(kind, pos=list(place)) for kind, place in zip(kinds, places)]
+    if exit_after:
+        out.insert(exit_after, step("mouse_exit"))
+    return [*out, step("mouse_up", pos=list(places[-1]))]
+
+
+def steps(name, mode, objects, *events, **more):
+    flat = [e for item in events for e in (item if isinstance(item, list) else [item])]
+    return {"name": name, "tool_mode": mode, "initial_script": objects, "controls": True, **more,
+            "events": [{"t": 300 * i, **e} for i, e in enumerate(flat)]}
+
+
+PICTURES = {"document": "golden/ggb/saved/saved-images-001.ggb"}
+DROP_DOWN = ('<expression label="L" exp="{4, 5, 6}"/><element type="list" label="L"><show object="true" '
+             'label="true"/><comboBox val="true"/><absoluteScreenLocation x="100" y="200"/></element>')
+TWO_POINTS = ["A = (1, 1)", "B = (3, 2)"]
+INPUT_BOX = ["c = 1", "n = InputBox(c)", "SetCoords(n, 200, 400)"]
+
+cases += [
+    steps("keys_arrows_on_point", 0, ["A = (1, 2)"], chosen("A"), keys("RIGHT UP undo redo")),
+    steps("keys_arrow_after_a_step", 0, ["A = (1, 2)"], step("command", input="B = (3, 3)"), step("save"),
+          chosen("A"), keys("RIGHT RIGHT undo redo")),
+    steps("keys_arrow_before_a_step", 0, ["A = (1, 2)"], chosen("A"), keys("RIGHT"),
+          step("command", input="B = (3, 3)"), keys("undo redo")),
+    steps("keys_on_slider", 0, ["a = Slider(0, 5, 0.1)", "SetValue(a, 2)"], chosen("a"),
+          keys("PLUS HOME UP END undo")),
+    steps("keys_plus_on_path", 0, ["g = Line((0, 0), (1, 0))", "A = Point(g)"], chosen("A"), keys("PLUS")),
+    steps("keys_space_on_check_box", 0, ["b = Checkbox()"], chosen("b"), keys("SPACE SPACE SPACE undo")),
+    steps("keys_space_on_boolean", 0, ["b = true"], step("algebra_visibility", visible=True), chosen("b"),
+          keys("SPACE undo")),
+    steps("keys_space_after_undo", 0, ["b = Checkbox()"], step("command", input="B = (3, 3)"), keys("undo save"),
+          chosen("b"), keys("SPACE redo")),
+    steps("keys_arrow_on_check_box", 0, ["b = Checkbox()"], step("lock", label="b"), step("save"), chosen("b"),
+          keys("RIGHT undo")),
+    steps("keys_space_on_slider", 0, ["a = Slider(0, 5, 0.1)"], chosen("a"), keys("SPACE undo")),
+    steps("keys_on_input_box", 0, INPUT_BOX, chosen("n"), keys("SPACE ENTER")),
+    steps("keys_on_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
+          [e for i, key in enumerate("DOWN DOWN DOWN DOWN ENTER SPACE UP SPACE RIGHT LEFT RIGHT ENTER".split())
+           for e in (step("canvas_key", key=key), step("state", name=f"{i:02} {key}"))]),
+    steps("keys_enter_on_closed_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
+          keys("ENTER SPACE ENTER")),
+    steps("keys_arrow_on_new_text", 0, ['t = "hello"'], chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_dependent_text", 0, ["a = 3", 't = "hello" + a'], chosen("t"), keys("RIGHT")),
+    steps("keys_arrow_on_picture_in_background", 0, [], chosen("backImage"), keys("RIGHT"), **PICTURES),
+    steps("keys_arrow_on_picture_on_the_screen", 0, [], chosen("fixedImage"), keys("RIGHT"), **PICTURES),
+    steps("saved_short_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.04, 1.02), (1.08, 1.04))),
+    steps("saved_drag", 0, ["A = (1, 1)"], drag((1, 1), (1.4, 1), (2, 1.4))),
+    steps("saved_turn", 39, ["O = (0, 0)", "A = (2, 0)"], drag((0, 0)), drag((2, 0), (2, 1), (1, 2))),
+    steps("saved_point_click_with_movement", 1, [], drag((1, 1), (1.04, 1.02))),
+    steps("saved_point_click", 1, [], drag((1, 1))),
+    steps("saved_click_on_point", 0, ["A = (1, 1)"], drag((1, 1))),
+    steps("lock_picture", 0, [], step("lock", label="worldImage"), keys("undo redo"), **PICTURES),
+    steps("lock_input_box", 0, INPUT_BOX, step("lock", label="n"), keys("undo redo")),
+    steps("lock_button", 0, CONTROLS["button"][1], step("lock", label="k"), keys("undo redo")),
+    steps("lock_slider", 0, CONTROLS["slider"][1], step("lock", label="a"), keys("undo redo")),
+    # not with redo: the document it reads again keeps no free check box
+    steps("lock_check_box", 0, CONTROLS["check_box"][1], step("lock", label="b"), keys("undo"),
+          step("lock", label="b")),
+    steps("lock_text", 0, ['t = "hello"'], step("lock", label="t"), keys("undo redo")),
+    steps("leave_one_in_one_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), exit_after=2)),
+    steps("leave_one_in_two_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), (9.4, 2), exit_after=2)),
+    steps("leave_two_in_one_out", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (8.6, 1.4), (9.2, 2), exit_after=3)),
+    steps("leave_and_return", 0, ["B = (8, 1)"], drag((8, 1), (8.5, 1.4), (9.2, 2), (8, 2), exit_after=2)),
+    steps("leave_at_once", 0, ["B = (8, 1)"], drag((8, 1), (9.2, 2), exit_after=1)),
+    steps("leave_with_the_view", 0, ["C = (-5, 3)"], drag((8, 1), (8.4, 1.4), (9.2, 2), (9.4, 2), exit_after=2)),
+    steps("focus_with_the_point_tool", 1, INPUT_BOX, step("command", input="SelectObjects(n)")),
+]
+
+# Controls that may not be selected, the drop-down list under other tools and
+# keys, scripts of a button at the press, a text over other objects.
+PLACED = DROP_DOWN.replace("<absoluteScreenLocation", '<labelOffset x="100" y="200"/><absoluteScreenLocation')
+UNSELECTABLE = PLACED.replace("<comboBox", '<selectionAllowed val="false"/><comboBox')
+ON_LIST = (-6.22, 3.2)
+
+
+def on_list(name, mode, xml, right=False):
+    click = [e | ({"right_click": True} if right else {}) for e in drag(ON_LIST)]
+    return steps(f"drop_down_{name}", mode, [], step("element", xml=xml), step("save"), click)
+
+
+def text(name, *objects, at="(1, 1)", start=(1.04, 1.04), events=6):
+    # a release over a text that stayed opens the dialog of the text: not recorded
+    x, y = start
+    return steps(f"text_tool_{name}", 17, ['t = "hello"', f"SetCoords(t, {at[1:-1]})", *objects],
+                 drag(start, *((x + 0.2 * i, y + 0.1 * i) for i in range(1, 6)))[:events])
+
+
+cases += [
+    steps("unselectable_input_box", 1, [*CONTROLS["input_box"][1], "SetFixed(n, true, false)"],
+          drag((-4.86, -0.73))),
+    *(on_list(name, mode, PLACED) for name, mode in
+      [("move_tool", 0), ("point_tool", 1), ("segment_tool", 15), ("delete_tool", 6)]),
+    on_list("right_point_tool", 1, PLACED, right=True),
+    on_list("unselectable", 0, UNSELECTABLE),
+    on_list("unselectable_point_tool", 1, UNSELECTABLE),
+    steps("keys_right_on_drop_down", 0, [], step("element", xml=DROP_DOWN), step("save"), chosen("L"),
+          [e for i, key in enumerate("RIGHT ENTER RIGHT RIGHT ENTER LEFT ENTER DOWN ESCAPE".split())
+           for e in (step("canvas_key", key=key), step("state", name=f"{i:02} {key}"))]),
+    text("alone", events=7),
+    text("on_axis", at="(1, 0)", start=(1.04, 0.04)),
+    text("over_polygon", "q = Polygon((0, 0), (5, 0), (5, 5), (0, 5))"),
+    steps("script_move_tool", 0, ["a = 0", *CONTROLS["button"][1]],
+          step("set_script", label="k", script="SetValue(a, a + 1)", on="CLICK"), drag((-6.82, 1.37))),
+    steps("lock_two_check_boxes", 0, ["b = Checkbox()", "c = Checkbox()"], step("lock", label="c"),
+          step("lock", label="b", also="c"), step("state", name="both"), step("lock", label="b"),
+          step("command", input="A = (1, 1)")),
+]
 
 # A drag of a circle by its curve moves both of its points in one update. `g`
 # gets its name after `g_{1}`, so it is the second tangent.

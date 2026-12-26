@@ -1175,10 +1175,18 @@ fn curve_frames_stay_within_the_budget() {
         assert!(c.bytes <= bytes, "{name}: {} bytes", c.bytes);
     }
     // A fast pan, 24 points a frame for 40 frames: printed, only the cap
-    // asserted.
-    let from = w.empty_spot();
+    // asserted. From edge to edge, as the pan stops at the edge.
+    let area = w.app.view.unwrap().0.egui();
+    let from = area.right_center() - vec2(10.0, 0.0);
+    assert!(area.contains(from - vec2(960.0, 0.0)), "{area:?}");
+    let middle = |p: Pos2, pressed: bool| Event::PointerButton {
+        pos: p,
+        button: PointerButton::Middle,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
     w.step(vec![Event::PointerMoved(from)]);
-    w.step(vec![press(from, true)]);
+    w.step(vec![middle(from, true)]);
     w.frames(wait);
     let uncovered = crate::curves::curves_uncovered();
     let mut fast_ms = 0.0f64;
@@ -1198,7 +1206,7 @@ fn curve_frames_stay_within_the_budget() {
         "curves fast_pan: {} curve draws past the margin in 40 frames, slowest {fast_ms:.2} ms",
         crate::curves::curves_uncovered() - uncovered
     );
-    w.step(vec![press(from - vec2(960.0, 0.0), false)]);
+    w.step(vec![middle(from - vec2(960.0, 0.0), false)]);
     w.step(vec![Event::PointerGone]);
     w.settled(1);
 }

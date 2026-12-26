@@ -1,0 +1,2573 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "importexpressions-shapenumbers-001",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "n = p / 2",
+        "m = n + 1",
+        "k = 2p",
+        "q = p + 1",
+        "r = sqrt(p)",
+        "u = -p",
+        "v = p^2",
+        "w = abs(p)",
+        "d = p - p",
+        "e = p * 1°",
+        "g = sin(p)",
+        "h = 1 / p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.25 },
+          "m": { "type": "number", "defined": true, "value": 3.25 },
+          "k": { "type": "number", "defined": true, "value": 9.0 },
+          "q": { "type": "number", "defined": true, "value": 5.5 },
+          "r": { "type": "number", "defined": true, "value": 2.1213203435596424 },
+          "u": { "type": "number", "defined": true, "value": -4.5 },
+          "v": { "type": "number", "defined": true, "value": 20.25 },
+          "w": { "type": "number", "defined": true, "value": 4.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.07853981633974483 },
+          "g": { "type": "number", "defined": true, "value": -0.977530117665097 },
+          "h": { "type": "number", "defined": true, "value": 0.2222222222222222 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.75 },
+          "m": { "type": "number", "defined": true, "value": 4.75 },
+          "k": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 2.7386127875258306 },
+          "u": { "type": "number", "defined": true, "value": -7.5 },
+          "v": { "type": "number", "defined": true, "value": 56.25 },
+          "w": { "type": "number", "defined": true, "value": 7.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.1308996938995747 },
+          "g": { "type": "number", "defined": true, "value": 0.9379999767747389 },
+          "h": { "type": "number", "defined": true, "value": 0.13333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.75 },
+          "m": { "type": "number", "defined": true, "value": 4.75 },
+          "k": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 2.7386127875258306 },
+          "u": { "type": "number", "defined": true, "value": -7.5 },
+          "v": { "type": "number", "defined": true, "value": 56.25 },
+          "w": { "type": "number", "defined": true, "value": 7.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.1308996938995747 },
+          "g": { "type": "number", "defined": true, "value": 0.9379999767747389 },
+          "h": { "type": "number", "defined": true, "value": 0.13333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.75 },
+          "m": { "type": "number", "defined": true, "value": 1.75 },
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "q": { "type": "number", "defined": true, "value": 2.5 },
+          "r": { "type": "number", "defined": true, "value": 1.224744871391589 },
+          "u": { "type": "number", "defined": true, "value": -1.5 },
+          "v": { "type": "number", "defined": true, "value": 2.25 },
+          "w": { "type": "number", "defined": true, "value": 1.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.026179938779914945 },
+          "g": { "type": "number", "defined": true, "value": 0.9974949866040544 },
+          "h": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "u": { "type": "number", "defined": true, "value": -0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.0 },
+          "g": { "type": "number", "defined": true, "value": 0.0 },
+          "h": { "type": "number", "defined": true, "infinity": 1 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-002",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "n = p / 2",
+        "m = n + 1",
+        "k = 2p",
+        "q = p + 1",
+        "r = sqrt(p)",
+        "u = -p",
+        "v = p^2",
+        "w = abs(p)",
+        "d = p - p",
+        "e = p * 1°",
+        "g = sin(p)",
+        "h = 1 / p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.25 },
+          "m": { "type": "number", "defined": true, "value": 3.25 },
+          "k": { "type": "number", "defined": true, "value": 9.0 },
+          "q": { "type": "number", "defined": true, "value": 5.5 },
+          "r": { "type": "number", "defined": true, "value": 2.1213203435596424 },
+          "u": { "type": "number", "defined": true, "value": -4.5 },
+          "v": { "type": "number", "defined": true, "value": 20.25 },
+          "w": { "type": "number", "defined": true, "value": 4.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.07853981633974483 },
+          "g": { "type": "number", "defined": true, "value": -0.977530117665097 },
+          "h": { "type": "number", "defined": true, "value": 0.2222222222222222 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.75 },
+          "m": { "type": "number", "defined": true, "value": 4.75 },
+          "k": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 2.7386127875258306 },
+          "u": { "type": "number", "defined": true, "value": -7.5 },
+          "v": { "type": "number", "defined": true, "value": 56.25 },
+          "w": { "type": "number", "defined": true, "value": 7.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.1308996938995747 },
+          "g": { "type": "number", "defined": true, "value": 0.9379999767747389 },
+          "h": { "type": "number", "defined": true, "value": 0.13333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.25 },
+          "m": { "type": "number", "defined": true, "value": 3.25 },
+          "k": { "type": "number", "defined": true, "value": 9.0 },
+          "q": { "type": "number", "defined": true, "value": 5.5 },
+          "r": { "type": "number", "defined": true, "value": 2.1213203435596424 },
+          "u": { "type": "number", "defined": true, "value": -4.5 },
+          "v": { "type": "number", "defined": true, "value": 20.25 },
+          "w": { "type": "number", "defined": true, "value": 4.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.07853981633974483 },
+          "g": { "type": "number", "defined": true, "value": -0.977530117665097 },
+          "h": { "type": "number", "defined": true, "value": 0.2222222222222222 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.75 },
+          "m": { "type": "number", "defined": true, "value": 4.75 },
+          "k": { "type": "number", "defined": true, "value": 15.0 },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 2.7386127875258306 },
+          "u": { "type": "number", "defined": true, "value": -7.5 },
+          "v": { "type": "number", "defined": true, "value": 56.25 },
+          "w": { "type": "number", "defined": true, "value": 7.5 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "angle", "defined": true, "value": 0.1308996938995747 },
+          "g": { "type": "number", "defined": true, "value": 0.9379999767747389 },
+          "h": { "type": "number", "defined": true, "value": 0.13333333333333333 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-003",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "n = If(p > 4, 1, 2)",
+        "o = p > 4",
+        "j = p == 4.5",
+        "d = p != 4.5",
+        "e = p > 4 && p < 9",
+        "l = {p / 2, p + 1}",
+        "s = Sum(l)",
+        "t = p <= 4.5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "o": { "type": "boolean", "defined": true, "value": true },
+          "j": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.25 },
+              { "type": "number", "defined": true, "value": 5.5 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 7.75 },
+          "t": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "o": { "type": "boolean", "defined": true, "value": true },
+          "j": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.75 },
+              { "type": "number", "defined": true, "value": 8.5 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 12.25 },
+          "t": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "o": { "type": "boolean", "defined": true, "value": true },
+          "j": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.75 },
+              { "type": "number", "defined": true, "value": 8.5 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 12.25 },
+          "t": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "o": { "type": "boolean", "defined": true, "value": false },
+          "j": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e": { "type": "boolean", "defined": true, "value": false },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.75 },
+              { "type": "number", "defined": true, "value": 2.5 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 3.25 },
+          "t": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "o": { "type": "boolean", "defined": true, "value": false },
+          "j": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e": { "type": "boolean", "defined": true, "value": false },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 1.0 },
+          "t": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-004",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "D = (p, 1)",
+        "E = (p; 30°)",
+        "F = (1; p)",
+        "G = A + (p, 0)",
+        "H = p (1, 2)",
+        "u = p (1, 1) - (0, p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 4.5, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 3.897114317029974, "y": 2.2499999999999996 },
+          "F": { "type": "point", "defined": true, "x": -0.2107957994307797, "y": -0.977530117665097 },
+          "G": { "type": "point", "defined": true, "x": 4.5, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 4.5, "y": 9.0 },
+          "u": { "type": "vector", "defined": true, "x": 4.5, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 7.5, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 6.49519052838329, "y": 3.7499999999999996 },
+          "F": { "type": "point", "defined": true, "x": 0.3466353178350258, "y": 0.9379999767747389 },
+          "G": { "type": "point", "defined": true, "x": 7.5, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 7.5, "y": 15.0 },
+          "u": { "type": "vector", "defined": true, "x": 7.5, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 7.5, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 6.49519052838329, "y": 3.7499999999999996 },
+          "F": { "type": "point", "defined": true, "x": 0.3466353178350258, "y": 0.9379999767747389 },
+          "G": { "type": "point", "defined": true, "x": 7.5, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 7.5, "y": 15.0 },
+          "u": { "type": "vector", "defined": true, "x": 7.5, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 1.5, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 1.299038105676658, "y": 0.7499999999999999 },
+          "F": { "type": "point", "defined": true, "x": 0.0707372016677029, "y": 0.9974949866040544 },
+          "G": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 1.5, "y": 3.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.5, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "H": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "u": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-005",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "f(x) = p x",
+        "n = f(2)",
+        "g(x) = x^2",
+        "m = g(p)",
+        "k = f(p)",
+        "h(x) = p + x^2",
+        "q = h(1)",
+        "r = Integral(h, 0, 1)",
+        "P = Intersect(f, h, 1)",
+        "t = g(p / 2)",
+        "v = Tangent(1, f)",
+        "w(x) = f'(x)",
+        "j = w(2)",
+        "i(x) = If(x > p, x, p)",
+        "o(x) = p",
+        "l = o(1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -36.0],
+              [-4.0, -18.0],
+              [-2.0, -9.0],
+              [-1.0, -4.5],
+              [-0.5, -2.25],
+              [0.0, 0.0],
+              [0.5, 2.25],
+              [1.0, 4.5],
+              [2.0, 9.0],
+              [4.0, 18.0],
+              [8.0, 36.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 9.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 20.25 },
+          "k": { "type": "number", "defined": true, "value": 20.25 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 68.5],
+              [-4.0, 20.5],
+              [-2.0, 8.5],
+              [-1.0, 5.5],
+              [-0.5, 4.75],
+              [0.0, 4.5],
+              [0.5, 4.75],
+              [1.0, 5.5],
+              [2.0, 8.5],
+              [4.0, 20.5],
+              [8.0, 68.5]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 5.5 },
+          "r": { "type": "number", "defined": true, "value": 4.833333333333333 },
+          "P": { "type": "point", "defined": true, "x": 1.5, "y": 6.75 },
+          "t": { "type": "number", "defined": true, "value": 5.0625 },
+          "v": { "type": "line", "defined": true, "a": -4.5, "b": 1.0, "c": 0.0 },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.5],
+              [-4.0, 4.5],
+              [-2.0, 4.5],
+              [-1.0, 4.5],
+              [-0.5, 4.5],
+              [0.0, 4.5],
+              [0.5, 4.5],
+              [1.0, 4.5],
+              [2.0, 4.5],
+              [4.0, 4.5],
+              [8.0, 4.5]
+            ]
+          },
+          "j": { "type": "number", "defined": true, "value": 4.5 },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.5],
+              [-4.0, 4.5],
+              [-2.0, 4.5],
+              [-1.0, 4.5],
+              [-0.5, 4.5],
+              [0.0, 4.5],
+              [0.5, 4.5],
+              [1.0, 4.5],
+              [2.0, 4.5],
+              [4.0, 4.5],
+              [8.0, 8.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4.5],
+              [-4.0, 4.5],
+              [-2.0, 4.5],
+              [-1.0, 4.5],
+              [-0.5, 4.5],
+              [0.0, 4.5],
+              [0.5, 4.5],
+              [1.0, 4.5],
+              [2.0, 4.5],
+              [4.0, 4.5],
+              [8.0, 4.5]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -60.0],
+              [-4.0, -30.0],
+              [-2.0, -15.0],
+              [-1.0, -7.5],
+              [-0.5, -3.75],
+              [0.0, 0.0],
+              [0.5, 3.75],
+              [1.0, 7.5],
+              [2.0, 15.0],
+              [4.0, 30.0],
+              [8.0, 60.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 15.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 56.25 },
+          "k": { "type": "number", "defined": true, "value": 56.25 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 71.5],
+              [-4.0, 23.5],
+              [-2.0, 11.5],
+              [-1.0, 8.5],
+              [-0.5, 7.75],
+              [0.0, 7.5],
+              [0.5, 7.75],
+              [1.0, 8.5],
+              [2.0, 11.5],
+              [4.0, 23.5],
+              [8.0, 71.5]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 7.833333333333333 },
+          "P": { "type": "point", "defined": true, "x": 1.1882623085101005, "y": 8.911967313825754 },
+          "t": { "type": "number", "defined": true, "value": 14.0625 },
+          "v": { "type": "line", "defined": true, "a": -7.5, "b": 1.0, "c": 0.0 },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 7.5]
+            ]
+          },
+          "j": { "type": "number", "defined": true, "value": 7.5 },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 8.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 7.5]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 7.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -60.0],
+              [-4.0, -30.0],
+              [-2.0, -15.0],
+              [-1.0, -7.5],
+              [-0.5, -3.75],
+              [0.0, 0.0],
+              [0.5, 3.75],
+              [1.0, 7.5],
+              [2.0, 15.0],
+              [4.0, 30.0],
+              [8.0, 60.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 15.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 56.25 },
+          "k": { "type": "number", "defined": true, "value": 56.25 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 71.5],
+              [-4.0, 23.5],
+              [-2.0, 11.5],
+              [-1.0, 8.5],
+              [-0.5, 7.75],
+              [0.0, 7.5],
+              [0.5, 7.75],
+              [1.0, 8.5],
+              [2.0, 11.5],
+              [4.0, 23.5],
+              [8.0, 71.5]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 8.5 },
+          "r": { "type": "number", "defined": true, "value": 7.833333333333333 },
+          "P": { "type": "point", "defined": true, "x": 1.1882623085101005, "y": 8.911967313825754 },
+          "t": { "type": "number", "defined": true, "value": 14.0625 },
+          "v": { "type": "line", "defined": true, "a": -7.5, "b": 1.0, "c": 0.0 },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 7.5]
+            ]
+          },
+          "j": { "type": "number", "defined": true, "value": 7.5 },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 8.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.5],
+              [-4.0, 7.5],
+              [-2.0, 7.5],
+              [-1.0, 7.5],
+              [-0.5, 7.5],
+              [0.0, 7.5],
+              [0.5, 7.5],
+              [1.0, 7.5],
+              [2.0, 7.5],
+              [4.0, 7.5],
+              [8.0, 7.5]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 7.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -12.0],
+              [-4.0, -6.0],
+              [-2.0, -3.0],
+              [-1.0, -1.5],
+              [-0.5, -0.75],
+              [0.0, 0.0],
+              [0.5, 0.75],
+              [1.0, 1.5],
+              [2.0, 3.0],
+              [4.0, 6.0],
+              [8.0, 12.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 2.25 },
+          "k": { "type": "number", "defined": true, "value": 2.25 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.5],
+              [-4.0, 17.5],
+              [-2.0, 5.5],
+              [-1.0, 2.5],
+              [-0.5, 1.75],
+              [0.0, 1.5],
+              [0.5, 1.75],
+              [1.0, 2.5],
+              [2.0, 5.5],
+              [4.0, 17.5],
+              [8.0, 65.5]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 2.5 },
+          "r": { "type": "number", "defined": true, "value": 1.8333333333333333 },
+          "P": { "type": "point", "defined": false },
+          "t": { "type": "number", "defined": true, "value": 0.5625 },
+          "v": { "type": "line", "defined": true, "a": -1.5, "b": 1.0, "c": 0.0 },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.5],
+              [-4.0, 1.5],
+              [-2.0, 1.5],
+              [-1.0, 1.5],
+              [-0.5, 1.5],
+              [0.0, 1.5],
+              [0.5, 1.5],
+              [1.0, 1.5],
+              [2.0, 1.5],
+              [4.0, 1.5],
+              [8.0, 1.5]
+            ]
+          },
+          "j": { "type": "number", "defined": true, "value": 1.5 },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.5],
+              [-4.0, 1.5],
+              [-2.0, 1.5],
+              [-1.0, 1.5],
+              [-0.5, 1.5],
+              [0.0, 1.5],
+              [0.5, 1.5],
+              [1.0, 1.5],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.5],
+              [-4.0, 1.5],
+              [-2.0, 1.5],
+              [-1.0, 1.5],
+              [-0.5, 1.5],
+              [0.0, 1.5],
+              [0.5, 1.5],
+              [1.0, 1.5],
+              [2.0, 1.5],
+              [4.0, 1.5],
+              [8.0, 1.5]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 1.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.0],
+              [-4.0, -0.0],
+              [-2.0, -0.0],
+              [-1.0, -0.0],
+              [-0.5, -0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": 0.0 },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "j": { "type": "number", "defined": true, "value": 0.0 },
+          "i": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-006",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "s = Segment(A, B)",
+        "n = (s, 1)",
+        "m = (s; 30°)",
+        "k = A + (s, 0)",
+        "f(x) = x^2",
+        "q = f(s)",
+        "r = s / 2",
+        "u = (1, s)",
+        "v = -s",
+        "h(x) = s x",
+        "w = h(s)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "n": { "type": "vector", "defined": true, "x": 3.0, "y": 1.0 },
+          "m": { "type": "vector", "defined": true, "x": 2.598076211353316, "y": 1.4999999999999998 },
+          "k": { "type": "vector", "defined": true, "x": 3.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 9.0 },
+          "r": { "type": "number", "defined": true, "value": 1.5 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 3.0 },
+          "v": { "type": "number", "defined": true, "value": -3.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -24.0],
+              [-4.0, -12.0],
+              [-2.0, -6.0],
+              [-1.0, -3.0],
+              [-0.5, -1.5],
+              [0.0, 0.0],
+              [0.5, 1.5],
+              [1.0, 3.0],
+              [2.0, 6.0],
+              [4.0, 12.0],
+              [8.0, 24.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "n": { "type": "vector", "defined": true, "x": 5.0, "y": 1.0 },
+          "m": { "type": "vector", "defined": true, "x": 4.330127018922194, "y": 2.4999999999999996 },
+          "k": { "type": "vector", "defined": true, "x": 5.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 25.0 },
+          "r": { "type": "number", "defined": true, "value": 2.5 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": { "type": "number", "defined": true, "value": -5.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -40.0],
+              [-4.0, -20.0],
+              [-2.0, -10.0],
+              [-1.0, -5.0],
+              [-0.5, -2.5],
+              [0.0, 0.0],
+              [0.5, 2.5],
+              [1.0, 5.0],
+              [2.0, 10.0],
+              [4.0, 20.0],
+              [8.0, 40.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 25.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "n": { "type": "vector", "defined": true, "x": 5.0, "y": 1.0 },
+          "m": { "type": "vector", "defined": true, "x": 4.330127018922194, "y": 2.4999999999999996 },
+          "k": { "type": "vector", "defined": true, "x": 5.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 25.0 },
+          "r": { "type": "number", "defined": true, "value": 2.5 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 5.0 },
+          "v": { "type": "number", "defined": true, "value": -5.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -40.0],
+              [-4.0, -20.0],
+              [-2.0, -10.0],
+              [-1.0, -5.0],
+              [-0.5, -2.5],
+              [0.0, 0.0],
+              [0.5, 2.5],
+              [1.0, 5.0],
+              [2.0, 10.0],
+              [4.0, 20.0],
+              [8.0, 40.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 25.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "n": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "m": { "type": "vector", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "k": { "type": "vector", "defined": true, "x": 1.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 0.5 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "v": { "type": "number", "defined": true, "value": -1.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "vector", "defined": true, "x": 0.0, "y": 1.0 },
+          "m": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "k": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 0.0 },
+          "v": { "type": "number", "defined": true, "value": -0.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.0],
+              [-4.0, -0.0],
+              [-2.0, -0.0],
+              [-1.0, -0.0],
+              [-0.5, -0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-007",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "a = CircularArc(A, B, C)",
+        "s = CircularSector(A, B, C)",
+        "w = PolyLine(A, B, C)",
+        "n = a / 2",
+        "m = s / 2",
+        "k = w / 2",
+        "D = (a, s)",
+        "E = (w; 1)",
+        "f(x) = a x",
+        "g(x) = x + s",
+        "h(x) = x w",
+        "q = f(w)",
+        "r = sqrt(s) + a^2 - w",
+        "b = a < w",
+        "u = If(s > 7, a / 1, w / 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "a": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.0685834705770345,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 7.0685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "length": 7.242640687119285
+          },
+          "n": { "type": "number", "defined": true, "value": 2.356194490192345 },
+          "m": { "type": "number", "defined": true, "value": 3.5342917352885173 },
+          "k": { "type": "number", "defined": true, "value": 3.6213203435596424 },
+          "D": { "type": "point", "defined": true, "x": 4.71238898038469, "y": 7.0685834705770345 },
+          "E": { "type": "point", "defined": true, "x": 3.9132154638249577, "y": 6.094471991600005 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -57.94112549695428],
+              [-4.0, -28.97056274847714],
+              [-2.0, -14.48528137423857],
+              [-1.0, -7.242640687119285],
+              [-0.5, -3.6213203435596424],
+              [0.0, 0.0],
+              [0.5, 3.6213203435596424],
+              [1.0, 7.242640687119285],
+              [2.0, 14.48528137423857],
+              [4.0, 28.97056274847714],
+              [8.0, 57.94112549695428]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": true, "value": 17.622649991690047 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "u": { "type": "number", "defined": true, "value": 4.71238898038469 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "a": {
+            "type": "arc",
+            "defined": true,
+            "value": 7.853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 7.853981633974483,
+            "area": 7.134954084936207,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 19.634954084936208,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 7.853981633974483,
+            "area": 19.634954084936208,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "length": 10.8309518948453
+          },
+          "n": { "type": "number", "defined": true, "value": 3.9269908169872414 },
+          "m": { "type": "number", "defined": true, "value": 9.817477042468104 },
+          "k": { "type": "number", "defined": true, "value": 5.41547594742265 },
+          "D": { "type": "point", "defined": true, "x": 7.853981633974483, "y": 19.634954084936208 },
+          "E": { "type": "point", "defined": true, "x": 5.8519882835318136, "y": 9.113931757362428 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -86.6476151587624],
+              [-4.0, -43.3238075793812],
+              [-2.0, -21.6619037896906],
+              [-1.0, -10.8309518948453],
+              [-0.5, -5.41547594742265],
+              [0.0, 0.0],
+              [0.5, 5.41547594742265],
+              [1.0, 10.8309518948453],
+              [2.0, 21.6619037896906],
+              [4.0, 43.3238075793812],
+              [8.0, 86.6476151587624]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": true, "value": 55.285210239226984 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "u": { "type": "number", "defined": true, "value": 7.853981633974483 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "a": {
+            "type": "arc",
+            "defined": true,
+            "value": 7.853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 7.853981633974483,
+            "area": 7.134954084936207,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 19.634954084936208,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 7.853981633974483,
+            "area": 19.634954084936208,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "length": 10.8309518948453
+          },
+          "n": { "type": "number", "defined": true, "value": 3.9269908169872414 },
+          "m": { "type": "number", "defined": true, "value": 9.817477042468104 },
+          "k": { "type": "number", "defined": true, "value": 5.41547594742265 },
+          "D": { "type": "point", "defined": true, "x": 7.853981633974483, "y": 19.634954084936208 },
+          "E": { "type": "point", "defined": true, "x": 5.8519882835318136, "y": 9.113931757362428 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -86.6476151587624],
+              [-4.0, -43.3238075793812],
+              [-2.0, -21.6619037896906],
+              [-1.0, -10.8309518948453],
+              [-0.5, -5.41547594742265],
+              [0.0, 0.0],
+              [0.5, 5.41547594742265],
+              [1.0, 10.8309518948453],
+              [2.0, 21.6619037896906],
+              [4.0, 43.3238075793812],
+              [8.0, 86.6476151587624]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": true, "value": 55.285210239226984 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "u": { "type": "number", "defined": true, "value": 7.853981633974483 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "a": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 0.7853981633974483,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.7853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "length": 4.16227766016838
+          },
+          "n": { "type": "number", "defined": true, "value": 0.7853981633974483 },
+          "m": { "type": "number", "defined": true, "value": 0.39269908169872414 },
+          "k": { "type": "number", "defined": true, "value": 2.08113883008419 },
+          "D": { "type": "point", "defined": true, "x": 1.5707963267948966, "y": 0.7853981633974483 },
+          "E": { "type": "point", "defined": true, "x": 2.248888217452421, "y": 3.502435881745794 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -33.29822128134704],
+              [-4.0, -16.64911064067352],
+              [-2.0, -8.32455532033676],
+              [-1.0, -4.16227766016838],
+              [-0.5, -2.08113883008419],
+              [0.0, 0.0],
+              [0.5, 2.08113883008419],
+              [1.0, 4.16227766016838],
+              [2.0, 8.32455532033676],
+              [4.0, 16.64911064067352],
+              [8.0, 33.29822128134704]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": true, "value": -0.8086496344432827 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "u": { "type": "number", "defined": true, "value": 4.16227766016838 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "a": { "type": "arc", "defined": false },
+          "s": { "type": "sector", "defined": false },
+          "w": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "length": 3.0
+          },
+          "n": { "type": "number", "defined": false },
+          "m": { "type": "number", "defined": false },
+          "k": { "type": "number", "defined": true, "value": 1.5 },
+          "D": { "type": "point", "defined": false },
+          "E": { "type": "point", "defined": true, "x": 1.6209069176044193, "y": 2.5244129544236893 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -24.0],
+              [-4.0, -12.0],
+              [-2.0, -6.0],
+              [-1.0, -3.0],
+              [-0.5, -1.5],
+              [0.0, 0.0],
+              [0.5, 1.5],
+              [1.0, 3.0],
+              [2.0, 6.0],
+              [4.0, 12.0],
+              [8.0, 24.0]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "u": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-008",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "i: x + p y = 1",
+        "g: y = p x + 1",
+        "h: p x + y = 2",
+        "o: x^2 + y^2 = p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "i": { "type": "line", "defined": true, "a": 1.0, "b": 4.5, "c": -1.0 },
+          "g": { "type": "line", "defined": true, "a": -4.5, "b": 1.0, "c": -1.0 },
+          "h": { "type": "line", "defined": true, "a": 4.5, "b": 1.0, "c": -2.0 },
+          "o": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.5, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.1213203435596424, 2.1213203435596424],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "i": { "type": "line", "defined": true, "a": 1.0, "b": 7.5, "c": -1.0 },
+          "g": { "type": "line", "defined": true, "a": -7.5, "b": 1.0, "c": -1.0 },
+          "h": { "type": "line", "defined": true, "a": 7.5, "b": 1.0, "c": -2.0 },
+          "o": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -7.5, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.7386127875258306, 2.7386127875258306],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "i": { "type": "line", "defined": true, "a": 1.0, "b": 7.5, "c": -1.0 },
+          "g": { "type": "line", "defined": true, "a": -7.5, "b": 1.0, "c": -1.0 },
+          "h": { "type": "line", "defined": true, "a": 7.5, "b": 1.0, "c": -2.0 },
+          "o": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.7386127875258306 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "i": { "type": "line", "defined": true, "a": 1.0, "b": 1.5, "c": -1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.5, "b": 1.0, "c": -1.0 },
+          "h": { "type": "line", "defined": true, "a": 1.5, "b": 1.0, "c": -2.0 },
+          "o": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.224744871391589 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "i": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -1.0 },
+          "g": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": -1.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "o": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-009",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "s = \"area \" + (p + 1)",
+        "t = \"\" + p",
+        "u = \"a\" + p / 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "area 5.5" },
+          "t": { "type": "text", "defined": true, "text": "4.5" },
+          "u": { "type": "text", "defined": true, "text": "a2.25" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "area 8.5" },
+          "t": { "type": "text", "defined": true, "text": "7.5" },
+          "u": { "type": "text", "defined": true, "text": "a3.75" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "area 8.5" },
+          "t": { "type": "text", "defined": true, "text": "7.5" },
+          "u": { "type": "text", "defined": true, "text": "a3.75" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "area 2.5" },
+          "t": { "type": "text", "defined": true, "text": "1.5" },
+          "u": { "type": "text", "defined": true, "text": "a0.75" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "area 1" },
+          "t": { "type": "text", "defined": true, "text": "0" },
+          "u": { "type": "text", "defined": true, "text": "a0" }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-010",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "p = Polygon(A, B, C)",
+        "n = Mod(p, 2)",
+        "m = Max(p, 1)",
+        "k = floor(p)",
+        "r = round(p, 1)",
+        "q = p!",
+        "u = random() 0 + p",
+        "v = atan2(p, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [3.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "m": { "type": "number", "defined": true, "value": 4.5 },
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "r": { "type": "number", "defined": true, "value": 4.5 },
+          "q": { "type": "number", "defined": true, "value": 52.34277778455353 },
+          "u": { "type": "number", "defined": true, "value": 4.5 },
+          "v": { "type": "number", "defined": true, "value": 1.3521273809209546 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "m": { "type": "number", "defined": true, "value": 7.5 },
+          "k": { "type": "number", "defined": true, "value": 7.0 },
+          "r": { "type": "number", "defined": true, "value": 7.5 },
+          "q": { "type": "number", "defined": true, "value": 14034.407293483451 },
+          "u": { "type": "number", "defined": true, "value": 7.5 },
+          "v": { "type": "number", "defined": true, "value": 1.4382447944982226 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 7.5,
+            "signed_area": 7.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "m": { "type": "number", "defined": true, "value": 7.5 },
+          "k": { "type": "number", "defined": true, "value": 7.0 },
+          "r": { "type": "number", "defined": true, "value": 7.5 },
+          "q": { "type": "number", "defined": true, "value": 14034.407293483451 },
+          "u": { "type": "number", "defined": true, "value": 7.5 },
+          "v": { "type": "number", "defined": true, "value": 1.4382447944982226 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "m": { "type": "number", "defined": true, "value": 1.5 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 1.5 },
+          "q": { "type": "number", "defined": true, "value": 1.329340388179137 },
+          "u": { "type": "number", "defined": true, "value": 1.5 },
+          "v": { "type": "number", "defined": true, "value": 0.982793723247329 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [0.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 0.0,
+            "signed_area": 0.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "importexpressions-shapenumbers-011",
+      "group": "importexpressions",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 0)",
+        "C = (1, 1)",
+        "D = (0, 1)",
+        "p = Polygon(A, B, C, D)",
+        "n = p / 0",
+        "m = 1 / (p - 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 5.0, "y": 0.0 },
+        { "action": "move", "label": "C", "x": 0.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [1.0, 1.0],
+              [0.0, 1.0]
+            ],
+            "area": 1.0,
+            "signed_area": 1.0
+          },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "b": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 0.0, "y2": 1.0 },
+          "d": { "type": "segment", "defined": true, "x1": 0.0, "y1": 1.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "infinity": 1 },
+          "m": { "type": "number", "defined": true, "infinity": 1 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [1.0, 1.0],
+              [0.0, 1.0]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "b": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 0.0, "y2": 1.0 },
+          "d": { "type": "segment", "defined": true, "x1": 0.0, "y1": 1.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "infinity": 1 },
+          "m": { "type": "number", "defined": true, "value": 0.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [5.0, 0.0],
+              [0.0, 1.0],
+              [0.0, 1.0]
+            ],
+            "area": 2.5,
+            "signed_area": 2.5
+          },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 5.0, "y2": 0.0 },
+          "b": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 0.0, "y2": 1.0 },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 1.0, "x2": 0.0, "y2": 1.0 },
+          "d": { "type": "segment", "defined": true, "x1": 0.0, "y1": 1.0, "x2": 0.0, "y2": 0.0 },
+          "n": { "type": "number", "defined": true, "infinity": 1 },
+          "m": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        }
+      ]
+    }
+  ]
+}

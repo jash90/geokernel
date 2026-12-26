@@ -65,7 +65,7 @@ use args::Arg;
 use geo_kernel::kernel::control::{ControlScript, CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::kernel::text::ValueTemplate;
 use geo_kernel::script::saved::Property;
-use geo_kernel::script::split_comment;
+use geo_kernel::script::{find_top_level, split_comment};
 use geo_kernel::{Id, Kind, Value};
 use std::collections::{BTreeSet, HashSet};
 
@@ -1272,15 +1272,18 @@ impl Workbench {
                 }
             }
         }
-        let line = self.with_label(line);
         self.run_labeled_definition(line)
     }
 
+    /// Runs `line`, with a label when it has none.
     fn run_labeled_definition(&mut self, line: String) -> Result<(), String> {
+        let bare = find_top_level(&line, '=').is_none();
+        let line = self.with_label(line);
         // GgbScript submits each definition through the algebra processor.
         // As in the input bar, a change of algorithm can require rebuilding
         // the journal. Keep the rebuild inside the click's undo group.
-        if let Err(error) = self.exec_lines(std::slice::from_ref(&line), false) {
+        let lines = std::slice::from_ref(&line);
+        if let Err(error) = self.exec_lines_for_control(lines, false, None, bare) {
             if !Self::requires_redefinition_replay(&error) && self.kept_chart(&line).is_none() {
                 return Err(error);
             }

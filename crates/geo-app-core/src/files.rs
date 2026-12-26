@@ -306,6 +306,10 @@ impl App {
             self.files.seen = Some(self.seen());
             return;
         };
+        // the release decides whether a drag or a new point stores a step
+        if self.wb.gesture_open() || self.tool_press.is_some() {
+            return;
+        }
         let changed = seen.step != self.wb.stored_steps()
             || seen.marks != self.wb.unsaved_marks()
             || seen.decor != [self.decor.axes, self.decor.grid]

@@ -807,6 +807,8 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 .chain(&[
                     "saved-controls-001",
                     "saved-controls-002",
+                    "saved-button-look-001",
+                    "saved-button-look-002",
                     // A button and an input box are outside the generic
                     // snapshot schema; the export oracle checks their style.
                     "saved-class-defaults-001",
@@ -917,6 +919,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             };
             let agrees = match kind {
                 Kind::ImplicitCurve
+                | Kind::Conic
                 | Kind::Arc
                 | Kind::Sector
                 | Kind::Function

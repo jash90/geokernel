@@ -347,9 +347,6 @@ pub struct App {
     pub key_view: Option<crate::shortcuts::KeyView>,
     /// A text field had the keyboard in the previous frame.
     pub was_typing: bool,
-    /// The undo depth the last key on the selected objects left, while keys
-    /// stay down: their changes are one step.
-    pub key_run: Option<(usize, usize)>,
     /// The dialog that exports an animated GIF.
     pub animation_export: Option<crate::animation_export::Dialog>,
     /// The dialog that makes or manages custom tools.
@@ -595,7 +592,6 @@ impl App {
             key_zoom: None,
             key_view: None,
             was_typing: false,
-            key_run: None,
             animation_export: None,
             tool_dialog: None,
             label_rects: RefCell::new(Vec::new()),
@@ -1297,7 +1293,11 @@ impl App {
             Outcome::Run(lines) => match self.wb.run_tool_lines(&lines) {
                 Ok(()) => {
                     self.tool_error = None;
-                    let id = self.wb.construction().ids().last();
+                    let c = self.wb.construction();
+                    // The lines of a command that is not listed cannot be selected.
+                    let listed =
+                        |id: &Id| !c.awaits_first_label(c.output_owner(*id).unwrap_or(*id));
+                    let id = c.ids().last().filter(listed);
                     self.select_only(if self.tool.tool() == Tool::Segment {
                         None
                     } else {

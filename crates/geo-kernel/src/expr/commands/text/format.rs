@@ -446,7 +446,7 @@ pub(crate) fn parameter_expression(c: &crate::Construction, source: &str) -> Opt
 pub(super) fn list_value<const M: bool>(ctx: &Ctx<'_, M>, i: u32, latex: bool) -> Option<String> {
     Format::new(latex)
         .rounded(ctx.text_rounding)
-        .list(ctx, ctx.list(i), 0)
+        .list(ctx, ctx.member_tests(i), 0)
 }
 
 pub(super) fn coordinates(x: f64, y: f64, latex: bool, rounding: Option<TextRounding>) -> String {

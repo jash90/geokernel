@@ -34,12 +34,14 @@ mod redefined;
 /// The line of `entry` with every output of its command in a slot of its
 /// own. A line without a label has the name that it waits for in quotes, and
 /// so has a point of a command without a name (its line says it already). Any
-/// other output without a label leaves its slot empty.
+/// other output without a label leaves its slot empty. The first line of a
+/// command that is not listed yet has its own label in quotes.
 fn slot_entry(c: &Construction, entry: &Entry, slots: &[Id]) -> Entry {
     let head = entry.line.split_once('=').map_or("", |(head, _)| head);
     let says = |id: &Id| c.kind(*id) == Kind::Line || head.contains('"');
     let label = |&id: &Id| public_label(c, id);
     let slot = |id: &Id| match c.awaited_label(*id).filter(|_| says(id)) {
+        Some(LateLabel::Unseen) => format!("\"{}\"", c.label(*id)).into(),
         _ if label(id).is_some() => label(id).unwrap_or_default().into(),
         Some(LateLabel::Wanted(name)) => format!("\"{name}\"").into(),
         Some(LateLabel::Default) => "\"\"".into(),
@@ -59,14 +61,39 @@ fn slot_line<S: std::borrow::Borrow<str>>(
     format!("{{{labels}}} = {}", definition(entry))
 }
 
+/// The label of the command of `line` when all its names are in quotes: the
+/// command is not listed yet (`Construction::awaits_first_label`). A line that
+/// just names the first output is that of a command that is or was listed.
+pub(super) fn unseen_label(line: &str) -> Option<&str> {
+    let head = line.split_once('=')?.0.trim();
+    let slots = head.strip_prefix('{')?.strip_suffix('}')?.split(',');
+    let mut names = slots.map(|slot| slot.trim().strip_prefix('"')?.strip_suffix('"'));
+    let first = names.next()??;
+    (!first.is_empty() && names.all(|name| name.is_some())).then_some(first)
+}
+
+/// The line of a command that is listed from now on.
+pub(super) fn seen_line(line: &str) -> Option<String> {
+    let label = unseen_label(line)?;
+    Some(line.replacen(&format!("\"{label}\""), label, 1))
+}
+
+/// The line that `seen_line` made `line` of.
+pub(super) fn unseen_line(line: &str) -> Option<String> {
+    let (first, others) = line.strip_prefix('{')?.split_once(',')?;
+    Some(format!("{{\"{first}\",{others}"))
+}
+
 /// `line` with `awaited` in place of every name that its outputs wait for.
 fn with_awaited(line: &str, awaited: impl Fn(&str) -> String) -> Option<String> {
     let (head, rhs) = line.split_once('=')?;
     if !head.starts_with('{') || !head.contains('"') {
         return None;
     }
+    let own = unseen_label(line);
     let slot = |(at, part): (usize, &str)| match at % 2 {
         0 => part.trim_end_matches('~').to_owned(),
+        _ if at == 1 && own.is_some() => format!("\"{part}\""),
         _ => awaited(part),
     };
     let head: String = head.split('"').enumerate().map(slot).collect();
@@ -74,9 +101,11 @@ fn with_awaited(line: &str, awaited: impl Fn(&str) -> String) -> Option<String> 
 }
 
 /// `line` with `~` before the names that its outputs wait for: a replay then
-/// gives the labels where an update defines the outputs, not at its end.
+/// gives the labels where an update defines the outputs, not at its end. No
+/// update has defined those of a command that is not listed.
 fn released_line(line: &str) -> Option<String> {
-    with_awaited(line, |name| format!("~\"{name}\""))
+    let released = with_awaited(line, |name| format!("~\"{name}\""));
+    released.filter(|_| unseen_label(line).is_none())
 }
 
 /// `line` with a default name for every output that waits for its label.
@@ -355,7 +384,9 @@ impl Log {
         c: &mut Construction,
         born: &dyn Fn(&mut Log, &Construction),
     ) -> OutputLabelChanges {
+        c.show_read_outputs();
         let changes = c.take_output_label_changes();
+        self.show_outputs(c, &changes);
         if changes.published.is_empty() && changes.renames.is_empty() {
             born(self, c);
             return changes;
@@ -429,6 +460,22 @@ impl Log {
         });
         self.note_published(c, &changes);
         changes
+    }
+
+    /// The lines of the commands that are listed since the last look at them.
+    /// They still have the labels from before the same updates.
+    fn show_outputs(&mut self, c: &Construction, changes: &OutputLabelChanges) {
+        let before = |&id: &Id| {
+            let renamed = changes.displaced.iter().position(|&other| other == id);
+            renamed.map_or_else(|| c.label(id), |at| changes.renames[at].0.as_str())
+        };
+        let shown: Vec<&str> = changes.shown.iter().map(before).collect();
+        if !shown.is_empty() {
+            *self = self.with_lines(|entry| {
+                let label = entry.labels.first()?;
+                seen_line(&entry.line).filter(|_| shown.contains(&label.as_str()))
+            });
+        }
     }
 
     /// The same for a replay `c` of this journal, which has the labels that
@@ -604,6 +651,32 @@ impl Log {
             }
         }
         log
+    }
+
+    /// The labels of the commands that `c` does not list.
+    pub(crate) fn unseen_labels(&self, c: &Construction) -> BTreeSet<String> {
+        let labels = c.unseen_commands().map(|id| c.label(id));
+        let mut labels: BTreeSet<&str> = labels.collect();
+        if !labels.is_empty() {
+            let lines = self.entries().filter_map(|entry| unseen_label(&entry.line));
+            let lines: BTreeSet<&str> = lines.collect();
+            labels.retain(|label| lines.contains(label));
+        }
+        labels.into_iter().map(str::to_owned).collect()
+    }
+
+    /// The journal without the commands that `c` does not list: a file and a
+    /// stored undo state of the reference do not have them (`MyXMLHandler`
+    /// leaves out a command without a label). `None` when there is none.
+    pub(crate) fn without_unseen(&self, c: &Construction) -> Option<Log> {
+        let labels = self.unseen_labels(c);
+        (!labels.is_empty()).then(|| {
+            let mut log = self.clone();
+            log.drop_labels(&labels);
+            log.keep_labels(|label| !labels.contains(label));
+            log.forget_tool_conditions(&labels);
+            log
+        })
     }
 
     /// The journal ready for renames: the line of a command with outputs that

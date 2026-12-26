@@ -5,7 +5,8 @@
 
 use crate::app::{App, ViewRequest};
 use crate::properties::Field;
-use geo_kernel::Id;
+use geo_kernel::kernel::Construction;
+use geo_kernel::{Id, Kind};
 
 /// What a context menu is for.
 #[derive(Clone, Debug, PartialEq)]
@@ -32,6 +33,7 @@ pub enum MenuItem {
     Animating,
     Auxiliary,
     Fixed,
+    CheckboxFixed,
     Rename,
     Delete,
     Properties,
@@ -52,6 +54,7 @@ impl MenuItem {
             Self::Animating => "Animacja włączona",
             Self::Auxiliary => "Obiekt pomocniczy",
             Self::Fixed => "Zablokuj obiekt",
+            Self::CheckboxFixed => Field::CheckboxFixed.label(),
             Self::Rename => "Zmień nazwę",
             Self::Delete => "Usuń",
             Self::Properties => "Właściwości ...",
@@ -72,10 +75,22 @@ impl MenuItem {
             Self::Trace => Field::Trace,
             Self::Animating => Field::Animating,
             Self::Auxiliary => Field::Auxiliary,
-            Self::Fixed => Field::Fixed,
             _ => return None,
         })
     }
+}
+
+/// What the menu locks of `id` (`ContextMenuGeoElementD.addForAllItems`):
+/// the place of a slider or a check box, a text, a picture or a control.
+/// Other objects have no such row, nor has a hidden slider
+/// (`Workbench::lock_field`).
+pub fn lock_field(c: &Construction, id: Id) -> Option<Field> {
+    let field = match c.kind(id) {
+        Kind::Text | Kind::Image | Kind::Button | Kind::InputBox => Field::Fixed,
+        Kind::Boolean => Field::CheckboxFixed,
+        _ => Field::SliderFixed,
+    };
+    field.supports(c, id).then_some(field)
 }
 
 /// The rename dialog (`RenameInputHandler`).
@@ -185,13 +200,21 @@ impl App {
         };
         let c = self.wb.construction();
         let mut items = Vec::new();
-        for item in [ShowObject, ShowLabel, Trace, Animating, Auxiliary, Fixed] {
+        for item in [ShowObject, ShowLabel, Trace, Animating, Auxiliary] {
             let field = item.field().expect("a checkbox row");
             // `addForAllItems`: a row when every object has the property
             if ids.iter().all(|&id| field.supports(c, id)) {
                 let on = self.wb.property_value(first, field) == "true";
                 items.push((item, Some(on)));
             }
+        }
+        if let Some(field) = self.wb.lock_field(first) {
+            let on = self.wb.property_value(first, field) == "true";
+            let item = match field {
+                Field::CheckboxFixed => CheckboxFixed,
+                _ => Fixed,
+            };
+            items.push((item, Some(on)));
         }
         if ids.len() == 1 {
             items.push((Rename, None));
@@ -212,14 +235,14 @@ impl App {
                 let on = self.wb.property_value(first, field) == "true";
                 let value = if on { "false" } else { "true" };
                 // a refused change leaves the objects as they are
-                let _ = if item == Fixed {
-                    self.wb.lock(&labels, value)
-                } else {
-                    self.wb.edit_property(&labels, field, value, None)
-                };
+                let _ = self.wb.edit_property(&labels, field, value, None);
             }
         }
         match item {
+            Fixed | CheckboxFixed => {
+                // a refused change leaves the objects as they are
+                let _ = self.wb.lock(&ids);
+            }
             Rename => {
                 if let [label] = &labels[..] {
                     self.rename = Some(RenameDialog {

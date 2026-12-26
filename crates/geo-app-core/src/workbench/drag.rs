@@ -9,12 +9,15 @@
 //! drag.
 
 use super::{Arc, BTreeSet, Def, Id, Kind, TextPosition, UndoState, Value, Workbench};
+use crate::context_menu::lock_field;
 use crate::properties::{EditError, Field};
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::stroke::{saved_definition, StrokeData};
 use geo_kernel::kernel::appearance::Appearance;
+use geo_kernel::kernel::control::{CheckboxStyle, InputBoxStyle};
 use geo_kernel::kernel::DrawingStyle;
 use geo_kernel::script::is_vector_label;
+use geo_kernel::script::saved::Property;
 
 /// The place of a dragged object.
 #[derive(Clone, Debug)]
@@ -32,8 +35,10 @@ pub(super) enum Place {
     /// The whole look of a button, an input box or an object that is locked
     /// (`getStyleXML`).
     Look(Box<Appearance>),
-    /// A check box that is free to move.
+    /// A check box.
     CheckBox([i32; 2]),
+    /// An input box.
+    Field([i32; 2]),
     /// An object whose definition holds no place, with its line.
     Defined(Option<String>),
     /// A pen stroke; `None` is no stroke.
@@ -124,20 +129,50 @@ impl Workbench {
         }
     }
 
-    /// Locks or frees objects from their menu. For a text, a picture or a
-    /// button the reference stores no document (`fixObjectCmd`).
-    pub(crate) fn lock(&mut self, labels: &[String], value: &str) -> Result<(), EditError> {
-        use Kind::{Button, Image, InputBox, Text};
+    /// `lock_field` for an object of this document: `GeoNumeric.isSlider`
+    /// needs a slider that is shown.
+    pub fn lock_field(&self, id: Id) -> Option<Field> {
+        lock_field(&self.construction, id)
+            .filter(|&field| field != Field::SliderFixed || self.is_visible(id))
+    }
+
+    /// Locks or frees objects from their menu: check boxes each by itself
+    /// (`fixCheckboxCmd`), others as the first of them says. For a text, a
+    /// picture or a button the reference stores no document (`fixObjectCmd`).
+    pub(crate) fn lock(&mut self, ids: &[Id]) -> Result<(), EditError> {
         let c = &self.construction;
-        let ids: Vec<Id> = labels.iter().filter_map(|label| c.id(label)).collect();
-        let kind = ids.first().map(|&id| c.kind(id));
+        let Some((first, field)) = ids
+            .first()
+            .and_then(|&first| Some((first, self.lock_field(first)?)))
+        else {
+            return Ok(());
+        };
+        // one edit takes one field: a slider among texts keeps its own
+        let takes = |&&id: &&Id| match self.lock_field(id) {
+            Some(own) => own == field,
+            None => field == Field::Fixed && field.supports(c, id),
+        };
+        let ids: Vec<Id> = ids.iter().filter(takes).copied().collect();
+        let locked = |id| self.property_value(id, field) == "true";
+        let labels =
+            |ids: &[Id]| -> Vec<String> { ids.iter().map(|&id| c.label(id).to_owned()).collect() };
+        if field == Field::CheckboxFixed {
+            let (on, off): (Vec<Id>, Vec<Id>) = ids.iter().partition(|&&id| locked(id));
+            let edits = [(labels(&on), "false"), (labels(&off), "true")];
+            return self.run_grouped(|wb| {
+                let mut edits = edits.iter().filter(|(labels, _)| !labels.is_empty());
+                edits.try_for_each(|(labels, value)| wb.edit_property(labels, field, value, None))
+            });
+        }
+        let labels = labels(&ids);
+        let value = (!locked(first)).to_string();
         let objects = ids
             .iter()
             .filter_map(|&id| self.moved(id, Self::look_place));
         let locks = Drag::of(objects.collect());
         let steps = self.stored_steps();
-        self.edit_property(labels, Field::Fixed, value, None)?;
-        if matches!(kind, Some(Button | Image | InputBox | Text)) && self.stored_steps() > steps {
+        self.edit_property(&labels, field, &value, None)?;
+        if field == Field::Fixed && self.stored_steps() > steps {
             self.store_drag(locks);
         }
         Ok(())
@@ -314,7 +349,8 @@ impl Workbench {
             Place::Track(position) => self.place_slider(id, *position),
             Place::Text(position, offset) => self.place_text(id, *position, *offset),
             Place::Look(look) => _ = self.edit_appearance(id, |style| style.clone_from(look)),
-            Place::CheckBox(position) => self.move_checkbox(id, *position),
+            Place::Field(position) => self.place_field(id, *position),
+            Place::CheckBox(position) => self.place_checkbox(id, *position),
             Place::Defined(_) => self.update_twice(label),
             Place::Stroke(_) => {}
         }
@@ -453,6 +489,76 @@ impl Workbench {
     pub(super) fn look_place(&self, id: Id) -> Option<Place> {
         let look = self.construction.appearance(id).clone();
         Some(Place::Look(Box::new(look)))
+    }
+
+    /// Moves a check box, also one that is locked in its place.
+    pub fn place_checkbox(&mut self, id: Id, position: [i32; 2]) {
+        let [x, y] = position.map(f64::from);
+        let old = self.construction.checkbox_position(id);
+        if old.is_none_or(|old| old == (x, y)) {
+            return;
+        }
+        self.keep_place(id, Self::check_box_place);
+        self.set_control(Property::CheckboxStyle {
+            label: self.construction.label(id).to_owned(),
+            style: CheckboxStyle {
+                position: Some(position),
+                ..self.construction.checkbox_style(id)
+            },
+        });
+    }
+
+    /// Moves a slider by its track, also one that is locked in its place.
+    pub fn drag_track(&mut self, id: Id, (x, y): (f64, f64)) {
+        let style = self.construction.slider_style(id);
+        if !style.fixed {
+            return self.move_slider(id, (x, y));
+        }
+        let position = if style.absolute {
+            (x.round().max(0.0), y.round().max(0.0))
+        } else {
+            (x, y)
+        };
+        let known = self.construction.slider_interval(id).is_some();
+        if known && position != self.construction.slider_position(id, style) {
+            self.keep_place(id, Self::track_place);
+            self.place_slider(id, Some(position));
+        }
+    }
+
+    /// Moves a button or an input box.
+    pub fn drag_widget(&mut self, id: Id, x: f64, y: f64, screen: bool) {
+        let c = &self.construction;
+        if c.kind(id) != Kind::InputBox || crate::start_point::tag(c, id).is_some() {
+            return self.move_button(id, x, y, screen);
+        }
+        let position = [x, y].map(|side| side.round() as i32);
+        if position != c.input_box_style(id).position {
+            self.keep_place(id, Self::field_place);
+            self.place_field(id, position);
+        }
+    }
+
+    fn field_place(&self, id: Id) -> Option<Place> {
+        Some(Place::Field(self.construction.input_box_style(id).position))
+    }
+
+    fn place_field(&mut self, id: Id, position: [i32; 2]) {
+        self.set_control(Property::InputBoxStyle {
+            label: self.construction.label(id).to_owned(),
+            style: InputBoxStyle {
+                position,
+                ..self.construction.input_box_style(id)
+            },
+        });
+    }
+
+    fn set_control(&mut self, style: Property) {
+        self.note_change();
+        if style.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(style);
+            self.version += 1;
+        }
     }
 
     pub(super) fn check_box_place(&self, id: Id) -> Option<Place> {

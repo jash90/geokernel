@@ -1,5 +1,8 @@
 {
   "cases": [
-    {"id": "curvatureprecision-curve-001", "group": "curvatureprecision", "script": ["c = Curve(t^2, (t^2 - 1) (t^2 - t + 2), t, -2, 2)", "n = -1", "P = c(n)", "k = Curvature(P, c)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "set_number", "label": "n", "value": 0.75}]}
+    {"id": "curvatureprecision-curve-001", "group": "curvatureprecision", "script": ["c = Curve(t^2, (t^2 - 1) (t^2 - t + 2), t, -2, 2)", "n = -1", "P = c(n)", "k = Curvature(P, c)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "set_number", "label": "n", "value": 0.75}]},
+    {"id": "curvatureprecision-hyperbolic-001", "group": "curvatureprecision", "script": ["f(x) = cosh(x)", "n = 1", "P = (n, f(n))", "k = Curvature(P, f)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": -1.0}, {"action": "set_number", "label": "n", "value": 0.25}]},
+    {"id": "curvatureprecision-hyperbolic-002", "group": "curvatureprecision", "script": ["f(x) = sec(x)", "n = 1", "P = (n, f(n))", "k = Curvature(P, f)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": -1.0}, {"action": "set_number", "label": "n", "value": 0.25}]},
+    {"id": "curvatureprecision-hyperbolic-003", "group": "curvatureprecision", "script": ["f(x) = 3cosh(x / 3)", "n = 1", "P = (n, f(n))", "k = Curvature(P, f)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": -1.0}, {"action": "set_number", "label": "n", "value": 0.25}]}
   ]
 }

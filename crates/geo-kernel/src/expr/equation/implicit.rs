@@ -308,8 +308,9 @@ impl Construction {
     /// The locus of the implicit curve `id` (`GeoImplicitCurve.getLocus`)
     /// traced in the window `view` (`[xmin, xmax, ymin, ymax, xscale,
     /// yscale]`, the scales in pixels per unit): the pieces of the curve,
-    /// each starting at a point whose `line_to` is false. Empty when the
-    /// trace runs out of work.
+    /// each starting at a point whose `line_to` is false. When the trace runs
+    /// out of work a polynomial curve is empty, an expression curve keeps the
+    /// points found so far.
     pub fn implicit_locus(&self, id: Id, view: [f64; 6]) -> Option<std::sync::Arc<[LocusPoint]>> {
         if let Some((local, output)) = self.tool_source(id) {
             return local.implicit_locus(output, view);

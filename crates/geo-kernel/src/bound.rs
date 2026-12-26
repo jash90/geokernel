@@ -46,6 +46,11 @@ impl<'a> Bound<'a> {
         Bound { line, scopes }
     }
 
+    /// Whether the line binds no names.
+    pub fn is_empty(&self) -> bool {
+        self.scopes.is_empty()
+    }
+
     /// Whether the name at the byte `at` is a bound one.
     pub fn binds(&self, name: &str, at: usize) -> bool {
         self.scopes.iter().any(|scope| {

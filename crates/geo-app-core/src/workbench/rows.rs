@@ -177,6 +177,10 @@ fn same_row_value(c: &Construction, id: Id, row: &Row, old: RowKey, new: RowKey)
     }
 }
 
+fn has_no_row(c: &Construction, id: Id) -> bool {
+    crate::scriptlog::is_internal(c, id) || c.awaits_first_label(id)
+}
+
 fn is_free(c: &Construction, id: Id) -> bool {
     c.def(id).is_free() || c.is_independent_text(id) || c.is_independent_list(id)
 }
@@ -664,7 +668,7 @@ impl Workbench {
             let grown = self.log.grown_groups();
             let sources = sources(c, &self.log, &grown, from);
             for (id, src) in c.ids().skip(from).zip(sources) {
-                if crate::scriptlog::is_internal(c, id) {
+                if has_no_row(c, id) {
                     continue;
                 }
                 self.rows.push(make_row(c, id, src));
@@ -820,7 +824,7 @@ impl Workbench {
         let mut count = 0;
         for ((id, k), &src) in kept.iter_mut().zip(&sources) {
             let (id, j) = (*id, *k);
-            if crate::scriptlog::is_internal(c, id) {
+            if has_no_row(c, id) {
                 *k = usize::MAX;
                 continue;
             }
@@ -847,7 +851,7 @@ impl Workbench {
         let visible = kept
             .iter()
             .zip(&sources)
-            .filter(|&(&(id, _), _)| !crate::scriptlog::is_internal(c, id));
+            .filter(|&(&(id, _), _)| !has_no_row(c, id));
         room_for(rows, count);
         if let Some(&(first, _)) = kept.first() {
             rows.resize_with(count, || placeholder(first));

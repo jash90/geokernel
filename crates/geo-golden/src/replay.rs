@@ -400,13 +400,15 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
             }
         }
         compare_snapshot(&mut out, c, i, snapshot, &Default::default());
-        // These recordings list every labelled object after each step. The
-        // first line of a command is listed here before it is defined.
+        // These recordings list every labelled object after each step. A line
+        // alone (`h = Line(A, P)`) is listed here before it is defined.
         let waits = case.group == "waitinggroups";
         if waits || case.group == "lateoutputs" || case.id == "outlying-commontangent-001" {
             for id in document.object_ids() {
                 let label = c.label(id);
-                if !snapshot.contains_key(label) && !(waits && !c.value(id).is_defined()) {
+                let alone = c.output_slots(id).is_none_or(|slots| slots.len() < 2);
+                let passes = waits && alone && !c.value(id).is_defined();
+                if !snapshot.contains_key(label) && !passes {
                     out.mismatches
                         .push(failure(i, label, "no object", "unexpected label".into()));
                 }

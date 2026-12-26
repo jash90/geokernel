@@ -450,6 +450,11 @@ impl Workbench {
             ViewId::Second => put_back(&self.options, options),
         };
         self.take_options(Arc::new(options));
+        let options = self.options_at().clone();
+        for bound in options.view_bounds(Section::View).iter().flatten() {
+            self.construction.show_named_outputs(bound);
+        }
+        self.settle_output_labels();
     }
 
     // panels

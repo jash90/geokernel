@@ -13,6 +13,7 @@
 //! y axis pointing up.
 
 use crate::snap::Snap;
+use crate::tools::Tool;
 use geo_kernel::algo::path::PathDef;
 use geo_kernel::algo::vector::VectorDef;
 use geo_kernel::kernel::text::TextPosition;
@@ -360,6 +361,82 @@ fn text_drag_origin(c: &Construction, id: Id) -> Option<TextMove> {
 const MAX_ROTATION_INPUTS: usize = 256;
 const MAX_ROTATION_DEPENDENCIES: usize = 2048;
 
+/// The control that a press at `pos` is on: the first object there when it is
+/// a check box, a button, an input box, a drop-down list or a slider
+/// (`HitDetector`: what is hit by its label, then by its outline, then by its
+/// inside). `shown` leaves out what is not drawn or may not be selected,
+/// `drop_down` is the list whose box is there, `label_and_text` finds the
+/// label and the text.
+pub fn pressed_control(
+    c: &Construction,
+    t: &ViewTransform,
+    pos: (f64, f64),
+    reach: &crate::hit::Reach,
+    shown: impl Fn(Id) -> bool,
+    drop_down: Option<Id>,
+    label_and_text: impl FnOnce(&dyn Fn(Id) -> bool) -> [Option<Id>; 2],
+) -> Option<Id> {
+    use crate::hit::{hit, hits, is_slider, HitType};
+    let is_control = |id| {
+        matches!(c.kind(id), Kind::Boolean | Kind::Button | Kind::InputBox)
+            || drop_down == Some(id)
+            || is_slider(c, id)
+    };
+    let accept = |id| shown(id) && c.kind(id) != Kind::List;
+    let mut found = hits(c, t, pos, reach, accept);
+    found.extend(drop_down);
+    if !found.iter().any(|&id| is_control(id)) {
+        return None;
+    }
+    let [label, text] = label_and_text(&accept);
+    let label = label.filter(|&id| accept(id) && !found.contains(&id));
+    found.extend(label.into_iter().chain(text));
+    let top = found.iter().map(|&id| c.drawing_style(id).layer).max()?;
+    let place = |&id: &Id| {
+        // `GeoElement.getTypePriority`
+        let (inside, priority) = match c.kind(id) {
+            Kind::Boolean => (true, 20),
+            Kind::Image => (false, 20),
+            Kind::List => (true, 40),
+            Kind::Polygon => (true, 50),
+            Kind::FunctionNVar => (true, 102),
+            Kind::Text => (true, 150),
+            Kind::Button | Kind::InputBox => (true, 155),
+            _ if is_slider(c, id) => (false, 130),
+            kind => {
+                let at = |threshold| hit(c, id, t, pos, threshold, reach);
+                let found = at(reach.threshold).or_else(|| reach.retry.and_then(at));
+                let priority = match kind {
+                    Kind::Point | Kind::Locus | Kind::PenStroke => 140,
+                    _ => 100,
+                };
+                (found == Some(HitType::Filling), priority)
+            }
+        };
+        (label != Some(id), inside, priority, id)
+    };
+    found
+        .iter()
+        .filter(|&&id| c.drawing_style(id).layer == top)
+        .min_by_key(|id| place(id))
+        .copied()
+        .filter(|&id| is_control(id))
+}
+
+/// Whether a press of `tool` on the control `id` takes the Move tool instead
+/// (`setMoveModeForFurnitures`): not the tool that makes such controls, nor
+/// the one that deletes them.
+pub fn leaves_tool(c: &Construction, id: Id, tool: Tool) -> bool {
+    let own = match c.kind(id) {
+        Kind::Boolean => tool == Tool::Checkbox,
+        Kind::Button => tool == Tool::Button,
+        Kind::InputBox => tool == Tool::InputBox,
+        Kind::List => false,
+        _ => matches!(tool, Tool::Slider | Tool::Locus),
+    };
+    !own && tool != Tool::Delete
+}
+
 /// Whether `id` is locked for the pointer (`GeoElement.isLocked`): its
 /// fixed flag, which an equation the user typed has unless it is cleared
 /// (`AlgebraProcessor.setEquationLabelAndVisualStyle`).
@@ -518,19 +595,23 @@ impl Drag {
         }
     }
 
-    /// A knob or a locked track changes value; an unlocked track moves.
+    /// A knob or a locked track changes value; an unlocked track moves. With
+    /// the secondary button or the tool of the object (`temporary`, the move
+    /// tool for one drag: `tempRightClick`) a locked one moves too, like the
+    /// other controls.
     pub fn slider(
         c: &Construction,
         id: Id,
         t: &ViewTransform,
         press: (f64, f64),
         reach: &crate::hit::Reach,
+        temporary: bool,
     ) -> Option<Drag> {
         let slider = c.slider_geometry(id, (t.xscale(), t.yscale()), |(x, y)| {
             t.world_to_screen(x, y)
         })?;
         let style = c.slider_style(id);
-        let hold = if style.fixed
+        let hold = if style.fixed && !temporary
             || !crate::hit::slider_track_grab(c, id, slider, press, reach.threshold)
         {
             Hold::Slider
@@ -548,18 +629,25 @@ impl Drag {
         Some(Drag { id, hold })
     }
 
-    /// Keeps the pointer's offset from an unlocked checkbox's screen position.
-    pub fn checkbox(c: &Construction, id: Id, start: (f64, f64)) -> Option<Drag> {
+    /// Keeps the pointer's offset from the checkbox's screen position.
+    pub fn checkbox(c: &Construction, id: Id, start: (f64, f64), temporary: bool) -> Option<Drag> {
         let old = c.checkbox_position(id)?;
-        (!c.checkbox_style(id).fixed).then_some(Drag {
+        (temporary || !c.checkbox_style(id).fixed).then_some(Drag {
             id,
             hold: Hold::Checkbox { old, start },
         })
     }
 
-    pub fn button(c: &Construction, id: Id, t: &ViewTransform, at: (f64, f64)) -> Option<Drag> {
+    /// Starts dragging a button or an input box.
+    pub fn button(
+        c: &Construction,
+        id: Id,
+        t: &ViewTransform,
+        at: (f64, f64),
+        temporary: bool,
+    ) -> Option<Drag> {
         let tags = crate::properties::file_tags(c, None, id);
-        if locked(c, id)
+        if locked(c, id) && !temporary
             || tags.attr("startPoint", "exp").is_some()
             || tags.attr("startPoint", "label").is_some()
         {

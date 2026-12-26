@@ -1,0 +1,899 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "funcanalysis-doubleroots-001",
+      "group": "funcanalysis",
+      "script": [
+        "a = 2",
+        "R = Root(x^4 - 4x^2 + 4)",
+        "f(x) = x^4 - 2a x^2 + a^2",
+        "S = Root(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "set_number", "label": "a", "value": 0.7 },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "set_number", "label": "a", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3844.0],
+              [-4.0, 196.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 3.0625],
+              [0.0, 4.0],
+              [0.5, 3.0625],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 196.0],
+              [8.0, 3844.0]
+            ]
+          },
+          "S_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "S_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3721.0],
+              [-4.0, 169.0],
+              [-2.0, 1.0],
+              [-1.0, 4.0],
+              [-0.5, 7.5625],
+              [0.0, 9.0],
+              [0.5, 7.5625],
+              [1.0, 4.0],
+              [2.0, 1.0],
+              [4.0, 169.0],
+              [8.0, 3721.0]
+            ]
+          },
+          "S_{1}": { "type": "point", "defined": true, "x": -1.7320508714994487, "y": 0.0 },
+          "S_{2}": { "type": "point", "defined": true, "x": 1.732050744923089, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.7 },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4006.89],
+              [-4.0, 234.09],
+              [-2.0, 10.89],
+              [-1.0, 0.09000000000000002],
+              [-0.5, 0.20249999999999996],
+              [0.0, 0.48999999999999994],
+              [0.5, 0.20249999999999996],
+              [1.0, 0.09000000000000002],
+              [2.0, 10.89],
+              [4.0, 234.09],
+              [8.0, 4006.89]
+            ]
+          },
+          "S_{1}": { "type": "point", "defined": true, "x": -0.83666, "y": 0.0 },
+          "S_{2}": { "type": "point", "defined": true, "x": 0.83666, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4096.0],
+              [-4.0, 256.0],
+              [-2.0, 16.0],
+              [-1.0, 1.0],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 1.0],
+              [2.0, 16.0],
+              [4.0, 256.0],
+              [8.0, 4096.0]
+            ]
+          },
+          "S_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "S_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142136865314405, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142134388704974, "y": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4225.0],
+              [-4.0, 289.0],
+              [-2.0, 25.0],
+              [-1.0, 4.0],
+              [-0.5, 1.5625],
+              [0.0, 1.0],
+              [0.5, 1.5625],
+              [1.0, 4.0],
+              [2.0, 25.0],
+              [4.0, 289.0],
+              [8.0, 4225.0]
+            ]
+          },
+          "S_{1}": { "type": "point", "defined": false },
+          "S_{2}": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-002",
+      "group": "funcanalysis",
+      "script": [
+        "a = 2",
+        "f(x) = Expand((x - 1)^2 (x + a)^2)",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.3 },
+        { "action": "set_number", "label": "a", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2916.0],
+              [-4.0, 100.0],
+              [-2.0, 0.0],
+              [-1.0, 4.0],
+              [-0.5, 5.0625],
+              [0.0, 4.0],
+              [0.5, 1.5625],
+              [1.0, 0.0],
+              [2.0, 16.0],
+              [4.0, 324.0],
+              [8.0, 4900.0]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "E_{2}": { "type": "point", "defined": true, "x": -0.5000000000000001, "y": 5.0625 },
+          "E_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T_{1}": { "type": "point", "defined": true, "x": -1.3660254037844386, "y": 2.2499999999999996 },
+          "T_{2}": { "type": "point", "defined": true, "x": 0.36602540378443865, "y": 2.2500000000000004 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.3 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3636.09],
+              [-4.0, 182.25000000000003],
+              [-2.0, 4.409999999999999],
+              [-1.0, 0.3600000000000001],
+              [-0.5, 1.4400000000000004],
+              [0.0, 1.6900000000000002],
+              [0.5, 0.81],
+              [1.0, 0.0],
+              [2.0, 10.889999999999999],
+              [4.0, 252.81],
+              [8.0, 4238.01]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.3, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": -1.2999999999999998, "y": 2.60817136788697E-31 },
+          "E_{2}": { "type": "point", "defined": true, "x": -0.1500000000000001, "y": 1.74900625 },
+          "E_{3}": { "type": "point", "defined": true, "x": 0.9999999999999999, "y": 6.520428419717425E-32 },
+          "T_{1}": { "type": "point", "defined": true, "x": -0.8139528095680696, "y": 0.7773361111111112 },
+          "T_{2}": { "type": "point", "defined": true, "x": 0.5139528095680695, "y": 0.7773361111111112 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6561.0],
+              [-4.0, 625.0],
+              [-2.0, 81.0],
+              [-1.0, 16.0],
+              [-0.5, 5.0625],
+              [0.0, 1.0],
+              [0.5, 0.0625],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 81.0],
+              [8.0, 2401.0]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": false },
+          "E_{1}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{2}": { "type": "point", "defined": false },
+          "E_{3}": { "type": "point", "defined": false },
+          "T_{1}": { "type": "point", "defined": false },
+          "T_{2}": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-003",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^4 - 8x^3 + 24x^2 - 32x + 16",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 10000.0],
+              [-4.0, 1296.0],
+              [-2.0, 256.0],
+              [-1.0, 81.0],
+              [-0.5, 39.0625],
+              [0.0, 16.0],
+              [0.5, 5.0625],
+              [1.0, 1.0],
+              [2.0, 0.0],
+              [4.0, 16.0],
+              [8.0, 1296.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-004",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^5 - 5x^4 + 10x^3 - 10x^2 + 5x - 1",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -59049.0],
+              [-4.0, -3125.0],
+              [-2.0, -243.0],
+              [-1.0, -32.0],
+              [-0.5, -7.59375],
+              [0.0, -1.0],
+              [0.5, -0.03125],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 243.0],
+              [8.0, 16807.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E": { "type": "point", "defined": false },
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-005",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^3 - 0.9x^2 + 0.27x - 0.027",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -571.787],
+              [-4.0, -79.507],
+              [-2.0, -12.167],
+              [-1.0, -2.197],
+              [-0.5, -0.512],
+              [0.0, -0.027],
+              [0.5, 0.008000000000000004],
+              [1.0, 0.34299999999999997],
+              [2.0, 4.913],
+              [4.0, 50.653],
+              [8.0, 456.533]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 0.30000231058831894, "y": 0.0 },
+          "E": { "type": "point", "defined": false },
+          "T": { "type": "point", "defined": true, "x": 0.3, "y": -3.469446951953614E-18 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-006",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^5 - 3x^4 + x^3 + 5x^2 - 6x + 2",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -45198.0],
+              [-4.0, -1750.0],
+              [-2.0, -54.0],
+              [-1.0, 8.0],
+              [-0.5, 5.90625],
+              [0.0, 2.0],
+              [0.5, 0.21875],
+              [1.0, 0.0],
+              [2.0, 2.0],
+              [4.0, 378.0],
+              [8.0, 21266.0]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 0.9999937811942095, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": true, "x": 1.0000059760343993, "y": 0.0 },
+          "R_{4}": { "type": "point", "defined": true, "x": 1.4142135623730776, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": -0.9135528725660044, "y": 8.165904463466262 },
+          "E_{2}": { "type": "point", "defined": true, "x": 1.3135528725657917, "y": -0.008464463466262728 },
+          "T_{1}": { "type": "point", "defined": true, "x": -0.41240384046359624, "y": 5.155959558848568 },
+          "T_{2}": { "type": "point", "defined": true, "x": 0.9999999999999996, "y": 0.0 },
+          "T_{3}": { "type": "point", "defined": true, "x": 1.2124038404635964, "y": -0.005079558848566812 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-007",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^5 / 5 - 4x^3 / 3 + 4x",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)",
+        "R = Root(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -5902.933333333333],
+              [-4.0, -135.4666666666667],
+              [-2.0, -3.7333333333333343],
+              [-1.0, -2.8666666666666667],
+              [-0.5, -1.8395833333333333],
+              [0.0, 0.0],
+              [0.5, 1.8395833333333333],
+              [1.0, 2.8666666666666667],
+              [2.0, 3.7333333333333343],
+              [4.0, 135.4666666666667],
+              [8.0, 5902.933333333333]
+            ]
+          },
+          "E": { "type": "point", "defined": false },
+          "T_{1}": { "type": "point", "defined": true, "x": -1.4142135623730951, "y": -3.0169889330626027 },
+          "T_{2}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T_{3}": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 3.0169889330626027 },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-008",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = x^6 - 6x^4 + 12x^2 - 8",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 238328.0],
+              [-4.0, 2744.0],
+              [-2.0, 8.0],
+              [-1.0, -1.0],
+              [-0.5, -5.359375],
+              [0.0, -8.0],
+              [0.5, -5.359375],
+              [1.0, -1.0],
+              [2.0, 8.0],
+              [4.0, 2744.0],
+              [8.0, 238328.0]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": -1.4142184362635646, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.4142110827361734, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": -8.0 },
+          "T_{1}": { "type": "point", "defined": true, "x": -1.414213562373095, "y": -3.552713678800501E-15 },
+          "T_{2}": { "type": "point", "defined": true, "x": -0.6324555320336759, "y": -4.095999999999999 },
+          "T_{3}": { "type": "point", "defined": true, "x": 0.6324555320336753, "y": -4.096000000000005 },
+          "T_{4}": { "type": "point", "defined": true, "x": 1.4142135623730956, "y": -3.552713678800501E-15 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-009",
+      "group": "funcanalysis",
+      "script": [
+        "f(x) = (x - 1)^3 (x + 2)^2",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -26244.0],
+              [-4.0, -500.0],
+              [-2.0, -0.0],
+              [-1.0, -8.0],
+              [-0.5, -7.59375],
+              [0.0, -4.0],
+              [0.5, -0.78125],
+              [1.0, 0.0],
+              [2.0, 16.0],
+              [4.0, 972.0],
+              [8.0, 34300.0]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 },
+          "E_{2}": { "type": "point", "defined": true, "x": -0.8, "y": -8.39808 },
+          "T_{1}": { "type": "point", "defined": true, "x": -1.5348469228349535, "y": -3.5240901537030958 },
+          "T_{2}": { "type": "point", "defined": true, "x": -0.06515307716504667, "y": -4.524069846296903 },
+          "T_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-010",
+      "group": "funcanalysis",
+      "script": [
+        "d = 0.00002",
+        "f(x) = x (x - d) (x - 1)",
+        "R = Root(f)",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "d", "value": 5.0E-6 },
+        { "action": "set_number", "label": "d", "value": 1.1E-5 },
+        { "action": "set_number", "label": "d", "value": 2.0E-4 },
+        { "action": "set_number", "label": "d", "value": 0.01 }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "value": 2.0E-5 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -576.00144],
+              [-4.0, -80.0004],
+              [-2.0, -12.00012],
+              [-1.0, -2.00004],
+              [-0.5, -0.375015],
+              [0.0, 0.0],
+              [0.5, -0.124995],
+              [1.0, 0.0],
+              [2.0, 3.99996],
+              [4.0, 47.999759999999995],
+              [8.0, 447.99888]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 2.0E-5, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": 9.9999499995E-6, "y": 9.999900000250005E-11 },
+          "E_{2}": { "type": "point", "defined": true, "x": 0.6666700000500004, "y": -0.148143703714815 },
+          "T": { "type": "point", "defined": true, "x": 0.33333999999999997, "y": -0.07407185180740798 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0E-6 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -576.00036],
+              [-4.0, -80.0001],
+              [-2.0, -12.000029999999999],
+              [-1.0, -2.00001],
+              [-0.5, -0.37500375],
+              [0.0, 0.0],
+              [0.5, -0.12499875],
+              [1.0, 0.0],
+              [2.0, 3.99999],
+              [4.0, 47.99994],
+              [8.0, 447.99972]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": false },
+          "E_{1}": { "type": "point", "defined": true, "x": 2.499996874992188E-6, "y": 6.249984375009767E-12 },
+          "E_{2}": { "type": "point", "defined": true, "x": 0.666667500003125, "y": -0.1481470370377315 },
+          "T": { "type": "point", "defined": true, "x": 0.333335, "y": -0.07407351851574076 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 1.1E-5 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -576.000792],
+              [-4.0, -80.00022],
+              [-2.0, -12.000066],
+              [-1.0, -2.000022],
+              [-0.5, -0.37500825],
+              [0.0, 0.0],
+              [0.5, -0.12499725],
+              [1.0, 0.0],
+              [2.0, 3.999978],
+              [4.0, 47.999868],
+              [8.0, 447.999384]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 1.1E-5, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": 5.499984874916812E-6, "y": 3.024983362522877E-11 },
+          "E_{2}": { "type": "point", "defined": true, "x": 0.666668500015125, "y": -0.14814570370706484 },
+          "T": { "type": "point", "defined": true, "x": 0.333337, "y": -0.0740728518384075 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 2.0E-4 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -576.0144],
+              [-4.0, -80.004],
+              [-2.0, -12.0012],
+              [-1.0, -2.0004],
+              [-0.5, -0.37515],
+              [0.0, 0.0],
+              [0.5, -0.12495],
+              [1.0, 0.0],
+              [2.0, 3.9996],
+              [4.0, 47.9976],
+              [8.0, 447.98879999999997]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 2.0E-4, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": 9.999499949998753E-5, "y": 9.999000025002501E-9 },
+          "E_{2}": { "type": "point", "defined": true, "x": 0.6667000050005, "y": -0.14810370481500001 },
+          "T": { "type": "point", "defined": true, "x": 0.3334, "y": -0.074051847408 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 0.01 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -576.72],
+              [-4.0, -80.19999999999999],
+              [-2.0, -12.059999999999999],
+              [-1.0, -2.02],
+              [-0.5, -0.3825],
+              [0.0, 0.0],
+              [0.5, -0.1225],
+              [1.0, 0.0],
+              [2.0, 3.98],
+              [4.0, 47.88],
+              [8.0, 447.44]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 0.01, "y": 0.0 },
+          "R_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "E_{1}": { "type": "point", "defined": true, "x": 0.004987437423846714, "y": 2.487515703319322E-5 },
+          "E_{2}": { "type": "point", "defined": true, "x": 0.6683458959094866, "y": -0.14592872700888504 },
+          "T": { "type": "point", "defined": true, "x": 0.33666666666666667, "y": -0.07295192592592592 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-011",
+      "group": "funcanalysis",
+      "script": [
+        "d = 0.00002",
+        "f(x) = x^2 - d x",
+        "R = Root(f)",
+        "E = Extremum(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "d", "value": 5.0E-6 }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "value": 2.0E-5 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.00016],
+              [-4.0, 16.00008],
+              [-2.0, 4.00004],
+              [-1.0, 1.00002],
+              [-0.5, 0.25001],
+              [0.0, 0.0],
+              [0.5, 0.24999],
+              [1.0, 0.99998],
+              [2.0, 3.99996],
+              [4.0, 15.99992],
+              [8.0, 63.99984]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": true, "x": 2.0E-5, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 1.0E-5, "y": -1.0000000000000002E-10 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0E-6 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.00004],
+              [-4.0, 16.00002],
+              [-2.0, 4.00001],
+              [-1.0, 1.000005],
+              [-0.5, 0.2500025],
+              [0.0, 0.0],
+              [0.5, 0.2499975],
+              [1.0, 0.999995],
+              [2.0, 3.99999],
+              [4.0, 15.99998],
+              [8.0, 63.99996]
+            ]
+          },
+          "R_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R_{2}": { "type": "point", "defined": false },
+          "E": { "type": "point", "defined": true, "x": 2.5E-6, "y": -6.250000000000001E-12 }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-012",
+      "group": "funcanalysis",
+      "script": [
+        "d = 0.01",
+        "f(x) = x^4 / 4 - d^2 x^2 / 2",
+        "E = Extremum(f)",
+        "T = TurningPoint(f)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "d", "value": 0.001 },
+        { "action": "set_number", "label": "d", "value": 1.0E-4 },
+        { "action": "set_number", "label": "d", "value": 1.0E-5 },
+        { "action": "set_number", "label": "d", "value": 1.0E-6 }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "value": 0.01 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1023.9968],
+              [-4.0, 63.9992],
+              [-2.0, 3.9998],
+              [-1.0, 0.24995],
+              [-0.5, 0.0156125],
+              [0.0, 0.0],
+              [0.5, 0.0156125],
+              [1.0, 0.24995],
+              [2.0, 3.9998],
+              [4.0, 63.9992],
+              [8.0, 1023.9968]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T_{1}": { "type": "point", "defined": true, "x": -0.005773502691896258, "y": -1.3888888888888892E-9 },
+          "T_{2}": { "type": "point", "defined": true, "x": 0.005773502691896258, "y": -1.3888888888888892E-9 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 0.001 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1023.999968],
+              [-4.0, 63.999992],
+              [-2.0, 3.999998],
+              [-1.0, 0.2499995],
+              [-0.5, 0.015624875],
+              [0.0, 0.0],
+              [0.5, 0.015624875],
+              [1.0, 0.2499995],
+              [2.0, 3.999998],
+              [4.0, 63.999992],
+              [8.0, 1023.999968]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": -0.001, "y": -2.4999999999999994E-13 },
+          "T_{1}": { "type": "point", "defined": false },
+          "T_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 1.0E-4 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1023.99999968],
+              [-4.0, 63.99999992],
+              [-2.0, 3.99999998],
+              [-1.0, 0.249999995],
+              [-0.5, 0.01562499875],
+              [0.0, 0.0],
+              [0.5, 0.01562499875],
+              [1.0, 0.249999995],
+              [2.0, 3.99999998],
+              [4.0, 63.99999992],
+              [8.0, 1023.99999968]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": -1.0E-4, "y": -2.5E-17 },
+          "T_{1}": { "type": "point", "defined": false },
+          "T_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 1.0E-5 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1023.9999999968],
+              [-4.0, 63.9999999992],
+              [-2.0, 3.9999999998],
+              [-1.0, 0.24999999995],
+              [-0.5, 0.0156249999875],
+              [0.0, 0.0],
+              [0.5, 0.0156249999875],
+              [1.0, 0.24999999995],
+              [2.0, 3.9999999998],
+              [4.0, 63.9999999992],
+              [8.0, 1023.9999999968]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T_{1}": { "type": "point", "defined": false },
+          "T_{2}": { "type": "point", "defined": false }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 1.0E-6 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1023.999999999968],
+              [-4.0, 63.999999999992],
+              [-2.0, 3.999999999998],
+              [-1.0, 0.2499999999995],
+              [-0.5, 0.015624999999875],
+              [0.0, 0.0],
+              [0.5, 0.015624999999875],
+              [1.0, 0.2499999999995],
+              [2.0, 3.999999999998],
+              [4.0, 63.999999999992],
+              [8.0, 1023.999999999968]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T_{1}": { "type": "point", "defined": false },
+          "T_{2}": { "type": "point", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "funcanalysis-doubleroots-013",
+      "group": "funcanalysis",
+      "script": [
+        "g(x) = x^4 - 4x^2 + 4",
+        "S = Roots(g, -3, 3)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3844.0],
+              [-4.0, 196.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 3.0625],
+              [0.0, 4.0],
+              [0.5, 3.0625],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 196.0],
+              [8.0, 3844.0]
+            ]
+          },
+          "S": { "type": "point", "defined": false }
+        }
+      ]
+    }
+  ]
+}

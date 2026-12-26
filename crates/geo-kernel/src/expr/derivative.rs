@@ -11,9 +11,9 @@
 //! tree. The budget includes operand evaluation and nested function calls.
 
 use super::equation::Builder;
-use super::eval::{scalar, Ctx, Env, Lists, Val};
+use super::eval::{fold_values, scalar, Ctx, Env, Lists, Local, Val};
 use super::math;
-use super::{children, Bin, Entry, IfMode, Node, Ty, Un, NONE};
+use super::{children, Bin, CallOp, Elem, Entry, IfMode, ListOp, Node, Ty, Un, NONE};
 use crate::kernel::{Construction, Id, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{LN_10, LN_2};
@@ -333,10 +333,31 @@ impl Walker<'_> {
         }
         Some(match self.node(i) {
             Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Imaginary | Node::Obj(_)
-            | Node::VarY => 0.0,
+            | Node::VarY
+            // the variable of a `Sum` or `Product` around the node
+            | Node::Local(_, Elem::Num) => 0.0,
             Node::Bool(_) => 0.0,
             Node::Var => 1.0,
-            Node::FnName(_) | Node::Call(..) => f64::NAN,
+            Node::Call(op @ (CallOp::Fold | CallOp::SumFold), first, 4)
+                if self.reads_variable(i)? =>
+            {
+                self.fold(op, first, depth)?
+            }
+            Node::ListOp(ListOp::Sum, list, limit)
+                if self.ctx.e.tys[list as usize] == Ty::List(Elem::Function) =>
+            {
+                self.function_sum(list, limit, depth)?
+            }
+            // a command is an object of its own: constant where it does not
+            // read the variable
+            Node::Call(..) | Node::ListOp(..) | Node::Cmd(..) => {
+                if self.reads_variable(i)? {
+                    f64::NAN
+                } else {
+                    0.0
+                }
+            }
+            Node::FnName(_) => f64::NAN,
             // No rule for the financial commands, as GeoGebra's derivative
             // tree has none for the operations behind them.
             Node::Financial(..) | Node::Random(..) | Node::RandomList(..) => f64::NAN,
@@ -400,8 +421,7 @@ impl Walker<'_> {
                     f64::NAN
                 }
             }
-            Node::Cmd(..)
-            | Node::Tuple(..)
+            Node::Tuple(..)
             | Node::Polar(..)
             | Node::Vector(_)
             | Node::Inverse(_)
@@ -414,7 +434,6 @@ impl Walker<'_> {
             | Node::CellRange(..)
             | Node::CellLookup(..)
             | Node::Item(_)
-            | Node::ListOp(..)
             | Node::Range(..)
             | Node::Seq(..)
             | Node::Local(..)
@@ -447,6 +466,73 @@ impl Walker<'_> {
         })
     }
 
+    /// The gradient of a `Sum` or `Product` over a range: that of the sum or
+    /// product of its terms.
+    fn fold(&self, op: CallOp, first: u32, depth: u32) -> Option<f64> {
+        let (Node::Item(body), Node::Local(variable, _)) = (self.node(first), self.node(first + 1))
+        else {
+            return Some(f64::NAN);
+        };
+        let Some(values) = fold_values(
+            self.ctx.full_number(first + 2),
+            self.ctx.full_number(first + 3),
+        ) else {
+            return Some(f64::NAN);
+        };
+        let mut result: Option<(f64, f64)> = None;
+        for value in values {
+            if !self.budget.charge(1) {
+                return None;
+            }
+            let local = Local {
+                depth: variable,
+                value: Val::N(value),
+                run: None,
+                vector: false,
+                text: None,
+                object: None,
+                up: self.ctx.locals,
+                position: 0,
+            };
+            let mut term = Walker {
+                ctx: Ctx {
+                    locals: Some(&local),
+                    ..self.ctx
+                },
+                x: self.x,
+                budget: self.budget,
+            };
+            let slope = term.gradient(body, depth)?;
+            result = Some(match (result, op) {
+                (None, CallOp::Fold) => (term.value(body), slope),
+                (None, _) => (0.0, slope),
+                (Some((product, sum)), CallOp::Fold) => {
+                    let factor = term.value(body);
+                    (product * factor, product * slope + factor * sum)
+                }
+                (Some((_, sum)), _) => (0.0, sum + slope),
+            });
+        }
+        Some(result.map_or(f64::NAN, |(_, slope)| slope))
+    }
+
+    /// The gradient of the `Sum` of a list of functions.
+    fn function_sum(&self, list: u32, limit: u32, depth: u32) -> Option<f64> {
+        let c = self.ctx.c;
+        let Some(terms) = self.ctx.function_sum_terms(list, limit) else {
+            return Some(f64::NAN);
+        };
+        let mut sum = 0.0;
+        for term in terms {
+            sum += match (term.object_id(), term.function_tree()) {
+                (Some(id), _) => applied_slope(c, id, self.x, self.budget, depth)?,
+                (None, Some(tree)) => gradient_at(c, tree, self.x, self.budget, depth)?,
+                (None, None) => f64::NAN,
+            };
+        }
+        Some(sum)
+    }
+
     /// `Derivative.get` of a unary operation. The auxiliary operations are
     /// evaluated as GeoGebra's derivative tree evaluates them: `sin`,
     /// `cos` and the powers take `ExpressionNode.evaluateDouble`'s fast
@@ -458,11 +544,11 @@ impl Walker<'_> {
             Un::Sin => u.cos() * du,
             Un::Cos => -(u.sin() * du),
             Un::Tan => squared(f(Un::Sec)) * du,
-            Un::Sec => -((f(Un::Sec) * f(Un::Tan)) * du),
+            Un::Sec => (f(Un::Sec) * f(Un::Tan)) * du,
             Un::Csc => -((f(Un::Csc) * f(Un::Cot)) * du),
             Un::Cot => -(squared(f(Un::Csc)) * du),
             Un::Sinh => f(Un::Cosh) * du,
-            Un::Cosh => -(f(Un::Sinh) * du),
+            Un::Cosh => f(Un::Sinh) * du,
             Un::Tanh => squared(f(Un::Sech)) * du,
             Un::Sech => -((f(Un::Sech) * f(Un::Tanh)) * du),
             Un::Csch => -((f(Un::Csch) * f(Un::Coth)) * du),
@@ -610,6 +696,12 @@ impl Walker<'_> {
                     f64::NAN
                 }
             }
+            // `u' / (exp(LambertW(u, branch)) + u)`
+            Bin::LambertW => {
+                let u = self.value(a);
+                let w = super::zeta::lambert_w(u, self.value(b));
+                self.gradient(a, depth)? / (w.exp() + u)
+            }
             // `x < c` and the other comparisons have derivative 0, so that
             // a product with one keeps the other factor's derivative
             Bin::Less | Bin::Greater | Bin::LessEqual | Bin::GreaterEqual | Bin::NotEqual => 0.0,
@@ -639,7 +731,10 @@ impl Walker<'_> {
         }
         let u = self.value(a);
         let du = self.gradient(a, depth)?;
-        if math::is_equal(exponent, 2.0) {
+        if self.reads_fold_variable(b)? {
+            // no typed constant: `f^(n - 1) f' n` for every exponent
+            Some((math::java_pow(u, exponent - 1.0) * du) * exponent)
+        } else if math::is_equal(exponent, 2.0) {
             // `f²`: `2 f f'`
             Some((u * du) * exponent)
         } else if !math::is_integer(exponent) {
@@ -692,18 +787,35 @@ impl Walker<'_> {
         Some(false)
     }
 
-    /// Whether the subtree at `i` reads the function variable or the
-    /// variable of a `Sequence` around it (`containsDeep`).
+    /// Whether the subtree at `i` reads the function variable
+    /// (`containsDeep`).
     fn reads_variable(&self, i: u32) -> Option<bool> {
+        self.reads(i, |node| match node {
+            Node::Var | Node::VarY => true,
+            Node::ListOp(ListOp::Sum, list, _) => {
+                self.ctx.e.tys[list as usize] == Ty::List(Elem::Function)
+            }
+            Node::Local(_, element) => element != Elem::Num,
+            _ => false,
+        })
+    }
+
+    /// Whether the subtree at `i` reads the variable of a `Sum` or `Product`.
+    fn reads_fold_variable(&self, i: u32) -> Option<bool> {
+        self.reads(i, |node| matches!(node, Node::Local(..)))
+    }
+
+    fn reads(&self, i: u32, sought: impl Fn(Node) -> bool) -> Option<bool> {
         let mut stack = vec![i];
         while let Some(i) = stack.pop() {
             if !self.budget.charge(1) {
                 return None;
             }
-            match self.node(i) {
-                Node::Var | Node::VarY | Node::Local(..) => return Some(true),
-                node => stack.extend(children(&node)),
+            let node = self.node(i);
+            if sought(node) {
+                return Some(true);
             }
+            stack.extend(children(&node));
         }
         Some(false)
     }
@@ -752,6 +864,9 @@ pub(crate) fn decimal_to_fraction(decimal: f64, accuracy: f64) -> (f64, f64) {
     }
     (0.0, 0.0)
 }
+
+#[cfg(test)]
+mod rule_tests;
 
 #[cfg(test)]
 mod tests {

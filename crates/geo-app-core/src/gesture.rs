@@ -99,8 +99,9 @@ pub enum Event {
     Cancel {
         id: PointerId,
     },
-    /// The pointer left the window. A held press goes on; the position is
-    /// unknown until the pointer moves again.
+    /// The pointer left the drawing or the window. A held press goes on; the
+    /// next move has no position to check against the threshold
+    /// (`wrapMouseExited`).
     Gone,
     /// The window lost the focus: a held press ends as with `Cancel`.
     FocusLost,
@@ -225,10 +226,12 @@ struct Press {
     moves: u32,
     max_distance: f32,
     /// Where a pan goes on from: the last accepted position, or nothing
-    /// after the pointer left the window (the next move only re-anchors).
+    /// after a pinch (the next move only re-anchors).
     anchor: Option<Point>,
     /// Escape ended what the press did: it can no longer start a drag.
     no_drag: bool,
+    /// The pointer is outside the drawing.
+    outside: bool,
 }
 
 impl Press {
@@ -393,6 +396,16 @@ impl Gesture {
         self.time = time;
     }
 
+    /// Says before a move whether it is `outside` the drawing.
+    pub fn place(&mut self, outside: bool) {
+        if let Some(p) = &mut self.press {
+            let inside = !std::mem::replace(&mut p.outside, outside);
+            if inside && outside {
+                self.event(Event::Gone);
+            }
+        }
+    }
+
     pub fn event(&mut self, event: Event) {
         match event {
             Event::Down { pos, id, button } => match self.press {
@@ -484,7 +497,6 @@ impl Gesture {
             }
             Event::Gone => {
                 if let Some(p) = &mut self.press {
-                    p.anchor = None;
                     p.last = p.origin;
                 }
             }
@@ -579,6 +591,7 @@ impl Gesture {
             max_distance: 0.0,
             anchor: Some(pos),
             no_drag: false,
+            outside: false,
         });
         self.mode = None;
         self.before_pinch = None;
@@ -1453,22 +1466,23 @@ mod tests {
     }
 
     #[test]
-    fn leaving_the_window_keeps_the_press_and_the_pan_does_not_jump() {
+    fn leaving_the_window_keeps_the_press_and_the_pan() {
         let mut g = mouse();
         frame(&mut g, 0.0, &[down(0.0, 0.0)], Grab::Pan);
         let out = frame(&mut g, 0.2, &[mv(10.0, 0.0)], Grab::Pan);
         assert_eq!(out.pan, Some((10.0, 0.0)));
-        // Out of the window and back in somewhere else in one frame.
+        // Out of the window and back in somewhere else in one frame: the
+        // place under the pointer comes along (`leave_with_the_view`).
         let out = frame(&mut g, 0.3, &[Event::Gone, mv(200.0, 90.0)], Grab::Pan);
-        assert_eq!(out.pan, Some((0.0, 0.0)));
+        assert_eq!(out.pan, Some((190.0, 90.0)));
         let out = frame(&mut g, 0.4, &[mv(205.0, 90.0)], Grab::Pan);
         assert_eq!(out.pan, Some((5.0, 0.0)));
         // Moves outside the window still pan; the release ends the drag.
         let out = frame(&mut g, 0.5, &[Event::Gone], Grab::Pan);
         assert_eq!(out.pan, None);
-        let out = frame(&mut g, 0.6, &[mv(-40.0, 0.0)], Grab::Pan);
-        assert_eq!(out.pan, Some((0.0, 0.0)));
-        let out = frame(&mut g, 0.7, &[mv(-50.0, 0.0)], Grab::Pan);
+        let out = frame(&mut g, 0.6, &[mv(-40.0, 90.0)], Grab::Pan);
+        assert_eq!(out.pan, Some((-245.0, 0.0)));
+        let out = frame(&mut g, 0.7, &[mv(-50.0, 90.0)], Grab::Pan);
         assert_eq!(out.pan, Some((-10.0, 0.0)));
         assert!(frame(&mut g, 0.8, &[up(-50.0, 0.0)], Grab::Pan).end_drag);
     }

@@ -338,6 +338,8 @@ fn a_line_that_the_window_does_not_define_gets_no_label() {
             "Z = (9, 9)",
             "c = Circle(A, 1)",
             "t = Tangent(P, c)",
+            // Without a reader the command is lost.
+            "p = PerpendicularLine(A, t)",
         ] {
             wb.run_line(line).unwrap();
         }
@@ -537,7 +539,7 @@ fn a_label_that_a_line_of_the_journal_gives_is_there_for_the_next_line() {
 }
 
 const TWO_CIRCLES: &str = "A = (0, 0)\nB = (3.5, 0)\nP = (0.5, 0)\nQ = (0, 5)\nZ = (9, 9)\n\
-                           R = (3, 0)\nS = (2, 0)\nc = Circle(A, R)\nd = Circle(B, 1)";
+                           R = (3, 0)\nS = (2, 0)\nc = Circle(A, 3)\nd = Circle(B, 1)";
 
 /// Undoes and redoes an edit that has nothing to do with the rest.
 fn undo_and_redo(wb: &mut Workbench, what: &str) {
@@ -664,7 +666,7 @@ fn a_definition_that_gives_an_output_the_name_of_a_cell_in_use_changes_nothing()
     ];
     for reader in ["T = C1 + 1", "T = A1:D1", "T = Cell(3, 1)"] {
         for (how, change) in CHANGES {
-            for mut wb in documents(TWO_CIRCLES) {
+            for mut wb in documents(&TWO_CIRCLES.replace("(A, 3)", "(A, R)")) {
                 let what = format!("{reader}, {how}");
                 wb.run_line("A1 = Tangent(c, d)").unwrap();
                 wb.run_line(reader).unwrap();

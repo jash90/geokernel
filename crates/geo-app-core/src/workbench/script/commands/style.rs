@@ -475,6 +475,7 @@ impl Workbench {
         self.note_change();
         property.apply(&mut self.construction)?;
         self.log.record_saved_property(property);
+        self.settle_output_labels();
         self.version += 1;
         Ok(())
     }

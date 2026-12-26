@@ -73,6 +73,7 @@ fn condition_of(w: &mut Workbench, label: &str, condition: &str, note: bool) -> 
     w.log
         .set_condition(&mut w.construction, label, condition)
         .map_err(|_| argument_error(condition))?;
+    w.settle_output_labels();
     if w.construction.len() != before {
         w.objects_changed();
     }
