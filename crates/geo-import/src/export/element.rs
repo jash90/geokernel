@@ -426,8 +426,12 @@ impl<'a> Writer<'a> {
                     || look.line_type.is_some()
                     || look.line_opacity.is_some()
                     || look.edited_thickness;
+                let of_default = look.template_color.is_some();
                 let line = line.filter(|line| {
-                    class != "turtle" && !(undrawn && edited && line.hidden_kind.is_none())
+                    let look_only = edited && line.hidden_kind.is_none();
+                    class != "turtle"
+                        && !(no_lines && edited)
+                        && !(undrawn && (of_default || look_only))
                 });
                 if let Some(line) = line {
                     // A tag the reader left early is written as far as it got.

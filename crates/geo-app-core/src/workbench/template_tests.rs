@@ -191,7 +191,7 @@ fn objects_typed_after_a_template_take_its_styles() {
     let mut wb = recorded("saved-template-019");
     wb.apply_template(&recorded("saved-template-001"), &[]);
     let mut there = recorded("saved-template-016");
-    for line in typed_after() {
+    for line in typed_in("saved-template-016", "steps") {
         let line = line.replace('2', "3");
         wb.run_line(&line).unwrap();
         there.run_line(&line).unwrap();
@@ -212,15 +212,17 @@ fn objects_typed_after_a_template_take_its_styles() {
     );
 }
 
-/// The lines that case 016 types after the template.
-pub(super) fn typed_after() -> Vec<String> {
+/// The lines that a recorded case types, in its script or in its steps.
+pub(super) fn typed_in(id: &str, part: &str) -> Vec<String> {
     let file = "/../../tools/ggb-harness/saved/saved.json";
     let text = std::fs::read_to_string(format!("{}{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let all: serde_json::Value = serde_json::from_str(&text).unwrap();
     let cases = all["cases"].as_array().unwrap();
-    let case = cases.iter().find(|case| case["id"] == "saved-template-016");
-    let steps = case.unwrap()["steps"].as_array().unwrap();
-    let lines = steps.iter().filter_map(|step| step["input"].as_str());
+    let case = cases.iter().find(|case| case["id"] == id);
+    let steps = case.unwrap()[part].as_array().unwrap();
+    let lines = steps
+        .iter()
+        .filter_map(|step| step.as_str().or(step["input"].as_str()));
     lines.map(str::to_owned).collect()
 }
 

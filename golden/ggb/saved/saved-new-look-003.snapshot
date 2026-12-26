@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "id": "saved-new-look-003",
+  "script": [
+    "n = 4",
+    "m = n + 1",
+    "a = Slider(0, 5)"
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 4.0 },
+    "m": { "type": "number", "defined": true, "value": 5.0 },
+    "a": { "type": "number", "defined": true, "value": 0.0 }
+  }
+}

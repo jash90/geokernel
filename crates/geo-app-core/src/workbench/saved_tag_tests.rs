@@ -1,7 +1,9 @@
 //! The style tags of a saved file against the ones GeoGebra wrote.
 
-use super::template_tests::recorded;
+use super::template_tests::{recorded, typed_in};
 use super::*;
+use crate::defaults;
+use crate::properties::Field;
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -153,7 +155,7 @@ fn a_template_gives_the_line_style_as_recorded() {
 /// which shows once it is a slider.
 #[test]
 fn an_undrawn_number_has_the_look_of_a_template() {
-    use crate::properties::Field::*;
+    use Field::*;
     let mut wb = after_template("saved-styles-003");
     let value = |wb: &Workbench, field| {
         let id = wb.construction.id("n").unwrap();
@@ -174,5 +176,128 @@ fn an_undrawn_number_has_the_look_of_a_template() {
     assert!(wb.redo());
     for (field, expected) in look {
         assert_eq!(value(&wb, field), expected, "{field:?}");
+    }
+}
+
+/// Under the default styles of the program new objects take nothing.
+#[test]
+fn new_objects_of_the_program_have_the_same_journal() {
+    let mut wb = Workbench::default();
+    for line in typed_in("saved-new-look-002", "script") {
+        wb.run_line(&line).unwrap();
+    }
+    let journal = include_str!("../../tests/fixtures/new_objects.journal");
+    assert_eq!(wb.snapshot_text(), journal);
+}
+
+/// The default styles of case 001 of `new-look`.
+fn changed_defaults() -> Workbench {
+    let mut wb = Workbench::default();
+    let mut styles = (*recorded("saved-template-001").defaults).clone();
+    for (kind, hidden, opacity) in [
+        (defaults::LINE, "2", None),
+        (defaults::SEGMENT, "2", Some("77")),
+        (defaults::CONIC, "0", None),
+        (defaults::SECTOR, "2", Some("133")),
+        (defaults::POLYGON, "0", Some("133")),
+        (defaults::LIST, "2", None),
+        (defaults::NUMBER, "2", Some("133")),
+    ] {
+        assert!(styles.set(kind, "lineStyle", "typeHidden", hidden.into()));
+        if let Some(opacity) = opacity {
+            assert!(styles.set(kind, "lineStyle", "opacity", opacity.into()));
+        }
+    }
+    wb.defaults = Arc::new(styles);
+    wb
+}
+
+/// `ConstructionDefaults.setDefaultVisualStyles`: a new object has the whole
+/// default style of its kind.
+#[test]
+fn new_objects_take_changed_default_styles() {
+    let mut wb = changed_defaults();
+    for line in typed_in("saved-new-look-001", "steps") {
+        wb.run_line(&line).unwrap();
+    }
+    let recording = recorded_file("saved-new-look-001");
+    let here = saved(&wb);
+    let mut program = Workbench::default();
+    for line in typed_in("saved-new-look-002", "script") {
+        program.run_line(&line).unwrap();
+    }
+    let [factory, usual] = [saved(&program), recorded_file("saved-new-look-002")];
+    let names = [
+        "objColor",
+        "bgColor",
+        "layer",
+        "labelMode",
+        "tooltipMode",
+        "trace",
+        "decoration",
+        "labelOffset",
+        "lineStyle",
+        "arcSize",
+        "emphasizeRightAngle",
+        "outlyingIntersections",
+        "headStyle",
+        "fixed",
+        "selectionAllowed",
+        "auxiliary",
+        "checkbox",
+        "pointSize",
+        "pointStyle",
+        "coordStyle",
+    ];
+    let labels = labels(&recording);
+    let left: Vec<_> = labels
+        .iter()
+        // GeoGebra took the next colour in turn from another document
+        .filter(|&&label| !["T", "f1"].contains(&label))
+        .flat_map(|label| {
+            let usual = differ(&factory, &usual, label, &names);
+            let mut left = differ(&here, &recording, label, &names);
+            // what differs in the same way without changed defaults; a typed
+            // Boolean value is no fixed check box there either
+            left.retain(|line| !usual.contains(line) && !line.starts_with("b1 checkbox"));
+            left
+        })
+        .collect();
+    assert_eq!(left, NONE);
+}
+
+/// The entries of a new object go and come with it, and stay in the file.
+#[test]
+fn the_style_of_new_objects_is_undone_and_saved_with_them() {
+    let mut wb = changed_defaults();
+    let look = |wb: &Workbench| {
+        let own = |label: &str| {
+            let id = wb.construction.id(label).unwrap();
+            wb.construction.appearance(id).clone()
+        };
+        (own("k"), own("n"))
+    };
+    let empty = wb.snapshot_text();
+    wb.run_line("k: x^2 + y^2 = 9").unwrap();
+    let conic = wb.snapshot_text();
+    wb.run_line("n = 4").unwrap();
+    let both = (wb.snapshot_text(), look(&wb));
+    assert_eq!(both.1 .0.hidden_line_type, Some(0));
+    assert!(both.1 .1.template_color.is_some());
+    assert!(wb.undo());
+    assert_eq!(wb.snapshot_text(), conic);
+    assert!(wb.undo());
+    assert_eq!(wb.snapshot_text(), empty);
+    assert!(wb.redo() && wb.redo());
+    assert_eq!((wb.snapshot_text(), look(&wb)), both);
+
+    let first = saved(&wb);
+    let mut opened = Workbench::default();
+    let bytes = wb.export_ggb(None).unwrap();
+    opened.load_bytes(&bytes, "new.ggb").unwrap();
+    let again = saved(&opened);
+    let names = ["objColor", "lineStyle", "labelMode", "layer", "auxiliary"];
+    for label in ["k", "n"] {
+        assert_eq!(differ(&again, &first, label, &names), NONE);
     }
 }

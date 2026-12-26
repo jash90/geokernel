@@ -1883,6 +1883,23 @@ case("copy-look", sliders + ["w = 30°", "v = 40°"], [
     *copy_styles(("b", "a")),
 ])
 
+# Objects of every kind made under changed default styles, and under those of
+# the program. A number with dynamic colours only.
+changed = next(c for c in cases if c["id"] == "saved-template-001")["steps"]
+conics = ["K1: x^2 + 2y^2 = 4", "S1: x^2 + y^2 = 4"]
+case("new-look", ["T = (0, 0)"], changed + [
+    default_style(20, line_hidden=2), default_style(21, line_hidden=2, line_opacity=77),
+    default_style(40, line_hidden=0), default_style(41, line_hidden=2, line_opacity=133),
+    default_style(70, line_hidden=0, line_opacity=133), default_style(130, line_hidden=2),
+    default_style(50, line_hidden=2, line_opacity=133),
+] + [{"action": "run", "input": line} for line in of_every_kind(1) + conics])
+case("new-look", of_every_kind(1) + conics, [])
+case("new-look", ["n = 4", "m = n + 1", "a = Slider(0, 5)"], [
+    st("n", dynamic_color=["0.25", "0.5", "0.75"]),
+    st("m", dynamic_color=["0.25", "0.5", "0.75", "0.5"], color_space=1),
+    st("a", dynamic_color=["0.25", "0.5", "0.75"]),
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

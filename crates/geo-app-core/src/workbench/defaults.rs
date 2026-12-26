@@ -107,7 +107,7 @@ impl Workbench {
             if button {
                 self.apply_button_default_colors(id);
             }
-            if factory && self.construction.equation_form(id).is_none() {
+            if self.construction.equation_form(id).is_none() {
                 use geo_kernel::kernel::EquationForm;
                 let form = match (self.construction.kind(id), self.construction.def(id)) {
                     (Kind::Ray, _) | (Kind::Conic, Def::Conic(_) | Def::GeneralConic(_)) => {
@@ -154,6 +154,9 @@ impl Workbench {
             // (`EuclidianDraw.newDrawable`), whatever the style of numbers says
             let drawn = crate::fill::is_drawn_number(&self.construction, id);
             let turn = defaults::auto_color(style) && !button;
+            let input = self.construction.kind(id) == Kind::InputBox;
+            // a pie chart takes nothing from the default line
+            let takes = !factory && self.construction.kind(id) != Kind::PieChart;
             if turn {
                 let color = self.next_default_color(kind);
                 if !drawn {
@@ -164,9 +167,19 @@ impl Workbench {
             let side = polygon.filter(|_| kind == defaults::SEGMENT);
             let named = defaults::label_mode(style).is_some();
             for field in defaults::fields(kind) {
-                if matches!(field, Field::SliderMin | Field::SliderMax)
-                    || (turn && !drawn || button) && field == Field::Color
-                {
+                // `setAllVisualProperties` leaves these out
+                let stays = matches!(
+                    field,
+                    Field::SliderMin
+                        | Field::SliderMax
+                        | Field::SliderWidth
+                        | Field::SliderHorizontal
+                        | Field::AnimationSpeed
+                        | Field::SegmentStart
+                        | Field::SegmentEnd
+                        | Field::VectorArrow
+                );
+                if stays || (turn && !drawn || button || input) && field == Field::Color {
                     continue;
                 }
                 // the lines of a chart are as thick as the file says, the one of
@@ -208,10 +221,13 @@ impl Workbench {
                     }
                 }
                 if let Some(value) =
-                    value.filter(|v| !factory && own(program, field).as_ref() != Some(v))
+                    value.filter(|v| takes && own(program, field).as_ref() != Some(v))
                 {
                     self.default_property(id, field, &value);
                 }
+            }
+            if takes {
+                self.take_changed_style(id, kind, &styles, side.is_some());
             }
             if layer > 0 {
                 self.default_property(id, Field::Layer, &layer.to_string());
