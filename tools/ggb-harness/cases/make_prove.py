@@ -540,4 +540,31 @@ proof("formula", TRIANGLE + [
     "D = Intersect(h, k)", "s = Segment(A, D)", "t = Segment(B, C)", "u = Segment(A, B)",
     "v = Segment(A, C)"], "s^2 + t^2 == 2u^2 + 2v^2")
 
+# Midpoint and perpendicular bisector of a segment, which have the equations
+# of the forms of two points; the sides of a polygon are segments too.
+cases.topic("ofsegment")
+SEGMENT_MIDLINE = TRI + ["d = Segment(A, B)", "e = Segment(A, C)", "D = Midpoint(d)",
+                         "E = Midpoint(e)", "f = Line(D, E)", "g = Line(B, C)"]
+proof("ofsegment", SEGMENT_MIDLINE, "AreParallel(f, g)", [mv("A", 1, 1), mv("A", 5, 1)],
+      relation=True)
+proof("ofsegment", SEGMENT_MIDLINE, "ArePerpendicular(f, g)")
+SIDES = ["D = (0, 0)", "E = (5, 1)", "F = (2, 4)", "t = Polygon(D, E, F)", "K = Midpoint(f)",
+         "L = Midpoint(d)"]
+proof("ofsegment", SIDES + ["h = Line(K, L)"], "AreParallel(h, e)", relation=True)
+proof("ofsegment", SIDES + ["h = Line(K, L)"], "AreParallel(h, d)")
+SEGMENT_BISECTORS = TRI + ["d = Segment(B, C)", "e = Segment(A, C)", "f = Segment(A, B)",
+                           "k = PerpendicularBisector(d)", "l = PerpendicularBisector(e)",
+                           "m = PerpendicularBisector(f)"]
+proof("ofsegment", SEGMENT_BISECTORS, "AreConcurrent(k, l, m)", [mv("C", 10, 2)], relation=True)
+proof("ofsegment", SEGMENT_BISECTORS, "AreParallel(k, l)")
+proof("ofsegment", TRI + ["d = Segment(B, C)", "c = Circle(A, B, C)",
+                          "k = PerpendicularBisector(d)", "l = PerpendicularBisector(A, B)",
+                          "O = Intersect(k, l)", "h = Circle(O, C)"], "AreEqual(c, h)")
+proof("ofsegment", TRI + ["d = Segment(B, C)", "M = Midpoint(d)", "N = Midpoint(B, C)"],
+      "AreEqual(M, N)")
+proof("ofsegment", TRI + ["d = Segment(B, C)", "k = PerpendicularBisector(d)",
+                          "l = PerpendicularBisector(B, C)"], "AreEqual(k, l)")
+proof("ofsegment", ["D = (0, 0)", "E = (5, 1)", "F = (2, 4)", "t = Polygon(D, E, F)",
+                    "k = PerpendicularBisector(f)", "M = Midpoint(f)"], "M ∈ k")
+
 cases.write()

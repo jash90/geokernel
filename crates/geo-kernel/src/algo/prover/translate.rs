@@ -322,14 +322,10 @@ impl System {
                 self.line_vars.insert(id, vars);
             }
             Def::Midpoint(p, q) => {
-                let [p1, p2] = self.point(p)?;
-                let [q1, q2] = self.point(q)?;
-                let m1 = self.new_var(false)?;
-                let m2 = self.new_var(false)?;
-                self.add(linear(&[(2, m1), (-1, p1), (-1, q1)]));
-                self.add(linear(&[(2, m2), (-1, p2), (-1, q2)]));
-                self.point_vars.insert(id, [m1, m2]);
+                let ([p1, p2], [q1, q2]) = (self.point(p)?, self.point(q)?);
+                self.midpoint(id, [p1, p2, q1, q2])?;
             }
+            Def::Conic(ConicDef::MidpointSegment(s)) => self.midpoint(id, self.line(s)?)?,
             Def::IntersectLines(g, h) => {
                 let g = self.line(g)?;
                 let h = self.line(h)?;
@@ -419,21 +415,10 @@ impl System {
                 self.line_vars.insert(id, [d1, d2, c1, c2]);
             }
             Def::Lines(LineDef::BisectorPoints(p, q)) => {
-                let [a1, a2] = self.point(p)?;
-                let [b1, b2] = self.point(q)?;
-                let vars = [
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                ];
-                let [c1, c2, d1, d2] = vars;
-                self.add(linear(&[(2, c1), (-1, a1), (-1, b1)]));
-                self.add(linear(&[(2, c2), (-1, a2), (-1, b2)]));
-                self.add(linear(&[(1, d2), (-1, c2), (-1, c1), (1, a1)]));
-                self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
-                self.line_vars.insert(id, vars);
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                self.bisector(id, [a1, a2, b1, b2])?;
             }
+            Def::Lines(LineDef::BisectorSegment(s)) => self.bisector(id, self.line(s)?)?,
             Def::CircleThrough { center, through } => {
                 let [m1, m2] = self.point(center)?;
                 let [p1, p2] = self.point(through)?;
@@ -748,6 +733,33 @@ impl System {
             }
         }
         self.point_vars.insert(id, p);
+        Some(())
+    }
+
+    /// The midpoint `id` of two points, given or the ends of a segment.
+    fn midpoint(&mut self, id: Id, [p1, p2, q1, q2]: [usize; 4]) -> Option<()> {
+        let [m1, m2] = [self.new_var(false)?, self.new_var(false)?];
+        self.add(linear(&[(2, m1), (-1, p1), (-1, q1)]));
+        self.add(linear(&[(2, m2), (-1, p2), (-1, q2)]));
+        self.point_vars.insert(id, [m1, m2]);
+        Some(())
+    }
+
+    /// The perpendicular bisector `id` of two points, given or the ends of
+    /// a segment.
+    fn bisector(&mut self, id: Id, [a1, a2, b1, b2]: [usize; 4]) -> Option<()> {
+        let vars = [
+            self.new_var(false)?,
+            self.new_var(false)?,
+            self.new_var(false)?,
+            self.new_var(false)?,
+        ];
+        let [c1, c2, d1, d2] = vars;
+        self.add(linear(&[(2, c1), (-1, a1), (-1, b1)]));
+        self.add(linear(&[(2, c2), (-1, a2), (-1, b2)]));
+        self.add(linear(&[(1, d2), (-1, c2), (-1, c1), (1, a1)]));
+        self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
+        self.line_vars.insert(id, vars);
         Some(())
     }
 

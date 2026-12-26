@@ -1287,6 +1287,24 @@ mod tests {
     }
 
     #[test]
+    fn a_midpoint_or_bisector_of_a_segment_has_the_equations_of_its_ends() {
+        let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nd = Segment(A, B)\ne = Segment(A, C)\n\
+                      D = Midpoint(d)\nE = Midpoint(e)\nf = Line(D, E)\ng = Line(B, C)\n\
+                      k = PerpendicularBisector(d)\nl = PerpendicularBisector(e)\n\
+                      m = PerpendicularBisector(B, C)\n";
+        for (statement, expected) in [
+            ("AreParallel(f, g)", true),
+            ("ArePerpendicular(f, g)", false),
+            ("AreConcurrent(k, l, m)", true),
+            ("AreParallel(k, l)", false),
+        ] {
+            let proved = outcome(&format!("{script}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+    }
+
+    #[test]
     fn words_the_conditions_of_a_formula() {
         // The quotient of the extended polynomial by the formula is a
         // constant, or has terms of one sign only.
