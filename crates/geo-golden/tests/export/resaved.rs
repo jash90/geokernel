@@ -428,3 +428,29 @@ fn named_roots_survive_another_view() {
     wb.undo();
     assert!(roots(&wb, "Q") == count && names(&wb).contains(&"m".to_owned()));
 }
+
+/// The other part of the clip is made anew, with a name of its own.
+#[test]
+fn a_copy_of_the_reader_of_a_part_leaves_the_original_parts() {
+    let mut live = document(&[
+        "A = (0, 0)",
+        "B = (6, 0)",
+        "C = (6, 5)",
+        "E = (3, 1)",
+        "D = (0, 5)",
+        "q = Polygon(A, B, C, E, D)",
+        "g: y = 2",
+        "{s, t} = IntersectPath(g, q)",
+        "M = Midpoint(s)",
+    ]);
+    let mut opened = reopened("parts", &live);
+    let mut copied = Vec::new();
+    for wb in [&mut live, &mut opened] {
+        let t = wb.construction().id("t");
+        let mut clip = wb.copy_objects(&["M".to_owned()]).unwrap().unwrap();
+        wb.paste_objects(&mut clip).unwrap();
+        assert_eq!(wb.construction().id("t"), t);
+        copied.push(names(wb));
+    }
+    assert_eq!(copied[0], copied[1]);
+}

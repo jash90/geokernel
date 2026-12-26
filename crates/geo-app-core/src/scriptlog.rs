@@ -154,6 +154,7 @@ impl Entry {
             .map_or("", str::trim);
         geo_kernel::script::saved_definition(rhs)
             .or_else(|| geo_kernel::script::saved_clip(rhs).map(|(call, _)| call))
+            .or_else(|| geo_kernel::script::saved_path_clip(rhs))
             .unwrap_or(rhs)
     }
 
