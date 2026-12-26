@@ -188,3 +188,43 @@ fn a_function_on_an_interval_is_saved_as_a_condition() {
     assert_eq!(definition(&xml, "L"), ["{Function(t^2, t, 0, 3)}"]);
     assert_eq!(definition(&xml, "s")[1], "Function(x^2, 0, j)");
 }
+
+/// `CmdSlowPlot` leaves a slider, two corners without a name and a function.
+#[test]
+fn a_slow_plot_is_saved_as_the_function_that_it_makes() {
+    let recorded = recorded_xml("saved-slowplot-001");
+    let live = saved_case(&case("saved-slowplot-001"));
+    let written = |xml: &str| {
+        let mut written = definitions(&plain(xml));
+        written.retain(|(outputs, _)| !["f", "A", "B", "l"].contains(&outputs[0].as_str()));
+        written
+    };
+    let xml = exported_xml(&live);
+    assert_eq!(written(&xml), written(&recorded));
+    let elements = |xml: &str| -> Vec<String> {
+        let items = geo_import::xml::parse(xml).unwrap().items.into_iter();
+        items
+            .filter_map(|item| match item {
+                Item::Element(element) => Some(element.label),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(elements(&xml), elements(&recorded));
+    let mut wb = reopened("slow plots", &live);
+    let at = |wb: &Workbench, label: &str, x: f64| {
+        let c = wb.construction();
+        c.function_value(c.id(label).unwrap(), x)
+    };
+    let slider = wb.construction().id("a").unwrap();
+    assert!(wb.is_animating() && wb.construction().animation(slider).unwrap().playing);
+    assert!(wb.set_number(slider, 1.0));
+    assert_eq!(at(&wb, "g", 1.0), Some(1f64.sin()));
+    wb.run_line("Delete(h)").unwrap();
+    wb.undo();
+    assert!(wb.construction().id("h").is_some());
+    wb.rename_object("f", "p").unwrap();
+    let again = reopened("slow plots again", &wb);
+    assert_eq!(at(&again, "g", 1.0), Some(1f64.sin()));
+    assert!(definition(&exported_xml(&again), "g")[0].ends_with(", p(x))"));
+}

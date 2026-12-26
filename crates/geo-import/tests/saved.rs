@@ -845,9 +845,6 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     "saved-keptvalues-003",
                     // Its numbers are rounded in the file; checked above.
                     "saved-strokes-001",
-                    // `tests/export.rs` compares the visibility and the
-                    // slider animations SlowPlot set with the export.
-                    "saved-slowplot-001",
                     // The arrow presentation witness compares the full
                     // slope field between two reference reloads in export.rs.
                     // The two applications have different sampling grids.

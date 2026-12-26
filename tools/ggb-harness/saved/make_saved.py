@@ -1852,6 +1852,12 @@ single = [pt("A", 0, 0), pt("B", 5, 1), "r = Segment(A, B)", "c: x^2 + y^2 = 4",
 case("reopen", single, [])
 case("reopen", single, twice)
 case("reopen", single, reopen + [mv("D", 2.5, 0), mv("A", -5, 0)])
+# A slow plot is a slider, two corners of the view and a function.
+slow = ["f(x) = sin(x)", "g = SlowPlot(f)", "h = SlowPlot(x^2, 0)"]
+case("reopen", slow, twice)
+case("reopen", slow, reopen + [{"action": "set_number", "label": "a", "value": 0.5}])
+# A slow plot of a line without a name.
+case("reopen", ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = h(-8)"], reopen)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

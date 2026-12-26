@@ -675,7 +675,9 @@ pub fn ggb<'a>(
                     writer.live_rigid_vertex(id, construction.def(id))?;
                     writer.element(id, source, false)?;
                 }
-            } else if !writer.live_fixed_segment(&ids, source)? {
+            } else if !writer.live_fixed_segment(&ids, source)?
+                && !writer.slow_plot(&ids, source)?
+            {
                 let start = writer.xml.buffer.len();
                 writer.definition(first, &ids, source)?;
                 // Without a definition the element tag creates the object.
