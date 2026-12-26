@@ -196,6 +196,17 @@ fn only_objects_the_menu_can_lock_have_the_row() {
             assert_eq!(app.wb.undo_depth().0, before + 1, "{label}");
         }
     }
+    // `GeoNumeric.isSlider`: a hidden slider is none
+    let hide = |app: &mut App, shown| {
+        let slider = ["a".to_owned()];
+        app.wb
+            .edit_property(&slider, Field::Visible, shown, None)
+            .unwrap();
+    };
+    hide(&mut app, "false");
+    assert_eq!(row(&mut app, &["a"]), None);
+    hide(&mut app, "true");
+    assert!(row(&mut app, &["a"]).is_some());
     // the first object has the say; the objects of its kind follow
     assert_eq!(row(&mut app, &["A", "t"]), None);
     assert_eq!(

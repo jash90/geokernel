@@ -129,25 +129,43 @@ impl Workbench {
         }
     }
 
-    /// Locks or frees objects from their menu, as the first of them says. For
-    /// a text, a picture or a button the reference stores no document
-    /// (`fixObjectCmd`).
+    /// `lock_field` for an object of this document: `GeoNumeric.isSlider`
+    /// needs a slider that is shown.
+    pub fn lock_field(&self, id: Id) -> Option<Field> {
+        lock_field(&self.construction, id)
+            .filter(|&field| field != Field::SliderFixed || self.is_visible(id))
+    }
+
+    /// Locks or frees objects from their menu: check boxes each by itself
+    /// (`fixCheckboxCmd`), others as the first of them says. For a text, a
+    /// picture or a button the reference stores no document (`fixObjectCmd`).
     pub(crate) fn lock(&mut self, ids: &[Id]) -> Result<(), EditError> {
         let c = &self.construction;
         let Some((first, field)) = ids
             .first()
-            .and_then(|&first| Some((first, lock_field(c, first)?)))
+            .and_then(|&first| Some((first, self.lock_field(first)?)))
         else {
             return Ok(());
         };
         // one edit takes one field: a slider among texts keeps its own
-        let takes = |&&id: &&Id| match lock_field(c, id) {
+        let takes = |&&id: &&Id| match self.lock_field(id) {
             Some(own) => own == field,
             None => field == Field::Fixed && field.supports(c, id),
         };
         let ids: Vec<Id> = ids.iter().filter(takes).copied().collect();
-        let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
-        let value = (self.property_value(first, field) != "true").to_string();
+        let locked = |id| self.property_value(id, field) == "true";
+        let labels =
+            |ids: &[Id]| -> Vec<String> { ids.iter().map(|&id| c.label(id).to_owned()).collect() };
+        if field == Field::CheckboxFixed {
+            let (on, off): (Vec<Id>, Vec<Id>) = ids.iter().partition(|&&id| locked(id));
+            let edits = [(labels(&on), "false"), (labels(&off), "true")];
+            return self.run_grouped(|wb| {
+                let mut edits = edits.iter().filter(|(labels, _)| !labels.is_empty());
+                edits.try_for_each(|(labels, value)| wb.edit_property(labels, field, value, None))
+            });
+        }
+        let labels = labels(&ids);
+        let value = (!locked(first)).to_string();
         let objects = ids
             .iter()
             .filter_map(|&id| self.moved(id, Self::look_place));

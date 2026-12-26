@@ -82,7 +82,8 @@ impl MenuItem {
 
 /// What the menu locks of `id` (`ContextMenuGeoElementD.addForAllItems`):
 /// the place of a slider or a check box, a text, a picture or a control.
-/// Other objects have no such row.
+/// Other objects have no such row, nor has a hidden slider
+/// (`Workbench::lock_field`).
 pub fn lock_field(c: &Construction, id: Id) -> Option<Field> {
     let field = match c.kind(id) {
         Kind::Text | Kind::Image | Kind::Button | Kind::InputBox => Field::Fixed,
@@ -207,7 +208,7 @@ impl App {
                 items.push((item, Some(on)));
             }
         }
-        if let Some(field) = lock_field(c, first) {
+        if let Some(field) = self.wb.lock_field(first) {
             let on = self.wb.property_value(first, field) == "true";
             let item = match field {
                 Field::CheckboxFixed => CheckboxFixed,
