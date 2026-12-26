@@ -567,4 +567,45 @@ proof("ofsegment", TRI + ["d = Segment(B, C)", "k = PerpendicularBisector(d)",
 proof("ofsegment", ["D = (0, 0)", "E = (5, 1)", "F = (2, 4)", "t = Polygon(D, E, F)",
                     "k = PerpendicularBisector(f)", "M = Midpoint(f)"], "M ∈ k")
 
+# Quotients and decimals in a formula over segments.
+cases.topic("quotient")
+HALF = ["A = (0, 0)", "B = (5, 1)", "M = Midpoint(A, B)", "s = Segment(A, M)",
+        "t = Segment(A, B)", "u = Segment(M, B)"]
+for statement in ("s == t / 2", "s == t / 3", "s == 0.5t", "s == 0.4t", "s / t == 1 / 2",
+                  "s / t == 1 / 3", "s / t == 0.5", "s^2 / 2 == t^2", "2s^2 == t^2 / 2",
+                  "s^2 == 0.25t^2", "t / s == 2", "(s / t)^2 == 1 / 4", "1 / s == 2 / t",
+                  "1 / s + 1 / t == 1 / u", "s == 1.5t / 3", "s == 1 / 2 t", "s == t / 2 / 1",
+                  "s / (t - s) == 1", "s / (t - 2s) == 1", "s / 0.5 == t", "s == 0.1t + 0.4t",
+                  "s * 1.25 == 0.625t", "s / t == t / s", "2s / t == 1", "s^2 / t == t / 4",
+                  "s == t / 2 + 0.001", "t - 0.5s == 1.5s", "0.000001t == 0.000002s",
+                  "1 / s + 1 / s == 4 / t", "(t^2 - s^2) / (t - s) == 3s",
+                  "(t^2 - 4s^2) / (t - 2s) == 2t", "s^2 / (s t) == 1 / 2",
+                  "s / (t^2 / t) == 1 / 2", "s / u + u / s == 2", "t == 1 / (1 / (2s))",
+                  "s (1 / t) == 1 / 2", "-s / t == -1 / 2", "-(s / t) == -0.5",
+                  "s == 0.12345678901234t", "s == 50% t", "s == t / 3 + t / 6",
+                  "s == (1 / 2)^2 t * 2", "s^(-1) == 2t^(-1)", "s / t - 1 / 2 == 0",
+                  "s / (t + s) == 1 / 3", "s == t * (3 / 6)", "s == 1E-3 * 500t",
+                  "s == 5 * 10^(-1) t", "s == 2^(-1) t", "s == 1234567890123.5t",
+                  "s^2 / s^0 == t^2 / 2 / 2 / 1", "(s - u) (t - 2s) == 0",
+                  "s / (t (s - u)) == 1 / 2", "(t - 2s)^2 / (t - 2s) == 0"):
+    proof("quotient", HALF, statement)
+# A denominator that is zero by the text or by the construction.
+for statement in ("s / (t - t) == 1", "s == t / 0", "s / (t - 2s) == t / (t - 2s)",
+                  "1 / (s - t / 2) == 1", "1 / t == 0", "s / (t (s - u)) == u / (t (s - u))"):
+    proof("quotient", HALF, statement)
+proof("quotient", ISOSCELES, "s / t == 1")
+proof("quotient", ISOSCELES, "s / t == t / s")
+proof("quotient", ISOSCELES, "s / 2 == t / 2")
+proof("quotient", ISOSCELES, "0.5s == t")
+proof("quotient", TRI + ["s = Segment(A, B)", "t = Segment(A, C)", "u = Segment(B, C)"],
+      "1 / s + 1 / t == 1 / u")
+# Without details: their order follows a hash set, or the kernel does not
+# know the conditions of four segments.
+PAIRS = TRI + ["D = Midpoint(A, B)", "E = Midpoint(A, C)", "s = Segment(A, D)",
+               "t = Segment(A, B)", "u = Segment(A, E)", "v = Segment(A, C)"]
+for statement in ("s / t == u / v", "s / t == v / u", "s / u == t / v", "s v / 2 == t u / 2"):
+    proof("quotient", PAIRS, statement, details=False)
+for statement in ("1 / s + 1 / u == 4 / t", "(s + u) / t == 1", "(s + u) / t == t / (s + u)"):
+    proof("quotient", HALF, statement, details=False)
+
 cases.write()

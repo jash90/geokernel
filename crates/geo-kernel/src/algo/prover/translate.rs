@@ -970,7 +970,7 @@ impl System {
         }
     }
 
-    /// A formula over segments and integers (`getStrForGiac`): with a
+    /// A formula over segments and numbers (`getStrForGiac`): with a
     /// variable `s` for each segment and `v` for its length, the CAS
     /// eliminates the `s` from the formula and `s^2 = v^2`; the result in
     /// the `v` is the thesis, and `v^2 = |PQ|^2` for each segment `PQ` are
@@ -995,10 +995,24 @@ impl System {
             self.unknown = true;
             return None;
         }
-        let mut segments = Vec::new();
-        let left = formula_poly(c, expr, lhs, &mut segments, 0, budget)?;
-        let right = formula_poly(c, expr, rhs, &mut segments, 0, budget)?;
-        let difference = left.sub(&right, budget)?;
+        let mut reader = FormulaReader {
+            c,
+            budget,
+            segments: Vec::new(),
+            unknown: false,
+        };
+        let difference = reader.read(expr, lhs, 0).and_then(|left| {
+            left.sub(&reader.read(expr, rhs, 0)?, budget)?
+                .reduced(budget)
+        });
+        let FormulaReader {
+            segments, unknown, ..
+        } = reader;
+        // The reference has no answer for a formula that is a constant other
+        // than zero either.
+        self.unknown |=
+            unknown || (difference.as_ref()).is_some_and(|d| d.is_constant() && !d.is_zero());
+        let difference = difference.filter(|_| !self.unknown)?;
         let n = segments.len();
         if n == 0 || 2 * n > MAX_VARS {
             return None;
@@ -1046,7 +1060,7 @@ impl System {
         let lengths = difference.rename(&lengths);
         let mut objects = Vec::with_capacity(n);
         for (segment, v) in segments.iter().zip(variables) {
-            objects.push((v, segment.object?));
+            objects.push((v, segment.object));
         }
         self.formula = Some(Formula::new(lengths, objects));
         Some(extra)
@@ -1436,87 +1450,239 @@ fn det_n(m: &[Vec<Poly>], budget: &Budget) -> Option<Poly> {
     Some(total)
 }
 
-/// A segment of a formula: the object, if it is one, and its endpoints.
+/// A segment of a formula and its endpoints.
 struct FormulaSegment {
-    object: Option<Id>,
+    object: Id,
     ends: [Id; 2],
 }
 
-/// The polynomial of a formula over segments, integers, `+`, `-`, `*` and
-/// integer powers, with segment `i` as variable `i`. Two operands are the
-/// same variable only if they are the same segment object, as the reference
-/// collects segment objects; a replaced distance is a new segment each time.
-fn formula_poly(
-    c: &Construction,
-    expr: &crate::expr::Entry,
-    index: u32,
-    segments: &mut Vec<FormulaSegment>,
-    depth: usize,
-    budget: &Budget,
-) -> Option<Poly> {
-    const MAX_DEPTH: usize = 32;
-    const MAX_POWER: f64 = 8.0;
-    if depth > MAX_DEPTH {
-        return None;
+/// A formula over segments as a fraction.
+struct Fraction {
+    numerator: Poly,
+    /// The constant factor of the denominator.
+    scale: Poly,
+    /// The other factors of the denominator.
+    factors: Vec<Poly>,
+}
+
+impl Fraction {
+    fn new(numerator: Poly) -> Self {
+        Self {
+            numerator,
+            scale: Poly::constant(1),
+            factors: Vec::new(),
+        }
     }
-    budget.charge(1)?;
-    match expr.nodes[index as usize] {
-        Node::Num(v) if v.fract() == 0.0 && v.abs() < 1e15 => Some(Poly::constant(v as i64)),
-        Node::MinusOne => Some(Poly::constant(-1)),
-        Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul), a, b) => {
-            let a = formula_poly(c, expr, a, segments, depth + 1, budget)?;
-            let b = formula_poly(c, expr, b, segments, depth + 1, budget)?;
-            match op {
-                Bin::Add => a.add(&b, budget),
-                Bin::Sub => a.sub(&b, budget),
-                _ => a.mul(&b, budget),
+
+    /// A decimal as the fraction its digits stand for
+    /// (`StringTemplate.convertScientificNotationGiac`). π and e, which the
+    /// tree keeps as numbers, are none, nor is a number with more digits
+    /// than a `double` holds.
+    fn decimal(value: f64) -> Option<Self> {
+        const MAX_DIGITS: usize = 15;
+        if [std::f64::consts::PI, std::f64::consts::E].contains(&value.abs()) {
+            return None;
+        }
+        let text = value.to_string();
+        let (whole, decimals) = text.split_once('.').unwrap_or((&text, ""));
+        let digits = format!("{whole}{decimals}");
+        let significant = digits.trim_start_matches(['-', '0']);
+        if significant.len() > MAX_DIGITS || decimals.len() > MAX_DIGITS {
+            return None;
+        }
+        Some(Self {
+            scale: Poly::constant(10i64.pow(decimals.len() as u32)),
+            ..Self::new(Poly::constant(digits.parse().ok()?))
+        })
+    }
+
+    fn denominator(&self, budget: &Budget) -> Option<Poly> {
+        self.factors
+            .iter()
+            .try_fold(self.scale.clone(), |product, f| product.mul(f, budget))
+    }
+
+    /// The fraction with this numerator over the denominators of both.
+    fn over(self, other: &Self, numerator: Poly, budget: &Budget) -> Option<Self> {
+        const MAX_FACTORS: usize = 32;
+        let scale = self.scale.mul(&other.scale, budget)?;
+        let mut factors = self.factors;
+        factors.extend_from_slice(&other.factors);
+        // Repeated powers of constants would grow without end.
+        let small = |p: &Poly| p.terms.iter().all(|(_, k)| k.to_i128().is_some());
+        (factors.len() <= MAX_FACTORS && small(&scale) && small(&numerator)).then_some(Self {
+            numerator,
+            scale,
+            factors,
+        })
+    }
+
+    fn add(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let numerator = self
+            .numerator
+            .mul(&other.denominator(budget)?, budget)?
+            .add(
+                &other.numerator.mul(&self.denominator(budget)?, budget)?,
+                budget,
+            )?;
+        self.over(other, numerator, budget)
+    }
+
+    fn sub(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let negative = Self {
+            numerator: other.numerator.neg(),
+            scale: other.scale.clone(),
+            factors: other.factors.clone(),
+        };
+        self.add(&negative, budget)
+    }
+
+    fn mul(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let numerator = self.numerator.mul(&other.numerator, budget)?;
+        self.over(other, numerator, budget)
+    }
+
+    /// One over a fraction that is not zero.
+    fn inverse(self, budget: &Budget) -> Option<Self> {
+        let mut inverse = Self::new(self.denominator(budget)?);
+        if self.numerator.is_constant() {
+            inverse.scale = self.numerator;
+        } else {
+            inverse.factors.push(self.numerator);
+        }
+        Some(inverse)
+    }
+
+    /// The numerator without the factors it shares with the denominator,
+    /// which the reference's CAS cancels: `s / (t - u) == t / (t - u)` is
+    /// `s == t`. `None` when a factor of the denominator may share only a
+    /// part with it.
+    fn reduced(self, budget: &Budget) -> Option<Poly> {
+        let mut numerator = self.numerator;
+        if numerator.is_zero() {
+            return Some(numerator);
+        }
+        for mut factor in self.factors {
+            for i in 0..MAX_VARS {
+                let common = |p: &Poly| p.terms.iter().all(|(m, _)| m.0[i] != 0);
+                while common(&factor) {
+                    factor = factor.divide(&Poly::var(i), budget)?;
+                    if common(&numerator) {
+                        numerator = numerator.divide(&Poly::var(i), budget)?;
+                    }
+                }
+            }
+            if factor.is_constant() {
+                continue;
+            }
+            factor = factor.primitive();
+            match numerator.divide(&factor, budget) {
+                Some(quotient) => numerator = quotient,
+                // A linear factor has no parts.
+                None if factor.degree() == 1 => {}
+                None => return None,
             }
         }
-        Node::Bin(Bin::Pow, a, b) => {
-            let Node::Num(e) = expr.nodes[b as usize] else {
-                return None;
-            };
-            if e.fract() != 0.0 || !(1.0..=MAX_POWER).contains(&e) {
-                return None;
-            }
-            let base = formula_poly(c, expr, a, segments, depth + 1, budget)?;
-            let mut power = base.clone();
-            for _ in 1..e as u32 {
-                power = power.mul(&base, budget)?;
-            }
-            Some(power)
-        }
-        _ => {
-            let Operand::Segment(ends) = crate::expr::operand(c, expr, index) else {
-                return None;
-            };
-            let object = match expr.nodes[index as usize] {
-                Node::Obj(id) if matches!(c.def(id), Def::Segment(..)) => Some(id),
-                // A distance object inside a formula makes the reference
-                // fail: its formula substitution expects an arithmetic
-                // number. A root operand is handled by `formula`.
-                _ => return None,
-            };
-            match object.and_then(|id| segments.iter().position(|s| s.object == Some(id))) {
-                Some(i) => Some(Poly::var(i)),
-                None => new_segment(segments, object, ends),
-            }
-        }
+        Some(numerator)
     }
 }
 
-/// The variable of a new segment of a formula; none past the variable
-/// limit (each segment needs a second variable for its length).
-fn new_segment(
-    segments: &mut Vec<FormulaSegment>,
-    object: Option<Id>,
-    ends: [Id; 2],
-) -> Option<Poly> {
-    if 2 * (segments.len() + 1) > MAX_VARS {
-        return None;
+/// The value of a constant polynomial.
+fn constant_value(p: &Poly) -> Option<i128> {
+    match p.terms.as_slice() {
+        [] => Some(0),
+        [(m, k)] if m.is_one() => k.to_i128(),
+        _ => None,
     }
-    segments.push(FormulaSegment { object, ends });
-    Some(Poly::var(segments.len() - 1))
+}
+
+/// Reads the operands of a formula over segments, numbers, `+`, `-`, `*`,
+/// `/` and whole powers, with segment `i` as variable `i`.
+struct FormulaReader<'a> {
+    c: &'a Construction,
+    budget: &'a Budget,
+    segments: Vec<FormulaSegment>,
+    /// Whether the reference has no answer for the formula.
+    unknown: bool,
+}
+
+impl FormulaReader<'_> {
+    /// The fraction at node `index`. Two operands are the same variable only
+    /// if they are the same segment object, as the reference collects
+    /// segment objects.
+    fn read(&mut self, expr: &crate::expr::Entry, index: u32, depth: usize) -> Option<Fraction> {
+        const MAX_DEPTH: usize = 32;
+        const MAX_POWER: i128 = 8;
+        if depth > MAX_DEPTH {
+            return None;
+        }
+        let budget = self.budget;
+        budget.charge(1)?;
+        match expr.nodes[index as usize] {
+            Node::Num(v) => Fraction::decimal(v),
+            Node::MinusOne => Some(Fraction::new(Poly::constant(-1))),
+            Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul | Bin::Div), a, b) => {
+                let a = self.read(expr, a, depth + 1)?;
+                let b = self.read(expr, b, depth + 1)?;
+                match op {
+                    Bin::Add => a.add(&b, budget),
+                    Bin::Sub => a.sub(&b, budget),
+                    Bin::Mul => a.mul(&b, budget),
+                    _ if b.numerator.is_zero() => {
+                        self.unknown = true;
+                        None
+                    }
+                    _ => a.mul(&b.inverse(budget)?, budget),
+                }
+            }
+            Node::Bin(Bin::Pow, a, b) => {
+                let base = self.read(expr, a, depth + 1)?;
+                let exponent = self.read(expr, b, depth + 1)?;
+                let power = constant_value(&exponent.numerator)?;
+                let scale = constant_value(&exponent.scale)?;
+                if !exponent.factors.is_empty()
+                    || power % scale != 0
+                    || (power / scale).abs() > MAX_POWER
+                    || (power / scale <= 0 && base.numerator.is_zero())
+                {
+                    return None;
+                }
+                let mut result = Fraction::new(Poly::constant(1));
+                for _ in 0..(power / scale).abs() {
+                    result = result.mul(&base, budget)?;
+                }
+                if power / scale < 0 {
+                    result = result.inverse(budget)?;
+                }
+                Some(result)
+            }
+            // A distance inside a formula makes the reference fail: its
+            // formula substitution expects an arithmetic number. A root
+            // operand is handled by `formula`.
+            Node::Obj(id) => match self.c.def(id) {
+                Def::Segment(..) => self.segment(id),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn segment(&mut self, object: Id) -> Option<Fraction> {
+        let ends = match self.c.def(object) {
+            Def::Segment(a, b) if [a, b].iter().all(|&p| self.c.kind(p) == Kind::Point) => [a, b],
+            _ => return None,
+        };
+        let known = self.segments.iter().position(|s| s.object == object);
+        let place = known.unwrap_or(self.segments.len());
+        if known.is_none() {
+            // Each segment needs a second variable for its length.
+            if 2 * (place + 1) > MAX_VARS {
+                return None;
+            }
+            self.segments.push(FormulaSegment { object, ends });
+        }
+        Some(Fraction::new(Poly::var(place)))
+    }
 }
 
 #[cfg(test)]

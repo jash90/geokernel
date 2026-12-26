@@ -1304,6 +1304,56 @@ mod tests {
         }
     }
 
+    /// Segments of a halved segment: `2s == t` and `2u == t`.
+    const HALF: &str = "A = (0, 0)\nB = (5, 1)\nM = Midpoint(A, B)\ns = Segment(A, M)\n\
+                        t = Segment(A, B)\nu = Segment(M, B)\n";
+
+    fn half(statement: &str) -> Outcome {
+        outcome(&format!("{HALF}b = {statement}"), Question::Prove)
+    }
+
+    #[test]
+    fn a_formula_takes_quotients_and_decimals() {
+        for statement in [
+            "s == t / 2",
+            "s == 0.5t",
+            "s / t == 1 / 2",
+            "1 / s == 2 / t",
+            "(s / t)^2 == 1 / 4",
+            "s == 2^(-1) t",
+            "0.000001t == 0.000002s",
+        ] {
+            assert_eq!(half(statement), Outcome::True(Vec::new()), "{statement}");
+        }
+        for statement in [
+            "s == t / 3",
+            "s == 0.4t",
+            "s^2 / 2 == t^2",
+            "s / t == t / s",
+            // a common denominator that is zero proves nothing
+            "s / (t - 2s) == t / (t - 2s)",
+        ] {
+            assert_eq!(half(statement), Outcome::False, "{statement}");
+        }
+        for statement in ["s == t / 0", "s / (t - t) == 1", "1 / t == 0"] {
+            assert_eq!(half(statement), Outcome::Unknown, "{statement}");
+        }
+        for statement in ["s == pi t", "s == 0.12345678901234567t"] {
+            assert_eq!(half(statement), Outcome::Undecided, "{statement}");
+        }
+    }
+
+    #[test]
+    fn powers_of_powers_stay_within_the_bounds() {
+        let mut tower = String::from("(2 / 3)");
+        for _ in 0..20 {
+            tower = format!("({tower}^8)");
+        }
+        assert_eq!(half(&format!("s == {tower} t")), Outcome::Undecided);
+        let sum = "1 / (s + t) + ".repeat(60);
+        assert_eq!(half(&format!("{sum} s == t")), Outcome::Undecided);
+    }
+
     #[test]
     fn words_the_conditions_of_a_formula() {
         // The quotient of the extended polynomial by the formula is a
