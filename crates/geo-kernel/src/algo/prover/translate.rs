@@ -43,13 +43,18 @@ use super::formula::Formula;
 use super::groebner;
 use super::poly::{Order, Poly, MAX_VARS};
 use super::{Budget, Outcome};
+use crate::algo::analysis::AnalysisDef;
 use crate::algo::conic::ConicDef;
 use crate::algo::conic_nd::ConicType;
+use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
 use crate::algo::intersect::pair::Output;
 use crate::algo::lines::LineDef;
 use crate::algo::path::PathDef;
+use crate::algo::point::PointDef;
+use crate::algo::polygon::PolygonDef;
 use crate::algo::predicate::PredicateDef;
+use crate::algo::transform::TransformDef;
 use crate::algo::vector::VectorDef;
 use crate::expr::{Bin, Node, Operand};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
@@ -221,10 +226,11 @@ impl System {
             formula: None,
         };
         let predecessors = predecessors(c, statement).ok_or(Outcome::Undecided)?;
-        // A line of fixed slope (an axis) makes the reference give up.
+        // A line of fixed slope (an axis) makes the reference give up, and so
+        // does an object without polynomials.
         if predecessors
             .iter()
-            .any(|&id| matches!(c.def(id), Def::XAxis | Def::YAxis))
+            .any(|&id| matches!(c.def(id), Def::XAxis | Def::YAxis) || without_polynomials(c, id))
         {
             return Err(Outcome::Unknown);
         }
@@ -1341,6 +1347,34 @@ pub(super) fn square_distance(a: [usize; 2], b: [usize; 2], budget: &Budget) -> 
 
 /// Whether the circle is a circle of positive radius now, which the
 /// reference's `isCircle` tests.
+/// Whether the reference has no polynomials for a predecessor: its algorithm
+/// or free object does not make any, or, for a circle and a conic that is
+/// none, reads the equations that a circle does not have.
+fn without_polynomials(c: &Construction, id: Id) -> bool {
+    match c.def(id) {
+        Def::Equation(_)
+        | Def::Conic(ConicDef::Center(_))
+        | Def::ConicPart(ConicPartDef::Center(_) | ConicPartDef::Focus { .. })
+        | Def::Polygon(PolygonDef::Centroid(_))
+        | Def::Transform(TransformDef::Dilate { .. })
+        | Def::GeneralConic(GeneralConicDef::Dilate { .. })
+        | Def::Point(PointDef::Closest { .. })
+        | Def::Path(PathDef::InRegion { .. })
+        | Def::Analysis(AnalysisDef::Root { .. }) => true,
+        Def::Expr(d) => matches!(d.kind(), Kind::Function | Kind::List),
+        Def::IntersectConics(d) => {
+            let pair = [d.first, d.second];
+            pair.iter().any(|&k| c.kind(k) == Kind::Circle)
+                && pair.iter().any(|&k| {
+                    c.kind(k) == Kind::Conic
+                        && c.conic(k)
+                            .is_some_and(|conic| conic.ty != ConicType::Circle)
+                })
+        }
+        _ => false,
+    }
+}
+
 fn proper_circle(c: &Construction, id: Id) -> bool {
     matches!(c.value(id), Value::Circle { r, .. } if r > 0.0 && r.is_finite())
 }

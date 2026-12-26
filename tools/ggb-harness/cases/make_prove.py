@@ -908,6 +908,49 @@ proof("equalfoci", SAME + ["l = Line(F, T)", "P = Intersect(l, k, 2)", "M = Midp
 proof("equalfoci", SAME, "T ∈ k")
 proof("equalfoci", SAME, "A ∈ k")
 
+# Objects that the reference has no polynomials for either.
+cases.topic("nopolynomials")
+CIRCLE = ["A = (0, 0)", "B = (5, 1)", "C = (2, 4)", "c = Circle(A, B)"]
+for script, true, false in (
+        (TRI + ["f: x + y = 3", "g = Line(A, f)"], "AreParallel(f, g)", "ArePerpendicular(f, g)"),
+        (TRI + ["f: x + y = 3", "P = Point(f)", "Q = Point(f)", "R = Point(f)"],
+         "AreCollinear(P, Q, R)", "AreCollinear(P, Q, A)"),
+        (TRI + ["c: x^2 + y^2 = 4", "P = Point(c)", "g = Line(A, B)"],
+         "P ∈ c", "AreCollinear(A, B, P)"),
+        (TRI + ["c: x^2 + 4 y^2 = 4", "P = Point(c)"], "P ∈ c", "AreCollinear(A, B, P)"),
+        (CIRCLE + ["D = Center(c)"], "AreEqual(D, A)", "AreEqual(D, B)"),
+        (["A = (0, 0)", "B = (5, 1)", "C = (2, 4)", "c = Circle(A, B, C)", "D = Center(c)",
+          "f = PerpendicularBisector(A, B)"], "D ∈ f", "AreEqual(D, B)"),
+        (TRI + ["D = Centroid(Polygon(A, B, C))", "M = Midpoint(A, B)"],
+         "AreCollinear(C, D, M)", "AreEqual(C, D)"),
+        (TRI + ["D = Dilate(A, 2, B)"], "AreCollinear(A, B, D)", "AreCollinear(A, C, D)"),
+        (TRI + ["f(x) = x^2", "P = Point(f)", "M = Midpoint(A, P)"],
+         "AreCollinear(A, M, P)", "AreCollinear(A, B, P)"),
+        (["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)", "D = Focus(k)"],
+         "AreCollinear(F, G, D_{1})", "AreEqual(D_{1}, T)"),
+        (["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)", "D = Center(k)",
+          "M = Midpoint(F, G)"], "AreEqual(D, M)", "AreEqual(D, T)"),
+        (["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)", "S = (0, 1)",
+          "c = Circle(S, F)", "P = Intersect(k, c, 1)"], "P ∈ c", "AreEqual(P, T)"),
+        (TRI + ["D = ClosestPoint(Line(B, C), A)", "f = Line(A, D)", "a = Line(B, C)"],
+         "ArePerpendicular(f, a)", "AreEqual(D, B)"),
+        (TRI + ["P = PointIn(Polygon(A, B, C))"], "AreCollinear(A, C, P)",
+         "AreCollinear(A, B, P)"),
+        (TRI + ["f(x) = x^2 - 1", "P = Root(f)"], "AreCollinear(A, P_{1}, P_{2})",
+         "AreEqual(A, P_{1})"),
+        (["A = (0, 0)", "B = (5, 1)", "C = (2, 4)", "c = Circle(A, B, C)", "D = Center(c)",
+          "M = Midpoint(A, B)", "f = Line(D, M)", "g = Line(A, B)"],
+         "ArePerpendicular(f, g)", "AreParallel(f, g)"),
+        (["D = (0, 0)", "E = (5, 1)", "F = (2, 4)", "t = Polygon(D, E, F)", "G = Centroid(t)",
+          "M = Midpoint(D, E)"], "AreCollinear(F, G, M)", "AreCollinear(D, E, G)"),
+        (TRI + ["f = Line(A, B)", "g = Dilate(f, 2, C)"], "AreParallel(f, g)",
+         "ArePerpendicular(f, g)"),
+        (TRI + ["c = Circle(A, B)", "d = Dilate(c, 2, C)", "P = Point(d)"], "AreEqual(P, P)",
+         "AreEqual(P, A)"),
+        (TRI + ["l = {A, B}", "D = Element(l, 1)"], "AreEqual(D, A)", "AreEqual(D, B)")):
+    proof("nopolynomials", script, true)
+    proof("nopolynomials", script, false)
+
 # A segment that cancels out, a difference that is zero, and one segment alone.
 cases.topic("cancelled")
 for statement in ("s + t - s == u", "s + t - s == 2u", "s - s == 0", "s + t == s", "0 / s == 0",

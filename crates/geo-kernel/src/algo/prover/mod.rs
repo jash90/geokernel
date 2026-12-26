@@ -1304,6 +1304,28 @@ mod tests {
     }
 
     #[test]
+    fn an_object_without_polynomials_leaves_the_proof_unknown() {
+        let tri = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nc = Circle(A, B)\nl = {A, B}\n\
+                   F = (-2, 0)\nk = Ellipse(F, C, B)\n";
+        for (object, statement) in [
+            ("f: x + y = 3\nD = Point(f)", "AreEqual(D, A)"),
+            ("g(x) = x^2\nD = Point(g)", "AreEqual(D, A)"),
+            ("D = Center(c)", "AreEqual(D, A)"),
+            ("D = Center(k)", "AreEqual(D, A)"),
+            ("D = Centroid(Polygon(A, B, C))", "AreEqual(D, A)"),
+            ("D = Dilate(A, 2, B)", "AreCollinear(A, B, D)"),
+            ("D = ClosestPoint(Line(B, C), A)", "AreCollinear(B, C, D)"),
+            ("D = Element(l, 1)", "AreEqual(D, A)"),
+            ("D = Intersect(k, c, 1)", "D ∈ c"),
+        ] {
+            for question in [Question::Prove, Question::Details] {
+                let script = format!("{tri}{object}\nb = {statement}");
+                assert_eq!(outcome(&script, question), Outcome::Unknown, "{object}");
+            }
+        }
+    }
+
+    #[test]
     fn a_midpoint_or_bisector_of_a_segment_has_the_equations_of_its_ends() {
         let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nd = Segment(A, B)\ne = Segment(A, C)\n\
                       D = Midpoint(d)\nE = Midpoint(e)\nf = Line(D, E)\ng = Line(B, C)\n\
