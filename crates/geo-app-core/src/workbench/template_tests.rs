@@ -45,16 +45,8 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     ("05", "f", Field::Color, "#9933FF", "#666666"),
     ("05", "f2", Field::Color, "#666666", "#993300"),
     ("18", "f", Field::Color, "#C75000", "#666666"),
-    // Of a number that is not drawn GeoGebra writes no look (but the way it
-    // moves, once a script has set it), and of such an angle no line style
-    // and no size of the arc.
-    ("04", "n", Field::Color, "#A8C48A", "#1C1C1F"),
-    ("04", "n", Field::FillOpacity, "75", "10"),
+    // GeoGebra writes the way a number moves once a script has set it.
     ("21", "n", Field::AnimationMode, "0", "3"),
-    ("04", "t", Field::Thickness, "4", "5"),
-    ("04", "t", Field::AngleRadius, "55", "30"),
-    // The opacity of a list of points, which no one sees.
-    ("06", "pts", Field::FillOpacity, "75", "0"),
     // GeoGebra makes an input box auxiliary when it opens the file before
     // the template.
     ("08", "field", Field::Auxiliary, "false", "true"),
@@ -69,11 +61,12 @@ const LEFT: &[(&str, &str, Field, &str, &str)] = &[
     ("16", "menu1", Field::ShowLabel, "false", "true"),
 ];
 
-/// The colours of a template that are gone when the file is opened again: no
-/// one chose them for the number or the angle (`GeoElement.isColorSet`).
+/// What a template gives and no file keeps: a colour that no one chose for the
+/// number or the angle (`GeoElement.isColorSet`), and the line and the arc of an
+/// angle that is not drawn.
 #[rustfmt::skip]
 const NOT_SAVED: &[(&str, &str, Field, &str, &str)] = &[
-    ("04", "a a2", Field::Color, "#0A6E3C", "#1C1C1F"),
+    ("04", "a a2 n", Field::Color, "#0A6E3C", "#1C1C1F"),
     ("04", "w w2 t", Field::Color, "#6E0A3C", "#006400"),
     ("08", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
     ("12", "n m", Field::Color, "#0A6E3C", "#1C1C1F"),
@@ -81,6 +74,8 @@ const NOT_SAVED: &[(&str, &str, Field, &str, &str)] = &[
     ("18", "a", Field::Color, "#0A6E3C", "#1C1C1F"),
     ("16", "a1", Field::Color, "#0A6E3C", "#1C1C1F"),
     ("16", "angle1 w1", Field::Color, "#6E0A3C", "#006400"),
+    ("04", "t", Field::Thickness, "4", "5"),
+    ("04", "t", Field::AngleRadius, "55", "30"),
 ];
 
 /// The values, the pictures and the properties that differ. Before a save
@@ -218,7 +213,7 @@ fn objects_typed_after_a_template_take_its_styles() {
 }
 
 /// The lines that case 016 types after the template.
-fn typed_after() -> Vec<String> {
+pub(super) fn typed_after() -> Vec<String> {
     let file = "/../../tools/ggb-harness/saved/saved.json";
     let text = std::fs::read_to_string(format!("{}{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let all: serde_json::Value = serde_json::from_str(&text).unwrap();

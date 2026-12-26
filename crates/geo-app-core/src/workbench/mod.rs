@@ -3250,6 +3250,8 @@ mod reopened_tests;
 #[cfg(test)]
 mod save_refusal_tests;
 #[cfg(test)]
+mod saved_tag_tests;
+#[cfg(test)]
 mod single_slot_tests;
 #[cfg(test)]
 mod stated_slot_tests;

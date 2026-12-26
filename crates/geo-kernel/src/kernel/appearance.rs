@@ -19,6 +19,9 @@ pub struct Appearance {
     pub point_style: Option<i32>,
     pub line_type: Option<i32>,
     pub line_opacity: Option<i32>,
+    /// `typeHidden` of `<lineStyle>`, which only the 3D view draws.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden_line_type: Option<i32>,
     #[serde(with = "saved_opacity")]
     pub fill_opacity: Option<f64>,
     pub fill: Option<FillStyle>,
@@ -385,6 +388,7 @@ static DEFAULT: Appearance = Appearance {
     point_style: None,
     line_type: None,
     line_opacity: None,
+    hidden_line_type: None,
     fill_opacity: None,
     fill: None,
     saved_fill: None,

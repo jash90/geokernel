@@ -6,6 +6,7 @@ use super::*;
 use crate::defaults;
 use crate::properties::{is_angle_slider, is_slider, Field};
 use geo_import::defaults::Style;
+use geo_kernel::expr::Element;
 use geo_kernel::kernel::appearance::{DynamicColor, FillStyle};
 
 /// What every object loses, because the default object it copies has none of
@@ -65,23 +66,20 @@ impl Workbench {
             // A chart or an area leaves the drawing in the reference. It
             // stays drawn here, as it looks.
             let drawn = crate::fill::is_drawn_number(&self.construction, id);
-            // A file holds no style of a number that is no slider.
-            let bare =
-                matches!(object, Kind::Number | Kind::Angle) && !is_slider(&self.construction, id);
             if !drawn {
-                self.take_style(id, Field::Layer, &layer, bare);
+                self.set_style(id, Field::Layer, &layer);
             }
             if object == Kind::Button {
                 self.apply_button_default_colors(id);
             } else if defaults::auto_color(style) {
                 let color = self.next_default_color(kind);
                 if !drawn {
-                    self.take_style(id, Field::Color, color, bare);
+                    self.set_style(id, Field::Color, color);
                 }
             } else if object == Kind::InputBox {
                 self.set_style(id, Field::Color, "#1C1C1F");
             } else if let Some(color) = defaults::value(style, Field::Color).filter(|_| !drawn) {
-                self.take_style(id, Field::Color, &color, bare);
+                self.set_style(id, Field::Color, &color);
             }
             let lines = !drawn
                 && !matches!(
@@ -98,17 +96,17 @@ impl Workbench {
                     continue;
                 }
                 let offered = match field {
-                    Field::LineEquation | Field::ConicEquation => true,
+                    // a lock makes a number a slider in the file
+                    Field::LineEquation | Field::ConicEquation | Field::SliderFixed => true,
                     Field::AngleInterval | Field::RightAngle => false,
                     Field::AnimationStep | Field::AnimationMode => {
                         let look = self.construction.appearance(id);
                         look.saved_animation.is_none()
                     }
-                    _ => bare,
+                    _ => false,
                 };
                 self.take_style(id, field, &value, offered);
             }
-            let lines = lines && (!bare || Field::LineOpacity.supports(&self.construction, id));
             self.take_line_opacity_and_fill(id, kind, style, lines);
             if matches!(object, Kind::Number | Kind::Angle) && !drawn {
                 self.mark_template_color(id);
@@ -223,11 +221,17 @@ impl Workbench {
             _ => {}
         }
         // the opacity that an object without a fill holds all the same
-        if !matches!(kind, defaults::LINE | defaults::NUMBER | defaults::LIST)
+        if !matches!(kind, defaults::LINE | defaults::LIST)
             && !defaults::fields(kind).contains(&FillOpacity)
             && object != Kind::InputBox
+            && !crate::fill::is_drawn_number(c, id)
         {
             set(FillOpacity, own(FillOpacity).as_deref().unwrap_or("0"));
+        }
+        // a list takes the one of its first element (`GeoList.getAlphaValue`)
+        let first = c.elements(id).and_then(|list| list.get(0));
+        if matches!(first, Some(Element::Value(Kind::Point, _))) {
+            set(FillOpacity, "0");
         }
         // the offset of the label is the place of a check box, of a button or
         // an input box without a start point and of a text pinned to the
@@ -245,7 +249,8 @@ impl Workbench {
         values
     }
 
-    /// The opacity of the lines to the last digit, and the fill as a whole:
+    /// The opacity of the lines to the last digit, the type of their hidden
+    /// parts, which only the 3D view draws, and the fill as a whole:
     /// also of a function that shows none now, as an inequality drawn on the
     /// x-axis or a function of two variables.
     fn take_line_opacity_and_fill(&mut self, id: Id, kind: i32, style: &Style, lines: bool) {
@@ -255,6 +260,8 @@ impl Workbench {
             if lines {
                 let opacity = style.get("lineStyle", "opacity");
                 look.line_opacity = opacity.and_then(|v| v.parse().ok()).or(Some(255));
+                let hidden = style.get("lineStyle", "typeHidden");
+                look.hidden_line_type = hidden.and_then(|v| v.parse().ok()).or(Some(1));
             }
             if filled {
                 look.fill = Some(FillStyle {
@@ -268,5 +275,8 @@ impl Workbench {
                 });
             }
         });
+        if !filled {
+            self.set_style(id, Field::FillInverse, "false");
+        }
     }
 }

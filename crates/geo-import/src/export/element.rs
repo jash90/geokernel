@@ -349,7 +349,20 @@ impl<'a> Writer<'a> {
         {
             self.xml.val("labelMode", &mode.to_string())?;
         }
-        if let Some(mode) = saved.and_then(|style| style.tooltip_mode) {
+        // `GeoNumeric.getStyleXML` and `GeoAngle.getStyleXML`: a number or an
+        // angle that is not drawn has its look, but it is not saved. What its
+        // file holds stays.
+        let look = c.appearance(id);
+        let undrawn = is_number
+            && !bounded
+            && layout.is_none()
+            && !drawable_copy
+            && match object_kind {
+                Kind::Angle => !drawable,
+                _ => !shown && !c.is_function_area(id) && !is_drawn_measure(c, id),
+            };
+        let tooltip = saved.and_then(|style| style.tooltip_mode);
+        if let Some(mode) = tooltip.filter(|_| !is_number || drawable || look.tooltip.is_none()) {
             self.xml.val("tooltipMode", &mode.to_string())?;
         }
         if let Some(trace) = saved
@@ -390,11 +403,13 @@ impl<'a> Writer<'a> {
                 self.xml.val("pointSize", &number(size))?;
             }
         }
+        let no_lines = matches!(
+            object_kind,
+            Kind::Point | Kind::Image | Kind::Text | Kind::Boolean | Kind::Button | Kind::InputBox
+        );
         match saved {
             Some(saved) => {
-                let line = if style.color.is_some()
-                    && !matches!(object_kind, Kind::Button | Kind::InputBox)
-                {
+                let line = if style.color.is_some() && !no_lines {
                     let mut line = saved.line.unwrap_or_default();
                     line.thickness = Some(style.line_thickness);
                     Some(line)
@@ -407,13 +422,20 @@ impl<'a> Writer<'a> {
                         })
                     })
                 };
-                if let Some(line) = line.filter(|_| class != "turtle") {
+                let edited = style.color.is_some()
+                    || look.line_type.is_some()
+                    || look.line_opacity.is_some()
+                    || look.edited_thickness;
+                let line = line.filter(|line| {
+                    class != "turtle" && !(undrawn && edited && line.hidden_kind.is_none())
+                });
+                if let Some(line) = line {
                     // A tag the reader left early is written as far as it got.
                     let mut attrs = vec![("type", line.kind.to_string())];
                     if let Some(thickness) = line.thickness {
                         attrs.push(("thickness", thickness.to_string()));
                     }
-                    if let Some(hidden) = line.hidden_kind.or_else(|| {
+                    if let Some(hidden) = look.hidden_line_type.or(line.hidden_kind).or_else(|| {
                         line.thickness
                             .map(|_| if object_kind == Kind::Angle { 2 } else { 1 })
                     }) {
@@ -422,26 +444,16 @@ impl<'a> Writer<'a> {
                     if let Some(opacity) = line.opacity {
                         attrs.push(("opacity", opacity.to_string()));
                     }
-                    if let Some(arrows) = line
-                        .draw_arrow
-                        .filter(|_| matches!(object_kind, Kind::Locus | Kind::PenStroke))
+                    if line.draw_arrow == Some(true)
+                        && matches!(object_kind, Kind::Locus | Kind::PenStroke)
                     {
-                        attrs.push(("drawArrow", flag(arrows).to_owned()));
+                        attrs.push(("drawArrow", "true".to_owned()));
                     }
                     let attrs: Vec<_> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
                     self.xml.tag("lineStyle", &attrs)?;
                 }
             }
-            None if !matches!(
-                object_kind,
-                Kind::Point
-                    | Kind::Image
-                    | Kind::Text
-                    | Kind::Boolean
-                    | Kind::Button
-                    | Kind::InputBox
-            ) =>
-            {
+            None if !no_lines => {
                 let thickness = style.line_thickness.to_string();
                 let hidden = default_hidden_line_type(object_kind).to_string();
                 let mut attrs = vec![
@@ -509,7 +521,7 @@ impl<'a> Writer<'a> {
                 },
                 |style| style.arc_size,
             );
-            if let Some(size) = size {
+            if let Some(size) = size.filter(|_| !undrawn || look.angle_radius.is_none()) {
                 self.xml.val("arcSize", &size.to_string())?;
             }
         }
@@ -1437,6 +1449,15 @@ fn is_drawable(c: &geo_kernel::Construction, id: Id, shown: bool) -> bool {
         Kind::List => c.elements(id).is_none_or(|list| list_drawable(c, list)),
         _ => true,
     }
+}
+
+/// Whether a slope or a chart draws the number.
+fn is_drawn_measure(c: &geo_kernel::Construction, id: Id) -> bool {
+    use geo_kernel::algo::measure::MeasureDef;
+    matches!(
+        c.def(id),
+        Def::Measure(MeasureDef::Slope(_)) | Def::Chart(_)
+    )
 }
 
 fn list_drawable(c: &geo_kernel::Construction, list: geo_kernel::expr::List<'_>) -> bool {
