@@ -58,6 +58,7 @@ use crate::interact::ViewTransform;
 use crate::metrics::Metrics;
 use geo_kernel::algo::{arc::ArcData, vector};
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
+use geo_kernel::plot::{Frame, Path};
 use geo_kernel::{ConicData, ConicType, LocusPoint};
 use std::f64::consts::TAU;
 
@@ -206,8 +207,19 @@ pub(crate) const SHAPE_HIT_WORK: usize = 4096;
 /// path as long as they come costs less than the whole work of a query.
 const TURTLE_STEPS_A_UNIT: usize = 32;
 
+/// Evaluation work (`geo_kernel::expr::work_done`) one hit query may spend
+/// on the drawn paths of curves, as much as one frame spends on regions.
+const PLOT_HIT_WORK: u64 = 262_144;
+
+/// What a plot costs besides the evaluations it makes.
+const PLOT_COST: u64 = 2_048;
+
+/// The work after which a plot stops where it is (`plot::DRAW_DEADLINE`).
+const PLOT_END: u64 = 65_408;
+
 struct ShapeWork {
     left: usize,
+    plots: u64,
     refused: bool,
     // Tools that project a point onto the whole path also need its
     // preparation to fit. A hover or selection only needs one real edge.
@@ -218,10 +230,46 @@ impl ShapeWork {
     fn new() -> Self {
         Self {
             left: SHAPE_HIT_WORK,
+            plots: PLOT_HIT_WORK,
             refused: false,
             require_whole: false,
         }
     }
+
+    /// The drawn paths of a curve in screen pixels, while the plots of this
+    /// query have work left, and whether they are the whole curve. The last
+    /// plot may run over by the bound of a single one.
+    fn plot(&mut self, c: &Construction, id: Id, tr: &ViewTransform) -> (Vec<Path>, bool) {
+        use geo_kernel::expr::work_done;
+        if self.plots == 0 {
+            return (Vec::new(), false);
+        }
+        let frame = frame_of(tr);
+        let start = work_done();
+        let paths = geo_kernel::plot::cartesian_plot(c, id, &frame).paths;
+        let spent = work_done().saturating_sub(start);
+        self.plots = self.plots.saturating_sub(spent + PLOT_COST);
+        (on_screen(tr, &frame, paths), spent < PLOT_END)
+    }
+}
+
+/// The frame of the drawn paths of the view. It has one scale, so its pixels
+/// are those of the screen only where the axes have the same scale.
+fn frame_of(tr: &ViewTransform) -> Frame {
+    let v = tr.view();
+    Frame::fit(
+        v,
+        (v.xmax - v.xmin) * tr.xscale(),
+        (v.ymax - v.ymin) * tr.yscale(),
+    )
+}
+
+fn on_screen(tr: &ViewTransform, frame: &Frame, mut paths: Vec<Path>) -> Vec<Path> {
+    for at in paths.iter_mut().flatten() {
+        let (x, y) = frame.screen_to_world(at.0, at.1);
+        *at = tr.world_to_screen(x, y);
+    }
+    paths
 }
 
 /// How the object `id` is hit by the square of half-width `t` around `p`
@@ -291,13 +339,7 @@ fn hit_with_work(
                 return None;
             };
             shape_work.left = left;
-            let view = tr.view();
-            let frame = geo_kernel::plot::Frame::fit(
-                view,
-                (view.xmax - view.xmin) * tr.xscale(),
-                (view.ymax - view.ymin) * tr.yscale(),
-            );
-            if let Some(mut contour) = geo_kernel::plot::area::integral(c, id, &frame) {
+            if let Some(mut contour) = geo_kernel::plot::area::integral(c, id, &frame_of(tr)) {
                 for position in &mut contour {
                     *position = to_screen(position.0, position.1);
                 }
@@ -396,12 +438,16 @@ fn hit_with_work(
                         return ControlFlow::Break(());
                     };
                     shape_work.left = left;
+                    // the canvas draws a member from as many samples as
+                    // the outline has, so this needs no work of its own
+                    let frame = frame_of(tr);
                     curve_hit(
                         tr,
                         p,
                         curve_reach(c, id, t),
                         filled(c, id),
                         inverse_fill(c, id),
+                        (on_screen(tr, &frame, member.curve_paths(c, &frame)), true),
                         |visit| {
                             member.curve_samples(c, visit);
                         },
@@ -509,13 +555,8 @@ fn hit_with_work(
                 return None;
             };
             shape_work.left = left;
-            let v = tr.view();
             // Use the same adaptive trace and cache entry as the drawable.
-            let frame = geo_kernel::plot::Frame::fit(
-                v,
-                (v.xmax - v.xmin) * tr.xscale(),
-                (v.ymax - v.ymin) * tr.yscale(),
-            );
+            let frame = frame_of(tr);
             if !frame.resolves() {
                 return None;
             }
@@ -557,12 +598,14 @@ fn hit_with_work(
                 return None;
             };
             shape_work.left = left;
+            let drawn = shape_work.plot(c, id, tr);
             curve_hit(
                 tr,
                 p,
                 curve_reach(c, id, t),
                 filled(c, id),
                 inverse_fill(c, id),
+                drawn,
                 |visit| {
                     geo_kernel::plot::cartesian_samples(c, id, visit);
                 },
@@ -1303,42 +1346,57 @@ fn curve_reach(c: &Construction, id: Id, t: f64) -> f64 {
     }
 }
 
-/// Whether the plotted samples of the curve meet the square of
-/// half-width `t` around `p`, joined as the plot joins them (a sample that
-/// is not finite breaks the path). A filled curve is also hit inside its
-/// closed path.
+/// Whether the drawn paths of a curve meet the square of half-width `t`
+/// around `p`; unless they are the whole curve, also whether the samples do,
+/// joined where both are finite. A filled curve is also hit where the square
+/// meets the inside of the samples, closed by the chord between their ends
+/// (the drawn paths are cut at the view).
 fn curve_hit(
     tr: &ViewTransform,
     p: (f64, f64),
     t: f64,
     filled: bool,
     inverse: bool,
+    (drawn, whole): (Vec<Path>, bool),
     samples: impl FnOnce(&mut dyn FnMut((f64, f64)) -> std::ops::ControlFlow<()>),
 ) -> Option<HitType> {
     use std::ops::ControlFlow;
-    let mut previous: Option<(f64, f64)> = None;
-    let mut met = false;
+    let meets = |a, b| segment_meets_square(a, b, p, t);
+    let mut met = drawn
+        .iter()
+        .any(|path| path.windows(2).any(|pair| meets(pair[0], pair[1])));
     let mut outline = Vec::new();
-    samples(&mut |(x, y)| {
-        let at = (x.is_finite() && y.is_finite()).then(|| tr.world_to_screen(x, y));
-        if let (Some(a), Some(b)) = (previous, at) {
-            if segment_meets_square(a, b, p, t) {
-                met = true;
-                return ControlFlow::Break(());
+    if !met && (filled || !whole) {
+        let mut previous: Option<(f64, f64)> = None;
+        samples(&mut |(x, y)| {
+            let at = (x.is_finite() && y.is_finite()).then(|| tr.world_to_screen(x, y));
+            if let (false, Some(a), Some(b)) = (whole, previous, at) {
+                if meets(a, b) {
+                    met = true;
+                    return ControlFlow::Break(());
+                }
             }
-        }
-        if filled {
-            outline.extend(at);
-        }
-        previous = at;
-        ControlFlow::Continue(())
-    });
-    if met {
-        Some(HitType::Boundary)
-    } else {
-        (filled && outline.len() >= 3 && crate::shape::contains(&outline, p) != inverse)
-            .then_some(HitType::Filling)
+            if filled {
+                outline.extend(at);
+            }
+            previous = at;
+            ControlFlow::Continue(())
+        });
     }
+    if met {
+        return Some(HitType::Boundary);
+    }
+    if outline.is_empty() {
+        // a member of a list that has only its drawn paths
+        outline = drawn.concat();
+    }
+    let [first, .., last] = outline[..] else {
+        return None;
+    };
+    (filled
+        && outline.len() >= 3
+        && (meets(last, first) || crate::shape::contains(&outline, p) != inverse))
+        .then_some(HitType::Filling)
 }
 
 fn knob_hit(
@@ -1780,6 +1838,9 @@ pub fn hits(
         _ => found,
     }
 }
+
+#[cfg(test)]
+mod drawn_tests;
 
 #[cfg(test)]
 mod tests {

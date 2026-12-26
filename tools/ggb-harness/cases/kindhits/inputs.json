@@ -2341,6 +2341,162 @@
    ],
    "target": "k",
    "note": "list with the default filling"
+  },
+  {
+   "id": "kindhits-wildcurve-001",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, sin(200t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "waves"
+  },
+  {
+   "id": "kindhits-wildcurve-002",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, tan(t), t, -5, 5)"
+   ],
+   "target": "k",
+   "note": "poles"
+  },
+  {
+   "id": "kindhits-wildcurve-003",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(1/t, t, t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "pole at infinity"
+  },
+  {
+   "id": "kindhits-wildcurve-004",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t^2, t^3 - 3t, t, -4, 4)"
+   ],
+   "target": "k",
+   "note": "loop leaving the view"
+  },
+  {
+   "id": "kindhits-wildcurve-005",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, sin(200t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "top of the waves",
+   "window": [
+    235,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-006",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, tan(t), t, -5, 5)"
+   ],
+   "target": "k",
+   "note": "beside a pole",
+   "window": [
+    264,
+    35,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-007",
+   "topic": "wildcurve",
+   "script": [
+    "k = Curve(t, t^2 / 2, t, -2, 2)"
+   ],
+   "target": "k",
+   "note": "chord of a filled curve",
+   "opacity": 0.5,
+   "window": [
+    185,
+    85,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-008",
+   "topic": "wildcurve",
+   "script": [
+    "n = 1",
+    "k = Curve(t, sin(n t), t, -3, 3)"
+   ],
+   "target": "k",
+   "note": "waves of a slider",
+   "then": [
+    "n = 150",
+    "n = 2"
+   ]
+  },
+  {
+   "id": "kindhits-wildcurve-009",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, t^2, t, -2, 2)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, parabola"
+  },
+  {
+   "id": "kindhits-wildcurve-010",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, sin(200t), t, -3, 3)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, waves"
+  },
+  {
+   "id": "kindhits-wildcurve-011",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(1/t, t, t, -3, 3)",
+    "k = {c}"
+   ],
+   "target": "k",
+   "note": "list of a curve, pole at infinity"
+  },
+  {
+   "id": "kindhits-wildcurve-012",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(t, t^2, t, -2, 2)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-wildcurve-013",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(1/t, t, t, -3, 3)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-wildcurve-014",
+   "topic": "wildcurve",
+   "script": [
+    "c = Curve(2cos(t), sin(t), t, 0, 2pi)",
+    "k = Translate({c}, Vector((1, -1)))"
+   ],
+   "target": "k",
+   "note": "list of an unnamed image"
   }
  ],
  "labels": [

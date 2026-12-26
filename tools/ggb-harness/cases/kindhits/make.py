@@ -268,6 +268,27 @@ case("filling", ["k = Polygon((0, 0), (0.3, 0), (0.1, 0.2))"], "k", "small polyg
 for shape in ("Polygon((0, 0), (3, 0), (1, 2))", "CircularSector((0, 0), (2, 0), (0, 2))"):
     case("filling", image(shape), "k", "list with the default filling")
 
+# Curves that turn often or run through poles: every branch of the drawn path
+# is hit, and no piece across a pole.
+WAVES = "Curve(t, sin(200t), t, -3, 3)"
+POLES = "Curve(t, tan(t), t, -5, 5)"
+HYPERBOLA = "Curve(1/t, t, t, -3, 3)"
+for shape, note in ((WAVES, "waves"), (POLES, "poles"), (HYPERBOLA, "pole at infinity"),
+                    ("Curve(t^2, t^3 - 3t, t, -4, 4)", "loop leaving the view")):
+    case("wildcurve", [f"k = {shape}"], "k", note)
+case("wildcurve", [f"k = {WAVES}"], "k", "top of the waves", window=near(1, 1))
+case("wildcurve", [f"k = {POLES}"], "k", "beside a pole", window=near(1.5707963, 3))
+case("wildcurve", ["k = Curve(t, t^2 / 2, t, -2, 2)"], "k", "chord of a filled curve",
+     opacity=0.5, window=near(0, 2))
+case("wildcurve", ["n = 1", "k = Curve(t, sin(n t), t, -3, 3)"], "k", "waves of a slider",
+     then=["n = 150", "n = 2"])
+for shape, note in (("Curve(t, t^2, t, -2, 2)", "parabola"), (WAVES, "waves"),
+                    (HYPERBOLA, "pole at infinity")):
+    case("wildcurve", [f"c = {shape}", "k = {c}"], "k", f"list of a curve, {note}")
+for shape in ("Curve(t, t^2, t, -2, 2)", HYPERBOLA, "Curve(2cos(t), sin(t), t, 0, 2pi)"):
+    case("wildcurve", [f"c = {shape}", "k = Translate({c}, Vector((1, -1)))"], "k",
+         "list of an unnamed image")
+
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"
 G = "g(x) = x"
