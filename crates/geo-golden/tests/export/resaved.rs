@@ -288,6 +288,24 @@ fn objects_without_a_definition_are_saved_as_their_elements() {
     assert!(error.contains("relation report `r`"), "{error}");
 }
 
+/// The typed lines are definitions, however they are spaced.
+#[test]
+fn typed_objects_without_a_value_keep_their_definitions() {
+    let mut wb = document(&[
+        "L = If(false, {})",
+        "K = If(false,{})",
+        "c: ? x^2 + ? y^2 + ? x y + ? x + ? y + ? = 0",
+    ]);
+    for _ in 0..3 {
+        let xml = exported_xml(&wb);
+        for list in ["L", "K"] {
+            assert_eq!(definition(&xml, list), ["If", "false", "{}"]);
+        }
+        definition(&xml, "c");
+        wb = reopened("typed without a value", &wb);
+    }
+}
+
 /// `AlgoIntersectPathLinePolygon` lists the parts of a line in their order.
 #[test]
 fn the_parts_of_a_clipped_line_are_saved_in_their_order() {
