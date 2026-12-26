@@ -122,4 +122,26 @@ for name in "kw":
     cases.case("firstresult", [FIRST_RESULT["A"], FIRST_RESULT["B"], FIRST_RESULT["k"], "w = Distance(A, Focus(k))"],
                [mv("B", 3, 3), {"action": "delete", "label": name}, mv("A", 0, 3)])
 
+cases.topic("plus")
+for line in (
+    "W = Vertex(Polygon(A, B, +3), 2)",
+    "W = Vertex(Polygon(A, B, n + 1), 3)",
+    "w = Area(Polygon(A, B, n + 1))",
+    "w = Area(Polygon(A, B, +4))",
+    "w = Area(Polygon(A, B, 2n - 1))",
+    "w = Area(Polygon(A, B, Distance(A, B)))",
+    "w = Area(Polygon(A, B, Length(l)))",
+    "w = Area(Polygon(A, B, Focus(k)))",
+    "w = Area(Polygon(Focus(k), A, B))",
+    "w = Area(Polygon(Midpoint(A, B), C, (0, 5)))",
+    "W = Centroid(Polygon(Element(l, 1), Focus(k), (0, 5)))",
+    "w = Area(Polygon(l))",
+    "w = Area(Polygon({A, B, C, (0, 0)}))",
+    "w = Area(Polygon(A, Intersect(k, xAxis), B))",
+    "w = Circle(A, +3)",
+):
+    cases.case("plus", ["A = (1, 2)", "B = (4, 1)", "C = (2, 5)", "n = 3", "l = {A, B, C}", "f(x) = x^3 - 3x + 1",
+                        "k = Ellipse((-2, 0), (2, 0), B)", line],
+               [mv("A", 3, -1), setn("n", 5), reload_ggb, setn("n", 2), mv("A", 1, 2)])
+
 cases.write()

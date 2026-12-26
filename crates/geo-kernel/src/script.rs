@@ -3293,29 +3293,49 @@ fn inline_polygon(
     args: &[&str],
     depth: usize,
 ) -> Result<Id, String> {
+    const EXPECTED: &str = "expected points or two points and a vertex count";
+    if let [list] = args {
+        let list = saved_argument(c, list, depth + 1)?;
+        let list = c.id(&list).filter(|&id| c.kind(id) == Kind::List);
+        let polygon = crate::algo::polygon::PolygonDef::PolygonFromList(list.ok_or(EXPECTED)?);
+        return c
+            .add(label, Def::Polygon(polygon))
+            .map_err(|err| err.to_string());
+    }
     let mut points = Vec::with_capacity(args.len());
+    let mut count = None;
     for token in args {
+        let point = format!("\0polypoint{}", c.len());
         if let Some(id) = c.id(token).filter(|&id| c.kind(id) == Kind::Point) {
             points.push(id);
-        } else if matches!(split_call(token), Some(("Intersect", _))) {
-            // Nested commands contribute their first output as a vertex.
-            let operand = saved_argument(c, token, depth + 1)?;
-            let id = c
-                .id(&operand)
-                .filter(|&id| c.kind(id) == Kind::Point)
-                .ok_or("expected an intersection point")?;
-            points.push(id);
+        } else if !matches!(split_call(token), Some(("Intersect", _)))
+            && crate::expr::argument_object(c, token, &point, Kind::Point)
+        {
+            points.push(c.id(&point).unwrap());
         } else {
-            let point = format!("\0polypoint{}", c.len());
-            if crate::expr::argument_object(c, token, &point, Kind::Point) {
-                points.push(c.id(&point).unwrap());
-            } else {
-                break;
+            let last = points.len() == 2 && args.len() == 3;
+            let number = last.then(|| crate::algo::polygon::count_arg(c, token));
+            if let Some(Ok(number)) = number {
+                count = Some(number);
+                continue;
+            }
+            // Nested commands contribute their first output as a vertex.
+            let operand = saved_argument(c, token, depth + 1).ok();
+            match operand.and_then(|operand| c.id(&operand)) {
+                Some(id) if c.kind(id) == Kind::Point => points.push(id),
+                Some(id) if last && c.kind(id).is_number() => {
+                    count = Some(crate::algo::polygon::Count::Object(id));
+                }
+                _ => {
+                    return Err(match number {
+                        Some(Err(error)) => error,
+                        _ => EXPECTED.into(),
+                    });
+                }
             }
         }
     }
-    let polygon = if points.len() == 2 && args.len() == 3 {
-        let n = crate::algo::polygon::count_arg(c, args[2])?;
+    let polygon = if let Some(n) = count {
         c.add(
             label,
             Def::Polygon(crate::algo::polygon::PolygonDef::Regular {
@@ -3329,7 +3349,7 @@ fn inline_polygon(
             Def::Polygon(crate::algo::polygon::PolygonDef::Polygon(list))
         })
     } else {
-        return Err("expected points or two points and a vertex count".into());
+        return Err(EXPECTED.into());
     };
     polygon.map_err(|err| err.to_string())
 }

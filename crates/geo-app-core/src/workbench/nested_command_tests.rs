@@ -113,3 +113,14 @@ fn an_equation_with_a_nested_command() {
         check(PLANE, line, input);
     }
 }
+
+#[test]
+fn a_nested_polygon_of_expressions() {
+    for (line, input) in [
+        ("w = Area(Polygon(A, B, (1, n)))", "n"),
+        ("w = Area(Polygon(A, Midpoint(B, C), C))", "B"),
+        ("w = Perimeter(Polygon(A, B, n + 1))", "n"),
+    ] {
+        check(PLANE, line, input);
+    }
+}
