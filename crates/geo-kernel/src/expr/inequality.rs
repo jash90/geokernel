@@ -242,7 +242,7 @@ fn has_border(c: &Construction, builder: &mut Builder, a: u32, b: u32) -> bool {
     let (a, b) = rewrite_abs(c, builder, a, b);
     // The number of a factor such as `random()` is not known here. The
     // reference has one, which is as good as never 0.
-    let mut normal = |var| {
+    let normal = |var| {
         Some(
             coefficient(c, builder, a, var, Some(1.0))?
                 - coefficient(c, builder, b, var, Some(1.0))?,

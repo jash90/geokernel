@@ -156,6 +156,9 @@ fn segment_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> 
     lo <= hi
 }
 
+/// The square is closed: rounding must not lose a line on its border.
+const TIE: f64 = 1.0 + 1e-9;
+
 /// Whether the infinite line through `a` and `b` meets the square of
 /// half-width `t` around `p`: the line's distance to the centre, measured
 /// along its normal, is at most the square's extent along it.
@@ -164,7 +167,7 @@ fn line_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> boo
     if nx == 0.0 && ny == 0.0 {
         return false;
     }
-    (nx * (p.0 - a.0) + ny * (p.1 - a.1)).abs() <= t * (nx.abs() + ny.abs())
+    (nx * (p.0 - a.0) + ny * (p.1 - a.1)).abs() <= TIE * t * (nx.abs() + ny.abs())
 }
 
 pub use geo_kernel::algo::vector::vector_head;
@@ -1067,7 +1070,8 @@ fn conic_meets_box(d: &ConicData, tr: &ViewTransform, p: (f64, f64), half: (f64,
         ConicType::Parabola => (0.0, 1.0, -2.0 * d.p, 0.0),
         ty if ty.has_lines() => {
             return d.lines.iter().any(|&[a, b, c]| {
-                (a != 0.0 || b != 0.0) && (a * x + b * y + c).abs() <= hx * a.abs() + hy * b.abs()
+                (a != 0.0 || b != 0.0)
+                    && (a * x + b * y + c).abs() <= TIE * (hx * a.abs() + hy * b.abs())
             });
         }
         _ => return false,
@@ -1308,7 +1312,7 @@ fn function_meets_square(
     evaluate: impl Fn(f64) -> Option<f64>,
 ) -> bool {
     let (x, y) = tr.screen_to_world(p.0, p.1);
-    let (hx, hy) = (t / tr.xscale(), t / tr.yscale());
+    let (hx, hy) = (TIE * t / tr.xscale(), TIE * t / tr.yscale());
     let eval = |x: f64| evaluate(x).map_or(f64::NAN, |v| v - y);
     let center = eval(x);
     if center.abs() <= hy {

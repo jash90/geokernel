@@ -266,3 +266,26 @@ fn no_hidden_region_of_many_is_hit() {
     });
     assert_eq!(found, None);
 }
+
+/// `y^2 = 1` and the graphs, each on a border of the square.
+#[test]
+fn a_line_on_the_border_of_the_square_is_hit() {
+    for (script, below) in [
+        ("k: y^2 = 1", 150.0),
+        ("k: x y = 0", 200.0),
+        ("k: y = 1", 150.0),
+        ("k(x) = 1", 150.0),
+        ("k(x) = floor(x)", 150.0),
+    ] {
+        let wb = Workbench::from_script(script).unwrap();
+        let k = wb.construction().id("k").unwrap();
+        for x in 260..290 {
+            let hit = |y| {
+                let p = (f64::from(x), y);
+                hit(wb.construction(), k, &view(), p, 3.0, &Reach::square(3.0)).is_some()
+            };
+            assert!(hit(below - 3.0) && hit(below + 3.0), "{script}");
+            assert!(!hit(below - 3.01) && !hit(below + 3.01), "{script}");
+        }
+    }
+}
