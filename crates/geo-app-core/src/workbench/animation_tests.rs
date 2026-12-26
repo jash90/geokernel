@@ -268,6 +268,68 @@ fn a_stopped_animation_stays_where_it_stopped() {
     }
 }
 
+/// An undo step has the value where an animation stopped, as the file that the
+/// reference reads then: a later value set by hand, a deletion and the stop
+/// itself go back to it, and a new name keeps it.
+#[test]
+fn a_step_has_the_value_where_an_animation_stopped() {
+    for (label, line) in [("k", "SetValue(k, 4)"), ("P", "SetValue(P, (0, 2))")] {
+        let shown = |wb: &Workbench, label: &str| {
+            let c = wb.construction();
+            c.id(label).map(|id| c.value(id))
+        };
+        let mut wb = Workbench::default();
+        for line in [
+            "k = Slider(0, 5, 0.1)",
+            "c = Circle((0, 0), 2)",
+            "P = Point(c)",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let typed = shown(&wb, label);
+        let play = |wb: &mut Workbench, raw| {
+            wb.edit_property(&[label.to_owned()], Field::Animating, raw, None)
+                .unwrap();
+        };
+        play(&mut wb, "true");
+        wb.set_animation_running(true);
+        for _ in 0..60 {
+            wb.animate(30.0);
+        }
+        play(&mut wb, "false");
+        let stopped = shown(&wb, label);
+        assert_ne!(stopped, typed, "{label}");
+
+        assert!(wb.undo());
+        assert!(wb.redo());
+        assert_eq!(shown(&wb, label), stopped, "{label} redone stop");
+
+        wb.set_scripts_allowed(true);
+        wb.run_command(line).unwrap();
+        let set = shown(&wb, label);
+        assert_ne!(set, stopped, "{label}");
+        for _ in 0..2 {
+            assert!(wb.undo());
+            assert_eq!(shown(&wb, label), stopped, "{label} undone value");
+            assert!(wb.redo());
+            assert_eq!(shown(&wb, label), set, "{label} redone value");
+        }
+        assert!(wb.undo());
+
+        assert!(wb.delete(wb.construction().id(label).unwrap()));
+        assert_eq!(shown(&wb, label), None, "{label}");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb, label), stopped, "{label} undone deletion");
+
+        wb.rename_object(label, "Q").unwrap();
+        assert_eq!(shown(&wb, "Q"), stopped, "{label} new name");
+        assert!(wb.undo());
+        assert_eq!(shown(&wb, label), stopped, "{label} old name");
+        wb.run_line("Z = (1, 1)").unwrap();
+        assert_eq!(shown(&wb, label), stopped, "{label} after them all");
+    }
+}
+
 /// The end of a slider need not be a multiple of its step: the last step goes
 /// beyond it and `GeoNumeric.setValue` keeps the value in the interval.
 #[test]
