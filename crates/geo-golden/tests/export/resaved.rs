@@ -49,6 +49,14 @@ fn document(lines: &[&str]) -> Workbench {
     wb
 }
 
+/// Both programs read a power with and without brackets, and a command with
+/// round and with square ones.
+fn plain(text: &str) -> String {
+    text.replace("^(2)", "^2")
+        .replace('[', "(")
+        .replace(']', ")")
+}
+
 /// `MyStringBuffer`: a file has the characters of a text as they are.
 #[test]
 fn texts_in_formulas_are_saved_without_escapes() {
@@ -102,4 +110,34 @@ fn quotes_and_last_backslashes_of_texts_survive_a_file() {
         wb = reopened("quotes", &wb);
         assert_eq!(values(&wb), before);
     }
+}
+
+/// `CmdFunction` makes a condition of the interval; only a file still has the
+/// command.
+#[test]
+fn a_function_on_an_interval_is_saved_as_a_condition() {
+    let recorded = recorded_xml("saved-reopen-004");
+    let mut wb = saved_case(&case("saved-reopen-004"));
+    for _ in 0..3 {
+        let xml = exported_xml(&wb);
+        for label in ["f", "g", "h", "q", "r", "L"] {
+            let (ours, theirs) = (definition(&xml, label), definition(&recorded, label));
+            assert_eq!(plain(&ours[0]), plain(&theirs[0]));
+        }
+        wb = reopened("intervals", &wb);
+    }
+    let lines = [
+        "p(x) = x^3",
+        "i = Length(Function(x^2, 0, 3), 0, 1)",
+        "n = Length(Function(p, t, 0, 3), 0, 1)",
+        "L = {Function(t^2, t, 0, 3)}",
+        "k = 1",
+        "s = Sequence(Function(x^2, 0, j), j, 1, 3)",
+    ];
+    let xml = exported_xml(&document(&lines));
+    assert_eq!(definition(&xml, "i")[1], "If(0 ≤ x ≤ 3, x^2)");
+    // An argument with another variable cannot be read as a condition.
+    assert_eq!(definition(&xml, "n")[1], "Function(p, t, 0, 3)");
+    assert_eq!(definition(&xml, "L"), ["{Function(t^2, t, 0, 3)}"]);
+    assert_eq!(definition(&xml, "s")[1], "Function(x^2, 0, j)");
 }

@@ -1286,6 +1286,10 @@ impl Writer<'_> {
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
         }
+        // Only a function on an interval from an old file is still a command.
+        if let Some((variable, condition)) = source::interval_condition(c, source) {
+            return self.expression(id, &format!("{label}({variable}) = {condition}"));
+        }
         if c.is_plane_inequality(id) {
             return self.expression(id, &format!("{label}(x, y) = {}", syntax(source)?));
         }
@@ -1393,8 +1397,8 @@ impl Writer<'_> {
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
             normalized.as_ref()
-        } else if self.c.kind(id) == Kind::List && source.contains("$functionInterval") {
-            normalized = saved_interval_list(source);
+        } else if self.c.kind(id) == Kind::List {
+            normalized = saved_interval_list(self.c, source);
             normalized.as_ref()
         } else {
             source
@@ -1437,7 +1441,7 @@ impl Writer<'_> {
         let inputs: Vec<_> = inputs
             .iter()
             .filter(|input| !input.is_empty())
-            .map(|input| command_input(input))
+            .map(|input| command_input(self.c, input))
             .collect::<Result<_, _>>()?;
         self.xml.numbered("input", inputs)?;
         let label = |&id: &Id| Some(self.c.label(id)).filter(|label| !label.starts_with('\0'));
@@ -1461,7 +1465,12 @@ impl Writer<'_> {
             "input",
             inputs
                 .iter()
-                .map(|input| command_input(input))
+                .map(|input| {
+                    if crate::convert::has_local_variable(name, inputs.len()) {
+                        return Ok(source::literal_texts(syntax(input)?).into_owned());
+                    }
+                    command_input(self.c, input)
+                })
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
         if let Some([polygons, points, edges]) = sizes {
@@ -1665,8 +1674,13 @@ fn frozen_copy_source<'a>(c: &'a Construction, id: Id, line: &'a str) -> Option<
     script::has_frozen_copy(source).then_some(source)
 }
 
-fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
-    let Some(items) = script::split_list_literal(source) else {
+fn saved_interval_list<'a>(c: &Construction, source: &'a str) -> std::borrow::Cow<'a, str> {
+    let items = if source.contains("Function(") || source.contains("$functionInterval(") {
+        script::split_list_literal(source)
+    } else {
+        None
+    };
+    let Some(items) = items else {
         return source.into();
     };
     let items = items
@@ -1675,7 +1689,7 @@ fn saved_interval_list(source: &str) -> std::borrow::Cow<'_, str> {
             if let Some(args) = item.strip_prefix("$functionInterval(") {
                 format!("Function({args}")
             } else {
-                item.to_owned()
+                source::argument_condition(c, item).unwrap_or_else(|| item.to_owned())
             }
         })
         .collect::<Vec<_>>();
@@ -1703,8 +1717,10 @@ fn syntax(mut source: &str) -> Result<&str, ExportError> {
 }
 
 /// A parameter of a command as it stands in the file.
-fn command_input(source: &str) -> Result<String, ExportError> {
-    let source = distribution_function_defaults(syntax(source)?);
+fn command_input(c: &Construction, source: &str) -> Result<String, ExportError> {
+    let source = syntax(source)?;
+    let condition = source::argument_condition(c, source);
+    let source = distribution_function_defaults(condition.as_deref().unwrap_or(source));
     Ok(source::literal_texts(&source).into_owned())
 }
 

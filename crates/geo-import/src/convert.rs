@@ -4144,7 +4144,7 @@ fn normalized_expression_line(
 }
 
 /// Whether the command reads its first input with a variable of its own.
-fn has_local_variable(name: &str, count: usize) -> bool {
+pub(crate) fn has_local_variable(name: &str, count: usize) -> bool {
     match name {
         "Sequence" | "Iteration" | "IterationList" => count >= 4,
         "Sum" | "Product" => count == 4,

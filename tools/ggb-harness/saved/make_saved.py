@@ -1833,6 +1833,16 @@ texts = ["n = 2", "A = (1, 2)", r't = "\frac{" + n + "}{3}"', r'u = Text("\alpha
 case("reopen", texts, [])
 case("reopen", texts, twice)
 case("reopen", ["n = 2", r't = "a\\b" + n', r'm = Length("a\\b")', r'w = "a\\b"'], twice)
+interval = ["k = 3", "f = Function(x^2, 0, k)", "g = Function(x^2, 0, 2)", "h = Function(t^2, t, 1, 3)",
+            "p(x) = x^3", "q = Function(p, 0, k)", "r = Function(p, t, 0, 2)",
+            "L = {Function(x^2, 0, 2), Function(sin(x), 1, k)}", "a = f(-1)", "b = g(5)", "c = f(2)",
+            "d = q(4)", "u = h(0)", "v = r(3)"]
+grown = [{"action": "set_number", "label": "k", "value": 5}]
+case("reopen", interval, [])
+case("reopen", interval, reopen)
+case("reopen", interval, reopen + grown)
+case("reopen", ["k = 3", "p(x) = x^3", "q = Function(p, k - 3, 4)",
+                "l = Length(Function(p, -1, k), 0, 1)"], reopen)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

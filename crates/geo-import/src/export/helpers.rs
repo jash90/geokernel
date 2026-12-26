@@ -98,7 +98,7 @@ impl Writer<'_> {
             "input",
             inputs
                 .iter()
-                .map(|input| command_input(input))
+                .map(|input| command_input(c, input))
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
         self.xml.numbered("output", labels)?;
