@@ -10,6 +10,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+use super::widget;
 use eframe::egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke};
 use geo_kernel::expr::Element;
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
@@ -22,8 +23,6 @@ const LABEL_GAP: f32 = 10.0;
 const BOX_ROUND: f32 = 2.0;
 /// `DropDownList.MAX_WIDTH`.
 const MAX_CONTROL: i32 = 40;
-/// `GeoGebraColorConstants.NEUTRAL_500`, the border on white.
-const BORDER: Color32 = Color32::from_rgb(0xB4, 0xB3, 0xBA);
 /// `GeoGebraColorConstants.NEUTRAL_700`, the open control.
 const CONTROL: Color32 = Color32::from_rgb(0x6E, 0x6D, 0x73);
 
@@ -111,6 +110,7 @@ pub(super) struct Frame<'a> {
     pub at: (f64, f64),
     pub color: Color32,
     pub background: Option<[u8; 4]>,
+    pub disabled: bool,
     pub look: geo_app_core::widget::Look,
     pub base_font: f32,
     pub label: Option<&'a str>,
@@ -152,21 +152,8 @@ pub(super) fn paint(painter: &Painter, c: &Construction, id: Id, frame: &Frame) 
     let left = x + label.as_ref().map_or(0.0, |label| label.size().x.trunc()) + LABEL_GAP;
     let bounds = Rect::from_min_size(frame.origin + vec2(left, y), vec2(width, height));
     // `DrawSelectedItem.drawBounds`
-    let background = frame.background.map_or(Color32::WHITE, |[r, g, b, a]| {
-        Color32::from_rgba_unmultiplied(r, g, b, a)
-    });
-    let border = if background == Color32::WHITE {
-        BORDER
-    } else {
-        border_from(background)
-    };
-    painter.rect(
-        bounds,
-        BOX_ROUND / 2.0,
-        background,
-        Stroke::new(1.0, border),
-        eframe::egui::StrokeKind::Middle,
-    );
+    let (fill, border) = widget::frame(frame.background, frame.disabled);
+    widget::paint_frame(painter, bounds, BOX_ROUND / 2.0, fill, border, false);
     // the selected element, between the margin and the control
     let at = pos2(
         bounds.left() + TEXT_MARGIN,
@@ -191,7 +178,11 @@ pub(super) fn paint(painter: &Painter, c: &Construction, id: Id, frame: &Frame) 
             point(middle_x + tw, middle_y + th),
             point(middle_x, middle_y + 2 * tw),
         ],
-        CONTROL,
+        if frame.disabled {
+            widget::NEUTRAL_500
+        } else {
+            CONTROL
+        },
         Stroke::NONE,
     ));
     // `drawLabel`: the label in the object's colour, centred on the box
@@ -200,41 +191,4 @@ pub(super) fn paint(painter: &Painter, c: &Construction, id: Id, frame: &Frame) 
         painter.galley(pos2(frame.origin.x + x, top), label, frame.color);
     }
     Some(bounds)
-}
-
-/// `GColor.getBorderColorFrom` without its contrast steps: the background
-/// 0.3 darker in lightness when it is light, else 0.2.
-fn border_from(background: Color32) -> Color32 {
-    let [r, g, b, _] = background.to_array().map(|v| f64::from(v) / 255.0);
-    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
-    let lightness = (max + min) / 2.0;
-    let delta = max - min;
-    let saturation = if delta == 0.0 {
-        0.0
-    } else {
-        delta / (1.0 - (2.0 * lightness - 1.0).abs())
-    };
-    let hue = if delta == 0.0 {
-        0.0
-    } else if max == r {
-        60.0 * ((g - b) / delta).rem_euclid(6.0)
-    } else if max == g {
-        60.0 * ((b - r) / delta + 2.0)
-    } else {
-        60.0 * ((r - g) / delta + 4.0)
-    };
-    let lightness = (lightness - if lightness > 0.4 { 0.3 } else { 0.2 }).max(0.0);
-    let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
-    let x = chroma * (1.0 - ((hue / 60.0).rem_euclid(2.0) - 1.0).abs());
-    let (r, g, b) = match (hue / 60.0) as u32 {
-        0 => (chroma, x, 0.0),
-        1 => (x, chroma, 0.0),
-        2 => (0.0, chroma, x),
-        3 => (0.0, x, chroma),
-        4 => (x, 0.0, chroma),
-        _ => (chroma, 0.0, x),
-    };
-    let m = lightness - chroma / 2.0;
-    let channel = |v: f64| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
-    Color32::from_rgb(channel(r), channel(g), channel(b))
 }

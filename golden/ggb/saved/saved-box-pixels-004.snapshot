@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "id": "saved-box-pixels-004",
+  "script": [
+    "a = 5",
+    "s0 = InputBox(a)",
+    "s1 = InputBox(a)",
+    "s2 = InputBox(a)"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 5.0 },
+    "s0": { "type": "TextField", "defined": true },
+    "s1": { "type": "TextField", "defined": true },
+    "s2": { "type": "TextField", "defined": true }
+  }
+}

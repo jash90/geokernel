@@ -2687,7 +2687,8 @@ fn editable_input_box(c: &geo_kernel::Construction, id: Id) -> Option<Id> {
 
 fn input_box_rect(c: &geo_kernel::Construction, id: Id, canvas: Rect, t: &ViewTransform) -> Rect {
     let [x, y, width, height] = geo_app_core::widget::Look::of(c, None, id)
-        .screen_rect(c, id, t)
+        .input_field(c, None, id, t)
+        .rect
         .map(|v| v as f32);
     Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height))
 }

@@ -826,6 +826,10 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     "saved-property-window-002",
                     "saved-property-window-003",
                     "saved-property-window-004",
+                    // `ChartPixels` recorded their boxes; geo-app compares them.
+                    "saved-box-pixels-001",
+                    "saved-box-pixels-003",
+                    "saved-box-pixels-004",
                     // The export oracle checks linked objects, widget style and rounding.
                     "saved-input-box-001",
                     "saved-input-rounding-001",

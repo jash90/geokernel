@@ -4,6 +4,7 @@
 use crate::gif_export::{area, ViewRenderer};
 use crate::workbench::Workbench;
 use geo_app_core::app::App;
+use geo_app_core::options::Opt;
 use geo_app_core::properties::Field;
 
 pub(crate) const RECORDED: &str = include_str!("../../../tests/fixtures/chart_pixels.txt");
@@ -32,6 +33,9 @@ pub(crate) fn open(name: &str) -> Workbench {
     let mut wb = Workbench::default();
     let bytes = std::fs::read(format!("{saved}/{name}")).unwrap();
     wb.load_bytes(&bytes, name).unwrap();
+    // the recorder draws every file at the font size of the desktop program
+    wb.set_option(Opt::FontSize, "2").unwrap();
+    assert_eq!(wb.font_size(), 16);
     wb
 }
 
@@ -56,14 +60,25 @@ pub(crate) fn differences(pixels: &[[u8; 3]], recorded: &[&str]) -> Vec<String> 
     found
 }
 
+/// The files of the recording with their pixels, the places of input boxes
+/// left out.
+pub(crate) fn recorded_pixels() -> impl Iterator<Item = (&'static str, Vec<&'static str>)> {
+    RECORDED.split("\nfile ").skip(1).filter_map(|case| {
+        // a checkout on Windows ends the lines with "\r\n", and `lines` keeps
+        // the "\r" of a last line
+        let mut lines = case.lines().map(str::trim_end);
+        let name = lines.next()?;
+        let is_place = |line: &&str| line.starts_with("box ") || line.starts_with("formula ");
+        let (places, pixels): (Vec<_>, Vec<_>) = lines.partition(is_place);
+        assert!(places.len() + pixels.len() > 0, "{name}");
+        (!pixels.is_empty()).then_some((name, pixels))
+    })
+}
+
 #[test]
 fn charts_have_the_recorded_colours() {
     let mut found = Vec::new();
-    for case in RECORDED.split("\nfile ").skip(1) {
-        let mut lines = case.lines();
-        let name = lines.next().unwrap();
-        let recorded: Vec<&str> = lines.collect();
-        assert!(!recorded.is_empty(), "{name}");
+    for (name, recorded) in recorded_pixels() {
         let pixels = picture(open(name));
         let different = differences(&pixels, &recorded);
         found.extend(different.into_iter().map(|line| format!("{name} {line}")));
@@ -158,4 +173,37 @@ fn a_hatched_stick_keeps_its_outline_and_makes_no_pattern() {
     let outlines: Vec<Color32> = looks.iter().map(|look| look.outline).collect();
     assert_eq!(outlines, [Color32::RED, Color32::BLACK, Color32::BLUE]);
     assert!(looks.iter().all(|look| look.plain == Color32::TRANSPARENT));
+}
+
+/// The first and the last column and row of the dark pixels inside
+/// `left..right` and `top..bottom`.
+fn ink(pixels: &[[u8; 3]], [left, right, top, bottom]: [usize; 4]) -> [usize; 4] {
+    let mut found = [usize::MAX, 0, usize::MAX, 0];
+    for (x, y) in (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y))) {
+        if pixels[y * SIZE + x][0] < 100 {
+            found[0] = found[0].min(x);
+            found[1] = found[1].max(x);
+            found[2] = found[2].min(y);
+            found[3] = found[3].max(y);
+        }
+    }
+    found
+}
+
+/// In the picture `ChartPixels` makes, the digit of the first box is there.
+#[test]
+fn the_text_of_an_input_box_starts_where_the_reference_puts_it() {
+    let pixels = picture(open("saved-box-pixels-001.xml"));
+    let found = ink(&pixels, [43, 70, 42, 69]);
+    let recorded = [45, 52, 49, 60];
+    let near = found.iter().zip(recorded).all(|(a, b)| a.abs_diff(b) <= 1);
+    assert!(near, "{found:?}");
+}
+
+/// A formula is painted at the size its field is measured for.
+#[test]
+fn a_formula_fills_the_height_of_its_input_box() {
+    let pixels = picture(open("saved-box-pixels-003.xml"));
+    let [_, _, top, bottom] = ink(&pixels, [26, 150, 226, 281]);
+    assert!((48..56).contains(&(bottom - top)), "{top} {bottom}");
 }

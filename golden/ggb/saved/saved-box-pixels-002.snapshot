@@ -1,0 +1,129 @@
+{
+  "schema": 2,
+  "id": "saved-box-pixels-002",
+  "script": [
+    "L0 = {1, 2, 3}",
+    "L1 = {1, 2, 3}",
+    "L2 = {1, 2, 3}",
+    "L3 = {1, 2, 3}",
+    "L4 = {1, 2, 3}",
+    "L5 = {1, 2, 3}",
+    "L6 = {1, 2, 3}",
+    "L7 = {1, 2, 3}",
+    "L8 = {1, 2, 3}",
+    "L9 = {1, 2, 3}",
+    "L10 = {1, 2, 3}",
+    "SetVisibleInView(L0, 1, true)",
+    "SetVisibleInView(L1, 1, true)",
+    "SetVisibleInView(L2, 1, true)",
+    "SetVisibleInView(L3, 1, true)",
+    "SetVisibleInView(L4, 1, true)",
+    "SetVisibleInView(L5, 1, true)",
+    "SetVisibleInView(L6, 1, true)",
+    "SetVisibleInView(L7, 1, true)",
+    "SetVisibleInView(L8, 1, true)",
+    "SetVisibleInView(L9, 1, true)",
+    "SetVisibleInView(L10, 1, true)"
+  ],
+  "objects": {
+    "L0": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L1": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L2": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L3": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L4": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L5": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L6": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L7": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L8": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L9": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    },
+    "L10": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    }
+  }
+}

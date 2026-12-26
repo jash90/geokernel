@@ -78,6 +78,10 @@ impl ViewTransform {
         self.yscale
     }
 
+    pub(crate) fn height(&self) -> f64 {
+        self.height
+    }
+
     #[inline]
     pub fn world_to_screen(&self, x: f64, y: f64) -> (f64, f64) {
         (
