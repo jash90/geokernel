@@ -346,3 +346,29 @@ fn a_press_on_a_control_keeps_the_open_check_box_dialog() {
     assert!(h.state().tool.control_request().is_some());
     assert_eq!(h.state().checkbox_targets, ["k"]);
 }
+
+/// The editor of an input box takes the pointer itself: a drag in it selects
+/// text and leaves the box in place.
+#[test]
+fn a_drag_in_the_open_editor_of_an_input_box_leaves_the_box() {
+    let mut h = harness("");
+    for line in ["c = 12345678", "n = InputBox(c)", "SetCoords(n, 200, 400)"] {
+        h.state_mut().wb.run_input_line(line).unwrap();
+    }
+    h.run();
+    let place = |h: &Harness<'_, App>| {
+        let c = h.state().wb.construction();
+        c.input_box_rect(c.id("n").unwrap())
+    };
+    let before = (place(&h), h.state().wb.undo_depth());
+    let [x, y, _, height] = before.0;
+    let corner = h.state().view.unwrap().0.min.egui();
+    let at = corner + egui::vec2(x as f32 + 10.0, (y + height / 2.0) as f32);
+    click(&mut h, at);
+    assert!(h.state().input_box_edit.is_some());
+    // later than a double click
+    h.run_steps(60);
+    drag(&mut h, at, at + egui::vec2(60.0, 0.0));
+    assert!(h.state().input_box_edit.is_some());
+    assert_eq!((place(&h), h.state().wb.undo_depth()), before);
+}

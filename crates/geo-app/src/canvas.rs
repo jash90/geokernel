@@ -893,6 +893,13 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 Grab::Nothing
             };
         }
+        // the open editor of an input box takes the pointer itself
+        if let (Some(edit), Target::Object(id)) = (&app.input_box_edit, target(app, &pt, (sx, sy)))
+        {
+            if c.id(&edit.label) == Some(id) {
+                return Grab::Nothing;
+            }
+        }
         if move_tool {
             let slider = if fed.early_release.is_some() && fed.owned.is_some() {
                 earlier_slider
