@@ -83,7 +83,7 @@ impl Mono {
 /// rest. Every monomial that contains a variable below `split` is larger than
 /// every monomial without one, so the elements of a Groebner basis free of
 /// those variables generate the elimination ideal.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Order {
     pub(crate) split: usize,
     pub(crate) vars: usize,

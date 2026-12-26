@@ -26,6 +26,19 @@ use super::Budget;
 use crate::cas::{self, Poly as CasPoly, Rat, Work};
 use crate::kernel::{Construction, Id};
 
+/// The factors of a polynomial of the kernel's algebra with their powers.
+type Powers = Vec<(CasPoly, u32)>;
+
+/// The two sides of a formula subtracted, in lowest terms.
+pub(super) struct Difference {
+    /// The numerator, with the sign of the difference.
+    pub(super) poly: Poly,
+    /// Whether a segment is left in the denominator.
+    pub(super) denominator: bool,
+    /// Whether the denominator has a constant other than 1.
+    pub(super) fractional: bool,
+}
+
 /// A statement written as an arithmetic formula over segments, with what
 /// its conditions are read from.
 pub(super) struct Formula {
@@ -67,6 +80,58 @@ impl Formula {
         Some(texts)
     }
 
+    /// Whether the reference cannot read its CAS's quotient back, which
+    /// leaves the proof without an answer. It cuts the text between two
+    /// factors and takes a character off both ends, so that a segment or a
+    /// power beside two sums is broken; a lone segment is no expression,
+    /// and neither is a fraction. `None` when the factors are not derivable.
+    pub(super) fn unreadable(
+        &self,
+        extended: &Poly,
+        difference: &Difference,
+        budget: &Budget,
+    ) -> Option<bool> {
+        let quotient = self.quotient(extended, budget)?;
+        let (segments, rest) = without_segments(&quotient, budget)?;
+        if let [(v, _)] = self.lengths[..] {
+            // The elimination in one variable has no repeated factors, and
+            // it is not free of denominators when the formula has some.
+            let (_, factors) = self.factorization(&self.user)?;
+            let highest = rest.terms.iter().max_by_key(|(m, _)| m.0[v])?;
+            return Some(
+                self.user.terms.len() == 1
+                    || factors.iter().any(|&(_, exponent)| exponent > 1)
+                    || !rest.is_constant()
+                        && if difference.denominator {
+                            !highest.1.abs().is_unit()
+                        } else {
+                            difference.fractional && self.user.degree() > 1
+                        },
+            );
+        }
+        if rest.is_constant() {
+            // The sign of a lone segment makes it an expression. For more
+            // than one term it follows the order of a hash set, and the
+            // reference has the answer in some runs only.
+            let signed = match difference.poly.terms.as_slice() {
+                [_] if difference.denominator => false,
+                [(m, _)] if m.degree() == 1 => self.lengths.len() > 2,
+                [(_, coefficient)] => coefficient.is_negative(),
+                _ => true,
+            };
+            return Some(segments.degree() == 1 && !signed);
+        }
+        let Some(factors) = self.split(&rest, budget) else {
+            // Different sums are read back, however many they are. A power
+            // among more than three segments is not looked for.
+            return (self.lengths.len() > 3
+                || segments.is_one() && self.square_free(&rest, budget)?)
+            .then_some(false);
+        };
+        let sums = factors.iter().filter(|&&(_, e)| e == 1).count();
+        Some(sums > 1 && (!segments.is_one() || sums < factors.len()))
+    }
+
     /// The quotient of the extended polynomial by the user's polynomial.
     /// Both come from the same elimination of the reference's CAS, which
     /// leaves no content.
@@ -92,15 +157,67 @@ impl Formula {
     }
 
     /// The polynomials the reference reads from `quotient`: the factors its
-    /// CAS prints. A power of one factor stays one polynomial; a power among
-    /// several factors is split in a way that is not derivable. The kernel's
-    /// factorization takes at most three variables.
+    /// CAS prints. The text is cut between two sums without powers only: a
+    /// power alone or followed by one other factor stays one polynomial, as
+    /// does a segment before a sum. How several powers are cut is not
+    /// derivable.
     fn factors(&self, quotient: &Poly, budget: &Budget) -> Option<Vec<Poly>> {
+        let (segments, rest) = without_segments(quotient, budget)?;
+        if rest.is_constant() {
+            return Some(vec![quotient.clone()]);
+        }
+        let factors = self.split(&rest, budget)?;
+        let powers = factors.iter().filter(|&&(_, e)| e > 1).count();
+        match (powers, factors.len()) {
+            (_, 1) | (1, 2) => Some(vec![quotient.clone()]),
+            (0, _) if segments.is_one() => Some(factors.into_iter().map(|(p, _)| p).collect()),
+            _ => None,
+        }
+    }
+
+    /// The factors of `poly`, which no segment divides, with their powers.
+    fn split(&self, poly: &Poly, budget: &Budget) -> Option<Vec<(Poly, u32)>> {
+        if let Some(changes) = self.sign_changes(poly, budget) {
+            return Some(changes.into_iter().map(|p| (p, 1)).collect());
+        }
+        let (used, factors) = self.factorization(poly)?;
+        let mut result = Vec::with_capacity(factors.len());
+        let mut product = Poly::constant(1);
+        for (factor, exponent) in factors {
+            let factor = self.primitive(&factor, &used)?;
+            for _ in 0..exponent {
+                product = product.mul(&factor, budget)?;
+            }
+            result.push((factor, exponent));
+        }
+        // Every factor and the polynomial are primitive and oriented alike.
+        (product == *poly).then_some(result)
+    }
+
+    /// Whether `poly` is seen to have no factor twice: for each segment a
+    /// factor that holds it stays when the others are numbers.
+    fn square_free(&self, poly: &Poly, budget: &Budget) -> Option<bool> {
+        for &(v, _) in self.lengths.iter().filter(|&&(v, _)| poly.uses_var(v)) {
+            let others = self.lengths.iter().map(|&(w, _)| w).filter(|&w| w != v);
+            let values: Vec<(usize, i64)> = others.zip((3..).step_by(4)).collect();
+            let image = poly.substitute(&values, budget)?;
+            let power = |p: &Poly| p.terms.iter().map(|(m, _)| m.0[v]).max();
+            let (_, factors) = self.factorization(&image)?;
+            if power(&image) != power(poly) || factors.iter().any(|&(_, e)| e > 1) {
+                return Some(false);
+            }
+        }
+        Some(true)
+    }
+
+    /// The kernel's factorization, which takes at most three variables, and
+    /// the variables that its own stand for.
+    fn factorization(&self, poly: &Poly) -> Option<(Vec<usize>, Powers)> {
         let used: Vec<usize> = self
             .lengths
             .iter()
             .map(|&(v, _)| v)
-            .filter(|&v| quotient.uses_var(v))
+            .filter(|&v| poly.uses_var(v))
             .collect();
         if used.is_empty() || used.len() > 3 {
             return None;
@@ -110,7 +227,7 @@ impl Formula {
             place[v] = index;
         }
         let mut terms = std::collections::BTreeMap::new();
-        for (m, coefficient) in &quotient.terms {
+        for (m, coefficient) in &poly.terms {
             let mut power = [0u8; 3];
             for (v, &e) in m.0.iter().enumerate() {
                 if e != 0 {
@@ -120,21 +237,45 @@ impl Formula {
             terms.insert(power, Rat::new(coefficient.to_i128()?, 1)?);
         }
         let (_, factors) = cas::factor_poly(&CasPoly(terms), &mut Work::new(&|_| true))?;
-        if let [(_, 1..)] = factors.as_slice() {
-            return Some(vec![quotient.clone()]);
+        Some((used, factors))
+    }
+
+    /// The factors of a quotient that no segment divides. The generator of
+    /// the elimination ideal is the product of the user's polynomial over
+    /// the signs of the lengths, so for an irreducible one the factors are
+    /// its other sign changes; `None` when their product is not `quotient`.
+    fn sign_changes(&self, quotient: &Poly, budget: &Budget) -> Option<Vec<Poly>> {
+        let (_, user) = without_segments(&self.user, budget)?;
+        if !linear_and_irreducible(&user) {
+            return None;
         }
-        let mut result = Vec::with_capacity(factors.len());
-        let mut product = Poly::constant(1);
-        for (factor, exponent) in factors {
-            if exponent != 1 {
+        let user = self.oriented(user)?;
+        let most = quotient.degree() / user.degree() + 1;
+        let mut changes = vec![user];
+        for &(v, _) in &self.lengths {
+            for index in 0..changes.len() {
+                let mut changed = changes[index].clone();
+                budget.charge(changed.terms.len() * (changes.len() + 1))?;
+                for (m, coefficient) in &mut changed.terms {
+                    if m.0[v] % 2 == 1 {
+                        *coefficient = coefficient.neg();
+                    }
+                }
+                let changed = self.oriented(changed)?;
+                if !changes.contains(&changed) {
+                    changes.push(changed);
+                }
+            }
+            if changes.len() as u64 > u64::from(most) {
                 return None;
             }
-            let factor = self.primitive(&factor, &used)?;
-            product = product.mul(&factor, budget)?;
-            result.push(factor);
         }
-        // Every factor and the quotient are primitive and oriented alike.
-        (product == *quotient).then_some(result)
+        let factors = changes.split_off(1);
+        let mut product = Poly::constant(1);
+        for factor in &factors {
+            product = product.mul(factor, budget)?;
+        }
+        (product == *quotient).then_some(factors)
     }
 
     /// A factor of the kernel's factorization, which is monic with rational
@@ -214,6 +355,35 @@ impl Formula {
         }
         Some(Some(format!("{lhs} = {rhs}")))
     }
+}
+
+/// The segments that divide `p`, as a monomial, and `p` without them.
+fn without_segments(p: &Poly, budget: &Budget) -> Option<(Mono, Poly)> {
+    let mut common = p.terms.first()?.0;
+    for (m, _) in &p.terms {
+        for (least, &e) in common.0.iter_mut().zip(&m.0) {
+            *least = (*least).min(e);
+        }
+    }
+    let divisor = Poly {
+        terms: vec![(common, Int::from_i64(1))],
+    };
+    Some((common, p.divide(&divisor, budget)?))
+}
+
+/// Whether the primitive polynomial `p` is `a x + b` for a variable `x`, with
+/// a single term `a` that shares no variable with every term of `b`: such a
+/// polynomial has no factors.
+fn linear_and_irreducible(p: &Poly) -> bool {
+    (0..MAX_VARS).any(|x| {
+        let mut with = p.terms.iter().filter(|(m, _)| m.0[x] != 0);
+        let (Some((a, _)), None) = (with.next(), with.next()) else {
+            return false;
+        };
+        a.0[x] == 1
+            && (0..MAX_VARS)
+                .all(|v| v == x || a.0[v] == 0 || p.terms.iter().any(|(m, _)| m.0[v] == 0))
+    })
 }
 
 fn gcd(a: i128, b: i128) -> i128 {
@@ -398,10 +568,107 @@ mod tests {
             ),
             Some(vec!["s = t".into()])
         );
-        // How a power among several factors is split is not derivable.
-        let power = square.mul(&s.sub(&t, &b).unwrap(), &b).unwrap();
-        let power = power.mul(&other, &b).unwrap();
+        // A power with one other factor is one condition.
+        let linear = s.sub(&t, &b).unwrap();
+        let power = square.mul(&linear, &b).unwrap().mul(&other, &b).unwrap();
+        assert_eq!(
+            conditions(s.add(&t, &b).unwrap(), power.clone()),
+            Some(vec!["t³ * 2 + s³ = s t² * 3".into()])
+        );
+        // How a power among more factors is split is not derivable.
+        let third = s.add(&t.mul(&Poly::constant(3), &b).unwrap(), &b).unwrap();
+        let power = power.mul(&third, &b).unwrap();
         assert_eq!(conditions(s.add(&t, &b).unwrap(), power), None);
+    }
+
+    /// The conditions of `user` over the segments s, t, u, v from the
+    /// product of its sign changes with `other`.
+    fn four_segments(user: &Poly, other: &Poly) -> Option<Vec<String>> {
+        let b = Budget::new(10_000_000);
+        let c = crate::script::load(
+            "A = (0, 0)\nB = (1, 0)\ns = Segment(A, B)\nt = Segment(B, A)\n\
+             u = Segment(A, B)\nv = Segment(B, A)",
+        )
+        .unwrap();
+        let lengths = ["s", "t", "u", "v"].iter().enumerate();
+        let formula = Formula::new(
+            user.clone(),
+            lengths.map(|(v, l)| (v, c.id(l).unwrap())).collect(),
+        );
+        let mut changes = vec![formula.oriented(user.clone())?];
+        for signs in 1..16u8 {
+            let mut changed = user.clone();
+            for (m, coefficient) in &mut changed.terms {
+                if (0..4)
+                    .filter(|&v| signs >> v & 1 == 1 && m.0[v] % 2 == 1)
+                    .count()
+                    % 2
+                    == 1
+                {
+                    *coefficient = coefficient.neg();
+                }
+            }
+            let changed = formula.oriented(changed)?;
+            if !changes.contains(&changed) {
+                changes.push(changed);
+            }
+        }
+        let extended = changes
+            .iter()
+            .try_fold(other.clone(), |product, p| product.mul(p, &b))?;
+        let mut texts = formula.conditions(&c, &extended, &b)?;
+        texts.sort();
+        Some(texts)
+    }
+
+    #[test]
+    fn words_the_sign_changes_of_four_segments() {
+        let b = budget();
+        let one = Poly::constant(1);
+        let sum = |p: &Poly, q: &Poly| p.add(q, &b).unwrap();
+        let product = |p: &Poly, q: &Poly| p.mul(q, &b).unwrap();
+        let minus = |p: &Poly, q: &Poly| p.sub(q, &b).unwrap();
+        let [s, t, u, v] = [var(0), var(1), var(2), var(3)];
+        // s t = u v: the other sign change has terms of one sign only.
+        let chords = minus(&product(&s, &t), &product(&u, &v));
+        assert_eq!(four_segments(&chords, &one), Some(vec![]));
+        assert_eq!(
+            four_segments(&minus(&sum(&s, &t), &sum(&u, &v)), &one),
+            Some(
+                [
+                    "s = v + u + t",
+                    "u + s = v + t",
+                    "u + t + s = v",
+                    "v + s = u + t",
+                    "v + t + s = u",
+                    "v + u + s = t",
+                ]
+                .map(String::from)
+                .to_vec()
+            )
+        );
+        // Another factor beside the sign changes, or a user's polynomial
+        // that may have factors itself.
+        assert_eq!(four_segments(&chords, &sum(&s, &t)), None);
+        let factors = product(&minus(&s, &t), &minus(&u, &v));
+        assert_eq!(four_segments(&factors, &one), None);
+    }
+
+    #[test]
+    fn a_linear_polynomial_with_a_coprime_coefficient_is_irreducible() {
+        let b = budget();
+        let [x, y, z] = [var(0), var(1), var(2)];
+        let product = x.mul(&y, &b).unwrap();
+        assert!(linear_and_irreducible(&product.sub(&z, &b).unwrap()));
+        assert!(linear_and_irreducible(
+            &x.mul(&x, &b).unwrap().sub(&y, &b).unwrap()
+        ));
+        // x y - x, x^2 - y^2 and x y z.
+        assert!(!linear_and_irreducible(&product.sub(&x, &b).unwrap()));
+        let squares = x.mul(&x, &b).unwrap();
+        let squares = squares.sub(&y.mul(&y, &b).unwrap(), &b).unwrap();
+        assert!(!linear_and_irreducible(&squares));
+        assert!(!linear_and_irreducible(&product.mul(&z, &b).unwrap()));
     }
 
     #[test]
