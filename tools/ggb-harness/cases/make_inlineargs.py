@@ -193,4 +193,37 @@ for line, step in (
 for line, name in (("L = {Polygon(A, B, C)}", "C"), ("L = {Focus(k)}", "k"), ("L = {Focus(k)}", "L")):
     cases.case("members", MEMBERS + [line], [mv("A", 0, 4), {"action": "delete", "label": name}, mv("A", 2, 2)])
 
+cases.topic("memberparts")
+PARTS = MEMBERS + ["f(x) = x^3 - 3x + 1", "M = {{1, 2}, {3, 4}}"]
+for line in (
+    # an operator takes the first result, brackets and a plus sign all of them
+    "L = {Focus(k) + 1}", "L = {Root(f) + (0, 1)}", "L = {Angle(q) / 2}", "L = {Vertex(q) + (1, 0)}",
+    "L = {Focus(k) == A}", "L = {(Focus(k))}", "L = {+Focus(k)}", "L = {-Focus(k)}", "L = {(Tangent(B, c))}",
+    "L = {Focus(k) + 1, Focus(k)}", "m = Length({(Focus(k)), Focus(k) + 1})",
+    # results of two kinds
+    "L = {Angle(A, B, 30°)}", "L = {Angle(A, B, 45°), 1}", "m = Length({Angle(A, B, 30°)})",
+    # beside an equation
+    "L = {Intersect(b, k), x^2 + y^2 = 3}", "L = {Focus(k), y = 2x}",
+    # beside a named object
+    "m = Slope(Element({Line(A, B), b}, 1))", "m = Slope(Element({Line(A, B), b}, 2))",
+    "W = Intersect(Element({Line(A, B), b}, 1), xAxis)", "m = Area(Element({Polygon(A, C, (0, 0)), q}, 1))",
+    "L = {Element({Line(A, B), b}, 1), 1}", "m = Slope(Element(Reverse({Line(A, B), b}), 1))",
+    # each step of a list has its own results
+    "L = Sequence({Distance(A, (j, 9)), j}, j, 1, 2)", "L = Sequence({Circle(A, j)}, j, 1, 3)",
+    "L = Sequence({j, 2 Area(q)}, j, 1, 3)", "L = Zip({P, Distance(P, B)}, P, {A, C})",
+    "L = Sequence({Integral(f, 0, j)}, j, 1, 2)", "L = Sequence({Segment(A, (j, 1)), Line(B, (j, 3))}, j, 1, 2)",
+    "L = Sequence(Join({Area(Polygon(A, B, (j, 9)))}, {j}), j, 1, 2)", "L = Sequence({Angle(A, B, j°)}, j, 1, 2)",
+    "m = Radius(Element(Sequence({Circle(A, j)}, j, 1, 3), 3, 1))",
+    "L = Sequence(x^2 + y^2 = Distance(A, (j, 9)), j, 1, 2)",
+    "m = Radius(Element(Sequence(x^2 + y^2 = Distance(A, (j, 9)), j, 1, 2), 2))",
+    # integrals and values of lists
+    "L = Sequence(j + Integral(f, 0, Area(q)), j, 1, 3)", "L = Zip(j + Integral(f, 0, Area(q)), j, l)",
+    "m = Iteration(j + Integral(f, 0, Slope(Line(A, B))), j, {1}, 2)", "w = Circle(A, n + Integral(f, 0, 2))",
+    "L = Sequence(j + Integral(Derivative(f), 0, 1), j, 1, 3)", "m = Integral(Derivative(f), 0, 1)",
+    "m = Integral(Derivative(f), 0, 1) + 1", "m = Integral(f, Derivative(f), 0, 1)", "m = Integral(x Area(q), 0, 1)",
+    "W = Root(f + Determinant(M), -30, 30)", "W = Root(f + Sum(j Determinant(M), j, 1, 3), -30, 30)",
+    "W = Extremum(f + Length(l), -3, 0)",
+):
+    cases.case("memberparts", PARTS + [line], AROUND)
+
 cases.write()

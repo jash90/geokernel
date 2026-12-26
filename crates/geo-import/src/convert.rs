@@ -4618,8 +4618,10 @@ fn cross_check(
                 }
             }
             Kind::List => {
-                // A command can give several elements.
+                // A command can give several elements, also in brackets.
                 let call = |part: &&str| {
+                    let inner = part.strip_prefix('(').and_then(|s| s.strip_suffix(')'));
+                    let part = inner.unwrap_or(part);
                     part.ends_with(']') || geo_kernel::script::split_call(part).is_some()
                 };
                 let parts = geo_kernel::expr::list_literal_elements(exp);

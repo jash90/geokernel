@@ -232,7 +232,90 @@ fn a_list_takes_the_results_of_its_members() {
     check(PLANE, "w = Reverse({Focus(k)})", "k");
 }
 
-/// No file and no recording has them.
+fn shown(script: &str, lines: &[&str], label: &str) -> String {
+    let mut wb = Workbench::from_script(script).unwrap();
+    for line in lines {
+        wb.run_line(line)
+            .unwrap_or_else(|error| panic!("{line}: {error}"));
+    }
+    let rows = wb.rows();
+    let row = rows.iter().find(|row| row.label == label).unwrap();
+    row.value.clone().unwrap_or_default()
+}
+
+/// The values themselves are recorded in `inlineargs-memberparts-*`.
+#[test]
+fn parts_of_lists_live_like_other_nested_commands() {
+    let script = format!("{PLANE}g = Line(A, B)\n");
+    for (line, input) in [
+        ("w = {Focus(k) + 1}", "k"),
+        ("w = {(Focus(k)), A}", "k"),
+        ("w = {Angle(A, B, 30°), 1}", "B"),
+        ("w = {Intersect(g, k), x^2 + y^2 = 3}", "k"),
+        ("w = Slope(Element({Line(A, C), g}, 1))", "g"),
+        ("w = Sequence({Circle(A, j), j}, j, 1, 3)", "A"),
+        ("w = Zip({P, Distance(P, B)}, P, {A, C})", "B"),
+        (
+            "w = Sequence(x^2 + y^2 = Distance(A, (j, 9)), j, 1, 2)",
+            "A",
+        ),
+        ("w = Sequence(j + Integral(f, 0, Area(q)), j, 1, 3)", "q"),
+        ("w = Integral(Derivative(f), 0, 1) + 1", "f"),
+    ] {
+        check(&script, line, input);
+    }
+}
+
+#[test]
+fn each_step_of_a_list_shows_its_own_value() {
+    for (line, value) in [
+        (
+            "w = Sequence({Distance(A, (j, 2)), j}, j, 2, 3)",
+            "{{1, 2}, {2, 3}}",
+        ),
+        (
+            "w = Zip({P, Distance(P, C)}, P, {C, (2, 6)})",
+            "{{(2, 5), 0}, {(2, 6), 1}}",
+        ),
+        (
+            "w = Sequence(x² + y² = Distance(A, (j, 2)), j, 2, 3)",
+            "{x² + y² = 1, x² + y² = 2}",
+        ),
+        (
+            "w = Sequence({\"a\" + j, Area(q)}, j, 1, 2)",
+            "{{\"a1\", 5}, {\"a2\", 5}}",
+        ),
+    ] {
+        assert_eq!(shown(PLANE, &[line], "w"), value, "{line}");
+    }
+}
+
+/// A hidden name has no meaning to the user.
+#[test]
+fn no_hidden_name_is_shown() {
+    for line in [
+        "w = {ConvexHull({A, B, C})}",
+        "w = {Locus(Midpoint(A, P), P), (1, 2)}",
+    ] {
+        let value = shown(PLANE, &["P = Point(k)", line], "w");
+        assert!(!value.contains('\0'), "{line}: {value:?}");
+    }
+}
+
+#[test]
+fn a_list_reports_the_member_that_fails() {
+    let mut wb = Workbench::from_script(PLANE).unwrap();
+    for (line, part) in [
+        ("w = {Intersect(xAxis, k), nothing}", "`nothing`"),
+        ("w = {Intersect(xAxis, k), Foo(A)}", "`Foo`"),
+    ] {
+        let error = wb.run_line(line).unwrap_err();
+        assert!(error.contains(part), "{line}: {error}");
+    }
+}
+
+/// The reference takes them.
+/// shortcut: a control has no value inside a list, add one with the first file that needs it.
 #[test]
 fn a_list_takes_no_sliders_and_buttons() {
     let mut wb = Workbench::from_script(PLANE).unwrap();
@@ -325,6 +408,12 @@ fn many_nested_commands_take_no_long_time() {
         ("Area(", "nothing", ")"),
         ("Length({Midpoint(A, ", "nothing", ")})"),
         ("Length({1, ", "Area(nothing)", "})"),
+        ("Length({Intersect(c, Circle(A, ", "nothing", "))})"),
+        ("Length({Intersect(c, Circle(A, ", "nothing", ")) + 1})"),
+        ("Length({Vertex(Polygon(A, B, (1, ", "nothing", ")))})"),
+        ("Length({Angle(A, B, ", "nothing", ")})"),
+        ("Integral(f, 0, ", "Area(nothing)", ")"),
+        ("Integral(f, 0, 1 + ", "Area(nothing)", ")"),
     ] {
         for depth in [12, 100] {
             let line = format!("w = 1 + {}", nest(depth, open, inner, close));
