@@ -390,3 +390,34 @@ fn a_right_click_on_a_button_opens_its_menu_with_the_move_tool() {
     let lock = geo_app_core::context_menu::MenuItem::Fixed;
     assert!(rows.contains(&(lock, Some(false))), "{rows:?}");
 }
+
+/// `GColor.darker` gives an opaque colour, also for a background that is not.
+#[test]
+fn a_pressed_button_with_a_transparent_background_is_opaque() {
+    let mut h = harness(&button_line("k", "Go", ""));
+    let line = "SetBackgroundColor(k, \"#80FF0000\")";
+    h.state_mut().wb.run_input_line(line).unwrap();
+    h.run();
+    let at = on_button(&h, "k");
+    let fills = |h: &Harness<'_, App>| -> Vec<egui::Color32> {
+        let shapes = h
+            .output()
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                egui::Shape::Path(path)
+                    if path.closed && shape.shape.visual_bounding_rect().contains(at) =>
+                {
+                    Some(path.fill)
+                }
+                _ => None,
+            });
+        shapes.collect()
+    };
+    let dark = egui::Color32::from_rgb(178, 0, 0);
+    assert!(!fills(&h).contains(&dark));
+    moved(&mut h, at);
+    press(&mut h, at, true, PointerButton::Primary);
+    h.run();
+    assert!(fills(&h).contains(&dark), "{:?}", fills(&h));
+}

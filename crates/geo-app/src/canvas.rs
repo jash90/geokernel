@@ -1895,10 +1895,10 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
         } else if fill == egui::Color32::WHITE {
             egui::Color32::from_gray(230)
         } else {
-            // `GColor.darker`
-            let [r, g, b, a] = fill.to_srgba_unmultiplied();
+            // `GColor.darker`, which is opaque
+            let [r, g, b, _] = fill.to_srgba_unmultiplied();
             let [r, g, b] = [r, g, b].map(|part| (f64::from(part) * 0.7) as u8);
-            egui::Color32::from_rgba_unmultiplied(r, g, b, a)
+            egui::Color32::from_rgb(r, g, b)
         };
         painter.add(egui::Shape::convex_polygon(
             outline(0.0),
