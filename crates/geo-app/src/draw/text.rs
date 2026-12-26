@@ -168,7 +168,12 @@ pub(super) fn paint(
             }
             let at =
                 rect.min + eframe::egui::vec2(x, y + height / 2.0 - entry.galley.size().y / 2.0);
-            painter.galley(at, entry.galley.clone(), color(id));
+            let color = if super::widget::is_disabled(c, &scene.palette, id, color(id)) {
+                super::widget::NEUTRAL_500
+            } else {
+                color(id)
+            };
+            painter.galley(at, entry.galley.clone(), color);
             continue;
         }
         let Some(source) = source else {

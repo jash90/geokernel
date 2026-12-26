@@ -51,13 +51,14 @@ pub(super) fn text(
 /// The background and the border of an input box or a drop-down list
 /// (`AutoCompleteTextFieldD.drawBounds`, `DrawSelectedItem.drawBounds`).
 pub(super) fn frame(background: Option<[u8; 4]>, disabled: bool) -> (Color32, Color32) {
-    let fill = background.map_or(Color32::WHITE, |[r, g, b, _]| Color32::from_rgb(r, g, b));
+    let [r, g, b, a] = background.unwrap_or([255; 4]);
+    let fill = Color32::from_rgba_unmultiplied(r, g, b, a);
     let border = if disabled {
         NEUTRAL_300
     } else if fill == Color32::WHITE {
         NEUTRAL_500
     } else {
-        border_from(fill)
+        border_from(Color32::from_rgb(r, g, b))
     };
     (fill, border)
 }

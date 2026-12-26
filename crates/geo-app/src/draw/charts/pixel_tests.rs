@@ -20,7 +20,7 @@ pub(crate) fn app(wb: Workbench) -> App {
 }
 
 /// The picture of the view of `wb` as it is exported.
-fn picture(wb: Workbench) -> Vec<[u8; 3]> {
+pub(crate) fn picture(wb: Workbench) -> Vec<[u8; 3]> {
     let mut app = app(wb);
     let view = (SIZE as f32, SIZE as f32);
     let area = area(&app, view);

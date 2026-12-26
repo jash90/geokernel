@@ -124,6 +124,8 @@ mod trimmed;
 mod turtle;
 mod widget;
 #[cfg(test)]
+mod widget_tests;
+#[cfg(test)]
 mod window_painting_tests;
 
 /// What the picture needs besides the construction.
@@ -1749,15 +1751,20 @@ fn paint_layer<'c>(
                     saved.map(|s| s.caption.as_str()),
                 )
             });
+            let disabled = widget::is_disabled(c, &scene.palette, id, color(id));
             let frame = dropdown::Frame {
                 origin,
                 // `getAbsoluteScreenLocX`: its start point, else its label offset
                 at: geo_app_core::start_point::drop_down(c, id)
                     .or_else(|| (scene.label_offset)(id))
                     .unwrap_or_default(),
-                color: color(id),
+                color: if disabled {
+                    widget::NEUTRAL_500
+                } else {
+                    color(id)
+                },
                 background: scene.palette.text_background(id),
-                disabled: widget::is_disabled(c, &scene.palette, id, color(id)),
+                disabled,
                 look: geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id),
                 base_font: label_font(),
                 label: label.as_deref(),
@@ -2034,7 +2041,9 @@ fn paint_layer<'c>(
                 let background = if wrong {
                     Some(widget::WRONG_BACKGROUND)
                 } else {
-                    scene.palette.text_background(id)
+                    // `GeoInputBox.setBackgroundColor` leaves the opacity out
+                    let background = scene.palette.text_background(id);
+                    background.map(|[r, g, b, _]| [r, g, b, 255])
                 };
                 let (fill, border) = widget::frame(background, disabled);
                 widget::paint_frame(painter, field, 0.0, fill, border, wrong);
