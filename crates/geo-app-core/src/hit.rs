@@ -314,7 +314,7 @@ fn hit_with_work(
                     let cost = match member.value {
                         Value::Locus { len } => (len as usize).min(MAX_CANVAS_LOCUS_SAMPLES) / 32,
                         Value::PenStroke { len } => len as usize / 8,
-                        Value::Function | Value::FunctionNVar => CURVE_HIT_COST,
+                        Value::Function | Value::FunctionNVar => MEMBER_FUNCTION_COST,
                         _ => 0,
                     };
                     let Some(left) = shape_work.left.checked_sub(cost) else {
@@ -393,7 +393,7 @@ fn hit_with_work(
                         },
                     )
                 } else if matches!(member.value, Value::Function) {
-                    let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
+                    let Some(left) = shape_work.left.checked_sub(MEMBER_FUNCTION_COST) else {
                         shape_work.refused = true;
                         return ControlFlow::Break(());
                     };
@@ -1155,6 +1155,9 @@ fn function_meets_square(
 /// Work units of one curve hit: the samples of a plot, a few units each.
 const CURVE_HIT_COST: usize = 16;
 
+/// Work units of a function in a list, sampled around the pointer only.
+const MEMBER_FUNCTION_COST: usize = 4;
+
 /// Whether the plotted samples of the curve meet the square of
 /// half-width `t` around `p`, joined as the plot joins them (a sample that
 /// is not finite breaks the path). A filled curve is also hit inside its
@@ -1565,7 +1568,7 @@ fn pick_with_work(
     accept: impl Fn(Id) -> bool,
     mut shape_work: ShapeWork,
 ) -> (Option<Id>, bool) {
-    let mut list_items_left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
+    let mut list_items_left = geo_kernel::expr::MAX_PASS_CANVAS_LIST_ITEMS;
     let mut pass = |threshold: f64| {
         let mut choice = Choice::default();
         if let Some(id) = text {
@@ -1608,7 +1611,7 @@ pub fn hits(
     accept: impl Fn(Id) -> bool,
 ) -> Vec<Id> {
     let mut shape_work = ShapeWork::new();
-    let mut list_items_left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
+    let mut list_items_left = geo_kernel::expr::MAX_PASS_CANVAS_LIST_ITEMS;
     let mut pass = |threshold: f64| -> Vec<Id> {
         c.ids()
             .filter(|&id| {
@@ -2243,10 +2246,10 @@ fn canvas_remaining_image_picking_uses_the_raster_quad() {
 fn canvas_picking_shares_the_list_allowance() {
     use std::fmt::Write as _;
     let mut script = String::new();
-    for i in 0..2 {
+    for i in 0..16 {
         writeln!(script, "L{i} = Sequence((k, 10), k, 1, 4096)").unwrap();
     }
-    script.push_str("L2 = {(0, 0)}\n");
+    script.push_str("L16 = {(0, 0)}\n");
     let c = geo_kernel::script::load(&script).unwrap();
     let tr = ViewTransform::new(
         geo_kernel::svg::View {
@@ -2262,7 +2265,7 @@ fn canvas_picking_shares_the_list_allowance() {
     let reach = Reach::square(3.0);
     assert!(hits(&c, &tr, at, &reach, |_| true).is_empty());
     assert_eq!(pick(&c, &tr, at, &reach, None, |_| true), None);
-    let last = c.id("L2").unwrap();
+    let last = c.id("L16").unwrap();
     assert_eq!(pick(&c, &tr, at, &reach, None, |id| id == last), Some(last));
 }
 
@@ -2326,4 +2329,48 @@ fn closing_dot_plot_first_member_uses_a_single_budget_unit() {
     assert_eq!(remaining, 0);
     let id = c.id("longdots").unwrap();
     assert!(hit_with_list_budget(&c, id, &tr, p, 3.0, &reach, &mut remaining).is_none());
+}
+
+/// What a press can hit does not depend on the lists before it.
+#[test]
+fn canvas_picking_reaches_the_lists_after_full_ones() {
+    let view = geo_kernel::svg::View {
+        xmin: -10.0,
+        xmax: 10.0,
+        ymin: -10.0,
+        ymax: 10.0,
+    };
+    let tr = ViewTransform::new(view, 1000.0, 1000.0);
+    let points = "l1 = Sequence((k / 800 - 3, sin(k)), k, 1, 5000)\n\
+        l2 = Sequence((k / 800 - 3, cos(k)), k, 1, 5000)\n\
+        l3 = {(3, 3), (4, 4)}\nl4 = {Circle((3, -3), 1)}";
+    let functions: Vec<_> = (1..=5)
+        .map(|k| format!("l{k} = Sequence(x^2 / 50 + {k} + n / 1000, n, 1, 100)"))
+        .collect();
+    let polygons = "l = Sequence(Polygon((k / 40 - 6, 0), (k / 40 - 5.9995, 0), 72), k, 1, 240)\n\
+        m = Sequence(Polygon((k / 40 - 6, 5), (k / 40 - 5.9995, 5), 72), k, 1, 240)\n\
+        n = {(3, -3)}";
+    let cases = [
+        (points, "l3", (3.0, 3.0)),
+        (points, "l4", (4.0, -3.0)),
+        (&functions.join("\n"), "l5", (0.0, 5.05)),
+        (polygons, "n", (3.0, -3.0)),
+    ];
+    for (script, label, (x, y)) in cases {
+        let c = geo_kernel::script::load(script).unwrap();
+        let id = c.id(label).unwrap();
+        let shown = |id| !c.label(id).starts_with('\0');
+        for retry in [None, Some(12.0)] {
+            let reach = Reach {
+                retry,
+                ..Reach::square(3.0)
+            };
+            // beside the object, so that a finger needs its larger square
+            let (sx, sy) = tr.world_to_screen(x, y);
+            let at = (sx + retry.map_or(0.0, |r| r - 1.0), sy);
+            assert!(hits(&c, &tr, at, &reach, shown).contains(&id), "{label}");
+            let picked = pick(&c, &tr, at, &reach, None, shown);
+            assert_eq!(picked.map(|id| c.label(id)), Some(label));
+        }
+    }
 }

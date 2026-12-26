@@ -280,7 +280,10 @@ pub(crate) use lex::{is_name_char, number_end, plain_number};
 pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
 pub(crate) use list::{same_slots, Slot};
-pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS};
+pub use list::{
+    CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS,
+    MAX_PASS_CANVAS_LIST_ITEMS,
+};
 pub(crate) mod math;
 pub(crate) mod names;
 pub(crate) mod parse;

@@ -48,7 +48,7 @@ impl View {
             ymax: f64::NEG_INFINITY,
         };
         let mut v = empty();
-        let mut list_items_left = crate::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
+        let mut list_items_left = crate::expr::MAX_PASS_CANVAS_LIST_ITEMS;
         let mut texts = empty();
         let mut grow = |x: f64, y: f64| {
             if !(x.is_finite() && y.is_finite()) {
@@ -283,7 +283,7 @@ pub fn render_visible_with_label_offsets(
             extras::image(&mut out, c, id, assets[&image.asset.id()], scale, screen);
         }
     }
-    let mut list_items_left = crate::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
+    let mut list_items_left = crate::expr::MAX_PASS_CANVAS_LIST_ITEMS;
     for layer in c.drawing_layers() {
         let same_layer = |id| c.drawing_style(id).layer == layer;
         for &id in ids.iter().filter(|&&id| same_layer(id)) {
@@ -1398,14 +1398,14 @@ fn canvas_svg_has_every_region_and_shares_the_list_limit_across_layers() {
     use std::fmt::Write as _;
 
     let mut script = String::new();
-    for i in 0..4 {
+    for i in 0..18 {
         writeln!(script, "L{i} = Sequence((k/100, 0), k, 1, 4096)").unwrap();
     }
     for i in 0..16 {
         writeln!(script, "region{i}(x,y) = y > x + {}", i as f64 / 10.0).unwrap();
     }
     let mut c = crate::script::load(&script).unwrap();
-    for label in (2..4)
+    for label in (9..18)
         .map(|i| format!("L{i}"))
         .chain((8..16).map(|i| format!("region{i}")))
     {
@@ -1416,7 +1416,7 @@ fn canvas_svg_has_every_region_and_shares_the_list_limit_across_layers() {
     }
     let svg = render(&c, View::fit(&c), 800, 600);
     assert_eq!(svg.matches("class=\"inequality\"").count(), 16);
-    assert_eq!(svg.matches("<circle ").count(), 8192);
+    assert_eq!(svg.matches("<circle ").count(), 65_536);
 }
 
 #[cfg(test)]
