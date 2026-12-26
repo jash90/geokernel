@@ -597,8 +597,10 @@ fn hit_with_work(
         }
         Value::InputBox | Value::Button => {
             let look = crate::widget::Look::of(c, None, id);
-            let [x, y, width, height] = look.screen_rect(c, id, tr);
-            ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
+            let [left, y, width, height] = look.screen_rect(c, id, tr);
+            // an input box from its caption on (`hitWidgetBounds`)
+            let x = crate::widget::screen_position(c, id, tr)[0];
+            ((x..left + width).contains(&p.0) && (y..y + height).contains(&p.1))
                 .then_some(HitType::Filling)
         }
         Value::Bool(_) => {

@@ -347,9 +347,6 @@ pub struct App {
     pub key_view: Option<crate::shortcuts::KeyView>,
     /// A text field had the keyboard in the previous frame.
     pub was_typing: bool,
-    /// The undo depth the last key on the selected objects left, while keys
-    /// stay down: their changes are one step.
-    pub key_run: Option<(usize, usize)>,
     /// The dialog that exports an animated GIF.
     pub animation_export: Option<crate::animation_export::Dialog>,
     /// The dialog that makes or manages custom tools.
@@ -595,7 +592,6 @@ impl App {
             key_zoom: None,
             key_view: None,
             was_typing: false,
-            key_run: None,
             animation_export: None,
             tool_dialog: None,
             label_rects: RefCell::new(Vec::new()),

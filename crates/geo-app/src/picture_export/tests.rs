@@ -296,7 +296,7 @@ fn chart_view(wb: Workbench) -> (App, super::PictureRequest) {
 
 /// The points that a picture or a hatch fills, which the reader of an SVG file
 /// leaves out, and a line that only a window moves to whole pixels.
-const NOT_IN_A_FILE: [&str; 9] = [
+const NOT_IN_A_FILE: [&str; 10] = [
     "half",
     "mark",
     "paper",
@@ -306,6 +306,7 @@ const NOT_IN_A_FILE: [&str; 9] = [
     "their outline",
     "these bars",
     "default outline",
+    ", picture",
 ];
 
 #[test]

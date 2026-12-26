@@ -1744,6 +1744,40 @@ case("openfiles", undefined, undefine + reopen)
 case("openfiles", undefined, undefine + reopen
      + [{"action": "run", "input": "SetValue(A, (5, 4))"}, mv("A", 7, 2)] + reopen)
 
+# Buttons in the reference view: size, font, colours, picture and caption text.
+def button(label, x, y, font=(False, 1, 0), **style):
+    return st(label, button_position=[x, y], font=list(font), **style)
+
+
+names = ["half", "plain", "large", "double", "quad", "bold", "italic", "serif", "both",
+         "small", "fixed", "tight", "tinted", "image", "bare", "empty", "long", "lines"]
+case("button-look", [f'{name} = Button("Go")' for name in names], [
+    button("half", 20, 20, (False, 0.5, 0)), button("plain", 20, 60),
+    button("large", 20, 110, (False, 1.4, 0)), button("double", 20, 160, (False, 2, 0)),
+    button("quad", 20, 220, (False, 4, 0)), button("small", 20, 300, (False, 0.7, 0)),
+    button("bold", 120, 20, (False, 1, 1)), button("italic", 120, 60, (False, 1, 2)),
+    button("serif", 120, 110, (True, 1, 0)), button("both", 120, 160, (True, 2, 3)),
+    button("fixed", 220, 20, button_size=[120, 40]),
+    button("tight", 220, 80, (False, 4, 0), button_size=[60, 30]),
+    button("tinted", 220, 130, background=[90, 180, 240, 255], color=[200, 0, 0]),
+    button("image", 220, 200), {"action": "fill_image", "label": "image", "file": "chart.png"},
+    button("bare", 340, 200, caption=""),
+    {"action": "fill_image", "label": "bare", "file": "chart.png"},
+    button("empty", 340, 300, caption=" "), button("lines", 220, 300, caption="Go\nOn"),
+    button("long", 20, 400, caption="A caption of a button that is longer than others"),
+], archive=True)
+# A text object is the caption of a button; it is renamed or deleted.
+case("button-look", [
+    "n = Slider(0, 9, 1)", 'words = "Step " + n', 'gone = "gone"', 'left = "left"',
+    *(f'{name} = Button("Go")' for name in ["b", "c", "d"]),
+], [
+    button("b", 20, 20, dynamic_caption="words"), button("c", 20, 80, dynamic_caption="gone"),
+    button("d", 20, 140, dynamic_caption="left"),
+    {"action": "set_number", "label": "n", "value": 7},
+    {"action": "rename", "label": "words", "name": "text"},
+    {"action": "run", "input": "Delete(left)"},
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

@@ -131,3 +131,153 @@ file saved-chart-parts-007.ggb
 497 250 ff9999 bar 3, picture at 0.4, left half
 501 250 ccffcc bar 3, picture at 0.4, right half
 330 290 e0bf00 slice 1, picture without opacity
+file saved-button-look-001.ggb
+28 19 808080 half size, outer half of the top border
+28 20 332c69 half size, inner half of the top border
+28 22 6557d2 half size, inside
+28 43 808080 half size, last row
+28 44 ffffff half size, below
+28 45 ffffff half size, outside
+28 59 808080 plain, outer half of the top border
+28 60 332c69 plain, inner half of the top border
+28 62 6557d2 plain, inside
+28 83 808080 plain, last row
+28 84 ffffff plain, below
+28 85 ffffff plain, outside
+28 109 808080 1.4 times, outer half of the top border
+28 110 332c69 1.4 times, inner half of the top border
+28 112 6557d2 1.4 times, inside
+28 136 808080 1.4 times, last row
+28 137 ffffff 1.4 times, below
+28 138 ffffff 1.4 times, outside
+28 159 808080 2 times, outer half of the top border
+28 160 332c69 2 times, inner half of the top border
+28 162 6557d2 2 times, inside
+28 195 808080 2 times, last row
+28 196 ffffff 2 times, below
+28 197 ffffff 2 times, outside
+28 219 808080 4 times, outer half of the top border
+28 220 332c69 4 times, inner half of the top border
+28 222 6557d2 4 times, inside
+28 278 808080 4 times, last row
+28 279 ffffff 4 times, below
+28 280 ffffff 4 times, outside
+28 299 808080 0.7 times, outer half of the top border
+28 300 332c69 0.7 times, inner half of the top border
+28 302 6557d2 0.7 times, inside
+28 323 808080 0.7 times, last row
+28 324 ffffff 0.7 times, below
+28 325 ffffff 0.7 times, outside
+128 19 808080 bold, outer half of the top border
+128 20 332c69 bold, inner half of the top border
+128 22 6557d2 bold, inside
+128 43 808080 bold, last row
+128 44 ffffff bold, below
+128 45 ffffff bold, outside
+128 59 808080 italic, outer half of the top border
+128 60 332c69 italic, inner half of the top border
+128 62 6557d2 italic, inside
+128 83 808080 italic, last row
+128 84 ffffff italic, below
+128 85 ffffff italic, outside
+128 109 808080 serif, outer half of the top border
+128 110 332c69 serif, inner half of the top border
+128 112 6557d2 serif, inside
+128 133 808080 serif, last row
+128 134 ffffff serif, below
+128 135 ffffff serif, outside
+128 159 808080 serif bold italic, outer half of the top border
+128 160 332c69 serif bold italic, inner half of the top border
+128 162 6557d2 serif bold italic, inside
+128 195 808080 serif bold italic, last row
+128 196 ffffff serif bold italic, below
+128 197 ffffff serif bold italic, outside
+228 19 808080 fixed size, outer half of the top border
+228 20 332c69 fixed size, inner half of the top border
+228 22 6557d2 fixed size, inside
+228 59 808080 fixed size, last row
+228 60 ffffff fixed size, below
+228 61 ffffff fixed size, outside
+228 79 808080 small fixed size, outer half of the top border
+228 80 332c69 small fixed size, inner half of the top border
+228 82 6557d2 small fixed size, inside
+228 109 808080 small fixed size, last row
+228 110 ffffff small fixed size, below
+228 111 ffffff small fixed size, outside
+228 129 808080 coloured, outer half of the top border
+228 130 2d5a78 coloured, inner half of the top border
+228 132 5ab4f0 coloured, inside
+228 153 808080 coloured, last row
+228 154 ffffff coloured, below
+228 155 ffffff coloured, outside
+228 199 808080 picture and caption, outer half of the top border
+228 200 332c69 picture and caption, inner half of the top border
+228 202 6557d2 picture and caption, inside
+228 234 808080 picture and caption, last row
+228 235 ffffff picture and caption, below
+228 236 ffffff picture and caption, outside
+348 199 808080 picture alone, outer half of the top border
+348 200 332c69 picture alone, inner half of the top border
+348 202 6557d2 picture alone, inside
+348 223 808080 picture alone, last row
+348 224 ffffff picture alone, below
+348 225 ffffff picture alone, outside
+348 299 808080 blank caption, outer half of the top border
+348 300 332c69 blank caption, inner half of the top border
+348 302 6557d2 blank caption, inside
+348 323 808080 blank caption, last row
+348 324 ffffff blank caption, below
+348 325 ffffff blank caption, outside
+228 299 808080 two lines, outer half of the top border
+228 300 332c69 two lines, inner half of the top border
+228 302 6557d2 two lines, inside
+228 323 808080 two lines, last row
+228 324 ffffff two lines, below
+228 325 ffffff two lines, outside
+28 399 808080 long, outer half of the top border
+28 400 332c69 long, inner half of the top border
+28 402 6557d2 long, inside
+28 423 808080 long, last row
+28 424 ffffff long, below
+28 425 ffffff long, outside
+220 25 332c69 fixed size, left border
+339 25 808080 fixed size, last column
+340 25 ffffff fixed size, right of it
+341 25 ffffff fixed size, outside on the right
+220 88 332c69 small fixed size, left border
+279 88 808080 small fixed size, last column
+280 88 ffffff small fixed size, right of it
+281 88 ffffff small fixed size, outside on the right
+340 206 332c69 picture alone, left border
+371 206 808080 picture alone, last column
+372 206 ffffff picture alone, right of it
+373 206 ffffff picture alone, outside on the right
+240 403 6557d2 long, near its end
+236 208 ff0000 picture and caption, picture
+236 214 6557d2 picture and caption, under the picture
+348 211 6557d2 picture alone, left of the picture
+352 211 ff0000 picture alone, picture
+359 211 32ab69 picture alone, right half
+352 217 6557d2 picture alone, under the picture
+file saved-button-look-002.xml
+28 19 808080 changed text, outer half of the top border
+28 20 332c69 changed text, inner half of the top border
+28 22 6557d2 changed text, inside
+28 43 808080 changed text, last row
+28 44 ffffff changed text, below
+28 45 ffffff changed text, outside
+28 79 808080 kept text, outer half of the top border
+28 80 332c69 kept text, inner half of the top border
+28 82 6557d2 kept text, inside
+28 103 808080 kept text, last row
+28 104 ffffff kept text, below
+28 105 ffffff kept text, outside
+28 139 808080 deleted text, outer half of the top border
+28 140 332c69 deleted text, inner half of the top border
+28 142 6557d2 deleted text, inside
+28 163 808080 deleted text, last row
+28 164 ffffff deleted text, below
+28 165 ffffff deleted text, outside
+66 23 6557d2 changed text, wider than its own caption
+62 83 6557d2 kept text, wider than its own caption
+62 143 ffffff deleted text, right of its own caption

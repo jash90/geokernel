@@ -28,7 +28,7 @@ fn click(h: &mut Headless, at: Pos2) {
 }
 
 #[test]
-fn a_held_arrow_moves_the_selected_point_in_one_step() {
+fn arrows_move_the_selected_point_and_store_no_step() {
     let mut h = window("A = (1, 2)", "A");
     let before = h.app.wb.undo_depth().0;
     for _ in 0..4 {
@@ -36,10 +36,10 @@ fn a_held_arrow_moves_the_selected_point_in_one_step() {
     }
     h.frame(DT, vec![key(Key::ArrowRight, false, Modifiers::NONE)]);
     assert_eq!(value(&h, "A"), Value::Point { x: 1.4, y: 2.0 });
-    assert_eq!(h.app.wb.undo_depth().0, before + 1);
+    assert_eq!(h.app.wb.undo_depth().0, before);
     h.frame(DT, vec![key(Key::ArrowUp, true, Modifiers::SHIFT)]);
     assert_eq!(value(&h, "A"), Value::Point { x: 1.4, y: 2.01 });
-    assert_eq!(h.app.wb.undo_depth().0, before + 2);
+    assert_eq!(h.app.wb.undo_depth().0, before);
 }
 
 #[test]

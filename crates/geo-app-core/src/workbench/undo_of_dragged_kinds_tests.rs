@@ -73,6 +73,19 @@ fn a_slider_track_a_text_a_button_and_a_check_box_go_back_to_their_places() {
             place: |wb, id| wb.construction().checkbox_position(id).unwrap(),
             places: [(150.0, 140.0), (200.0, 160.0)],
         },
+        // the secondary button drags what is locked
+        Placed {
+            script: "k = 0\nm = true\n$checkboxStyle(_6d, 100, 100, true)",
+            drag: |wb, id, (x, y)| wb.place_checkbox(id, [x as i32, y as i32]),
+            place: |wb, id| wb.construction().checkbox_position(id).unwrap(),
+            places: [(150.0, 140.0), (200.0, 160.0)],
+        },
+        Placed {
+            script: "k = 0\nm = $inputBox(k, _)",
+            drag: |wb, id, (x, y)| wb.drag_widget(id, x, y, true),
+            place: |wb, id| crate::widget::placement(wb.construction(), id).1,
+            places: [(150.0, 150.0), (190.0, 150.0)],
+        },
     ];
     for kind in &kinds {
         let go = |wb: &mut Workbench, to| {

@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "id": "saved-button-look-002",
+  "script": [
+    "n = Slider(0, 9, 1)",
+    "words = \"Step \" + n",
+    "gone = \"gone\"",
+    "left = \"left\"",
+    "b = Button(\"Go\")",
+    "c = Button(\"Go\")",
+    "d = Button(\"Go\")",
+    "Delete(left)"
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 7.0 },
+    "text": { "type": "text", "defined": true, "text": "Step 7" },
+    "gone": { "type": "text", "defined": true, "text": "gone" },
+    "b": { "type": "Button", "defined": true },
+    "c": { "type": "Button", "defined": true },
+    "d": { "type": "Button", "defined": true }
+  }
+}

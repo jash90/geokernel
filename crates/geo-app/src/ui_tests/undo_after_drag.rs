@@ -88,10 +88,11 @@ fn a_short_drag_and_a_click_of_a_slider_are_steps() {
     }
 }
 
-/// Such a gesture gives its step up at its end, but there is something to
-/// save.
+/// Such a gesture gives its step up at its end, and only a stored step marks
+/// the document as changed (`saved_turn`, `saved_short_drag` and
+/// `saved_point_click_with_movement` of the recorded steps).
 #[test]
-fn a_gesture_that_is_no_step_asks_for_saving() {
+fn a_gesture_that_is_no_step_does_not_ask_for_saving() {
     let turn: Step = |h| {
         h.state_mut().select_tool(Tool::MoveRotate);
         click(h, world(0.0, 0.0));
@@ -108,7 +109,7 @@ fn a_gesture_that_is_no_step_asks_for_saving() {
         assert!(h.state().is_saved());
         gesture(&mut h);
         assert_eq!(h.state().wb.undo_depth(), (0, 0), "{n}");
-        assert!(!h.state().is_saved(), "{n}");
+        assert!(h.state().is_saved(), "{n}");
     }
 }
 

@@ -774,7 +774,7 @@ fn render_geometry(
                     controls,
                     r#"<text x="{:.2}" y="{:.2}" font-size="{}" text-anchor="middle">{caption}</text>"#,
                     x + width / 2.0,
-                    y + 19.0,
+                    y + (height + 10.0) / 2.0,
                     crate::kernel::control::BUTTON_FONT_SIZE
                 );
             }

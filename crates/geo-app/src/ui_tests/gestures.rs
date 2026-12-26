@@ -94,9 +94,11 @@ fn after_a_long_press_the_view_pans_by_the_whole_movement() {
 
 /// Was `leaving_the_area_before_the_click_distance_starts_a_pan`: with no
 /// distance a press must go before it drags, a move that leaves the area
-/// pans by all of it, like any other.
+/// pans like any other, but only to the edge of the drawing: the reference
+/// moves an outside pointer onto the edge (`leave_with_the_view` of the
+/// recorded steps).
 #[test]
-fn a_drag_that_leaves_the_area_pans_by_the_whole_movement() {
+fn a_drag_that_leaves_the_area_pans_to_the_edge() {
     // From half a point inside the right edge to five and a half outside
     // (beyond egui's interaction radius).
     let mut h = harness("A = (0, 0)\n");
@@ -110,7 +112,7 @@ fn a_drag_that_leaves_the_area_pans_by_the_whole_movement() {
     h.run();
     let cam = h.state().camera.unwrap();
     assert!(
-        (cam.cx - cx0 + 6.0 / 50.0).abs() < 1e-12,
+        (cam.cx - cx0 + 0.5 / 50.0).abs() < 1e-12,
         "{}",
         cam.cx - cx0
     );
@@ -191,14 +193,25 @@ fn panning_to_a_distant_locus_draws_its_circle() {
     for label in ["A", "c", "P", "Q"] {
         wb.toggle_visible(wb.construction().id(label).unwrap());
     }
-    let from = world(1.0, 1.0);
-    let to = from - egui::vec2(1500.0, 0.0);
-    frame_at(&mut h, 10.0, vec![Event::PointerMoved(from)]);
-    frame_at(&mut h, 10.1, vec![press(from, PointerButton::Middle, true)]);
-    frame_at(&mut h, 10.3, vec![Event::PointerMoved(to)]);
-    frame_at(&mut h, 10.4, vec![press(to, PointerButton::Middle, false)]);
-    frame_at(&mut h, 11.0, vec![]);
-    frame_at(&mut h, 11.1, vec![]);
+    // in two drags: a drag pans at most by the width of the drawing
+    let from = world(8.0, 1.0);
+    let to = from - egui::vec2(750.0, 0.0);
+    for start in [8.0, 10.0] {
+        frame_at(&mut h, start, vec![Event::PointerMoved(from)]);
+        frame_at(
+            &mut h,
+            start + 0.1,
+            vec![press(from, PointerButton::Middle, true)],
+        );
+        frame_at(&mut h, start + 0.3, vec![Event::PointerMoved(to)]);
+        frame_at(
+            &mut h,
+            start + 0.4,
+            vec![press(to, PointerButton::Middle, false)],
+        );
+        frame_at(&mut h, start + 1.0, vec![]);
+        frame_at(&mut h, start + 1.1, vec![]);
+    }
 
     let cam = h.state().camera.unwrap();
     assert!((cam.cx - 30.0).abs() < 1e-9, "camera at {cam:?}");

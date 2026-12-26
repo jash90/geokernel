@@ -103,7 +103,7 @@ impl Workbench {
                 true
             }
             Kind::Boolean if c.checkbox_position(id).is_some() => {
-                self.move_checkbox(id, [ix, iy]);
+                self.place_checkbox(id, [ix, iy]);
                 true
             }
             Kind::Button | Kind::InputBox if crate::start_point::tag(c, id).is_some() => {

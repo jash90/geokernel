@@ -3,8 +3,33 @@
 //! calls.
 
 use geo_import::export::ObjectStyle;
-use geo_kernel::kernel::control::BUTTON_FONT_SIZE;
+use geo_kernel::kernel::control::{button_size, button_text_width, BUTTON_FONT_SIZE};
 use geo_kernel::kernel::{Construction, Id, Kind};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+type FormulaSize = (u32, geo_latex::Face, [f64; 2]);
+
+thread_local! {
+    static FORMULA_SIZES: RefCell<HashMap<String, FormulaSize>> = RefCell::default();
+}
+
+/// The width and height of a formula, kept for the next frame.
+fn formula_size(source: &str, size: f32, face: geo_latex::Face) -> [f64; 2] {
+    let bits = size.to_bits();
+    FORMULA_SIZES.with_borrow_mut(|sizes| {
+        if let Some(&(_, _, found)) = sizes.get(source).filter(|s| (s.0, s.1) == (bits, face)) {
+            return found;
+        }
+        let layout = geo_latex::layout(source, size, geo_latex::Style::Display, face);
+        let measured = layout.size().map(f64::from);
+        if sizes.len() >= MAX_KEPT_FORMULAS {
+            sizes.clear();
+        }
+        sizes.insert(source.to_owned(), (bits, face, measured));
+        measured
+    })
+}
 
 /// `App.getFontSize` of a new desktop document.
 pub const APP_FONT_SIZE: f64 = 16.0;
@@ -16,6 +41,11 @@ const TF_HEIGHT_FACTOR: f64 = 1.22;
 const TF_MARGIN_VERTICAL: f64 = 10.0;
 /// `DrawInputBox.MIN_HEIGHT`.
 const MIN_HEIGHT: f64 = 24.0;
+/// The most characters of a plain caption that a button is measured and
+/// painted with.
+const MAX_DRAWN_CAPTION: usize = 4096;
+/// The most formulas of buttons whose sizes are kept.
+const MAX_KEPT_FORMULAS: usize = 256;
 /// A hostile file must not ask for a font larger than the window.
 const MAX_MULTIPLIER: f64 = 20.0;
 
@@ -86,6 +116,17 @@ pub enum Align {
     Right,
 }
 
+/// The part of a caption above its baseline (`TextSizeUtil`: less when a
+/// letter hangs below it).
+pub fn caption_ascent(text: &str, size: f64) -> f64 {
+    const DESCENDERS: &str = "µỳŷĵŗţķşķļçņỹğĝģýgjyξβψγης\u{444}\u{449}\u{446}\u{d71}\u{d6c}\u{d6b}\u{d33}\u{d67}\u{630}\u{648}\u{635}\u{628}\u{631}\u{64d}\u{633}\u{62e}\u{64a}";
+    size * if text.contains(|letter| DESCENDERS.contains(letter)) {
+        0.75
+    } else {
+        0.8
+    }
+}
+
 /// The saved look of a widget.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -95,8 +136,11 @@ pub struct Look {
     pub bold: bool,
     pub italic: bool,
     pub align: Align,
-    /// A dynamic caption ends at the saved x, to the left of the field.
+    /// Whether a text object is the caption, also before one is chosen. That
+    /// of an input box ends at the saved x, to the left of the field.
     pub dynamic_caption: bool,
+    /// The text a button shows as its caption.
+    pub caption_text: Option<Id>,
     /// Native size of a button picture in pixels.
     pub picture_size: Option<[u32; 2]>,
     /// The size of a button with a fixed size, in pixels.
@@ -112,6 +156,7 @@ impl Default for Look {
             italic: false,
             align: Align::Left,
             dynamic_caption: false,
+            caption_text: None,
             picture_size: None,
             fixed_size: None,
         }
@@ -153,8 +198,11 @@ impl Look {
             bold: style & 1 != 0,
             italic: style & 2 != 0,
             align,
-            dynamic_caption: c.kind(id) == Kind::InputBox
+            dynamic_caption: c.kind(id) != Kind::List
                 && crate::style::uses_dynamic_caption(c, saved, id),
+            caption_text: crate::style::dynamic_caption(c, saved, id)
+                .filter(|_| c.kind(id) == Kind::Button)
+                .and_then(|name| c.id(name)),
             picture_size: if c.kind(id) == Kind::Button {
                 crate::fill::image(c, saved, id)
                     .and_then(|image| image.widget_raster())
@@ -209,6 +257,20 @@ impl Look {
             .unwrap_or_else(|| (BUTTON_FONT_SIZE * sizes[0]).trunc().min(preferred))
     }
 
+    /// `DrawButtonWidget.preparePaint`: how much wider than its box a button
+    /// with an italic caption of `size` pixels is painted.
+    pub fn button_slant(&self, text: &str, size: f64) -> f64 {
+        if !self.italic || self.fixed_size.is_some() {
+            return 0.0;
+        }
+        let slant = 0.5_f64.sin() * (size - caption_ascent(text, size));
+        if self.serif {
+            -slant
+        } else {
+            slant
+        }
+    }
+
     pub fn formula_face(&self) -> geo_latex::Face {
         geo_latex::Face {
             bold: self.bold,
@@ -261,70 +323,85 @@ impl Look {
         [x + f64::from(caption) + 2.0, y, width, height]
     }
 
-    /// DrawButtonWidget uses the caption description without a label fallback
-    /// when a picture is present.
+    /// The caption of a button as far as it is drawn: the caption is measured
+    /// in every frame, and no screen shows more than its first part.
     pub fn button_caption<'a>(&self, c: &'a Construction, id: Id) -> &'a str {
+        let caption = self.whole_button_caption(c, id);
+        match caption.char_indices().nth(MAX_DRAWN_CAPTION) {
+            Some((end, _)) if self.button_formula(c, caption).is_none() => &caption[..end],
+            _ => caption,
+        }
+    }
+
+    /// `DrawButtonWidget.getCaption`, none for a hidden label. A button with
+    /// a picture shows no name in its place.
+    fn whole_button_caption<'a>(&self, c: &'a Construction, id: Id) -> &'a str {
+        if c.kind(id) == Kind::Button && !c.drawing_style(id).show_label {
+            return "";
+        }
+        if self.dynamic_caption {
+            let text = self.caption_text.and_then(|text| c.text(text));
+            return text.unwrap_or_default();
+        }
         if self.picture_size.is_some() {
             let caption = c
                 .appearance(id)
                 .caption
                 .as_deref()
                 .or_else(|| c.control(id).map(|control| control.caption.as_str()));
-            if !c.drawing_style(id).show_label || caption.unwrap_or_default().is_empty() {
+            if caption.unwrap_or_default().trim().is_empty() {
                 return "";
             }
         }
         c.button_caption(id)
     }
 
+    /// The formula in `caption`, the caption of a button
+    /// (`DrawButtonWidget.isLaTeX`).
+    pub fn button_formula<'a>(&self, c: &Construction, caption: &'a str) -> Option<&'a str> {
+        match self.caption_text {
+            Some(text) => c
+                .text_presentation(text)
+                .is_some_and(|style| style.latex)
+                .then_some(caption),
+            None => geo_kernel::kernel::control::latex_caption(caption),
+        }
+    }
+
     /// The place of the button `id` in canvas pixels: the saved size of a
-    /// button with a fixed size, else the kernel's box for its caption in
-    /// the saved font.
+    /// button with a fixed size, else the size around its caption in the
+    /// saved font and its picture (`DrawButtonWidget.preparePaint`).
     pub fn button_rect(&self, c: &Construction, id: Id) -> [f64; 4] {
-        let [x, y, width, height] = c.button_rect(id);
+        let [x, y] = c
+            .appearance(id)
+            .label_offset
+            .map(|side| f64::from(side.unwrap_or_default()));
         if let Some([width, height]) = self.fixed_size {
             return [x, y, width.trunc(), height.trunc()];
         }
         let text = self.button_caption(c, id);
-        let mut picture = self.picture_size.map(|size| size.map(f64::from));
-        if let Some([w, h]) = picture.as_mut() {
-            if text.is_empty() {
-                return [
-                    x,
-                    y,
-                    (*w + 20.0).max(MIN_HEIGHT),
-                    (*h + 11.0).max(MIN_HEIGHT),
-                ];
+        let size = self.button_font_size();
+        let caption = if text.is_empty() {
+            None
+        } else if let Some(source) = self.button_formula(c, text) {
+            Some(formula_size(source, size as f32, self.formula_face()))
+        } else {
+            let face = geo_latex::Face {
+                bold: self.bold,
+                ..Default::default()
+            };
+            Some([button_text_width(text, size as f32, face), size])
+        };
+        let picture = self.picture_size.map(|size| size.map(f64::from));
+        let [mut width, height] = button_size(caption, picture);
+        width += self.button_slant(text, size).abs().trunc();
+        if self.serif {
+            width += (width / 10.0).trunc();
+            if self.italic {
+                width += (width / 4.0).trunc();
             }
-            *h += 4.0;
         }
-        if let Some(source) = geo_kernel::kernel::control::latex_caption(text) {
-            let measured = geo_latex::layout(
-                source,
-                self.button_font_size() as f32,
-                geo_latex::Style::Display,
-                self.formula_face(),
-            );
-            let [w, h] = measured.size().map(f64::from);
-            let [iw, ih] = picture.unwrap_or_default();
-            let width = (w.max(iw) + 20.0).trunc().max(MIN_HEIGHT);
-            let height = (h + ih + 11.0).trunc().max(MIN_HEIGHT);
-            return [x, y, width, height];
-        }
-        if self.multiplier == 1.0 && picture.is_none() {
-            return [x, y, width, height];
-        }
-        let caption = geo_latex::plain_width(
-            text,
-            self.button_font_size() as f32,
-            geo_latex::Face::default(),
-        );
-        if let Some([iw, ih]) = picture {
-            let width = (f64::from(caption).max(iw) + 20.0).trunc().max(MIN_HEIGHT);
-            return [x, y, width, self.button_font_size() + ih + 11.0];
-        }
-        let width = (f64::from(caption) + 22.0).max(36.0);
-        [x, y, width, (height * self.multiplier).max(MIN_HEIGHT)]
+        [x, y, width, height]
     }
 }
 
@@ -360,6 +437,41 @@ mod tests {
   <fixedSize val="false"/>
 </element>
 </construction></geogebra>"#;
+
+    /// A caption of a megabyte asks for no more work in a frame than the part
+    /// that a screen can show, and a formula is laid out once.
+    #[test]
+    fn long_captions_of_buttons_cost_a_bounded_measurement() {
+        let source = |caption: &str| {
+            let caption = geo_kernel::script::text::literal(caption);
+            geo_kernel::script::load(&format!("b = Button({caption})")).unwrap()
+        };
+        let look = Look::default();
+        let long = source(&"\u{17c}i".repeat(20_000));
+        let id = long.id("b").unwrap();
+        let shown = look.button_caption(&long, id);
+        assert_eq!(shown.chars().count(), MAX_DRAWN_CAPTION);
+        assert!(look.button_rect(&long, id)[2] > 10_000.0);
+        // a formula is not cut
+        let formula = format!("${}$", "x+".repeat(3_000));
+        let c = source(&formula);
+        let id = c.id("b").unwrap();
+        assert_eq!(look.button_caption(&c, id), formula);
+        let first = look.button_rect(&c, id);
+        let kept = |c: &Construction| {
+            let caption = look.button_caption(c, id);
+            let source = look.button_formula(c, caption).unwrap();
+            FORMULA_SIZES.with_borrow(|sizes| sizes.get(source).map(|size| size.2))
+        };
+        assert!(kept(&c).is_some());
+        assert_eq!(look.button_rect(&c, id), first);
+        // another size is measured anew
+        let large = Look {
+            multiplier: 2.0,
+            ..Look::default()
+        };
+        assert!(large.button_rect(&c, id)[2] > first[2]);
+    }
 
     #[test]
     fn a_fixed_button_reduces_the_caption_to_the_first_size_that_fits() {
