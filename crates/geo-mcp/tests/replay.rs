@@ -1731,6 +1731,8 @@ fn replay_fresh_controller_gestures() {
                 | "drag_release_outside_canvas"
                 | "rapid_second_press_on_point"
                 | "create_list_rectangle_two_moves"
+                | "tangents_circle_of_points_dragged"
+                | "tangents_circle_dragged_with_the_order_open"
         ) {
             continue;
         }
@@ -1745,7 +1747,7 @@ fn replay_fresh_controller_gestures() {
                 }
             }
             let mut diffs = Vec::new();
-            if name.starts_with("two_fingers_") {
+            if name.starts_with("two_fingers_") || name.starts_with("tangents_") {
                 compare_tool_objects(&case["settled"], &out.after, "settled", &mut diffs);
             } else if name == "rapid_second_press_on_point" {
                 diffs.extend(compare_parity_capture(case, &out));

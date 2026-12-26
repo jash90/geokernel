@@ -203,6 +203,11 @@ impl<T> Undo<T> {
     }
 
     /// The newest undo step.
+    pub fn last(&self) -> Option<&T> {
+        self.past.last()
+    }
+
+    /// The newest undo step.
     pub fn last_mut(&mut self) -> Option<&mut T> {
         self.past.last_mut()
     }

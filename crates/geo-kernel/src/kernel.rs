@@ -53,6 +53,7 @@ mod rigid;
 mod slider;
 #[cfg(test)]
 mod slider_redefinition_tests;
+pub mod tangent_pairs;
 pub mod text;
 pub mod tools;
 mod turn;
@@ -1193,9 +1194,17 @@ struct TangentOutput {
 #[derive(Clone, Copy, Debug)]
 pub struct IntersectionState(IntersectionHistory);
 
-/// Slot order of a conic pair at a saved construction checkpoint.
-#[derive(Clone, Copy, Debug)]
-pub struct ConicIntersectionOrder(PairDef);
+/// Slot order of a conic pair or a pair of tangents at a saved construction
+/// checkpoint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ConicIntersectionOrder(SavedOrder);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum SavedOrder {
+    Conics(PairDef),
+    /// The first line of a pair of tangents.
+    Tangents(Value),
+}
 
 #[derive(Clone, Copy, Debug)]
 enum IntersectionHistory {
@@ -5703,6 +5712,9 @@ impl Construction {
     /// commands below `starts` whose last build failed compute again, as
     /// the reference's `updateCascade` does. `None` when there was none.
     fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
+        for &id in starts {
+            self.settle_tangents(id);
+        }
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         let mut from = starts
@@ -6785,35 +6797,53 @@ impl Construction {
             .ok()
     }
 
-    /// Compact branch assignments of the conic pairs in an undo checkpoint.
-    pub fn conic_intersection_order(&self) -> Vec<(String, ConicIntersectionOrder)> {
+    /// Compact branch assignments of the conic pairs and of the pairs of
+    /// tangents in an undo checkpoint.
+    pub fn conic_intersection_order(&self) -> Vec<(&str, ConicIntersectionOrder)> {
         let mut pairs = std::collections::BTreeMap::new();
-        self.conic_intersections
-            .iter()
-            .take(1024)
-            .rev()
+        let conics = self.conic_intersections.iter().take(1024).rev();
+        let mut orders: Vec<_> = conics
             .filter_map(|(index, own)| {
                 let Def::IntersectConics(def) = self.defs[*index] else {
                     return None;
                 };
                 let latest = pairs.entry((def.first, def.second)).or_insert(own);
-                let order = ConicIntersectionOrder(def.with_pair_order(latest, own));
-                Some((self.labels[*index].clone(), order))
+                let order = SavedOrder::Conics(def.with_pair_order(latest, own));
+                Some((*index, order))
             })
+            .chain(self.tangent_order())
+            .collect();
+        // Restoring starts at the end, with the objects others depend on.
+        orders.sort_by_key(|&(index, _)| std::cmp::Reverse(index));
+        orders
+            .into_iter()
+            .map(|(index, order)| (&*self.labels[index], ConicIntersectionOrder(order)))
             .collect()
     }
 
-    /// Re-solves the restored operands with their saved slot order.
-    pub fn restore_conic_intersection_order(&mut self, saved: &[(String, ConicIntersectionOrder)]) {
+    /// Re-solves the restored operands with their saved slot order. With
+    /// `read` this is an undo step, which is a file in the reference.
+    pub fn restore_conic_intersection_order(
+        &mut self,
+        saved: &[(String, ConicIntersectionOrder)],
+        read: bool,
+    ) {
         for (label, order) in saved.iter().rev() {
             let Some(id) = self.id(label) else { continue };
+            let order = match order.0 {
+                SavedOrder::Conics(order) => order,
+                SavedOrder::Tangents(line) => {
+                    self.put_tangents_on(id, line, read);
+                    continue;
+                }
+            };
             let Def::IntersectConics(d) = self.def(id) else {
                 continue;
             };
             let Some(slot) = self.conic_intersection_slot(id.0) else {
                 continue;
             };
-            let d = d.with_saved_slots_from(order.0);
+            let d = d.with_saved_slots_from(order);
             let mut state = d.create(self, None, self.continuous_conic_intersections);
             let value = state.value(d, self).unwrap_or(Value::Undefined);
             self.conic_intersections[slot].1 = state;

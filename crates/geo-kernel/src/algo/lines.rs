@@ -784,7 +784,7 @@ impl CircleMatrix {
 }
 
 /// `GeoLine.isOnFullLine` for a finite point.
-fn is_on_line(g: (f64, f64, f64), px: f64, py: f64, eps: f64) -> bool {
+pub(super) fn is_on_line(g: (f64, f64, f64), px: f64, py: f64, eps: f64) -> bool {
     (g.0 * px + g.1 * py + g.2).abs() < eps * (g.0.abs() + g.1.abs())
 }
 

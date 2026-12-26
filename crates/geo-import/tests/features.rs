@@ -137,6 +137,7 @@ fn a_labelled_second_intersection_survives_a_tangency_and_resaving() {
 fn save(c: &geo_kernel::Construction, script: &[String]) -> Vec<u8> {
     let definitions: Vec<(&String, Vec<String>)> = script
         .iter()
+        .filter(|line| !line.starts_with('$'))
         .map(|line| {
             let lhs = line.split(" = ").next().unwrap();
             let outputs = lhs
@@ -174,7 +175,7 @@ fn both_tangent_labels_load_when_the_point_is_on_the_circle() {
         + "<element type=\"line\" label=\"g\"><coords x=\"NaN\" y=\"NaN\" z=\"NaN\"/></element>"));
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
     assert!(r.mismatched.is_empty(), "{:?}", r.mismatched);
-    assert_eq!(r.script.last().unwrap(), "{f, g} = Tangent(P, k)");
+    assert!(r.script.iter().any(|l| l == "{f, g} = Tangent(P, k)"));
     let c = script::load(&r.script.join("\n")).unwrap();
     let id = |c: &geo_kernel::Construction, label| c.id(label).unwrap();
     assert!(matches!(c.value(id(&c, "f")), Value::Line { .. }));

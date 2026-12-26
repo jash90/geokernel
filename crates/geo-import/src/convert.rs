@@ -2404,6 +2404,8 @@ impl Converter {
         }
         if el.kind == "point" {
             self.restore_closest_circle_angle(el)?;
+        } else if el.kind == "line" {
+            self.restore_tangent_order(el)?;
         } else if el.kind == "turtle" {
             self.restore_turtle(el)?;
         } else if el.kind == "list" {
@@ -2513,6 +2515,24 @@ impl Converter {
                 .map_err(ImportError::Internal)?;
             self.out.script.push(property.to_string());
         }
+        Ok(())
+    }
+
+    /// The saved place of the first tangent of a pair tells which is which
+    /// (`AlgoTangentPoint.initForNearToRelationship`).
+    fn restore_tangent_order(&mut self, el: &Element) -> Result<(), ImportError> {
+        let id = self.kernel.id(&el.label);
+        if !id.is_some_and(|id| self.kernel.is_first_tangent(id)) {
+            return Ok(());
+        }
+        let property = Property::FirstTangent {
+            label: el.label.clone(),
+            line: coords3(el).unwrap_or([f64::NAN; 3]),
+        };
+        property
+            .apply(&mut self.kernel)
+            .map_err(ImportError::Internal)?;
+        self.out.script.push(property.to_string());
         Ok(())
     }
 
@@ -2969,6 +2989,11 @@ impl Converter {
             return;
         }
         if let Some((saved, computed)) = cross_check(el, &self.kernel, id, expression, polygon) {
+            // The reader makes one tangent where the file can have both, or
+            // gives the only one of an arc to the first.
+            if self.kernel.reads_missing_tangent(id) {
+                return;
+            }
             self.out.mismatched.push(Mismatch {
                 label: el.label.clone(),
                 saved,

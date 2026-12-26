@@ -545,7 +545,8 @@ fn a_tangent_locus_does_not_depend_on_earlier_updates() {
             }
         }),
         ("the circle", |c| {
-            for (x, y) in [(0.0, 1.0), (0.0, 0.0)] {
+            // a pair in continuous mode comes back after the second round
+            for (x, y) in [(0.0, 1.0), (0.0, 0.0), (0.0, 1.0), (0.0, 0.0)] {
                 c.move_point(id(c, "O"), x, y).unwrap();
             }
         }),
@@ -569,6 +570,22 @@ fn a_tangent_locus_does_not_depend_on_earlier_updates() {
         }
     }
     assert_eq!(changed, []);
+}
+
+/// The values are recorded from the reference in continuous mode.
+#[test]
+fn a_circle_moved_away_and_back_exchanges_the_tangents_in_continuous_mode() {
+    let mut c = slider_tangent("Circle(O,1)", "(a+2,0.5)", "Q", true);
+    for (y, qx, qy) in [
+        (1.0, 1.501154, 0.466051),
+        (0.0, 2.498846, 0.466051),
+        (1.0, 2.249711, 0.066821),
+        (0.0, 1.750289, 0.066821),
+    ] {
+        c.move_point(id(&c, "O"), 0.0, y).unwrap();
+        let (x, y) = c.point(id(&c, "Q")).unwrap();
+        assert!((x - qx).hypot(y - qy) < 1e-5, "{:?}", (x, y));
+    }
 }
 
 #[test]
