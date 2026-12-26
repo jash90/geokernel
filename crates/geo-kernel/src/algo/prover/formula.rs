@@ -121,7 +121,13 @@ impl Formula {
             };
             return Some(segments.degree() == 1 && !signed);
         }
-        let factors = self.split(&rest, budget)?;
+        let Some(factors) = self.split(&rest, budget) else {
+            // Different sums are read back, however many they are. A power
+            // among more than three segments is not looked for.
+            return (self.lengths.len() > 3
+                || segments.is_one() && self.square_free(&rest, budget)?)
+            .then_some(false);
+        };
         let sums = factors.iter().filter(|&&(_, e)| e == 1).count();
         Some(sums > 1 && (!segments.is_one() || sums < factors.len()))
     }
@@ -186,6 +192,22 @@ impl Formula {
         }
         // Every factor and the polynomial are primitive and oriented alike.
         (product == *poly).then_some(result)
+    }
+
+    /// Whether `poly` is seen to have no factor twice: for each segment a
+    /// factor that holds it stays when the others are numbers.
+    fn square_free(&self, poly: &Poly, budget: &Budget) -> Option<bool> {
+        for &(v, _) in self.lengths.iter().filter(|&&(v, _)| poly.uses_var(v)) {
+            let others = self.lengths.iter().map(|&(w, _)| w).filter(|&w| w != v);
+            let values: Vec<(usize, i64)> = others.zip((3..).step_by(4)).collect();
+            let image = poly.substitute(&values, budget)?;
+            let power = |p: &Poly| p.terms.iter().map(|(m, _)| m.0[v]).max();
+            let (_, factors) = self.factorization(&image)?;
+            if power(&image) != power(poly) || factors.iter().any(|&(_, e)| e > 1) {
+                return Some(false);
+            }
+        }
+        Some(true)
     }
 
     /// The kernel's factorization, which takes at most three variables, and

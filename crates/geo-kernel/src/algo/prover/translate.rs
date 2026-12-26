@@ -1194,7 +1194,7 @@ impl System {
             objects.push((v, segment.object));
         }
         let formula = Formula::new(lengths, objects);
-        if formula.unreadable(extra.last()?, &written, budget) == Some(true) {
+        if formula.unreadable(extra.last()?, &written, budget)? {
             self.unknown = true;
             return None;
         }

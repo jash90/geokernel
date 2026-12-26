@@ -1083,4 +1083,15 @@ proof("indexname", [*HALF, "a_{1} = 2s"], "t == a_{1}")
 proof("indexname", [*HALF, "a_{1} = 2s"], "2t == 2a_{1}")
 proof("indexname", [*HALF, "a_{1} = 2s"], "2t == 3a_{1}")
 
+# A quotient in more than three lengths, and a power beside the other factors.
+cases.topic("fourlengths")
+FOUR_LENGTHS = [*HALF, "C = (2, 4)", "v = Segment(A, C)", "w = Segment(B, C)", "m = Segment(M, C)"]
+for statement in ("(s + u) v w == t v w", "v^2 + w^2 == 2m^2 + t^2 / 2", "v^2 + w^2 == 2m^2 + t^2 / 3",
+                  "s v / u == w", "(v^2 + w^2) / 2 == m^2 + s^2"):
+    proof("fourlengths", FOUR_LENGTHS, statement)
+for statement in ("(s - u)^2 (v - w) == 0", "v^2 + w^2 == 2m^2 + 2s u", "(s + u) (v^2 + w^2) == t (2m^2 + 2s^2)",
+                  "s^3 + v^3 == u^3 + v^3"):
+    proof("fourlengths", FOUR_LENGTHS, statement, details=False)
+proof("fourlengths", HALF, "1 / s + 1 / t + 1 / u == 5 / t", details=False)
+
 cases.write()

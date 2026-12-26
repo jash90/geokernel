@@ -1434,6 +1434,10 @@ mod tests {
             ("s + t^3 == s", Outcome::Unknown),
             ("s == s + t^3", Outcome::False),
             ("s (t^2 - 4 s^2) == 0", Outcome::True(Vec::new())),
+            // a quotient that the kernel does not factor
+            ("(s - t)^2 (s - u) (s + 2u) / 2 == 0", Outcome::Undecided),
+            ("1 / s + 1 / t == 1 / u", Outcome::False),
+            ("1 / s + 1 / u == 4 / t", Outcome::True(Vec::new())),
             // a fraction in one length
             ("2s == 1", Outcome::False),
             ("1 / s == 2", Outcome::Unknown),
