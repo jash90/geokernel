@@ -29,7 +29,7 @@ pub(super) fn recorded(name: &str) -> Workbench {
 }
 
 /// The document after a save and a new start.
-fn reopened(wb: &Workbench) -> Workbench {
+pub(super) fn reopened(wb: &Workbench) -> Workbench {
     let mut again = Workbench::default();
     again
         .load_bytes(&wb.export_ggb(None).unwrap(), "file.ggb")
@@ -212,14 +212,19 @@ fn objects_typed_after_a_template_take_its_styles() {
     );
 }
 
-/// The lines that a recorded case types, in its script or in its steps.
-pub(super) fn typed_in(id: &str, part: &str) -> Vec<String> {
+/// A recorded case.
+pub(super) fn case_of(id: &str) -> serde_json::Value {
     let file = "/../../tools/ggb-harness/saved/saved.json";
     let text = std::fs::read_to_string(format!("{}{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let all: serde_json::Value = serde_json::from_str(&text).unwrap();
     let cases = all["cases"].as_array().unwrap();
-    let case = cases.iter().find(|case| case["id"] == id);
-    let steps = case.unwrap()[part].as_array().unwrap();
+    cases.iter().find(|case| case["id"] == id).unwrap().clone()
+}
+
+/// The lines that a recorded case types, in its script or in its steps.
+pub(super) fn typed_in(id: &str, part: &str) -> Vec<String> {
+    let case = case_of(id);
+    let steps = case[part].as_array().unwrap();
     let lines = steps
         .iter()
         .filter_map(|step| step.as_str().or(step["input"].as_str()));

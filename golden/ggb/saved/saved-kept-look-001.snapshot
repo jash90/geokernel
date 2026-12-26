@@ -1,0 +1,53 @@
+{
+  "schema": 2,
+  "id": "saved-kept-look-001",
+  "script": [
+    "p = 4",
+    "f = 4",
+    "s = 4",
+    "u = 4",
+    "n = 4",
+    "q = 30°",
+    "w = 30°",
+    "e = n + 1",
+    "a = Slider(0, 5)",
+    "b = Slider(0, 5)",
+    "d = Slider(0, 5)",
+    "p = (1, 2)",
+    "f(x) = x^2",
+    "s = Slider(0, 3)",
+    "u = BarChart({1, 2}, {2, 4}, 1)",
+    "q = (3, 2)",
+    "e = 3",
+    "d = Slider(0, 3)"
+  ],
+  "objects": {
+    "s": { "type": "number", "defined": true, "value": 3.0 },
+    "n": { "type": "number", "defined": true, "value": 4.0 },
+    "w": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+    "a": { "type": "number", "defined": true, "value": 0.0 },
+    "b": { "type": "number", "defined": true, "value": 0.0 },
+    "d": { "type": "number", "defined": true, "value": 0.0 },
+    "p": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, 64.0],
+        [-4.0, 16.0],
+        [-2.0, 4.0],
+        [-1.0, 1.0],
+        [-0.5, 0.25],
+        [0.0, 0.0],
+        [0.5, 0.25],
+        [1.0, 1.0],
+        [2.0, 4.0],
+        [4.0, 16.0],
+        [8.0, 64.0]
+      ]
+    },
+    "u": { "type": "number", "defined": true, "value": 6.0 },
+    "q": { "type": "vector", "defined": true, "x": 3.0, "y": 2.0 },
+    "e": { "type": "number", "defined": true, "value": 3.0 }
+  }
+}

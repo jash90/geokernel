@@ -278,14 +278,7 @@ impl Workbench {
                     .unwrap_or(0)
                     .to_string()
             }
-            LineOpacity => {
-                let alpha = a
-                    .line_opacity
-                    .or_else(|| saved.and_then(|s| s.line?.opacity))
-                    .or_else(|| crate::style::line_opacity(c, id))
-                    .unwrap_or(255);
-                show((f64::from(alpha) * 100.0 / 255.0).round())
-            }
+            LineOpacity => show((f64::from(self.line_opacity(id)) * 100.0 / 255.0).round()),
             AngleRadius => a
                 .angle_radius
                 .or_else(|| saved.and_then(|s| s.arc_size))
@@ -1454,6 +1447,15 @@ impl Workbench {
                     .edit_condition(&mut self.construction, label, source)
             }
         }
+    }
+
+    /// The opacity of the line in effect, of 255.
+    pub(super) fn line_opacity(&self, id: Id) -> i32 {
+        let c = &self.construction;
+        let own = c.appearance(id).line_opacity;
+        own.or_else(|| self.saved_style(c.label(id))?.line?.opacity)
+            .or_else(|| crate::style::line_opacity(c, id))
+            .unwrap_or(255)
     }
 
     /// Gives one property of an object that was just made its default

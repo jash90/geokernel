@@ -12,10 +12,12 @@
 
 use super::*;
 use crate::properties::Field;
+use geo_kernel::kernel::appearance::default_hidden_line_type;
 
 /// What `setAdvancedVisualStyle` copies, in an order where a field that
 /// enables another (the fill type for the hatching) comes first. The tool
-/// copies the fields of [`FILL`] as a whole (`copy_fill`).
+/// copies the fields of [`FILL`] as a whole (`copy_fill`), and the numbers of
+/// the line as they are (`copy_line`).
 pub(super) const COPIED: &[Field] = &[
     Field::ShowLabel,
     Field::LabelMode,
@@ -89,17 +91,23 @@ impl Workbench {
         let saved = self.saved_style(c.label(source));
         let mut changes = Vec::new();
         for &field in COPIED {
-            if FILL.contains(&field) || !self.copies(field, source, target, from, to) {
+            let apart = [Field::Thickness, Field::LineOpacity].contains(&field);
+            if apart || FILL.contains(&field) || !self.copies(field, source, target, from, to) {
                 continue;
             }
-            let value = if field.supports_with(c, saved, source) {
-                self.property_value(source, field)
-            } else {
-                // `setColorVisualStyle`: an object that cannot be filled
-                // gives the default opacity of the target's type
+            let own = field == Field::FillOpacity
+                && (!field.supports_with(c, saved, source)
+                    || c.line_inequality(target).is_some()
+                    || c.is_plane_inequality(target));
+            let value = if own {
+                // `setColorVisualStyle`: an inequality, and the target of an
+                // object that cannot be filled, has the default opacity of
+                // its type
                 (100.0 * crate::style::default_fill_opacity(c, target))
                     .round()
                     .to_string()
+            } else {
+                self.property_value(source, field)
             };
             changes.push((field, value));
         }
@@ -129,13 +137,7 @@ impl Workbench {
                 self.log.record_saved_property(property);
             }
         }
-        // `setLineThickness` also where the window offers no thickness
-        let c = &self.construction;
-        if !(Field::Thickness.supports(c, source) && Field::Thickness.supports(c, target)) {
-            let mut style = c.drawing_style(target);
-            style.line_thickness = c.drawing_style(source).line_thickness;
-            self.edit_drawing_style(target, style);
-        }
+        self.copy_line(source, target);
         if self.style_before.is_some() {
             self.version += 1;
         }
@@ -163,6 +165,41 @@ impl Workbench {
         };
         self.begin_style_edits();
         self.set_look(target, |look| look.fill = Some(record));
+    }
+
+    /// `setLineThickness`, `setLineTypeHidden` and `setLineOpacity`: the
+    /// numbers themselves, where the window shows half the thickness of a
+    /// slider and the opacity in percent, and the thickness also where it
+    /// offers none.
+    fn copy_line(&mut self, source: Id, target: Id) {
+        let c = &self.construction;
+        let mut style = c.drawing_style(target);
+        style.line_thickness = c.drawing_style(source).line_thickness;
+        let mut look = c.appearance(target).clone();
+        if Field::Thickness.supports(c, target) {
+            look.edited_thickness |= style != c.drawing_style(target);
+            let hidden = self.hidden_line_type(source);
+            if self.hidden_line_type(target) != hidden {
+                look.hidden_line_type = Some(hidden);
+            }
+            let opacity = self.line_opacity(source);
+            let has = |id| Field::LineOpacity.supports(c, id);
+            if has(source) && has(target) && self.line_opacity(target) != opacity {
+                look.line_opacity = Some(opacity);
+            }
+        }
+        self.edit_drawing_style(target, style);
+        if look != *self.construction.appearance(target) {
+            self.begin_style_edits();
+            self.set_look(target, |own| *own = look);
+        }
+    }
+
+    fn hidden_line_type(&self, id: Id) -> i32 {
+        let c = &self.construction;
+        let own = c.appearance(id).hidden_line_type;
+        own.or_else(|| self.saved_style(c.label(id))?.line?.hidden_kind)
+            .unwrap_or_else(|| default_hidden_line_type(c.kind(id)))
     }
 
     fn copies(&self, field: Field, source: Id, target: Id, from: Kind, to: Kind) -> bool {

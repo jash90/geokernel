@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<element type="numeric" label="s">
+	<value val="3"/>
+	<slider min="0" max="3" absoluteScreenLocation="true" width="200" x="38" y="178" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1" opacity="100"/>
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<expression label="n" exp="4"/>
+<element type="numeric" label="n">
+	<value val="4"/>
+	<show object="false" label="true"/>
+</element>
+<expression label="w" exp="30°"/>
+<element type="angle" label="w">
+	<angleStyle val="3"/>
+	<value val="0.5235987755982989"/>
+	<slider absoluteScreenLocation="true" width="180" fixed="true" horizontal="true" showAlgebra="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="2" opacity="178"/>
+	<arcSize val="30"/>
+	<show object="false" label="true"/>
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+</element>
+<element type="numeric" label="a">
+	<value val="0"/>
+	<slider min="0" max="5" absoluteScreenLocation="true" width="200" x="38" y="58" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1" opacity="100"/>
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<element type="numeric" label="b">
+	<value val="0"/>
+	<slider min="0" max="5" absoluteScreenLocation="true" width="200" x="38" y="98" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1" opacity="100"/>
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<element type="numeric" label="d">
+	<value val="0"/>
+	<slider min="0" max="3" absoluteScreenLocation="true" width="200" x="38" y="138" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1" opacity="100"/>
+	<show object="true" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>
+<expression label="p" exp="(1, 2)" type="vector"/>
+<element type="vector" label="p">
+	<show object="false" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<coordStyle style="cartesian"/>
+	<coords x="1" y="2" z="0"/>
+</element>
+<expression label="f" exp="f(x) = x^(2)" type="function"/>
+<element type="function" label="f">
+	<show object="false" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="4" type="0" typeHidden="1" opacity="204"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="BarChart">
+	<input a0="{1, 2}" a1="{2, 4}" a2="1"/>
+	<output a0="u"/>
+</command>
+<element type="numeric" label="u">
+	<value val="6"/>
+	<tags>
+</tags>
+</element>
+<expression label="q" exp="(3, 2)" type="vector"/>
+<element type="vector" label="q">
+	<show object="false" label="true"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation step="0.017453292519943295" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="2" opacity="178"/>
+	<coordStyle style="cartesian"/>
+	<coords x="3" y="2" z="0"/>
+</element>
+<expression label="e" exp="3"/>
+<element type="numeric" label="e">
+	<value val="3"/>
+	<show object="false" label="true"/>
+</element>
+</construction>
+</geogebra>

@@ -924,6 +924,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             let agrees = match kind {
                 Kind::ImplicitCurve
                 | Kind::Conic
+                | Kind::Locus
                 | Kind::Arc
                 | Kind::Sector
                 | Kind::Function

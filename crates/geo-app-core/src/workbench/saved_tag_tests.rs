@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::io::Read;
 
 /// The tags of an element by name. Opacities of 32 bits count as rounded.
-type Tags = BTreeMap<String, Vec<BTreeMap<String, String>>>;
+pub(super) type Tags = BTreeMap<String, Vec<BTreeMap<String, String>>>;
 
 fn document(bytes: Vec<u8>) -> String {
     if !bytes.starts_with(b"PK") {
@@ -21,17 +21,17 @@ fn document(bytes: Vec<u8>) -> String {
     xml
 }
 
-fn recorded_file(name: &str) -> String {
+pub(super) fn recorded_file(name: &str) -> String {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/ggb/saved");
     let read = |kind| std::fs::read(format!("{dir}/{name}.{kind}"));
     document(read("xml").or_else(|_| read("ggb")).unwrap())
 }
 
-fn saved(wb: &Workbench) -> String {
+pub(super) fn saved(wb: &Workbench) -> String {
     document(wb.export_ggb(None).unwrap())
 }
 
-fn tags(xml: &str, label: &str) -> Tags {
+pub(super) fn tags(xml: &str, label: &str) -> Tags {
     let mut tags = Tags::new();
     let start = xml
         .match_indices("<element ")
@@ -60,7 +60,7 @@ fn tags(xml: &str, label: &str) -> Tags {
     tags
 }
 
-fn labels(xml: &str) -> Vec<&str> {
+pub(super) fn labels(xml: &str) -> Vec<&str> {
     let heads = xml.split("<element ").skip(1);
     let label = |head: &'_ str| {
         head.split("label=\"")
@@ -78,7 +78,7 @@ fn labels(xml: &str) -> Vec<&str> {
 }
 
 /// The tags of these names that differ between a saved file and a recording.
-fn differ(here: &str, recording: &str, label: &str, names: &[&str]) -> Vec<String> {
+pub(super) fn differ(here: &str, recording: &str, label: &str, names: &[&str]) -> Vec<String> {
     let [own, there] = [here, recording].map(|xml| tags(xml, label));
     let differing = names.iter().filter(|&&n| own.get(n) != there.get(n));
     differing
@@ -191,7 +191,7 @@ fn new_objects_of_the_program_have_the_same_journal() {
 }
 
 /// The default styles of case 001 of `new-look`.
-fn changed_defaults() -> Workbench {
+pub(super) fn changed_defaults() -> Workbench {
     let mut wb = Workbench::default();
     let mut styles = (*recorded("saved-template-001").defaults).clone();
     for (kind, hidden, opacity) in [
@@ -303,7 +303,7 @@ fn the_style_of_new_objects_is_undone_and_saved_with_them() {
 }
 
 /// The views of an object (`ev`).
-fn views(xml: &str, label: &str) -> Option<String> {
+pub(super) fn views(xml: &str, label: &str) -> Option<String> {
     let tags = tags(xml, label);
     tags.get("show")?[0].get("ev").cloned()
 }

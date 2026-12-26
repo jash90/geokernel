@@ -3211,6 +3211,8 @@ mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;
+#[cfg(test)]
+mod kept_look_tests;
 pub mod keys;
 mod late;
 #[cfg(test)]

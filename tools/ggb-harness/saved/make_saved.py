@@ -1900,6 +1900,48 @@ case("new-look", ["n = 4", "m = n + 1", "a = Slider(0, 5)"], [
     st("a", dynamic_color=["0.25", "0.5", "0.75"]),
 ])
 
+# What an object keeps after a template when it is defined again, gets the same
+# colour or another opacity, and the same definitions under the program's styles.
+template = {"action": "apply_template", "file": "saved-template-001.ggb"}
+
+
+def run(*lines):
+    return [{"action": "run", "input": line} for line in lines]
+
+
+redefined = run("p = (1, 2)", "f(x) = x^2", "s = Slider(0, 3)", "u = BarChart({1, 2}, {2, 4}, 1)",
+                "q = (3, 2)", "e = 3", "d = Slider(0, 3)")
+numbers = [f"{name} = 4" for name in ("p", "f", "s", "u", "n")] + [
+    "q = 30\u00b0", "w = 30\u00b0", "e = n + 1", "a = Slider(0, 5)", "b = Slider(0, 5)",
+    "d = Slider(0, 5)"]
+case("kept-look", numbers, [
+    {"action": "reopen"}, template, *redefined,
+    st("n", color=[10, 110, 60]), st("w", color=[110, 10, 60]), st("a", alpha=0.6),
+    st("b", color=[10, 110, 60]),
+])
+case("kept-look", numbers, redefined)
+# Copy Visual Style takes the numbers of a line as they are, and an inequality
+# has an opacity of its own.
+case("kept-look", triangles[:4] + [
+    "t = Slider(0, 5)", "r = Slider(0, 5)", "f(x) = x^2 + 2", "area = Integral(f, 0, 2)",
+    "bars = BarChart({1, 2}, {2, 4}, 1)", "k = Circle((9, 9), 1)", "o = Circle((9, 9), 2)",
+    "g = Segment(A, B)", "h = Segment(A, C)", "l = Line(A, B)", "slope = Slope(l)",
+    "i: x < -6", "j: y > 10", "m: x + y > 16"], [
+    st("g", line=[15, 9], line_hidden=2, line_opacity=111),
+    st("q", alpha=0.7),
+    *copy_styles(("area", "t"), ("r", "bars"), ("k", "t"), ("h", "g"), ("i", "q"), ("j", "q"),
+                 ("m", "q")),
+    st("q", dynamic_color=["0.25", "0.5", "0.75", "0.4"]),
+    *copy_styles(("o", "q"), ("slope", "q")),
+])
+# A polygon and its sides under changed default styles, and a locus and a curve
+# taken out of the first view.
+case("kept-look", ["T = (0, 0)"], changed + run(
+    "A = (0, 0)", "B = (4, 0)", "C = (0, 4)", "q = Polygon(A, B, C)"))
+case("kept-look", ["k = Circle((0, 0), 2)", "P = Point(k)", "Q = (x(P), 3)", "L = Locus(Q, P)",
+                   "i: x^3 + y^3 = 1"],
+     run("SetVisibleInView(L, 1, false)", "SetVisibleInView(i, 1, false)"))
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")
