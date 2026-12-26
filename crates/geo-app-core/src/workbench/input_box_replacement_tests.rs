@@ -62,7 +62,10 @@ fn a_slider_stays_one_when_its_box_takes_a_text() {
     };
     let at = |w: &Workbench| value(w, "a");
     for (symbolic, mut w) in both("a = Slider(-5, 5, 0.5)", "a") {
+        w.run_line("t = p + \"\"").unwrap();
         enter(&mut w, "1/3").unwrap();
+        let c = w.construction();
+        assert_eq!(c.text(c.id("t").unwrap()), Some(&*shown(&w)));
         assert_eq!(at(&w), Value::Number(1.0 / 3.0));
         for w in [&w, &reopened(&w)] {
             assert_eq!(bounds(w), Some((-5.0, 5.0)), "{symbolic}");
@@ -172,8 +175,9 @@ fn an_equation_stays_undefined_until_it_gets_a_new_one() {
                 assert_eq!(defined(&w), [false, keeps], "{start} {text}");
                 w
             };
-            for text in ["2 +", ""] {
+            for text in ["2 +", "", "0 = 1"] {
                 let mut w = wrong(text);
+                assert_eq!(shown(&w), text);
                 let mut again = restored(&w);
                 assert_eq!(defined(&again), [false, keeps], "{start} {text}");
                 enter(&mut again, same).unwrap();
@@ -358,4 +362,18 @@ fn a_list_box_takes_the_lists_of_its_kind() {
     let [_, (_, mut p)] = both("P = (1, 2)", "P");
     enter(&mut p, "(1,)").unwrap();
     assert_eq!(shown(&p), "(1, ?)");
+}
+
+#[test]
+fn a_complex_number_takes_points() {
+    for (_, mut w) in both("A = (1, 1)\no = 1 + 2i\nr = o + 1", "o") {
+        for (text, x, y) in [("A", 1.0, 1.0), ("(1, 2)", 1.0, 2.0), ("3 + 4i", 3.0, 4.0)] {
+            enter(&mut w, text).unwrap();
+            for w in [&w, &reopened(&w)] {
+                assert_eq!(value(w, "o"), Value::Point { x, y });
+                assert_eq!(value(w, "r"), Value::Point { x: x + 1.0, y });
+            }
+            let _ = enter(&mut w, "?");
+        }
+    }
 }

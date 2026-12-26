@@ -3,7 +3,7 @@
 
 use super::{Def, Id, Kind, Workbench};
 use geo_kernel::algo::{path::PathDef, point::CoordMode};
-use geo_kernel::script::{find_top_level, saved::Property, text::literal};
+use geo_kernel::script::{find_top_level, is_vector_label, saved::Property, text::literal};
 
 impl Workbench {
     /// Takes the text typed in an input box (`GeoInputBox.updateLinkedGeo`):
@@ -275,6 +275,10 @@ impl Workbench {
             }
             kind if is_equation(kind) => format!("{label}: {source}"),
             Kind::List if flat_list => format!("{label} = {{{source}}}"),
+            // a small letter names a vector
+            Kind::Point if is_vector_label(&label) && !source.starts_with('$') => {
+                format!("{label} = $point({source})")
+            }
             Kind::Vector if source.starts_with('(') && !label.starts_with(char::is_lowercase) => {
                 format!("{label} = Vector({source})")
             }
@@ -351,6 +355,8 @@ impl Workbench {
                 let (elements, condition) = form(c, link);
                 let (old_elements, old_condition) = old.unwrap_or_default();
                 input_kind(c.kind(link)) == input_kind(kind)
+                    // `0 = 1` is a wrong text too
+                    && !(is_equation(kind) && !c.value(link).is_defined())
                     && condition == old_condition
                     && (elements.is_none()
                         || elements == Some(old_elements.unwrap_or(Some(Kind::Number))))
