@@ -1149,7 +1149,10 @@ impl Workbench {
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
-                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|_| !in_tool)
+                .filter(|&id| {
+                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
             let lost = target.map(|target| self.lost_commands(target, &line));
@@ -1963,6 +1966,7 @@ impl Workbench {
                     .restore_conic_intersection_order(&order, true);
             }
         }
+        self.restart_locus_copies();
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -3045,7 +3049,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
-            self.construction.settle_tangents(id);
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {
@@ -3229,6 +3233,8 @@ mod late_line_tests;
 mod late_reader_tests;
 #[cfg(test)]
 mod late_tests;
+#[cfg(test)]
+mod locus_copy_tests;
 #[cfg(test)]
 mod locus_tests;
 mod options;

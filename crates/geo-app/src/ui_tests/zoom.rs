@@ -482,3 +482,30 @@ fn a_wheel_zoom_marks_the_document_before_its_step() {
     h.run();
     assert!(!h.state().is_saved(), "the keys");
 }
+
+/// The curve of a locus through tangents changes with each odd number of
+/// recalculations: a step of the animation or a move of the view is one.
+#[test]
+fn the_keys_and_buttons_of_the_view_recalculate_a_locus_through_tangents() {
+    use geo_app_core::shortcuts::{Action, KeyView};
+    let mut h = harness(
+        "a = Slider(-5, 5, 0.1)\nc = Circle((0, 0), 1)\nP = (a + 2, 0.5)\n\
+         g = Tangent(P, c)\nR = Reflect((2, 1), g_1)\nL = Locus(R, a)",
+    );
+    let exchanged = |h: &Harness<'_, App>| {
+        let c = h.state().wb.construction();
+        c.locus(c.id("L").unwrap()).unwrap().points[0].x > 0.0
+    };
+    let mut before = exchanged(&h);
+    let mut check = |h: &mut Harness<'_, App>, what: &str| {
+        h.run();
+        assert_ne!(exchanged(h), before, "{what}");
+        before = !before;
+    };
+    h.state_mut().key_view = Some(KeyView::Stretch { x: 1.0, y: 1.1 });
+    check(&mut h, "Shift and an arrow");
+    h.state_mut().run_action(Action::ZoomIn);
+    check(&mut h, "Ctrl and plus");
+    h.get_by_label("Powiększ").click();
+    check(&mut h, "the zoom button");
+}

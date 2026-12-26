@@ -224,13 +224,24 @@ impl TangentState {
         let [input, conic] = made.map(|made| made.unwrap_or(here));
         state.refresh_with(c, d, input.with_conic_of(conic), None, continuous);
         state.near_to(d, line);
-        state.refresh_with(c, d, here, Some(line), continuous);
+        state.read_again(c, d, line, continuous);
         state
+    }
+
+    /// Updates the pair after `near_to`, as a part of reading a file.
+    pub(crate) fn read_again(
+        &mut self,
+        c: &Construction,
+        d: TangentDef,
+        line: Value,
+        continuous: bool,
+    ) {
+        self.refresh_with(c, d, TangentInputs::of(c, d), Some(line), continuous);
     }
 
     /// Exchanges the two tangent points when that of the tangent `d` is not on
     /// `line`, its saved place (`AlgoTangentPoint.initForNearToRelationship`).
-    fn near_to(&mut self, d: TangentDef, line: Value) {
+    pub(crate) fn near_to(&mut self, d: TangentDef, line: Value) {
         let on = match (line, self.contacts[usize::from(d.which)]) {
             (Value::Line { a, b, c }, Some((x, y))) => {
                 lines::is_on_line((a, b, c), x, y, MIN_PRECISION)
@@ -297,6 +308,12 @@ impl TangentState {
         self.values = [None; 2];
         self.contacts = [None; 2];
 
+        // An undefined conic updates its child, the helper intersection, but
+        // not as a part of reading a file.
+        if data.is_none() && self.helper_line.is_some() && !same_conic && line.is_none() {
+            self.slots
+                .update([None; 2], [false; 2], [false; 2], continuous);
+        }
         if let Some(data) = data.filter(|data| !data.ty.is_degenerate()) {
             let circle = circle.map(|(x, y, r)| lines::CircleMatrix::new(x, y, r));
             // `isIntersectionPointIncident` of the part with the precision
