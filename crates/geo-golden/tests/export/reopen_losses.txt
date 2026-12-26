@@ -65,8 +65,6 @@ charts-barchart-005: chart
 charts-barchart-006: chart
 discrete-upstream-007: b d f
 funcanalysis-odeedge-002: s
-funcrest-freehandpoints-006: l m
-funcrest-freehandpoints-007: l m
 geomclip-carrier-001: s_{1} t_{1}
 geomclip-carrier-002: s_{1} t_{1}
 geomclip-carrier-003: s_{1} t_{1}

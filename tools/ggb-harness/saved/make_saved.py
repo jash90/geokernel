@@ -1858,6 +1858,9 @@ case("reopen", slow, twice)
 case("reopen", slow, reopen + [{"action": "set_number", "label": "a", "value": 0.5}])
 # A slow plot of a line without a name.
 case("reopen", ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = h(-8)"], reopen)
+# A command inside a command that makes a function of its own.
+case("reopen", ["l = First(Function({0, 4, 1, 2, 3, 4, 5}), 2)", "n = Length(Function({0, 2, 1, 3, 5}))"],
+     reopen)
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

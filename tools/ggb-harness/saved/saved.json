@@ -339,6 +339,7 @@
     {"id": "saved-reopen-010", "script": ["A = (0, 0)", "B = (5, 1)", "r = Segment(A, B)", "c: x^2 + y^2 = 4", "P = Intersect(r, c)", "s: x = 1", "p: y = x^2", "Q = Intersect(s, p)", "h: x^2 - y^2 = 1", "g: y = x + 1", "R = Intersect(g, h)", "D = (9, 0)", "e = Circle(D, 1)", "S = Intersect(c, e)", "o = Semicircle((-2, 0), (2, 0))", "T = Intersect(s, o)", "U = Intersect(r, c, 1)", "V = Intersect(s, g)"], "steps": [{"action": "reopen"}, {"action": "move", "label": "D", "x": 2.5, "y": 0.0}, {"action": "move", "label": "A", "x": -5.0, "y": 0.0}]},
     {"id": "saved-reopen-011", "script": ["f(x) = sin(x)", "g = SlowPlot(f)", "h = SlowPlot(x^2, 0)"], "steps": [{"action": "reopen"}, {"action": "reopen"}]},
     {"id": "saved-reopen-012", "script": ["f(x) = sin(x)", "g = SlowPlot(f)", "h = SlowPlot(x^2, 0)"], "steps": [{"action": "reopen"}, {"action": "set_number", "label": "a", "value": 0.5}]},
-    {"id": "saved-reopen-013", "script": ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = h(-8)"], "steps": [{"action": "reopen"}]}
+    {"id": "saved-reopen-013", "script": ["A = (0, 0)", "B = (2, 2)", "h = SlowPlot(Line(A, B), 0)", "v = h(-8)"], "steps": [{"action": "reopen"}]},
+    {"id": "saved-reopen-014", "script": ["l = First(Function({0, 4, 1, 2, 3, 4, 5}), 2)", "n = Length(Function({0, 2, 1, 3, 5}))"], "steps": [{"action": "reopen"}]}
   ]
 }

@@ -2162,6 +2162,8 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         return define_cartesian_curve(c, &label, args).map(|_| label);
     }
     if matches!(call.as_ref(), Some(("Function" | "$functionInterval", _))) {
+        // The command can make hidden objects with names of this kind itself.
+        let label = format!("\0function{}", c.len());
         return analysis::exec(c, &label, source)
             .ok_or("invalid Function argument")?
             .map(|_| label);
