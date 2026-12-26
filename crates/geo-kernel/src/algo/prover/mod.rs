@@ -1278,6 +1278,32 @@ mod tests {
     }
 
     #[test]
+    fn a_focal_ellipse_that_is_a_circle_is_translated_as_one() {
+        let same = "F = (0, 0)\nT = (0, 2)\nk = Ellipse(F, F, T)\nA = (-4, 1)\nB = (4, 1)\n\
+                    s = Line(A, B)\nP = Intersect(s, k, 1)\nQ = Intersect(s, k, 2)\n\
+                    M = Midpoint(P, Q)\nh = Line(F, M)\nR = Point(k)\nc = Circle(F, T)\n\
+                    d = Circle(F, R)\n";
+        for (statement, expected) in [
+            ("ArePerpendicular(h, s)", true),
+            ("AreEqual(c, d)", true),
+            ("T ∈ k", true),
+            ("AreEqual(T, R)", false),
+            ("A ∈ k", false),
+        ] {
+            let proved = outcome(&format!("{same}b = {statement}"), Question::Prove);
+            assert_eq!(matches!(proved, Outcome::True(_)), expected, "{statement}");
+            assert_eq!(proved == Outcome::False, !expected, "{statement}");
+        }
+        // Foci that are two points at one place.
+        let script = "F = (-2, 0)\nG = (-2, 0)\nT = (0, 2)\nk = Ellipse(F, G, T)\nA = (-4, 1)\n\
+                      B = (4, 1)\ns = Line(A, B)\nP = Intersect(s, k, 1)\nb = AreCollinear(A, B, P)";
+        assert_eq!(
+            outcome(script, Question::Details),
+            Outcome::True(vec!["AreEqual[F,G]".into()])
+        );
+    }
+
+    #[test]
     fn a_midpoint_or_bisector_of_a_segment_has_the_equations_of_its_ends() {
         let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nd = Segment(A, B)\ne = Segment(A, C)\n\
                       D = Midpoint(d)\nE = Midpoint(e)\nf = Line(D, E)\ng = Line(B, C)\n\

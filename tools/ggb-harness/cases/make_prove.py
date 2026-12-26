@@ -873,6 +873,41 @@ proof("longformula", TRI + ["D = Midpoint(B, C)", "s = Segment(A, B)", "t = Segm
                             "u = Segment(A, D)", "v = Segment(B, D)"],
       "s^2 + t^2 == 2u^2 + 2v^2")
 
+# An ellipse of two foci that are the same point is a circle.
+cases.topic("equalfoci")
+SECANT_LINE = ["A = (-4, 1)", "B = (4, 1)", "s = Line(A, B)"]
+OTHER_PROOF = [{"action": "append", "line": "b_{2} = AreCollinear(A, B, P)"},
+               {"action": "append", "line": "p_{2} = Prove(b_{2})"},
+               {"action": "append", "line": "q_{2} = ProveDetails(b_{2})"}]
+for curve, point in (("Ellipse", "(0, 2)"), ("Hyperbola", "(1.5, 0)")):
+    for focus in ("(-2, 0)", "(2, 0)"):
+        for index in ("", ", 1"):
+            if curve == "Hyperbola" and focus == "(-2, 0)" and not index:
+                continue
+            name = "P" if index else "P_{1}"
+            script = ["F = (-2, 0)", f"G = {focus}", f"T = {point}", f"k = {curve}(F, G, T)"
+                      ] + SECANT_LINE + [f"P = Intersect(s, k{index})"]
+            proof("equalfoci", script, f"AreCollinear(A, B, {name})",
+                  [mv("G", 1, 0), mv("G", -2, 0)] + (OTHER_PROOF if index else []))
+for moves in ([mv("G", -2, 0)], [mv("G", -2, 0), mv("G", 2, 0)]):
+    cases.case("equalfoci", ["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)"]
+               + SECANT_LINE + ["P = Intersect(s, k, 1)"], moves + OTHER_PROOF)
+SAME = ["F = (0, 0)", "T = (0, 2)", "k = Ellipse(F, F, T)"] + SECANT_LINE
+proof("equalfoci", SAME + ["P = Intersect(s, k, 1)"], "AreCollinear(A, B, P)")
+proof("equalfoci", SAME + ["P = Intersect(s, k, 1)", "Q = Intersect(s, k, 2)",
+                           "M = Midpoint(P, Q)", "h = Line(F, M)"], "ArePerpendicular(h, s)")
+proof("equalfoci", SAME + ["P = Point(k)", "c = Circle(F, T)", "d = Circle(F, P)"],
+      "AreEqual(c, d)")
+proof("equalfoci", SAME + ["P = Point(k)"], "AreEqual(T, P)")
+# The line goes through a point of the circle.
+SHARED = ["l = Line(A, T)", "P = Intersect(l, k, 2)"]
+proof("equalfoci", SAME + SHARED, "AreCollinear(A, T, P)")
+proof("equalfoci", SAME + SHARED, "AreEqual(T, P)")
+proof("equalfoci", SAME + ["l = Line(F, T)", "P = Intersect(l, k, 2)", "M = Midpoint(T, P)"],
+      "AreEqual(F, M)")
+proof("equalfoci", SAME, "T ∈ k")
+proof("equalfoci", SAME, "A ∈ k")
+
 # A segment that cancels out, a difference that is zero, and one segment alone.
 cases.topic("cancelled")
 for statement in ("s + t - s == u", "s + t - s == 2u", "s - s == 0", "s + t == s", "0 / s == 0",

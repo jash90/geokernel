@@ -1,0 +1,2136 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "prove-equalfoci-001",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (-2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k)",
+        "b = AreCollinear(A, B, P_{1})",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 0.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [66.59644256269407, 102.59644256269407, -410.3857702507762, 0.0, 33.29822128134703, -0.0],
+            "midpoint": [-0.5, 0.0],
+            "half_axes": [2.53224755112299, 2.040166086417569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -2.707194655014886, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 1.7071946550148867, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 0.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-002",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (-2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "b = AreCollinear(A, B, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [66.59644256269407, 102.59644256269407, -410.3857702507762, 0.0, 33.29822128134703, -0.0],
+            "midpoint": [-0.5, 0.0],
+            "half_axes": [2.53224755112299, 2.040166086417569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.707194655014886, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-003",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k)",
+        "b = AreCollinear(A, B, P_{1})",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 2.4494897427831788, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [66.59644256269407, 102.59644256269407, -410.3857702507762, 0.0, 33.29822128134703, -0.0],
+            "midpoint": [-0.5, 0.0],
+            "half_axes": [2.53224755112299, 2.040166086417569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -2.707194655014886, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 1.7071946550148867, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 0.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-004",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "b = AreCollinear(A, B, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [66.59644256269407, 102.59644256269407, -410.3857702507762, 0.0, 33.29822128134703, -0.0],
+            "midpoint": [-0.5, 0.0],
+            "half_axes": [2.53224755112299, 2.040166086417569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.707194655014886, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-005",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (-2, 0)",
+        "T = (1.5, 0)",
+        "k = Hyperbola(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "b = AreCollinear(A, B, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 36.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false },
+          "p_{2}": { "type": "boolean", "defined": false }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false },
+          "p_{2}": { "type": "boolean", "defined": false },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-006",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (1.5, 0)",
+        "k = Hyperbola(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k)",
+        "b = AreCollinear(A, B, P_{1})",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": 1.880349511584026, "y": 1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": -1.880349511584026, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 36.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": false },
+          "P_{2}": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P_{1}": { "type": "point", "defined": false },
+          "P_{2}": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-007",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (1.5, 0)",
+        "k = Hyperbola(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "b = AreCollinear(A, B, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": 1.880349511584026, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 36.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": { "type": "conic", "defined": false },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          },
+          "b_{2}": { "type": "boolean", "defined": true, "value": false },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-008",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-009",
+      "group": "prove",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": -2.0, "y": 0.0 },
+        { "action": "move", "label": "G", "x": 2.0, "y": 0.0 },
+        { "action": "append", "line": "b_{2} = AreCollinear(A, B, P)" },
+        { "action": "append", "line": "p_{2} = Prove(b_{2})" },
+        { "action": "append", "line": "q_{2} = ProveDetails(b_{2})" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [128.00000000000003, 128.00000000000003, -512.0000000000003, -0.0, 256.00000000000006, -0.0],
+            "midpoint": [-2.0, 0.0],
+            "half_axes": [2.8284271247461903, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -4.645751311064591, "y": 1.0 }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -2.449489742783179, "y": 1.0 },
+          "b_{2}": { "type": "boolean", "defined": true, "value": true },
+          "p_{2}": { "type": "boolean", "defined": true, "value": true },
+          "q_{2}": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,G]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-010",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "b = AreCollinear(A, B, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -1.7320508075688772, "y": 1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-011",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Intersect(s, k, 1)",
+        "Q = Intersect(s, k, 2)",
+        "M = Midpoint(P, Q)",
+        "h = Line(F, M)",
+        "b = ArePerpendicular(h, s)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -1.7320508075688772, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.7320508075688774, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 1.1102230246251565E-16, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 1.1102230246251565E-16, "c": 0.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-012",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Point(k)",
+        "c = Circle(F, T)",
+        "d = Circle(F, P)",
+        "b = AreEqual(c, d)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "d": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-013",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "P = Point(k)",
+        "b = AreEqual(T, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-014",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "l = Line(A, T)",
+        "P = Intersect(l, k, 2)",
+        "b = AreCollinear(A, T, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 4.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -0.9411764705882353, "y": 1.7647058823529411 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-015",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "l = Line(A, T)",
+        "P = Intersect(l, k, 2)",
+        "b = AreEqual(T, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 4.0, "c": -8.0 },
+          "P": { "type": "point", "defined": true, "x": -0.9411764705882353, "y": 1.7647058823529411 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-016",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "l = Line(F, T)",
+        "P = Intersect(l, k, 2)",
+        "M = Midpoint(T, P)",
+        "b = AreEqual(F, M)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "l": { "type": "line", "defined": true, "a": -2.0, "b": 0.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-017",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "b = T ∈ k",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[F,T]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-equalfoci-018",
+      "group": "prove",
+      "script": [
+        "F = (0, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, F, T)",
+        "A = (-4, 1)",
+        "B = (4, 1)",
+        "s = Line(A, B)",
+        "b = A ∈ k",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [64.0, 64.0, -256.0, -0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -8.0 },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

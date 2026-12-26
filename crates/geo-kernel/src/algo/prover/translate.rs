@@ -63,6 +63,8 @@ const MAX_CACHED_INTERSECTIONS: usize = 4096;
 
 #[derive(Clone, Copy)]
 enum IntersectionConstraint {
+    /// Translated with the equations of the conic, not those of a circle.
+    General,
     None,
     DistinctOutput(Id),
     ExcludedPoint(Id),
@@ -274,6 +276,17 @@ impl System {
         self.circle_vars.get(&id).copied()
     }
 
+    /// The variables of a circle, or of an ellipse with one point as both
+    /// foci, that is a circle at present.
+    fn present_circle(&self, c: &Construction, id: Id) -> Option<[usize; 4]> {
+        self.circle(id).filter(|_| {
+            proper_circle(c, id)
+                || c.kind(id) == Kind::Conic
+                    && c.conic(id)
+                        .is_some_and(|conic| conic.ty == ConicType::Circle)
+        })
+    }
+
     /// Adds the variables and equations of one predecessor.
     fn object(
         &mut self,
@@ -361,18 +374,18 @@ impl System {
             Def::IntersectLineConic(d) if self.focal_conics.contains_key(&d.conic) => {
                 // The adapter is cached per output and read before the
                 // conic's current type is checked.
-                let cached = intersections.constraints.contains_key(&id);
-                if !cached {
-                    match c.conic(d.conic)?.ty {
-                        ConicType::Ellipse | ConicType::Hyperbola => {}
-                        // Read through polynomials of those types.
-                        ConicType::Circle | ConicType::Parabola => return None,
-                        // Any other current type makes the reference's
-                        // adapter throw: the proof is unknown.
-                        _ => {
-                            self.unknown = true;
-                            return None;
-                        }
+                let cached = intersections.constraints.get(&id).map(|&(_, way)| way);
+                match (cached, c.conic(d.conic)?.ty) {
+                    (Some(IntersectionConstraint::General), _)
+                    | (None, ConicType::Ellipse | ConicType::Hyperbola | ConicType::Parabola) => {}
+                    (Some(_), _) | (None, ConicType::Circle) => {
+                        return self.circle_intersection(c, id, budget, intersections)
+                    }
+                    // Any other current type makes the reference's adapter
+                    // throw: the proof is unknown.
+                    _ => {
+                        self.unknown = true;
+                        return None;
                     }
                 }
                 // AlgoIntersectLineConic puts the intersection in the place
@@ -382,8 +395,8 @@ impl System {
                 let [_, _, d1, d2, e1, e2] = self.focal_conics[&d.conic];
                 self.add_focal_conic_equations(c, d.conic, [p[0], p[1], d1, d2, e1, e2], budget)?;
                 self.add(collinear(p, [a, b], [x, y], budget)?);
-                if !cached {
-                    intersections.insert(id, IntersectionConstraint::None)?;
+                if cached.is_none() {
+                    intersections.insert(id, IntersectionConstraint::General)?;
                 }
                 self.point_vars.insert(id, p);
             }
@@ -460,11 +473,19 @@ impl System {
                     self.add(equation);
                 }
             }
-            Def::GeneralConic(GeneralConicDef::FociPoint { f1, f2, .. }) => {
-                // Equal foci are a circle for the reference, which has no
-                // polynomials for it here.
-                if self.point(f1)? == self.point(f2)? {
-                    return None;
+            Def::GeneralConic(GeneralConicDef::FociPoint {
+                f1,
+                f2,
+                through,
+                hyperbola,
+            }) => {
+                // An ellipse with one point as both foci is a circle for the
+                // reference.
+                let center @ [ox, oy] = self.point(f1)?;
+                if center == self.point(f2)? {
+                    let [x, y] = self.point(through).filter(|_| !hyperbola)?;
+                    self.circle_vars.insert(id, [ox, oy, x, y]);
+                    return Some(());
                 }
                 let vars = [
                     self.new_var(false)?,
@@ -485,8 +506,7 @@ impl System {
                     // A point on a line keeps the second free point free
                     // (`ProverBotanasMethod.setHypotheses`).
                     self.fixed_coordinates = 2;
-                } else if proper_circle(c, path) {
-                    let k = self.circle(path)?;
+                } else if let Some(k) = self.present_circle(c, path) {
                     self.add(equidistant([k[2], k[3]], [k[0], k[1]], [x, y], budget)?);
                 } else if self.parabola_feet.contains_key(&path) {
                     let foot = [self.new_var(false)?, self.new_var(false)?];
@@ -657,7 +677,7 @@ impl System {
         budget: &Budget,
         intersections: &mut IntersectionTranslations,
     ) -> Option<()> {
-        let ([first, second], indexed) = symbolic_intersection(c, id)?;
+        let ([first, second], indexed) = circle_output(c, id)?;
         let two_circles = c.kind(first) == Kind::Circle;
         let cached = intersections
             .constraints
@@ -666,7 +686,7 @@ impl System {
         // GeoConicND.isCircle reads the retained type even when undefined.
         let is_circle = |id| {
             proper_circle(c, id)
-                || c.circle_record(id)
+                || (c.circle_record(id).or_else(|| c.conic(id)))
                     .is_some_and(|conic| conic.ty == ConicType::Circle)
         };
         if cached.is_none() {
@@ -694,7 +714,12 @@ impl System {
             let [a, b, x, y] = self.line(first)?;
             self.add(collinear([a, b], [x, y], p, budget)?);
         }
-        let [a, b, x, y] = self.circle(second)?;
+        // Of a focal conic that is a circle at present the reference reads
+        // the first four variables as those of a circle.
+        let [a, b, x, y] = match self.focal_conics.get(&second) {
+            Some(&[a, b, x, y, ..]) => [a, b, x, y],
+            None => self.circle(second)?,
+        };
         self.add(equidistant([x, y], [a, b], p, budget)?);
 
         let constraint = match cached {
@@ -713,7 +738,7 @@ impl System {
             }
         };
         match constraint {
-            IntersectionConstraint::None => {}
+            IntersectionConstraint::General | IntersectionConstraint::None => {}
             IntersectionConstraint::DistinctOutput(other) => {
                 if let Some(q) = self.point(other) {
                     self.add_distinct(p, q, budget)?;
@@ -874,7 +899,7 @@ impl System {
                     let [ax, ay, bx, by] = self.line(path)?;
                     collinear(point, [ax, ay], [bx, by], budget)?
                 }
-                Kind::Circle | Kind::Conic if proper_circle(c, path) => {
+                Kind::Circle | Kind::Conic if self.present_circle(c, path).is_some() => {
                     let [ox, oy, rx, ry] = self.circle(path)?;
                     equidistant(point, [ox, oy], [rx, ry], budget)?
                 }
@@ -1334,7 +1359,8 @@ fn drawn_through(c: &Construction, object: Id) -> Vec<Id> {
             vec![p, q]
         }
         Def::Perpendicular { through, .. } | Def::Parallel { through, .. } => vec![through],
-        Def::CircleThrough { through, .. } => vec![through],
+        Def::CircleThrough { through, .. }
+        | Def::GeneralConic(GeneralConicDef::FociPoint { through, .. }) => vec![through],
         Def::Conic(ConicDef::ThroughThree(p, q, r)) => vec![p, q, r],
         _ => Vec::new(),
     }
@@ -1360,12 +1386,20 @@ fn on_by_construction(c: &Construction, point: Id, object: Id) -> bool {
 }
 
 pub(crate) fn symbolic_intersection(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
+    let of_conic =
+        matches!(c.def(id), Def::IntersectLineConic(d) if c.kind(d.conic) == Kind::Conic);
+    circle_output(c, id).filter(|_| !of_conic)
+}
+
+/// An output of a line or circle and a circle, or a conic that may be a
+/// circle at present: the pair, and whether it was asked for by its index.
+fn circle_output(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
     let (pair, output) = match c.def(id) {
         Def::IntersectLineCircle { line, circle, .. } => return Some(([line, circle], true)),
         Def::IntersectCircles { c1, c2, .. } => return Some(([c1, c2], true)),
         Def::IntersectLineConic(d)
             if matches!(c.kind(d.line), Kind::Line | Kind::Segment | Kind::Ray)
-                && c.kind(d.conic) == Kind::Circle =>
+                && matches!(c.kind(d.conic), Kind::Circle | Kind::Conic) =>
         {
             ([d.line, d.conic], d.output)
         }
@@ -1398,7 +1432,7 @@ fn intersection_constraint(
     let mut labelled = false;
     let mut earlier = None;
     for other in c.children(first).filter(|&other| other != id) {
-        if let Some((pair, other_indexed)) = symbolic_intersection(c, other) {
+        if let Some((pair, other_indexed)) = circle_output(c, other) {
             if pair == [first, second] || pair == [second, first] {
                 labelled |= !other_indexed
                     && intersections
@@ -1446,8 +1480,7 @@ pub(crate) fn shared_point(
     let mut shared = candidates.filter(|&p| {
         c.proof_rank(p) < before
             && c.kind(p) == Kind::Point
-            && !symbolic_intersection(c, p)
-                .is_some_and(|(pair, _)| pair == [a, b] || pair == [b, a])
+            && !circle_output(c, p).is_some_and(|(pair, _)| pair == [a, b] || pair == [b, a])
             && on_by_construction(c, p, a)
             && on_by_construction(c, p, b)
     });
