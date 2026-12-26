@@ -2911,6 +2911,11 @@ fn define_geometry(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     if let Some(result) = intersect::exec_selected(c, name, rhs) {
         return result;
     }
+    if let Some(("LocusEquation" | "Envelope", _)) = split_call(rhs) {
+        if let Some(result) = crate::expr::equation::implicit::command(c, name, rhs) {
+            return result.map(Some);
+        }
+    }
     if let Some(result) = define_vector_call(c, name, rhs) {
         return result;
     }

@@ -36,7 +36,7 @@ fn definition(wb: &Workbench, label: &str) -> String {
 
 /// `line` defines `w` or `W`, and reads the object `input`.
 fn check(script: &str, line: &str, input: &str) {
-    let label = line.split([' ', '(']).next().unwrap();
+    let label = line.split([' ', '(', ':']).next().unwrap();
     let mut wb = Workbench::from_script(script).unwrap();
     let before = objects(&wb);
     wb.run_line(line)
@@ -244,6 +244,33 @@ fn a_list_takes_no_sliders_and_buttons() {
         "w = {Button(\"a\")}",
         "w = {InputBox()}",
         "w = {Focus(nothing)}",
+    ] {
+        assert!(wb.run_line(line).is_err(), "{line}");
+        assert_eq!(objects(&wb), before, "{line}");
+    }
+}
+
+#[test]
+fn a_locus_equation_of_unnamed_operands() {
+    let script = "A = (-3, -1)\nB = (3, 1)\ng = Line(A, B)\nP = Point(g)\nQ = (1, 2)\n";
+    for line in [
+        "w = LocusEquation(Midpoint(P, Q), P)",
+        "w = LocusEquation(Locus(Midpoint(P, Q), P))",
+        "w = LocusEquation(Distance(A, Q) == Distance(B, Q), Q)",
+        "w = Envelope(PerpendicularBisector(P, Q), P)",
+        "w = Envelope(Line(P, Q), P)",
+    ] {
+        check(script, line, "Q");
+    }
+    let mut wb = Workbench::from_script(script).unwrap();
+    let before = objects(&wb);
+    for line in [
+        "w = LocusEquation(Distance(P, Q), P)",
+        "w = LocusEquation(3, P)",
+        "w = LocusEquation(Locus(Midpoint(P, Q), P), P)",
+        "w = Envelope(Midpoint(P, Q), P)",
+        "w = Envelope(Line(P, Q))",
+        "w = Envelope(Line(P, nothing), P)",
     ] {
         assert!(wb.run_line(line).is_err(), "{line}");
         assert_eq!(objects(&wb), before, "{line}");
