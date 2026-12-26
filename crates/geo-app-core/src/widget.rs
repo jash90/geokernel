@@ -46,8 +46,8 @@ const MIN_HEIGHT: f64 = 24.0;
 /// The most characters of a plain caption that a button is measured and
 /// painted with.
 const MAX_DRAWN_CAPTION: usize = 4096;
-/// The most formulas of buttons whose sizes are kept.
-const MAX_KEPT_FORMULAS: usize = 256;
+/// The most formulas of buttons and input boxes whose sizes are kept.
+const MAX_KEPT_FORMULAS: usize = 2048;
 /// A hostile file must not ask for a font larger than the window.
 const MAX_MULTIPLIER: f64 = 20.0;
 
