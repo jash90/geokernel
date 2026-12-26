@@ -5260,21 +5260,10 @@ impl Construction {
     /// depends on it is recomputed. `None` for an unknown id.
     pub fn set_undefined_until_computed(&mut self, id: Id) -> Option<usize> {
         *self.values.get_mut(id.0)? = Value::Undefined;
-        Some(self.propagate(id))
-    }
-
-    /// Takes `set_undefined_until_computed` back.
-    pub(crate) fn compute_undefined(&mut self, id: Id) {
-        if let Def::Equation(d) = self.defs[id.0] {
-            // The sweep passes over an equation with the same coefficients.
-            self.values[id.0] = expr::equation::current(self, d);
-            self.propagate(id);
-            return;
+        if let Some(slot) = self.conic_slot(id.0) {
+            self.conics[slot].1.defined = false;
         }
-        let mut dirty = std::mem::take(&mut self.dirty);
-        dirty.fit(self.len());
-        dirty.insert(self.evaluation_rank(id));
-        self.propagate_dirty(dirty, 0);
+        Some(self.propagate(id))
     }
 
     pub(crate) fn assigned_function(&self, id: Id) -> Option<&expr::Entry> {
@@ -7992,7 +7981,7 @@ impl Construction {
     /// Whether `id` is a Boolean function of one variable
     /// (`GeoFunction.isBooleanFunction`), which has no graph.
     pub fn is_boolean_function(&self, id: Id) -> bool {
-        expr::inequality::line_inequality(self, id).is_some()
+        expr::inequality::boolean_function(self, id).is_some()
     }
 
     /// `Some(of_y)` for a Boolean function of one variable whose region the

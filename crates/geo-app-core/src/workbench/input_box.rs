@@ -2,8 +2,8 @@
 // Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
 
 use super::{Def, Id, Kind, Workbench};
-use geo_kernel::algo::path::PathDef;
-use geo_kernel::script::{find_top_level, text::literal};
+use geo_kernel::algo::{path::PathDef, point::CoordMode};
+use geo_kernel::script::{find_top_level, saved::Property, text::literal};
 
 impl Workbench {
     /// Takes the text typed in an input box (`GeoInputBox.updateLinkedGeo`):
@@ -57,13 +57,7 @@ impl Workbench {
             // object and with it the box, which saves its text with the
             // formula of the symbolic editor only.
             let keep = !circular && (independent || formula_editor);
-            // A blank text keeps an equation undefined (the journal cannot
-            // write an empty one).
-            let equation = is_equation(kind);
-            let mut input = result
-                .is_err()
-                .then_some(if keep { source } else { " " })
-                .filter(|_| keep || equation);
+            let mut input = (result.is_err() && keep).then_some(source);
             if result.is_err() {
                 w.make_input_undefined(&linked);
                 // an undefined Boolean is false
@@ -88,38 +82,50 @@ impl Workbench {
     }
 
     fn set_input_box_draft(&mut self, label: String, input: Option<String>) -> Result<(), String> {
-        let property = geo_kernel::script::saved::Property::InputBoxDraft { label, input };
-        self.note_change();
-        property.apply(&mut self.construction)?;
-        self.log.record_saved_property(property);
-        self.version += 1;
-        Ok(())
+        self.save_property(Property::InputBoxDraft { label, input })
     }
 
     /// `makeGeoIndependent` and `SetValue(linked, ?)` after a wrong text.
     fn make_input_undefined(&mut self, label: &str) {
         let c = self.construction();
         let Some(id) = c.id(label) else { return };
-        let line = match c.kind(id) {
+        let kind = c.kind(id);
+        let boolean = c.is_boolean_function(id);
+        let line = match kind {
             // an undefined object of the same kind: the box shows no text
             Kind::List => format!("{label} = If(false, {{}})"),
             Kind::Angle => format!("{label} = ?°"),
             Kind::Number => format!("{label} = ?"),
-            Kind::Point => format!("{label} = $point(?, ?)"),
-            Kind::Vector => format!("{label} = $vector(?, ?)"),
+            Kind::Point if c.coordinate_mode(id) == Some(CoordMode::Complex) => {
+                format!("{label} = $point(?, ?)")
+            }
+            // it stays a free one, which can be moved
+            Kind::Point => format!("{label} = $point(0, 0)"),
+            Kind::Vector => format!("{label} = $vector(0, 0)"),
             Kind::Boolean => format!("{label} = $checkBox(false, _)"),
             Kind::Function | Kind::FunctionNVar => {
                 let variables = c.function_variable(id).unwrap_or("x");
-                format!("{label}({variables}) = ?")
+                // it stays a Boolean function
+                let compared = if boolean {
+                    format!(" < {variables}")
+                } else {
+                    String::new()
+                };
+                format!("{label}({variables}) = ?{compared}")
             }
-            // The text kept in the box makes an equation undefined.
-            _ if !c.reads(id).is_empty() => match equation_of_value(c, c.kind(id), id) {
+            _ => match equation_of_value(c, kind, id).filter(|_| !c.reads(id).is_empty()) {
                 Some(equation) => format!("{label}: {equation}"),
-                None => return,
+                None => String::new(),
             },
-            _ => return,
         };
-        let _ = self.replace_definition(&line, c.kind(id), None);
+        let defined = boolean || line.is_empty() || is_equation(kind) || line.ends_with("(0, 0)");
+        if !line.is_empty() {
+            let _ = self.replace_definition(&line, kind, None);
+        }
+        if defined {
+            let label = label.to_owned();
+            let _ = self.save_property(Property::UndefinedValue { label });
+        }
     }
 
     /// Reads the text of an input box as a new definition of the linked
@@ -229,6 +235,10 @@ impl Workbench {
             _ => source,
         };
         let c = self.construction();
+        if source == "?" && (is_equation(kind) || c.is_boolean_function(link)) {
+            self.make_input_undefined(&label);
+            return Ok(());
+        }
         let line = match kind {
             Kind::Function | Kind::FunctionNVar => {
                 let variables = c.function_variable(link).unwrap_or("x");
@@ -259,6 +269,13 @@ impl Workbench {
         let notice = self.notice.clone();
         let result = self.outside_tool_use(|w| {
             let refused = || "this definition cannot be replaced in place".to_owned();
+            // a free equation takes the coefficients and stays where it is
+            if is_equation(kind) && w.takes_equation_value(line) {
+                let marker = geo_kernel::script::EQUATION_VALUE;
+                if w.define(&format!("{line} {marker}")).is_ok() {
+                    return Ok(());
+                }
+            }
             if kind == Kind::Line && w.redefine_by_replay(line, refused()).is_ok() {
                 return Ok(());
             }
@@ -270,6 +287,17 @@ impl Workbench {
             self.notice = notice;
         }
         result
+    }
+
+    /// Whether `line` gives a free equation another one without objects.
+    fn takes_equation_value(&self, line: &str) -> bool {
+        let c = &self.construction;
+        line.split_once(':').is_some_and(|(label, equation)| {
+            c.id(label).is_some_and(|id| c.reads(id).is_empty())
+                && geo_kernel::expr::expression_names(equation)
+                    .into_iter()
+                    .all(|name| c.resolve_label(name).is_none())
+        })
     }
 
     fn replace_input(&mut self, field: Id, kind: Kind, line: String) -> Result<(), String> {
@@ -306,8 +334,7 @@ impl Workbench {
     }
 }
 
-/// The kinds without an undefined form: the text a box keeps makes them
-/// undefined.
+/// The kinds that an equation defines.
 fn is_equation(kind: Kind) -> bool {
     matches!(
         kind,

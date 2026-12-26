@@ -15,6 +15,17 @@ fn enter(w: &mut Workbench, text: &str) -> Result<(), String> {
     w.submit_input_box(id, text)
 }
 
+fn restored(w: &Workbench) -> Workbench {
+    let mut again = Workbench::default();
+    again.restore_text(&w.snapshot_text()).unwrap();
+    again
+}
+
+fn shown(w: &Workbench) -> String {
+    let c = w.construction();
+    c.input_box_value_text(c.id("p").unwrap()).into_owned()
+}
+
 /// The document `lines` with the plain and the symbolic box `p` of `link`.
 fn both(lines: &str, link: &str) -> [(bool, Workbench); 2] {
     [false, true].map(|symbolic| {
@@ -94,7 +105,135 @@ fn a_number_typed_for_an_angle_is_in_degrees() {
                 panic!("{text}");
             };
             let degrees = if formula { symbolic } else { plain };
-            assert!((angle.to_degrees() - degrees).abs() < 1e-9, "{text} {angle}");
+            assert!(
+                (angle.to_degrees() - degrees).abs() < 1e-9,
+                "{text} {angle}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_boolean_function_and_a_point_come_back_after_a_wrong_text() {
+    for (_, mut w) in both("k(x) = x > 2", "k") {
+        for text in ["2 +", "?"] {
+            let _ = enter(&mut w, text);
+            assert_eq!(value(&w, "k"), Value::Undefined);
+            let mut again = reopened(&w);
+            for w in [&mut w, &mut again] {
+                enter(w, "x > 3").unwrap();
+                let c = w.construction();
+                let k = c.id("k").unwrap();
+                assert_eq!(
+                    [3.0, 4.0].map(|x| c.function_value(k, x)),
+                    [Some(0.0), Some(1.0)]
+                );
+            }
+        }
+    }
+    for (_, mut w) in both("P = (1, 2)\nR = P + (1, 1)", "P") {
+        for text in ["2 +", "x"] {
+            assert!(enter(&mut w, text).is_err());
+            assert_eq!([value(&w, "P"), value(&w, "R")], [Value::Undefined; 2]);
+            let mut again = reopened(&w);
+            for w in [&mut w, &mut again] {
+                let point = w.construction().id("P").unwrap();
+                assert!(w.move_point(point, 4.0, 5.0));
+                assert_eq!(value(w, "R"), Value::Point { x: 5.0, y: 6.0 });
+            }
+        }
+        assert!(enter(&mut w, "2 +").is_err());
+        w.run_line("SetValue(P, (8, 9))").unwrap();
+        assert_eq!(value(&w, "R"), Value::Point { x: 9.0, y: 10.0 });
+        assert!(enter(&mut w, "2 +").is_err());
+        enter(&mut w, "(0, 0)").unwrap();
+        assert_eq!(value(&w, "R"), Value::Point { x: 1.0, y: 1.0 });
+    }
+}
+
+#[test]
+fn an_equation_stays_undefined_until_it_gets_a_new_one() {
+    for (start, same, other) in [
+        ("g: y = x", "y = x", "x = 3"),
+        ("g: x^2 + y^2 = 4", "x^2 + y^2 = 4", "x^2 + y^2 = 9"),
+        ("g: x^3 + y^3 = 1", "x^3 + y^3 = 1", "x^3 + y^3 = 8"),
+    ] {
+        // `AlgoIntersectImplicitpolyParametric` keeps its last points
+        let keeps = start.contains("^3");
+        for (_, w) in both(&format!("{start}\nr = Intersect(g, xAxis)"), "g") {
+            let defined = |w: &Workbench| {
+                let c = w.construction();
+                let reader = c.id("r").or(c.id("r_{1}")).unwrap();
+                [c.id("g").unwrap(), reader].map(|id| c.value(id).is_defined())
+            };
+            let wrong = |text| {
+                let mut w = restored(&w);
+                let _ = enter(&mut w, text);
+                assert_eq!(defined(&w), [false, keeps], "{start} {text}");
+                w
+            };
+            for text in ["2 +", ""] {
+                let mut w = wrong(text);
+                let mut again = restored(&w);
+                assert_eq!(defined(&again), [false, keeps], "{start} {text}");
+                enter(&mut again, same).unwrap();
+                assert_eq!(defined(&again), [true; 2], "{start} {same}");
+                w.run_line("Delete(p)").unwrap();
+                assert_eq!(defined(&w), [false, keeps], "{start} {text}");
+                assert!(w.undo());
+                w.run_line(&format!("g: {other}")).unwrap();
+                assert_eq!(defined(&w), [true; 2], "{start} {other}");
+                assert!(!shown(&w).is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn what_reads_an_undefined_conic_is_undefined() {
+    let lines = "c: x^2 + y^2 = 4\nI = Intersect(c, xAxis)\nP = Point(c)\nt = Tangent((5, 5), c)\n\
+        w = Mirror(c, (1, 1))\nd = Distance((9, 9), c)\nR = Radius(c)\nM = Center(c)";
+    for (_, mut w) in both(lines, "c") {
+        let defined = |w: &Workbench| -> Vec<String> {
+            let c = w.construction();
+            let read = |id: &Id| c.reads(*id).iter().any(|&from| c.label(from) == "c");
+            c.ids()
+                .filter(|id| c.label(*id) != "p" && read(id) && c.value(*id).is_defined())
+                .map(|id| c.label(id).to_owned())
+                .collect()
+        };
+        let all = defined(&w);
+        assert!(all.len() >= 9, "{all:?}");
+        assert!(enter(&mut w, "x^2 +").is_err());
+        // `AlgoRadius` asks for the type only
+        assert_eq!(defined(&w), ["R"]);
+        enter(&mut w, "x^2 + y^2 = 4").unwrap();
+        assert_eq!(defined(&w), all);
+    }
+}
+
+#[test]
+fn an_equation_without_objects_is_taken_in_place() {
+    for (start, moved, last) in [
+        ("g: y = 3", "\"y = \" + x(A) + \"x\"", "y = b x"),
+        ("g: x^3 + y^3 = 1", "\"x^3 + y^3 = \" + x(A)", "x^3 + y^3 = b"),
+    ] {
+        for (_, mut w) in both(&format!("b = 2\nA = (1, 1)\n{start}"), "g") {
+            let id = w.construction().id("A").unwrap();
+            w.attach_script("A", "update", &format!("SetValue(p, {moved})"))
+                .unwrap();
+            w.set_scripts_allowed(true);
+            w.begin_drag(Some(id));
+            for step in 1..=10 {
+                let x = 1.0 + f64::from(step) / 5.0;
+                assert!(w.drag_point(id, x, x), "{start} {step}");
+            }
+            w.end_drag(Some(id), true);
+            assert_eq!(value(&w, "A"), Value::Point { x: 3.0, y: 3.0 });
+            // the place of the first definition is still free for another
+            enter(&mut w, last).unwrap();
+            let c = w.construction();
+            assert_eq!(c.reads(c.id("g").unwrap()), [c.id("b").unwrap()]);
         }
     }
 }

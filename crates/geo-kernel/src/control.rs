@@ -667,21 +667,16 @@ impl Construction {
             .attributes
             .iter()
             .find_map(|[name, text]| (name == "eval").then_some(text.as_str()))
-            // `submit_input_box`: an undefined equation without a text
-            .filter(|text| *text != " ")
     }
 
-    /// Whether the definition of `id` is an equation or makes one: it has no
-    /// undefined form but the text an input box keeps.
-    fn is_equation(&self, id: Id) -> bool {
-        matches!(
-            self.kind(id),
-            Kind::Line | Kind::Conic | Kind::Circle | Kind::ImplicitCurve
-        )
-    }
-
-    fn is_emptied_equation(&self, id: Id) -> bool {
-        self.is_equation(id) && !self.value(id).is_defined() && self.reads(id).is_empty()
+    /// Whether `set_undefined_until_computed` emptied `id`, whose definition
+    /// still has a text.
+    fn is_emptied(&self, id: Id) -> bool {
+        let emptied = match self.kind(id) {
+            Kind::Line | Kind::Conic | Kind::Circle | Kind::ImplicitCurve => true,
+            _ => self.is_boolean_function(id),
+        };
+        emptied && !self.value(id).is_defined() && self.reads(id).is_empty()
     }
 
     /// The formula that `LaTeX(box)` gives and a symbolic box shows at rest
@@ -697,7 +692,7 @@ impl Construction {
         if kind == Kind::Text {
             return formula::text_formula(self.text(link).unwrap_or_default());
         }
-        if self.is_emptied_equation(link) {
+        if self.is_emptied(link) {
             return String::new();
         }
         let def = self.def(link);
@@ -750,21 +745,11 @@ impl Construction {
         if input.is_some_and(|text| text.char_indices().nth(16_384).is_some()) {
             return Err("the input box entry exceeds 16,384 characters".into());
         }
-        let link = self
-            .input_box_link(id)
+        self.input_box_link(id)
             .ok_or("the input box has no linked object")?;
         let mut style = self.appearance(id).clone();
-        let mut cleared = false;
         if let Some(tags) = &mut style.saved_tags {
-            tags.tags.retain(|tag| {
-                let draft = tag.name == "tempUserInput";
-                cleared |= draft;
-                !draft
-            });
-        }
-        if input.is_none() && cleared && self.is_equation(link) && !self.value(link).is_defined() {
-            // The text alone made the equation undefined.
-            self.compute_undefined(link);
+            tags.tags.retain(|tag| tag.name != "tempUserInput");
         }
         if let Some(input) = input {
             let input = input.replace("{?}", "{}");
@@ -777,9 +762,6 @@ impl Construction {
                 attributes: vec![["eval".into(), input.clone()], ["display".into(), input]],
                 children: Vec::new(),
             });
-            if self.value(link).is_defined() {
-                self.set_undefined_until_computed(link);
-            }
         }
         self.set_appearance(id, style)?;
         self.propagate(id);
@@ -799,7 +781,7 @@ impl Construction {
             return self.text(link).unwrap_or_default().into();
         }
         let symbolic = self.symbolic_mode(id);
-        if self.is_emptied_equation(link) {
+        if self.is_emptied(link) {
             return "".into();
         }
         let def = self.def(link);
