@@ -1735,6 +1735,7 @@ impl Fraction {
         let mut poly = self.numerator;
         let mut scale = constant_value(&self.scale)?;
         let mut denominator = false;
+        let quotient = !self.factors.is_empty();
         if poly.is_zero() {
             scale = 1;
         } else {
@@ -1760,7 +1761,14 @@ impl Fraction {
                 }
             }
         }
-        if scale < 0 {
+        // The elimination of a formula with a segment in a denominator leaves
+        // a positive sign, also when the denominator cancels.
+        let negative = if quotient {
+            (poly.terms.first()).is_some_and(|(_, k)| k.is_negative())
+        } else {
+            scale < 0
+        };
+        if negative {
             poly = poly.neg();
         }
         let fractional = poly.content().to_i128()? % scale != 0;
@@ -1778,6 +1786,16 @@ fn constant_value(p: &Poly) -> Option<i128> {
         [] => Some(0),
         [(m, k)] if m.is_one() => k.to_i128(),
         _ => None,
+    }
+}
+
+/// Whether two parts of a formula are written the same.
+fn same_tree(nodes: &[Node], a: u32, b: u32) -> bool {
+    match (nodes[a as usize], nodes[b as usize]) {
+        (Node::Bin(p, a, b), Node::Bin(q, c, d)) => {
+            p == q && same_tree(nodes, a, c) && same_tree(nodes, b, d)
+        }
+        (m, n) => m == n,
     }
 }
 
@@ -1853,6 +1871,8 @@ impl FormulaReader<'_> {
             Node::Num(v) => Fraction::decimal(v),
             Node::MinusOne => Some(Fraction::new(Poly::constant(-1))),
             Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul | Bin::Div), a, b) => {
+                // The reference's CAS reads `u / u` as 1 at once.
+                let one = op == Bin::Div && same_tree(&expr.nodes, a, b);
                 let a = self.read((expr, a), replaced, depth + 1)?;
                 let b = self.read((expr, b), replaced, depth + 1)?;
                 match op {
@@ -1863,6 +1883,7 @@ impl FormulaReader<'_> {
                         self.unknown = true;
                         None
                     }
+                    _ if one => Some(Fraction::new(Poly::constant(1))),
                     _ => a.mul(&b.inverse(budget)?, budget),
                 }
             }

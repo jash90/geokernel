@@ -1030,6 +1030,27 @@ for statement in ("s + t^4 == s", "s == s + t^4", "s + 2t^3 == s", "s + t^5 == s
     proof("onesegment", HALF, statement)
 proof("onesegment", FOURTH, "s + t + u + v == s + t + u")
 proof("onesegment", FOURTH, "s + t + u == s + t + u + v")
+# A denominator with a minus sign gives the power its sign.
+for statement in ("s + t^4 / (-2t) == s", "s - t^4 / (-2t) == s", "s - t^3 / 2 == s",
+                  "s + t^3 / 2 == s", "s + t^3 (s - u) / (u - s) == s",
+                  "s + t^3 (s - t) / (t - s) == s", "s - t^3 (s - t) / (t - s) == s",
+                  "s - t^4 / (2t) == s", "s + t^4 / (2t) == s", "s - t^4 / t == s",
+                  "s + t^4 / (-t) == s", "s - t^3 (s - t) / (s - t) == s",
+                  "s - t^3 (t - s) / (t - s) == s", "s + t^3 / (-2) == s", "s - t^3 / (-2) == s",
+                  "s + (-t^4) / (2t) == s", "s + (-2t^3) / 4 == s", "s == s + t^4 / (2t)"):
+    proof("onesegment", HALF, statement)
+# A quotient of two equal texts is 1 before the sign is lost.
+for statement in ("s - t^3 u / u == s", "s - t^3 t / t == s", "s - (s - t) t^3 / (s - t) == s",
+                  "s - t^3 ((s - t) / (s - t)) == s", "s - t^3 (2s - 2t) / (s - t) == s",
+                  "s - t^3 (s - t)^2 / (s - t) == s", "s - t^3 (s - t)^2 / (s - t)^2 == s",
+                  "s - t^3 (s - t) / (-t + s) == s", "s - t^3 (s - t) u / (s - t) == s",
+                  "s - (s - t) / (s - t) t^3 == s", "s - t^3 (s - t) / (2 (s - t)) == s",
+                  "s - t^3 / t == s", "s - t^3 (s + t) / (s + t) == s",
+                  "s - t^3 (s - t) (s + t) / ((s - t) (s + t)) == s", "s - t^3 / (s - t) (s - t) == s",
+                  "s - t^2 (t (s - t)) / (s - t) == s", "s - t^3 (2t) / (2t) == s",
+                  "s - t^3 u^2 / u^2 == s", "s - t^3 * (s - t) / (s - t) == s",
+                  "s - t^3 * u / u == s", "s - (s - t) / (s - t) * t^3 == s"):
+    proof("onesegment", HALF, statement)
 
 # Parallel and perpendicular with a line that is another command.
 cases.topic("inlineline")
