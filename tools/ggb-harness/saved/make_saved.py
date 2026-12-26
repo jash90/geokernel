@@ -1892,6 +1892,13 @@ case("reopen", ["s = SolveODE(-y, 0, 1, 1, 0.01)", "r = SolveODE(-100*y, 0, 1, 1
                 "t = SolveODE(-y, x + y / 2, 1, 1, 3, 0.1)", "u = SolveODE(x / 5, x / 2, x, 0, 1, 1, 3, 0.1)"], twice)
 case("reopen", ["A = (0, 0)", "a = Perimeter(ShortestDistance({Segment(A, (0, 1)), Segment(A, (2, 0))}, (2, 0), (0, 1), false))"],
      reopen + [mv("A", 1, 1)])
+# An opened document is updated once more before the first move.
+case("reopen", ["A = (0.5, 0.3)", "B = (3, 0)", "g = Circle(A, B)", "C = (-1.5, 0.4)", "D = (1.7, -0.2)",
+                "h = Ellipse(C, D, 3)", "P = Intersect(g, h)"], reopen + [mv("A", -0.7, 2.4)])
+case("reopen", ["A = (-3.7, 7.9)", "B = (0, -1)", "g = Parabola(A, Line(B, B + (1, 0.1)))", "C = (0.6, 1.6)",
+                "D = (0.6, -0.4)", "h = Parabola(C, Line(D, D + (1, 0.1)))", "P = Intersect(g, h)"],
+     reopen + [mv("A", 0, 1)])
+case("reopen", ["s = SolveODE(0, -y, x, 0, 1, 1, 2, 0.1)"], twice)
 # Roots counted in the view of the file. The start view is on screen when it is opened.
 topic("rootsview")
 
@@ -1914,6 +1921,7 @@ case("rootsview", ["f(x) = sin(x)", "a = 1"], [screen(*near), *roots, *opened, {
 case("rootsview", ["f(x) = sin(x)", "a = 1"],
      [screen(*near), *roots, *opened, screen(*start), {"action": "delete_and_undo", "label": "a"}])
 case("rootsview", ["f(x) = sin(x)"], [screen(*near), run("E = Extremum(f)"), run("R = Roots(f, -4, 11)"), *opened])
+case("rootsview", ["f(x) = sin(x)"], [screen(*far), run("L = {Root(f)}"), *opened])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

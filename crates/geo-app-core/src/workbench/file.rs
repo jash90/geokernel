@@ -86,6 +86,7 @@ impl Workbench {
                 notice,
             )
             .map_err(|e| format!("{name}: {e}"))?;
+            self.construction.settle_conic_intersections();
             self.cas = crate::cas::Table::from_file(&self.construction, imported.cas_rows);
             self.take_scripting_flags(
                 imported.settings.scripting_blocked,

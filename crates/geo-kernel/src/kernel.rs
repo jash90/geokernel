@@ -6854,6 +6854,25 @@ impl Construction {
         }
     }
 
+    /// The reference updates every algorithm once more after it has read a
+    /// file (`MyXMLio`), which fixes the slots of two conics.
+    pub fn settle_conic_intersections(&mut self) {
+        for slot in 0..self.conic_intersections.len() {
+            let id = Id(self.conic_intersections[slot].0);
+            let Def::IntersectConics(d) = self.def(id) else {
+                continue;
+            };
+            let mut state = std::mem::take(&mut self.conic_intersections[slot].1);
+            state.settle();
+            let value = state.value(d, self).unwrap_or(Value::Undefined);
+            self.conic_intersections[slot].1 = state;
+            if !self.values[id.0].identical(&value) {
+                self.values[id.0] = value;
+                self.propagate(id);
+            }
+        }
+    }
+
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {
         self.limited_common_tangents
             .binary_search_by_key(&i, |&(owner, _)| owner)
