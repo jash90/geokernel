@@ -1100,6 +1100,23 @@ impl System {
             Node::Obj(id) => Ok(arithmetic(c, id).unwrap_or((expr, side))),
             _ => Ok((expr, side)),
         });
+        // The reference takes a side without an operation only as a segment
+        // on the left of a number.
+        let number = match expr.nodes[lhs as usize] {
+            Node::Num(_) => true,
+            Node::Bin(Bin::Mul, a, b) => matches!(
+                [a, b].map(|side| expr.nodes[side as usize]),
+                [Node::MinusOne, Node::Num(_)]
+            ),
+            _ => false,
+        };
+        let plain = right.map_or(true, |(e, side)| {
+            matches!(e.nodes[side as usize], Node::Obj(_))
+        });
+        if number && plain {
+            self.unknown = true;
+            return None;
+        }
         for operand in [left, right].into_iter().flatten() {
             reader.collect(operand)?;
         }
@@ -1851,6 +1868,12 @@ impl FormulaReader<'_> {
                     || (power / scale).abs() > MAX_POWER
                     || (power / scale <= 0 && base.numerator.is_zero())
                 {
+                    return None;
+                }
+                // The reference writes such a power as a root, which it cannot
+                // read back.
+                if matches!(expr.nodes[b as usize], Node::Bin(Bin::Div, ..)) {
+                    self.unknown = true;
                     return None;
                 }
                 let mut result = Fraction::new(Poly::constant(1));

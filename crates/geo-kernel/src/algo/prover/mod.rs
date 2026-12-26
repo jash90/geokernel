@@ -1421,6 +1421,12 @@ mod tests {
             // a fraction in one length
             ("2s == 1", Outcome::False),
             ("1 / s == 2", Outcome::Unknown),
+            // a number before a segment, and an exponent that is a quotient
+            ("2.5 == s", Outcome::Unknown),
+            ("2.5 == 1s", Outcome::False),
+            ("s^(4/2) == u^2", Outcome::Unknown),
+            ("s^(8/4) == t^(1/2)", Outcome::Unknown),
+            ("s == t^(1/2)", Outcome::Undecided),
         ] {
             assert_eq!(half(statement), expected, "{statement}");
         }

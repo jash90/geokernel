@@ -1008,6 +1008,14 @@ for statement in ("0.5s == 1", "0.5s == (0.5s)^2", "0.5s == s^2", "s == 0.5s^2",
                   "s^2 - s == 0.75", "0.5s == s - 1", "s / 2 + s / 3 == 1", "s^2 + 0.5s == 0.5"):
     proof("onelength", SIDES3[:4], statement)
 
+# A power whose exponent is written as a quotient.
+cases.topic("quotientpower")
+for statement in ("s^(4/2) == t^2 / 4", "s^(4/2) == u^(4/2)", "s^(2/2) == u", "s^(-4/2) == u^(-2)",
+                  "s^(-2/-1) == u^2", "(2s)^(4/2) == t^2", "s^(1/1) == u", "2^(4/2) s == 2t",
+                  "s^(4*0.5) == u^2", "s^(4-2) == u^2", "s^(2*1) == u^2", "s^(4/2) == t^2",
+                  "s^(0/2) == 1"):
+    proof("quotientpower", HALF, statement)
+
 # One segment, or a power of it, that is left alone.
 cases.topic("onesegment")
 for statement in ("-s == 0", "s - 2s == 0", "-s^2 == 0", "s^3 == 0", "-s^3 == 0", "0 == s^2",
