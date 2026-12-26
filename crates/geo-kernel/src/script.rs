@@ -1132,13 +1132,20 @@ pub(crate) fn define_after_label(
         }
     };
     let resolved = call.as_deref().unwrap_or(rhs);
-    let result = match define_resolved(c, name, resolved) {
+    let several = takes_several(c, rhs);
+    let typed = if several {
+        Err("a member of the list has several results".into())
+    } else {
+        define_resolved(c, name, resolved)
+    };
+    let result = match typed {
         Err(error) => {
             c.discard_since(start);
             // The expression evaluator can use scalar and coordinate results
             // directly. Other command outputs need a real hidden object.
             let retry = c.checkpoint();
-            if let Some(call) = resolve_nested_object_arguments(c, rhs, 0) {
+            let call = (!several).then(|| resolve_nested_object_arguments(c, rhs, 0));
+            if let Some(call) = call.flatten() {
                 if let Ok(output) = define_resolved(c, name, &call) {
                     if let Some(id) = output {
                         c.remember_construction_source(id, rhs);
@@ -1311,6 +1318,8 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
         return Some(format!("{{{}}}", members.join(", ")));
     }
     let tokens = tokens(rhs).ok()?;
+    let bound = crate::bound::Bound::of_saved_text(rhs, false);
+    let in_text = joins_text(&tokens);
     let mut result = String::new();
     let mut end = 0;
     let mut braces = Vec::new();
@@ -1366,34 +1375,13 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                     }
                     c.discard_since(start);
                 }
-                let start = c.checkpoint();
-                let hidden = saved_argument(c, &rhs[token.start..stop], 0).ok();
-                let made = hidden
-                    .as_ref()
-                    .and_then(|label| c.id(label))
-                    .is_some_and(|id| {
-                        matches!(
-                            c.kind(id),
-                            Kind::Line
-                                | Kind::Ray
-                                | Kind::Circle
-                                | Kind::Conic
-                                | Kind::Arc
-                                | Kind::Sector
-                                | Kind::PieChart
-                        ) || (text == "$frozenLocus" && c.kind(id) == Kind::Locus)
-                            || (text == "ParseToFunction"
-                                && matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
-                            || (text == "Function" && c.kind(id) == Kind::Function)
-                            || (text == "Iteration"
-                                && matches!(c.kind(id), Kind::Point | Kind::Vector | Kind::Segment))
-                    });
-                if made {
-                    result.push_str(&rhs[end..token.start]);
-                    result.push_str(hidden.as_deref()?);
-                    end = stop;
-                } else {
-                    c.discard_since(start);
+                let member = &rhs[token.start..stop];
+                if !reads_local(&bound, rhs, member) {
+                    if let Some(results) = list_member(c, member, 0, !in_text) {
+                        result.push_str(&rhs[end..token.start]);
+                        result.push_str(&results);
+                        end = stop;
+                    }
                 }
                 index = close + 1;
                 continue;
@@ -1407,6 +1395,78 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     }
     result.push_str(&rhs[end..]);
     Some(result)
+}
+
+/// The hidden objects that stand in a list for its member `source`, a command.
+/// `None` for one that the evaluator takes in place. `all`: every result of it.
+fn list_member(c: &mut Construction, source: &str, depth: usize, all: bool) -> Option<String> {
+    // The reference takes these too, but no recording can hold them.
+    let refused = ["Slider", "Checkbox", "Button", "InputBox"];
+    if split_call(source).is_some_and(|(command, _)| refused.contains(&command)) {
+        return None;
+    }
+    let start = c.checkpoint();
+    let results = first_result(c, source, all);
+    if results.is_some() {
+        return results;
+    }
+    let taken = crate::expr::parse_text(c, source).is_some_and(|parsed| {
+        !matches!(
+            parsed.tys[parsed.root as usize],
+            crate::expr::Ty::Object | crate::expr::Ty::Function
+        )
+    });
+    if taken {
+        return None;
+    }
+    let results = lower_argument(c, source, depth, all).ok();
+    if results.is_none() {
+        c.discard_since(start);
+    }
+    results
+}
+
+/// Whether the evaluator takes `source`, a list or a command of one, but only
+/// the first result of a member.
+fn takes_several(c: &mut Construction, source: &str) -> bool {
+    if !source.contains('{') {
+        return false;
+    }
+    let Some(members) = split_list_literal(source) else {
+        let Some((_, args)) = split_call(source) else {
+            return false;
+        };
+        let bound = crate::bound::Bound::of_saved_text(source, false);
+        return args
+            .into_iter()
+            .any(|arg| !reads_local(&bound, source, arg) && takes_several(c, arg));
+    };
+    let start = c.checkpoint();
+    let several = members.into_iter().any(|member| {
+        matches!(
+            split_call(member),
+            Some(("Intersect" | "Angle" | "Vertex", _))
+        ) && list_member(c, member, 0, true).is_some_and(|results| results.contains(", "))
+    });
+    c.discard_since(start);
+    several
+}
+
+/// `AlgoDependentList.compute`: of several results of a member of a list the
+/// first, also an undefined one, and the defined others.
+// shortcut: counted once, when the list is made, until the list is counted anew.
+fn list_results(c: &Construction, labels: &str) -> String {
+    let defined = |label: &str| {
+        c.id(label)
+            .is_some_and(|id| c.stored_value(id).is_defined())
+    };
+    let mut kept = Vec::new();
+    for label in labels.split(", ") {
+        if kept.is_empty() || defined(label) {
+            kept.push(label);
+        }
+    }
+    kept.join(", ")
 }
 
 /// Give nested commands their own hidden object when Defined or a
@@ -1502,6 +1562,21 @@ fn resolve_nested_object_arguments(
     Some(result)
 }
 
+/// Whether the tokens are a text that joins others (`"a" + {Focus(k)}`), which
+/// writes a list with the first result of each member.
+fn joins_text(tokens: &[crate::expr::lex::Token]) -> bool {
+    use crate::expr::lex::Tok;
+    let mut depth = 0;
+    tokens.iter().any(|token| {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => depth += 1,
+            Tok::RParen | Tok::RBrace => depth -= 1,
+            _ => (),
+        }
+        depth == 0 && matches!(token.tok, Tok::Text(_))
+    })
+}
+
 /// `Command.evaluate`: puts hidden objects in the place of the calls in a
 /// formula or a text that the evaluator of expressions does not take
 /// (`Area(Polygon(A, B, C)) / 2`, `"d " + Line(A, B)`). `None` without one.
@@ -1537,10 +1612,18 @@ fn lower_calls(
             .into_iter()
             .any(|name| !matches!(name, "x" | "y") && variables.contains(&name))
     };
+    let in_text = joins_text(&tokens);
     let mut result = String::new();
+    let mut in_list = Vec::new();
     let (mut end, mut index, mut failed) = (0, 0, 0);
     while index < tokens.len() {
         let at = index;
+        match tokens[at].tok {
+            Tok::LParen => in_list.push(false),
+            Tok::LBrace => in_list.push(true),
+            Tok::RParen | Tok::RBrace => _ = in_list.pop(),
+            _ => (),
+        }
         index += 1;
         let Tok::Name { text, call: true } = &tokens[at].tok else {
             continue;
@@ -1560,7 +1643,8 @@ fn lower_calls(
         let before = at.checked_sub(1).map(|i| &tokens[i].tok);
         let after = tokens.get(close + 1).map(|token| &token.tok);
         // A list takes all results of a command.
-        let member = matches!(before, Some(Tok::LBrace | Tok::Comma))
+        let member = in_list.last() == Some(&true)
+            && matches!(before, Some(Tok::LBrace | Tok::Comma))
             && matches!(after, Some(Tok::RBrace | Tok::Comma));
         if !crate::expr::reserve_work(tokens.len() as u64) {
             return None;
@@ -1574,15 +1658,24 @@ fn lower_calls(
             })
         };
         let tested = [before, after].contains(&Some(&Tok::Element));
-        if member || (!tested && taken()) {
-            index = close;
+        if member {
+            if let Some(results) = list_member(c, call, depth + 1, !in_text) {
+                result.push_str(&source[end..start]);
+                result.push_str(&results);
+                end = tokens[close].end;
+            }
+            index = close + 1;
+            continue;
+        }
+        if !tested && taken() {
+            index = close + 1;
             continue;
         }
         match saved_argument(c, call, depth + 1) {
             Ok(label) => {
                 result.push_str(&source[end..start]);
                 result.push_str(&label);
-                if body && c.id(&label).is_some_and(|id| c.kind(id) == Kind::Function) {
+                if body && !in_text && c.id(&label).is_some_and(|id| c.kind(id) == Kind::Function) {
                     let variable = match variables {
                         [variable] => variable,
                         [] if !names("y") => "x",
@@ -1595,7 +1688,7 @@ fn lower_calls(
                     result.push_str(" * ");
                 }
                 end = tokens[close].end;
-                index = close;
+                index = close + 1;
             }
             // Entered at the outer level only, or the time doubles with each
             // command inside a command.
@@ -2324,14 +2417,20 @@ pub(crate) fn saved_argument(
         return Ok(c.label(id).to_owned());
     }
     let start = c.checkpoint();
-    let result = lower_argument(c, source, depth);
+    let result = lower_argument(c, source, depth, false);
     if result.is_err() {
         c.discard_since(start);
     }
     result
 }
 
-fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<String, String> {
+/// `all`: the results that a list takes, not only the first.
+fn lower_argument(
+    c: &mut Construction,
+    source: &str,
+    depth: usize,
+    all: bool,
+) -> Result<String, String> {
     let start = c.checkpoint();
     crate::spreadsheet::prepare(c, source, None)?;
     let label = format!("\0arg{}", c.len());
@@ -2400,7 +2499,11 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     }
     let optimize = matches!(call.as_ref(), Some(("Maximize" | "Minimize", _)));
     let vector = matches!(call.as_ref(), Some(("Vector", _)));
-    if !optimize && !vector && crate::expr::define_saved_argument(c, &label, source).is_ok() {
+    if !optimize
+        && !vector
+        && !takes_several(c, source)
+        && crate::expr::define_saved_argument(c, &label, source).is_ok()
+    {
         return Ok(label);
     }
     if source.contains("Integral") {
@@ -2434,7 +2537,10 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         if let Some(items) = split_list_literal(source) {
             let members = items
                 .into_iter()
-                .map(|item| saved_argument(c, item, depth + 1))
+                .map(|item| match first_result(c, item, true) {
+                    Some(results) => Ok(results),
+                    None => lower_argument(c, item, depth + 1, true),
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             let label = format!("\0arg{}", c.len());
             let list = format!("{{{}}}", members.join(", "));
@@ -2456,7 +2562,7 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let args = args
         .into_iter()
         .map(|arg| -> Result<String, String> {
-            if !optimize && crate::expr::plain_number(arg).is_some() {
+            if arg.is_empty() || !optimize && crate::expr::plain_number(arg).is_some() {
                 Ok(arg.to_owned())
             } else {
                 if c.id(arg).is_none() && reads_local(&bound, source, arg) {
@@ -2474,7 +2580,7 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         }
     }
     let call = format!("{command}({})", args.join(", "));
-    if let Some(first) = first_result(c, &call) {
+    if let Some(first) = first_result(c, &call, all) {
         return Ok(first);
     }
     let first_output = c.len();
@@ -2493,6 +2599,7 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     // `Construction.setSuppressLabelCreation`: the other objects of the command
     // (the endpoint of `Segment(A, 3)`, the vertices of `Translate(q, v)`)
     // have no labels, now or later.
+    let kind = c.kind(id);
     let (mut outputs, mut labels) = (Vec::new(), Vec::new());
     for output in (first_output..c.len()).map(Id) {
         c.clear_output_label(output);
@@ -2503,25 +2610,50 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     }
     let labels: Vec<_> = labels.iter().map(String::as_str).collect();
     c.relabel_outputs(&outputs, &labels);
+    // `AlgoElement.hasSingleOutputType`
+    if all && outputs.contains(&id) && outputs.iter().all(|&id| c.kind(id) == kind) {
+        return Ok(list_results(c, &labels.join(", ")));
+    }
     Ok(c.label(id).to_owned())
 }
 
 /// `Command.evaluate`: the first of the results of a command with several, also
-/// when it is undefined, takes the place of the nested command. Nothing stays
-/// behind when `call` is no such command.
-fn first_result(c: &mut Construction, call: &str) -> Option<String> {
+/// when it is undefined, takes the place of the nested command; `all` gives
+/// what a list takes of them. Nothing stays behind when `call` is no such
+/// command.
+fn first_result(c: &mut Construction, call: &str, all: bool) -> Option<String> {
     let start = c.checkpoint();
-    let (command, _) = split_call(call)?;
-    let first = if analysis::is_analysis(command) {
+    let (command, args) = split_call(call)?;
+    if let Some((polygon, outputs)) =
+        crate::algo::polygon::polygon_output_source(c, command, &args).filter(|_| all)
+    {
+        let count = outputs.count(c, polygon) as u32;
+        let defs = (0..count).map(|k| outputs.slot(polygon, k)).collect();
+        return analysis::hidden_points(c, defs).map(|results| list_results(c, &results));
+    }
+    if all && analysis::is_analysis(command) {
+        if let Some(points) = analysis::list_points(c, call) {
+            return Some(points);
+        }
+        c.discard_since(start.clone());
+    }
+    let first = if !all && analysis::is_analysis(command) {
         analysis::first_point(c, call)
     } else {
         let mut defs = with_second_tangent(parse_multi(c, call)?.ok()?);
         // The lines of a pair of tangents keep their places while dragging.
-        if !defs.first().is_some_and(is_tangent) {
+        if !all && !defs.first().is_some_and(is_tangent) {
             defs.truncate(1);
         }
         let first = format!("\0arg{}", c.len());
-        analysis::hidden_points(c, defs).map(|_| first)
+        let results = analysis::hidden_points(c, defs);
+        results.map(|results| {
+            if all {
+                list_results(c, &results)
+            } else {
+                first
+            }
+        })
     };
     if first.is_none() {
         c.discard_since(start);

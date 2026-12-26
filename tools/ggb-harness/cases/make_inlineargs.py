@@ -144,4 +144,53 @@ for line in (
                         "k = Ellipse((-2, 0), (2, 0), B)", line],
                [mv("A", 3, -1), setn("n", 5), reload_ggb, setn("n", 2), mv("A", 1, 2)])
 
+cases.topic("members")
+MEMBERS = ["A = (1, 2)", "B = (4, 1)", "C = (2, 5)", "n = 3", "l = {2, 1, 4}", "v = (1, 1)", "g(x) = x^3 - x",
+           "b = Line(A, C)", "k = Ellipse((-2, 0), (2, 0), B)", "h = Hyperbola((-3, 0), (3, 0), A)",
+           "p = Parabola(A, y = -2)", "c = Circle((0, 0), 2)", "s = Segment(A, C)", "q = Polygon(A, B, C)"]
+AROUND = [mv("A", 3, -1), setn("n", 5), reload_ggb, mv("B", 0, 3)]
+for members in (
+    # several results of one kind
+    "Focus(k)", "Vertex(k)", "Directrix(k)", "Axes(k)", "Asymptote(h)", "Tangent(C, c)", "Tangent(C, c), A",
+    "Tangent(c, Circle((5, 5), 1))", "Angle(q)", "Vertex(q)", "A, Vertex(q)", "Root(g)", "A, Focus(k)", "1, Focus(k)",
+    "Focus(k), 1", "Focus(k), Vertex(k)", "Focus(k), Focus(k)", "Tangent(C, c), Tangent(C, c)",
+    # results of several kinds
+    "Polygon(A, B, C)", "Polygon(A, B, C), q", "Polygon(A, B, 4)", "Translate(q, v)", "Rotate(q, 30°)",
+    # one result
+    "Curve(t, t^2 n, t, 0, 1)", "Focus(p)", "Vertex(p)", "Directrix(p)", "Point(s, 0.5)", "Centroid(q)",
+    "Barycenter({A, B}, {1, 2})", "Hyperbola(A, B, 1), Circle(A, 1)", "Rotate(A, 30°)", "Reflect(q, b)",
+    "Dilate(A, 2)", "Shear(q, b, 1)", "Stretch(q, b, 2)", "Derivative(g), g", "Derivative(g, 2)", "Integral(g)",
+    "Polynomial(A, B)", "UpperSum(g, 0, 1, n)", "Curvature(A, g)", "CurvatureVector(A, g)", "Perimeter(q)",
+    "Area(q), Area(q) / 2", "ConvexHull({A, B, C, (0, 0)})", "Histogram({0, 1, 2}, {1, 3})",
+    "BarChart({1, 2}, {3, 4})", "BoxPlot(1, 1, {1, 2, 3, 4, 5})", "Spline({A, B, C, (0, 7)})",
+    "ImplicitCurve({(0, 0), (1, 0), (0, 1), (2, 3), (3, 2)})", "Turtle()", "PathParameter(Point(c, 0.5))",
+    "DynamicCoordinates(A, 1, 2)", "ToPolar(A)", "ToComplex(A)", "Vector(A, Midpoint(B, C))",
+    "Midpoint(A, Midpoint(B, C))", "Text(Area(q))", "FormulaText(Line(A, B))", "Union(q, Polygon(A, B, (5, 5)))",
+    "IntersectPath(b, q)", "PolyLine(A, B, C)", "Sequence(Area(Polygon(A, B, (j, 1))), j, 1, 2)",
+    # undefined
+    "Polygon(l)", "Root(x^2 + 1)", "Tangent((1, 0), c)", "Tangent((1, 0), c), A",
+):
+    cases.case("members", MEMBERS + ["L = {" + members + "}", "m = Length(L)"], AROUND)
+# The number of points of `Intersect(c, b)` changes with `A`.
+for line in ("L = {Intersect(c, b)}", "L = {Intersect(c, b), A}", "m = Length({Intersect(c, b)})"):
+    cases.case("members", MEMBERS + [line], [setn("n", 5), reload_ggb, mv("B", 0, 3)])
+for line in (
+    "m = Length({Tangent(C, c)})", "m = Length({Focus(k)})", "m = Length({Tangent(C, c), A})", "m = Length({Root(g)})",
+    "W = Element({Focus(k)}, 2)", "m = Slope(Element({Tangent(C, c)}, 2))", "m = Length({Vertex(k), A})",
+    "m = Sum({Area(q), Area(Polygon(A, B, C))})", "m = Length({Polygon(A, B, C)})", "m = Length({Derivative(g), g})",
+    "L = Join({Focus(k)}, {A})", "L = Reverse({Focus(k)})", "L = Append({Focus(k)}, A)", "L = {Focus(k)} + v",
+    "L = 2 {Focus(k)}", "L = {Area(q), 2} + 1", "L = {Slope(Tangent(C, c)), 2}", "L = Zip(X + v, X, {Focus(k)})",
+    "m = Mean({Area(q), Perimeter(q)})", "L = Sequence({Focus(k)}, j, 1, 2)", "m = Element({Focus(k)}, 1) == A",
+    't = "a" + {Focus(k)}', "m = Length({Axes(k)})",
+):
+    cases.case("members", MEMBERS + [line], AROUND)
+for line, step in (
+    ("L = {Focus(k)}", {"action": "redefine", "line": "L = {Vertex(k)}"}),
+    ("L = {Focus(k)}", {"action": "redefine", "line": "L = {1, 2}"}),
+    ("L = {Derivative(g), g}", {"action": "redefine", "line": "g(x) = x^2"}),
+):
+    cases.case("members", MEMBERS + [line], [mv("A", 0, 4), step, undo, redo, undo, mv("A", 2, 2), reload_ggb])
+for line, name in (("L = {Polygon(A, B, C)}", "C"), ("L = {Focus(k)}", "k"), ("L = {Focus(k)}", "L")):
+    cases.case("members", MEMBERS + [line], [mv("A", 0, 4), {"action": "delete", "label": name}, mv("A", 2, 2)])
+
 cases.write()

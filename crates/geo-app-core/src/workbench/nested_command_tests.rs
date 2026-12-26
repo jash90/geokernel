@@ -210,6 +210,47 @@ fn a_function_takes_and_loses_a_nested_command() {
 }
 
 #[test]
+fn a_list_takes_the_results_of_its_members() {
+    for (line, input, count) in [
+        ("w = {Focus(k)}", "k", 2),
+        ("w = {Derivative(f), f}", "f", 2),
+        ("w = {Polygon(A, B, C)}", "A", 1),
+        ("w = {Tangent(B, c), A}", "c", 3),
+        ("w = {Angle(q), 1}", "q", 4),
+        ("w = {Tangent((0, 0), c), A}", "c", 2),
+        ("w = {Circle(A, 1), Area(q) / 2}", "q", 2),
+    ] {
+        check(PLANE, line, input);
+        let mut wb = Workbench::from_script(PLANE).unwrap();
+        wb.run_line(line).unwrap();
+        wb.run_line("m = Length(w)").unwrap();
+        let length = wb.construction.value(wb.construction.id("m").unwrap());
+        assert_eq!(length, Value::Number(f64::from(count)), "{line}");
+    }
+    check(PLANE, "w = Length({Tangent(B, c)})", "c");
+    check(PLANE, "w = \"a\" + {Focus(k)}", "k");
+    check(PLANE, "w = Reverse({Focus(k)})", "k");
+}
+
+/// No file and no recording has them.
+#[test]
+fn a_list_takes_no_sliders_and_buttons() {
+    let mut wb = Workbench::from_script(PLANE).unwrap();
+    let before = objects(&wb);
+    for line in [
+        "w = {Slider(0, 1)}",
+        "w = {Slider(0, 1), 2}",
+        "w = {Checkbox()}",
+        "w = {Button(\"a\")}",
+        "w = {InputBox()}",
+        "w = {Focus(nothing)}",
+    ] {
+        assert!(wb.run_line(line).is_err(), "{line}");
+        assert_eq!(objects(&wb), before, "{line}");
+    }
+}
+
+#[test]
 fn many_nested_commands_take_no_long_time() {
     let mut wb = Workbench::from_script(PLANE).unwrap();
     let nest = |depth: usize, open: &str, inner: &str, close: &str| {
@@ -231,6 +272,8 @@ fn many_nested_commands_take_no_long_time() {
         ("Zip(1 + ", "Area(nothing)", ", k, {1, 2})"),
         ("Tangent(Focus(", "nothing", "), c)"),
         ("Area(", "nothing", ")"),
+        ("Length({Midpoint(A, ", "nothing", ")})"),
+        ("Length({1, ", "Area(nothing)", "})"),
     ] {
         for depth in [12, 100] {
             let line = format!("w = 1 + {}", nest(depth, open, inner, close));
