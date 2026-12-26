@@ -163,8 +163,17 @@ impl Workbench {
             self.move_point(link, x, y);
             return Ok(());
         }
-        if kind == Kind::Angle && typed && source.bytes().all(|b| b.is_ascii_digit()) {
-            source.push('°');
+        if kind == Kind::Angle && typed && !source.contains('°') {
+            // `InputFieldKeyListener.keyReleased`, `SymbolicEditor.addDegree`:
+            // the first digit gets the sign, and the caret stays before it
+            let number = if symbolic {
+                source.trim_start_matches(['-', '+', '.'])
+            } else {
+                &source
+            };
+            if number.starts_with(|ch: char| ch.is_ascii_digit()) {
+                source.push('°');
+            }
         }
         let c = self.construction();
         if !symbolic && matches!(kind, Kind::Number | Kind::Angle) {

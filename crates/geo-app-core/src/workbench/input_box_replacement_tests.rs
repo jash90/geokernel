@@ -75,3 +75,26 @@ fn a_slider_stays_one_when_its_box_takes_a_text() {
         assert_eq!(bounds(&w), Some((-5.0, 5.0)));
     }
 }
+
+#[test]
+fn a_number_typed_for_an_angle_is_in_degrees() {
+    // `1/2°` is 1 / (2°)
+    let half = (1.0 / 2f64.to_radians()).to_degrees();
+    for (text, plain, symbolic) in [
+        ("30", 30.0, 30.0),
+        ("4.5", 4.5, 4.5),
+        ("1/2", half, half),
+        ("2+3", 2f64.to_degrees() + 3.0, 2f64.to_degrees() + 3.0),
+        ("-30", -30f64.to_degrees(), -30.0),
+        ("pi/2", 90.0, 90.0),
+    ] {
+        for (formula, mut w) in both("a = 45°", "a") {
+            enter(&mut w, text).unwrap();
+            let Value::Number(angle) = value(&w, "a") else {
+                panic!("{text}");
+            };
+            let degrees = if formula { symbolic } else { plain };
+            assert!((angle.to_degrees() - degrees).abs() < 1e-9, "{text} {angle}");
+        }
+    }
+}
