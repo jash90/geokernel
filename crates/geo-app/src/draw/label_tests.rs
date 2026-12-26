@@ -28,15 +28,20 @@ fn cases(pick: impl Fn(&str) -> bool) -> Vec<Json> {
 /// The label of `id` in a view of `width` by 400 pixels, the origin at
 /// (200, 200) and 50 pixels a unit: its text and its lower left corner.
 fn painted(wb: &Workbench, id: Id, width: f64) -> Option<(String, Pos2)> {
+    painted_from(wb, id, width, (200.0, 200.0))
+}
+
+/// The same with the origin at `zero`.
+fn painted_from(wb: &Workbench, id: Id, width: f64, zero: (f64, f64)) -> Option<(String, Pos2)> {
     let _format = in_format(Format {
         font_size: 12,
         ..Format::default()
     });
     let view = View {
-        xmin: -4.0,
-        xmax: (width - 200.0) / 50.0,
-        ymin: -4.0,
-        ymax: 4.0,
+        xmin: -zero.0 / 50.0,
+        xmax: (width - zero.0) / 50.0,
+        ymin: (zero.1 - 400.0) / 50.0,
+        ymax: zero.1 / 50.0,
     };
     let t = ViewTransform::new(view, width, 400.0);
     let rects = RefCell::new(Vec::new());
@@ -133,7 +138,7 @@ fn a_slope_shows_its_name_and_value() {
 }
 
 #[test]
-fn every_chart_is_labelled_at_the_last_point_of_its_path() {
+fn every_chart_is_labelled_at_the_recorded_place() {
     compare(13, |line| {
         [
             "BarChart(",
@@ -170,4 +175,42 @@ fn an_offset_that_moves_the_label_of_a_polygon_out_of_the_view_is_refused() {
     assert_eq!(at(&wb), Pos2::new(385.0, 166.0));
     wb.set_label_offset(id, (120.0, 0.0));
     assert_eq!(at(&wb), Pos2::new(266.0, 166.0));
+}
+
+/// The reference paints a label only when the path of its area meets the
+/// view (`DrawIntegral.update`, `DrawUpperLowerSum.update`,
+/// `DrawBarGraph.update`, `DrawBoxPlot.update`: `isVisible = false`).
+#[test]
+fn an_area_outside_the_view_shows_no_label() {
+    const FUNCTIONS: &str = "f(x) = -1 - x^2\ng(x) = -5\n";
+    for (command, below) in [
+        ("Integral(f, -1, 1)", (200.0, 410.0)),
+        ("IntegralBetween(f, g, -1, 1)", (200.0, 410.0)),
+        ("UpperSum(f, -1, 1, 4)", (200.0, 410.0)),
+        ("BarChart({1, 2, 3}, {-1, -1, -1})", (200.0, 410.0)),
+        ("Histogram({0, 1, 2}, {-2, -3})", (200.0, 410.0)),
+        ("StickGraph({1, 2, 3}, {-1, -2, -1})", (200.0, 410.0)),
+        ("StepGraph({1, 2, 3}, {-1, -2, -1})", (200.0, 400.0)),
+        ("BoxPlot(-3, 0.5, {0, 1, 2, 3, 4})", (200.0, 300.0)),
+    ] {
+        let mut wb = Workbench::from_script(&format!("{FUNCTIONS}a = {command}")).unwrap();
+        let id = wb.construction().id("a").unwrap();
+        if painted_from(&wb, id, 400.0, (200.0, 100.0)).is_none() {
+            wb.toggle_label(id);
+        }
+        let found = painted_from(&wb, id, 400.0, (200.0, 100.0));
+        assert!(found.is_some(), "{command}: no label in the view");
+        let found = painted_from(&wb, id, 400.0, below);
+        assert_eq!(found, None, "{command}");
+    }
+}
+
+/// `DrawUpperLowerSum.update`: a rounded middle less six pixels, and the
+/// whole pixel of the axis less the font size.
+#[test]
+fn a_sum_is_labelled_at_whole_pixels() {
+    let wb = Workbench::from_script("f(x) = x^2 / 4 + 1\na = UpperSum(f, -1, 2, 4)").unwrap();
+    let id = wb.construction().id("a").unwrap();
+    let (_, at) = painted_from(&wb, id, 400.0, (200.4, 200.7)).unwrap();
+    assert!(at.distance(Pos2::new(219.0, 188.0)) < 0.01, "{at:?}");
 }

@@ -1360,6 +1360,11 @@ fn paint_layer<'c>(
                         points
                             .into_iter()
                             .map(|(x, y)| origin + vec2(x as f32, y as f32))
+            // The reference paints nothing of an area outside the view.
+            let on_canvas = |world: &[(f64, f64)]| {
+                let points: Vec<_> = world.iter().map(|&(x, y)| screen(x, y)).collect();
+                geo_app_core::hit::path_meets_view(&points, (w, h))
+            };
                             .collect(),
                         true,
                     );
@@ -1368,10 +1373,13 @@ fn paint_layer<'c>(
             if let Some(([a, b], f, g)) = c.integral_area(id) {
                 if a <= xmax && b >= xmin {
                     let frame = geo_kernel::plot::Frame::fit(t.view(), w, h);
-                    if let Some(contour) = geo_kernel::plot::area::integral(c, id, &frame) {
-                        draw_area(&contour);
+                    let contour = geo_kernel::plot::area::integral(c, id, &frame);
+                    if let Some(contour) = &contour {
+                        draw_area(contour);
                     }
-                    if c.drawing_style(id).show_label {
+                    if c.drawing_style(id).show_label
+                        && contour.is_none_or(|contour| on_canvas(&contour))
+                    {
                         if let Some(at) = integral_label(c, ([a, b], f, g), t, (w, h)) {
                             labels.push(label(
                                 id,
@@ -1384,14 +1392,18 @@ fn paint_layer<'c>(
                     }
                 }
             } else if let Some(sum) = c.sum_area(id) {
-                geo_kernel::plot::area::sum(c, id, window, |world| draw_area(&world));
+                let mut shown = false;
+                geo_kernel::plot::area::sum(c, id, window, |world| {
+                    draw_area(&world);
+                    shown |= on_canvas(&world);
+                });
                 let [a, b] = sum.bounds;
-                if c.drawing_style(id).show_label && [a, b].iter().all(|v| v.is_finite()) {
+                if c.drawing_style(id).show_label && shown {
                     let (x, y) = screen(a.midpoint(b), 0.0);
                     labels.push(label(
                         id,
                         Cow::Borrowed(c.label(id)),
-                        (x - 6.0, y - f64::from(label_font())),
+                        ((x + 0.5).floor() - 6.0, y.trunc() - f64::from(label_font())),
                         color(id),
                         Align2::LEFT_BOTTOM,
                     ));

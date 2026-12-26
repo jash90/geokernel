@@ -704,6 +704,19 @@ fn polygon_hit(points: &[(f64, f64)], p: (f64, f64), t: f64, reach: &Reach) -> b
     .any(|q| crate::shape::contains(points, q))
 }
 
+/// Whether the closed path through `points` or its inside meets the inside
+/// of a view of `size` pixels (`EuclidianView.intersects`).
+pub fn path_meets_view(points: &[(f64, f64)], (w, h): (f64, f64)) -> bool {
+    let scaled = |i: usize| {
+        let (x, y) = points[i % points.len()];
+        (x / w, y / h)
+    };
+    let centre = (0.5, 0.5);
+    // the reference takes an edge on the border for outside
+    (0..points.len()).any(|i| segment_meets_square(scaled(i), scaled(i + 1), centre, 0.5 - 1e-9))
+        || crate::shape::contains(points, (w / 2.0, h / 2.0))
+}
+
 fn angle_hit(
     c: &Construction,
     id: Id,

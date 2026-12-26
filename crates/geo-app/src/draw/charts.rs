@@ -451,8 +451,40 @@ impl<'a> Frame<'a> {
             let at = drawing.label? + vec2(x as f32, y as f32);
             return Some((f64::from(at.x.trunc()), f64::from(at.y.trunc()) + font));
         }
+        if !self.meets(chart) {
+            return None;
+        }
         let (x, y) = label_point(c, id, chart, &self.view)?;
         Some((x, y.trunc() - font))
+    }
+
+    /// Whether a path of `chart` meets the view, which the reference asks
+    /// before it paints the label. Every path runs along the axes, so its
+    /// box tells; one bar without a height is no path, but it is a part of
+    /// the one path of a histogram.
+    fn meets(&self, chart: &ChartData) -> bool {
+        let (w, h) = (f64::from(self.rect.width()), f64::from(self.rect.height()));
+        chart.marks.iter().any(|mark| {
+            let ends = match *mark {
+                ChartMark::Bar { height, .. } if height == 0.0 && chart.parts() > 0 => {
+                    return false
+                }
+                ChartMark::Bar {
+                    left,
+                    right,
+                    height,
+                } => [(left, 0.0), (right, height)],
+                ChartMark::Box {
+                    x: [left, right],
+                    y: [bottom, top],
+                } => [(left, bottom), (right, top)],
+                ChartMark::Segment(ends) => ends,
+                ChartMark::Cross(at) => [at, at],
+                _ => return false,
+            };
+            let [a, b] = ends.map(|(x, y)| self.view.world_to_screen(x, y));
+            a.0.min(b.0) < w && a.0.max(b.0) > 0.0 && a.1.min(b.1) < h && a.1.max(b.1) > 0.0
+        })
     }
 }
 
