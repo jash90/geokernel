@@ -208,7 +208,7 @@ fn set_point_style(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         -1
     };
     w.edit_appearance(id, |appearance| appearance.point_style = Some(style))?;
-    w.fire_update(&[id]);
+    w.update_repaint(id);
     Ok(())
 }
 
@@ -397,7 +397,7 @@ fn set_trace(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     );
     if traceable {
         w.edit_appearance(id, |style| style.trace = Some(trace))?;
-        w.fire_update(&[id]);
+        w.update_repaint(id);
     }
     Ok(())
 }
@@ -412,7 +412,7 @@ fn set_tooltip_mode(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         return Ok(());
     };
     w.edit_appearance(id, |style| style.tooltip = Some(mode))?;
-    w.fire_update(&[id]);
+    w.update_repaint(id);
     Ok(())
 }
 

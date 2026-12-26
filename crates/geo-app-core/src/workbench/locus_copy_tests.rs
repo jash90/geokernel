@@ -247,3 +247,21 @@ fn a_new_definition_goes_on_with_the_copy_or_starts_it() {
         assert!((started - x).abs() < 0.01, "{lines:?}: {started}");
     }
 }
+
+#[test]
+fn a_command_for_the_looks_of_an_origin_recalculates_the_locus() {
+    for (line, exchanged) in [
+        ("SetTrace(O, true)", true),
+        ("SetPointStyle(O, 1)", true),
+        ("SetTooltipMode(O, 1)", true),
+        ("SetVisibleInView(O, 1, false)", true),
+        ("SetConditionToShowObject(O, true)", true),
+        ("SetPointSize(O, 7)", false),
+        ("SetFixed(O, true)", false),
+        ("SetTrace(R, true)", false),
+    ] {
+        let mut w = document();
+        w.run_line(line).unwrap();
+        assert_starts(&w, HERE, exchanged, line);
+    }
+}
