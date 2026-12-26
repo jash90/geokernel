@@ -100,6 +100,7 @@ fn members(
         if !charge_carrier(deadline) {
             return None;
         }
+        trace.part += 1;
         let Geom::List { list, .. } = parent.geometry(c) else {
             return None;
         };
@@ -135,7 +136,7 @@ fn members(
         if !reserve_work(trace.chain.len() as u64) {
             return None;
         }
-        let mut data = trace.sample(c, &member, steps, true);
+        let mut data = trace.sample(c, &member, steps);
         if creating {
             place(c, &member, trace);
         }

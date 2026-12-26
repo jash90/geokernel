@@ -1862,8 +1862,8 @@
           "style": "implicit"
         }
       ],
-      "fixture": "saved-curve-intersections-001",
-      "label": "g",
+      "fixture": "saved-controls-002",
+      "label": "s",
       "reload": [
         {
           "style": "implicit"

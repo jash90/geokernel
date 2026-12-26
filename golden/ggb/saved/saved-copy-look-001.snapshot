@@ -1,0 +1,112 @@
+{
+  "schema": 2,
+  "id": "saved-copy-look-001",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (0, 4)",
+    "q = Polygon(A, B, C)",
+    "r = Polygon(A, B, C)",
+    "s = Polygon(A, B, C)",
+    "t = Polygon(A, B, C)",
+    "u = Polygon(A, B, C)",
+    "v = Polygon(A, B, C)",
+    "bars = BarChart({1, 2}, {2, 4}, 1)",
+    "plain = BarChart({5, 6}, {2, 4}, 1)",
+    "k = Slider(0, 5)",
+    "seg = Segment(A, B)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+    "q": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "r": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c_1": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_1": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b_1": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "s": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_2": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b_2": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "t": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c_3": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_3": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b_3": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "u": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c_4": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_4": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b_4": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "v": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [0.0, 0.0],
+        [4.0, 0.0],
+        [0.0, 4.0]
+      ],
+      "area": 8.0,
+      "signed_area": 8.0
+    },
+    "c_5": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "a_5": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+    "b_5": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+    "bars": { "type": "number", "defined": true, "value": 6.0 },
+    "plain": { "type": "number", "defined": true, "value": 6.0 },
+    "k": { "type": "number", "defined": true, "value": 0.0 },
+    "seg": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 }
+  }
+}

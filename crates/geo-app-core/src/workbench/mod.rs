@@ -43,8 +43,6 @@ pub struct Row {
     /// The free number is an angle: kept in radians, shown and set in
     /// degrees.
     pub angle: bool,
-    /// The other objects created by the same line (deleted together).
-    pub siblings: Vec<String>,
 }
 
 // Keep imported presentation shared across journal snapshots. Only an edit
@@ -94,6 +92,8 @@ struct ToolUse {
 struct UndoState {
     log: Log,
     conic_order: ConicOrders,
+    /// Where the animations stopped, which the journal does not have.
+    stopped: geo_kernel::kernel::animation::StoppedValues,
     file_object_styles: FileObjectStyles,
     label_presentation: Arc<LabelPresentation>,
     cas: crate::cas::Table,
@@ -402,6 +402,7 @@ impl Workbench {
         UndoState {
             log,
             conic_order,
+            stopped: self.construction.stopped_values(),
             file_object_styles: self.file_object_styles.clone(),
             label_presentation: self.label_presentation.clone(),
             cas: self.cas.clone(),
@@ -1148,7 +1149,10 @@ impl Workbench {
             let redefinition = self.redefinition(target);
             let rebuilds = self.replaced_with_dependents(&line);
             let tangents = target
-                .filter(|&id| !in_tool && self.construction.moves_tangents(id))
+                .filter(|_| !in_tool)
+                .filter(|&id| {
+                    self.construction.has_locus_copies() || self.construction.moves_tangents(id)
+                })
                 .filter(|&id| !self.keeps_algorithm(id, &line))
                 .and_then(|id| self.construction.tangents_before(id));
             let lost = target.map(|target| self.lost_commands(target, &line));
@@ -1429,6 +1433,8 @@ impl Workbench {
             kept.reset_inequality_helpers(&mut c);
             // An undo step loads the construction again (empty cells show).
             c.forget_blank_cells();
+            // It has its own values of what stopped.
+            self.construction.forget_stopped_values();
         }
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
@@ -1940,6 +1946,7 @@ impl Workbench {
                 .with_tools(&self.log.tools)
                 .without_deleted_constants();
             self.restore_presentation(log, true, next.file_object_styles, next.label_presentation)?;
+            self.construction.restore_stopped_values(&next.stopped);
             // the reference reads the step's file again: its proofs are
             // decided in the state the step restores
             self.construction.decide_proofs_again();
@@ -1959,6 +1966,7 @@ impl Workbench {
                     .restore_conic_intersection_order(&order, true);
             }
         }
+        self.restart_locus_copies();
         self.restore_views(next.view, (next.camera, next.decor), next.other);
         self.step_decor = Some(self.decors_now());
         Ok(())
@@ -2670,7 +2678,7 @@ impl Workbench {
         self.follow_output_labels(&changes);
         if relabelled || self.construction.len() != before {
             self.objects_changed();
-            // Existing outputs acquire new siblings for the same command.
+            // The rows of the existing outputs may name another line now.
             self.rows_at = None;
         }
     }
@@ -3041,7 +3049,7 @@ impl Workbench {
             && self.construction.expression(id).is_none()
             && !self.construction.same_value_update_recomputes(id);
         if same {
-            self.construction.settle_tangents(id);
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {
@@ -3211,6 +3219,8 @@ mod freed_slot_tests;
 mod image_placement;
 mod images;
 mod input_box;
+#[cfg(test)]
+mod kept_look_tests;
 pub mod keys;
 mod late;
 #[cfg(test)]
@@ -3223,6 +3233,8 @@ mod late_line_tests;
 mod late_reader_tests;
 #[cfg(test)]
 mod late_tests;
+#[cfg(test)]
+mod locus_copy_tests;
 #[cfg(test)]
 mod locus_tests;
 mod options;
@@ -3248,7 +3260,11 @@ mod redefinition_tests;
 #[cfg(test)]
 mod reopened_tests;
 #[cfg(test)]
+mod row_size_tests;
+#[cfg(test)]
 mod save_refusal_tests;
+#[cfg(test)]
+mod saved_tag_tests;
 #[cfg(test)]
 mod single_slot_tests;
 #[cfg(test)]

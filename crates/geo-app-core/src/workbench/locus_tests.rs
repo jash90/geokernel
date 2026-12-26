@@ -23,10 +23,17 @@ fn deleting_an_unrelated_point_keeps_a_locus_through_a_tangent() {
         let live = points(&w);
         assert!(w.delete(w.construction().id("Z").unwrap()));
         assert_eq!(points(&w), live, "deletion after {moves} moves");
+        // The reference reads a file for these steps: the curve is that of a
+        // locus recalculated twice, whatever the number of moves was.
+        let mut opened = Workbench::default();
+        opened
+            .load_bytes(&w.export_ggb(None).unwrap(), "moved.ggb")
+            .unwrap();
+        let read = points(&opened);
         assert!(w.undo());
-        assert_eq!(points(&w), live, "undo after {moves} moves");
+        assert_eq!(points(&w), read, "undo after {moves} moves");
         assert!(w.redo());
-        assert_eq!(points(&w), live, "redo after {moves} moves");
+        assert_eq!(points(&w), read, "redo after {moves} moves");
     }
 }
 
@@ -55,22 +62,22 @@ fn a_locus_over_the_second_tangent_survives_a_point_on_the_circle() {
     // the journal is replayed
     assert!(w.delete(w.construction().id("Z").unwrap()));
     assert_eq!(loci(&w), touching);
-    // For the steps that end with P on the circle the reference reads a file
-    // and then has no second tangent, as after opening one below
-    // (DIFFERENCES.md).
+    // Tangents made with P on the circle hide the second one, and with it the
+    // locus over it. The steps make them so (`tangentlocus-redone-001`).
+    let hidden = [touching[0].clone(), Vec::new()];
     assert!(w.undo());
-    assert_eq!(loci(&w), touching);
+    assert_eq!(loci(&w), hidden);
     assert!(w.undo());
     assert_eq!(loci(&w), outside);
     assert!(w.redo());
-    assert_eq!(loci(&w), touching);
+    assert_eq!(loci(&w), hidden);
 
-    // The file makes the tangents with P on the circle and hides the second.
-    // The reference then has no locus over it either (DIFFERENCES.md).
+    // So does opening a file, until P leaves the circle
+    // (`tangentlocus-reopened-001`).
     let bytes = w.export_ggb(None).unwrap();
     let mut w = Workbench::default();
     w.load_bytes(&bytes, "touching.ggb").unwrap();
-    assert_eq!(loci(&w), touching);
+    assert_eq!(loci(&w), hidden);
     assert!(set(&mut w, 2.0));
     assert_eq!(loci(&w), outside);
     assert!(set(&mut w, 1.0));

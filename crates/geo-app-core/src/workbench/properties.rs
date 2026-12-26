@@ -278,14 +278,7 @@ impl Workbench {
                     .unwrap_or(0)
                     .to_string()
             }
-            LineOpacity => {
-                let alpha = a
-                    .line_opacity
-                    .or_else(|| saved.and_then(|s| s.line?.opacity))
-                    .or_else(|| crate::style::line_opacity(c, id))
-                    .unwrap_or(255);
-                show((f64::from(alpha) * 100.0 / 255.0).round())
-            }
+            LineOpacity => show((f64::from(self.line_opacity(id)) * 100.0 / 255.0).round()),
             AngleRadius => a
                 .angle_radius
                 .or_else(|| saved.and_then(|s| s.arc_size))
@@ -1086,7 +1079,9 @@ impl Workbench {
             let differs = if field == Symbolic && self.construction.kind(id) == Kind::List {
                 self.construction.list_symbolic_setting(id).to_string() != raw
             } else {
+                // the colour it has, chosen now, counts (`setObjColor`)
                 self.property_value(id, field) != raw
+                    || (field == Color && self.construction.keeps_template_color(id))
             };
             if differs {
                 changes.push((
@@ -1363,6 +1358,11 @@ impl Workbench {
                     (Property::DrawingStyle { .. }, Thickness) if !appearance.edited_thickness => {
                         Some(Thickness)
                     }
+                    (Property::DrawingStyle { .. }, Color)
+                        if appearance.template_color.is_some() =>
+                    {
+                        Some(Color)
+                    }
                     (Property::SliderStyle { .. }, _) if !appearance.edited_slider => {
                         Some(SliderWidth)
                     }
@@ -1377,6 +1377,7 @@ impl Workbench {
                     match mark {
                         Layer => style.edited_layer = true,
                         Thickness => style.edited_thickness = true,
+                        Color => style.template_color = None,
                         SliderWidth => style.edited_slider = true,
                         _ => style.edited_checkbox = true,
                     }
@@ -1448,6 +1449,15 @@ impl Workbench {
                     .edit_condition(&mut self.construction, label, source)
             }
         }
+    }
+
+    /// The opacity of the line in effect, of 255.
+    pub(super) fn line_opacity(&self, id: Id) -> i32 {
+        let c = &self.construction;
+        let own = c.appearance(id).line_opacity;
+        own.or_else(|| self.saved_style(c.label(id))?.line?.opacity)
+            .or_else(|| crate::style::line_opacity(c, id))
+            .unwrap_or(255)
     }
 
     /// Gives one property of an object that was just made its default
@@ -1650,7 +1660,11 @@ impl Workbench {
                     bounds,
                 });
             }
-            Color => drawing.color = Some(rgb(raw).ok_or(invalid)?),
+            Color => {
+                drawing.color = Some(rgb(raw).ok_or(invalid)?);
+                // recorded with the look when the colour stays the same
+                appearance.template_color = None;
+            }
             ShowLabel => {
                 drawing.show_label = checked;
                 drawing.label_edited = true;

@@ -453,6 +453,110 @@ cases += [
              pointer(450, "up", 2, -0.99)),
 ]
 
+# The two tangents in the copy that a locus samples can change places with each
+# recalculation of the locus.
+def locus(name, *events, extra=()):
+    script = ["a = Slider(-5, 5, 0.1)", "O = (0, 0)", "c = Circle(O, 1)", "P = (a + 2, 0.5)",
+              "g = Tangent(P, c)", "Q = (2, 1)", "R = Reflect(Q, g_1)", "L = Locus(R, a)", *extra]
+    flat = [e for part in events for e in (part if isinstance(part, list) else [part])]
+    return dict(case("tangent_locus_" + name, 0, script, *({**e, "t": 100 * i} for i, e in enumerate(flat))),
+                observe=["Q", "L"])
+
+
+def typed(line):
+    return event(0, "command", input=line)
+
+
+def dragged(first, *moves):
+    return [pointer(0, "down", *first), *(pointer(0, "move", *at) for at in moves), pointer(0, "up", *moves[-1])]
+
+
+wheel_in, wheel_out = (event(0, "wheel", pos=[0, 0.01], deltaY=d) for d in (-100, 100))
+resized = [event(0, "resize_canvas", width=w, height=h) for w, h in ((900, 760), (880, 740))]
+two_moves = dragged((2, 1.01), (2.5, 1.51), (3, 2.01))
+one_pan = dragged((-4, -3.01), (-3, -2.51))
+set_q = typed("SetValue(Q, (3, 2))")
+step = typed("Z = (5, 5)")
+cases += [
+    locus("zoom_in", typed("ZoomIn(2)")),
+    locus("zoom_out", typed("ZoomOut(2)")),
+    locus("pan_command", typed("Pan(40, 30)")),
+    locus("center_view", typed("CenterView((1, 1))")),
+    locus("zoom_in_corners", typed("ZoomIn(-6, -5, 6, 5)")),
+    locus("set_slider", typed("SetValue(a, 1)")),
+    locus("update_construction", typed("UpdateConstruction()")),
+    locus("set_color", typed('SetColor(R, "red")')),
+    locus("set_caption", typed('SetCaption(R, "r")')),
+    locus("rename", typed('Rename(R, "T")')),
+    locus("wheel_three_times", wheel_in, wheel_in, wheel_out),
+    locus("resize_twice", resized),
+    locus("drag", two_moves),
+    locus("drag_then_step", two_moves, step),
+    locus("drag_center", dragged((0, 0.01), (0, 0.31), (0, 0.61))),
+    locus("step", step),
+    locus("two_steps", step, typed("Y = (6, 5)")),
+    locus("wheel_in", wheel_in),
+    locus("wheel_in_twice", wheel_in, wheel_in),
+    locus("wheel_out", wheel_out),
+    locus("resize", resized[0]),
+    locus("pan_one_move", one_pan),
+    locus("pan_two_moves", dragged((-4, -3.01), (-3, -2.51), (-2.5, -2.01))),
+    locus("set_point", set_q),
+    locus("pan_then_set_point", one_pan, set_q),
+    locus("drag_one_move", dragged((2, 1.01), (3, 2.01))),
+    locus("drag_three_moves", dragged((2, 1.01), (2.3, 1.21), (2.6, 1.61), (3, 2.01))),
+    locus("step_then_drag", step, two_moves),
+    locus("drag_then_set_point", two_moves, typed("SetValue(Q, (4, 1))")),
+    locus("delete_other", typed("Delete(Z)"), extra=["Z = (5, 5)"]),
+    locus("set_point_then_delete_other", set_q, typed("Delete(Z)"), extra=["Z = (5, 5)"]),
+    locus("move_other", typed("Z = (6, 6)"), extra=["Z = (5, 5)"]),
+    locus("redefine_other", typed("Z = Midpoint(O, Q)"), extra=["Z = (5, 5)"]),
+    locus("hide_other", typed("SetVisibleInView(Z, 1, false)"), extra=["Z = (5, 5)"]),
+]
+
+nested = ["a = Slider(-5, 5, 0.1)", "O = (0, 0)", "Q = (2, 1)", "P = (a + 2, 0.5)", "c = Circle(O, 1)",
+          "g = Tangent(P, c)", "S = Reflect(Q, g_1)", "k = Circle(Q, 0.5)", "h = Tangent(S, k)",
+          "R = Reflect(O, h_1)", "L = Locus(R, a)"]
+for name, lines in {
+    "axes_ratio": ["SetAxesRatio(1, 2)"],
+    "axes_ratio_same": ["SetAxesRatio(1, 1)"],
+    "standard_view": ["ZoomIn()"],
+    "standard_view_after_pan": ["Pan(40, 30)", "ZoomIn()", "ZoomIn()"],
+    "standard_view_after_ratio": ["SetAxesRatio(1, 2)", "ZoomIn()"],
+    "axes": ["ShowAxes(false)"],
+    "rename_center": ['Rename(O, "N")'],
+    "trace": ["SetTrace(O, true)"],
+    "point_style": ["SetPointStyle(O, 1)"],
+    "tooltip": ["SetTooltipMode(O, 1)"],
+    "visible": ["SetVisibleInView(O, 1, false)"],
+    "condition": ["SetConditionToShowObject(O, true)"],
+    "trace_image": ["SetTrace(R, true)"],
+    "looks": ['SetColor(O, "red")', "SetFixed(O, true)", "SetPointSize(O, 7)"],
+    "bound": ["j = 6", "ZoomIn(-j, -5, 6, 5)", "SetValue(j, 7)"],
+    "bounds": ["j = 6", "ZoomIn(-j, -5, j, 5)", "SetValue(j, 7)"],
+    "retype_center": ["O = (0, 0.5)"],
+    "retype_circle": ["c = Circle(O, 1.5)"],
+    "retype_image": ["R = Reflect(Q, g_2)"],
+    "retype_image_deep": ["R = Midpoint(Q, Reflect(Q, g_1))"],
+}.items():
+    cases.append(locus(name, *map(typed, lines), set_q))
+bound = [typed("j = 6"), typed("ZoomIn(-j, -5, 6, 5)")]
+move_view, zoom_in = (event(0, "select_tool", mode=mode) for mode in (40, 41))
+tap = [pointer(0, kind, -4, -3.01) for kind in ("down", "up")]
+cases += [
+    locus("bound_resize", bound, resized[0], set_q),
+    locus("retype_point_dependent", typed("Q = Midpoint(O, (6, 4))"), typed("SetValue(O, (0, 0.5))")),
+    locus("drag_axis", move_view, dragged((3, 0.01), (4, 0.01)), set_q),
+    locus("drag_axis_two_moves", move_view, dragged((3, 0.01), (4, 0.01), (5, 0.01)), set_q),
+    locus("zoom_tool_click", zoom_in, tap, set_q),
+    locus("zoom_tool_rectangle", zoom_in, dragged((-4, 3.99), (2, -0.81)), set_q),
+    *(dict(locus("nested_" + name, *events), initial_script=nested) for name, events in {
+        "set_point": [set_q],
+        "set_center": [typed("SetValue(O, (0.3, 0.2))"), typed("SetValue(O, (0.6, 0.4))")],
+        "pan": [typed("Pan(40, 30)"), set_q],
+    }.items()),
+]
+
 (directory / "pointer" / "parity-scenarios.json").write_text(
     json.dumps({"scenarios": cases}, indent=2) + "\n", encoding="utf-8"
 )

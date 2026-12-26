@@ -5,7 +5,8 @@
 use super::*;
 use crate::defaults;
 use crate::properties::{is_angle_slider, is_slider, Field};
-use geo_import::defaults::Style;
+use geo_import::defaults::{Defaults, Style};
+use geo_kernel::expr::Element;
 use geo_kernel::kernel::appearance::{DynamicColor, FillStyle};
 
 /// What every object loses, because the default object it copies has none of
@@ -30,6 +31,14 @@ const NO_DYNAMIC_COLOR: [(Field, &str); 5] = [
     (Field::DynamicAlpha, ""),
     (Field::DynamicSpace, "0"),
 ];
+
+/// Whether an object has a line style (`GeoElement.getLineStyleXML`).
+fn has_lines(object: Kind) -> bool {
+    !matches!(
+        object,
+        Kind::Point | Kind::Text | Kind::Image | Kind::Boolean | Kind::Button | Kind::InputBox
+    )
+}
 
 impl Workbench {
     /// Gives the objects the default styles of the document. The visibility
@@ -64,47 +73,47 @@ impl Workbench {
             }
             // A chart or an area leaves the drawing in the reference. It
             // stays drawn here, as it looks.
-            let drawn = crate::fill::is_drawn_number(&self.construction, id);
-            // A file holds no style of a number that is no slider.
-            let bare =
-                matches!(object, Kind::Number | Kind::Angle) && !is_slider(&self.construction, id);
-            self.take_style(id, Field::Layer, &layer, bare);
+            let drawn = self.construction.is_drawn_number(id);
+            if !drawn {
+                self.set_style(id, Field::Layer, &layer);
+            }
             if object == Kind::Button {
                 self.apply_button_default_colors(id);
             } else if defaults::auto_color(style) {
                 let color = self.next_default_color(kind);
                 if !drawn {
-                    self.take_style(id, Field::Color, color, bare);
+                    self.set_style(id, Field::Color, color);
                 }
             } else if object == Kind::InputBox {
                 self.set_style(id, Field::Color, "#1C1C1F");
             } else if let Some(color) = defaults::value(style, Field::Color).filter(|_| !drawn) {
-                self.take_style(id, Field::Color, &color, bare);
+                self.set_style(id, Field::Color, &color);
             }
-            let lines = !drawn
-                && !matches!(
-                    object,
-                    Kind::Point
-                        | Kind::Text
-                        | Kind::Image
-                        | Kind::Boolean
-                        | Kind::Button
-                        | Kind::InputBox
+            let lines = !drawn && has_lines(object);
+            for (field, value) in self.template_values(id, kind, &styles, lines) {
+                let kept = matches!(
+                    field,
+                    Field::LabelMode | Field::Tooltip | Field::Selectable | Field::FillOpacity
                 );
-            for (field, value) in self.template_values(id, kind, style, lines) {
+                if drawn && kept {
+                    continue;
+                }
                 let offered = match field {
-                    Field::LineEquation | Field::ConicEquation => true,
+                    // a lock makes a number a slider in the file
+                    Field::LineEquation | Field::ConicEquation | Field::SliderFixed => true,
                     Field::AngleInterval | Field::RightAngle => false,
                     Field::AnimationStep | Field::AnimationMode => {
                         let look = self.construction.appearance(id);
                         look.saved_animation.is_none()
                     }
-                    _ => bare,
+                    _ => false,
                 };
                 self.take_style(id, field, &value, offered);
             }
-            let lines = lines && (!bare || Field::LineOpacity.supports(&self.construction, id));
-            self.take_line_opacity_and_fill(id, kind, style, lines);
+            self.take_line_opacity_and_fill(id, kind, style, None, [lines; 2]);
+            if matches!(object, Kind::Number | Kind::Angle) && !drawn {
+                self.mark_template_color(id);
+            }
         }
         // an image takes the picture of the default image, which has none
         // (`GeoElement.setColorVisualStyle`)
@@ -125,16 +134,82 @@ impl Workbench {
         }
     }
 
+    /// Notes that nobody chose the colour the object has now.
+    pub(super) fn mark_template_color(&mut self, id: Id) {
+        let color = self.construction.as_template_color(id);
+        self.set_look(id, |look| look.template_color = color);
+    }
+
+    /// Gives a new object what the properties window does not offer for it and
+    /// what no default style shows, as far as it differs from the program's
+    /// (`ConstructionDefaults.setDefaultVisualStyles`). `side` is one of a
+    /// polygon, which has the lines of the polygon.
+    pub(super) fn take_changed_style(&mut self, id: Id, kind: i32, styles: &Defaults, side: bool) {
+        let factory = Defaults::factory();
+        let (Some(style), Some(program)) = (styles.style(kind), factory.style(kind)) else {
+            return;
+        };
+        let object = self.construction.kind(id);
+        let slider = is_slider(&self.construction, id);
+        let scalar = matches!(object, Kind::Number | Kind::Angle);
+        let free = self.construction.def(id).is_free();
+        let measured = self.construction.angle_geometry(id).is_some();
+        let has_lines = has_lines(object);
+        let lines = has_lines && !slider && !side;
+        let usual = self.template_values(id, kind, factory, lines);
+        for (field, value) in self.template_values(id, kind, styles, lines) {
+            // the animation of what never moves is not saved
+            // (`GeoNumeric.needsAnimationAttributes`), and only a measured
+            // angle takes the interval (`GeoAngle.setBasicVisualStyle`)
+            let not_its = match field {
+                Field::AnimationMode | Field::AnimationStep => scalar && !free,
+                Field::AngleInterval => !measured,
+                _ => false,
+            };
+            // with the labels, by the equation, or in the file only a slider
+            let left = not_its
+                || matches!(
+                    field,
+                    Field::LabelMode
+                        | Field::LineEquation
+                        | Field::ConicEquation
+                        | Field::SliderFixed
+                        | Field::SliderStep
+                );
+            let drawn = field == Field::Thickness && self.construction.is_drawn_number(id);
+            if !left && !drawn && !usual.contains(&(field, value.clone())) {
+                self.set_style(id, field, &value);
+            }
+        }
+        self.take_line_opacity_and_fill(id, kind, style, Some(program), [lines, has_lines]);
+        // `isColorSet`: nobody chose the colour of a number that was typed
+        // as such, and of an angle without a drawing
+        let unset = match object {
+            Kind::Number => !slider && !self.construction.is_drawn_number(id),
+            Kind::Angle => !measured,
+            _ => false,
+        };
+        if unset && style != program {
+            if let Some(color) = defaults::value(style, Field::Color) {
+                self.set_style(id, Field::Color, &color);
+            }
+            self.mark_template_color(id);
+        }
+    }
+
     /// The values an object takes from the default style of its kind, in the
     /// order they are set, besides its colour and its layer.
     fn template_values(
         &self,
         id: Id,
         kind: i32,
-        style: &Style,
+        styles: &Defaults,
         lines: bool,
     ) -> Vec<(Field, String)> {
         use Field::*;
+        let Some(style) = styles.style(kind) else {
+            return Vec::new();
+        };
         let c = &self.construction;
         let object = c.kind(id);
         let own = |field| defaults::value(style, field);
@@ -207,11 +282,23 @@ impl Workbench {
             _ => {}
         }
         // the opacity that an object without a fill holds all the same
-        if !matches!(kind, defaults::LINE | defaults::NUMBER | defaults::LIST)
+        if !matches!(kind, defaults::LINE | defaults::LIST)
             && !defaults::fields(kind).contains(&FillOpacity)
             && object != Kind::InputBox
         {
             set(FillOpacity, own(FillOpacity).as_deref().unwrap_or("0"));
+        }
+        // a list takes the one of its first element (`GeoList.getAlphaValue`)
+        match c.elements(id).and_then(|list| list.get(0)) {
+            Some(Element::Value(Kind::Point, _)) => set(FillOpacity, "0"),
+            Some(Element::Value(Kind::Number, _)) => {
+                let numbers = styles.style(defaults::NUMBER);
+                if let Some(opacity) = numbers.and_then(|style| defaults::value(style, FillOpacity))
+                {
+                    set(FillOpacity, &opacity);
+                }
+            }
+            _ => {}
         }
         // the offset of the label is the place of a check box, of a button or
         // an input box without a start point and of a text pinned to the
@@ -229,16 +316,47 @@ impl Workbench {
         values
     }
 
-    /// The opacity of the lines to the last digit, and the fill as a whole:
+    /// The opacity of the lines to the last digit, the type of their hidden
+    /// parts, which only the 3D view draws, and the fill as a whole:
     /// also of a function that shows none now, as an inequality drawn on the
-    /// x-axis or a function of two variables.
-    fn take_line_opacity_and_fill(&mut self, id: Id, kind: i32, style: &Style, lines: bool) {
-        let filled = defaults::fields(kind).contains(&Field::FillOpacity);
+    /// x-axis or a function of two variables. With the style of the `program`
+    /// only what differs from it.
+    fn take_line_opacity_and_fill(
+        &mut self,
+        id: Id,
+        kind: i32,
+        style: &Style,
+        program: Option<&Style>,
+        [lines, hidden]: [bool; 2],
+    ) {
+        let differ = |tag, keys: &[&str]| {
+            program.is_none_or(|program| {
+                keys.iter()
+                    .any(|&key| program.get(tag, key) != style.get(tag, key))
+            })
+        };
+        let filled = defaults::fields(kind).contains(&Field::FillOpacity)
+            && differ(
+                "objColor",
+                &[
+                    "fillType",
+                    "hatchAngle",
+                    "hatchDistance",
+                    "fillSymbol",
+                    "inverseFill",
+                ],
+            );
+        let hidden = hidden && differ("lineStyle", &["typeHidden"]);
+        let lines = lines && differ("lineStyle", &["opacity"]);
         let number = |key| style.get("objColor", key)?.parse().ok();
         self.set_look(id, |look| {
             if lines {
                 let opacity = style.get("lineStyle", "opacity");
                 look.line_opacity = opacity.and_then(|v| v.parse().ok()).or(Some(255));
+            }
+            if hidden {
+                let hidden = style.get("lineStyle", "typeHidden");
+                look.hidden_line_type = hidden.and_then(|v| v.parse().ok()).or(Some(1));
             }
             if filled {
                 look.fill = Some(FillStyle {
@@ -252,5 +370,8 @@ impl Workbench {
                 });
             }
         });
+        if program.is_none() && !filled {
+            self.set_style(id, Field::FillInverse, "false");
+        }
     }
 }

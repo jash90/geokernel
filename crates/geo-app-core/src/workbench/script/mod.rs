@@ -547,6 +547,12 @@ impl Workbench {
         self.update_events(roots, false);
     }
 
+    /// `GeoElement.updateRepaint` of an object that has its value already.
+    pub(crate) fn update_repaint(&mut self, id: Id) {
+        self.construction.update_again(&[id]);
+        self.fire_update(&[id]);
+    }
+
     pub(super) fn has_immediate_root_update(&self, id: Id) -> bool {
         self.scripts_run()
             && !self.scripting.disabled
@@ -1483,6 +1489,8 @@ impl Workbench {
         // a rename inside a drag keeps it: the drag is one undo step
         let gesture = self.gesture.take();
         let step = self.construction.step();
+        let mut stopped = self.construction.stopped_values();
+        stopped.rename(pairs);
         let restored = self.restore_renamed(log, false, Some(styles), turtle);
         self.gesture = gesture;
         if let Err(error) = restored {
@@ -1490,6 +1498,7 @@ impl Workbench {
             return Err(error);
         }
         self.follow_renames(pairs);
+        self.construction.restore_stopped_values(&stopped);
         self.construction.go_to_step(step);
         if let Some(selected) = selected {
             let name = pairs
