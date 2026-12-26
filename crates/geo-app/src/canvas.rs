@@ -1822,6 +1822,7 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
     };
     let painter = ui.painter_at(canvas);
     let mut clicked = None;
+    let mut menu = None;
     for Button {
         id,
         text,
@@ -1862,6 +1863,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             }
             if response.clicked() {
                 clicked = Some(id);
+            }
+            if response.secondary_clicked() {
+                menu = response.interact_pointer_pos().map(|pos| (id, pos));
             }
         }
         // `DrawButtonWidget.paintComponent`
@@ -1938,6 +1942,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             let at = egui::pos2(left(galley.size().x), baseline - above);
             painter.galley(at, galley, color);
         }
+    }
+    if let Some((id, pos)) = menu {
+        app.open_context_menu_at(Some(id), (pos.x, pos.y));
     }
     if let Some(id) = clicked {
         let label = app.wb.construction().label(id).to_owned();

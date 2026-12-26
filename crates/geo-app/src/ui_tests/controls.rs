@@ -372,3 +372,21 @@ fn a_drag_in_the_open_editor_of_an_input_box_leaves_the_box() {
     assert!(h.state().input_box_edit.is_some());
     assert_eq!((place(&h), h.state().wb.undo_depth()), before);
 }
+
+/// The button over the drawing gives a right click on to the menu
+/// (`processRightReleased`).
+#[test]
+fn a_right_click_on_a_button_opens_its_menu_with_the_move_tool() {
+    let line = button_line("k", "Go", "SetValue(a, a + 1)");
+    let mut h = harness(&format!("a = 0\n{line}"));
+    allow_scripts(&mut h);
+    let at = on_button(&h, "k");
+    moved(&mut h, at);
+    press(&mut h, at, true, PointerButton::Secondary);
+    press(&mut h, at, false, PointerButton::Secondary);
+    h.run();
+    assert_eq!(numbers(&h, ["a"]), [0.0]);
+    let rows = h.state().context_menu_items();
+    let lock = geo_app_core::context_menu::MenuItem::Fixed;
+    assert!(rows.contains(&(lock, Some(false))), "{rows:?}");
+}
