@@ -547,6 +547,12 @@ impl Workbench {
         self.update_events(roots, false);
     }
 
+    /// `GeoElement.updateRepaint` of an object that has its value already.
+    pub(crate) fn update_repaint(&mut self, id: Id) {
+        self.construction.update_again(&[id]);
+        self.fire_update(&[id]);
+    }
+
     pub(super) fn has_immediate_root_update(&self, id: Id) -> bool {
         self.scripts_run()
             && !self.scripting.disabled

@@ -49,7 +49,9 @@ fn set_condition(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         return Ok(());
     };
     let label = w.construction.label(id).to_owned();
-    w.show_under_condition(&label, condition)
+    w.show_under_condition(&label, condition)?;
+    w.construction.update_again(&[id]);
+    Ok(())
 }
 
 /// `setShowObjectCondition` with an expression that has been read.
@@ -101,7 +103,7 @@ fn set_visible_in_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
             w.set_shown(id, true);
         }
         w.put_in_view(id, graphics, shown);
-        w.fire_update(&[id]);
+        w.update_repaint(id);
         w.turtle_shown(id, shown);
     }
     Ok(())

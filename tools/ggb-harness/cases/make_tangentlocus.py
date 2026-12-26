@@ -6,9 +6,9 @@ the quadratic test overflows, and then the tangent is the polar, whose
 coefficients may be infinite. The hyperbolas leave their open ends through such
 samples. The window of the view decides the samples, as in the `locus` group.
 
-In the other cases the point is off the conic. The reference then keeps the
-order in which its copy of the tangent algorithm found the two tangent points.
-Only cases in which that is the natural order are here (see DIFFERENCES.md).
+In the other cases the point is off the conic. The locus samples a copy of its
+construction, which keeps the order of the two tangent points between two
+updates, so the tangents can change places with every update of the locus.
 
 New cases go at the end of their topic and new topics at the end of the file,
 so that existing ids keep their meaning.
@@ -132,4 +132,78 @@ case("short", ["a = Slider(0, 6, 0.1)", pt("O", 0, 0), "c = CircularArc(O, (1, 0
 # a parabola has one tangent parallel to a line
 case("contact", ["p: y = x^2", "a = Slider(-5, 5, 0.1)", "l = Line((0, 0), (a + 2, 1))", "g = Tangent(l, p)",
                  "T = Intersect(g, p, 1)", "L = Locus(T, a)"], [setn("a", 1), setn("a", -4)])
+
+# ------------------------------------------- the order between two updates
+undo, redo, reload_ggb = ({"action": name} for name in ("undo", "redo", "reload_ggb"))
+change, back = mv("Q", 1, 2), mv("Q", 2, 1)
+# every update starts from the end of the previous one
+case("slider", slider() + slider_loci, [change, setn("a", -4), back])
+case("slider", slider(), [setn("a", -2)] + late_loci + [change, setn("a", 0), back])
+case("slider", slider(), [setn("a", -4), setn("a", -2)] + late_loci + [change, setn("a", 0), back])
+case("slider", slider(), [setn("a", -2), reload_ggb] + late_loci + [change, setn("a", 0), back])
+case("slider", slider() + [num("k", 0), "T = (a, k * x(R) * x(R))", "L = Locus(T, a)"],
+     [change, setn("k", 1), back])
+case("slider", [num("n", 1)] + slider("a + 2 sqrt(n)") + slider_loci, [setn("n", -1), setn("n", 1), change])
+case("slider", slider() + slider_loci, [reload_ggb, change, reload_ggb, back])
+case("moved", slider() + slider_loci, [mv("O", 0, 1)])
+case("moved", [num("b", 0.5), "a = Slider(-5, 5, 0.1)", pt("O", 0, 0), "c = Circle(O, 1)", "P = (a + 2, b)",
+               "g = Tangent(P, c)", pt("Q", 2, 1)] + pair + slider_loci, [setn("b", -0.5)])
+case("undo", slider() + slider_loci, [change, reload_ggb, back, undo, mv("Q", 1, 1)])
+# the pair changed places before the loci are made
+exchanged = [setn("a", -2), reload_ggb, setn("a", 0), setn("a", -4)] + late_loci
+case("creation", slider(), exchanged)
+# P comes onto the circle, or so close to it that both points are one
+for close in (-2 - 0.75 ** 0.5, -2.866026):
+    case("creation", slider(), exchanged + [setn("a", close), setn("a", -4)])
+case("creation", slider(), exchanged + [setn("a", -2), change])
+case("creation", slider(conic="Circle(O, sqrt(2 - a) / 2)"),
+     [setn("a", -2), reload_ggb, setn("a", 1), setn("a", -5)] + late_loci + [setn("a", 2.5), change])
+
+# only a part of the circle takes tangent points; a point outside it is
+# missing and the other keeps its place
+points = "(O, (0.1736, -0.985), (-0.5, 0.866))"
+arc, sector = f"CircularArc{points}", f"CircularSector{points}"
+for conic in (arc, sector):
+    case("part", slider(conic=conic) + slider_loci, [change])
+    for inside in (-5, -2):
+        case("part", slider(conic=conic) + slider_loci, [setn("a", inside), change, setn("a", 0)])
+        case("part", slider(conic=conic), [setn("a", inside)] + late_loci + [change, setn("a", 0)])
+
+
+def oval(position, bounds):
+    """A stretched arc and a tangent from `position`."""
+    return [f"a = Slider({bounds}, 0.1)", pt("O", 0, 0), f"b = {arc}", "n: x = 0", "c = Stretch(b, n, 1.5)",
+            f"P = ({position}, 0.5)", "g = Tangent(P, c)", pt("Q", 2, 1)]
+
+
+whole = oval("a + 2", "-5, 5") + pair + slider_loci
+case("part", whole, [setn("a", -2), change, setn("a", 0)])
+case("part", whole, [setn("a", -2), reload_ggb, change, setn("a", 0)])
+case("part", [pt("O", 0, 0), f"c = {arc}", "k = Circle(O, 3)", "P = Point(k)", "g = Tangent(P, c)",
+              pt("Q", 2, 1)] + pair + loci, [change])
+# only one point is on the arc when the tangents are made
+single = ["R = Reflect(Q, g)", "L = Locus(R, a)"]
+case("part", ["a = Slider(-2, 8, 0.1)", pt("O", 0, 0), f"c = {arc}", "P = (a - 3, 0.5)", "g = Tangent(P, c)",
+              pt("Q", 2, 1)] + single, [change, back])
+case("part", oval("a - 3", "0, 10") + single, [change, back])
+case("part", ["a = Slider(-15, 1, 0.1)", pt("O", 0, 0), f"b = {arc}", "l: -3x + (a + 7) y = 0", "g = Tangent(l, b)",
+              pt("Q", 2, 1)] + pair + slider_loci[:1], [change, back])
+
+# P comes onto the conic before or after the loci are made
+unit, on = "Circle(O, 1)", setn("k", 1)
+ring = [num("r", 3), pt("O", 0, 0), "d = Circle(O, r)", "c = Circle(O, 1)", "P = Point(d)", "g = Tangent(P, c)",
+        pt("Q", 2, 1)] + pair
+case("incident", turning("CircularArc(O, (0.28, -0.96), (-0.6, 0.8))", on_circle), [on, change, setn("k", 2)])
+case("incident", crossing("CircularArc(O, (0.6, 0.8), (0.6, -0.8))"), [setn("a", -5), change, setn("a", 0)])
+case("newly", turning(unit, on_circle)[:-2], [on] + late_loci + [setn("k", 2), on])
+case("newly", ring, [setn("r", 1)] + [run(line) for line in loci] + [setn("r", 3), setn("r", 1)])
+case("newly", crossing(unit)[:-2], [setn("a", -5)] + late_loci + [change])
+case("redone", turning(unit, on_circle), [on, undo, redo, undo])
+case("redone", ring + loci, [setn("r", 1), undo, redo])
+case("redone", crossing(unit), [setn("a", -5), undo, redo])
+case("reopened", turning(unit, on_circle), [on, reload_ggb, setn("k", 2), on])
+case("reopened", ring + loci, [setn("r", 1), reload_ggb, setn("r", 3)])
+case("reopened", crossing(unit), [setn("a", -5), reload_ggb])
+case("reopened", turning(unit, on_circle) + [pt("Z", 5, 5)],
+     [on, reload_ggb, setn("k", 2), on, {"action": "delete", "label": "Z"}])
 cases.write()
