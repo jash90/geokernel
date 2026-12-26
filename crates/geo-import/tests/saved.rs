@@ -849,9 +849,6 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     "saved-keptvalues-003",
                     // Its numbers are rounded in the file; checked above.
                     "saved-strokes-001",
-                    // `tests/export.rs` compares the visibility and the
-                    // slider animations SlowPlot set with the export.
-                    "saved-slowplot-001",
                     // The arrow presentation witness compares the full
                     // slope field between two reference reloads in export.rs.
                     // The two applications have different sampling grids.
@@ -929,6 +926,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 | Kind::Sector
                 | Kind::Function
                 | Kind::FunctionNVar
+                | Kind::Text
                 | Kind::PieChart => compare_construction_object(expected, &c, id),
                 Kind::List => compare_list(&c, expected, kind, c.elements(id)),
                 _ => compare_object(expected, kind, &c.value(id), &vertices),
@@ -1182,4 +1180,109 @@ fn the_symbolic_mode_of_numbers_and_lists_is_saved_and_read_again() {
             .as_deref(),
         Some("5 / 6")
     );
+}
+
+/// Files of this program that name no platform list the parts of a clipped
+/// line from the last to the first.
+#[test]
+fn an_older_file_keeps_the_order_of_its_clipped_parts() {
+    let body = r#"><construction>
+        <command name="Polygon"><input a0="(0, 0)" a1="(6, 0)" a2="(6, 5)" a3="(3, 1)" a4="(0, 5)"/>
+        <output a0="q"/></command><element type="polygon" label="q"/>
+        <command name="IntersectPath"><input a0="q" a1="y = 2"/><output a0="t_{1}" a1="t_{2}"/></command>
+        <element type="segment" label="t_{1}"/><element type="segment" label="t_{2}"/>
+        </construction></geogebra>"#;
+    for (writer, left) in [("", "t_{2}"), (r#" platform="d""#, "t_{1}")] {
+        let xml = format!(r#"<geogebra format="5.0" app="classic"{writer}{body}"#);
+        let r = import(xml.as_bytes()).unwrap();
+        assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+        let c = script::load(&r.script.join("\n")).unwrap();
+        for label in ["t_{1}", "t_{2}"] {
+            let Value::Segment { x1, x2, .. } = c.value(c.id(label).unwrap()) else {
+                panic!("{label} is no segment");
+            };
+            assert_eq!(x1.min(x2) == 0.0, label == left, "{writer}{label}");
+        }
+    }
+}
+
+/// `MyXMLHandler` reads the ends of a slider with its element: the objects
+/// after it already see them, also when the slider is an angle.
+#[test]
+fn an_angle_slider_has_its_ends_before_its_readers() {
+    for ends in [["1", "2"], ["k", "k + 1"]] {
+        let xml = format!(
+            r#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="k"><value val="1"/></element>
+            <element type="angle" label="α"><value val="1.5"/>
+            <slider min="{}" max="{}" absoluteScreenLocation="false" width="200" x="0" y="0"
+            fixed="false" horizontal="true"/></element>
+            <command name="Maximize"><input a0="-(α - 1.75)^2" a1="α"/><output a0="m"/></command>
+            <element type="numeric" label="m"><value val="1.75"/></element>
+            </construction></geogebra>"#,
+            ends[0], ends[1]
+        );
+        let r = import(xml.as_bytes()).unwrap();
+        assert!(
+            r.skipped.is_empty() && r.notes.is_empty(),
+            "{:?} {:?}",
+            r.skipped,
+            r.notes
+        );
+        let line = |start: &str| r.script.iter().position(|line| line.starts_with(start));
+        let bounds = r.script.iter().position(|line| line.contains("Bounds"));
+        assert!(
+            bounds.is_some() && bounds < line("m = "),
+            "{ends:?} {:#?}",
+            r.script
+        );
+        let c = script::load(&r.script.join("\n")).unwrap();
+        let alpha = c.id("α").unwrap();
+        assert_eq!(c.slider_interval(alpha), Some((1.0, 2.0)));
+    }
+}
+
+/// A slope and the heights of a chart keep the variables of the command; a
+/// nested command is an object of its own.
+#[test]
+fn inputs_with_own_variables_hold_nested_commands() {
+    let command = |name: &str, inputs: &[&str]| {
+        let inputs: String = inputs
+            .iter()
+            .enumerate()
+            .map(|(i, input)| format!(r#" a{i}="{input}""#))
+            .collect();
+        let xml = format!(
+            r#"<geogebra format="5.0" version="5.4.920.0"><construction>
+            <expression label="g" exp="g(x) = x^(2)"/><element type="function" label="g"/>
+            <command name="{name}"><input{inputs}/><output a0="s"/></command>
+            </construction></geogebra>"#
+        );
+        let read = geo_import::import(xml.as_bytes()).unwrap();
+        assert!(read.skipped.is_empty(), "{:?}", read.skipped);
+        geo_kernel::script::load(&read.script.join("\n")).unwrap()
+    };
+    let last = |slope: &[&str]| {
+        let c = command("SolveODE", slope);
+        let id = c.id("s").unwrap();
+        c.locus(id).unwrap().points.last().unwrap().y
+    };
+    let rest = ["0", "1", "1", "0.1"];
+    let slope = |slope| last(&[&[slope], &rest[..]].concat());
+    slope("Element[{x^2, x}, 1]");
+    assert!((slope("If[x < 5, x y, 0]") - 0.5f64.exp()).abs() < 1e-3);
+    let second = last(&["0", "-y", "x", "0", "1", "1", "2", "0.1"]);
+    assert!(second.is_finite());
+    for (heights, sum) in [
+        ("t^2", 275.0 / 6.0),
+        ("Element[{1, 2, 3}, 2]", 10.0),
+        ("Derivative[g]", 0.0),
+    ] {
+        let c = command("BarChart", &["0", "5", heights, "t", "0", "5"]);
+        let value = c.value(c.id("s").unwrap());
+        assert!(
+            matches!(value, geo_kernel::kernel::Value::Number(n) if (n - sum).abs() < 1e-9),
+            "{heights}: {value:?}"
+        );
+    }
 }

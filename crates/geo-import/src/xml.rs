@@ -206,6 +206,10 @@ pub struct Document {
     /// The file format is 3.19 or older: its reader ignores the opacity of
     /// a list.
     pub legacy_list_alpha: bool,
+    /// The file names the platform that wrote it, as the reference does.
+    /// Older files of this program do not; they list the parts of a clipped
+    /// path from the last to the first.
+    pub names_platform: bool,
 }
 
 #[derive(Default)]
@@ -982,6 +986,8 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     // The reader of a format up to 3.19 ignores list opacity.
                     let format = attr(e, "format")?.and_then(|format| reference_double(&format));
                     doc.legacy_list_alpha = format.is_some_and(|format| format <= 3.19);
+                    doc.names_platform =
+                        attr(e, "platform")?.is_some() || attr(e, "version")?.is_some();
                     // Before 3.3 the points take the style of the document,
                     // `POINT_STYLE_DOT` unless the view names one.
                     legacy_points = format.is_some_and(|format| format < 3.3);

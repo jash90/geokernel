@@ -1,0 +1,48 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-007",
+  "script": [
+    "k = 3",
+    "p(x) = x^3",
+    "q = Function(p, k - 3, 4)",
+    "l = Length(Function(p, -1, k), 0, 1)"
+  ],
+  "objects": {
+    "k": { "type": "number", "defined": true, "value": 3.0 },
+    "p": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, -512.0],
+        [-4.0, -64.0],
+        [-2.0, -8.0],
+        [-1.0, -1.0],
+        [-0.5, -0.125],
+        [0.0, 0.0],
+        [0.5, 0.125],
+        [1.0, 1.0],
+        [2.0, 8.0],
+        [4.0, 64.0],
+        [8.0, 512.0]
+      ]
+    },
+    "q": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, 0.0],
+        [0.5, 0.125],
+        [1.0, 1.0],
+        [2.0, 8.0],
+        [4.0, 64.0],
+        [8.0, null]
+      ]
+    },
+    "l": { "type": "number", "defined": true, "value": 1.5478656543037268 }
+  }
+}

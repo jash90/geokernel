@@ -2062,6 +2062,8 @@ fn with_saved_arguments(
     if !rhs.contains("$arg(") && !rhs.contains("Maximize") && !rhs.contains("Minimize") {
         return None;
     }
+    let clip = saved_path_clip(rhs);
+    let rhs = clip.unwrap_or(rhs);
     let (command, args) = split_call(rhs)?;
     let sources: Vec<_> = args
         .iter()
@@ -2094,7 +2096,10 @@ fn with_saved_arguments(
                 None => Ok(arg.to_owned()),
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let call = format!("{command}({})", args.join(", "));
+        let mut call = format!("{command}({})", args.join(", "));
+        if clip.is_some() {
+            call = format!("$clip({call})");
+        }
         implicit = implicit_multi_output(c, &call);
         run(c, &call)
     })();
@@ -2162,6 +2167,8 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         return define_cartesian_curve(c, &label, args).map(|_| label);
     }
     if matches!(call.as_ref(), Some(("Function" | "$functionInterval", _))) {
+        // The command can make hidden objects with names of this kind itself.
+        let label = format!("\0function{}", c.len());
         return analysis::exec(c, &label, source)
             .ok_or("invalid Function argument")?
             .map(|_| label);
@@ -2219,6 +2226,16 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let Some((command, args)) = call else {
         if !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok() {
             return crate::expr::equation::define(c, &label, source).map(|_| label);
+        }
+        // A list with members that commands make (`{Segment(A, B), ...}`).
+        if let Some(items) = split_list_literal(source) {
+            let members = items
+                .into_iter()
+                .map(|item| saved_argument(c, item, depth + 1))
+                .collect::<Result<Vec<_>, _>>()?;
+            let label = format!("\0arg{}", c.len());
+            let list = format!("{{{}}}", members.join(", "));
+            return crate::expr::define_saved_argument(c, &label, &list).map(|_| label);
         }
         return Err(format!("cannot evaluate command input `{source}`"));
     };
@@ -4434,6 +4451,27 @@ pub fn saved_clip(rhs: &str) -> Option<(&str, [usize; 3])> {
     Some((*call, sizes))
 }
 
+/// The command of `{a, b} = $clip(IntersectPath(g, p))`: the parts of a
+/// path as a saved file lists them, in their order. A part that has no value
+/// now keeps its slot.
+pub fn saved_path_clip(rhs: &str) -> Option<&str> {
+    if !rhs.starts_with("$clip(") {
+        return None;
+    }
+    match split_call(rhs)?.1.as_slice() {
+        [call] => Some(*call),
+        _ => None,
+    }
+}
+
+/// The place of an object among the parts of its clipped path.
+pub fn path_clip_slot(def: Def) -> Option<u32> {
+    match def {
+        Def::Polygon(crate::algo::polygon::PolygonDef::Clip(clip)) => clip.part(),
+        _ => None,
+    }
+}
+
 /// A typed macro assignment to a list of cells is parsed as an equation.
 /// The cell references create undefined spreadsheet objects before the
 /// algebra processor refuses the equation. XML supplies output labels
@@ -4588,10 +4626,12 @@ fn exec_geometry_slots(
             return add_named_outputs(c, slots, defs);
         }
     }
-    if let Some(clip) = segment_clip(c, rhs) {
+    let in_order = saved_path_clip(rhs);
+    if let Some(clip) = segment_clip(c, in_order.unwrap_or(rhs)) {
         use crate::algo::polygon::PolygonDef;
         use crate::algo::polygon_clip::ClipOutput;
-        let carrier_count = clip.is_carrier().then(|| clip.segments(c).len().max(1));
+        let reversed = in_order.is_none() && clip.is_carrier();
+        let carrier_count = reversed.then(|| clip.segments(c).len().max(1));
         if slots.len() > carrier_count.unwrap_or_else(|| clip.output_capacity(c)) {
             return Err("too many output labels for the clipped path".into());
         }

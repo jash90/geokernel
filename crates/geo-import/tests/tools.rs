@@ -323,3 +323,46 @@ fn an_icon_named_like_a_file_of_the_format_is_saved_beside_it() {
         assert_eq!(icons(&imported.tools), [(thumbnail, &*one)]);
     }
 }
+
+/// Files without a platform list the parts of a clipped line backwards.
+#[test]
+fn the_parts_of_a_clipped_line_in_an_old_tool_keep_their_names() {
+    let points = [
+        ("A", 0, 0),
+        ("B", 6, 0),
+        ("C", 6, 5),
+        ("D", 3, 1),
+        ("E", 0, 5),
+        ("F", 0, 2),
+        ("G", 1, 2),
+    ];
+    let inputs: String = points
+        .iter()
+        .enumerate()
+        .map(|(i, (label, ..))| format!(" a{i}=\"{label}\""))
+        .collect();
+    let points: String = points
+        .iter()
+        .map(|(label, x, y)| {
+            format!("<element type=\"point\" label=\"{label}\"><coords x=\"{x}\" y=\"{y}\" z=\"1\"/></element>")
+        })
+        .collect();
+    let file = |platform: &str, parts: &str| {
+        format!(
+            "<geogebra format=\"5.0\"{platform}><macro cmdName=\"Parts\" toolName=\"\" toolHelp=\"\" \
+             iconFile=\"\"><macroInput{inputs}/><macroOutput a0=\"s\" a1=\"t\"/><construction>{points}\
+             <command name=\"Polygon\"><input a0=\"A\" a1=\"B\" a2=\"C\" a3=\"D\" a4=\"E\"/>\
+             <output a0=\"q\" a1=\"a\" a2=\"b\" a3=\"c\" a4=\"d\" a5=\"e\"/></command>\
+             <command name=\"Line\"><input a0=\"F\" a1=\"G\"/><output a0=\"g\"/></command>\
+             <element type=\"line\" label=\"g\"></element>\
+             <command name=\"IntersectPath\"><input a0=\"g\" a1=\"q\"/><output {parts}/></command>\
+             <element type=\"segment\" label=\"s\"></element>\
+             <element type=\"segment\" label=\"t\"></element></construction></macro></geogebra>"
+        )
+    };
+    let read = |file: String| read(file.as_bytes(), &Tools::default()).unwrap();
+    let now = read(file(" platform=\"d\"", "a0=\"t\" a1=\"s\""));
+    assert!(now.notes.is_empty(), "{:?}", now.notes);
+    assert_eq!(commands(&now.tools), ["Parts"]);
+    assert_eq!(read(file("", "a0=\"s\" a1=\"t\"")), now);
+}

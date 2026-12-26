@@ -26,6 +26,8 @@ mod frozen;
 mod options;
 #[path = "export/reopen.rs"]
 mod reopen;
+#[path = "export/resaved.rs"]
+mod resaved;
 #[path = "export/toolbars.rs"]
 mod toolbars;
 #[path = "export/views.rs"]

@@ -4505,7 +4505,7 @@ impl Construction {
     }
 
     /// Whether other objects read `id`.
-    pub(crate) fn has_dependents(&self, id: Id) -> bool {
+    pub fn has_dependents(&self, id: Id) -> bool {
         self.children.get(id.0).is_some_and(|c| !c.is_empty())
     }
 
@@ -6856,6 +6856,27 @@ impl Construction {
                 self.propagate(id);
             }
         }
+    }
+
+    /// The reference updates every algorithm once more after it has read a
+    /// file (`MyXMLio`), which fixes the slots of two conics. Returns whether
+    /// there are any.
+    pub fn settle_conic_intersections(&mut self) -> bool {
+        for slot in 0..self.conic_intersections.len() {
+            let id = Id(self.conic_intersections[slot].0);
+            let Def::IntersectConics(d) = self.def(id) else {
+                continue;
+            };
+            let mut state = std::mem::take(&mut self.conic_intersections[slot].1);
+            state.settle();
+            let value = state.value(d, self).unwrap_or(Value::Undefined);
+            self.conic_intersections[slot].1 = state;
+            if !self.values[id.0].identical(&value) {
+                self.values[id.0] = value;
+                self.propagate(id);
+            }
+        }
+        !self.conic_intersections.is_empty()
     }
 
     fn common_tangent_slot(&self, i: usize) -> Option<usize> {

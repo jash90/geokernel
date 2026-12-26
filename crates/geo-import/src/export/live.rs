@@ -12,7 +12,7 @@ use geo_kernel::algo::{
     transform::TransformDef,
     vector::VectorDef,
 };
-use geo_kernel::{script, Def, Id, LocusDef};
+use geo_kernel::{script, Def, Id, Kind, LocusDef};
 
 pub(super) fn is_rigid_vertex(def: Def) -> bool {
     matches!(
@@ -244,6 +244,20 @@ impl Writer<'_> {
             return Ok(false);
         };
         let c = self.c;
+        // `RigidPolygon` gives the endpoint of a side a circle of its own.
+        if let Def::Path(PathDef::RigidEndpoint { anchor, .. }) = c.def(endpoint) {
+            let points = [anchor, endpoint];
+            if c.def(segment) != Def::Segment(anchor, endpoint)
+                || points.iter().any(|&id| c.label(id).starts_with('\0'))
+            {
+                return Ok(false);
+            }
+            self.live_rigid_vertex(endpoint, c.def(endpoint))?;
+            self.element(endpoint, source, false)?;
+            self.command("Segment", &points.map(|id| c.label(id)), &[segment])?;
+            self.element(segment, source, false)?;
+            return Ok(true);
+        }
         let Def::Path(PathDef::FixedEndpoint { start, length }) = c.def(endpoint) else {
             return Ok(false);
         };
@@ -297,6 +311,42 @@ impl Writer<'_> {
         self.element(endpoint, source, false)?;
         self.command("Segment", &[start, c.label(endpoint)], &[segment])?;
         self.element(segment, source, false)?;
+        Ok(true)
+    }
+
+    /// `CmdSlowPlot` leaves a slider, two corners of the view without a name
+    /// and a function up to the place that the slider tells.
+    pub(super) fn slow_plot(&mut self, outputs: &[Id], line: &str) -> Result<bool, ExportError> {
+        let c = self.c;
+        let definition = script::split_comment(line).0.split_once(['=', ':']);
+        let call = definition.and_then(|(_, rhs)| script::split_call(rhs.trim()));
+        let (Some(("SlowPlot", args)), [slider, plot]) = (call, outputs) else {
+            return Ok(false);
+        };
+        let drawn = |id: &Id| matches!(c.kind(*id), Kind::Function | Kind::Line);
+        let drawn = c.reads(*plot).into_iter().find(drawn);
+        let drawn = drawn.ok_or_else(|| failure("a slow plot without its function"))?;
+        self.element(*slider, line, true)?;
+        for corner in ["1", "2"] {
+            self.xml.open("command", &[("name", "Corner")])?;
+            self.xml.numbered("input", [corner])?;
+            self.xml.numbered("output", [""])?;
+            self.xml.buffer.push_str("</command>\n");
+        }
+        let (slider, name) = (c.label(*slider), c.label(drawn));
+        let plot = *plot;
+        let end = format!("(x(Corner(2) - Corner(1)) * {slider}) + x(Corner(1))");
+        let body = if !name.starts_with('\0') {
+            format!("If(x < {end}, {name}(x))")
+        } else if c.kind(drawn) == Kind::Function {
+            format!("If(x < {end}, {})", super::syntax(args[0])?)
+        } else {
+            // The reference writes `Line[A, B](x)`, which it cannot read: its
+            // function is undefined when the file is opened.
+            "?".to_owned()
+        };
+        self.expression(plot, &format!("{}(x) = {body}", c.label(plot)))?;
+        self.element(plot, line, false)?;
         Ok(true)
     }
 

@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-030",
+  "script": [
+    "A = (0, 0)",
+    "a = Perimeter(ShortestDistance({Segment(A, (0, 1)), Segment(A, (2, 0))}, (2, 0), (0, 1), false))"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+    "a": { "type": "number", "defined": true, "value": 2.414213562373095 }
+  }
+}

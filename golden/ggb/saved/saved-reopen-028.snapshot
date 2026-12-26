@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "id": "saved-reopen-028",
+  "script": [
+    "n = 50",
+    "chart = BarChart(42, n, t^2, t, 4, 4)",
+    "wide = BarChart(42, 50, t^2, t, 4, 4, 0.05)"
+  ],
+  "objects": {
+    "n": { "type": "number", "defined": true, "value": 48.0 },
+    "chart": { "type": "number", "defined": true, "value": 96.0 },
+    "wide": { "type": "number", "defined": true, "value": 128.0 }
+  }
+}

@@ -199,6 +199,11 @@ impl ClipDef {
         self.mode == ClipMode::Carrier
     }
 
+    /// The place of a part of a clipped path.
+    pub(crate) fn part(self) -> Option<u32> {
+        (self.output == ClipOutput::Segment).then_some(self.index)
+    }
+
     pub(crate) fn is_conic(self) -> bool {
         self.mode == ClipMode::Conic
     }
