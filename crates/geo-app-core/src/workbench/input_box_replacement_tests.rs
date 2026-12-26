@@ -42,3 +42,36 @@ fn a_command_with_unnamed_inputs_takes_the_text_of_its_box() {
         }
     }
 }
+
+#[test]
+fn a_slider_stays_one_when_its_box_takes_a_text() {
+    let bounds = |w: &Workbench| {
+        let c = w.construction();
+        c.slider_interval(c.id("a").unwrap())
+    };
+    let at = |w: &Workbench| value(w, "a");
+    for (symbolic, mut w) in both("a = Slider(-5, 5, 0.5)", "a") {
+        enter(&mut w, "1/3").unwrap();
+        assert_eq!(at(&w), Value::Number(1.0 / 3.0));
+        for w in [&w, &reopened(&w)] {
+            assert_eq!(bounds(w), Some((-5.0, 5.0)), "{symbolic}");
+            let c = w.construction();
+            let text = c.input_box_value_text(c.id("p").unwrap()).into_owned();
+            assert_eq!(text == "1 / 3", symbolic, "{text}");
+        }
+        // `extendMinMax`, but the plain editor keeps to the interval
+        enter(&mut w, "7").unwrap();
+        let (value, interval) = if symbolic {
+            (7.0, (-5.0, 10.0))
+        } else {
+            (5.0, (-5.0, 5.0))
+        };
+        assert_eq!((at(&w), bounds(&w)), (Value::Number(value), Some(interval)));
+        assert!(enter(&mut w, "sin(").is_err());
+        enter(&mut w, "4").unwrap();
+        assert_eq!((at(&w), bounds(&w)), (Value::Number(4.0), Some(interval)));
+        assert!(w.undo() && w.undo() && w.undo());
+        assert_eq!(at(&w), Value::Number(1.0 / 3.0));
+        assert_eq!(bounds(&w), Some((-5.0, 5.0)));
+    }
+}

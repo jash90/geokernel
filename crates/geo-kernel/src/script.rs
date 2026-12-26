@@ -290,6 +290,10 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if let Some((id, value)) = slider_assignment_value(c, name, rhs) {
         c.assign_slider_number(id, value)
             .map_err(|e| e.to_string())?;
+        if let Some(definition) = saved_definition(rhs) {
+            crate::expr::record_saved_definition(c, id, definition);
+            c.remember_construction_source(id, definition);
+        }
         return Ok(None);
     }
     if !colon && crate::spreadsheet::needs_preparation(name, rhs) {
@@ -1212,6 +1216,10 @@ pub(crate) fn slider_assignment_value(
     rhs: &str,
 ) -> Option<(Id, f64)> {
     let id = c.id(name).filter(|&id| c.has_slider_bounds(id))?;
+    let rhs = match split_call(rhs) {
+        Some(("$saved", args)) => *args.first()?,
+        _ => rhs,
+    };
     Some((
         id,
         crate::expr::plain_number(rhs).or_else(|| crate::expr::independent_number(c, rhs))?,
