@@ -1557,6 +1557,404 @@
     30,
     30
    ]
+  },
+  {
+   "id": "kindhits-scales-001",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 0.3)"
+   ],
+   "target": "k",
+   "note": "small circle at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    175,
+    175,
+    50,
+    50
+   ]
+  },
+  {
+   "id": "kindhits-scales-002",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-003",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-004",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    165,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-005",
+   "topic": "scales",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-006",
+   "topic": "scales",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-007",
+   "topic": "scales",
+   "script": [
+    "k: x^2 - 4y^2 = 0"
+   ],
+   "target": "k",
+   "note": "two lines at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    235,
+    173,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-008",
+   "topic": "scales",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-009",
+   "topic": "scales",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    260,
+    129,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-010",
+   "topic": "scales",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles at 50 and 25 pixels a unit",
+   "scale": [
+    50,
+    25
+   ],
+   "window": [
+    245,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-011",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 0.3)"
+   ],
+   "target": "k",
+   "note": "small circle at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    175,
+    175,
+    50,
+    50
+   ]
+  },
+  {
+   "id": "kindhits-scales-012",
+   "topic": "scales",
+   "script": [
+    "k = Circle((0, 0), 2)"
+   ],
+   "target": "k",
+   "note": "circle at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-013",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + y^2 = 4"
+   ],
+   "target": "k",
+   "note": "circle of an equation at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-014",
+   "topic": "scales",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    145,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-015",
+   "topic": "scales",
+   "script": [
+    "k: y = x^2"
+   ],
+   "target": "k",
+   "note": "parabola at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-016",
+   "topic": "scales",
+   "script": [
+    "k: x y = 1"
+   ],
+   "target": "k",
+   "note": "hyperbola at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    135,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-017",
+   "topic": "scales",
+   "script": [
+    "k: x^2 - 4y^2 = 0"
+   ],
+   "target": "k",
+   "note": "two lines at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    210,
+    160,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-018",
+   "topic": "scales",
+   "script": [
+    "k = CircularArc((0, 0), (2, 0), (0, 2))"
+   ],
+   "target": "k",
+   "note": "arc at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-019",
+   "topic": "scales",
+   "script": [
+    "k(x) = x^2"
+   ],
+   "target": "k",
+   "note": "function at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    223,
+    73,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-020",
+   "topic": "scales",
+   "script": [
+    "k = Sequence(Circle((0, 0), n), n, 1, 2)"
+   ],
+   "target": "k",
+   "note": "list of circles at 25 and 50 pixels a unit",
+   "scale": [
+    25,
+    50
+   ],
+   "window": [
+    215,
+    105,
+    30,
+    30
+   ]
+  },
+  {
+   "id": "kindhits-scales-021",
+   "topic": "scales",
+   "script": [
+    "r = 2",
+    "k = Circle((0, 0), r)"
+   ],
+   "target": "k",
+   "note": "circle that grows",
+   "scale": [
+    50,
+    25
+   ],
+   "then": [
+    "r = 3",
+    "r = 1"
+   ]
   }
  ],
  "labels": [

@@ -214,6 +214,25 @@ for script, at, note, widths in (
 # Dashed or not, a conic is hit along its whole outline (`decoStroke`).
 case("thickness", ["k: x^2 + y^2 = 4"], "k", "dashed circle", line_type=15, window=near(1.2, 1.6))
 
+# Another scale on each axis: the shape on the screen is hit.
+for scale in ((50, 25), (25, 50)):
+    for script, at, note in (
+        (["k = Circle((0, 0), 0.3)"], (0, 0), "small circle"),
+        (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle"),
+        (["k: x^2 + y^2 = 4"], (1.2, 1.6), "circle of an equation"),
+        (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse"),
+        (["k: y = x^2"], (1, 1), "parabola"),
+        (["k: x y = 1"], (1, 1), "hyperbola"),
+        (["k: x^2 - 4y^2 = 0"], (1, 0.5), "two lines"),
+        ([ARC], (1.2, 1.6), "arc"),
+        (["k(x) = x^2"], (1.5, 2.25), "function"),
+        ([CIRCLES], (1.2, 1.6), "list of circles"),
+    ):
+        case("scales", script, "k", f"{note} at {scale[0]} and {scale[1]} pixels a unit",
+             scale=scale, window=near(*at, scale, 25 if note == "small circle" else 15))
+case("scales", ["r = 2", "k = Circle((0, 0), r)"], "k", "circle that grows", scale=(50, 25),
+     then=["r = 3", "r = 1"])
+
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"
 G = "g(x) = x"

@@ -685,6 +685,21 @@ fn paint_layer<'c>(
             turtle::paint_path(painter, rect, turtle, |x, y| t.world_to_screen(x, y), glow);
             continue;
         }
+        if let Value::Circle { cx, cy, r } = c.value(id) {
+            let alpha = if strong { 0.35 } else { 0.2 };
+            let glow = Stroke::new(8.0, scene.palette.color(id).egui().gamma_multiply(alpha));
+            let style = (glow, 0);
+            paint_circle(
+                painter,
+                rect,
+                t,
+                (cx, cy, r),
+                style,
+                Color32::TRANSPARENT,
+                &mut |_| {},
+            );
+            continue;
+        }
         if let Some(hl) = highlight::of_value(&c.value(id), t, w, h) {
             let col = scene.palette.color(id).egui();
             paint_highlight(painter, rect, hl, col, strong);
@@ -2534,16 +2549,6 @@ fn paint_highlight(painter: &Painter, rect: Rect, hl: Highlight, color: Color32,
         }
         Highlight::Stroke { x1, y1, x2, y2 } => {
             painter.line_segment([p(x1, y1), p(x2, y2)], glow);
-        }
-        Highlight::Circle { x, y, r } if r > arc::ARC_RADIUS => {
-            let (w, h) = (rect.width() as f64, rect.height() as f64);
-            if let Some(pts) = arc::visible_arc(x, y, r, w, h) {
-                let points = pts.iter().map(|&(x, y)| p(x, y)).collect();
-                painter.add(Shape::line(points, glow));
-            }
-        }
-        Highlight::Circle { x, y, r } => {
-            painter.circle_stroke(p(x, y), r as f32, glow);
         }
     }
 }

@@ -891,19 +891,22 @@ fn primitive_meets_square(
         }
         Value::Circle { cx, cy, r } => {
             // The stroked outline (`DrawConic.hit`): the ring between the
-            // radii r - w/2 and r + w/2 meets the square when the square's
-            // nearest point is inside the outer circle and its farthest
-            // corner outside the inner one. A circle without a stroke has no
-            // outline to hit.
+            // outline half a stroke smaller and half a stroke larger meets
+            // the square when the square's nearest point is inside the outer
+            // one and its farthest corner outside the inner one. A circle
+            // without a stroke has no outline to hit. With the scales apart
+            // the circle is an ellipse on the screen, and the ring between
+            // two ellipses is off by less than half the stroke.
+            if half_stroke <= 0.0 {
+                return false;
+            }
             let s = to_screen(cx, cy);
-            // With the scales apart the drawn shape is an ellipse; the
-            // ring test keeps one radius, the geometric mean of the scales
-            // (exact whenever they are equal).
-            let rad = r * (tr.xscale() * tr.yscale()).sqrt();
+            let (rx, ry) = (r * tr.xscale(), r * tr.yscale());
             let (dx, dy) = ((s.0 - p.0).abs(), (s.1 - p.1).abs());
-            let near = (dx - t).max(0.0).hypot((dy - t).max(0.0));
-            let far = (dx + t).hypot(dy + t);
-            half_stroke > 0.0 && near <= rad + half_stroke && far >= rad - half_stroke
+            let near = |d: f64, r: f64| (d - t).max(0.0) / (r + half_stroke);
+            let far = |d: f64, r: f64| (d + t) / (r - half_stroke);
+            near(dx, rx).hypot(near(dy, ry)) <= 1.0
+                && (rx <= half_stroke || ry <= half_stroke || far(dx, rx).hypot(far(dy, ry)) >= 1.0)
         }
         _ => false,
     }
@@ -942,8 +945,7 @@ fn conic_meets_square(
 fn conic_meets_box(d: &ConicData, tr: &ViewTransform, p: (f64, f64), half: (f64, f64)) -> bool {
     let (x, y) = tr.screen_to_world(p.0, p.1);
     let [mx, my] = d.midpoint;
-    let scale = (tr.xscale() * tr.yscale()).sqrt();
-    let (hx, hy) = (half.0 / scale, half.1 / scale);
+    let (hx, hy) = (half.0 / tr.xscale(), half.1 / tr.yscale());
     let [e0, e1] = d.eigenvec;
     let [a, b] = d.half_axes;
     let (dx, dy) = (x - mx, y - my);
@@ -958,7 +960,7 @@ fn conic_meets_box(d: &ConicData, tr: &ViewTransform, p: (f64, f64), half: (f64,
         }
         ConicType::Hyperbola => (1.0 / a / a, -1.0 / b / b, 0.0, -1.0),
         ConicType::Parabola => (0.0, 1.0, -2.0 * d.p, 0.0),
-        ConicType::SinglePoint => return dx.hypot(dy) <= hx,
+        ConicType::SinglePoint => return (dx / hx).hypot(dy / hy) <= 1.0,
         ty if ty.has_lines() => {
             return d.lines.iter().any(|&[a, b, c]| {
                 (a != 0.0 || b != 0.0) && (a * x + b * y + c).abs() <= hx * a.abs() + hy * b.abs()
@@ -1179,10 +1181,10 @@ fn function_meets_square(
     evaluate: impl Fn(f64) -> Option<f64>,
 ) -> bool {
     let (x, y) = tr.screen_to_world(p.0, p.1);
-    let h = t / (tr.xscale() * tr.yscale()).sqrt();
+    let (hx, hy) = (t / tr.xscale(), t / tr.yscale());
     let eval = |x: f64| evaluate(x).map_or(f64::NAN, |v| v - y);
     let center = eval(x);
-    if center.abs() <= h {
+    if center.abs() <= hy {
         return true;
     }
     // Probe the small horizontal interval under the pointer. In a steep
@@ -1192,9 +1194,9 @@ fn function_meets_square(
         let mut a = x;
         let mut fa = center;
         for fraction in [0.25, 0.5, 0.75, 1.0] {
-            let b = x + direction * h * fraction;
+            let b = x + direction * hx * fraction;
             let fb = eval(b);
-            if fb.abs() <= h {
+            if fb.abs() <= hy {
                 return true;
             }
             if fa.is_finite() && fb.is_finite() && fa.is_sign_positive() != fb.is_sign_positive() {
@@ -1202,7 +1204,7 @@ fn function_meets_square(
                 for _ in 0..32 {
                     let m = f64::midpoint(l, r);
                     let fm = eval(m);
-                    if fm.abs() <= h {
+                    if fm.abs() <= hy {
                         return true;
                     }
                     if !fm.is_finite() || m == l || m == r {
