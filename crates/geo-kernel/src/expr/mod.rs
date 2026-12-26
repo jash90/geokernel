@@ -2551,8 +2551,7 @@ pub(crate) fn replace_distance_operands(c: &mut Construction, boolean: Id) -> bo
         }
         let existing = (0..c.len()).map(Id).find(|&id| {
             c.exists(id)
-                && matches!(c.def(id), Def::Segment(a, b)
-                    if [a, b] == pair || [b, a] == pair)
+                && (c.side_endpoints(id)).is_some_and(|(a, b)| [a, b] == pair || [b, a] == pair)
         });
         let node = existing.map_or(Node::Num(0.0), Node::Obj);
         replaced.push((side, pair, node));

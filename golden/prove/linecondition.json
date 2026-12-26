@@ -1,0 +1,1146 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "prove-linecondition-001",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "f = Line(A, C)",
+        "g = Line(B, D)",
+        "h = Line(E, f)",
+        "k = Line(E, g)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> intersects with <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-002",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "f = Line(A, C)",
+        "g = Line(B, D)",
+        "h = Line(E, f)",
+        "k = PerpendicularLine(E, g)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> and <strong>g</strong> are not perpendicular" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-003",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "f = Segment(C, A)",
+        "g = Ray(B, D)",
+        "h = Line(E, f)",
+        "k = Line(E, Line(B, D))",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "f": { "type": "segment", "defined": true, "x1": 2.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+          "g": { "type": "ray", "defined": true, "x": 5.0, "y": 1.0, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": 4.0, "b": -2.0, "c": -20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> intersects with <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-004",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "f = Segment(C, A)",
+        "g = Ray(D, B)",
+        "h = Line(E, f)",
+        "k = PerpendicularLine(E, Line(B, D))",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "f": { "type": "segment", "defined": true, "x1": 2.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+          "g": { "type": "ray", "defined": true, "x": -1.0, "y": 3.0, "a": 2.0, "b": 6.0, "c": -16.0 },
+          "h": { "type": "line", "defined": true, "a": 4.0, "b": -2.0, "c": -20.0 },
+          "k": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> and <strong>g</strong> are not perpendicular" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-005",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "n = Line(A, C)",
+        "m = Line(B, D)",
+        "h = Line(E, n)",
+        "k = Line(E, m)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "n": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[m,n]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>m</strong> intersects with <strong>n</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-006",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "h = Line(E, Line(A, C))",
+        "k = Line(E, Line(B, D))",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> intersects with <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-007",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "h = Line(E, Line(A, C))",
+        "k = PerpendicularLine(E, Line(B, D))",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> and <strong>g</strong> are not perpendicular" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-008",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "n = Line(C, D)",
+        "m = Line(B, E)",
+        "h = Line(A, n)",
+        "k = Line(A, m)",
+        "X = Intersect(h, k)",
+        "Y = Midpoint(X, E)",
+        "Z = Midpoint(A, E)",
+        "b = AreEqual(Y, Z)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "n": { "type": "line", "defined": true, "a": 1.0, "b": -3.0, "c": 10.0 },
+          "m": { "type": "line", "defined": true, "a": 3.0, "b": -1.0, "c": -14.0 },
+          "h": { "type": "line", "defined": true, "a": 1.0, "b": -3.0, "c": 0.0 },
+          "k": { "type": "line", "defined": true, "a": 3.0, "b": -1.0, "c": 0.0 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Y": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "Z": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[m,n]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>m</strong> intersects with <strong>n</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-009",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "f = Line(A, C)",
+        "g = Line(B, C)",
+        "h = PerpendicularLine(C, f)",
+        "X = Intersect(h, g)",
+        "b = AreEqual(X, C)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "f": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -3.0, "c": 18.0 },
+          "h": { "type": "line", "defined": true, "a": -2.0, "b": -4.0, "c": 20.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> and <strong>g</strong> are not perpendicular" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-010",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "M = Midpoint(A, B)",
+        "h = Line(C, M)",
+        "j = Line(A, B)",
+        "k = PerpendicularLine(C, j)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, C)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "h": { "type": "line", "defined": true, "a": 3.5, "b": 0.5, "c": -9.0 },
+          "j": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
+          "k": { "type": "line", "defined": true, "a": -5.0, "b": -1.0, "c": 14.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreCongruent[f,g]" },
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> does not have the same length as <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-011",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "a = Segment(A, C)",
+        "b_{1} = Line(B, C)",
+        "M = Midpoint(A, B)",
+        "h = Line(C, M)",
+        "j = Line(A, B)",
+        "k = PerpendicularLine(C, j)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, C)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 4.0 },
+          "b_{1}": { "type": "line", "defined": true, "a": -3.0, "b": -3.0, "c": 18.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "h": { "type": "line", "defined": true, "a": 3.5, "b": 0.5, "c": -9.0 },
+          "j": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
+          "k": { "type": "line", "defined": true, "a": -5.0, "b": -1.0, "c": 14.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreCongruent[a,b_{1}]" },
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>a</strong> does not have the same length as <strong>b<sub><font size=\"-1\">1</font></sub></strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-012",
+      "group": "prove",
+      "script": [
+        "C = (2, 4)",
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "M = Midpoint(A, B)",
+        "h = Line(C, M)",
+        "j = Line(A, B)",
+        "k = PerpendicularLine(C, j)",
+        "X = Intersect(h, k)",
+        "b = AreEqual(X, C)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "h": { "type": "line", "defined": true, "a": 3.5, "b": 0.5, "c": -9.0 },
+          "j": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
+          "k": { "type": "line", "defined": true, "a": -5.0, "b": -1.0, "c": 14.0 },
+          "X": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreCongruent[f,g]" },
+                  { "type": "text", "defined": true, "text": "AreEqual[A,C]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>C</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> does not have the same length as <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-013",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "f = Line(A, C)",
+        "g = Line(B, D)",
+        "h = Line(E, f)",
+        "k = Line(E, g)",
+        "l = PerpendicularLine(E, g)",
+        "X = Intersect(h, k)",
+        "Y = Intersect(h, l)",
+        "N = Midpoint(X, Y)",
+        "b = AreEqual(N, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "f": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "l": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "Y": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "N": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[f,g]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A</strong> and <strong>B</strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> and <strong>g</strong> are not perpendicular" },
+                  { "type": "text", "defined": true, "text": "<strong>f</strong> intersects with <strong>g</strong>" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-014",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "n = Line(A, C)",
+        "m = Line(B, D)",
+        "h = Line(E, n)",
+        "k = Line(E, m)",
+        "l = PerpendicularLine(E, m)",
+        "X = Intersect(h, k)",
+        "Y = Intersect(h, l)",
+        "N = Midpoint(X, Y)",
+        "b = AreEqual(N, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "n": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": 16.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "l": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "Y": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "N": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[m,n]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[m,n]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-015",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "h = Line(E, Line(A, C))",
+        "k = Line(E, Line(B, D))",
+        "l = PerpendicularLine(E, Line(B, D))",
+        "X = Intersect(h, k)",
+        "Y = Intersect(h, l)",
+        "N = Midpoint(X, Y)",
+        "b = AreEqual(N, E)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "h": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 20.0 },
+          "k": { "type": "line", "defined": true, "a": -2.0, "b": -6.0, "c": -4.0 },
+          "l": { "type": "line", "defined": true, "a": 6.0, "b": -2.0, "c": -28.0 },
+          "X": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "Y": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "N": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A,B]" },
+                  { "type": "text", "defined": true, "text": "AreParallel[f,g]" },
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[f,g]" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-016",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "j = Line(A, B)",
+        "P = Point(j)",
+        "f = Line(P, C)",
+        "g = Line(D, E)",
+        "h = Line(A, g)",
+        "X = Intersect(h, j)",
+        "b = AreEqual(X, A)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "j": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "f": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 5.0, "b": 5.0, "c": -10.0 },
+          "h": { "type": "line", "defined": true, "a": 5.0, "b": 5.0, "c": -0.0 },
+          "X": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "…" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "…" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-linecondition-017",
+      "group": "prove",
+      "script": [
+        "A = (0, 0)",
+        "B = (5, 1)",
+        "C = (2, 4)",
+        "D = (-1, 3)",
+        "E = (4, -2)",
+        "j = Line(A, B)",
+        "P = Point(j)",
+        "g = Line(D, E)",
+        "h = PerpendicularLine(P, g)",
+        "X = Intersect(h, j)",
+        "b = AreEqual(X, P)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "j": { "type": "line", "defined": true, "a": -1.0, "b": 5.0, "c": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 5.0, "b": 5.0, "c": -10.0 },
+          "h": { "type": "line", "defined": true, "a": -5.0, "b": 5.0, "c": 0.0 },
+          "X": { "type": "point", "defined": true, "x": -0.0, "y": -0.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "ArePerpendicular[g,j]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>g</strong> and <strong>j</strong> are not perpendicular" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

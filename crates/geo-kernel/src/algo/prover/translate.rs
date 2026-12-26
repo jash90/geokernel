@@ -39,23 +39,30 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::formula::Formula;
+use super::formula::{Difference, Formula};
 use super::groebner;
 use super::poly::{Order, Poly, MAX_VARS};
 use super::{Budget, Outcome};
+use crate::algo::analysis::AnalysisDef;
 use crate::algo::conic::ConicDef;
 use crate::algo::conic_nd::ConicType;
+use crate::algo::conic_parts::ConicPartDef;
 use crate::algo::general_conic::GeneralConicDef;
 use crate::algo::intersect::pair::Output;
 use crate::algo::lines::LineDef;
 use crate::algo::path::PathDef;
+use crate::algo::point::PointDef;
+use crate::algo::polygon::PolygonDef;
 use crate::algo::predicate::PredicateDef;
+use crate::algo::transform::TransformDef;
 use crate::algo::vector::VectorDef;
 use crate::expr::{Bin, Node, Operand};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 
 /// The largest number of objects a proof translates.
 const MAX_OBJECTS: usize = 64;
+/// The work allowance for reading one formula.
+const FORMULA_WORK: u64 = 1_000_000;
 
 /// Each cached output occupies one entry in each of two maps. A full
 /// construction rebuild therefore drops at most twice this many entries.
@@ -63,6 +70,8 @@ const MAX_CACHED_INTERSECTIONS: usize = 4096;
 
 #[derive(Clone, Copy)]
 enum IntersectionConstraint {
+    /// Translated with the equations of the conic, not those of a circle.
+    General,
     None,
     DistinctOutput(Id),
     ExcludedPoint(Id),
@@ -130,6 +139,9 @@ pub(crate) struct System {
     /// How many coordinates of the first two free points are fixed.
     fixed_coordinates: usize,
     budget_vars: usize,
+    /// The rank of the proof when it is decided again
+    /// ([`IntersectionTranslations::replay_rank`]).
+    pub(super) replay_rank: Option<usize>,
     /// The reference leaves the proof result unknown.
     unknown: bool,
     /// The statement is an arithmetic formula the reference has its CAS
@@ -215,14 +227,16 @@ impl System {
             pending_distinct_outputs: Vec::new(),
             fixed_coordinates: 4,
             budget_vars: MAX_VARS,
+            replay_rank: intersections.replay_rank,
             unknown: false,
             formula: None,
         };
         let predecessors = predecessors(c, statement).ok_or(Outcome::Undecided)?;
-        // A line of fixed slope (an axis) makes the reference give up.
+        // A line of fixed slope (an axis) makes the reference give up, and so
+        // does an object without polynomials.
         if predecessors
             .iter()
-            .any(|&id| matches!(c.def(id), Def::XAxis | Def::YAxis))
+            .any(|&id| matches!(c.def(id), Def::XAxis | Def::YAxis) || without_polynomials(c, id))
         {
             return Err(Outcome::Unknown);
         }
@@ -236,13 +250,12 @@ impl System {
             })?;
         }
         for (other, p) in std::mem::take(&mut system.pending_distinct_outputs) {
-            // Without hypotheses for the other output, its unconstrained
-            // coordinates can always satisfy the distinctness equation.
-            if let Some(q) = system.point(other) {
-                system
-                    .add_distinct(p, q, budget)
-                    .ok_or(Outcome::Undecided)?;
-            }
+            // An output that the statement does not read has no equations,
+            // but the reference names it in the distinctness equation all
+            // the same, with two variables that are bound to nothing.
+            system
+                .distinct_from_output(p, other, budget)
+                .ok_or(Outcome::Undecided)?;
         }
         Ok(system)
     }
@@ -273,6 +286,17 @@ impl System {
 
     fn circle(&self, id: Id) -> Option<[usize; 4]> {
         self.circle_vars.get(&id).copied()
+    }
+
+    /// The variables of a circle, or of an ellipse with one point as both
+    /// foci, that is a circle at present.
+    fn present_circle(&self, c: &Construction, id: Id) -> Option<[usize; 4]> {
+        self.circle(id).filter(|_| {
+            proper_circle(c, id)
+                || c.kind(id) == Kind::Conic
+                    && c.conic(id)
+                        .is_some_and(|conic| conic.ty == ConicType::Circle)
+        })
     }
 
     /// Adds the variables and equations of one predecessor.
@@ -310,26 +334,24 @@ impl System {
                 self.point_vars.insert(id, [x, y]);
                 self.free_points.push(id);
             }
-            Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q))
-                if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point =>
-            {
-                let [a, b] = self.point(p)?;
-                let [d, e] = self.point(q)?;
-                self.line_vars.insert(id, [a, b, d, e]);
+            Def::Line(..)
+            | Def::Segment(..)
+            | Def::Vector(VectorDef::RayPoints(..))
+            | Def::Perpendicular { .. }
+            | Def::Parallel { .. }
+            | Def::Lines(LineDef::BisectorPoints(..) | LineDef::BisectorSegment(_)) => {
+                let vars = self.line_of(c, def)?;
+                self.line_vars.insert(id, vars);
             }
             Def::Lines(LineDef::TangentPoint { point, circle, .. }) => {
                 let vars = self.tangent_from_point(c, point, circle, budget)?;
                 self.line_vars.insert(id, vars);
             }
             Def::Midpoint(p, q) => {
-                let [p1, p2] = self.point(p)?;
-                let [q1, q2] = self.point(q)?;
-                let m1 = self.new_var(false)?;
-                let m2 = self.new_var(false)?;
-                self.add(linear(&[(2, m1), (-1, p1), (-1, q1)]));
-                self.add(linear(&[(2, m2), (-1, p2), (-1, q2)]));
-                self.point_vars.insert(id, [m1, m2]);
+                let ([p1, p2], [q1, q2]) = (self.point(p)?, self.point(q)?);
+                self.midpoint(id, [p1, p2, q1, q2])?;
             }
+            Def::Conic(ConicDef::MidpointSegment(s)) => self.midpoint(id, self.line(s)?)?,
             Def::IntersectLines(g, h) => {
                 let g = self.line(g)?;
                 let h = self.line(h)?;
@@ -366,18 +388,18 @@ impl System {
             Def::IntersectLineConic(d) if self.focal_conics.contains_key(&d.conic) => {
                 // The adapter is cached per output and read before the
                 // conic's current type is checked.
-                let cached = intersections.constraints.contains_key(&id);
-                if !cached {
-                    match c.conic(d.conic)?.ty {
-                        ConicType::Ellipse | ConicType::Hyperbola => {}
-                        // Read through polynomials of those types.
-                        ConicType::Circle | ConicType::Parabola => return None,
-                        // Any other current type makes the reference's
-                        // adapter throw: the proof is unknown.
-                        _ => {
-                            self.unknown = true;
-                            return None;
-                        }
+                let cached = intersections.constraints.get(&id).map(|&(_, way)| way);
+                match (cached, c.conic(d.conic)?.ty) {
+                    (Some(IntersectionConstraint::General), _)
+                    | (None, ConicType::Ellipse | ConicType::Hyperbola | ConicType::Parabola) => {}
+                    (Some(_), _) | (None, ConicType::Circle) => {
+                        return self.circle_intersection(c, id, budget, intersections)
+                    }
+                    // Any other current type makes the reference's adapter
+                    // throw: the proof is unknown.
+                    _ => {
+                        self.unknown = true;
+                        return None;
                     }
                 }
                 // AlgoIntersectLineConic puts the intersection in the place
@@ -387,8 +409,8 @@ impl System {
                 let [_, _, d1, d2, e1, e2] = self.focal_conics[&d.conic];
                 self.add_focal_conic_equations(c, d.conic, [p[0], p[1], d1, d2, e1, e2], budget)?;
                 self.add(collinear(p, [a, b], [x, y], budget)?);
-                if !cached {
-                    intersections.insert(id, IntersectionConstraint::None)?;
+                if cached.is_none() {
+                    intersections.insert(id, IntersectionConstraint::General)?;
                 }
                 self.point_vars.insert(id, p);
             }
@@ -397,42 +419,6 @@ impl System {
             | Def::IntersectConics(_)
             | Def::IntersectCircles { .. } => {
                 self.circle_intersection(c, id, budget, intersections)?;
-            }
-            Def::Perpendicular { through, to } => {
-                // The second point of the line is the through point moved
-                // by the direction of `to` turned a quarter.
-                let [p1, p2] = self.point(through)?;
-                let [a1, a2, b1, b2] = self.line(to)?;
-                let n1 = self.new_var(false)?;
-                let n2 = self.new_var(false)?;
-                self.add(linear(&[(1, b1), (-1, a1), (1, p2), (-1, n2)]));
-                self.add(linear(&[(1, p1), (-1, b2), (1, a2), (-1, n1)]));
-                self.line_vars.insert(id, [n1, n2, p1, p2]);
-            }
-            Def::Parallel { through, to } => {
-                let [c1, c2] = self.point(through)?;
-                let [a1, a2, b1, b2] = self.line(to)?;
-                let d1 = self.new_var(false)?;
-                let d2 = self.new_var(false)?;
-                self.add(linear(&[(1, d1), (-1, c1), (-1, b1), (1, a1)]));
-                self.add(linear(&[(1, d2), (-1, c2), (-1, b2), (1, a2)]));
-                self.line_vars.insert(id, [d1, d2, c1, c2]);
-            }
-            Def::Lines(LineDef::BisectorPoints(p, q)) => {
-                let [a1, a2] = self.point(p)?;
-                let [b1, b2] = self.point(q)?;
-                let vars = [
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                    self.new_var(false)?,
-                ];
-                let [c1, c2, d1, d2] = vars;
-                self.add(linear(&[(2, c1), (-1, a1), (-1, b1)]));
-                self.add(linear(&[(2, c2), (-1, a2), (-1, b2)]));
-                self.add(linear(&[(1, d2), (-1, c2), (-1, c1), (1, a1)]));
-                self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
-                self.line_vars.insert(id, vars);
             }
             Def::CircleThrough { center, through } => {
                 let [m1, m2] = self.point(center)?;
@@ -476,11 +462,19 @@ impl System {
                     self.add(equation);
                 }
             }
-            Def::GeneralConic(GeneralConicDef::FociPoint { f1, f2, .. }) => {
-                // Equal foci are a circle for the reference, which has no
-                // polynomials for it here.
-                if self.point(f1)? == self.point(f2)? {
-                    return None;
+            Def::GeneralConic(GeneralConicDef::FociPoint {
+                f1,
+                f2,
+                through,
+                hyperbola,
+            }) => {
+                // An ellipse with one point as both foci is a circle for the
+                // reference.
+                let center @ [ox, oy] = self.point(f1)?;
+                if center == self.point(f2)? {
+                    let [x, y] = self.point(through).filter(|_| !hyperbola)?;
+                    self.circle_vars.insert(id, [ox, oy, x, y]);
+                    return Some(());
                 }
                 let vars = [
                     self.new_var(false)?,
@@ -501,8 +495,7 @@ impl System {
                     // A point on a line keeps the second free point free
                     // (`ProverBotanasMethod.setHypotheses`).
                     self.fixed_coordinates = 2;
-                } else if proper_circle(c, path) {
-                    let k = self.circle(path)?;
+                } else if let Some(k) = self.present_circle(c, path) {
                     self.add(equidistant([k[2], k[3]], [k[0], k[1]], [x, y], budget)?);
                 } else if self.parabola_feet.contains_key(&path) {
                     let foot = [self.new_var(false)?, self.new_var(false)?];
@@ -673,7 +666,7 @@ impl System {
         budget: &Budget,
         intersections: &mut IntersectionTranslations,
     ) -> Option<()> {
-        let ([first, second], indexed) = symbolic_intersection(c, id)?;
+        let ([first, second], indexed) = circle_output(c, id)?;
         let two_circles = c.kind(first) == Kind::Circle;
         let cached = intersections
             .constraints
@@ -682,7 +675,7 @@ impl System {
         // GeoConicND.isCircle reads the retained type even when undefined.
         let is_circle = |id| {
             proper_circle(c, id)
-                || c.circle_record(id)
+                || (c.circle_record(id).or_else(|| c.conic(id)))
                     .is_some_and(|conic| conic.ty == ConicType::Circle)
         };
         if cached.is_none() {
@@ -710,7 +703,12 @@ impl System {
             let [a, b, x, y] = self.line(first)?;
             self.add(collinear([a, b], [x, y], p, budget)?);
         }
-        let [a, b, x, y] = self.circle(second)?;
+        // Of a focal conic that is a circle at present the reference reads
+        // the first four variables as those of a circle.
+        let [a, b, x, y] = match self.focal_conics.get(&second) {
+            Some(&[a, b, x, y, ..]) => [a, b, x, y],
+            None => self.circle(second)?,
+        };
         self.add(equidistant([x, y], [a, b], p, budget)?);
 
         let constraint = match cached {
@@ -729,7 +727,7 @@ impl System {
             }
         };
         match constraint {
-            IntersectionConstraint::None => {}
+            IntersectionConstraint::General | IntersectionConstraint::None => {}
             IntersectionConstraint::DistinctOutput(other) => {
                 if let Some(q) = self.point(other) {
                     self.add_distinct(p, q, budget)?;
@@ -749,6 +747,76 @@ impl System {
         }
         self.point_vars.insert(id, p);
         Some(())
+    }
+
+    /// The midpoint `id` of two points, given or the ends of a segment.
+    fn midpoint(&mut self, id: Id, [p1, p2, q1, q2]: [usize; 4]) -> Option<()> {
+        let [m1, m2] = [self.new_var(false)?, self.new_var(false)?];
+        self.add(linear(&[(2, m1), (-1, p1), (-1, q1)]));
+        self.add(linear(&[(2, m2), (-1, p2), (-1, q2)]));
+        self.point_vars.insert(id, [m1, m2]);
+        Some(())
+    }
+
+    /// The variables of two points on a line, ray or segment, an object or a
+    /// command inside the statement, with their equations.
+    fn line_of(&mut self, c: &Construction, def: Def) -> Option<[usize; 4]> {
+        let ends = match def {
+            Def::Line(p, q) | Def::Segment(p, q) | Def::Vector(VectorDef::RayPoints(p, q))
+                if c.kind(p) == Kind::Point && c.kind(q) == Kind::Point =>
+            {
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                return Some([a1, a2, b1, b2]);
+            }
+            Def::Perpendicular { through, to } => {
+                // The second point of the line is the through point moved
+                // by the direction of `to` turned a quarter.
+                let [p1, p2] = self.point(through)?;
+                let [a1, a2, b1, b2] = self.line(to)?;
+                let [n1, n2] = [self.new_var(false)?, self.new_var(false)?];
+                self.add(linear(&[(1, b1), (-1, a1), (1, p2), (-1, n2)]));
+                self.add(linear(&[(1, p1), (-1, b2), (1, a2), (-1, n1)]));
+                return Some([n1, n2, p1, p2]);
+            }
+            Def::Parallel { through, to } => {
+                let [c1, c2] = self.point(through)?;
+                let [a1, a2, b1, b2] = self.line(to)?;
+                let [d1, d2] = [self.new_var(false)?, self.new_var(false)?];
+                self.add(linear(&[(1, d1), (-1, c1), (-1, b1), (1, a1)]));
+                self.add(linear(&[(1, d2), (-1, c2), (-1, b2), (1, a2)]));
+                return Some([d1, d2, c1, c2]);
+            }
+            Def::Lines(LineDef::BisectorPoints(p, q)) => {
+                let ([a1, a2], [b1, b2]) = (self.point(p)?, self.point(q)?);
+                [a1, a2, b1, b2]
+            }
+            Def::Lines(LineDef::BisectorSegment(s)) => self.line(s)?,
+            _ => return None,
+        };
+        let [a1, a2, b1, b2] = ends;
+        let vars @ [c1, c2, d1, d2] = [
+            self.new_var(false)?,
+            self.new_var(false)?,
+            self.new_var(false)?,
+            self.new_var(false)?,
+        ];
+        self.add(linear(&[(2, c1), (-1, a1), (-1, b1)]));
+        self.add(linear(&[(2, c2), (-1, a2), (-1, b2)]));
+        self.add(linear(&[(1, d2), (-1, c2), (-1, c1), (1, a1)]));
+        self.add(linear(&[(1, d1), (-1, c1), (1, c2), (-1, a2)]));
+        Some(vars)
+    }
+
+    fn distinct_from_output(&mut self, p: [usize; 2], other: Id, budget: &Budget) -> Option<()> {
+        let q = match self.point(other) {
+            Some(q) => q,
+            None => {
+                let q = [self.new_var(false)?, self.new_var(false)?];
+                self.point_vars.insert(other, q);
+                q
+            }
+        };
+        self.add_distinct(p, q, budget)
     }
 
     fn add_distinct(&mut self, p: [usize; 2], q: [usize; 2], budget: &Budget) -> Option<()> {
@@ -831,7 +899,8 @@ impl System {
     /// (`DependentBooleanAdapter.getBotanaPolynomials`). Two objects
     /// compared with `==` are congruent (`AlgoAreCongruent`); a formula over
     /// segments is rewritten by eliminating the segment variables
-    /// ([`Self::formula`]). The other operations have no translation.
+    /// ([`Self::formula`]); `∥` and `⟂` of two lines are `AlgoAreParallel`
+    /// and `AlgoArePerpendicular`. The other operations have no translation.
     fn expression(&mut self, c: &Construction, statement: Id, budget: &Budget) -> Option<()> {
         let (op, [left, right]) = crate::expr::comparison(c, statement)?;
         if let (Bin::Element, Operand::Object(point_id)) = (op, left) {
@@ -850,7 +919,7 @@ impl System {
                     let [ax, ay, bx, by] = self.line(path)?;
                     collinear(point, [ax, ay], [bx, by], budget)?
                 }
-                Kind::Circle | Kind::Conic if proper_circle(c, path) => {
+                Kind::Circle | Kind::Conic if self.present_circle(c, path).is_some() => {
                     let [ox, oy, rx, ry] = self.circle(path)?;
                     equidistant(point, [ox, oy], [rx, ry], budget)?
                 }
@@ -870,11 +939,31 @@ impl System {
             self.thesis.push(thesis);
             return Some(());
         }
+        let expr = crate::expr::boolean_entry(c, statement)?;
+        if let Node::Bin(Bin::Parallel | Bin::Perpendicular, g, h) = expr.nodes[expr.root as usize]
+        {
+            let sides = [g, h].map(|side| expr.nodes[side as usize]);
+            let lines = sides.map(|side| match side {
+                Node::Obj(id) => self.line(id),
+                Node::Cmd(def, _) => self.line_of(c, def),
+                _ => None,
+            });
+            if let [Some(g), Some(h)] = lines {
+                self.thesis.push(match op {
+                    Bin::Parallel => parallel(g, h, budget)?,
+                    _ => perpendicular(g, h, budget)?,
+                });
+                return Some(());
+            }
+            // The reference translates more commands than the kernel.
+            if sides.iter().any(|side| matches!(side, Node::Cmd(..))) {
+                return None;
+            }
+        }
         if op != Bin::Equal {
             self.unknown = true;
             return None;
         }
-        let expr = crate::expr::boolean_entry(c, statement)?;
         let objects = match expr.nodes[expr.root as usize] {
             Node::Bin(_, l, r) => match (expr.nodes[l as usize], expr.nodes[r as usize]) {
                 (Node::Obj(a), Node::Obj(b)) => Some((a, b)),
@@ -958,7 +1047,7 @@ impl System {
         }
     }
 
-    /// A formula over segments and integers (`getStrForGiac`): with a
+    /// A formula over segments and numbers (`getStrForGiac`): with a
     /// variable `s` for each segment and `v` for its length, the CAS
     /// eliminates the `s` from the formula and `s^2 = v^2`; the result in
     /// the `v` is the thesis, and `v^2 = |PQ|^2` for each segment `PQ` are
@@ -970,30 +1059,98 @@ impl System {
         let Node::Bin(Bin::Equal, lhs, rhs) = expr.nodes[expr.root as usize] else {
             return None;
         };
-        // A distance operand of the root becomes a new segment, which the
-        // formula translation labels and then cannot read back: the
-        // reference answers unknown (`prove-expression-017`), whether or not
-        // an earlier proof already replaced it.
+        // A distance operand of the root becomes the first segment between
+        // its points, or else a new one, which the formula translation labels
+        // and then cannot read back: the reference answers unknown
+        // (`prove-expression-017`), whether or not an earlier proof already
+        // replaced it.
         let replaced_distance = |side: u32| {
             let segment_object = matches!(expr.nodes[side as usize],
                 Node::Obj(id) if matches!(c.def(id), Def::Segment(..)));
             !segment_object && matches!(crate::expr::operand(c, expr, side), Operand::Segment(_))
         };
-        if replaced_distance(lhs) || replaced_distance(rhs) {
+        let segment = |side: u32| {
+            let Operand::Segment([p, q]) = crate::expr::operand(c, expr, side) else {
+                return None;
+            };
+            if matches!(expr.nodes[side as usize], Node::Num(_)) {
+                return None;
+            }
+            (0..c.len()).map(Id).find(|&id| {
+                c.exists(id)
+                    && (c.side_endpoints(id))
+                        .is_some_and(|(a, b)| [a, b] == [p, q] || [b, a] == [p, q])
+            })
+        };
+        if [lhs, rhs]
+            .iter()
+            .any(|&side| replaced_distance(side) && segment(side).is_none())
+        {
             self.unknown = true;
             return None;
         }
-        let mut segments = Vec::new();
-        let left = formula_poly(c, expr, lhs, &mut segments, 0, budget)?;
-        let right = formula_poly(c, expr, rhs, &mut segments, 0, budget)?;
-        let difference = left.sub(&right, budget)?;
+        // Named numbers and powers can write a formula that is much longer
+        // than its text.
+        let reading = Budget::new(FORMULA_WORK);
+        let mut reader = FormulaReader {
+            c,
+            budget: &reading,
+            numbers: Vec::new(),
+            segments: Vec::new(),
+            unknown: false,
+        };
+        // A number that is an operand of the comparison stands for its
+        // expression.
+        let [left, right] = [lhs, rhs].map(|side| match expr.nodes[side as usize] {
+            _ if replaced_distance(side) => Err(segment(side)),
+            Node::Obj(id) => Ok(arithmetic(c, id).unwrap_or((expr, side))),
+            _ => Ok((expr, side)),
+        });
+        // The reference takes a side without an operation only as a segment
+        // on the left of a number.
+        let number = match expr.nodes[lhs as usize] {
+            Node::Num(_) => true,
+            Node::Bin(Bin::Mul, a, b) => matches!(
+                [a, b].map(|side| expr.nodes[side as usize]),
+                [Node::MinusOne, Node::Num(_)]
+            ),
+            _ => false,
+        };
+        let plain = right.map_or(true, |(e, side)| {
+            matches!(e.nodes[side as usize], Node::Obj(_))
+        });
+        if number && plain {
+            self.unknown = true;
+            return None;
+        }
+        for operand in [left, right].into_iter().flatten() {
+            reader.collect(operand)?;
+        }
+        reader.sort_numbers();
+        let mut read = |operand| match operand {
+            Ok(tree) => reader.read(tree, 0, 0),
+            Err(segment) => reader.segment(segment?),
+        };
+        let written = read(left).and_then(|left| {
+            let right = read(right)?;
+            left.sub(&right, &reading)?.reduced(&reading)
+        });
+        let FormulaReader {
+            segments, unknown, ..
+        } = reader;
+        // The reference has no answer for a formula that is a constant other
+        // than zero either.
+        self.unknown |= unknown
+            || (written.as_ref()).is_some_and(|d| d.poly.is_constant() && !d.poly.is_zero());
+        let written = written.filter(|_| !self.unknown)?;
+        let difference = &written.poly;
         let n = segments.len();
         if n == 0 || 2 * n > MAX_VARS {
             return None;
         }
-        // A segment that cancels out makes the reference's reading fail.
-        if (0..n).any(|i| !difference.uses_var(i)) {
-            return None;
+        if difference.is_zero() {
+            self.fixed_coordinates = self.fixed_coordinates.min(2);
+            return Some(vec![written.poly]);
         }
         let mut ideal = vec![difference.clone()];
         for i in 0..n {
@@ -1005,7 +1162,7 @@ impl System {
             split: n,
             vars: 2 * n,
         };
-        let eliminated: Vec<Poly> = groebner::basis(&ideal, &order, budget)?
+        let eliminated: Vec<Poly> = groebner::kept_basis(&ideal, &order, budget)?
             .into_iter()
             .filter(|p| !p.terms[0].0.uses_any(0..n))
             .collect();
@@ -1034,9 +1191,14 @@ impl System {
         let lengths = difference.rename(&lengths);
         let mut objects = Vec::with_capacity(n);
         for (segment, v) in segments.iter().zip(variables) {
-            objects.push((v, segment.object?));
+            objects.push((v, segment.object));
         }
-        self.formula = Some(Formula::new(lengths, objects));
+        let formula = Formula::new(lengths, objects);
+        if formula.unreadable(extra.last()?, &written, budget)? {
+            self.unknown = true;
+            return None;
+        }
+        self.formula = Some(formula);
         Some(extra)
     }
 
@@ -1209,6 +1371,36 @@ pub(super) fn square_distance(a: [usize; 2], b: [usize; 2], budget: &Budget) -> 
     dx.mul(&dx, budget)?.add(&dy.mul(&dy, budget)?, budget)
 }
 
+/// Whether the reference has no polynomials for a predecessor: its algorithm
+/// or free object does not make any, or, for a conic that is no circle and a
+/// circle given by its centre and a point, reads the equations that such a
+/// circle does not have. Other circles have equations.
+fn without_polynomials(c: &Construction, id: Id) -> bool {
+    match c.def(id) {
+        Def::Equation(_)
+        | Def::Conic(ConicDef::Center(_))
+        | Def::ConicPart(ConicPartDef::Center(_) | ConicPartDef::Focus { .. })
+        | Def::Polygon(PolygonDef::Centroid(_))
+        | Def::Transform(TransformDef::Dilate { .. })
+        | Def::GeneralConic(GeneralConicDef::Dilate { .. })
+        | Def::Point(PointDef::Closest { .. })
+        | Def::Path(PathDef::InRegion { .. })
+        | Def::Analysis(AnalysisDef::Root { .. }) => true,
+        Def::Expr(d) => matches!(d.kind(), Kind::Function | Kind::List),
+        Def::IntersectConics(d) => {
+            let pair = [d.first, d.second];
+            pair.iter()
+                .any(|&k| matches!(c.def(k), Def::CircleThrough { .. }))
+                && pair.iter().any(|&k| {
+                    c.kind(k) == Kind::Conic
+                        && c.conic(k)
+                            .is_some_and(|conic| conic.ty != ConicType::Circle)
+                })
+        }
+        _ => false,
+    }
+}
+
 /// Whether the circle is a circle of positive radius now, which the
 /// reference's `isCircle` tests.
 fn proper_circle(c: &Construction, id: Id) -> bool {
@@ -1229,7 +1421,8 @@ fn drawn_through(c: &Construction, object: Id) -> Vec<Id> {
             vec![p, q]
         }
         Def::Perpendicular { through, .. } | Def::Parallel { through, .. } => vec![through],
-        Def::CircleThrough { through, .. } => vec![through],
+        Def::CircleThrough { through, .. }
+        | Def::GeneralConic(GeneralConicDef::FociPoint { through, .. }) => vec![through],
         Def::Conic(ConicDef::ThroughThree(p, q, r)) => vec![p, q, r],
         _ => Vec::new(),
     }
@@ -1255,12 +1448,20 @@ fn on_by_construction(c: &Construction, point: Id, object: Id) -> bool {
 }
 
 pub(crate) fn symbolic_intersection(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
+    let of_conic =
+        matches!(c.def(id), Def::IntersectLineConic(d) if c.kind(d.conic) == Kind::Conic);
+    circle_output(c, id).filter(|_| !of_conic)
+}
+
+/// An output of a line or circle and a circle, or a conic that may be a
+/// circle at present: the pair, and whether it was asked for by its index.
+fn circle_output(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
     let (pair, output) = match c.def(id) {
         Def::IntersectLineCircle { line, circle, .. } => return Some(([line, circle], true)),
         Def::IntersectCircles { c1, c2, .. } => return Some(([c1, c2], true)),
         Def::IntersectLineConic(d)
             if matches!(c.kind(d.line), Kind::Line | Kind::Segment | Kind::Ray)
-                && c.kind(d.conic) == Kind::Circle =>
+                && matches!(c.kind(d.conic), Kind::Circle | Kind::Conic) =>
         {
             ([d.line, d.conic], d.output)
         }
@@ -1293,7 +1494,7 @@ fn intersection_constraint(
     let mut labelled = false;
     let mut earlier = None;
     for other in c.children(first).filter(|&other| other != id) {
-        if let Some((pair, other_indexed)) = symbolic_intersection(c, other) {
+        if let Some((pair, other_indexed)) = circle_output(c, other) {
             if pair == [first, second] || pair == [second, first] {
                 labelled |= !other_indexed
                     && intersections
@@ -1341,8 +1542,7 @@ pub(crate) fn shared_point(
     let mut shared = candidates.filter(|&p| {
         c.proof_rank(p) < before
             && c.kind(p) == Kind::Point
-            && !symbolic_intersection(c, p)
-                .is_some_and(|(pair, _)| pair == [a, b] || pair == [b, a])
+            && !circle_output(c, p).is_some_and(|(pair, _)| pair == [a, b] || pair == [b, a])
             && on_by_construction(c, p, a)
             && on_by_construction(c, p, b)
     });
@@ -1424,87 +1624,338 @@ fn det_n(m: &[Vec<Poly>], budget: &Budget) -> Option<Poly> {
     Some(total)
 }
 
-/// A segment of a formula: the object, if it is one, and its endpoints.
+/// A segment of a formula and its endpoints.
 struct FormulaSegment {
-    object: Option<Id>,
+    object: Id,
     ends: [Id; 2],
 }
 
-/// The polynomial of a formula over segments, integers, `+`, `-`, `*` and
-/// integer powers, with segment `i` as variable `i`. Two operands are the
-/// same variable only if they are the same segment object, as the reference
-/// collects segment objects; a replaced distance is a new segment each time.
-fn formula_poly(
-    c: &Construction,
-    expr: &crate::expr::Entry,
-    index: u32,
-    segments: &mut Vec<FormulaSegment>,
-    depth: usize,
-    budget: &Budget,
-) -> Option<Poly> {
-    const MAX_DEPTH: usize = 32;
-    const MAX_POWER: f64 = 8.0;
-    if depth > MAX_DEPTH {
-        return None;
+/// A formula over segments as a fraction.
+struct Fraction {
+    numerator: Poly,
+    /// The constant factor of the denominator.
+    scale: Poly,
+    /// The other factors of the denominator.
+    factors: Vec<Poly>,
+}
+
+impl Fraction {
+    fn new(numerator: Poly) -> Self {
+        Self {
+            numerator,
+            scale: Poly::constant(1),
+            factors: Vec::new(),
+        }
     }
-    budget.charge(1)?;
-    match expr.nodes[index as usize] {
-        Node::Num(v) if v.fract() == 0.0 && v.abs() < 1e15 => Some(Poly::constant(v as i64)),
-        Node::MinusOne => Some(Poly::constant(-1)),
-        Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul), a, b) => {
-            let a = formula_poly(c, expr, a, segments, depth + 1, budget)?;
-            let b = formula_poly(c, expr, b, segments, depth + 1, budget)?;
-            match op {
-                Bin::Add => a.add(&b, budget),
-                Bin::Sub => a.sub(&b, budget),
-                _ => a.mul(&b, budget),
+
+    /// A decimal as the fraction its digits stand for
+    /// (`StringTemplate.convertScientificNotationGiac`). π and e, which the
+    /// tree keeps as numbers, are none, nor is a number with more digits
+    /// than a `double` holds.
+    fn decimal(value: f64) -> Option<Self> {
+        const MAX_DIGITS: usize = 15;
+        if [std::f64::consts::PI, std::f64::consts::E].contains(&value.abs()) {
+            return None;
+        }
+        let text = value.to_string();
+        let (whole, decimals) = text.split_once('.').unwrap_or((&text, ""));
+        let digits = format!("{whole}{decimals}");
+        let significant = digits.trim_start_matches(['-', '0']);
+        if significant.len() > MAX_DIGITS || decimals.len() > MAX_DIGITS {
+            return None;
+        }
+        Some(Self {
+            scale: Poly::constant(10i64.pow(decimals.len() as u32)),
+            ..Self::new(Poly::constant(digits.parse().ok()?))
+        })
+    }
+
+    fn denominator(&self, budget: &Budget) -> Option<Poly> {
+        self.factors
+            .iter()
+            .try_fold(self.scale.clone(), |product, f| product.mul(f, budget))
+    }
+
+    /// The fraction with this numerator over the denominators of both.
+    fn over(self, other: &Self, numerator: Poly, budget: &Budget) -> Option<Self> {
+        const MAX_FACTORS: usize = 32;
+        let scale = self.scale.mul(&other.scale, budget)?;
+        let mut factors = self.factors;
+        factors.extend_from_slice(&other.factors);
+        // Repeated powers of constants would grow without end.
+        let small = |p: &Poly| p.terms.iter().all(|(_, k)| k.to_i128().is_some());
+        (factors.len() <= MAX_FACTORS && small(&scale) && small(&numerator)).then_some(Self {
+            numerator,
+            scale,
+            factors,
+        })
+    }
+
+    fn add(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let numerator = self
+            .numerator
+            .mul(&other.denominator(budget)?, budget)?
+            .add(
+                &other.numerator.mul(&self.denominator(budget)?, budget)?,
+                budget,
+            )?;
+        self.over(other, numerator, budget)
+    }
+
+    fn sub(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let negative = Self {
+            numerator: other.numerator.neg(),
+            scale: other.scale.clone(),
+            factors: other.factors.clone(),
+        };
+        self.add(&negative, budget)
+    }
+
+    fn mul(self, other: &Self, budget: &Budget) -> Option<Self> {
+        let numerator = self.numerator.mul(&other.numerator, budget)?;
+        self.over(other, numerator, budget)
+    }
+
+    /// One over a fraction that is not zero.
+    fn inverse(self, budget: &Budget) -> Option<Self> {
+        let mut inverse = Self::new(self.denominator(budget)?);
+        if self.numerator.is_constant() {
+            inverse.scale = self.numerator;
+        } else {
+            inverse.factors.push(self.numerator);
+        }
+        Some(inverse)
+    }
+
+    /// The numerator without the factors it shares with the denominator,
+    /// which the reference's CAS cancels: `s / (t - u) == t / (t - u)` is
+    /// `s == t`. `None` when a factor of the denominator may share only a
+    /// part with it.
+    fn reduced(self, budget: &Budget) -> Option<Difference> {
+        let mut poly = self.numerator;
+        let mut scale = constant_value(&self.scale)?;
+        let mut denominator = false;
+        let quotient = !self.factors.is_empty();
+        if poly.is_zero() {
+            scale = 1;
+        } else {
+            for mut factor in self.factors {
+                for i in 0..MAX_VARS {
+                    let common = |p: &Poly| p.terms.iter().all(|(m, _)| m.0[i] != 0);
+                    while common(&factor) {
+                        factor = factor.divide(&Poly::var(i), budget)?;
+                        if common(&poly) {
+                            poly = poly.divide(&Poly::var(i), budget)?;
+                        } else {
+                            denominator = true;
+                        }
+                    }
+                }
+                scale = scale.checked_mul(factor.content().to_i128()?)?;
+                factor = factor.primitive();
+                match poly.divide(&factor, budget) {
+                    Some(quotient) => poly = quotient,
+                    // A linear factor has no parts.
+                    None if factor.degree() == 1 => denominator = true,
+                    None => return None,
+                }
             }
         }
-        Node::Bin(Bin::Pow, a, b) => {
-            let Node::Num(e) = expr.nodes[b as usize] else {
-                return None;
-            };
-            if e.fract() != 0.0 || !(1.0..=MAX_POWER).contains(&e) {
-                return None;
-            }
-            let base = formula_poly(c, expr, a, segments, depth + 1, budget)?;
-            let mut power = base.clone();
-            for _ in 1..e as u32 {
-                power = power.mul(&base, budget)?;
-            }
-            Some(power)
+        // The elimination of a formula with a segment in a denominator leaves
+        // a positive sign, also when the denominator cancels.
+        let negative = if quotient {
+            (poly.terms.first()).is_some_and(|(_, k)| k.is_negative())
+        } else {
+            scale < 0
+        };
+        if negative {
+            poly = poly.neg();
         }
-        _ => {
-            let Operand::Segment(ends) = crate::expr::operand(c, expr, index) else {
-                return None;
-            };
-            let object = match expr.nodes[index as usize] {
-                Node::Obj(id) if matches!(c.def(id), Def::Segment(..)) => Some(id),
-                // A distance object inside a formula makes the reference
-                // fail: its formula substitution expects an arithmetic
-                // number. A root operand is handled by `formula`.
-                _ => return None,
-            };
-            match object.and_then(|id| segments.iter().position(|s| s.object == Some(id))) {
-                Some(i) => Some(Poly::var(i)),
-                None => new_segment(segments, object, ends),
-            }
-        }
+        let fractional = poly.content().to_i128()? % scale != 0;
+        Some(Difference {
+            poly,
+            denominator,
+            fractional,
+        })
     }
 }
 
-/// The variable of a new segment of a formula; none past the variable
-/// limit (each segment needs a second variable for its length).
-fn new_segment(
-    segments: &mut Vec<FormulaSegment>,
-    object: Option<Id>,
-    ends: [Id; 2],
-) -> Option<Poly> {
-    if 2 * (segments.len() + 1) > MAX_VARS {
-        return None;
+/// The value of a constant polynomial.
+fn constant_value(p: &Poly) -> Option<i128> {
+    match p.terms.as_slice() {
+        [] => Some(0),
+        [(m, k)] if m.is_one() => k.to_i128(),
+        _ => None,
     }
-    segments.push(FormulaSegment { object, ends });
-    Some(Poly::var(segments.len() - 1))
+}
+
+/// Whether two parts of a formula are written the same.
+fn same_tree(nodes: &[Node], a: u32, b: u32) -> bool {
+    match (nodes[a as usize], nodes[b as usize]) {
+        (Node::Bin(p, a, b), Node::Bin(q, c, d)) => {
+            p == q && same_tree(nodes, a, c) && same_tree(nodes, b, d)
+        }
+        (m, n) => m == n,
+    }
+}
+
+/// The expression of a number that depends on objects
+/// (`AlgoDependentNumber`), and its root.
+fn arithmetic(c: &Construction, id: Id) -> Option<(&crate::expr::Entry, u32)> {
+    match c.def(id) {
+        Def::Expr(d) if d.kind() == Kind::Number => {
+            let expr = crate::expr::source_entry(c, d);
+            (!crate::expr::entry_parents(expr).is_empty()).then_some((expr, expr.root))
+        }
+        _ => None,
+    }
+}
+
+/// Reads the operands of a formula over segments, numbers, `+`, `-`, `*`,
+/// `/` and whole powers, with segment `i` as variable `i`.
+struct FormulaReader<'a> {
+    c: &'a Construction,
+    budget: &'a Budget,
+    /// The named numbers of the formula in the order of their labels, in
+    /// which the reference puts the expression of each in its place, once.
+    numbers: Vec<Id>,
+    segments: Vec<FormulaSegment>,
+    /// Whether the reference has no answer for the formula.
+    unknown: bool,
+}
+
+impl FormulaReader<'_> {
+    /// Collects the named numbers of an operand.
+    fn collect(&mut self, (expr, root): (&crate::expr::Entry, u32)) -> Option<()> {
+        let mut stack = vec![root];
+        while let Some(index) = stack.pop() {
+            self.budget.charge(1)?;
+            match expr.nodes[index as usize] {
+                Node::Bin(_, a, b) => stack.extend([a, b]),
+                Node::Obj(id) if self.c.kind(id) == Kind::Number && !self.numbers.contains(&id) => {
+                    self.numbers.push(id);
+                }
+                _ => {}
+            }
+        }
+        Some(())
+    }
+
+    fn sort_numbers(&mut self) {
+        let c = self.c;
+        self.numbers
+            .sort_by(|&a, &b| c.label(a).encode_utf16().cmp(c.label(b).encode_utf16()));
+        // The reference's prover stops at a number without an expression: a
+        // free one, a distance or the result of another command.
+        self.unknown = self.numbers.iter().any(|&id| arithmetic(c, id).is_none());
+    }
+
+    /// The fraction at node `index` of `expr`, in which the first `replaced`
+    /// numbers are in their places already. Two operands are the same
+    /// variable only if they are the same segment object, as the reference
+    /// collects segment objects.
+    fn read(
+        &mut self,
+        (expr, index): (&crate::expr::Entry, u32),
+        replaced: usize,
+        depth: usize,
+    ) -> Option<Fraction> {
+        const MAX_DEPTH: usize = 32;
+        const MAX_POWER: i128 = 8;
+        if depth > MAX_DEPTH {
+            return None;
+        }
+        let budget = self.budget;
+        budget.charge(1)?;
+        match expr.nodes[index as usize] {
+            Node::Num(v) => Fraction::decimal(v),
+            Node::MinusOne => Some(Fraction::new(Poly::constant(-1))),
+            Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul | Bin::Div), a, b) => {
+                // The reference's CAS reads `u / u` as 1 at once.
+                let one = op == Bin::Div && same_tree(&expr.nodes, a, b);
+                let a = self.read((expr, a), replaced, depth + 1)?;
+                let b = self.read((expr, b), replaced, depth + 1)?;
+                match op {
+                    Bin::Add => a.add(&b, budget),
+                    Bin::Sub => a.sub(&b, budget),
+                    Bin::Mul => a.mul(&b, budget),
+                    _ if b.numerator.is_zero() => {
+                        self.unknown = true;
+                        None
+                    }
+                    _ if one => Some(Fraction::new(Poly::constant(1))),
+                    _ => a.mul(&b.inverse(budget)?, budget),
+                }
+            }
+            Node::Bin(Bin::Pow, a, b) => {
+                let base = self.read((expr, a), replaced, depth + 1)?;
+                let exponent = self.read((expr, b), replaced, depth + 1)?;
+                let power = constant_value(&exponent.numerator)?;
+                let scale = constant_value(&exponent.scale)?;
+                if !exponent.factors.is_empty()
+                    || power % scale != 0
+                    || (power / scale).abs() > MAX_POWER
+                    || (power / scale <= 0 && base.numerator.is_zero())
+                {
+                    return None;
+                }
+                // The reference writes such a power as a root, which it cannot
+                // read back.
+                if matches!(expr.nodes[b as usize], Node::Bin(Bin::Div, ..)) {
+                    self.unknown = true;
+                    return None;
+                }
+                let mut result = Fraction::new(Poly::constant(1));
+                for _ in 0..(power / scale).abs() {
+                    result = result.mul(&base, budget)?;
+                }
+                if power / scale < 0 {
+                    result = result.inverse(budget)?;
+                }
+                Some(result)
+            }
+            Node::Obj(id) if self.c.kind(id) == Kind::Number => {
+                let place = self.numbers.iter().position(|&n| n == id);
+                let Some(place) = place.filter(|&place| place >= replaced) else {
+                    // The reference does not come back to this number.
+                    self.unknown = true;
+                    return None;
+                };
+                self.read(arithmetic(self.c, id)?, place + 1, depth + 1)
+            }
+            Node::Obj(id) => match self.c.def(id) {
+                Def::Segment(..) => self.segment(id),
+                _ => None,
+            },
+            // A distance inside the formula is a number without an
+            // expression too. A root operand is handled by `formula`.
+            Node::Cmd(Def::Distance(..), _) => {
+                self.unknown = true;
+                None
+            }
+            _ => None,
+        }
+    }
+
+    fn segment(&mut self, object: Id) -> Option<Fraction> {
+        let (a, b) = self.c.side_endpoints(object)?;
+        let ends = [a, b];
+        if ends.iter().any(|&p| self.c.kind(p) != Kind::Point) {
+            return None;
+        }
+        // The reference's CAS cannot read a name with an index in braces.
+        self.unknown |= self.c.label(object).contains('{');
+        let known = self.segments.iter().position(|s| s.object == object);
+        let place = known.unwrap_or(self.segments.len());
+        if known.is_none() {
+            // Each segment needs a second variable for its length.
+            if 2 * (place + 1) > MAX_VARS {
+                return None;
+            }
+            self.segments.push(FormulaSegment { object, ends });
+        }
+        Some(Fraction::new(Poly::var(place)))
+    }
 }
 
 #[cfg(test)]

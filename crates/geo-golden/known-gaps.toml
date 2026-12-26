@@ -3560,11 +3560,6 @@ mismatches = ["1:d", "1:s"]
 # prove
 
 [[gap]]
-id = "prove-peer-001"
-reason = "Forced: reference nondeterminism. The reference's peer choice depends on identity-hash iteration order (recorded in DIFFERENCES.md): this recording returns false and {false}, two other recordings an undefined Boolean and {}; the kernel reports true on components."
-mismatches = ["0:p_{3}", "0:q_{3}"]
-
-[[gap]]
 id = "cas-literal-001"
 phase = 2
 phase_step = "4"
