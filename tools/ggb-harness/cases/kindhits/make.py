@@ -233,6 +233,41 @@ for scale in ((50, 25), (25, 50)):
 case("scales", ["r = 2", "k = Circle((0, 0), r)"], "k", "circle that grows", scale=(50, 25),
      then=["r = 3", "r = 1"])
 
+# The inside of filled shapes.
+TRIANGLE = "k = Polygon((0, 0), (3, 0), (1, 2))"
+for opacity in (0, 0.5):
+    for script, note in (
+        (["k = Circle((0, 0), 2)"], "circle"),
+        ([ARC], "arc"),
+        ([SECTOR], "sector"),
+        (["k = Curve(2cos(t), sin(t), t, 0, 2pi)"], "closed curve"),
+        ([TRIANGLE], "polygon"),
+        (image("Polygon((0, 0), (3, 0), (1, 2))"), "list of a polygon"),
+        (image("CircularArc((0, 0), (2, 0), (0, 2))"), "list of an arc"),
+        (["k: x^2 + y^2 = 0"], "conic of one point"),
+        (["k = Circle((1, 1), 0)"], "circle of radius 0"),
+        (["k: (x - y)^2 = 0"], "double line"),
+    ):
+        case("filling", script, "k", f"{note}, opacity {opacity}", opacity=opacity)
+for script, at, note, thickness in (
+    (["k = Circle((0, 0), 2)"], (1.2, 1.6), "circle without an outline", 0),
+    (["k: x^2 + 4y^2 = 4"], (1.2, 0.8), "ellipse without an outline", 0),
+    ([ARC], (1.2, 1.6), "arc without an outline", 0),
+    ([ARC], (1, 1), "chord of an arc", 0),
+    ([SECTOR], (1.2, 1.6), "sector without an outline", 0),
+    ([SECTOR], (2, 0), "corner of a sector without an outline", 0),
+    ([TRIANGLE], (3, 0), "corner of a polygon", 5),
+    (["k: x^2 + y^2 = 0"], (0, 0), "conic of one point", 5),
+):
+    case("filling", script, "k", note, opacity=0.5, thickness=thickness,
+         window=near(*at, half=20))
+case("filling", [TRIANGLE], "k", "corner of an unfilled polygon", opacity=0,
+     window=near(3, 0, half=20))
+case("filling", ["k = Polygon((0, 0), (0.3, 0), (0.1, 0.2))"], "k", "small polygon", opacity=0.5,
+     window=near(0.1, 0.1, half=20))
+for shape in ("Polygon((0, 0), (3, 0), (1, 2))", "CircularSector((0, 0), (2, 0), (0, 2))"):
+    case("filling", image(shape), "k", "list with the default filling")
+
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"
 G = "g(x) = x"
