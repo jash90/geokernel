@@ -187,7 +187,8 @@ fn new_objects_of_the_program_have_the_same_journal() {
         wb.run_line(&line).unwrap();
     }
     let journal = include_str!("../../tests/fixtures/new_objects.journal");
-    assert_eq!(wb.snapshot_text(), journal);
+    // by lines: a checkout on Windows ends them with "\r\n"
+    assert!(wb.snapshot_text().lines().eq(journal.lines()));
 }
 
 /// The default styles of case 001 of `new-look`.
