@@ -641,4 +641,69 @@ cases.case("operator", OPERATOR_MIDLINE + [
     "f = Line(D, E)", "g = Line(B, C)", "p = Prove(f ∥ g)", "q = ProveDetails(f ∥ g)",
     "p_{2} = Prove(f ⟂ g)"], [])
 
+# Named numbers in a formula over segments.
+cases.topic("number")
+for extra, statement in (
+        (["d = Distance(A, B)"], "2s == d"),
+        (["d = Distance(A, B)"], "2d == 4s"),
+        (["d = Distance(A, B)"], "d / 2 == s"),
+        (["d = Distance(A, B)", "a = 2s"], "a == d"),
+        (["a = 1t"], "2s == a"),
+        (["a = 2s"], "t == a"),
+        (["a = 2s"], "a == t"),
+        (["a = 3s"], "t == a"),
+        (["a = 1s"], "t == 2a"),
+        (["a = 1s"], "t == a + a"),
+        (["a = 1s"], "2a - t == 0"),
+        (["a = 1s"], "t == 3a"),
+        (["a = 2.5"], "s == a"),
+        (["a = 2.5"], "t == 2a"),
+        (["a = 2.5"], "t == 2s + a"),
+        (["a = 2.5"], "t == 2s a"),
+        (["a = 2.5", "c = 2a"], "s == c"),
+        (["a = 2s", "c = t + 0"], "a == c"),
+        (["a = 2s", "c = t / 1"], "a == c"),
+        (["a = 2s", "c = 2a"], "2t == c"),
+        (["a = 2s", "c = 2a"], "t + t == 1c"),
+        (["a = 2s", "c = 2a"], "t + a == 1c"),
+        (["c = 2s", "a = 2c"], "t + t == 1a"),
+        (["c = 2s", "a = 2c"], "t + c == 1a"),
+        (["a = 1s", "c = 2a", "d = 2c"], "2t == d"),
+        (["a = 2s", "c = t / 2"], "a / 2 == c"),
+        (["a = s / t"], "a == 1 / 2"),
+        (["a = s / t"], "a == 0.5"),
+        (["a = s / t"], "2a == 1"),
+        (["a = 2 * 3"], "t == 2s + a"),
+        (["a = t / 2"], "s == a"),
+        (["a = 0.5t"], "s == a"),
+        (["d = Distance(A, B)", "a = 2d"], "a == 2t"),
+        (["d = Distance(A, B)", "a = 2d"], "a == 4s"),
+        (["a = 2Distance(A, B)"], "a == 2t"),
+        (["a = Distance(A, B) + 0"], "a == t"),
+        ([], "2Distance(A, B) == 4s"),
+        (["a = 2.5"], "s / a == t"),
+        (["a = 5"], "2s == t + 0a"),
+        (["a = Slider(1, 5)"], "s == a"),
+        (["a = 2s", "c = a"], "t == c"),
+        (["a = 2s"], "a^2 == t^2"),
+        (["a = 2s", "c = a + 1"], "c == t + 1"),
+        (["a = pi"], "a s == s pi"),
+        ([], "Distance(A, B) == 2s"),
+        ([], "2s == Distance(B, A)"),
+        (["d = Distance(B, A)"], "2s == d")):
+    proof("number", HALF + extra, statement)
+# Without a segment between the points of the distance.
+for extra, statement in (
+        (["d = Distance(A, B)"], "2s == d"),
+        (["d = Distance(A, B)"], "d == s + u"),
+        (["d = Distance(A, B)", "a = 2s"], "a == d"),
+        ([], "Distance(A, B) == 2s")):
+    proof("number", HALF[:4] + ["u = Segment(M, B)"] + extra, statement)
+# The statement stays as it is without a proof, and a later proof reads the
+# numbers of its own statement.
+cases.case("number", HALF + ["a = 2s", "b = t == a"], [{"action": "redefine", "line": "a = 3s"}])
+cases.case("number", HALF + [
+    "p = Prove(s == t / 2)", "q = ProveDetails(s == t / 2)", "a = 2s", "p_{2} = Prove(t == a)",
+    "a_{2} = 3", "p_{3} = Prove(t == a_{2})"], [])
+
 cases.write()

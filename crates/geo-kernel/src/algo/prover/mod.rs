@@ -1378,6 +1378,59 @@ mod tests {
     }
 
     #[test]
+    fn a_formula_puts_in_the_expressions_of_its_numbers() {
+        let of = |numbers: &str, statement: &str| {
+            outcome(
+                &format!("{HALF}{numbers}\nb = {statement}"),
+                Question::Prove,
+            )
+        };
+        for (numbers, statement) in [
+            ("a = 2s", "t == a"),
+            ("a = 2s", "a - t == 0"),
+            ("a = 2s\nc = 2a", "2t == c"),
+            // a distance on one side is the segment between its points
+            ("d = Distance(B, A)", "2s == d"),
+            ("", "Distance(A, B) == 2s"),
+        ] {
+            assert_eq!(
+                of(numbers, statement),
+                Outcome::True(Vec::new()),
+                "{statement}"
+            );
+        }
+        assert_eq!(of("a = 3s", "t == a"), Outcome::False);
+        for (numbers, statement) in [
+            // a free number, a labelled distance, a number of no object
+            ("a = 2.5", "s == a"),
+            ("a = 2.5", "s + a == t"),
+            ("d = Distance(A, B)", "2d == 4s"),
+            ("a = 2 * 3", "s == a"),
+            ("C = (2, 4)\nd = Distance(A, C)", "2s == d"),
+            // the numbers are put in once, in the order of their labels
+            ("a = 1s\nc = 2a", "t + a == 1c"),
+            ("a = 1s\nc = 2a", "t + t == 2c"),
+        ] {
+            assert_eq!(of(numbers, statement), Outcome::Unknown, "{statement}");
+        }
+    }
+
+    #[test]
+    fn numbers_of_numbers_stay_within_the_bounds() {
+        // each number reads the next one twice
+        let mut script = format!("{HALF}n39 = 2s\n");
+        let mut sum = String::from("s + n39");
+        for k in (10..39).rev() {
+            script.push_str(&format!("n{k} = n{next} + n{next}\n", next = k + 1));
+            sum.push_str(&format!(" + n{k}"));
+        }
+        assert_eq!(
+            outcome(&format!("{script}b = {sum} == t"), Question::Prove),
+            Outcome::Undecided
+        );
+    }
+
+    #[test]
     fn words_the_conditions_of_a_formula() {
         // The quotient of the extended polynomial by the formula is a
         // constant, or has terms of one sign only.

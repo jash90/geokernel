@@ -1010,28 +1010,60 @@ impl System {
         let Node::Bin(Bin::Equal, lhs, rhs) = expr.nodes[expr.root as usize] else {
             return None;
         };
-        // A distance operand of the root becomes a new segment, which the
-        // formula translation labels and then cannot read back: the
-        // reference answers unknown (`prove-expression-017`), whether or not
-        // an earlier proof already replaced it.
+        // A distance operand of the root becomes the first segment between
+        // its points, or else a new one, which the formula translation labels
+        // and then cannot read back: the reference answers unknown
+        // (`prove-expression-017`), whether or not an earlier proof already
+        // replaced it.
         let replaced_distance = |side: u32| {
             let segment_object = matches!(expr.nodes[side as usize],
                 Node::Obj(id) if matches!(c.def(id), Def::Segment(..)));
             !segment_object && matches!(crate::expr::operand(c, expr, side), Operand::Segment(_))
         };
-        if replaced_distance(lhs) || replaced_distance(rhs) {
+        let segment = |side: u32| {
+            let Operand::Segment([p, q]) = crate::expr::operand(c, expr, side) else {
+                return None;
+            };
+            if matches!(expr.nodes[side as usize], Node::Num(_)) {
+                return None;
+            }
+            (0..c.len()).map(Id).find(|&id| {
+                c.exists(id)
+                    && matches!(c.def(id), Def::Segment(a, b) if [a, b] == [p, q] || [b, a] == [p, q])
+            })
+        };
+        if [lhs, rhs]
+            .iter()
+            .any(|&side| replaced_distance(side) && segment(side).is_none())
+        {
             self.unknown = true;
             return None;
         }
         let mut reader = FormulaReader {
             c,
             budget,
+            numbers: Vec::new(),
             segments: Vec::new(),
             unknown: false,
         };
-        let difference = reader.read(expr, lhs, 0).and_then(|left| {
-            left.sub(&reader.read(expr, rhs, 0)?, budget)?
-                .reduced(budget)
+        // A number that is an operand of the comparison stands for its
+        // expression.
+        let [left, right] = [lhs, rhs].map(|side| match expr.nodes[side as usize] {
+            _ if replaced_distance(side) => Err(segment(side)),
+            Node::Obj(id) => Ok(arithmetic(c, id).unwrap_or((expr, side))),
+            _ => Ok((expr, side)),
+        });
+        for operand in [left, right].into_iter().flatten() {
+            reader.collect(operand)?;
+        }
+        reader.sort_numbers();
+        let mut read = |operand| match operand {
+            Ok(tree) => reader.read(tree, 0, 0),
+            Err(segment) => reader.segment(segment?),
+        };
+        let difference = read(left).and_then(|left| {
+            let right = read(right)?;
+            left.sub(&right, budget)?.reduced(budget)
         });
         let FormulaReader {
             segments, unknown, ..
@@ -1624,21 +1656,67 @@ fn constant_value(p: &Poly) -> Option<i128> {
     }
 }
 
+/// The expression of a number that depends on objects
+/// (`AlgoDependentNumber`), and its root.
+fn arithmetic(c: &Construction, id: Id) -> Option<(&crate::expr::Entry, u32)> {
+    match c.def(id) {
+        Def::Expr(d) if d.kind() == Kind::Number => {
+            let expr = crate::expr::source_entry(c, d);
+            (!crate::expr::entry_parents(expr).is_empty()).then_some((expr, expr.root))
+        }
+        _ => None,
+    }
+}
+
 /// Reads the operands of a formula over segments, numbers, `+`, `-`, `*`,
 /// `/` and whole powers, with segment `i` as variable `i`.
 struct FormulaReader<'a> {
     c: &'a Construction,
     budget: &'a Budget,
+    /// The named numbers of the formula in the order of their labels, in
+    /// which the reference puts the expression of each in its place, once.
+    numbers: Vec<Id>,
     segments: Vec<FormulaSegment>,
     /// Whether the reference has no answer for the formula.
     unknown: bool,
 }
 
 impl FormulaReader<'_> {
-    /// The fraction at node `index`. Two operands are the same variable only
-    /// if they are the same segment object, as the reference collects
-    /// segment objects.
-    fn read(&mut self, expr: &crate::expr::Entry, index: u32, depth: usize) -> Option<Fraction> {
+    /// Collects the named numbers of an operand.
+    fn collect(&mut self, (expr, root): (&crate::expr::Entry, u32)) -> Option<()> {
+        let mut stack = vec![root];
+        while let Some(index) = stack.pop() {
+            self.budget.charge(1)?;
+            match expr.nodes[index as usize] {
+                Node::Bin(_, a, b) => stack.extend([a, b]),
+                Node::Obj(id) if self.c.kind(id) == Kind::Number && !self.numbers.contains(&id) => {
+                    self.numbers.push(id);
+                }
+                _ => {}
+            }
+        }
+        Some(())
+    }
+
+    fn sort_numbers(&mut self) {
+        let c = self.c;
+        self.numbers
+            .sort_by(|&a, &b| c.label(a).encode_utf16().cmp(c.label(b).encode_utf16()));
+        // The reference's prover stops at a number without an expression: a
+        // free one, a distance or the result of another command.
+        self.unknown = self.numbers.iter().any(|&id| arithmetic(c, id).is_none());
+    }
+
+    /// The fraction at node `index` of `expr`, in which the first `replaced`
+    /// numbers are in their places already. Two operands are the same
+    /// variable only if they are the same segment object, as the reference
+    /// collects segment objects.
+    fn read(
+        &mut self,
+        (expr, index): (&crate::expr::Entry, u32),
+        replaced: usize,
+        depth: usize,
+    ) -> Option<Fraction> {
         const MAX_DEPTH: usize = 32;
         const MAX_POWER: i128 = 8;
         if depth > MAX_DEPTH {
@@ -1650,8 +1728,8 @@ impl FormulaReader<'_> {
             Node::Num(v) => Fraction::decimal(v),
             Node::MinusOne => Some(Fraction::new(Poly::constant(-1))),
             Node::Bin(op @ (Bin::Add | Bin::Sub | Bin::Mul | Bin::Div), a, b) => {
-                let a = self.read(expr, a, depth + 1)?;
-                let b = self.read(expr, b, depth + 1)?;
+                let a = self.read((expr, a), replaced, depth + 1)?;
+                let b = self.read((expr, b), replaced, depth + 1)?;
                 match op {
                     Bin::Add => a.add(&b, budget),
                     Bin::Sub => a.sub(&b, budget),
@@ -1664,8 +1742,8 @@ impl FormulaReader<'_> {
                 }
             }
             Node::Bin(Bin::Pow, a, b) => {
-                let base = self.read(expr, a, depth + 1)?;
-                let exponent = self.read(expr, b, depth + 1)?;
+                let base = self.read((expr, a), replaced, depth + 1)?;
+                let exponent = self.read((expr, b), replaced, depth + 1)?;
                 let power = constant_value(&exponent.numerator)?;
                 let scale = constant_value(&exponent.scale)?;
                 if !exponent.factors.is_empty()
@@ -1684,13 +1762,25 @@ impl FormulaReader<'_> {
                 }
                 Some(result)
             }
-            // A distance inside a formula makes the reference fail: its
-            // formula substitution expects an arithmetic number. A root
-            // operand is handled by `formula`.
+            Node::Obj(id) if self.c.kind(id) == Kind::Number => {
+                let place = self.numbers.iter().position(|&n| n == id);
+                let Some(place) = place.filter(|&place| place >= replaced) else {
+                    // The reference does not come back to this number.
+                    self.unknown = true;
+                    return None;
+                };
+                self.read(arithmetic(self.c, id)?, place + 1, depth + 1)
+            }
             Node::Obj(id) => match self.c.def(id) {
                 Def::Segment(..) => self.segment(id),
                 _ => None,
             },
+            // A distance inside the formula is a number without an
+            // expression too. A root operand is handled by `formula`.
+            Node::Cmd(Def::Distance(..), _) => {
+                self.unknown = true;
+                None
+            }
             _ => None,
         }
     }
