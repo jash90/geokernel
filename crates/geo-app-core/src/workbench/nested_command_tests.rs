@@ -278,6 +278,30 @@ fn a_locus_equation_of_unnamed_operands() {
 }
 
 #[test]
+fn an_equation_with_commands_in_its_coefficients() {
+    let script = format!("{PLANE}l = {{2, 1, 4}}\n");
+    for (line, input) in [
+        ("w: x^2 + Length({n, 1}) y^2 = 4", "n"),
+        ("w: x^2 + Sum(l) y^2 = 4", "l"),
+        ("w: Length(l) x + Element(l, 2) y = 3", "l"),
+        ("w: Area(q) x + y = 1", "q"),
+        ("w: x^2 + Area(Polygon(A, B, C)) y^2 = 4", "A"),
+    ] {
+        check(&script, line, input);
+    }
+    let mut wb = Workbench::from_script(&script).unwrap();
+    let before = objects(&wb);
+    for line in [
+        "w: x^2 + Length(nothing) y^2 = 4",
+        "w: x^2 + Area(nothing) y^2 = 4",
+        "w: x^2 + Area(Polygon(A, B, x)) y^2 = 4",
+    ] {
+        assert!(wb.run_line(line).is_err(), "{line}");
+        assert_eq!(objects(&wb), before, "{line}");
+    }
+}
+
+#[test]
 fn many_nested_commands_take_no_long_time() {
     let mut wb = Workbench::from_script(PLANE).unwrap();
     let nest = |depth: usize, open: &str, inner: &str, close: &str| {

@@ -615,7 +615,9 @@ fn define_assignment_after_derivatives(
         }
         check_label(name)?;
         if crate::expr::equation::has_equation_separator(rhs) {
-            return crate::expr::equation::define(c, name, rhs).map(Some);
+            let equation =
+                |c: &mut Construction, rhs: &str| crate::expr::equation::define(c, name, rhs);
+            return define_body(c, rhs, &[], equation);
         }
         return define_after_label(c, name, rhs);
     }
@@ -708,8 +710,8 @@ fn define_assignment_after_derivatives(
     define_after_label(c, name, rhs.trim())
 }
 
-/// A function of `variables`. When the evaluator of functions does not take
-/// `rhs`, hidden objects take the place of the commands in it.
+/// A function of `variables`, or an equation without them. When the evaluator
+/// does not take `rhs`, hidden objects take the place of the commands in it.
 fn define_body(
     c: &mut Construction,
     rhs: &str,
