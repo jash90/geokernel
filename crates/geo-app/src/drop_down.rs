@@ -57,10 +57,11 @@ fn marked_id() -> egui::Id {
     egui::Id::unique("drop_down_marked")
 }
 
-/// The keys on the selected list: any arrow opens it and then goes through
-/// its options, the space bar opens it, Space and Enter choose the option the
-/// arrows are at, or close the list when they have not moved
-/// (`GlobalKeyDispatcher.handleUpDownArrowsForDropdown`,
+/// The keys on the selected list: any arrow opens it, Up and Down then go
+/// through its options, Left and Right also with the press that opens it. The
+/// space bar opens it, Space and Enter choose the option the arrows are at,
+/// or close the list when they have not moved (`GlobalKeyDispatcher`:
+/// `handleUpDownArrowsForDropdown`, `handleLeftRightArrowsForDropdown`,
 /// `DrawOptions.toggle`).
 pub(crate) fn keys(app: &mut App, ctx: &egui::Context, id: Id) {
     use egui::Key;
@@ -106,8 +107,9 @@ pub(crate) fn keys(app: &mut App, ctx: &egui::Context, id: Id) {
                 Some(index) => choose(app, id, index),
                 None => toggle(app, id),
             },
-            _ if !open => toggle(app, id),
+            Key::ArrowUp | Key::ArrowDown if !open => toggle(app, id),
             _ => {
+                app.open_drop_down = Some(id);
                 let at = marked.unwrap_or(0);
                 let next = match key {
                     Key::ArrowDown | Key::ArrowRight => Some(at + 1).filter(|&next| next < count),
@@ -219,8 +221,7 @@ pub(crate) fn options(app: &mut App, ui: &mut Ui, canvas: Rect) {
     } else {
         // the box's own click toggles the options in the canvas
         let on_box = ui.input(|i| i.pointer.interact_pos().is_some_and(|p| bounds.contains(p)));
-        let elsewhere = area.response.clicked_elsewhere() && !on_box;
-        if elsewhere || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        if area.response.clicked_elsewhere() && !on_box {
             app.open_drop_down = None;
         }
     }

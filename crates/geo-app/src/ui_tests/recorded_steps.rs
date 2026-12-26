@@ -308,15 +308,13 @@ fn a_drag_without_a_step_does_not_ask_for_saving() {
 
 #[test]
 fn the_lock_row_of_the_menu_is_one_step() {
-    replay(6, |name| name.starts_with("lock_") && !name.contains("two"));
+    replay(7, |name| name.starts_with("lock_"));
     replay(1, |name| name == "keys_arrow_on_check_box");
 }
 
 #[test]
 fn keys_open_a_drop_down_list_and_choose_its_items() {
-    replay(2, |name| {
-        name.ends_with("_drop_down") && !name.contains("right")
-    });
+    replay(3, |name| name.ends_with("_drop_down"));
 }
 
 /// `HitDetector`: what may not be selected is not there for the pointer.

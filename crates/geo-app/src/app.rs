@@ -179,6 +179,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
     // egui ends any drag on Escape, whoever takes the key afterwards.
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         app.input_box_edit = None;
+        app.open_drop_down = None;
         app.gesture.stop();
         app.cancel_spreadsheet_range_extension();
         app.cancel_spreadsheet_function();
