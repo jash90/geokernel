@@ -23,7 +23,7 @@ fn restored(w: &Workbench) -> Workbench {
 
 fn shown(w: &Workbench) -> String {
     let c = w.construction();
-    c.input_box_value_text(c.id("p").unwrap()).into_owned()
+    c.input_box_edit_text(c.id("p").unwrap()).into_owned()
 }
 
 /// The document `lines` with the plain and the symbolic box `p` of `link`.
@@ -216,7 +216,11 @@ fn what_reads_an_undefined_conic_is_undefined() {
 fn an_equation_without_objects_is_taken_in_place() {
     for (start, moved, last) in [
         ("g: y = 3", "\"y = \" + x(A) + \"x\"", "y = b x"),
-        ("g: x^3 + y^3 = 1", "\"x^3 + y^3 = \" + x(A)", "x^3 + y^3 = b"),
+        (
+            "g: x^3 + y^3 = 1",
+            "\"x^3 + y^3 = \" + x(A)",
+            "x^3 + y^3 = b",
+        ),
     ] {
         for (_, mut w) in both(&format!("b = 2\nA = (1, 1)\n{start}"), "g") {
             let id = w.construction().id("A").unwrap();
@@ -236,4 +240,122 @@ fn an_equation_without_objects_is_taken_in_place() {
             assert_eq!(c.reads(c.id("g").unwrap()), [c.id("b").unwrap()]);
         }
     }
+}
+
+#[test]
+fn texts_are_read_as_geogebra_reads_them() {
+    let near = |a: Value, b: Value| match (a, b) {
+        (Value::Point { x, y }, Value::Point { x: u, y: v }) => (x - u).hypot(y - v) < 1e-9,
+        (Value::Number(a), Value::Number(b)) => a == b || (a - b).abs() < 1e-9,
+        (a, b) => a == b,
+    };
+    let point = |x, y| Value::Point { x, y };
+    let e3 = 3.0 * std::f64::consts::E;
+    for (lines, link, text, wanted, plain, symbolic) in [
+        ("P = (1, 2)", "P", "7", point(7.0, 0.0), "(7, 0)", "(7, 0)"),
+        (
+            "P = (1, 2)",
+            "P",
+            "1/2",
+            point(0.5, 0.0),
+            "(1 / 2, 0)",
+            "(1 / 2, 0)",
+        ),
+        (
+            "P = (1, 2)",
+            "P",
+            "-3",
+            point(-3.0, 0.0),
+            "(-3, 0)",
+            "(-3, 0)",
+        ),
+        (
+            "P = (1, 2)",
+            "P",
+            "3, 4",
+            point(12.0, 0.0),
+            "(3 * 4, 0)",
+            "(3 * 4, 0)",
+        ),
+        (
+            "P = (1, 2)",
+            "P",
+            "(1e3, 0)",
+            point(e3, 0.0),
+            "(1ℯ * 3, 0)",
+            "(1ℯ * 3, 0)",
+        ),
+        (
+            "k: x^2 + y^2 = 4\nP = Point(k)",
+            "P",
+            "7",
+            point(2.0, 0.0),
+            "(2,0)",
+            "(2,0)",
+        ),
+        (
+            "k: x^2 + y^2 = 4\nP = Point(k)",
+            "P",
+            "",
+            point(2.0, 0.0),
+            "(2,0)",
+            "(2,0)",
+        ),
+        ("a = 5", "a", "1e3", Value::Number(e3), "8.15", "1ℯ * 3"),
+        (
+            "b = 2\na = b + 1",
+            "a",
+            "1e3",
+            Value::Number(e3),
+            "8.15",
+            "1ℯ * 3",
+        ),
+        ("a = 5", "a", "3, 4", Value::Number(12.0), "12", "3 * 4"),
+        ("a = 5", "a", "∞", Value::Number(f64::INFINITY), "∞", "∞"),
+        ("a = Slider(0, 8)", "a", "20", Value::Number(8.0), "8", "20"),
+    ] {
+        for (formula, mut w) in both(lines, link) {
+            enter(&mut w, text).unwrap_or_else(|e| panic!("{lines} {text} {formula}: {e}"));
+            let wanted = if formula && text == "20" {
+                Value::Number(20.0)
+            } else {
+                wanted
+            };
+            assert!(
+                near(value(&w, link), wanted),
+                "{text} {:?}",
+                value(&w, link)
+            );
+            assert_eq!(
+                shown(&w).replace("(2, 0)", "(2,0)"),
+                if formula { symbolic } else { plain },
+                "{lines} {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_list_box_takes_the_lists_of_its_kind() {
+    let [_, (_, mut m)] = both("M = {{1, 2}, {3, 4}}", "M");
+    assert!(enter(&mut m, "{{1+},{2,3}}").is_err());
+    assert_eq!(value(&m, "M"), Value::Undefined);
+    enter(&mut m, "{{5, 6}, {2, 3}}").unwrap();
+    assert_eq!(shown(&m), "{{5, 6}, {2, 3}}");
+    enter(&mut m, "{{1,},{2,3}}").unwrap();
+    assert_eq!(shown(&m), "{{1, ?}, {2, 3}}");
+
+    let [_, (_, mut k)] = both("b = 2\nk = Sequence(b)", "k");
+    enter(&mut k, "{3, 4, 5}").unwrap();
+    assert_eq!(
+        k.construction()
+            .elements(k.construction().id("k").unwrap())
+            .unwrap()
+            .len(),
+        3
+    );
+
+    let [_, (_, mut p)] = both("P = (1, 2)", "P");
+    enter(&mut p, "(1,)").unwrap();
+    assert_eq!(shown(&p), "(1, ?)");
 }

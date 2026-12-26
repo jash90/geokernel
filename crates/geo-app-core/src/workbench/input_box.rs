@@ -142,13 +142,21 @@ impl Workbench {
             let line = format!("{label} = {}", literal(&source.replace('\u{2212}', "-")));
             return self.replace_input(field, kind, line);
         }
+        // shortcut: a list that a wrong text emptied is a matrix when the next
+        // text is one; GeoGebra keeps the shape of the old list
+        let elements = c.elements(link).filter(|list| !list.is_empty());
+        let shapeless = elements.is_none() && source.trim_start().starts_with("{{");
+        let matrix = kind == Kind::List && elements.map_or(shapeless, |list| list.is_matrix());
+        // `GeoList.hasSpecialEditor`
         let flat_list = symbolic
             && kind == Kind::List
-            && !c
-                .elements(link)
-                .is_some_and(|list| !list.is_empty() && list.is_matrix());
+            && !matrix
+            && (elements.is_none() || c.has_list_editor(link));
         let source = plain_input(source, !flat_list);
-        let mut source = own_name_removed(&source, &label, kind).to_owned();
+        let mut source = euler_products(c, own_name_removed(&source, &label, kind));
+        if symbolic && (matrix || matches!(kind, Kind::Point | Kind::Vector)) {
+            source = completed(&source);
+        }
         if source.is_empty() {
             source.push('?');
         }
@@ -162,6 +170,11 @@ impl Workbench {
             self.construction.def(link),
             Def::Path(PathDef::On { .. } | PathDef::InRegion { .. })
         ) {
+            let source = match self.construction.input_box_number(&source) {
+                Some(value) if value.is_nan() => return Ok(()),
+                Some(value) => format!("({value}, 0)"),
+                None => source,
+            };
             let (x, y) = self
                 .probe_point(&source)
                 .ok_or("expected point coordinates")?;
@@ -209,10 +222,17 @@ impl Workbench {
             )
         {
             // `Construction.replace` of an independent object that the new
-            // definition reads: it takes the value.
+            // definition reads: it takes the value, and widens a slider
+            // (`extendMinMax`).
+            if kind == Kind::Number && c.slider_interval(link).is_some() {
+                if let Some(value) = self.read(&source)?.number(&self.construction) {
+                    return self.define(&format!("{label} = {value}"));
+                }
+            }
             return self.set_value(&label, &source);
         }
         let free = c.reads(link).is_empty();
+        let complex = c.coordinate_mode(link) == Some(CoordMode::Complex);
         let number = c
             .input_box_number(&source)
             .filter(|_| free || kind == Kind::Point);
@@ -221,21 +241,27 @@ impl Workbench {
         source = match (kind, number) {
             (Kind::Number, Some(value)) if value.is_nan() => "?".into(),
             (Kind::Angle, Some(value)) if value.is_nan() => "?°".into(),
-            (Kind::Point, Some(value)) if value.is_nan() => "$point(?, ?)".into(),
+            (Kind::Point, Some(value)) if value.is_nan() && complex => "$point(?, ?)".into(),
+            (Kind::Point, Some(value)) if value.is_nan() => "?".into(),
             (Kind::Number, Some(value))
-                if symbolic || c.number_rounding().for_editing().text(value) != source =>
+                if value.is_finite()
+                    && (symbolic || c.number_rounding().for_editing().text(value) != source) =>
             {
                 format!("$saved({value}, {source})")
             }
             (Kind::Angle, Some(value)) if !is_degrees(&source) => {
                 format!("$saved({value} rad, {source})")
             }
-            // a number becomes `(7, 0)`
-            (Kind::Point, Some(value)) => format!("$saved($point({value}, 0), {source})"),
+            // a number becomes `(7, 0)`, and a free point keeps that text
+            (Kind::Point, Some(value)) if complex || !free => {
+                format!("$saved($point({value}, 0), {source})")
+            }
+            (Kind::Point, Some(value)) => format!("$saved($point({value}, 0), ({source}, 0))"),
             _ => source,
         };
         let c = self.construction();
-        if source == "?" && (is_equation(kind) || c.is_boolean_function(link)) {
+        let coordinates = kind == Kind::Point && !complex;
+        if source == "?" && (coordinates || is_equation(kind) || c.is_boolean_function(link)) {
             self.make_input_undefined(&label);
             return Ok(());
         }
@@ -254,6 +280,9 @@ impl Workbench {
             }
             _ => format!("{label} = {source}"),
         };
+        if matrix && shapeless {
+            return self.replace_definition(&line, kind, Some(field));
+        }
         self.replace_input(field, kind, line)
     }
 
@@ -397,7 +426,10 @@ fn plain_input(source: &str, commas: bool) -> String {
         match ch {
             '(' | '[' | '{' => depth += 1,
             ')' | ']' | '}' => depth -= 1,
-            ',' if commas && depth == 0 => continue,
+            ',' if commas && depth == 0 => {
+                last = ch;
+                continue;
+            }
             ' ' if last.is_ascii_digit() && chars.peek().is_some_and(char::is_ascii_digit) => {
                 last = ch;
                 continue;
@@ -408,6 +440,53 @@ fn plain_input(source: &str, commas: bool) -> String {
         out.push(ch);
     }
     out
+}
+
+/// `UserInputConverter`: the empty entries of a point or a matrix are
+/// undefined.
+fn completed(source: &str) -> String {
+    if !(source.starts_with(['(', '{']) && source.contains(',')) {
+        return source.to_owned();
+    }
+    let mut out = String::with_capacity(source.len());
+    let mut last = ' ';
+    for ch in source.chars() {
+        if matches!(ch, ',' | ')' | '}') && matches!(last, ',' | '(' | '{') {
+            out.push('?');
+        }
+        if !ch.is_whitespace() {
+            last = ch;
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// `1e3` is a product with Euler's number: no name starts after a digit, and
+/// only a capital `E` writes an exponent.
+fn euler_products(c: &geo_kernel::Construction, source: &str) -> String {
+    let mut out = String::with_capacity(source.len());
+    let mut rest = source;
+    while let Some(at) = rest.find('e') {
+        let digits = rest[at + 1..]
+            .bytes()
+            .take_while(u8::is_ascii_digit)
+            .count();
+        let end = at + 1 + digits;
+        let product = digits > 0
+            && rest[..at].ends_with(|ch: char| ch.is_ascii_digit())
+            && !rest[end..].starts_with(|ch: char| ch.is_alphanumeric() || ch == '_')
+            && c.resolve_label(&rest[at..end]).is_none();
+        out.push_str(&rest[..at]);
+        if product {
+            out.push_str("ℯ * ");
+            out.push_str(&rest[at + 1..end]);
+        } else {
+            out.push_str(&rest[at..end]);
+        }
+        rest = &rest[end..];
+    }
+    out + rest
 }
 
 /// `a = 6` in the box of `a` is the definition `6`. A function has its

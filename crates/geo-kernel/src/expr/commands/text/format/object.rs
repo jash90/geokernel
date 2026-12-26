@@ -517,7 +517,7 @@ impl Construction {
         }
     }
 
-    pub(crate) fn has_list_editor(&self, id: Id) -> bool {
+    pub fn has_list_editor(&self, id: Id) -> bool {
         self.input_box_definition(id, false, NumberRounding::Decimals(15))
             .is_some_and(|text| self.list_editor_items(id, &text).is_some())
     }
