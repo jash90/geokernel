@@ -1367,11 +1367,10 @@ pub(super) fn square_distance(a: [usize; 2], b: [usize; 2], budget: &Budget) -> 
     dx.mul(&dx, budget)?.add(&dy.mul(&dy, budget)?, budget)
 }
 
-/// Whether the circle is a circle of positive radius now, which the
-/// reference's `isCircle` tests.
 /// Whether the reference has no polynomials for a predecessor: its algorithm
-/// or free object does not make any, or, for a circle and a conic that is
-/// none, reads the equations that a circle does not have.
+/// or free object does not make any, or, for a conic that is no circle and a
+/// circle given by its centre and a point, reads the equations that such a
+/// circle does not have. Other circles have equations.
 fn without_polynomials(c: &Construction, id: Id) -> bool {
     match c.def(id) {
         Def::Equation(_)
@@ -1386,7 +1385,8 @@ fn without_polynomials(c: &Construction, id: Id) -> bool {
         Def::Expr(d) => matches!(d.kind(), Kind::Function | Kind::List),
         Def::IntersectConics(d) => {
             let pair = [d.first, d.second];
-            pair.iter().any(|&k| c.kind(k) == Kind::Circle)
+            pair.iter()
+                .any(|&k| matches!(c.def(k), Def::CircleThrough { .. }))
                 && pair.iter().any(|&k| {
                     c.kind(k) == Kind::Conic
                         && c.conic(k)
@@ -1397,6 +1397,8 @@ fn without_polynomials(c: &Construction, id: Id) -> bool {
     }
 }
 
+/// Whether the circle is a circle of positive radius now, which the
+/// reference's `isCircle` tests.
 fn proper_circle(c: &Construction, id: Id) -> bool {
     matches!(c.value(id), Value::Circle { r, .. } if r > 0.0 && r.is_finite())
 }

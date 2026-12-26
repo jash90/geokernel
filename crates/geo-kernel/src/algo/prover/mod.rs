@@ -1326,6 +1326,22 @@ mod tests {
     }
 
     #[test]
+    fn a_circle_with_equations_beside_an_ellipse_is_only_undecided() {
+        for (circle, expected) in [
+            ("Circle(S, F)", Outcome::Unknown),
+            ("Circle(F, G, S)", Outcome::Undecided),
+            ("Circle(S, 3)", Outcome::Undecided),
+            ("Circle(S, Segment(F, G))", Outcome::Undecided),
+        ] {
+            let script = format!(
+                "F = (-2, 0)\nG = (2, 0)\nT = (0, 2)\nk = Ellipse(F, G, T)\nS = (0, 1)\n\
+                 c = {circle}\nP = Intersect(k, c, 1)\nb = P ∈ c"
+            );
+            assert_eq!(outcome(&script, Question::Details), expected, "{circle}");
+        }
+    }
+
+    #[test]
     fn a_midpoint_or_bisector_of_a_segment_has_the_equations_of_its_ends() {
         let script = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nd = Segment(A, B)\ne = Segment(A, C)\n\
                       D = Midpoint(d)\nE = Midpoint(e)\nf = Line(D, E)\ng = Line(B, C)\n\
