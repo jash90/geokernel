@@ -1491,7 +1491,7 @@ impl Workbench {
         let step = self.construction.step();
         let mut stopped = self.construction.stopped_values();
         stopped.rename(pairs);
-        let restored = self.restore_renamed(log, false, Some(styles), turtle);
+        let restored = self.restore_renamed(log, false, Some(styles), pairs, turtle);
         self.gesture = gesture;
         if let Err(error) = restored {
             (self.label_presentation, self.fresh_in_first_view) = kept;

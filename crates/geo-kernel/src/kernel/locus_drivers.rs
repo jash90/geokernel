@@ -6,8 +6,12 @@
 use std::collections::BTreeSet;
 
 use super::locus::{path_of, LocusDef};
-use super::{Construction, Def, Id, Kind};
+use super::tangent_pairs::Names;
+use super::{Construction, Def, DirtySet, Id, Kind};
 use crate::algo::path::{PathDef, PathState};
+
+/// How many deleted loci can have moved a saved point.
+const MAX_DELETED_LOCI: usize = 100;
 
 impl Construction {
     /// Where the parameter of the point `id` puts it.
@@ -37,7 +41,7 @@ impl Construction {
     }
 
     /// Whether `fits` accepts the point `driver` at a place where one of its
-    /// loci found it or left it, or where one that is deleted now did.
+    /// loci found it or left it, or where more of them, deleted now, did.
     pub fn fits_a_locus_driver_place(
         &mut self,
         driver: Id,
@@ -50,31 +54,47 @@ impl Construction {
         ) else {
             return false;
         };
-        let placements = self.list_paths.placements.iter();
-        let mut places: Vec<_> = placements
-            .filter(|placement| placement.1 == driver)
-            .map(|placement| placement.2)
-            .collect();
-        if places.is_empty() {
-            places.push(self.project_locus_driver(path, now));
+        let fits_at = |c: &mut Self, place: PathState| {
+            c.values[driver.0] = c.store_point_coordinates(driver.0, PathDef::value(&place));
+            fits(c)
+        };
+        let placements = self.list_paths.placements.clone().into_iter();
+        let mut before = placements.filter(|placement| placement.1 == driver);
+        let mut found = before.any(|placement| fits_at(self, placement.2));
+        let mut place = now;
+        for _ in 0..=MAX_DELETED_LOCI {
+            found = found || fits_at(self, place);
+            let next = self.project_locus_driver(path, place);
+            if found || next.same(&place) {
+                break;
+            }
+            place = next;
         }
-        // The last one, where the point stays.
-        places.push(now);
-        let mut found = false;
-        for place in places {
-            self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&place));
-            found |= fits(self);
-        }
+        self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&now));
         found
     }
 
-    /// `updateCascade` of `id` computes everything below it again. That can
-    /// change it only when a point was moved.
-    pub(super) fn update_locus_drivers(&mut self, id: Id) {
-        if !self.moved_locus_drivers().is_empty() {
+    /// `updateCascade` of `id` computes everything below it again, also where a
+    /// value on the way stays the same. That can change something only when a
+    /// point was moved, so `dirty` gets it only then.
+    pub(super) fn enqueue_below_moved_drivers(&self, id: Id, dirty: &mut DirtySet) -> bool {
+        let moved = !self.moved_locus_drivers().is_empty();
+        if moved {
             let below = self.tangents_below(id).1;
-            let dirty = self.dirty_loci((0..below.len()).filter(|&id| below[id]));
+            for id in (0..below.len()).filter(|&id| below[id]) {
+                dirty.insert(self.evaluation_rank(Id(id)));
+            }
+        }
+        moved
+    }
+
+    /// `updateCascade` of `id`, which keeps its value.
+    pub fn update_locus_drivers(&mut self, id: Id) {
+        let mut dirty = self.dirty_loci([]);
+        if self.enqueue_below_moved_drivers(id, &mut dirty) {
             self.resample_loci(dirty);
+        } else {
+            self.dirty = dirty;
         }
     }
 
@@ -99,91 +119,102 @@ impl Construction {
         }
     }
 
-    /// A point that a new locus had moved in `old` stays there. Any other one
-    /// is at its parameter.
-    pub(super) fn carry_locus_drivers_from(&mut self, old: &Construction) {
-        let renamed = self.len() == old.len();
-        let before = |c: &Self, id: Id| old.id(c.label(id)).or(renamed.then_some(id));
+    /// The points that the loci from the slot `len` on moved are where they were.
+    pub fn take_back_locus_drivers(&mut self, len: usize) {
+        while let Some(&(owner, driver, state)) = self.list_paths.placements.last() {
+            if owner.0 < len {
+                break;
+            }
+            self.list_paths.placements.pop();
+            if let Some(slot) = self.path_slot(driver.0) {
+                self.paths[slot].1 = state;
+                self.values[driver.0] =
+                    self.store_point_coordinates(driver.0, PathDef::value(&state));
+            }
+        }
+    }
+
+    /// The points that a new locus moved, and what reads them, go on as they
+    /// are in `old`.
+    pub(super) fn carry_locus_drivers_from(&mut self, old: &Construction, names: &Names) {
         let (placed, placed_before) = (self.placed_locus_drivers(), old.placed_locus_drivers());
         if placed.is_empty() && placed_before.is_empty() {
             return;
         }
-        let mut again = Vec::new();
         for slot in 0..self.paths.len() {
-            let (owner, now) = self.paths[slot];
+            let owner = self.paths[slot].0;
             let driver = Id(owner);
-            let was = before(self, driver).filter(|was| placed_before.contains(was));
-            if was.is_none() && !placed.contains(&driver) {
-                continue;
-            }
-            let Some(place) = self.place_at_parameter(driver) else {
+            let Some(before) = self.counterpart(owner, old, names) else {
                 continue;
             };
-            // The curves of the loci that sample a point below this one.
+            if !placed.contains(&driver) && !placed_before.contains(&before) {
+                continue;
+            }
+            let (Some(place), Some(place_before), Some(state)) = (
+                self.place_at_parameter(driver),
+                old.place_at_parameter(before),
+                old.path_state(before),
+            ) else {
+                continue;
+            };
+            // On another path the point stays where the replay put it.
+            if place.coords() != place_before.coords() {
+                continue;
+            }
             let below = self.tangents_below(driver).1;
-            let changed = self.loci.iter().filter(|&&(id, ref now)| {
-                self.sampled_point(id).is_some_and(|point| below[point.0])
-                    && before(self, Id(id))
-                        .and_then(|was| old.locus(was))
-                        .is_none_or(|was| was.points != now.points)
-            });
-            again.extend(changed.map(|&(id, _)| id));
-            let moved = was.and_then(|was| {
-                let (place_before, state) = (old.place_at_parameter(was)?, old.path_state(was)?);
-                let mut placements = old.list_paths.placements.iter().rev();
-                let &(locus, ..) = placements.find(|placement| placement.1 == was)?;
-                (!place_before.same(&state)).then_some((locus, state))
-            });
-            let Some((locus, state)) = moved else {
-                if !place.same(&now) {
-                    again.push(owner);
-                }
-                continue;
-            };
-            let carried = !state.same(&now);
-            if carried {
-                self.paths[slot].1 = state;
-                self.values[owner] = self.store_point_coordinates(owner, PathDef::value(&state));
-            }
-            // What was made after the locus, or updated since, has read the
-            // point there.
-            let older = |id: Id| {
-                let named = !self.label(id).starts_with('\0');
-                before(self, id).filter(|&was| named && was <= locus)
-            };
-            let last = self.ids().filter(|&id| older(id).is_some()).last();
-            let last = last.unwrap_or(driver);
-            let has_read = |id: Id| match older(id) {
-                Some(was) => !self.is_the_same(id, old, was),
-                None => carried && id > last,
-            };
-            let reads = self.children(driver);
-            let reads = reads.filter(|&id| self.or_a_named_reader(id, &has_read));
-            again.extend(reads.map(|id| id.0));
-            if carried {
-                self.list_paths.placements.push((last, driver, now));
+            let samples = |id| self.sampled_point(id).is_some_and(|point| below[point.0]);
+            let loci = self.loci.iter().map(|&(id, _)| id);
+            let mut again: Vec<_> = loci.filter(|&id| samples(id)).collect();
+            again.extend(self.children(driver).map(|id| id.0));
+            let placements = old.list_paths.placements.iter();
+            let placements = placements.filter(|placement| placement.1 == before);
+            let mut places: Vec<_> = placements.map(|placement| placement.2).collect();
+            let kept = places.iter().map(|&place| (driver, driver, place));
+            let placements = &mut self.list_paths.placements;
+            placements.retain(|placement| placement.1 != driver);
+            placements.extend(kept);
+            // What is not as in `old` has read the point at another of the
+            // places where it was. The last one is where it stays.
+            places.push(state);
+            for place in places {
+                let differs = |id: Id| {
+                    let was = self.counterpart(id.0, old, names);
+                    was.is_none_or(|was| !self.is_the_same(id, old, was))
+                };
+                again.retain(|&id| self.or_a_named_reader(Id(id), &differs));
+                self.paths[slot].1 = place;
+                self.values[owner] = self.store_point_coordinates(owner, PathDef::value(&place));
+                let dirty = self.dirty_loci(again.iter().copied());
+                self.resample_loci(dirty);
             }
         }
-        let dirty = self.dirty_loci(again);
-        self.resample_loci(dirty);
     }
 
     /// Whether `test` holds for `id` or, when that is a hidden argument, for an
-    /// object it is written in.
+    /// object it is written in. No object reads the condition to show one.
     fn or_a_named_reader(&self, id: Id, test: &dyn Fn(Id) -> bool) -> bool {
-        let mut readers = self.children(id);
-        let hidden = self.label(id).starts_with('\0');
-        test(id) || hidden && readers.any(|id| self.or_a_named_reader(id, test))
+        let mut readers = self.children(id).peekable();
+        if !self.label(id).starts_with('\0') || readers.peek().is_none() {
+            return test(id);
+        }
+        readers.any(|id| self.or_a_named_reader(id, test))
     }
 
-    /// Whether `id` is what `was` is in `old`. The value of a conic, a text or
-    /// an implicit curve does not tell.
+    /// Whether `id` is what `was` is in `old`. The value alone does not tell
+    /// for an object that keeps its data elsewhere.
     fn is_the_same(&self, id: Id, old: &Construction, was: Id) -> bool {
         let matrix = |c: &Self, id| c.conic(id).map(|conic| conic.matrix.map(f64::to_bits));
-        old.values[was.0].identical(&self.values[id.0])
+        let points = |c: &Self, id| c.locus(id).map(|locus| locus.points.clone());
+        let same_list = match (old.elements(was), self.elements(id)) {
+            (Some(before), Some(now)) => before.is_the_same(&now),
+            (before, now) => before.is_none() && now.is_none(),
+        };
+        same_list
+            && old.values[was.0].identical(&self.values[id.0])
             && matrix(old, was) == matrix(self, id)
             && old.text(was) == self.text(id)
             && old.implicit_coefficients(was) == self.implicit_coefficients(id)
+            && points(old, was) == points(self, id)
     }
 
     /// A new locus took the place of `id`, which nothing read: it moves its

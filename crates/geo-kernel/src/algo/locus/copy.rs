@@ -12,6 +12,7 @@
 use super::super::{TangentDef, TangentState};
 use super::{is_ancestor, Branches, LocusDef};
 use crate::algo::path::PathState;
+use crate::kernel::tangent_pairs::Names;
 use crate::kernel::{Construction, Def, DirtySet, Id, Value};
 use std::collections::BTreeMap;
 
@@ -192,13 +193,15 @@ impl Construction {
     pub(crate) fn carry_locus_copies_from(
         &mut self,
         old: &Construction,
+        names: &Names,
         slots: &BTreeMap<usize, usize>,
     ) {
-        let renamed = self.len() == old.len();
+        let in_order = self.len() == old.len();
         let mut owners = Vec::new();
-        for (&(owner, part), copy) in &mut self.locus_copies {
-            let was = old.id(&self.labels[owner]).map(|id| id.0);
-            let was = was.or(renamed.then_some(owner));
+        let mut copies = std::mem::take(&mut self.locus_copies);
+        for (&(owner, part), copy) in &mut copies {
+            let was = self.counterpart(owner, old, names).map(|id| id.0);
+            let was = was.or(in_order.then_some(owner));
             let Some(kept) = was.and_then(|was| old.locus_copies.get(&(was, part))) else {
                 continue;
             };
@@ -213,6 +216,7 @@ impl Construction {
                 owners.push(owner);
             }
         }
+        self.locus_copies = copies;
         if !owners.is_empty() {
             let dirty = self.dirty_loci(owners);
             self.resample_loci(dirty);

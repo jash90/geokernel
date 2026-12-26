@@ -809,7 +809,7 @@ impl Workbench {
             (kept(before), kept(after))
         };
         let gesture = self.gesture.take();
-        let restored = self.restore_accepted(log, false, Some(styles), None, |_, c, _| {
+        let restored = self.restore_accepted(log, false, Some(styles), &[], None, |_, c, _| {
             pictures.check(c, &names)
         });
         if let (Err(_), Some(fresh)) = (&restored, unnamed) {

@@ -3335,17 +3335,7 @@ impl Construction {
             self.paths.pop();
         }
         self.list_paths.discard_since(at.len);
-        while let Some(&(owner, driver, state)) = self.list_paths.placements.last() {
-            if owner.0 < at.len {
-                break;
-            }
-            self.list_paths.placements.pop();
-            if let Some(slot) = self.path_slot(driver.0) {
-                self.paths[slot].1 = state;
-                self.values[driver.0] =
-                    self.store_point_coordinates(driver.0, PathDef::value(&state));
-            }
-        }
+        self.take_back_locus_drivers(at.len);
         self.circle_records.truncate(
             self.circle_records
                 .partition_point(|&(owner, _)| owner < at.len),
@@ -5189,6 +5179,11 @@ impl Construction {
             }
         }
         // The points that stayed where they were run their cascade too.
+        for &(id, ..) in points {
+            if self.enqueue_below_moved_drivers(id, &mut dirty) {
+                first = first.min(self.evaluation_rank(id));
+            }
+        }
         let cascade = self.enqueue_armed_distributions(&unchanged, None, &mut dirty, &mut first);
         let recomputed = self.propagate_dirty(dirty, first);
         if cascade {
@@ -5564,6 +5559,7 @@ impl Construction {
         let mut transient = DirtySet::default();
         let clamped_slider =
             self.enqueue_updated_children(start, &mut dirty, false, Some(&mut transient));
+        self.enqueue_below_moved_drivers(start, &mut dirty);
         let transient_count = if transient.len != 0 {
             self.propagate_dirty_with(transient, 0, Propagation::SliderTransient)
         } else {

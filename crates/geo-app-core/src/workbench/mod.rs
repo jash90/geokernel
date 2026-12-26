@@ -1279,6 +1279,7 @@ impl Workbench {
         match failure {
             Some(e) => {
                 if changed {
+                    self.construction.take_back_locus_drivers(n0);
                     match self.restore_presentation(
                         snapshot,
                         false,
@@ -1357,7 +1358,7 @@ impl Workbench {
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
     ) -> Result<(), String> {
-        self.restore_renamed(log, snapshot, file_object_styles, None)
+        self.restore_renamed(log, snapshot, file_object_styles, &[], None)
     }
 
     fn restore_presentation(
@@ -1372,16 +1373,18 @@ impl Workbench {
             .inspect_err(|_| self.label_presentation = current)
     }
 
-    /// `restore_state` where an object has another label in `log`: the old
-    /// and the new one.
+    /// `restore_state` where objects have other labels in `log`: `pairs` holds
+    /// the old and the new ones, and `renamed` those of a turtle or a chart
+    /// that goes on.
     fn restore_renamed(
         &mut self,
         log: Log,
         snapshot: bool,
-        file_object_styles: Option<FileObjectStyles>,
+        styles: Option<FileObjectStyles>,
+        pairs: &[(String, String)],
         renamed: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        self.restore_accepted(log, snapshot, file_object_styles, renamed, |_, _, _| Ok(()))
+        self.restore_accepted(log, snapshot, styles, pairs, renamed, |_, _, _| Ok(()))
     }
 
     /// `restore_renamed` when `accept` takes the replayed construction and its
@@ -1391,6 +1394,7 @@ impl Workbench {
         log: Log,
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
+        pairs: &[(String, String)],
         renamed: Option<(&str, &str)>,
         accept: impl FnOnce(&mut Self, &mut Construction, &mut Log) -> Result<(), String>,
     ) -> Result<(), String> {
@@ -1401,7 +1405,7 @@ impl Workbench {
         }
         let replayed = self.replay(&log).and_then(|(mut c, mut kept)| {
             if !snapshot {
-                c.carry_tangents_from(&self.construction);
+                c.carry_tangents_from(&self.construction, pairs);
             }
             accept(self, &mut c, &mut kept).map(|()| (c, kept))
         });
@@ -1783,7 +1787,7 @@ impl Workbench {
         let next = seen.filter(|_| is_read).unwrap_or(next);
         let group = self.begin_event_group();
         let before = self.state(snapshot);
-        let restored = self.restore_accepted(next, false, None, None, |wb, c, log| {
+        let restored = self.restore_accepted(next, false, None, &[], None, |wb, c, log| {
             wb.check_released_labels(c, log)?;
             if let Some(old) = wb.construction.tangents_before(target) {
                 c.read_tangents_from(&old, false);
@@ -3148,9 +3152,11 @@ impl Workbench {
     }
 
     pub fn set_boolean(&mut self, id: Id, value: bool) -> bool {
-        if id.index() >= self.construction.len()
-            || self.construction.value(id) == Value::Bool(value)
-        {
+        if id.index() >= self.construction.len() {
+            return false;
+        }
+        if self.construction.value(id) == Value::Bool(value) {
+            self.construction.update_again(&[id]);
             return false;
         }
         if self.tool_use_pending() {

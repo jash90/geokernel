@@ -10,6 +10,9 @@ use crate::algo::intersect::tangent_state::TangentInputs;
 use crate::script::saved::Property;
 use std::collections::BTreeMap;
 
+/// The old name of each object that has a new one.
+pub(crate) type Names<'a> = BTreeMap<&'a str, &'a str>;
+
 /// The pairs of tangents while an object gets a new definition.
 pub struct TangentsBefore {
     target: String,
@@ -59,11 +62,23 @@ impl Construction {
         self.put_tangents_on(id, Value::Line { a, b, c }, true);
     }
 
+    /// What `id` was in `old`, where `names` tells the old name of what has a
+    /// new one. The condition to show an object is called after it.
+    pub(crate) fn counterpart(&self, id: usize, old: &Construction, names: &Names) -> Option<Id> {
+        let label = &self.labels[id];
+        let name = label.find(':').map_or(0, |at| at + 1);
+        match names.get(&label[name..]) {
+            Some(was) => old.id(&format!("{}{was}", &label[..name])),
+            None => old.id(label),
+        }
+    }
+
     /// The pairs of tangents go on as they are in `old`, when they are still
-    /// at the same place, where the last frame took them. A pair with a new
-    /// name has its old slot.
-    pub fn carry_tangents_from(&mut self, old: &Construction) {
+    /// at the same place, where the last frame took them. `pairs` holds the old
+    /// and the new name of what is called otherwise.
+    pub fn carry_tangents_from(&mut self, old: &Construction, pairs: &[(String, String)]) {
         self.carry_animations_from(old);
+        let names = pairs.iter().map(|(was, now)| (&**now, &**was)).collect();
         let renamed = self.tangent_outputs.len() == old.tangent_outputs.len();
         let mut carried = BTreeMap::new();
         // The slots after a deleted pair move together.
@@ -72,14 +87,13 @@ impl Construction {
             if self.tangent_outputs[slot].helper != slot {
                 continue;
             }
-            let label = &self.labels[self.tangent_outputs[slot].owner];
+            let was = self.counterpart(self.tangent_outputs[slot].owner, old, &names);
             let near = slot.wrapping_add(shift);
             let same = old.tangent_outputs.get(near);
-            let from = if same.is_some_and(|same| old.labels[same.owner] == *label) {
+            let from = if same.is_some_and(|same| was == Some(Id(same.owner))) {
                 Some(near)
             } else {
-                old.id(label)
-                    .map_or(renamed.then_some(slot), |id| old.tangent_slot(id.0))
+                was.map_or(renamed.then_some(slot), |id| old.tangent_slot(id.0))
             };
             let Some(from) = from.map(|from| old.tangent_outputs[from].helper) else {
                 continue;
@@ -91,8 +105,8 @@ impl Construction {
                 self.set_tangents(slot, state);
             }
         }
-        self.carry_locus_copies_from(old, &carried);
-        self.carry_locus_drivers_from(old);
+        self.carry_locus_copies_from(old, &names, &carried);
+        self.carry_locus_drivers_from(old, &names);
     }
 
     /// The first slots of the pairs of tangents that depend on `id`, and the
