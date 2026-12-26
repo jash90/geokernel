@@ -304,6 +304,16 @@ fn the_parts_of_a_clipped_line_are_saved_in_their_order() {
     }
 }
 
+fn show(wb: &mut Workbench, view: FileView) {
+    let camera = Camera::from_file(view, ScaleLimits::OURS).unwrap();
+    wb.set_locus_view(camera.transform(800.0, 600.0));
+}
+
+fn names(wb: &Workbench) -> Vec<String> {
+    let all = labelled(wb.construction());
+    all.into_keys().map(str::to_owned).collect()
+}
+
 /// The document of a case that moves the graphics view, and the last view.
 fn case_with_views(case: &Value) -> (Workbench, FileView) {
     let name = case["id"].as_str().unwrap();
@@ -328,8 +338,7 @@ fn case_with_views(case: &Value) -> (Workbench, FileView) {
             other => panic!("{name}: unexpected step {other}"),
         }
         // The view on screen counts after every step.
-        let camera = Camera::from_file(view, ScaleLimits::OURS).unwrap();
-        wb.set_locus_view(camera.transform(800.0, 600.0));
+        show(&mut wb, view);
     }
     (wb, view)
 }
@@ -378,11 +387,44 @@ fn roots_are_counted_in_the_view_of_the_file() {
     wb.rename_object("f", "p").unwrap();
     wb.rename_object("P_{2}", "Q").unwrap();
     wb.undo();
-    let labels = |wb: &Workbench| -> Vec<String> {
-        let all = labelled(wb.construction());
-        all.into_keys().map(str::to_owned).collect()
-    };
-    assert_eq!(labels(&wb), ["M", "P_{1}", "P_{2}", "p"]);
+    assert_eq!(names(&wb), ["M", "P_{1}", "P_{2}", "p"]);
     let bytes = wb.export_ggb(None).unwrap();
     assert!(bytes == reopened("roots", &wb).export_ggb(None).unwrap());
+}
+
+/// A line that names fewer roots than the view of its replay shows.
+#[test]
+fn named_roots_survive_another_view() {
+    let wide = FileView {
+        origin: [320.0, 315.0],
+        scale: [30.0, 50.0],
+        ..FileView::default()
+    };
+    let roots = |wb: &Workbench, of: &str| {
+        let all = names(wb).into_iter();
+        all.filter(|name| name.starts_with(of)).count()
+    };
+    let mut wb = document(&["k = 1"]);
+    let mut file = Workbench::default();
+    file.load_bytes(recorded_xml("saved-rootsview-001").as_bytes(), "roots")
+        .unwrap();
+    let mut objects = file.copy_for_insert().unwrap().unwrap();
+    wb.insert_objects(&mut objects, false).unwrap();
+    assert!(roots(&wb, "P") >= roots(&file, "P") && names(&wb).contains(&"f".to_owned()));
+
+    let live = document(&["f(x) = sin(x)", "P = Root(f)", "k = 1"]);
+    let count = roots(&live, "P");
+    let mut wb = Workbench::default();
+    let bytes = live.export_ggb(Some(wide)).unwrap();
+    wb.load_bytes(&bytes, "roots in a wide view").unwrap();
+    assert!(count > 2 && roots(&wb, "P") >= count);
+    show(&mut wb, FileView::default());
+    wb.run_line("h(x) = sin(x)").unwrap();
+    wb.run_line("Q = Root(h)").unwrap();
+    let count = roots(&wb, "Q");
+    wb.rename_object("k", "m").unwrap();
+    assert_eq!(roots(&wb, "Q"), count);
+    wb.run_line("Delete(m)").unwrap();
+    wb.undo();
+    assert!(roots(&wb, "Q") == count && names(&wb).contains(&"m".to_owned()));
 }
