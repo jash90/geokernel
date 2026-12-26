@@ -70,9 +70,9 @@ fn a_locus_of_100000_samples_is_drawn_whole_from_the_kept_mesh() {
     let l = c.id("l").unwrap();
     assert_eq!(c.value(l), Value::Locus { len: 100_000 });
     println!("long locus: hidden {hidden:?}, drawn {drawn:?}");
-    // Four vertices a sample: nothing of the 16 rounds is left out.
-    assert!(drawn.vertices > hidden.vertices + 300_000, "{drawn:?}");
-    assert!(drawn.vertices <= hidden.vertices + 410_000, "{drawn:?}");
+    // Four vertices for each half pixel of the 16 rounds.
+    assert!(drawn.vertices > hidden.vertices + 150_000, "{drawn:?}");
+    assert!(drawn.vertices <= hidden.vertices + 210_000, "{drawn:?}");
     assert!(drawn.allocs <= hidden.allocs + 16, "{drawn:?}");
     for line in ["", "SetLineStyle(l, 1)", "SetFilling(l, 0.5)"] {
         if !line.is_empty() {

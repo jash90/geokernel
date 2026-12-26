@@ -1246,16 +1246,11 @@ fn paint_layer<'c>(
             let Some(locus) = c.locus(id).filter(|l| l.defined) else {
                 continue;
             };
-            let mut runs: Vec<Vec<fill::Point>> = vec![Vec::new()];
-            for point in geo_app_core::hit::canvas_locus_samples(&locus.points) {
-                if !point.line_to {
-                    runs.push(Vec::new());
-                }
-                let at = p(point.x, point.y);
-                if let Some(run) = runs.last_mut() {
-                    run.push((f64::from(at.x - origin.x), f64::from(at.y - origin.y)));
-                }
-            }
+            let mut runs: Vec<Vec<fill::Point>> = Vec::new();
+            locus_runs(&locus.points, p, rect, &mut Vec::new(), |run| {
+                let local = |at: &Pos2| (f64::from(at.x - origin.x), f64::from(at.y - origin.y));
+                runs.push(run.iter().map(local).collect());
+            });
             if let Some(region) = fill::Region::path(runs) {
                 paint_region(id, region, &fill, opacity);
             }
@@ -1264,7 +1259,7 @@ fn paint_layer<'c>(
             painter,
             c,
             &ids,
-            (t, origin),
+            (t, rect),
             stroke_color,
             line_type,
             scene.generation,
@@ -1360,15 +1355,15 @@ fn paint_layer<'c>(
                         points
                             .into_iter()
                             .map(|(x, y)| origin + vec2(x as f32, y as f32))
-            // The reference paints nothing of an area outside the view.
-            let on_canvas = |world: &[(f64, f64)]| {
-                let points: Vec<_> = world.iter().map(|&(x, y)| screen(x, y)).collect();
-                geo_app_core::hit::path_meets_view(&points, (w, h))
-            };
                             .collect(),
                         true,
                     );
                 }
+            };
+            // The reference paints nothing of an area outside the view.
+            let on_canvas = |world: &[(f64, f64)]| {
+                let points: Vec<_> = world.iter().map(|&(x, y)| screen(x, y)).collect();
+                geo_app_core::hit::path_meets_view(&points, (w, h))
             };
             if let Some(([a, b], f, g)) = c.integral_area(id) {
                 if a <= xmax && b >= xmin {
@@ -2568,7 +2563,7 @@ fn paint_loci(
     painter: &Painter,
     c: &Construction,
     ids: &[Id],
-    (view, origin): (&ViewTransform, Pos2),
+    (view, rect): (&ViewTransform, Rect),
     color: impl Fn(Id) -> Color32,
     line_type: impl Fn(Id) -> i32,
     generation: u64,
@@ -2592,6 +2587,11 @@ fn paint_loci(
 
     let pixels_per_point = ctx.pixels_per_point();
     let options = ctx.tessellation_options(|o| *o);
+    let origin = rect.min;
+    let place = |x, y| {
+        let (sx, sy) = view.world_to_screen(x, y);
+        origin + vec2(sx as f32, sy as f32)
+    };
     for &id in ids {
         let Some(locus) = c.locus(id).filter(|l| l.defined) else {
             continue;
@@ -2601,26 +2601,14 @@ fn paint_loci(
         let style = line_type(id);
         if dash::is_dashed(style) || VECTOR.get() {
             let stroke = Stroke::new(width, color);
-            let flush = |run: &mut Vec<Pos2>| match run.as_slice() {
-                [] => {}
-                [at] => {
-                    painter.circle_filled(*at, width / 2.0, color);
-                    run.clear();
+            locus_runs(&locus.points, place, rect, run, |run| {
+                match run.as_slice() {
+                    [at] => {
+                        painter.circle_filled(*at, width / 2.0, color);
+                    }
+                    _ => dash::path(painter, std::mem::take(run), false, stroke, style),
                 }
-                _ => dash::path(painter, std::mem::take(run), false, stroke, style),
-            };
-            let mut run = Vec::new();
-            for sample in geo_app_core::hit::canvas_locus_samples(&locus.points) {
-                let (sx, sy) = view.world_to_screen(sample.x, sample.y);
-                let at = origin + vec2(sx as f32, sy as f32);
-                if !sample.line_to || !at.is_finite() {
-                    flush(&mut run);
-                }
-                if at.is_finite() && run.last() != Some(&at) {
-                    run.push(at);
-                }
-            }
-            flush(&mut run);
+            });
             continue;
         }
         let mesh = entries
@@ -2638,10 +2626,8 @@ fn paint_loci(
             .unwrap_or_else(|| {
                 let mesh = Arc::new(locus_mesh(
                     &locus.points,
-                    |x, y| {
-                        let (sx, sy) = view.world_to_screen(x, y);
-                        origin + vec2(sx as f32, sy as f32)
-                    },
+                    place,
+                    rect,
                     Stroke::new(width, color),
                     run,
                     (pixels_per_point, options),
@@ -2667,40 +2653,83 @@ fn paint_loci(
     }
 }
 
+/// Hands the paths of a locus to `draw`, each in `run`. A sample at most
+/// half a pixel from the one before it is no corner of its path
+/// (`GeneralPathClippedForCurvePlotter.drawTo`), nor is one between two
+/// others beyond the same edge of `area`.
+fn locus_runs(
+    points: &[LocusPoint],
+    place: impl Fn(f64, f64) -> Pos2,
+    area: Rect,
+    run: &mut Vec<Pos2>,
+    mut draw: impl FnMut(&mut Vec<Pos2>),
+) {
+    // more than half of the widest line
+    let area = area.expand(16.0);
+    let beyond = |at: Pos2| {
+        [
+            at.x < area.min.x,
+            at.x > area.max.x,
+            at.y < area.min.y,
+            at.y > area.max.y,
+        ]
+    };
+    let mut flush = |run: &mut Vec<Pos2>| {
+        if !run.is_empty() {
+            draw(run);
+            run.clear();
+        }
+    };
+    run.clear();
+    let mut last: Option<(Pos2, bool)> = None;
+    for sample in geo_app_core::hit::canvas_locus_samples(points) {
+        let at = place(sample.x, sample.y);
+        if !at.is_finite() {
+            flush(run);
+            last = None;
+            continue;
+        }
+        let near = |p: Pos2| (at.x - p.x).abs() <= 0.5 && (at.y - p.y).abs() <= 0.5;
+        if last.is_some_and(|(p, line)| line == sample.line_to && near(p)) {
+            continue;
+        }
+        last = Some((at, sample.line_to));
+        if !sample.line_to {
+            flush(run);
+        }
+        match run.as_mut_slice() {
+            [.., one] if *one == at => {}
+            [.., a, b] if (0..4).any(|i| [*a, *b, at].iter().all(|&p| beyond(p)[i])) => *b = at,
+            _ => run.push(at),
+        }
+    }
+    flush(run);
+}
+
 fn locus_mesh(
     points: &[LocusPoint],
-    p: impl Fn(f64, f64) -> Pos2,
+    place: impl Fn(f64, f64) -> Pos2,
+    area: Rect,
     stroke: Stroke,
     scratch: &mut Vec<Pos2>,
     (pixels_per_point, options): (f32, TessellationOptions),
 ) -> Mesh {
     let mut mesh = Mesh::default();
     let mut tess = Tessellator::new(pixels_per_point, options, [1, 1], Vec::new());
-    let mut run = PathShape::line(std::mem::take(scratch), stroke);
-    let mut flush = |run: &mut PathShape| {
-        match *run.points.as_slice() {
-            [] => {}
-            // Epaint collapses a zero-length segment. Draw its round stroke
-            // cap at the sample (CurvePlotterUtils.moveTo).
-            [at] => tess.tessellate_circle(
-                CircleShape::filled(at, stroke.width / 2.0, stroke.color),
-                &mut mesh,
-            ),
-            _ => tess.tessellate_path(run, &mut mesh),
+    let mut path = PathShape::line(Vec::new(), stroke);
+    locus_runs(points, place, area, scratch, |run| match *run.as_slice() {
+        // Epaint collapses a zero-length segment. Draw its round stroke
+        // cap at the sample (CurvePlotterUtils.moveTo).
+        [at] => tess.tessellate_circle(
+            CircleShape::filled(at, stroke.width / 2.0, stroke.color),
+            &mut mesh,
+        ),
+        _ => {
+            std::mem::swap(&mut path.points, run);
+            tess.tessellate_path(&path, &mut mesh);
+            std::mem::swap(&mut path.points, run);
         }
-        run.points.clear();
-    };
-    for pt in geo_app_core::hit::canvas_locus_samples(points) {
-        let at = p(pt.x, pt.y);
-        if !pt.line_to || !at.is_finite() {
-            flush(&mut run);
-        }
-        if at.is_finite() && run.points.last() != Some(&at) {
-            run.points.push(at);
-        }
-    }
-    flush(&mut run);
-    *scratch = run.points;
+    });
     mesh
 }
 
@@ -3103,6 +3132,7 @@ mod tests {
                 line_to: false,
             }],
             |x, y| Pos2::new(x as f32, y as f32),
+            Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0)),
             Stroke::new(CURVE_WIDTH, color),
             &mut Vec::new(),
             (1.0, TessellationOptions::default()),
