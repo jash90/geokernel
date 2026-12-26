@@ -1,0 +1,208 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-conicplain-001",
+      "group": "inputtext",
+      "script": [
+        "c: x^2 + y^2 = 4",
+        "b = 2",
+        "r = Center(c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(p, \"x^2 + y^2 = 9\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 / 4 + y^2 = 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 + y^2 = b\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"y = x^2\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"Circle((0, 0), 3)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"(x - 1)^2 + y^2 = 1\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 + y^2\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "s": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 4" },
+          "s": { "type": "input_box", "defined": true, "text": "x² + y² = 4" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 9" },
+          "s": { "type": "input_box", "defined": true, "text": "x² + y² = 9" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" },
+          "s": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.4142135623730951 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = b" },
+          "s": { "type": "input_box", "defined": true, "text": "x² + y² = b" }
+        },
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "y = x²" },
+          "s": { "type": "input_box", "defined": true, "text": "y = x²" }
+        },
+        {
+          "c": { "type": "conic", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "Circle((0, 0), 3)" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "c": { "type": "conic", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "x^2 +" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": -0.0, "r": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(x - 1)² + y² = 1" },
+          "s": { "type": "input_box", "defined": true, "text": "(x - 1)² + y² = 1" }
+        },
+        {
+          "c": { "type": "conic", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "x^2 + y^2" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        }
+      ]
+    }
+  ]
+}

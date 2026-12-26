@@ -770,3 +770,193 @@ file saved-drawall-008.xml
 345 350 062a06 normal quantile plot: inner half of the rim, edge
 344 350 8f8f8f normal quantile plot: outer half of the rim, edge
 350 355 9a9e9a normal quantile plot: rim below, edge
+file saved-box-pixels-001.xml
+42 55 dad9dd default: left
+160 55 ffffff default: inside
+172 55 dad9dd default: right
+82 70 dad9dd default: below
+175 55 ffffff default: outside
+222 55 dad9dd white: left
+340 55 ffffff white: inside
+352 55 dad9dd white: right
+262 70 dad9dd white: below
+355 55 ffffff white: outside
+402 55 8dd98d light green: left
+520 55 e6ffe6 light green: inside
+532 55 9ad99a light green: right
+442 70 9ad99a light green: below
+535 55 ffffff light green: outside
+42 115 b3b300 yellow: left
+160 115 ffff00 yellow: inside
+172 115 b3b380 yellow: right
+82 130 b3b380 yellow: below
+175 115 ffffff yellow: outside
+222 115 979797 light grey: left
+340 115 bebebe light grey: inside
+352 115 b8b8b8 light grey: right
+262 130 b8b8b8 light grey: below
+355 115 ffffff light grey: outside
+402 115 595959 grey: left
+520 115 808080 grey: inside
+532 115 999999 grey: right
+442 130 999999 grey: below
+535 115 ffffff grey: outside
+42 175 0a0a1e dark blue: left
+160 175 14143c dark blue: inside
+172 175 808080 dark blue: right
+82 190 808080 dark blue: below
+175 175 ffffff dark blue: outside
+222 175 000000 black: left
+340 175 000000 black: inside
+352 175 808080 black: right
+262 190 808080 black: below
+355 175 ffffff black: outside
+402 175 851414 red: left
+520 175 c81e1e red: inside
+532 175 a18585 red: right
+442 190 a18585 red: below
+535 175 ffffff red: outside
+42 235 0000b3 blue: left
+160 235 0000ff blue: inside
+172 235 8080b3 blue: right
+82 250 8080b3 blue: below
+175 235 ffffff blue: outside
+222 235 f1d1d7 wrong text: left
+340 235 f1d1d7 wrong text: inside
+224 220 e097a4 wrong text: dash 3
+228 220 f1d1d7 wrong text: gap 7
+233 220 e097a4 wrong text: dash 12
+238 220 f1d1d7 wrong text: gap 17
+242 220 e097a4 wrong text: dash 21
+352 235 e7aeb8 wrong text: right
+262 250 ffffff wrong text: below
+355 235 ffffff wrong text: outside
+402 235 f1d1d7 wrong text on blue: left
+520 235 f1d1d7 wrong text on blue: inside
+532 235 e7aeb8 wrong text on blue: right
+442 250 ffffff wrong text on blue: below
+535 235 ffffff wrong text on blue: outside
+42 292 f1d1d7 wrong formula: left
+156 292 f1d1d7 wrong formula: inside
+168 292 e7aeb8 wrong formula: right
+82 313 e7aeb8 wrong formula: below
+171 292 ffffff wrong formula: outside
+222 295 dad9dd disabled: left
+340 295 ffffff disabled: inside
+352 295 dad9dd disabled: right
+262 310 dad9dd disabled: below
+355 295 ffffff disabled: outside
+402 295 f3f3f5 disabled, default colour: left
+520 295 ffffff disabled, default colour: inside
+532 295 f3f3f5 disabled, default colour: right
+box s0 41 41 170 70
+box s1 221 41 350 70
+box s2 401 41 530 70
+box s3 41 101 170 130
+box s4 221 101 350 130
+box s5 401 101 530 130
+box s6 41 161 170 190
+box s7 221 161 350 190
+box s8 401 161 530 190
+box s9 41 221 170 250
+box s10 221 221 350 250
+box s11 401 221 530 250
+box s12 42 272 168 313
+formula s12 44 287
+box s13 221 281 350 310
+file saved-box-pixels-002.xml
+50 52 dad9dd default: left
+49 52 dad9dd default: before
+54 45 ffffff default: inside
+230 52 dad9dd white: left
+229 52 dad9dd white: before
+234 45 ffffff white: inside
+410 52 8dd98d light green: left
+409 52 9ad99a light green: before
+414 45 e6ffe6 light green: inside
+50 112 b3b300 yellow: left
+49 112 b3b380 yellow: before
+54 105 ffff00 yellow: inside
+230 112 979797 light grey: left
+229 112 b8b8b8 light grey: before
+234 105 bebebe light grey: inside
+410 112 595959 grey: left
+409 112 999999 grey: before
+414 105 808080 grey: inside
+50 172 0a0a1e dark blue: left
+49 172 808080 dark blue: before
+54 165 14143c dark blue: inside
+230 172 000000 black: left
+229 172 808080 black: before
+234 165 000000 black: inside
+410 172 851414 red: left
+409 172 a18585 red: before
+414 165 c81e1e red: inside
+50 232 0000b3 blue: left
+49 232 8080b3 blue: before
+54 225 0000ff blue: inside
+230 232 f3f3f5 disabled: left
+229 232 f3f3f5 disabled: before
+234 225 ffffff disabled: inside
+file saved-box-pixels-003.xml
+box s0 22 52 148 93
+formula s0 24 67
+box s1 222 47 425 118
+formula s1 224 77
+box s2 22 232 174 273
+formula s2 24 247
+box s3 22 555 148 596
+formula s3 24 570
+box s4 222 0 348 41
+formula s4 224 15
+box s5 422 597 548 600
+formula s5 424 612
+box s6 222 232 374 273
+formula s6 224 247
+box s7 422 237 476 263
+formula s7 424 244
+box s8 22 410 381 463
+formula s8 24 431
+file saved-box-pixels-003.xml
+box s0 22 31 148 115
+formula s0 24 33
+box s1 222 40 425 124
+formula s1 224 42
+box s2 22 211 174 295
+formula s2 24 213
+box s3 22 512 148 596
+formula s3 24 514
+box s4 222 0 348 84
+formula s4 224 2
+box s5 422 576 548 600
+formula s5 424 578
+box s6 222 211 374 295
+formula s6 224 213
+box s7 422 208 476 292
+formula s7 422 210
+box s8 22 394 381 478
+formula s8 24 396
+file saved-box-pixels-003.xml
+box s0 22 45 148 101
+formula s0 22 47
+box s1 222 47 425 118
+formula s1 222 57
+box s2 22 225 174 281
+formula s2 22 227
+box s3 22 540 148 596
+formula s3 22 542
+box s4 222 0 348 56
+formula s4 222 2
+box s5 422 590 548 600
+formula s5 422 592
+box s6 222 225 374 281
+formula s6 222 227
+box s7 422 222 476 278
+formula s7 422 224
+box s8 22 408 381 464
+formula s8 24 410
+file saved-box-pixels-004.xml
+box s0 0 41 444 70
+box s1 0 112 542 153
+formula s1 -1396 133
+box s2 41 201 53 230

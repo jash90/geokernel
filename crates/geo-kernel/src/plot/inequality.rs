@@ -14,6 +14,9 @@ use crate::{Construction, Id};
 /// The paths of the borders in a planar inequality. The flag marks a
 /// strict comparison, which uses a dashed stroke.
 pub fn planar_borders(c: &Construction, id: Id, frame: &Frame) -> Vec<(super::Path, bool)> {
+    if !c.draws_inequality(id) {
+        return Vec::new();
+    }
     let deadline = crate::expr::work_done().saturating_add(super::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
         crate::expr::inequality::draw_borders(c, id, frame)
@@ -69,6 +72,9 @@ pub fn draw(c: &Construction, id: Id, frame: &Frame) -> Drawing {
         return Drawing::default();
     }
     if c.is_plane_inequality(id) {
+        if !c.draws_inequality(id) {
+            return Drawing::default();
+        }
         let deadline = crate::expr::work_done().saturating_add(FILL_WORK);
         return crate::expr::with_work_deadline(deadline, || {
             linear::draw(c, id, frame).or_else(|| borders::draw(c, id, frame))
@@ -91,6 +97,8 @@ fn tiled(c: &Construction, id: Id, frame: &Frame) -> Drawing {
 /// Screen rectangles covering the positive cells, with consecutive cells
 /// in a row combined in one rectangle. Numeric functions define no region.
 pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
+    // asked first: its work is no part of the allowance of the cells
+    let shown = c.line_inequality(id).is_some() || c.draws_inequality(id);
     let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
         let mut tiles = Vec::new();
@@ -100,7 +108,7 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
         if let Some(of_y) = c.line_inequality(id) {
             return bands(c, id, of_y, frame);
         }
-        if !c.is_plane_inequality(id) {
+        if !shown {
             return tiles;
         }
         let mut columns = ((frame.width() / 10.0).ceil() as usize).clamp(8, 64);

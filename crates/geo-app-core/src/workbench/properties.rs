@@ -337,7 +337,7 @@ impl Workbench {
                     TextItalic => (style & 2 != 0).to_string(),
                     // an input box switches the font of its content
                     _ if c.kind(id) == Kind::InputBox => {
-                        (self.file_tag(id, "contentSerif", "val") == Some("true")).to_string()
+                        (self.file_tag(id, "contentSerif", "val") != Some("false")).to_string()
                     }
                     _ => serif.to_string(),
                 }
@@ -1960,7 +1960,7 @@ impl Workbench {
                     && c.kind(id) == Kind::InputBox
                     && self.file_tag(id, "contentSerif", "val").is_none()
                 {
-                    set_tag("contentSerif", &[("val", "false".to_owned())]);
+                    set_tag("contentSerif", &[("val", "true".to_owned())]);
                 }
             }
             SimplifyCoefficients => {

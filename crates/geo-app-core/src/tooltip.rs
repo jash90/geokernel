@@ -53,21 +53,23 @@ pub fn description(c: &Construction, id: Id, definition: &str, axes_shown: bool)
     words(c, id, definition, axes_shown).text()
 }
 
+/// `GColor.getLuminance`
+pub fn luminance([r, g, b]: [u8; 3]) -> f64 {
+    let part = |v: u8| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+}
+
 /// The colour of the label (`GeoElement.getAlgebraColor`,
 /// `GColor.updateForWhiteBackground`): the colour of the object, darkened
 /// in steps of 5 until it has a contrast of 4.5 to white, else black.
 pub fn algebra_color([r, g, b]: [u8; 3]) -> [u8; 3] {
-    let luminance = |[r, g, b]: [u8; 3]| {
-        let part = |v: u8| {
-            let v = f64::from(v) / 255.0;
-            if v <= 0.03928 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
-    };
     // the contrast of white (luminance 1) to `rgb`
     let contrast = |rgb| 1.05 / (luminance(rgb) + 0.05);
     let mut color = [r, g, b];

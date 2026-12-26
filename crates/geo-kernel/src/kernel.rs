@@ -3588,7 +3588,19 @@ impl Construction {
             });
             let old_bounds = self.saved_slider_bounds.get(&id).copied();
             let def = self.defs[new.0];
-            if self.input_box_replacement == Some(id) && def.kind() != old.kind() {
+            // An angle is a number and a circle a conic to an input box
+            // (`InputBoxProcessor.createRedefinitionRule`).
+            let input_kind = |kind| match kind {
+                Kind::Angle => Kind::Number,
+                Kind::Circle => Kind::Conic,
+                kind => kind,
+            };
+            if self.input_box_replacement == Some(id)
+                && (input_kind(def.kind()) != input_kind(old.kind())
+                    || old.kind() == Kind::Angle
+                        && def.kind() == Kind::Number
+                        && !self.read_ids(&def).is_empty())
+            {
                 return Err(refuse("the input box must keep the linked object's kind"));
             }
             let same_algorithm = old == def
@@ -5250,6 +5262,9 @@ impl Construction {
     /// depends on it is recomputed. `None` for an unknown id.
     pub fn set_undefined_until_computed(&mut self, id: Id) -> Option<usize> {
         *self.values.get_mut(id.0)? = Value::Undefined;
+        if let Some(slot) = self.conic_slot(id.0) {
+            self.conics[slot].1.defined = false;
+        }
         Some(self.propagate(id))
     }
 
@@ -5551,7 +5566,7 @@ impl Construction {
     /// still change has already been handled. Unlike a heap, inserting and
     /// taking cost a few bit operations, which matters when a point has tens
     /// of thousands of children.
-    fn propagate(&mut self, start: Id) -> usize {
+    pub(crate) fn propagate(&mut self, start: Id) -> usize {
         // Taken out so that `compute` can borrow `self`. If `compute` panics
         // the set is lost, and `fit` gives a clean one on the next update.
         let mut dirty = std::mem::take(&mut self.dirty);
@@ -6308,7 +6323,7 @@ impl Construction {
                             && self.labels[i].starts_with('\0'))
                         && !matches!(
                             def.kind(),
-                            Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine
+                            Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine | Kind::InputBox
                         )
                         && !matches!(
                             def,
@@ -7985,10 +8000,17 @@ impl Construction {
         expr::inequality::is_inequality(self, id)
     }
 
+    /// Whether the graphics view shows the region of a Boolean function of
+    /// two variables (`GeoFunctionNVar.showInEuclidianView`): one that
+    /// [`Construction::is_plane_inequality`] holds for may be never drawn.
+    pub fn draws_inequality(&self, id: Id) -> bool {
+        self.is_plane_inequality(id) && expr::inequality::is_shown(self, id)
+    }
+
     /// Whether `id` is a Boolean function of one variable
     /// (`GeoFunction.isBooleanFunction`), which has no graph.
     pub fn is_boolean_function(&self, id: Id) -> bool {
-        expr::inequality::line_inequality(self, id).is_some()
+        expr::inequality::boolean_function(self, id).is_some()
     }
 
     /// `Some(of_y)` for a Boolean function of one variable whose region the

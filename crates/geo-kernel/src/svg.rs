@@ -2,6 +2,7 @@
 
 use crate::algo::conic_nd::ConicType;
 use crate::algo::vector;
+use crate::kernel::control::formula_field;
 use crate::kernel::text::TextPosition;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::collections::HashMap;
@@ -741,22 +742,31 @@ fn render_geometry(
                 let box_position = c.input_box_style(id).position.map(f64::from);
                 let (label_x, y) = widget_position(id).unwrap_or((box_position[0], y));
                 let x = label_x + (x - box_position[0]);
+                let baseline = y + 20.0;
+                let [x, y, width, height] = if c.symbolic_mode(id) {
+                    let (style, face) = (geo_latex::Style::Display, geo_latex::Face::default());
+                    let formula = geo_latex::layout(&c.input_box_latex(id), 16.0, style, face);
+                    let tall = f64::from(formula.size()[1].ceil()) + 2.0;
+                    formula_field([x, y, width, height], tall, 1.0, h)
+                } else {
+                    [x, y, width, height]
+                };
                 let caption = escape(c.input_box_caption(id));
                 let text = escape(&c.input_box_text(id));
+                let text_y = height / 2.0 + 5.0;
                 let _ = writeln!(
                     controls,
                     r##"<rect x="{x:.2}" y="{y:.2}" width="{width:.2}" height="{height:.2}" fill="#ffffff" stroke="#777777"/>"##,
                 );
                 let _ = writeln!(
                     controls,
-                    r#"<svg x="{x:.2}" y="{y:.2}" width="{width:.2}" height="{height:.2}" overflow="hidden"><text x="6" y="20">{text}</text></svg>"#,
+                    r#"<svg x="{x:.2}" y="{y:.2}" width="{width:.2}" height="{height:.2}" overflow="hidden"><text x="6" y="{text_y}">{text}</text></svg>"#,
                 );
                 if !caption.is_empty() {
                     let _ = writeln!(
                         controls,
                         r#"<text x="{:.2}" y="{:.2}">{caption}</text>"#,
-                        label_x,
-                        y + 20.0
+                        label_x, baseline
                     );
                 }
             }

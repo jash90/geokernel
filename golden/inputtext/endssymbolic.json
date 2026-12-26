@@ -1,0 +1,201 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-endssymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = Slider(0, 8)",
+        "r = a + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"100\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"-7\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b + 7\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b - 3\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"20\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" },
+          "s": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" },
+          "s": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 100.0 },
+          "r": { "type": "number", "defined": true, "value": 101.0 },
+          "p": { "type": "input_box", "defined": true, "text": "100" },
+          "s": { "type": "input_box", "defined": true, "text": "100" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": -7.0 },
+          "r": { "type": "number", "defined": true, "value": -6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "-7" },
+          "s": { "type": "input_box", "defined": true, "text": "-7" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "3" },
+          "s": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "r": { "type": "number", "defined": true, "value": 10.0 },
+          "p": { "type": "input_box", "defined": true, "text": "b + 7" },
+          "s": { "type": "input_box", "defined": true, "text": "b + 7" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "b - 3" },
+          "s": { "type": "input_box", "defined": true, "text": "b - 3" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "r": { "type": "number", "defined": true, "value": 21.0 },
+          "p": { "type": "input_box", "defined": true, "text": "20" },
+          "s": { "type": "input_box", "defined": true, "text": "20" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-endssymbolic-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "a = Slider(0, 8)",
+        "r = a + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(a)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"20\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"a + 6\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"?\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"-1\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" },
+          "s": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "0" },
+          "s": { "type": "input_box", "defined": true, "text": "0" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "2 +" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "r": { "type": "number", "defined": true, "value": 21.0 },
+          "p": { "type": "input_box", "defined": true, "text": "20" },
+          "s": { "type": "input_box", "defined": true, "text": "20" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 26.0 },
+          "r": { "type": "number", "defined": true, "value": 27.0 },
+          "p": { "type": "input_box", "defined": true, "text": "26" },
+          "s": { "type": "input_box", "defined": true, "text": "26" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "r": { "type": "number", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" },
+          "s": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "r": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "-1" },
+          "s": { "type": "input_box", "defined": true, "text": "-1" }
+        }
+      ]
+    }
+  ]
+}

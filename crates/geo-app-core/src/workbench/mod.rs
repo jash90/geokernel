@@ -2290,6 +2290,7 @@ impl Workbench {
                             Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_))
                         ))
             }
+            (_, Value::FunctionNVar) if c.is_plane_inequality(id) => c.draws_inequality(id),
             (_, Value::Vector { x, y }) => x.is_finite() && y.is_finite(),
             (_, Value::HomogeneousPoint { z, .. }) => z != 0.0,
             (_, value) => value.is_defined(),
@@ -3243,6 +3244,8 @@ mod late_tests;
 mod locus_copy_tests;
 #[cfg(test)]
 mod locus_tests;
+#[cfg(test)]
+mod nested_command_tests;
 mod options;
 #[cfg(test)]
 mod options_tests;

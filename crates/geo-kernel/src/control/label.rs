@@ -84,12 +84,32 @@ impl Construction {
             return None;
         };
         let angle = self.kind(link) == crate::Kind::Angle;
-        // `InputBoxRenderer.getTextForNumeric` uses the box's template,
-        // which defaults to the document precision for independent numbers.
-        let rounding = self
-            .appearance(id)
-            .input_rounding
-            .or_else(|| (!angle && self.is_free_scalar(link)).then_some(self.number_rounding))?;
+        let symbolic = self.symbolic_mode(id);
+        // `InputBoxRenderer.getTextForNumeric` prints the definition of any
+        // other number.
+        if !self.is_free_scalar(link)
+            || (angle || symbolic) && self.construction_source(link).is_some()
+        {
+            return None;
+        }
+        // It uses the box's template, which defaults to the document
+        // precision for independent numbers.
+        let own = self.appearance(id).input_rounding;
+        // shortcut: a number of at most 15 digits counts as typed, which the
+        // symbolic editor shows in full; until the kernel keeps the source
+        // of a typed decimal.
+        if symbolic && own.is_none() && value.to_string().len() <= 17 {
+            return None;
+        }
+        let rounding = own.or_else(|| {
+            (!angle).then(|| {
+                if symbolic {
+                    self.number_rounding.for_editing()
+                } else {
+                    self.number_rounding
+                }
+            })
+        })?;
         let mut text = String::new();
         rounding.write(&mut text, if angle { value.to_degrees() } else { value });
         if angle {
@@ -315,6 +335,14 @@ impl Construction {
 }
 
 impl NumberRounding {
+    /// The edit template: five digits at least (`StringTemplate.editTemplate`).
+    pub fn for_editing(self) -> Self {
+        match self {
+            Self::Decimals(places) => Self::Decimals(places.max(5)),
+            Self::SignificantFigures(figures) => Self::SignificantFigures(figures.max(5)),
+        }
+    }
+
     /// `value` as text. A number that is not finite is its symbol.
     pub fn text(self, value: f64) -> String {
         let mut out = String::new();

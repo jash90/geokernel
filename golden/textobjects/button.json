@@ -1,0 +1,158 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "textobjects-button-001",
+      "group": "textobjects",
+      "script": [
+        "a = 5",
+        "k = Button()",
+        "j = Button(\"Go\")"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "t1 = Text(k)", "reported": false, "message": null },
+        { "action": "run", "line": "t2 = LaTeX(k)", "reported": false, "message": null },
+        { "action": "run", "line": "t3 = \"\" + k", "reported": false, "message": null },
+        { "action": "run", "line": "t4 = Text(k, false)", "reported": false, "message": null },
+        { "action": "run", "line": "u1 = Text(j)", "reported": false, "message": null },
+        { "action": "run", "line": "u2 = LaTeX(j)", "reported": false, "message": null },
+        { "action": "run", "line": "u3 = \"x\" + j + \"y\"", "reported": false, "message": null },
+        { "action": "run", "line": "u4 = LaTeX(j, false)", "reported": false, "message": null },
+        { "action": "run", "line": "c = Checkbox()", "reported": false, "message": null },
+        { "action": "run", "line": "u5 = Text(c)", "reported": false, "message": null },
+        { "action": "run", "line": "u6 = \"\" + c", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xy" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xy" },
+          "u4": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xy" },
+          "u4": { "type": "text", "defined": true, "text": "" },
+          "c": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xy" },
+          "u4": { "type": "text", "defined": true, "text": "" },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "u5": { "type": "text", "defined": true, "text": "true" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "button", "defined": true },
+          "j": { "type": "button", "defined": true },
+          "t1": { "type": "text", "defined": true, "text": "" },
+          "t2": { "type": "text", "defined": true, "text": "" },
+          "t3": { "type": "text", "defined": true, "text": "" },
+          "t4": { "type": "text", "defined": true, "text": "" },
+          "u1": { "type": "text", "defined": true, "text": "" },
+          "u2": { "type": "text", "defined": true, "text": "" },
+          "u3": { "type": "text", "defined": true, "text": "xy" },
+          "u4": { "type": "text", "defined": true, "text": "" },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "u5": { "type": "text", "defined": true, "text": "true" },
+          "u6": { "type": "text", "defined": true, "text": "true" }
+        }
+      ]
+    }
+  ]
+}

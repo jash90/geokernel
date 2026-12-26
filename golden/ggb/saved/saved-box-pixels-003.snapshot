@@ -1,0 +1,62 @@
+{
+  "schema": 2,
+  "id": "saved-box-pixels-003",
+  "script": [
+    "a = 5",
+    "m = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}",
+    "s0 = InputBox(a)",
+    "s1 = InputBox(a)",
+    "s2 = InputBox(m)",
+    "s3 = InputBox(a)",
+    "s4 = InputBox(a)",
+    "s5 = InputBox(a)",
+    "s6 = InputBox(a)",
+    "s7 = InputBox(a)",
+    "s8 = InputBox(a)"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 5.0 },
+    "m": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 1.0 },
+            { "type": "number", "defined": true, "value": 2.0 },
+            { "type": "number", "defined": true, "value": 3.0 }
+          ]
+        },
+        {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 4.0 },
+            { "type": "number", "defined": true, "value": 5.0 },
+            { "type": "number", "defined": true, "value": 6.0 }
+          ]
+        },
+        {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "number", "defined": true, "value": 7.0 },
+            { "type": "number", "defined": true, "value": 8.0 },
+            { "type": "number", "defined": true, "value": 9.0 }
+          ]
+        }
+      ]
+    },
+    "s0": { "type": "TextField", "defined": true },
+    "s1": { "type": "TextField", "defined": true },
+    "s2": { "type": "TextField", "defined": true },
+    "s3": { "type": "TextField", "defined": true },
+    "s4": { "type": "TextField", "defined": true },
+    "s5": { "type": "TextField", "defined": true },
+    "s6": { "type": "TextField", "defined": true },
+    "s7": { "type": "TextField", "defined": true },
+    "s8": { "type": "TextField", "defined": true }
+  }
+}

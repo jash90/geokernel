@@ -847,6 +847,11 @@ impl Builder {
         Ok(())
     }
 
+    /// What is left of the work of [`Self::limit_expansion`].
+    pub(crate) fn expansion_left(&self) -> u64 {
+        self.expansion_work.unwrap_or(u64::MAX)
+    }
+
     /// Whether a failed expansion ran out of its work allowance.
     pub(crate) fn expansion_spent(&self) -> bool {
         self.expansion_spent
@@ -925,15 +930,9 @@ impl Builder {
                 }
             }
             Node::Apply2(f, x, y) if self.contains_var(c, x) || self.contains_var(c, y) => {
-                let body = super::function_object_entry(c, f)
-                    .filter(|_| c.value(f) == Value::FunctionNVar)
-                    .ok_or(NotPolynomial::ImplicitCurve)?;
-                let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
-                    return Err(NotPolynomial::ImplicitCurve);
-                };
                 self.function_dependent = true;
-                let root = self.copy_body(body, root, x, Some(y), 0)?;
-                self.expand(c, root)
+                let body = self.inline_plane_function(c, f, x, y)?;
+                self.expand(c, body)
             }
             Node::Un(..) if self.contains_var(c, i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
@@ -1139,6 +1138,23 @@ impl Builder {
         self.copy_body(body, root, arg, None, 0)
     }
 
+    /// [`Self::inline_function`] for a function of two variables.
+    pub(crate) fn inline_plane_function(
+        &mut self,
+        c: &Construction,
+        f: Id,
+        x: u32,
+        y: u32,
+    ) -> Result<u32, NotPolynomial> {
+        let body = super::function_object_entry(c, f)
+            .filter(|_| c.value(f) == Value::FunctionNVar)
+            .ok_or(NotPolynomial::ImplicitCurve)?;
+        let Node::SystemFunction(2, root) = body.nodes[body.root as usize] else {
+            return Err(NotPolynomial::ImplicitCurve);
+        };
+        self.copy_body(body, root, x, Some(y), 0)
+    }
+
     /// One node of that body at `i`, its children copied the same way.
     fn copy_body(
         &mut self,
@@ -1318,10 +1334,11 @@ impl Builder {
         false
     }
 
-    /// Whether the node is a command that a calculus command finds in a
-    /// coefficient: its result is an object, like that of [`Node::Cmd`].
+    /// Whether the node is a command in a coefficient: its result is an
+    /// object, like that of [`Node::Cmd`], also when it reads none
+    /// (`Command.isConstant`).
     fn is_command_object(&self, node: &Node) -> bool {
-        matches!(self.powers, Powers::Evaluate) && matches!(node, Node::Call(..) | Node::ListOp(..))
+        !matches!(self.powers, Powers::Reject) && matches!(node, Node::Call(..) | Node::ListOp(..))
     }
 
     /// The value of a subtree that reads no object (`isConstant` with
@@ -2027,7 +2044,7 @@ impl Poly {
             // `simplify` drops a term only of a constant coefficient 0; a
             // coefficient that reads an object stays, whatever its value
             let (reads_object, value) = b.coefficient(term.coeff);
-            let constant_zero = !reads_object && value.is_none_or(|v| v == 0.0);
+            let constant_zero = !reads_object && value == Some(0.0);
             if !constant_zero {
                 kept.push(term);
             }
@@ -2366,7 +2383,8 @@ fn evaluate_all(c: &mut Construction, d: EquationDef) -> (Vec<f64>, bool) {
 /// parents.
 fn evaluate_number(c: &Construction, index: u32) -> f64 {
     let entry = &c.exprs.entries[index as usize];
-    match eval::root(c, entry, None).0 {
+    let lists = entry.lists.then(|| eval::Lists::new(Vec::new()));
+    match eval::root(c, entry, lists.as_ref()).0 {
         Raw::Num(v) => v,
         _ => f64::NAN,
     }

@@ -9,6 +9,7 @@
 //! `SetValue`: a free object takes the value of another.
 
 use super::{argument_error, count_error, Command};
+use crate::workbench::input_box::equation_of_value;
 use crate::workbench::script::args::Arg;
 use crate::workbench::Workbench;
 use geo_kernel::script::text::literal;
@@ -99,6 +100,13 @@ impl Workbench {
         let value = self.read(from)?;
         if self.scripting.input_box_resets.len() < super::super::MAX_LINES {
             self.scripting.input_box_resets.insert(label.clone());
+        }
+        // `GeoInputBox.updateLinkedGeo` keeps a wrong text in the box
+        if self.construction.editable_input_box_link(id).is_some() {
+            if let Some(text) = value.text(&self.construction) {
+                let _ = self.enter_in_input_box(id, &text, false);
+                return Ok(());
+            }
         }
         // A number selects an element of a drop-down list.
         if kind == Kind::List {
@@ -200,29 +208,10 @@ impl Workbench {
             return Ok(());
         }
         if matches!(def, Def::Equation(_)) && self.construction.reads(id).is_empty() {
-            let copy = |c: &geo_kernel::Construction, source: Id| match (kind, c.value(source)) {
-                (Kind::Line, geo_kernel::Value::Line { a, b, c }) => {
-                    Some(format!("({a}) x + ({b}) y = {}", -c))
-                }
-                (Kind::Conic, value)
-                    if value.is_defined()
-                        && matches!(c.kind(source), Kind::Conic | Kind::Circle) =>
-                {
-                    let [a, b, d, h, u, v] = c.conic(source)?.matrix;
-                    Some(format!(
-                        "({a}) x^2 + ({b}) y^2 + ({}) x y + ({}) x + ({}) y = {}",
-                        2.0 * h,
-                        2.0 * u,
-                        2.0 * v,
-                        -d
-                    ))
-                }
-                _ => None,
-            };
             let equation = match value {
-                Arg::Object(source) => copy(&self.construction, source),
+                Arg::Object(source) => equation_of_value(&self.construction, kind, source),
                 Arg::Unnamed(Kind::Line | Kind::Conic | Kind::Circle) => {
-                    self.with_temporary(from, |c, source, _| copy(c, source))?
+                    self.with_temporary(from, |c, source, _| equation_of_value(c, kind, source))?
                 }
                 _ => None,
             };
@@ -232,10 +221,6 @@ impl Workbench {
             }
         }
         if !independent {
-            // `GeoInputBox.updateLinkedGeo`
-            if let (Def::InputBox(Some(link)), Some(text)) = (def, value.text(&self.construction)) {
-                return self.set_from_text(link, &text);
-            }
             if kind == Kind::Text && !self.is_fixed(id) {
                 if let Some(text) = value.text(&self.construction) {
                     let latex = matches!(value, Arg::Object(source) if self.construction
@@ -483,33 +468,6 @@ impl Workbench {
             })
         })?;
         self.define(&line)
-    }
-
-    /// Changes the linked object of an input box from the text typed in it
-    /// (`InputBoxProcessor.updateLinkedGeo`).
-    pub(crate) fn set_from_text(&mut self, id: Id, text: &str) -> Result<(), String> {
-        let label = self.construction.label(id).to_owned();
-        match self.construction.def(id) {
-            Def::Number(_) | Def::Angle(_) => {
-                let number = text.trim().trim_end_matches('°');
-                let value = self
-                    .read(number)?
-                    .number(&self.construction)
-                    .ok_or_else(|| format!("`{text}` is not a number"))?;
-                self.set_value(&label, &value.to_string())
-            }
-            Def::Boolean(_) => {
-                let value = text
-                    .trim()
-                    .parse::<bool>()
-                    .map_err(|_| format!("`{text}` is not a boolean"))?;
-                self.set_value(&label, &value.to_string())
-            }
-            _ if self.construction.is_independent_text(id) => {
-                self.set_value(&label, &literal(text))
-            }
-            _ => Err(format!("`{label}` cannot be set from a text")),
-        }
     }
 
     /// Runs `change` on the free object `id` and delivers its update event

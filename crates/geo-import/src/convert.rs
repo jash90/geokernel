@@ -3597,19 +3597,7 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || (matches!(
-                                kind,
-                                Some(
-                                    Kind::Number
-                                        | Kind::Text
-                                        | Kind::Function
-                                        | Kind::List
-                                        | Kind::Curve
-                                        | Kind::Boolean
-                                )
-                            ) || matches!(self.kernel.def(id), Def::Conditional { .. })
-                                || !self.kernel.tools().is_empty())
-                                && self.kernel.label(made).starts_with('\0')
+                            || self.kernel.label(made).starts_with('\0')
                     })
             }) else {
                 return Err(
@@ -4642,8 +4630,10 @@ fn cross_check(
                 }
             }
             Kind::List => {
-                // A command can give several elements.
+                // A command can give several elements, also in brackets.
                 let call = |part: &&str| {
+                    let inner = part.strip_prefix('(').and_then(|s| s.strip_suffix(')'));
+                    let part = inner.unwrap_or(part);
                     part.ends_with(']') || geo_kernel::script::split_call(part).is_some()
                 };
                 let parts = geo_kernel::expr::list_literal_elements(exp);

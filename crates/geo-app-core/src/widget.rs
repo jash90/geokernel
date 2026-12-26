@@ -3,7 +3,9 @@
 //! calls.
 
 use geo_import::export::ObjectStyle;
-use geo_kernel::kernel::control::{button_size, button_text_width, BUTTON_FONT_SIZE};
+use geo_kernel::kernel::control::{
+    button_size, button_text_width, formula_field, BUTTON_FONT_SIZE,
+};
 use geo_kernel::kernel::{Construction, Id, Kind};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -44,8 +46,8 @@ const MIN_HEIGHT: f64 = 24.0;
 /// The most characters of a plain caption that a button is measured and
 /// painted with.
 const MAX_DRAWN_CAPTION: usize = 4096;
-/// The most formulas of buttons whose sizes are kept.
-const MAX_KEPT_FORMULAS: usize = 256;
+/// The most formulas of buttons and input boxes whose sizes are kept.
+const MAX_KEPT_FORMULAS: usize = 2048;
 /// A hostile file must not ask for a font larger than the window.
 const MAX_MULTIPLIER: f64 = 20.0;
 
@@ -56,15 +58,19 @@ pub fn is_drop_down(c: &Construction, id: Id) -> bool {
         && crate::properties::file_tag(c, None, id, "comboBox", "val") == Some("true")
 }
 
-/// Display and editor strings from a saved unfinished input box edit.
+/// Display and editor strings of the wrong text that an input box keeps
+/// until its object is defined (`AlgoInputBox.compute`).
 pub fn input_box_draft<'a>(
     c: &'a Construction,
     saved: Option<&'a ObjectStyle>,
     id: Id,
 ) -> Option<(&'a str, &'a str)> {
+    if c.value(c.input_box_link(id)?).is_defined() {
+        return None;
+    }
     let tags = crate::properties::file_tags(c, saved, id);
     let eval = tags.attr("tempUserInput", "eval")?;
-    let display = if tags.attr("symbolic", "val") == Some("true") {
+    let display = if c.symbolic_mode(id) {
         tags.attr("tempUserInput", "display").unwrap_or(eval)
     } else {
         eval
@@ -163,6 +169,45 @@ impl Default for Look {
     }
 }
 
+/// Where an input box is painted, hit and edited.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InputField {
+    pub rect: [f64; 4],
+    pub formula: Option<InputFormula>,
+}
+
+/// The formula in the field of a symbolic box.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InputFormula {
+    pub source: String,
+    /// Its upper left corner, with the pixel DrawEquation leaves around it.
+    pub at: [f64; 2],
+    /// The left edge and the width of the part of the view it is painted in.
+    pub clip: [f64; 2],
+}
+
+/// `LaTeXTextRenderer.drawText` in the field `[left, top, width, height]` of
+/// a plain box: the field around a formula of the size `text`, the corner of
+/// the formula and its clip.
+fn place_formula(
+    plain: [f64; 4],
+    text: [f64; 2],
+    multiplier: f64,
+    view_height: f64,
+) -> ([f64; 4], [f64; 2], [f64; 2]) {
+    let rect = formula_field(plain, text[1], multiplier, view_height);
+    let [left, top, _, height] = rect;
+    let width = plain[2];
+    // a formula that does not fit takes less room at its sides
+    let (inset, clip) = if text[0] > width - 8.0 {
+        (0.0, width - 8.0)
+    } else {
+        (2.0, width - 14.0)
+    };
+    let y = top + ((height - text[1]) / 2.0 + 0.5).floor();
+    (rect, [left + inset, y], [left + inset + 2.0, clip])
+}
+
 impl Look {
     /// What the file saved for the widget `id` (`saved`, else the tags a
     /// snapshot kept) with the edits of the properties window; the default
@@ -187,8 +232,7 @@ impl Look {
             .button_size()
             .map(|size| size.map(|side| side.min(1e5)));
         let serif = if c.kind(id) == Kind::InputBox {
-            tags.attr("symbolic", "val") == Some("true")
-                && tags.attr("contentSerif", "val") == Some("true")
+            c.symbolic_mode(id) && tags.attr("contentSerif", "val") != Some("false")
         } else {
             font.is_some_and(|font| font.serif)
         };
@@ -216,7 +260,7 @@ impl Look {
 
     /// The size of the text of an input box, in pixels.
     pub fn input_font_size(&self) -> f64 {
-        APP_FONT_SIZE * self.multiplier
+        f64::from(crate::describe::font_size()) * self.multiplier
     }
 
     /// The size of the caption of a button, in pixels.
@@ -279,6 +323,43 @@ impl Look {
         }
     }
 
+    /// The field of the input box `id` with the formula of a symbolic one;
+    /// `saved` as in [`Look::of`].
+    pub fn input_field(
+        &self,
+        c: &Construction,
+        saved: Option<&ObjectStyle>,
+        id: Id,
+        t: &crate::interact::ViewTransform,
+    ) -> InputField {
+        let plain = InputField {
+            rect: self.screen_rect(c, id, t),
+            formula: None,
+        };
+        if !c.symbolic_mode(id) {
+            return plain;
+        }
+        let source = match input_box_draft(c, saved, id) {
+            Some((display, _)) => display.to_owned(),
+            None => c.input_box_latex(id),
+        };
+        if source.len() > MAX_DRAWN_CAPTION {
+            return plain;
+        }
+        // `LatexRendererSettings.getRendererFontSize` in the plain face
+        let size = self.input_font_size().round() as f32;
+        let text = formula_size(&source, size, geo_latex::Face::default()).map(|v| v.ceil() + 2.0);
+        let (rect, at, clip) = place_formula(plain.rect, text, self.multiplier, t.height());
+        InputField {
+            rect,
+            formula: Some(InputFormula {
+                source,
+                at: at.map(|v| v + 1.0),
+                clip,
+            }),
+        }
+    }
+
     /// Keep caption width and widget dimensions in pixels in every view.
     pub fn screen_rect(
         &self,
@@ -301,7 +382,7 @@ impl Look {
     /// for the default font, else `DrawInputBox.getPreferredWidth` and
     /// `getPreferredHeight` with the saved font after the larger caption.
     pub fn input_box_rect(&self, c: &Construction, id: Id) -> [f64; 4] {
-        if self.multiplier == 1.0 && !self.dynamic_caption {
+        if self.input_font_size() == APP_FONT_SIZE && !self.dynamic_caption {
             return c.input_box_rect(id);
         }
         let style = c.input_box_style(id);
@@ -318,7 +399,7 @@ impl Look {
                 geo_latex::Face::default(),
             )
         };
-        let width = (size * f64::from(style.length.clamp(1, 100)) * TF_WIDTH_FACTOR).round();
+        let width = (size * f64::from(style.length.max(1)) * TF_WIDTH_FACTOR).round();
         let height = ((size * TF_HEIGHT_FACTOR).round() + TF_MARGIN_VERTICAL).max(MIN_HEIGHT);
         [x + f64::from(caption) + 2.0, y, width, height]
     }
@@ -519,6 +600,85 @@ mod tests {
         assert!(fixed.fitted_button_font_size(measure) < 12.0);
     }
 
+    /// The places `ChartPixels` recorded for boxes whose formulas have a
+    /// declared size.
+    #[test]
+    fn input_boxes_are_where_the_reference_paints_and_hits_them() {
+        const RECORDED: &str = include_str!("../../geo-app/tests/fixtures/chart_pixels.txt");
+        const SIDE: f64 = 600.0;
+        // the size declared for each file of the recording, in its order
+        let mut sizes = [
+            [20.0, 12.0],
+            [20.0, 12.0],
+            [60.0, 80.0],
+            [260.0, 52.0],
+            [0.0; 2],
+        ]
+        .iter();
+        let view = geo_kernel::svg::View {
+            xmin: -6.0,
+            xmax: 6.0,
+            ymin: -6.0,
+            ymax: 6.0,
+        };
+        let t = crate::interact::ViewTransform::new(view, SIDE, SIDE);
+        let mut boxes = 0;
+        let mut found = Vec::new();
+        for case in RECORDED
+            .split("\nfile ")
+            .filter(|case| case.contains("\nbox "))
+        {
+            let size = *sizes.next().unwrap();
+            let mut lines = case.lines().map(str::trim_end);
+            let name = lines.next().unwrap();
+            let path = format!(
+                "{}/../../golden/ggb/saved/{name}",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let mut wb = crate::workbench::Workbench::default();
+            wb.load_bytes(&std::fs::read(path).unwrap(), name).unwrap();
+            let c = wb.construction();
+            for line in lines {
+                let words: Vec<&str> = line.split(' ').collect();
+                let [what @ ("box" | "formula"), label, places @ ..] = words.as_slice() else {
+                    continue;
+                };
+                boxes += 1;
+                let want: Vec<f64> = places.iter().map(|v| v.parse().unwrap()).collect();
+                let id = c.id(label).unwrap();
+                let look = Look::of(c, None, id);
+                let plain = look.screen_rect(c, id, &t);
+                let (rect, at, _) = place_formula(plain, size, look.multiplier, SIDE);
+                let got = if *what == "formula" {
+                    at.to_vec()
+                } else if c.symbolic_mode(id) {
+                    let [x, y, w, h] = rect;
+                    [x, y, x + w, y + h].map(|v| v.clamp(0.0, SIDE)).to_vec()
+                } else {
+                    let reach = crate::hit::Reach::square(1.0);
+                    let hits =
+                        |x: f64, y: f64| crate::hit::hit(c, id, &t, (x, y), 1.0, &reach).is_some();
+                    let [x, y, w, h] = plain;
+                    let (row, column) = (y + h / 2.0, (x + 5.0).max(0.0));
+                    let pixels = |hit: &dyn Fn(f64) -> bool| {
+                        let mut hit = (0..600).map(f64::from).filter(|&v| hit(v));
+                        let first = hit.next().unwrap();
+                        [first, hit.last().unwrap() + 1.0]
+                    };
+                    let [left, right] = pixels(&|x| hits(x, row));
+                    let [top, bottom] = pixels(&|y| hits(column, y));
+                    assert!(right - left <= w);
+                    vec![left, top, right, bottom]
+                };
+                if got != want {
+                    found.push(format!("{name} {line}: {got:?}"));
+                }
+            }
+        }
+        assert!(found.is_empty(), "{}", found.join("\n"));
+        assert_eq!(boxes, 73);
+    }
+
     #[test]
     fn saved_fonts_alignment_and_fixed_sizes_shape_the_widgets() {
         let (c, field) = style_of(FILE, "field");
@@ -578,6 +738,24 @@ mod tests {
             assert_eq!(look.fixed_size, Some([120.0, 42.0]));
             assert_eq!(look.button_rect(c, id)[2..], [120.0, 42.0]);
         }
+    }
+
+    /// `DrawInputBox.getPreferredWidth` and `getPreferredHeight` read the font
+    /// size of the application, which a file brings along.
+    #[test]
+    fn an_input_box_follows_the_font_size_of_the_document() {
+        let (c, _) = style_of(FILE, "field");
+        let id = c.id("field").unwrap();
+        let size = || {
+            let [_, _, width, height] = Look::of(&c, None, id).input_box_rect(&c, id);
+            [width, height]
+        };
+        let normal = size();
+        let _format = crate::describe::in_format(crate::describe::Format {
+            font_size: 32,
+            ..Default::default()
+        });
+        assert_eq!((normal, size()), ([130.0, 30.0], [259.0, 49.0]));
     }
 }
 

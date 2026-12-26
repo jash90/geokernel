@@ -1,0 +1,126 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-circle-001",
+      "group": "inputtext",
+      "script": [
+        "A = (0, 0)",
+        "c = Circle(A, 2)",
+        "r = Center(c)",
+        "P = Point(c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "SetValue(p, \"x^2 + y^2 = 9\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"(x - 1)^2 + y^2 = 4\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 / 4 + y^2 = 1\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Circle(A, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Circle(A, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 9" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": -0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 1.0, "y": -0.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(x - 1)² + y² = 4" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² / 4 + y² = 1" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-circle-002",
+      "group": "inputtext",
+      "script": [
+        "A = (0, 0)",
+        "c = Circle(A, 2)",
+        "r = Center(c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(c)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "SetValue(p, \"x^2 +\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(p, \"x^2 + y^2 = 9\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Circle(A, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "Circle(A, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "conic", "defined": false },
+          "r": { "type": "point", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "r": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "input_box", "defined": true, "text": "x² + y² = 9" }
+        }
+      ]
+    }
+  ]
+}

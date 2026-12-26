@@ -1,0 +1,226 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inputtext-vectorsymbolic-001",
+      "group": "inputtext",
+      "script": [
+        "A = (0, 0)",
+        "B = (3, 4)",
+        "b = 2",
+        "v = (1, 2)",
+        "r = 2v"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"(3, 4)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(b, 1/2)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"2v\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"B - A\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"Vector(A, B)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(1, \")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(5, 5)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"7\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "r": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "vector", "defined": true, "x": 6.0, "y": 8.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(3, 4)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{3}, {4}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 0.5 },
+          "r": { "type": "vector", "defined": true, "x": 4.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(b, 1 / 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{b}, {1 / 2}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{?}, {?}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "r": { "type": "vector", "defined": true, "x": 6.0, "y": 8.0 },
+          "p": { "type": "input_box", "defined": true, "text": "B - A" },
+          "s": { "type": "input_box", "defined": true, "text": "B - A" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{?}, {?}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "(1, " }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 5.0, "y": 5.0 },
+          "r": { "type": "vector", "defined": true, "x": 10.0, "y": 10.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(5, 5)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{5}, {5}}" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": false },
+          "r": { "type": "vector", "defined": false },
+          "p": { "type": "input_box", "defined": true, "text": "(?, ?)" },
+          "s": { "type": "input_box", "defined": true, "text": "7" }
+        }
+      ]
+    },
+    {
+      "id": "inputtext-vectorsymbolic-002",
+      "group": "inputtext",
+      "script": [
+        "b = 2",
+        "v = (1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "p = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "p", "on": false },
+        { "action": "run", "line": "s = InputBox(v)", "reported": false, "message": null },
+        { "action": "symbolic_input", "label": "s", "on": true },
+        { "action": "run", "line": "SetValue(s, \"2v\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"v + (1, b)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(1, 1)\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"b v\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(s, \"(3, 3)\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{1}, {2}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 4.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 4)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{2}, {4}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 6.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(3, 6)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{3}, {6}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(1, 1)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{1}, {1}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 2.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(2, 2)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{2}, {2}}" }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 3.0 },
+          "p": { "type": "input_box", "defined": true, "text": "(3, 3)" },
+          "s": { "type": "input_box", "defined": true, "text": "{{3}, {3}}" }
+        }
+      ]
+    }
+  ]
+}

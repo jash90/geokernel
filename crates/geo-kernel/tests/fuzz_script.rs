@@ -1131,6 +1131,22 @@ fn the_nested_sequence_mutation_does_bounded_work() {
 }
 
 #[test]
+fn nested_operands_in_lists_do_bounded_work() {
+    // 1.9 million units; 8.9 million when each level was tried anew with all
+    // levels inside it. The time would depend on the machine.
+    with_timeout("nested operands", 120, || {
+        let n = 400;
+        let line = format!("l = {}B{}", "{Midpoint(A, ".repeat(n), ") + A}".repeat(n));
+        let start = geo_kernel::expr::work_done();
+        if let Err(p) = check_line(&mut context(), &line) {
+            panic!("{}: {}", p.key, p.detail);
+        }
+        let work = geo_kernel::expr::work_done() - start;
+        assert!(work < 4_000_000, "{work} units of work");
+    });
+}
+
+#[test]
 fn a_costly_function_in_a_sequence_does_bounded_work() {
     // A function of about 240 000 nodes, functions expanded, applied for
     // each value of a range of 30 000 took 19 s of a release build before

@@ -5,7 +5,8 @@
 //! 50 pixels a unit; every fifth pixel was probed with the mouse threshold.
 //! A recorded hit must have a hit of the kernel within one probe step, and
 //! the other way round, so the stroke widths of the two need not agree to
-//! the pixel.
+//! the pixel. The options of a case (its scales, the style of its object, a
+//! window with every pixel probed) are described in `KindHits.java`.
 
 use geo_app_core::describe;
 use geo_app_core::hit::{self, Reach};
@@ -62,13 +63,41 @@ fn build(case: &Value) -> Workbench {
                 .map_or(line, |(_, kernel)| kernel)
         })
         .collect();
-    Workbench::from_script(&lines.join("\n")).unwrap_or_else(|e| panic!("{}: {e}", case["id"]))
+    let mut wb =
+        Workbench::from_script(&lines.join("\n")).unwrap_or_else(|e| panic!("{}: {e}", case["id"]));
+    wb.set_scripts_allowed(true);
+    let target = case["target"].as_str().unwrap();
+    let line_type = case["line_type"].as_i64().map(|code| {
+        let index = [0, 10, 15, 20, 30].iter().position(|&ty| ty == code);
+        index.unwrap() as f64
+    });
+    for (command, value) in [
+        ("SetLineThickness", case["thickness"].as_f64()),
+        ("SetLineStyle", line_type),
+        ("SetFilling", case["opacity"].as_f64()),
+    ] {
+        if let Some(value) = value {
+            wb.run_command(&format!("{command}({target}, {value})"))
+                .unwrap_or_else(|e| panic!("{}: {command}: {e}", case["id"]));
+        }
+    }
+    wb
+}
+
+/// The probed pixels of a case: `[x, y, width, height]` and their distance.
+fn probes(recorded: &Value, case: &Value) -> ([i64; 4], i64) {
+    if case["window"].is_null() {
+        let size = recorded["size"].as_i64().unwrap();
+        ([0, 0, size, size], recorded["step"].as_i64().unwrap())
+    } else {
+        ([0, 1, 2, 3].map(|i| case["window"][i].as_i64().unwrap()), 1)
+    }
 }
 
 /// The probed pixels a hit covers, from runs of `[y, first x, last x]`.
-fn recorded_pixels(case: &Value, step: i64) -> BTreeSet<(i64, i64)> {
+fn recorded_pixels(hits: &Value, step: i64) -> BTreeSet<(i64, i64)> {
     let mut pixels = BTreeSet::new();
-    for run in case["hits"].as_array().unwrap() {
+    for run in hits.as_array().unwrap() {
         let run: Vec<i64> = run
             .as_array()
             .unwrap()
@@ -84,24 +113,26 @@ fn recorded_pixels(case: &Value, step: i64) -> BTreeSet<(i64, i64)> {
     pixels
 }
 
-fn kernel_pixels(wb: &Workbench, label: &str, size: i64, step: i64) -> BTreeSet<(i64, i64)> {
+fn kernel_pixels(wb: &Workbench, recorded: &Value, case: &Value) -> BTreeSet<(i64, i64)> {
     let c = wb.construction();
-    let id = c.id(label).unwrap();
+    let id = c.id(case["target"].as_str().unwrap()).unwrap();
     if !wb.is_visible(id) {
         return BTreeSet::new();
     }
-    let half = size as f64 / 100.0;
+    let size = recorded["size"].as_f64().unwrap();
+    let [x, y] = [0, 1].map(|axis| size / 2.0 / case["scale"][axis].as_f64().unwrap_or(50.0));
     let view = View {
-        xmin: -half,
-        ymin: -half,
-        xmax: half,
-        ymax: half,
+        xmin: -x,
+        ymin: -y,
+        xmax: x,
+        ymax: y,
     };
-    let tr = ViewTransform::new(view, size as f64, size as f64);
+    let tr = ViewTransform::new(view, size, size);
     let reach = Reach::square(3.0);
     let mut pixels = BTreeSet::new();
-    for y in (0..=size).step_by(step as usize) {
-        for x in (0..=size).step_by(step as usize) {
+    let ([left, top, width, height], step) = probes(recorded, case);
+    for y in (top..=top + height).step_by(step as usize) {
+        for x in (left..=left + width).step_by(step as usize) {
             if hit::hit(c, id, &tr, (x as f64, y as f64), 3.0, &reach).is_some() {
                 pixels.insert((x, y));
             }
@@ -133,27 +164,34 @@ fn the_recording_is_of_the_pinned_reference() {
 #[test]
 fn the_kernel_hits_where_the_reference_hits() {
     let recorded = recorded();
-    let size = recorded["size"].as_i64().unwrap();
-    let step = recorded["step"].as_i64().unwrap();
     let mut errors = Vec::new();
     for case in recorded["cases"].as_array().unwrap() {
+        let mut wb = build(case);
+        let mut compare = |wb: &Workbench, hits: &Value, id: &str| {
+            let (_, step) = probes(&recorded, case);
+            let expected = recorded_pixels(hits, step);
+            let actual = kernel_pixels(wb, &recorded, case);
+            let missed = unmatched(&expected, &actual, step);
+            let extra = unmatched(&actual, &expected, step);
+            if !missed.is_empty() || !extra.is_empty() {
+                errors.push(format!(
+                    "{id}: {} of {} recorded hits missed (first {:?}), {} of {} kernel hits not recorded (first {:?})",
+                    missed.len(),
+                    expected.len(),
+                    missed.first(),
+                    extra.len(),
+                    actual.len(),
+                    extra.first()
+                ));
+            }
+        };
         let id = case["id"].as_str().unwrap();
-        let wb = build(case);
-        let label = case["target"].as_str().unwrap();
-        let expected = recorded_pixels(case, step);
-        let actual = kernel_pixels(&wb, label, size, step);
-        let missed = unmatched(&expected, &actual, step);
-        let extra = unmatched(&actual, &expected, step);
-        if !missed.is_empty() || !extra.is_empty() {
-            errors.push(format!(
-                "{id}: {} of {} recorded hits missed (first {:?}), {} of {} kernel hits not recorded (first {:?})",
-                missed.len(),
-                expected.len(),
-                missed.first(),
-                extra.len(),
-                actual.len(),
-                extra.first()
-            ));
+        compare(&wb, &case["hits"], id);
+        for state in case["then"].as_array().into_iter().flatten() {
+            let line = state["line"].as_str().unwrap();
+            wb.run_line(line)
+                .unwrap_or_else(|e| panic!("{id}: {line}: {e}"));
+            compare(&wb, &state["hits"], &format!("{id} after {line}"));
         }
     }
     assert!(errors.is_empty(), "{}", errors.join("\n"));
@@ -162,16 +200,13 @@ fn the_kernel_hits_where_the_reference_hits() {
 #[test]
 fn objects_the_reference_does_not_show_are_not_hit() {
     let recorded = recorded();
-    let size = recorded["size"].as_i64().unwrap();
-    let step = recorded["step"].as_i64().unwrap();
     for case in recorded["cases"].as_array().unwrap() {
         if case["shown"] == true {
             continue;
         }
         let wb = build(case);
-        let label = case["target"].as_str().unwrap();
         assert!(
-            kernel_pixels(&wb, label, size, step).is_empty(),
+            kernel_pixels(&wb, &recorded, case).is_empty(),
             "{}",
             case["id"]
         );

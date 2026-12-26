@@ -311,4 +311,15 @@ for first in range(0, len(TEXTS), 11):
          + [f"v{k} = FormulaText(n{k}, true)" for k in range(len(some))]
          + [f"l{k} = FormulaText(n{k}, false, true)" for k in range(len(some))]
          + [f"f{k} = LaTeX(n{k}, false)" for k in range(len(some))], [])
+# ------------------------------------------------------- nested commands
+# Commands that need objects of their own as operands.
+case("nested", [pt("A", 1, 2), pt("B", 4, 1), pt("C", 2, 5), "g = Line(A, B)", "h = Line(A, C)",
+                "c = Circle((0, 0), 2)", "q = Polygon(A, B, C)"]
+     + [f"b{k} = {test}" for k, test in enumerate((
+         "Line((0, 0), (1, 1)) ∥ xAxis", "Element({g, h}, 1) ∥ g", "Line(A, B) ∥ Line(B, C)",
+         "Line(A, B) ⟂ PerpendicularLine(A, g)", "Segment(A, Midpoint(B, C)) ∥ g", "Tangent(C, c) ∥ g",
+         "g ⟂ Tangent(B, c)", "PerpendicularLine(A, Line(B, C)) ⟂ Line(B, C)", "Midpoint(A, B) ∈ g",
+         "Midpoint(A, B) ∈ Circle(A, B)", "Line(A, B) == Line(B, A)", "Centroid(q) == A",
+         "Circle(A, B) == c", "Midpoint(A, B) ∈ Line(A, B)"))],
+     [mv("A", 3, -1), {"action": "reload_ggb"}, mv("B", 0, 0), mv("A", 1, 1)])
 cases.write()

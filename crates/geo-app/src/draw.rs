@@ -124,6 +124,8 @@ mod trimmed;
 mod turtle;
 mod widget;
 #[cfg(test)]
+mod widget_tests;
+#[cfg(test)]
 mod window_painting_tests;
 
 /// What the picture needs besides the construction.
@@ -681,6 +683,21 @@ fn paint_layer<'c>(
             let alpha = if strong { 0.35 } else { 0.2 };
             let glow = Stroke::new(8.0, scene.palette.color(id).egui().gamma_multiply(alpha));
             turtle::paint_path(painter, rect, turtle, |x, y| t.world_to_screen(x, y), glow);
+            continue;
+        }
+        if let Value::Circle { cx, cy, r } = c.value(id) {
+            let alpha = if strong { 0.35 } else { 0.2 };
+            let glow = Stroke::new(8.0, scene.palette.color(id).egui().gamma_multiply(alpha));
+            let style = (glow, 0);
+            paint_circle(
+                painter,
+                rect,
+                t,
+                (cx, cy, r),
+                style,
+                Color32::TRANSPARENT,
+                &mut |_| {},
+            );
             continue;
         }
         if let Some(hl) = highlight::of_value(&c.value(id), t, w, h) {
@@ -1749,14 +1766,20 @@ fn paint_layer<'c>(
                     saved.map(|s| s.caption.as_str()),
                 )
             });
+            let disabled = widget::is_disabled(c, &scene.palette, id, color(id));
             let frame = dropdown::Frame {
                 origin,
                 // `getAbsoluteScreenLocX`: its start point, else its label offset
                 at: geo_app_core::start_point::drop_down(c, id)
                     .or_else(|| (scene.label_offset)(id))
                     .unwrap_or_default(),
-                color: color(id),
+                color: if disabled {
+                    widget::NEUTRAL_500
+                } else {
+                    color(id)
+                },
                 background: scene.palette.text_background(id),
+                disabled,
                 look: geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id),
                 base_font: label_font(),
                 label: label.as_deref(),
@@ -2017,62 +2040,63 @@ fn paint_layer<'c>(
         } else if let Value::InputBox = value {
             has_text |= !c.input_box_caption(id).is_empty();
             // `DrawInputBox`: the saved font, alignment and background.
-            let look = geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id);
-            let [x, y, width, height] = look.screen_rect(c, id, t).map(|v| v as f32);
-            let widget = Rect::from_min_size(origin + vec2(x, y), vec2(width, height));
-            if rect.intersects(widget) {
+            let saved = scene.palette.imported_style(id);
+            let look = geo_app_core::widget::Look::of(c, saved, id);
+            let place = look.input_field(c, saved, id, t);
+            let [x, y, width, height] = place.rect.map(|v| v as f32);
+            let field = Rect::from_min_size(origin + vec2(x, y), vec2(width, height));
+            if rect.intersects(field) {
                 if let Some(rects) = scene.input_box_rects {
-                    rects.borrow_mut().push((id, widget.core()));
+                    rects.borrow_mut().push((id, field.core()));
                 }
-                let background = scene
-                    .palette
-                    .text_background(id)
-                    .map_or(theme::WHITE, |[r, g, b, a]| {
-                        Color32::from_rgba_unmultiplied(r, g, b, a)
-                    });
-                painter.rect(
-                    widget,
-                    0.0,
-                    background,
-                    Stroke::new(1.0, theme::BORDER),
-                    eframe::egui::StrokeKind::Inside,
-                );
-                let saved = scene.palette.imported_style(id);
-                let draft = geo_app_core::widget::input_box_draft(c, saved, id);
-                let text = draft.map_or_else(
-                    || c.input_box_text(id),
-                    |(display, _)| {
-                        geo_kernel::kernel::control::bounded_input_box_text(display).into()
-                    },
-                );
-                let size = label_font() * look.multiplier as f32;
-                let foreground = if c
+                let wrong = c
                     .input_box_temporary_text(id)
-                    .is_some_and(|text| !text.trim().is_empty())
-                {
-                    Color32::from_rgb(0xc0, 0x28, 0x28)
+                    .is_some_and(|text| !text.trim().is_empty());
+                let disabled = widget::is_disabled(c, &scene.palette, id, color(id));
+                let background = if wrong {
+                    Some(widget::WRONG_BACKGROUND)
+                } else {
+                    // `GeoInputBox.setBackgroundColor` leaves the opacity out
+                    let background = scene.palette.text_background(id);
+                    background.map(|[r, g, b, _]| [r, g, b, 255])
+                };
+                let (fill, border) = widget::frame(background, disabled);
+                widget::paint_frame(painter, field, 0.0, fill, border, wrong);
+                let foreground = if disabled {
+                    widget::NEUTRAL_500
                 } else {
                     color(id)
                 };
-                let symbolic_draft = draft.is_some()
-                    && geo_app_core::properties::file_tag(c, saved, id, "symbolic", "val")
-                        == Some("true");
-                if symbolic_draft {
+                if let Some(formula) = place.formula {
                     let cache =
                         formulas.get_or_insert_with(|| crate::latex::FormulaCache::new(painter));
-                    let formula = cache.get(
+                    let drawn = cache.get_with_serif(
                         painter,
-                        &text,
-                        size,
+                        &formula.source,
+                        look.input_font_size().round() as f32,
                         geo_latex::Style::Display,
-                        look.formula_face(),
+                        geo_latex::Face::default(),
+                        look.serif,
                     );
-                    let at = widget::text_position(widget, look.align, formula.size);
-                    let clipped =
-                        painter.with_clip_rect(widget.shrink(2.0).intersect(painter.clip_rect()));
-                    formula.paint(&clipped, at, foreground);
+                    let [left, width] = formula.clip.map(|v| v as f32);
+                    let mut clip = painter.clip_rect();
+                    clip.min.x = clip.min.x.max(origin.x + left);
+                    clip.max.x = clip.max.x.min(origin.x + left + width);
+                    let [x, y] = formula.at.map(|v| v as f32);
+                    drawn.paint(
+                        &painter.with_clip_rect(clip),
+                        origin + vec2(x, y),
+                        foreground,
+                    );
                 } else {
-                    widget::text(painter, widget, &text, &look, size, foreground);
+                    let text = geo_app_core::widget::input_box_draft(c, saved, id).map_or_else(
+                        || c.input_box_text(id),
+                        |(display, _)| {
+                            geo_kernel::kernel::control::bounded_input_box_text(display).into()
+                        },
+                    );
+                    let size = label_font() * look.multiplier as f32;
+                    widget::text(painter, field, &text, &look, size, foreground);
                 }
             }
         } else if let Value::Bool(checked) = value {
@@ -2525,16 +2549,6 @@ fn paint_highlight(painter: &Painter, rect: Rect, hl: Highlight, color: Color32,
         }
         Highlight::Stroke { x1, y1, x2, y2 } => {
             painter.line_segment([p(x1, y1), p(x2, y2)], glow);
-        }
-        Highlight::Circle { x, y, r } if r > arc::ARC_RADIUS => {
-            let (w, h) = (rect.width() as f64, rect.height() as f64);
-            if let Some(pts) = arc::visible_arc(x, y, r, w, h) {
-                let points = pts.iter().map(|&(x, y)| p(x, y)).collect();
-                painter.add(Shape::line(points, glow));
-            }
-        }
-        Highlight::Circle { x, y, r } => {
-            painter.circle_stroke(p(x, y), r as f32, glow);
         }
     }
 }

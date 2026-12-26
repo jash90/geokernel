@@ -87,5 +87,14 @@ for part in ("CircumcircularArc(P, F, D)", "CircumcircularSector(F, P, D)",
                            "F = (0, 2)", "D = (1, 4)", f"s = {part}", "c = Envelope(s, P)"],
                [mv("F", 1, 3)] if part.startswith("Semi") else [])
 
+undo, redo, reload_ggb = {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}
+# Operands without a name.
+LINE = ["A = (-3, -1)", "B = (3, 1)", "g = Line(A, B)", "P = Point(g)", "Q = (1, 2)", "O = (0, 4)", "l = {1, 2}"]
+CIRCLE = ["A = (0, 0)", "B = (2, 0)", "k = Circle(A, B)", "P = Point(k)", "Q = (1, 1)", "O = (0, 4)", "l = {1, 2}"]
+for path in (LINE, CIRCLE):
+    for operand in ("PerpendicularBisector(P, Q)", "Line(Q, P)", "Circle(P, Q)", "PerpendicularLine(P, Line(P, Q))",
+                    "PerpendicularBisector(P, Element({Q, O}, 1))"):
+        cases.case("unnamed", path + [f"c = Envelope({operand}, P)"],
+                   [mv("Q", 2, 0), {"action": "redefine", "line": "Q = (0, 3)"}, undo, redo, reload_ggb])
 
 cases.write()

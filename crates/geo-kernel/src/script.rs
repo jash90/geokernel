@@ -288,8 +288,14 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
         return crate::spreadsheet::fill(c, command, &args, Some(name));
     }
     if let Some((id, value)) = slider_assignment_value(c, name, rhs) {
-        c.assign_slider_number(id, value)
-            .map_err(|e| e.to_string())?;
+        let updated = c.assign_slider_number(id, value);
+        updated.map_err(|e| e.to_string())?;
+        if let Some(definition) = saved_definition(rhs) {
+            crate::expr::record_saved_definition(c, id, definition);
+            c.remember_construction_source(id, definition);
+            // the texts that show the definition
+            c.propagate(id);
+        }
         return Ok(None);
     }
     if !colon && crate::spreadsheet::needs_preparation(name, rhs) {
@@ -615,7 +621,9 @@ fn define_assignment_after_derivatives(
         }
         check_label(name)?;
         if crate::expr::equation::has_equation_separator(rhs) {
-            return crate::expr::equation::define(c, name, rhs).map(Some);
+            let equation =
+                |c: &mut Construction, rhs: &str| crate::expr::equation::define(c, name, rhs);
+            return define_body(c, rhs, &[], equation);
         }
         return define_after_label(c, name, rhs);
     }
@@ -642,6 +650,7 @@ fn define_assignment_after_derivatives(
                         | "Derivative"
                         | "NDerivative"
                         | "ParametricDerivative"
+                        | "Function"
                 )
             })
         {
@@ -678,7 +687,9 @@ fn define_assignment_after_derivatives(
                 return result.map(Some);
             }
         }
-        return crate::expr::define_function(c, f, rhs.trim(), variable).map(Some);
+        return define_body(c, rhs.trim(), &[variable], |c, rhs| {
+            crate::expr::define_function(c, f, rhs, variable)
+        });
     }
     if let Some((label, arguments)) = split_call(name) {
         if (2..=17).contains(&arguments.len())
@@ -693,7 +704,9 @@ fn define_assignment_after_derivatives(
             if distinct.len() != arguments.len() {
                 return Err("duplicate function parameter".into());
             }
-            return crate::expr::define_system_function(c, label, rhs.trim(), &arguments).map(Some);
+            return define_body(c, rhs.trim(), &arguments, |c, rhs| {
+                crate::expr::define_system_function(c, label, rhs, &arguments)
+            });
         }
     }
     if !is_output_label(name) {
@@ -701,6 +714,37 @@ fn define_assignment_after_derivatives(
     }
     check_label(name)?;
     define_after_label(c, name, rhs.trim())
+}
+
+/// A function of `variables`, or an equation without them. When the evaluator
+/// does not take `rhs`, hidden objects take the place of the commands in it.
+fn define_body(
+    c: &mut Construction,
+    rhs: &str,
+    variables: &[&str],
+    define: impl Fn(&mut Construction, &str) -> Result<Id, String>,
+) -> Result<Option<Id>, String> {
+    let work_start = crate::expr::work_done();
+    let start = c.checkpoint();
+    let typed = define(c, rhs);
+    if typed
+        .as_ref()
+        .is_ok_and(|&id| !crate::expr::body_reads_list(c, id))
+    {
+        return typed.map(Some);
+    }
+    c.discard_since(start);
+    let start = c.checkpoint();
+    let lowered = with_argument_work(work_start, || {
+        let call = lower_calls(c, rhs, 0, variables)?;
+        define(c, &call).ok()
+    });
+    if let Some(id) = lowered.flatten() {
+        c.remember_construction_source(id, rhs);
+        return Ok(Some(id));
+    }
+    c.discard_since(start);
+    typed.and_then(|_| define(c, rhs)).map(Some)
 }
 
 /// `ParametricProcessor.checkParametricEquation`: a `Sum` or `Product` that
@@ -1096,6 +1140,14 @@ pub(crate) fn define_after_label(
         }
     };
     let resolved = call.as_deref().unwrap_or(rhs);
+    let several = takes_several(c, rhs);
+    if several {
+        let retry = c.checkpoint();
+        if let Some(id) = define_with_list_commands(c, name, rhs) {
+            return Ok(id);
+        }
+        c.discard_since(retry);
+    }
     let result = match define_resolved(c, name, resolved) {
         Err(error) => {
             c.discard_since(start);
@@ -1112,12 +1164,9 @@ pub(crate) fn define_after_label(
             }
             c.discard_since(retry);
             let retry = c.checkpoint();
-            if let Some(call) = resolve_list_commands(c, rhs) {
-                if let Ok(output) = define_resolved(c, name, &call) {
-                    if let Some(id) = output {
-                        c.remember_construction_source(id, rhs);
-                    }
-                    return Ok(output);
+            if !several {
+                if let Some(id) = define_with_list_commands(c, name, rhs) {
+                    return Ok(id);
                 }
             }
             c.discard_since(retry);
@@ -1137,6 +1186,16 @@ pub(crate) fn define_after_label(
             }
             let retry = c.checkpoint();
             if let Some(id) = free_variables::define(c, name, rhs) {
+                return Ok(Some(id));
+            }
+            c.discard_since(retry);
+            let retry = c.checkpoint();
+            let lowered = with_argument_work(work_start, || {
+                let call = lower_calls(c, rhs, 0, &[])?;
+                define_resolved(c, name, &call).ok()?
+            });
+            if let Some(id) = lowered.flatten() {
+                c.remember_construction_source(id, rhs);
                 return Ok(Some(id));
             }
             c.discard_since(retry);
@@ -1212,6 +1271,10 @@ pub(crate) fn slider_assignment_value(
     rhs: &str,
 ) -> Option<(Id, f64)> {
     let id = c.id(name).filter(|&id| c.has_slider_bounds(id))?;
+    let rhs = match split_call(rhs) {
+        Some(("$saved", args)) => *args.first()?,
+        _ => rhs,
+    };
     Some((
         id,
         crate::expr::plain_number(rhs).or_else(|| crate::expr::independent_number(c, rhs))?,
@@ -1227,6 +1290,61 @@ fn implicit_multi_output(c: &Construction, rhs: &str) -> bool {
                     .is_some_and(|id| c.kind(id) == Kind::ImplicitCurve)
             })
     })
+}
+
+fn define_with_list_commands(c: &mut Construction, name: &str, rhs: &str) -> Option<Option<Id>> {
+    let call = resolve_list_commands(c, rhs)?;
+    let output = define_resolved(c, name, &call).ok()?;
+    if let Some(id) = output {
+        c.remember_construction_source(id, rhs);
+    }
+    Some(output)
+}
+
+/// For each opening bracket the index of the one that closes it, 0 for every
+/// other token. In one pass: a search from each call of `Line(Line(...))`
+/// would take time with the square of the length. `None` with a bracket that
+/// closes nothing.
+fn closing_brackets(tokens: &[crate::expr::lex::Token]) -> Option<Vec<usize>> {
+    use crate::expr::lex::Tok;
+    let mut closes = vec![0; tokens.len()];
+    let mut opens = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => opens.push(index),
+            Tok::RParen | Tok::RBrace => closes[opens.pop()?] = index,
+            _ => (),
+        }
+    }
+    Some(closes)
+}
+
+/// The tokens of the member of a list that is the call `at..=close` alone,
+/// also as `(Focus(k))` or `+Focus(k)`: `AlgoDependentList` asks the unwrapped
+/// element for the other results. `braces` tells of each bracket that is open
+/// at the call whether it is a brace.
+fn list_member_range(
+    tokens: &[crate::expr::lex::Token],
+    braces: &[bool],
+    at: usize,
+    close: usize,
+) -> Option<(usize, usize)> {
+    use crate::expr::lex::Tok;
+    let (mut first, mut last, mut open) = (at, close, braces.len());
+    loop {
+        let before = &tokens[first.checked_sub(1)?].tok;
+        match (before, &tokens.get(last + 1)?.tok) {
+            (Tok::Plus, _) => first -= 1,
+            (Tok::LParen, Tok::RParen) => {
+                (first, last) = (first - 1, last + 1);
+                open = open.checked_sub(1)?;
+            }
+            (Tok::LBrace | Tok::Comma, Tok::RBrace | Tok::Comma) => {
+                return braces[open.checked_sub(1)?].then_some((first, last));
+            }
+            _ => return None,
+        }
+    }
 }
 
 /// Give a command written as an element of a list literal its own hidden
@@ -1258,13 +1376,16 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
                 if inline(item) {
                     saved_argument(c, item, 0).ok()
                 } else {
-                    Some(item.to_owned())
+                    Some(list_member(c, item, 0, true).unwrap_or_else(|| item.to_owned()))
                 }
             })
             .collect::<Option<Vec<_>>>()?;
         return Some(format!("{{{}}}", members.join(", ")));
     }
     let tokens = tokens(rhs).ok()?;
+    let closes = closing_brackets(&tokens)?;
+    let bound = crate::bound::Bound::of_saved_text(rhs, false);
+    let in_text = joins_text(&tokens);
     let mut result = String::new();
     let mut end = 0;
     let mut braces = Vec::new();
@@ -1272,82 +1393,65 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     while index < tokens.len() {
         let token = &tokens[index];
         match &token.tok {
-            Tok::LParen | Tok::LBrace => braces.push(&token.tok),
+            Tok::LParen => braces.push(false),
+            Tok::LBrace => braces.push(true),
             Tok::RParen | Tok::RBrace => {
                 braces.pop()?;
             }
             Tok::Name { text, call: true }
                 if c.id(text).is_none()
-                    && matches!(braces.last(), Some(Tok::LBrace))
                     && index > 0
-                    && matches!(tokens[index - 1].tok, Tok::LBrace | Tok::Comma) =>
+                    && matches!(
+                        tokens[index - 1].tok,
+                        Tok::LBrace | Tok::Comma | Tok::LParen | Tok::Plus
+                    ) =>
             {
-                let mut depth = 0usize;
-                let close = (index + 1..tokens.len()).find(|&j| {
-                    match tokens[j].tok {
-                        Tok::LParen | Tok::LBrace => depth += 1,
-                        Tok::RParen | Tok::RBrace => depth = depth.saturating_sub(1),
-                        _ => return false,
-                    }
-                    depth == 0
-                })?;
-                let stop = tokens[close].end;
-                if matches!(
-                    tokens.get(close + 1).map(|t| &t.tok),
-                    Some(Tok::Comma | Tok::RBrace)
-                ) {
-                    let start = c.checkpoint();
-                    if matches!(tokens[index - 1].tok, Tok::LBrace)
-                        && matches!(tokens[close + 1].tok, Tok::RBrace)
-                    {
-                        if let Some(points) =
-                            analysis::live_inequality_vertices(c, &rhs[token.start..stop])
-                        {
-                            result.push_str(&rhs[end..tokens[index - 1].start]);
-                            result.push_str(&points);
-                            end = tokens[close + 1].end;
-                            index = close + 1;
-                            continue;
-                        }
-                        c.discard_since(start.clone());
-                    }
-                    if let Some(points) = analysis::list_points(c, &rhs[token.start..stop]) {
+                let close = *closes.get(index + 1).filter(|&&close| close > index)?;
+                let member = &rhs[token.start..tokens[close].end];
+                let Some((first, last)) = list_member_range(&tokens, &braces, index, close) else {
+                    // An operator after the command takes its first result only.
+                    // Not deeper than `saved_argument` goes: each level tries
+                    // the levels inside it.
+                    let operand = braces.len() < 32
+                        && braces.last() == Some(&true)
+                        && matches!(tokens[index - 1].tok, Tok::LBrace | Tok::Comma)
+                        && !matches!(tokens.get(close + 1)?.tok, Tok::LParen)
+                        && !reads_local(&bound, rhs, member);
+                    let first = operand.then(|| list_member(c, member, 0, false)).flatten();
+                    if let Some(first) = first {
                         result.push_str(&rhs[end..token.start]);
+                        result.push_str(&first);
+                        end = tokens[close].end;
+                        index = close;
+                    }
+                    index += 1;
+                    continue;
+                };
+                let (from, to) = (tokens[first].start, tokens[last].end);
+                let start = c.checkpoint();
+                if matches!(tokens[first - 1].tok, Tok::LBrace)
+                    && matches!(tokens[last + 1].tok, Tok::RBrace)
+                {
+                    if let Some(points) = analysis::live_inequality_vertices(c, member) {
+                        result.push_str(&rhs[end..tokens[first - 1].start]);
                         result.push_str(&points);
-                        end = stop;
+                        end = tokens[last + 1].end;
                         index = close + 1;
                         continue;
                     }
-                    c.discard_since(start);
+                    c.discard_since(start.clone());
                 }
-                let start = c.checkpoint();
-                let hidden = saved_argument(c, &rhs[token.start..stop], 0).ok();
-                let made = hidden
-                    .as_ref()
-                    .and_then(|label| c.id(label))
-                    .is_some_and(|id| {
-                        matches!(
-                            c.kind(id),
-                            Kind::Line
-                                | Kind::Ray
-                                | Kind::Circle
-                                | Kind::Conic
-                                | Kind::Arc
-                                | Kind::Sector
-                                | Kind::PieChart
-                        ) || (text == "$frozenLocus" && c.kind(id) == Kind::Locus)
-                            || (text == "ParseToFunction"
-                                && matches!(c.kind(id), Kind::Function | Kind::FunctionNVar))
-                            || (text == "Function" && c.kind(id) == Kind::Function)
-                            || (text == "Iteration"
-                                && matches!(c.kind(id), Kind::Point | Kind::Vector | Kind::Segment))
-                    });
-                if made {
-                    result.push_str(&rhs[end..token.start]);
-                    result.push_str(hidden.as_deref()?);
-                    end = stop;
-                } else {
+                let mut results = analysis::list_points(c, member);
+                if results.is_none() {
                     c.discard_since(start);
+                    if !reads_local(&bound, rhs, member) {
+                        results = list_member(c, member, 0, !in_text);
+                    }
+                }
+                if let Some(results) = results {
+                    result.push_str(&rhs[end..from]);
+                    result.push_str(&results);
+                    end = to;
                 }
                 index = close + 1;
                 continue;
@@ -1361,6 +1465,86 @@ fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
     }
     result.push_str(&rhs[end..]);
     Some(result)
+}
+
+/// The hidden objects that stand in a list for its member `source`, a command.
+/// `None` for one that the evaluator takes in place. `all`: every result of it.
+fn list_member(c: &mut Construction, source: &str, depth: usize, all: bool) -> Option<String> {
+    // The reference takes these too: `{Slider(1, 2)}` holds the slider.
+    let refused = ["Slider", "Checkbox", "Button", "InputBox"];
+    if split_call(source).is_some_and(|(command, _)| refused.contains(&command)) {
+        return None;
+    }
+    let start = c.checkpoint();
+    let results = first_result(c, source, all);
+    if results.is_some() {
+        return results;
+    }
+    let taken = crate::expr::parse_text(c, source).is_some_and(|parsed| {
+        !matches!(
+            parsed.tys[parsed.root as usize],
+            crate::expr::Ty::Object | crate::expr::Ty::Function
+        )
+    });
+    if taken {
+        return None;
+    }
+    let results = lower_argument(c, source, depth, all).ok();
+    if results.is_none() {
+        c.discard_since(start);
+    }
+    results
+}
+
+/// Whether the evaluator can take `source`, a list or a command of one, with
+/// only the first result of a member that has several. Read off the text: a
+/// trial of each member would double the time with each list inside a list.
+fn takes_several(c: &Construction, source: &str) -> bool {
+    if !source.contains('{') {
+        return false;
+    }
+    let Some(members) = split_list_literal(source) else {
+        let Some((_, args)) = split_call(source) else {
+            return false;
+        };
+        let bound = crate::bound::Bound::of_saved_text(source, false);
+        return args
+            .into_iter()
+            .any(|arg| !reads_local(&bound, source, arg) && takes_several(c, arg));
+    };
+    let kind = |source: &str| c.id(source).map(|id| c.kind(id));
+    members.into_iter().any(|member| {
+        let member = ungroup(member.trim_start_matches(['+', ' ']));
+        match split_call(member) {
+            Some(("Intersect", args)) => {
+                let line = |arg| matches!(kind(arg), Some(Kind::Line | Kind::Ray | Kind::Segment));
+                !args.into_iter().all(line)
+            }
+            Some(("Angle" | "Vertex", args)) => {
+                matches!(args.as_slice(), [arg] if kind(arg).is_none_or(|kind| {
+                    !matches!(kind, Kind::Point | Kind::Vector | Kind::Number | Kind::Angle)
+                }))
+            }
+            _ => false,
+        }
+    })
+}
+
+/// `AlgoDependentList.compute`: of several results of a member of a list the
+/// first, also an undefined one, and the defined others.
+// shortcut: counted once, when the list is made, until the list is counted anew.
+fn list_results(c: &Construction, labels: &str) -> String {
+    let defined = |label: &str| {
+        c.id(label)
+            .is_some_and(|id| c.stored_value(id).is_defined())
+    };
+    let mut kept = Vec::new();
+    for label in labels.split(", ") {
+        if kept.is_empty() || defined(label) {
+            kept.push(label);
+        }
+    }
+    kept.join(", ")
 }
 
 /// Give nested commands their own hidden object when Defined or a
@@ -1399,7 +1583,7 @@ fn resolve_nested_object_arguments(
         }
         let start = tokens[index + 1].end;
         let stop = tokens[close].start;
-        if matches!(text.as_str(), "Integral" | "NIntegral" | "IntegralBetween") {
+        if is_integral(text) {
             if scoped {
                 // The walk binds local variables before lowering the body.
                 continue;
@@ -1456,6 +1640,169 @@ fn resolve_nested_object_arguments(
     Some(result)
 }
 
+/// Whether the tokens are a text that joins others (`"a" + {Focus(k)}`), which
+/// writes a list with the first result of each member.
+fn joins_text(tokens: &[crate::expr::lex::Token]) -> bool {
+    use crate::expr::lex::Tok;
+    let mut depth = 0;
+    tokens.iter().any(|token| {
+        match token.tok {
+            Tok::LParen | Tok::LBrace => depth += 1,
+            Tok::RParen | Tok::RBrace => depth -= 1,
+            _ => (),
+        }
+        depth == 0 && matches!(token.tok, Tok::Text(_))
+    })
+}
+
+/// `Command.evaluate`: puts hidden objects in the place of the calls in a
+/// formula or a text that the evaluator of expressions does not take
+/// (`Area(Polygon(A, B, C)) / 2`, `"d " + Line(A, B)`). `None` without one.
+/// `variables` are those of the function whose body `source` is.
+fn lower_calls(
+    c: &mut Construction,
+    source: &str,
+    depth: usize,
+    variables: &[&str],
+) -> Option<String> {
+    use crate::expr::lex::{tokens, Tok};
+    let tokens = tokens(source).ok()?;
+    let closes = closing_brackets(&tokens)?;
+    let bound = crate::bound::Bound::of_saved_text(source, false);
+    // The value of a function reads no lists.
+    let names = |name: &str| {
+        let mut toks = tokens.iter().map(|token| &token.tok);
+        toks.any(|tok| matches!(tok, Tok::Name { text, call: false } if text == name))
+    };
+    let body = !variables.is_empty() || names("x") || names("y");
+    // `f + Determinant(M)` is a function too.
+    let reads_no_list = body
+        || tokens.iter().any(|token| {
+            matches!(&token.tok, Tok::Name { text, call: false }
+                if c.id(text).is_some_and(|id| c.kind(id) == Kind::Function))
+        });
+    // A command has a function in the place of `x` (`Derivative(x^3) + 1`);
+    // another variable has no meaning in it.
+    let names_variable = |call: &str| {
+        crate::expr::expression_names(call)
+            .into_iter()
+            .any(|name| !matches!(name, "x" | "y") && variables.contains(&name))
+    };
+    let in_text = joins_text(&tokens);
+    let mut result = String::new();
+    let mut in_list = Vec::new();
+    let (mut end, mut index, mut failed) = (0, 0, 0);
+    while index < tokens.len() {
+        let at = index;
+        match tokens[at].tok {
+            Tok::LParen => in_list.push(false),
+            Tok::LBrace => in_list.push(true),
+            Tok::RParen | Tok::RBrace => _ = in_list.pop(),
+            _ => (),
+        }
+        index += 1;
+        let Tok::Name { text, call: true } = &tokens[at].tok else {
+            continue;
+        };
+        let object = c.id(text);
+        if object.is_some_and(|id| !body || c.kind(id) != Kind::List)
+            || crate::expr::is_function_name(text)
+                && !(reads_no_list && is_command_name(text) || is_integral(text))
+        {
+            continue;
+        }
+        let close = *closes.get(at + 1).filter(|&&close| close > at)?;
+        let start = tokens[at].start;
+        let call = &source[start..tokens[close].end];
+        if reads_local(&bound, source, call) || names_variable(call) || call == source {
+            continue;
+        }
+        let before = at.checked_sub(1).map(|i| &tokens[i].tok);
+        let after = tokens.get(close + 1).map(|token| &token.tok);
+        // A list takes all results of a command.
+        let member = list_member_range(&tokens, &in_list, at, close);
+        if !crate::expr::reserve_work(tokens.len() as u64) {
+            return None;
+        }
+        // The evaluator takes `Segment(A, B)` and `Midpoint(A, B)` alone, but
+        // not in `Segment(A, B) / 2` and `Midpoint(A, B) ∈ g`.
+        let taken = || {
+            crate::expr::parse_text(c, call).is_some_and(|parsed| {
+                !matches!(parsed.tys[parsed.root as usize], crate::expr::Ty::Object)
+                    && !(reads_no_list && crate::expr::reads_other_list(&parsed))
+            })
+        };
+        let tested = [before, after].contains(&Some(&Tok::Element));
+        if let Some((first, last)) = member {
+            if let Some(results) = list_member(c, call, depth + 1, !in_text) {
+                result.push_str(&source[end..tokens[first].start]);
+                result.push_str(&results);
+                end = tokens[last].end;
+            }
+            index = close + 1;
+            continue;
+        }
+        if !tested && taken() {
+            index = close + 1;
+            continue;
+        }
+        match saved_argument(c, call, depth + 1) {
+            Ok(label) => {
+                result.push_str(&source[end..start]);
+                result.push_str(&label);
+                if body && !in_text && c.id(&label).is_some_and(|id| c.kind(id) == Kind::Function) {
+                    let variable = match variables {
+                        [variable] => variable,
+                        [] if !names("y") => "x",
+                        _ => return None,
+                    };
+                    result.push_str(&format!("({variable})"));
+                }
+                // `Derivative(f)(2)` is a product.
+                if matches!(after, Some(Tok::LParen)) {
+                    result.push_str(" * ");
+                }
+                end = tokens[close].end;
+                index = close + 1;
+            }
+            // Entered at the outer level only, or the time doubles with each
+            // command inside a command.
+            Err(_) if depth == 0 && failed < 32 => failed += 1,
+            Err(_) => return None,
+        }
+    }
+    if end == 0 {
+        return None;
+    }
+    result.push_str(&source[end..]);
+    Some(result)
+}
+
+/// Whether `part` of `source` names the variable of a command around it
+/// (`Sequence(k + 1, k, 1, 3)`): no object of the construction then.
+fn reads_local(bound: &crate::bound::Bound, source: &str, part: &str) -> bool {
+    let at = part.as_ptr() as usize - source.as_ptr() as usize;
+    !bound.is_empty()
+        && crate::expr::expression_names(part)
+            .into_iter()
+            .any(|name| bound.binds(name, at))
+}
+
+fn is_integral(command: &str) -> bool {
+    matches!(command, "Integral" | "NIntegral" | "IntegralBetween")
+}
+
+/// Whether `source` has a call of a command.
+fn has_command(c: &Construction, source: &str) -> bool {
+    use crate::expr::lex::{tokens, Tok};
+    tokens(source).is_ok_and(|tokens| {
+        tokens.iter().any(|token| {
+            matches!(&token.tok, Tok::Name { text, call: true }
+                if c.id(text).is_none() && !crate::expr::is_function_name(text))
+        })
+    })
+}
+
 /// `CommandProcessor.resArgs`: every operand that names no object is
 /// evaluated to an anonymous object before the command checks the kinds
 /// (`Segment(A + A, (2, 2))`, `Circle(A, a + b)`, `Polygon(A, B, n + 1)`).
@@ -1484,7 +1831,7 @@ fn define_from_arguments(
     let from = c.len();
     let before = c.checkpoint();
     let retried = with_argument_work(work_start, || {
-        let (call, operands) = match evaluate_arguments(c, rhs) {
+        let (call, operands) = match evaluate_arguments(c, rhs, 0) {
             Ok(Some(evaluated)) => evaluated,
             failed => {
                 c.discard_since(before);
@@ -1492,6 +1839,9 @@ fn define_from_arguments(
             }
         };
         let defined = match define_geometry(c, name, &call) {
+            Err(error) if split_call(&call).is_some_and(|(command, _)| is_integral(command)) => {
+                crate::algo::calculus::exec(c, name, &call).unwrap_or(Err(error))
+            }
             // `IndexOf(Circle(A, 2), {c, d})`: a command of the expressions
             // reads the anonymous objects
             Err(error)
@@ -1609,11 +1959,7 @@ fn define_walk(
         "Zip" if args.len() >= 3 && args.len() % 2 == 1 => true,
         _ => return None,
     };
-    if split_call(args[0]).is_none()
-        && !crate::expr::expression_names(args[0])
-            .iter()
-            .any(|name| matches!(*name, "Integral" | "NIntegral" | "IntegralBetween"))
-    {
+    if split_call(args[0]).is_none() && !has_command(c, args[0]) {
         return None;
     }
     let names: Vec<&str> = args[1..].iter().step_by(2).copied().collect();
@@ -1699,7 +2045,9 @@ fn define_iteration_walk(
     args: &[&str],
     depth: usize,
 ) -> Option<Result<Id, String>> {
-    split_call(args[0])?;
+    if split_call(args[0]).is_none() && !has_command(c, args[0]) {
+        return None;
+    }
     let names = &args[1..args.len() - 2];
     let plain = |n: &str| {
         crate::expr::lex::tokens(n).is_ok_and(|t| {
@@ -1731,13 +2079,29 @@ fn define_iteration_walk(
         let mut hidden = Vec::new();
         for j in 0..names.len() {
             // the variable starts as a copy of a seed and takes its kind
-            let var = object(c, &format!("Element({seeds_label}, {})", j + 1))?;
+            let start = c.checkpoint();
+            let mut var = object(c, &format!("Element({seeds_label}, {})", j + 1))?;
+            if c.kind(var) == Kind::Number {
+                // An expression has its last result next to the value, which
+                // the walk does not set.
+                let value = c.number(var).unwrap_or(f64::NAN);
+                c.discard_since(start);
+                let label = format!("\0walk{}", c.len());
+                var = c
+                    .add(&label, Def::Number(value))
+                    .map_err(|e| e.to_string())?;
+            }
             hidden.push(c.label(var).to_owned());
             ids.push(var);
         }
         let expression = rename_names(args[0], names, &hidden)?;
         ids[0] = match object(c, &expression) {
             Ok(id) => id,
+            // a second try of a formula would double the time with each
+            // iteration inside an iteration
+            Err(error) if !split_call(&expression).is_some_and(|(name, _)| is_identifier(name)) => {
+                return Err(error);
+            }
             // a hidden object of its own, as a typed command is; its label
             // must not be one the command gives its own hidden inputs
             Err(error) => {
@@ -1869,11 +2233,13 @@ type Operands = Vec<(String, String)>;
 fn evaluate_arguments(
     c: &mut Construction,
     rhs: &str,
+    depth: usize,
 ) -> Result<Option<(String, Operands)>, String> {
     let (command, args) = split_call(rhs).ok_or_else(|| format!("cannot understand `{rhs}`"))?;
     if !is_identifier(command) || command.starts_with('$') {
         return Ok(None);
     }
+    let bound = crate::bound::Bound::of_saved_text(rhs, false);
     let mut call = String::with_capacity(rhs.len() + 8);
     let mut operands = Vec::new();
     call.push_str(command);
@@ -1886,7 +2252,10 @@ fn evaluate_arguments(
             call.push_str(arg);
             continue;
         }
-        let label = saved_argument(c, arg, 0)?;
+        if reads_local(&bound, rhs, arg) {
+            return Ok(None);
+        }
+        let label = saved_argument(c, arg, depth)?;
         operands.push((label.clone(), arg.to_string()));
         call.push_str(&label);
     }
@@ -2131,14 +2500,20 @@ pub(crate) fn saved_argument(
         return Ok(c.label(id).to_owned());
     }
     let start = c.checkpoint();
-    let result = lower_argument(c, source, depth);
+    let result = lower_argument(c, source, depth, false);
     if result.is_err() {
         c.discard_since(start);
     }
     result
 }
 
-fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<String, String> {
+/// `all`: the results that a list takes, not only the first.
+fn lower_argument(
+    c: &mut Construction,
+    source: &str,
+    depth: usize,
+    all: bool,
+) -> Result<String, String> {
     let start = c.checkpoint();
     crate::spreadsheet::prepare(c, source, None)?;
     let label = format!("\0arg{}", c.len());
@@ -2156,7 +2531,9 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     {
         return crate::expr::equation::define(c, &label, source).map(|_| label);
     }
-    let call = split_call(source);
+    // `x^2 + y^2 = y(P)` is an equation that ends with a call.
+    let call = split_call(source)
+        .filter(|(command, _)| !crate::expr::equation::has_equation_separator(command));
     if frozen_command(source).is_some() {
         return define_frozen(c, &label, source).map(|_| label);
     }
@@ -2175,13 +2552,22 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     }
     if matches!(
         call.as_ref(),
-        Some(("Integral" | "NIntegral" | "IntegralBetween", args)) if args.len() >= 3
+        Some((command, args)) if is_integral(command) && args.len() >= 3
     ) {
+        let integral = |c: &mut Construction, source: &str| -> Result<String, String> {
+            let label = format!("\0arg{}", c.len());
+            crate::algo::calculus::exec(c, &label, source)
+                .ok_or("invalid integral arguments")?
+                .and_then(|id| id.map(|_| label).ok_or("the integral has no output".into()))
+        };
         let lowered = resolve_geometry_arguments(c, source);
-        let label = format!("\0arg{}", c.len());
-        return crate::algo::calculus::exec(c, &label, lowered.as_deref().unwrap_or(source))
-            .ok_or("invalid integral arguments")?
-            .and_then(|id| id.map(|_| label).ok_or("the integral has no output".into()));
+        return integral(c, lowered.as_deref().unwrap_or(source)).or_else(|error| {
+            c.discard_since(start);
+            let Ok(Some((call, _))) = evaluate_arguments(c, source, depth + 1) else {
+                return Err(error);
+            };
+            integral(c, &call)
+        });
     }
     if let Some(("Polygon", args)) = &call {
         // An intersection at the first vertex may itself allocate argN
@@ -2205,10 +2591,16 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     }
     let optimize = matches!(call.as_ref(), Some(("Maximize" | "Minimize", _)));
     let vector = matches!(call.as_ref(), Some(("Vector", _)));
-    if !optimize && !vector && crate::expr::define_saved_argument(c, &label, source).is_ok() {
+    if !optimize
+        && !vector
+        && !takes_several(c, source)
+        && crate::expr::define_saved_argument(c, &label, source).is_ok()
+    {
         return Ok(label);
     }
-    if source.contains("Integral") {
+    // At the outer level only, or the time doubles with each integral inside
+    // an integral.
+    if depth == 0 && source.contains("Integral") {
         let retry = c.checkpoint();
         if let Some(lowered) = resolve_nested_object_arguments(c, source, depth) {
             let label = format!("\0arg{}", c.len());
@@ -2220,32 +2612,62 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         c.discard_since(retry);
     }
     // the walk makes hidden objects first, so its label comes last
-    if let Some(Ok(id)) = define_walk(c, None, source, depth) {
-        return Ok(c.label(id).to_owned());
+    if let Some(walk) = define_walk(c, None, source, depth) {
+        // Its operands failed once; a second try of them would double the
+        // time with each walk inside a walk.
+        return walk.map(|id| c.label(id).to_owned());
     }
+    // `k + Area(q)` is no call of a command `k + Area`.
+    let call = call.filter(|(command, _)| is_identifier(command) || command.starts_with('$'));
     let Some((command, args)) = call else {
-        if !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok() {
-            return crate::expr::equation::define(c, &label, source).map(|_| label);
-        }
+        let equation =
+            !source.starts_with('"') && crate::expr::equation::split_equation(source).is_ok();
+        let error = match equation.then(|| crate::expr::equation::define(c, &label, source)) {
+            Some(Ok(_)) => return Ok(label),
+            Some(Err(error)) => error,
+            None => format!("cannot evaluate command input `{source}`"),
+        };
         // A list with members that commands make (`{Segment(A, B), ...}`).
         if let Some(items) = split_list_literal(source) {
             let members = items
                 .into_iter()
-                .map(|item| saved_argument(c, item, depth + 1))
+                .map(|item| {
+                    if let Some(id) = c.resolve_label(item) {
+                        return Ok(c.label(id).to_owned());
+                    }
+                    let item = ungroup(item.trim_start_matches(['+', ' ']));
+                    match first_result(c, item, true) {
+                        Some(results) => Ok(results),
+                        None => lower_argument(c, item, depth + 1, true),
+                    }
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             let label = format!("\0arg{}", c.len());
             let list = format!("{{{}}}", members.join(", "));
             return crate::expr::define_saved_argument(c, &label, &list).map(|_| label);
         }
-        return Err(format!("cannot evaluate command input `{source}`"));
+        c.discard_since(start);
+        let lowered = lower_calls(c, source, depth.max(1), &[]).ok_or(error)?;
+        let label = format!("\0arg{}", c.len());
+        let id = if equation {
+            crate::expr::equation::define(c, &label, &lowered)?
+        } else {
+            crate::expr::define_saved_argument(c, &label, &lowered)?
+        };
+        c.remember_construction_source(id, source);
+        return Ok(label);
     };
+    let bound = crate::bound::Bound::of_saved_text(source, false);
     let mut sources = Vec::new();
     let args = args
         .into_iter()
         .map(|arg| -> Result<String, String> {
-            if !optimize && crate::expr::plain_number(arg).is_some() {
+            if arg.is_empty() || !optimize && crate::expr::plain_number(arg).is_some() {
                 Ok(arg.to_owned())
             } else {
+                if c.id(arg).is_none() && reads_local(&bound, source, arg) {
+                    return Err(format!("cannot evaluate command input `{arg}`"));
+                }
                 let label = saved_argument(c, arg, depth + 1)?;
                 sources.push((label.clone(), arg.to_owned()));
                 Ok(label)
@@ -2257,33 +2679,96 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
             return Ok(arg.clone());
         }
     }
+    let call = format!("{command}({})", args.join(", "));
+    if let Some(first) = first_result(c, &call, all) {
+        return Ok(first);
+    }
     let first_output = c.len();
-    let label = format!("\0arg{first_output}");
-    if command == "Intersect" {
-        let operands: Vec<_> = args.iter().map(String::as_str).collect();
-        if let Some(outputs) = intersect::parse_multi(c, command, &operands) {
-            // `Command.evaluate` uses the first output before a coordinate
-            // accessor or another command reads the nested result.
-            let first = outputs.first().ok_or("the intersection has no output")?;
-            c.add(&label, *first).map_err(|error| error.to_string())?;
-            return Ok(label);
+    // The command can make hidden objects with names of the kind `\0arg` itself.
+    let label = format!("\0nested{first_output}");
+    let id = define_after_label(c, &label, &call)
+        .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
+    // The reference makes its copies by name and fails without one, or
+    // gives another polygon.
+    let ties = command == "RigidPolygon";
+    // A command that numbers its results gives no object the label.
+    let Some(id) = c.id(&label).or(id).filter(|_| !ties) else {
+        c.discard_since(start);
+        return Err(format!("nested `{command}` must produce a single object"));
+    };
+    // `Construction.setSuppressLabelCreation`: the other objects of the command
+    // (the endpoint of `Segment(A, 3)`, the vertices of `Translate(q, v)`)
+    // have no labels, now or later.
+    let kind = c.kind(id);
+    let (mut outputs, mut labels) = (Vec::new(), Vec::new());
+    for output in (first_output..c.len()).map(Id) {
+        c.clear_output_label(output);
+        if !c.label(output).starts_with('\0') {
+            outputs.push(output);
+            labels.push(format!("\0unnamed{}", output.index()));
         }
     }
-    let id = define_after_label(c, &label, &format!("{command}({})", args.join(", ")))
-        .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
-    // one output, last: what the command made before it is anonymous
-    // (`Point(g, 0.25)` makes the parameter)
-    let single = id.is_some_and(|id| {
-        c.label(id) == label
-            && id.index() + 1 == c.len()
-            && (first_output..id.index()).all(|i| c.label(Id(i)).starts_with('\0'))
-    });
-    if single {
-        Ok(label)
-    } else {
-        c.discard_since(start);
-        Err(format!("nested `{command}` must produce a single object"))
+    let labels: Vec<_> = labels.iter().map(String::as_str).collect();
+    c.relabel_outputs(&outputs, &labels);
+    if kind == Kind::Locus {
+        // The value of a locus is its command.
+        c.remember_construction_source(id, source);
     }
+    // `AlgoElement.hasSingleOutputType`
+    if all && outputs.contains(&id) && outputs.iter().all(|&id| c.kind(id) == kind) {
+        return Ok(list_results(c, &labels.join(", ")));
+    }
+    Ok(c.label(id).to_owned())
+}
+
+/// `Command.evaluate`: the first of the results of a command with several, also
+/// when it is undefined, takes the place of the nested command; `all` gives
+/// what a list takes of them. Nothing stays behind when `call` is no such
+/// command.
+fn first_result(c: &mut Construction, call: &str, all: bool) -> Option<String> {
+    let start = c.checkpoint();
+    let (command, args) = split_call(call)?;
+    if let Some((polygon, outputs)) =
+        crate::algo::polygon::polygon_output_source(c, command, &args).filter(|_| all)
+    {
+        let count = outputs.count(c, polygon) as u32;
+        let defs = (0..count).map(|k| outputs.slot(polygon, k)).collect();
+        return analysis::hidden_points(c, defs).map(|results| list_results(c, &results));
+    }
+    if all && analysis::is_analysis(command) {
+        if let Some(points) = analysis::list_points(c, call) {
+            return Some(points);
+        }
+        c.discard_since(start.clone());
+    }
+    let first = if !all && analysis::is_analysis(command) {
+        analysis::first_point(c, call)
+    } else {
+        let mut defs = with_second_tangent(parse_multi(c, call)?.ok()?);
+        // `AlgoElement.hasSingleOutputType`
+        let several = all && defs.iter().all(|def| def.kind() == defs[0].kind());
+        // The lines of a pair of tangents keep their places while dragging.
+        if !several && !defs.first().is_some_and(is_tangent) {
+            defs.truncate(1);
+        }
+        let first = format!("\0arg{}", c.len());
+        let results = analysis::hidden_points(c, defs);
+        results.map(|results| {
+            if all {
+                list_results(c, &results)
+            } else {
+                first
+            }
+        })
+    };
+    if first.is_none() {
+        c.discard_since(start);
+    }
+    first
+}
+
+fn is_tangent(def: &Def) -> bool {
+    crate::algo::intersect::tangent_state::TangentDef::of(*def).is_some()
 }
 
 /// The value a text or a text expression has now.
@@ -2531,6 +3016,11 @@ fn define_geometry(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     }
     if let Some(result) = intersect::exec_selected(c, name, rhs) {
         return result;
+    }
+    if let Some(("LocusEquation" | "Envelope", _)) = split_call(rhs) {
+        if let Some(result) = crate::expr::equation::implicit::command(c, name, rhs) {
+            return result.map(Some);
+        }
     }
     if let Some(result) = define_vector_call(c, name, rhs) {
         return result;
@@ -3260,29 +3750,49 @@ fn inline_polygon(
     args: &[&str],
     depth: usize,
 ) -> Result<Id, String> {
+    const EXPECTED: &str = "expected points or two points and a vertex count";
+    if let [list] = args {
+        let list = saved_argument(c, list, depth + 1)?;
+        let list = c.id(&list).filter(|&id| c.kind(id) == Kind::List);
+        let polygon = crate::algo::polygon::PolygonDef::PolygonFromList(list.ok_or(EXPECTED)?);
+        return c
+            .add(label, Def::Polygon(polygon))
+            .map_err(|err| err.to_string());
+    }
     let mut points = Vec::with_capacity(args.len());
+    let mut count = None;
     for token in args {
+        let point = format!("\0polypoint{}", c.len());
         if let Some(id) = c.id(token).filter(|&id| c.kind(id) == Kind::Point) {
             points.push(id);
-        } else if matches!(split_call(token), Some(("Intersect", _))) {
-            // Nested commands contribute their first output as a vertex.
-            let operand = saved_argument(c, token, depth + 1)?;
-            let id = c
-                .id(&operand)
-                .filter(|&id| c.kind(id) == Kind::Point)
-                .ok_or("expected an intersection point")?;
-            points.push(id);
+        } else if !matches!(split_call(token), Some(("Intersect", _)))
+            && crate::expr::argument_object(c, token, &point, Kind::Point)
+        {
+            points.push(c.id(&point).unwrap());
         } else {
-            let point = format!("\0polypoint{}", c.len());
-            if crate::expr::argument_object(c, token, &point, Kind::Point) {
-                points.push(c.id(&point).unwrap());
-            } else {
-                break;
+            let last = points.len() == 2 && args.len() == 3;
+            let number = last.then(|| crate::algo::polygon::count_arg(c, token));
+            if let Some(Ok(number)) = number {
+                count = Some(number);
+                continue;
+            }
+            // Nested commands contribute their first output as a vertex.
+            let operand = saved_argument(c, token, depth + 1).ok();
+            match operand.and_then(|operand| c.id(&operand)) {
+                Some(id) if c.kind(id) == Kind::Point => points.push(id),
+                Some(id) if last && c.kind(id).is_number() => {
+                    count = Some(crate::algo::polygon::Count::Object(id));
+                }
+                _ => {
+                    return Err(match number {
+                        Some(Err(error)) => error,
+                        _ => EXPECTED.into(),
+                    });
+                }
             }
         }
     }
-    let polygon = if points.len() == 2 && args.len() == 3 {
-        let n = crate::algo::polygon::count_arg(c, args[2])?;
+    let polygon = if let Some(n) = count {
         c.add(
             label,
             Def::Polygon(crate::algo::polygon::PolygonDef::Regular {
@@ -3296,7 +3806,7 @@ fn inline_polygon(
             Def::Polygon(crate::algo::polygon::PolygonDef::Polygon(list))
         })
     } else {
-        return Err("expected points or two points and a vertex count".into());
+        return Err(EXPECTED.into());
     };
     polygon.map_err(|err| err.to_string())
 }
@@ -4564,7 +5074,7 @@ fn define_outputs(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Opt
         let from = c.len();
         let before = c.checkpoint();
         let retried = with_argument_work(work_start, || {
-            let (call, operands) = match evaluate_arguments(c, rhs) {
+            let (call, operands) = match evaluate_arguments(c, rhs, 0) {
                 Ok(Some(evaluated)) => evaluated,
                 failed => return nested_error(c, failed, rhs).map(Err),
             };

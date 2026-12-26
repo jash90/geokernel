@@ -1,6 +1,6 @@
 //! The files `ExportImage` writes are read back.
 
-use crate::draw::charts::pixel_tests::{self, differences, RECORDED, SIZE};
+use crate::draw::charts::pixel_tests::{self, differences, SIZE};
 use crate::headless::{Headless, Profile};
 use geo_app_core::app::App;
 use geo_app_core::geom::{Point, Rect};
@@ -314,12 +314,9 @@ const NOT_IN_A_FILE: [&str; 10] = [
 #[test]
 fn charts_have_the_recorded_colours_in_an_svg_file() {
     let mut found = Vec::new();
-    for case in RECORDED.split("\nfile ").skip(1) {
-        // a checkout on Windows ends the lines with "\r\n", and `lines` keeps
-        // the "\r" of a last line
-        let mut lines = case.lines().map(str::trim_end);
-        let name = lines.next().unwrap();
+    for (name, lines) in pixel_tests::recorded_pixels() {
         let recorded: Vec<&str> = lines
+            .into_iter()
             .filter(|line| !NOT_IN_A_FILE.iter().any(|end| line.ends_with(end)))
             .collect();
         let (mut app, request) = chart_view(pixel_tests::open(name));

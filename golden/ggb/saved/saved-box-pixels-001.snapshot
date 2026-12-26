@@ -1,0 +1,42 @@
+{
+  "schema": 2,
+  "id": "saved-box-pixels-001",
+  "script": [
+    "a = 5",
+    "u = ?",
+    "s0 = InputBox(a)",
+    "s1 = InputBox(a)",
+    "s2 = InputBox(a)",
+    "s3 = InputBox(a)",
+    "s4 = InputBox(a)",
+    "s5 = InputBox(a)",
+    "s6 = InputBox(a)",
+    "s7 = InputBox(a)",
+    "s8 = InputBox(a)",
+    "s9 = InputBox(a)",
+    "s10 = InputBox(u)",
+    "s11 = InputBox(u)",
+    "s12 = InputBox(u)",
+    "s13 = InputBox(a)",
+    "s14 = InputBox(a)"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 5.0 },
+    "u": { "type": "number", "defined": false },
+    "s0": { "type": "TextField", "defined": true },
+    "s1": { "type": "TextField", "defined": true },
+    "s2": { "type": "TextField", "defined": true },
+    "s3": { "type": "TextField", "defined": true },
+    "s4": { "type": "TextField", "defined": true },
+    "s5": { "type": "TextField", "defined": true },
+    "s6": { "type": "TextField", "defined": true },
+    "s7": { "type": "TextField", "defined": true },
+    "s8": { "type": "TextField", "defined": true },
+    "s9": { "type": "TextField", "defined": true },
+    "s10": { "type": "TextField", "defined": true },
+    "s11": { "type": "TextField", "defined": true },
+    "s12": { "type": "TextField", "defined": true },
+    "s13": { "type": "TextField", "defined": true },
+    "s14": { "type": "TextField", "defined": true }
+  }
+}

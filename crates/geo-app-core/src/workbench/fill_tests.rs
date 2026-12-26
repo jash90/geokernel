@@ -940,3 +940,45 @@ fn application_widget_icon_paths_survive_archive_reload() {
     let look = crate::widget::Look::of(native.construction(), None, b);
     assert_eq!(look.picture_size, Some([24, 24]));
 }
+
+/// The hit area follows the filling and the thickness through undo and redo,
+/// the thickness also through a saved file.
+#[test]
+fn the_hit_area_follows_the_filling_and_the_thickness() {
+    let mut wb =
+        Workbench::from_script("q = Polygon((0, 0), (3, 0), (1, 2))\nk = Circle((0, 0), 2)")
+            .unwrap();
+    wb.set_scripts_allowed(true);
+    // whether the inside of `q` is hit, and `k` from 6 px outside
+    let hits = |wb: &Workbench| {
+        let t = geo_kernel::svg::View {
+            xmin: -4.0,
+            ymin: -4.0,
+            xmax: 4.0,
+            ymax: 4.0,
+        };
+        let t = crate::interact::ViewTransform::new(t, 400.0, 400.0);
+        let hit = |label: &str, x, y| {
+            let id = wb.construction.id(label).unwrap();
+            let p = t.world_to_screen(x, y);
+            hit::hit(&wb.construction, id, &t, p, 3.0, &hit::Reach::square(3.0)).is_some()
+        };
+        (hit("q", 1.3, 0.8), hit("k", 0.0, 2.12))
+    };
+    assert_eq!(hits(&wb), (true, false));
+    wb.run_command("SetFilling(q, 0)").unwrap();
+    wb.run_command("SetLineThickness(k, 13)").unwrap();
+    assert_eq!(hits(&wb), (false, true));
+    assert!(wb.undo());
+    assert!(wb.undo());
+    assert_eq!(hits(&wb), (true, false));
+    assert!(wb.redo());
+    assert!(wb.redo());
+    assert_eq!(hits(&wb), (false, true));
+    let mut again = Workbench::default();
+    again
+        .load_bytes(&wb.export_ggb(None).unwrap(), "file.ggb")
+        .unwrap();
+    // `load_bytes` does not hand the hit test the opacity of a polygon
+    assert!(hits(&again).1);
+}

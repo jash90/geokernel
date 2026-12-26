@@ -381,6 +381,9 @@ fn escape_percent(value: String) -> String {
 #[derive(Clone, Copy)]
 struct Format {
     latex: bool,
+    /// The formula of an input box
+    /// (`deriveWithOmittedSpaceInCoefficientProducts`).
+    input_box: bool,
     simplify_coefficients: bool,
     /// Omit unit multipliers while retaining zero terms.
     simplify_unit_factors: bool,
@@ -479,6 +482,7 @@ impl Format {
     fn new(latex: bool) -> Self {
         Self {
             latex,
+            input_box: false,
             simplify_coefficients: false,
             simplify_unit_factors: false,
             keep_zero_terms: false,
@@ -756,6 +760,17 @@ impl Format {
         if def == Def::PenStroke {
             return self.object_value(ctx, id);
         }
+        match (kind, def) {
+            // neither has a definition or a formula
+            (Kind::Button | Kind::Image, _) => return Some(String::new()),
+            (_, Def::InputBox(link))
+                if !substitute && (link.is_some() || ctx.c.input_box_link(id).is_none()) =>
+            {
+                let link = link.map(|link| self.argument_label(ctx.c, link));
+                return Some(self.command("InputBox", &Vec::from_iter(link)));
+            }
+            _ => {}
+        }
         if let Some(entry) = ctx.c.assigned_function(id).filter(|_| value.is_defined()) {
             return self.assigned_function_text(ctx, entry, substitute);
         }
@@ -776,7 +791,7 @@ impl Format {
                 return self.expression(&nested, entry.root, false, 0);
             }
         }
-        if !substitute && (!self.latex || kind != Kind::Vector) {
+        if !substitute && (!self.latex || self.input_box || kind != Kind::Vector) {
             if let Some(call) = self.command_source(ctx, input, id) {
                 return Some(call);
             }

@@ -1942,6 +1942,51 @@ case("kept-look", ["k = Circle((0, 0), 2)", "P = Point(k)", "Q = (x(P), 3)", "L 
                    "i: x^3 + y^3 = 1"],
      run("SetVisibleInView(L, 1, false)", "SetVisibleInView(i, 1, false)"))
 
+# The bounds of input boxes and drop-down lists on ten backgrounds, of wrong
+# inputs, and of boxes that cannot be selected.
+BACKGROUNDS = [[255, 255, 255], [230, 255, 230], [255, 255, 0], [190, 190, 190], [128, 128, 128],
+               [20, 20, 60], [0, 0, 0], [200, 30, 30], [0, 0, 255]]
+boxes = [f"s{i}" for i in range(len(BACKGROUNDS) + 6)]
+case("box-pixels", ["a = 5", "u = ?"] + [
+    f"{name} = InputBox({'u' if 10 <= i < 13 else 'a'})" for i, name in enumerate(boxes)], [
+    st(name, label_offset=[40 + 180 * (i % 3), 40 + 60 * (i // 3)], input_length=10,
+       label_visible=False, symbolic=i == 12, color=[0, 0, 0])
+    for i, name in enumerate(boxes)
+] + [
+    st(f"s{i + 1}", background=[*color, 255]) for i, color in enumerate(BACKGROUNDS)
+] + [
+    st("s10", temp_input=["3 +", "3+"]), st("s12", temp_input=["3 +", "3+"]),
+    st("s11", temp_input=["3 +", "3+"], background=[0, 0, 255, 255], color=[0, 0, 200]),
+    st("s13", selection_allowed=False), st("s14", selection_allowed=False, color=[28, 28, 31]),
+])
+lists = [f"L{i}" for i in range(len(BACKGROUNDS) + 2)]
+case("box-pixels", [f"{name} = {{1, 2, 3}}" for name in lists], [
+    st(name, label_offset=[40 + 180 * (i % 3), 40 + 60 * (i // 3)], label_visible=False,
+       dropdown=0, color=[0, 0, 0])
+    for i, name in enumerate(lists)
+] + [
+    st(f"L{i + 1}", background=[*color, 255]) for i, color in enumerate(BACKGROUNDS)
+] + [st("L10", selection_allowed=False, color=[28, 28, 31])] + run(
+    *(f"SetVisibleInView({name}, 1, true)" for name in lists)))
+# Symbolic boxes of two sizes, at the lower and the upper edge, beyond them,
+# and one with its text at the right.
+case("box-pixels", ["a = 5", "m = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}"] + [
+    f"s{i} = InputBox({'m' if i == 2 else 'a'})" for i in range(9)], [
+    st("s0", label_offset=[20, 60], input_length=10),
+    st("s1", label_offset=[220, 60], input_length=8, font=[True, 2, 0]),
+    st("s2", label_offset=[20, 240], input_length=12),
+    st("s3", label_offset=[20, 565], input_length=10),
+    st("s4", label_offset=[220, 2], input_length=10),
+    st("s5", label_offset=[420, 605], input_length=10),
+    st("s6", label_offset=[220, 240], input_length=12, text_align="RIGHT"),
+    st("s7", label_offset=[420, 240], input_length=9, font=[False, 0.5, 0]),
+    st("s8", label_offset=[20, 420], input_length=20, font=[False, 1.4, 0]),
+] + [st(f"s{i}", label_visible=False, symbolic=True) for i in range(9)])
+# Boxes longer than the text area of the desktop program shows.
+case("box-pixels", ["a = 5"] + [f"s{i} = InputBox(a)" for i in range(3)], [
+    st(f"s{i}", label_offset=[x, 40 + 80 * i], input_length=length,
+       label_visible=False, symbolic=i == 1)
+    for i, (x, length) in enumerate(((-1500, 150), (-1400, 150), (40, 1)))])
 # Documents that are saved, opened and saved again: texts with backslashes,
 # quotes and line breaks, functions on an interval and points without a name.
 topic("reopen")

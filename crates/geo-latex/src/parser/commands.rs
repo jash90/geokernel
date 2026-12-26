@@ -163,7 +163,7 @@ impl<'a> Parser<'a> {
                     script
                 }
             }
-            "hat" | "widehat" => self.accent(Accent::Hat),
+            "hat" | "widehat" | "^" => self.accent(Accent::Hat),
             "tilde" | "widetilde" => self.accent(Accent::Tilde),
             "dot" => self.accent(Accent::Dot),
             "ddot" => self.accent(Accent::DoubleDot),
