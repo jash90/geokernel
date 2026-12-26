@@ -289,3 +289,19 @@ fn a_line_on_the_border_of_the_square_is_hit() {
         }
     }
 }
+
+/// The first member of the list gives the default opacity, here none.
+#[test]
+fn a_polygon_of_a_filled_list_is_hit_inside_after_its_file_is_opened() {
+    let script = "L = Join(Sequence(Circle((-3, n), 1), n, 0, 0), \
+        Sequence(Polygon((0, n - 3), (3, n - 3), (1, n - 1)), n, 0, 0))";
+    let mut wb = Workbench::from_script(script).unwrap();
+    wb.set_scripts_allowed(true);
+    wb.run_command("SetFilling(L, 0.5)").unwrap();
+    through_the_life_of(&mut wb, "L", |wb, label| {
+        assert!(hits_at(wb, label, (1.2, -2.4)));
+    });
+    wb.run_command("SetFilling(L, 0)").unwrap();
+    assert!(!hits_at(&wb, "L", (1.2, -2.4)));
+    assert!(hits_at(&wb, "L", (1.2, -3.0)));
+}

@@ -424,7 +424,10 @@ fn hit_with_work(
                                 .flatten()
                                 .map(|&(x, y)| to_screen(x, y))
                                 .collect();
-                            let hit = if filled(c, id) {
+                            // the opacity a file gave the list is not
+                            // known here
+                            let empty = c.appearance(id).fill_opacity == Some(0.0);
+                            let hit = if filled(c, id) || !empty {
                                 polygon_hit(&points, p, t, reach)
                             } else {
                                 closed_line_meets_square(&points, p, t)
