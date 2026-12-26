@@ -208,11 +208,15 @@ pub(crate) const SHAPE_HIT_WORK: usize = 4096;
 const TURTLE_STEPS_A_UNIT: usize = 32;
 
 /// Evaluation work (`geo_kernel::expr::work_done`) one hit query may spend
-/// on the drawn paths of curves, as much as one frame spends on regions.
+/// on the drawn paths of curves and on whether regions are drawn, as much as one frame spends on regions.
 const PLOT_HIT_WORK: u64 = 262_144;
 
 /// What a plot costs besides the evaluations it makes.
 const PLOT_COST: u64 = 2_048;
+
+/// The price of asking whether a region is drawn: the expansion of its
+/// borders is not part of `work_done`.
+const REGION_COST: u64 = 16_384;
 
 /// The work after which a plot stops where it is (`plot::DRAW_DEADLINE`).
 const PLOT_END: u64 = 65_408;
@@ -250,6 +254,16 @@ impl ShapeWork {
         let spent = work_done().saturating_sub(start);
         self.plots = self.plots.saturating_sub(spent + PLOT_COST);
         (on_screen(tr, &frame, paths), spent < PLOT_END)
+    }
+
+    /// Whether the region `id` is drawn, which is taken for granted when
+    /// this query has no work left.
+    fn draws(&mut self, c: &Construction, id: Id) -> bool {
+        if self.plots == 0 {
+            return true;
+        }
+        self.plots = self.plots.saturating_sub(REGION_COST);
+        c.draws_inequality(id)
     }
 }
 
@@ -612,8 +626,11 @@ fn hit_with_work(
             )
         }
         // `DrawInequality.hit`: the region at the pointer or 4 px beside it.
-        // A numeric function of two variables is no region and is not hit.
-        Value::FunctionNVar if c.is_plane_inequality(id) => region_hit(c, id, tr, p),
+        // A numeric function of two variables is no region and is not hit, nor
+        // is a region that the view never shows.
+        Value::FunctionNVar if c.is_plane_inequality(id) => {
+            region_hit(c, id, tr, p).filter(|_| shape_work.draws(c, id))
+        }
         // A free angle with an interval is a slider (`DrawSlider` draws a
         // `GeoAngle` as it draws a `GeoNumeric`).
         Value::Number(_) if c.kind(id) == Kind::Angle && !is_slider(c, id) => {

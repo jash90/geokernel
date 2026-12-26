@@ -2497,6 +2497,232 @@
    ],
    "target": "k",
    "note": "list of an unnamed image"
+  },
+  {
+   "id": "kindhits-undrawn-001",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x y) > 0"
+   ],
+   "target": "q",
+   "note": "sine of both"
+  },
+  {
+   "id": "kindhits-undrawn-002",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) > 0"
+   ],
+   "target": "q",
+   "note": "sine of x"
+  },
+  {
+   "id": "kindhits-undrawn-003",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) + sin(y) > 0.5"
+   ],
+   "target": "q",
+   "note": "sum of sines"
+  },
+  {
+   "id": "kindhits-undrawn-004",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = sin(x) + y > 0.5"
+   ],
+   "target": "q",
+   "note": "linear in y"
+  },
+  {
+   "id": "kindhits-undrawn-005",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x + e^y > 1"
+   ],
+   "target": "q",
+   "note": "linear in x"
+  },
+  {
+   "id": "kindhits-undrawn-006",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^10 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-007",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^11 + y^2 < 1"
+   ],
+   "target": "q",
+   "note": "degree 11 in x"
+  },
+  {
+   "id": "kindhits-undrawn-008",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^2 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "degree 10 in y"
+  },
+  {
+   "id": "kindhits-undrawn-009",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^9 + y^9 < 1"
+   ],
+   "target": "q",
+   "note": "degree 9"
+  },
+  {
+   "id": "kindhits-undrawn-010",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^6 y^6 < 1"
+   ],
+   "target": "q",
+   "note": "degree 12 of a product"
+  },
+  {
+   "id": "kindhits-undrawn-011",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x^12 < 1"
+   ],
+   "target": "q",
+   "note": "degree 12 in x alone"
+  },
+  {
+   "id": "kindhits-undrawn-012",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = y > x^12"
+   ],
+   "target": "q",
+   "note": "degree 12, linear in y"
+  },
+  {
+   "id": "kindhits-undrawn-013",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && x^10 + y^10 < 1"
+   ],
+   "target": "q",
+   "note": "conjunction with degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-014",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x < 0 || sin(x y) > 0"
+   ],
+   "target": "q",
+   "note": "disjunction with a sine"
+  },
+  {
+   "id": "kindhits-undrawn-015",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = !(x^10 + y^10 < 1)"
+   ],
+   "target": "q",
+   "note": "negation of degree 10"
+  },
+  {
+   "id": "kindhits-undrawn-016",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x == y"
+   ],
+   "target": "q",
+   "note": "equal numbers"
+  },
+  {
+   "id": "kindhits-undrawn-017",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x != y"
+   ],
+   "target": "q",
+   "note": "different numbers"
+  },
+  {
+   "id": "kindhits-undrawn-018",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && x == y"
+   ],
+   "target": "q",
+   "note": "conjunction with equal numbers"
+  },
+  {
+   "id": "kindhits-undrawn-019",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) == (y > 0)"
+   ],
+   "target": "q",
+   "note": "equal truth values"
+  },
+  {
+   "id": "kindhits-undrawn-020",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) != (y > 0)"
+   ],
+   "target": "q",
+   "note": "different truth values"
+  },
+  {
+   "id": "kindhits-undrawn-021",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = (x > 0) == (sin(x y) > 0)"
+   ],
+   "target": "q",
+   "note": "equal truth values with a sine"
+  },
+  {
+   "id": "kindhits-undrawn-022",
+   "topic": "undrawn",
+   "script": [
+    "q(x,y) = x > 0 && true"
+   ],
+   "target": "q",
+   "note": "conjunction with a constant"
+  },
+  {
+   "id": "kindhits-undrawn-023",
+   "topic": "undrawn",
+   "script": [
+    "b = true",
+    "q(x,y) = x > 0 && b"
+   ],
+   "target": "q",
+   "note": "conjunction with a Boolean object",
+   "then": [
+    "b = false",
+    "b = true"
+   ]
+  },
+  {
+   "id": "kindhits-undrawn-024",
+   "topic": "undrawn",
+   "script": [
+    "n = 4",
+    "q(x,y) = x^n + y^4 < 1"
+   ],
+   "target": "q",
+   "note": "degree of a slider",
+   "then": [
+    "n = 12",
+    "n = 4"
+   ]
   }
  ],
  "labels": [

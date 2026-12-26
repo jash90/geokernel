@@ -16,6 +16,9 @@ use crate::{Construction, Id};
 pub fn planar_borders(c: &Construction, id: Id, frame: &Frame) -> Vec<(super::Path, bool)> {
     let deadline = crate::expr::work_done().saturating_add(super::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
+        if !c.draws_inequality(id) {
+            return Vec::new();
+        }
         crate::expr::inequality::draw_borders(c, id, frame)
     })
 }
@@ -69,6 +72,9 @@ pub fn draw(c: &Construction, id: Id, frame: &Frame) -> Drawing {
         return Drawing::default();
     }
     if c.is_plane_inequality(id) {
+        if !c.draws_inequality(id) {
+            return Drawing::default();
+        }
         let deadline = crate::expr::work_done().saturating_add(FILL_WORK);
         return crate::expr::with_work_deadline(deadline, || {
             linear::draw(c, id, frame).or_else(|| borders::draw(c, id, frame))
@@ -100,7 +106,7 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
         if let Some(of_y) = c.line_inequality(id) {
             return bands(c, id, of_y, frame);
         }
-        if !c.is_plane_inequality(id) {
+        if !c.draws_inequality(id) {
             return tiles;
         }
         let mut columns = ((frame.width() / 10.0).ceil() as usize).clamp(8, 64);

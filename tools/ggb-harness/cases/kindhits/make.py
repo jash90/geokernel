@@ -289,6 +289,38 @@ for shape in ("Curve(t, t^2, t, -2, 2)", HYPERBOLA, "Curve(2cos(t), sin(t), t, 0
     case("wildcurve", [f"c = {shape}", "k = Translate({c}, Vector((1, -1)))"], "k",
          "list of an unnamed image")
 
+# Regions that are never drawn: a comparison is neither polynomial nor linear
+# in one variable, has a degree over 9 in one, or a part is no comparison.
+for region, note in (
+    ("sin(x y) > 0", "sine of both"),
+    ("sin(x) > 0", "sine of x"),
+    ("sin(x) + sin(y) > 0.5", "sum of sines"),
+    ("sin(x) + y > 0.5", "linear in y"),
+    ("x + e^y > 1", "linear in x"),
+    ("x^10 + y^10 < 1", "degree 10"),
+    ("x^11 + y^2 < 1", "degree 11 in x"),
+    ("x^2 + y^10 < 1", "degree 10 in y"),
+    ("x^9 + y^9 < 1", "degree 9"),
+    ("x^6 y^6 < 1", "degree 12 of a product"),
+    ("x^12 < 1", "degree 12 in x alone"),
+    ("y > x^12", "degree 12, linear in y"),
+    ("x > 0 && x^10 + y^10 < 1", "conjunction with degree 10"),
+    ("x < 0 || sin(x y) > 0", "disjunction with a sine"),
+    ("!(x^10 + y^10 < 1)", "negation of degree 10"),
+    ("x == y", "equal numbers"),
+    ("x != y", "different numbers"),
+    ("x > 0 && x == y", "conjunction with equal numbers"),
+    ("(x > 0) == (y > 0)", "equal truth values"),
+    ("(x > 0) != (y > 0)", "different truth values"),
+    ("(x > 0) == (sin(x y) > 0)", "equal truth values with a sine"),
+    ("x > 0 && true", "conjunction with a constant"),
+):
+    case("undrawn", [f"q(x,y) = {region}"], "q", note)
+case("undrawn", ["b = true", "q(x,y) = x > 0 && b"], "q", "conjunction with a Boolean object",
+     then=["b = false", "b = true"])
+case("undrawn", ["n = 4", "q(x,y) = x^n + y^4 < 1"], "q", "degree of a slider",
+     then=["n = 12", "n = 4"])
+
 # Labels of areas, charts, polygons and regions.
 F = "f(x) = x^2 / 4 + 1"
 G = "g(x) = x"

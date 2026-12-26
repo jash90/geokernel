@@ -1,4 +1,5 @@
-//! Hits of what the canvas draws: every branch of a curve.
+//! Hits of what the canvas draws: every branch of a curve, and no region that
+//! the view never shows.
 
 use super::*;
 use crate::workbench::Workbench;
@@ -74,4 +75,65 @@ fn many_wild_curves_do_not_make_a_press_dear() {
     // one plot of each would take more than ten million
     assert!((PLOT_HIT_WORK..2_000_000).contains(&work), "{work}");
     assert_eq!(press(0.0).0, None);
+}
+
+/// Regions the view never shows, though each holds at the point (1, 1).
+const NEVER_SHOWN: [&str; 6] = [
+    "sin(x y) > 0",
+    "x^10 + y^10 < 9",
+    "x == y",
+    "x > 0 && x == y",
+    "x > 0 && sin(x y) > 0",
+    "x > 0 && true",
+];
+
+fn is_painted(wb: &Workbench, label: &str) -> bool {
+    let c = wb.construction();
+    let id = c.id(label).unwrap();
+    let frame = frame_of(&view());
+    let drawing = geo_kernel::plot::inequality::draw(c, id, &frame);
+    let borders = geo_kernel::plot::inequality::planar_borders(c, id, &frame);
+    let svg = geo_kernel::svg::render(c, view().view(), 400, 400);
+    let painted = svg.contains(r#"class="inequality""#);
+    assert_eq!(painted, !drawing.fill.is_empty(), "{label}");
+    assert!(painted || borders.is_empty(), "{label}");
+    painted
+}
+
+#[test]
+fn a_region_that_is_never_shown_is_not_hit_and_stays_so() {
+    for region in NEVER_SHOWN {
+        let mut wb = Workbench::from_script(&format!("r(x, y) = {region}")).unwrap();
+        through_the_life_of(&mut wb, "r", |wb, label| {
+            assert!(!hits_at(wb, label, (1.0, 1.0)), "{region}");
+            assert!(!is_painted(wb, label), "{region}");
+            let id = wb.construction().id(label).unwrap();
+            assert!(!wb.is_euclidian_visible(id), "{region}");
+        });
+    }
+    let mut wb = Workbench::from_script("r(x, y) = x + e^y > 1").unwrap();
+    through_the_life_of(&mut wb, "r", |wb, label| {
+        assert!(hits_at(wb, label, (1.0, 1.0)));
+        assert!(is_painted(wb, label));
+        let id = wb.construction().id(label).unwrap();
+        assert!(wb.is_euclidian_visible(id));
+    });
+}
+
+/// The object itself is not hidden: its file says that it is shown.
+#[test]
+fn a_region_that_is_never_shown_is_saved_as_shown() {
+    for condition in [None, Some("true"), Some("1 > 2")] {
+        let mut wb = Workbench::from_script("r(x, y) = sin(x y) > 0").unwrap();
+        wb.set_scripts_allowed(true);
+        if let Some(condition) = condition {
+            wb.run_command(&format!("SetConditionToShowObject(r, {condition})"))
+                .unwrap();
+        }
+        let bytes = wb.export_ggb(None).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        let element = &xml[xml.find(r#"label="r""#).unwrap()..];
+        let element = &element[..element.find("</element>").unwrap()];
+        assert!(element.contains(r#"<show object="true""#), "{element}");
+    }
 }

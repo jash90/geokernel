@@ -169,14 +169,49 @@ fn drawing_tree<'a>(
     // operand may be constant). Test the root before flattening it.
     let implicit_root = match tree {
         Tree::Border(i) if borders[i].reference_kind() == BorderType::Implicit => {
-            // BernsteinPolynomialConverter.isSupported limits each degree
-            // separately. Rows are powers of y, columns are powers of x.
-            let coefficients = &borders[i].polynomial;
-            (2..=10).contains(&coefficients.len()) && coefficients.iter().all(|row| row.len() <= 10)
+            borders[i].is_supported()
         }
         _ => false,
     };
     Some((e, borders, implicit_root))
+}
+
+/// Whether the view shows the region of a Boolean function of two variables
+/// (`FunctionNVar.initIneqs`): each part is a comparison whose border is
+/// linear in one coordinate or a polynomial of a degree the view can draw. A
+/// part without a tree here, or past its bounds, counts as shown.
+pub(crate) fn is_shown(c: &Construction, id: Id) -> bool {
+    let Def::Expr(def) = c.def(id) else {
+        return true;
+    };
+    let e = entry(c, def);
+    let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+        return true;
+    };
+    part_is_shown(c, e, &mut plane_builder(e), root, &IntersectionWork::new())
+}
+
+fn part_is_shown(
+    c: &Construction,
+    e: &Entry,
+    builder: &mut Builder,
+    root: u32,
+    work: &IntersectionWork,
+) -> bool {
+    let mut part = |i| part_is_shown(c, e, builder, i, work);
+    match e.nodes[root as usize] {
+        Node::Bin(op, a, b) if op.is_logic() => part(a) && part(b),
+        // `IS_EQUAL_BOOLEAN` of two truth values, not of two numbers
+        Node::Bin(Bin::Equal | Bin::NotEqual, a, b) => {
+            [a, b].iter().all(|&i| e.tys[i as usize] == Ty::Bool) && part(a) && part(b)
+        }
+        Node::Un(Un::Not, a) => part(a),
+        _ => {
+            let (mut borders, mut stopped) = (Vec::new(), false);
+            let tree = Tree::build(c, builder, root, false, &mut borders, &mut stopped, work);
+            tree.is_none() || !stopped && borders.iter().all(Border::is_supported)
+        }
+    }
 }
 
 pub(crate) fn implicit_root(c: &Construction, id: Id, work: &IntersectionWork) -> bool {
@@ -570,12 +605,7 @@ pub(crate) fn region_candidates(
     Some(borders.iter().map(candidate).collect())
 }
 
-fn plane_borders(
-    c: &Construction,
-    e: &Entry,
-    root: u32,
-    work: &IntersectionWork,
-) -> Option<(Tree, Vec<Border>, bool)> {
+fn plane_builder(e: &Entry) -> Builder {
     let mut builder = Builder::function(e);
     builder.limit_expansion(MAX_EXPANSION_WORK);
     for node in &mut builder.nodes {
@@ -585,6 +615,16 @@ fn plane_borders(
             other => other,
         };
     }
+    builder
+}
+
+fn plane_borders(
+    c: &Construction,
+    e: &Entry,
+    root: u32,
+    work: &IntersectionWork,
+) -> Option<(Tree, Vec<Border>, bool)> {
+    let mut builder = plane_builder(e);
     let mut borders = Vec::new();
     let mut stopped = false;
     let tree = Tree::build(
@@ -1107,6 +1147,15 @@ impl Border {
             (OneVariableX, OneVariableY) => zeros(a)? && zeros(b)?,
             _ => false,
         })
+    }
+
+    /// `BernsteinPolynomialConverter.isSupported` limits each degree of an
+    /// implicit border separately. Rows are powers of y, columns of x.
+    fn is_supported(&self) -> bool {
+        let coefficients = &self.polynomial;
+        self.kind != BorderType::Implicit
+            || (2..=10).contains(&coefficients.len())
+                && coefficients.iter().all(|row| row.len() <= 10)
     }
 
     /// The kind `Inequality.update` gives: a border linear in its one

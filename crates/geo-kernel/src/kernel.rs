@@ -8003,6 +8003,13 @@ impl Construction {
         expr::inequality::is_inequality(self, id)
     }
 
+    /// Whether the graphics view shows the region of a Boolean function of
+    /// two variables (`GeoFunctionNVar.showInEuclidianView`): one that
+    /// [`Construction::is_plane_inequality`] holds for may be never drawn.
+    pub fn draws_inequality(&self, id: Id) -> bool {
+        self.is_plane_inequality(id) && expr::inequality::is_shown(self, id)
+    }
+
     /// Whether `id` is a Boolean function of one variable
     /// (`GeoFunction.isBooleanFunction`), which has no graph.
     pub fn is_boolean_function(&self, id: Id) -> bool {
