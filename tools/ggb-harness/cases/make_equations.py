@@ -197,4 +197,40 @@ case("mixed", [num("m", 1), num("q", -1), "g: y = m x + q", "h: y = 2 x",
                "d = Distance(g, h)"],
      [setn("m", 2), setn("q", 1), setn("m", 0.5)])
 
+undo, redo, reload_ggb = {"action": "undo"}, {"action": "redo"}, {"action": "reload_ggb"}
+# Lists and commands in the coefficients. GeoGebra never takes a command for a
+# constant, so its term stays when it is 0.
+LISTS = ["k = 3", "l = {2, 1, 4}", pt("A", 1, 2), pt("B", 4, 1), pt("C", 2, 5), "q = Polygon(A, B, C)"]
+CHANGES = [{"action": "redefine", "line": "l = {5, 6}"}, setn("k", 1), mv("A", 0, 1), undo, undo, redo, reload_ggb]
+topic("listcoefficients")
+for text in (
+    "x^2 + Length({k, 1}) y^2 = 4", "x^2 + Length({1, 2}) y^2 = 4", "x^2 + Length(l) y^2 = 4",
+    "x^2 + Sum(l) y^2 = 4", "x^2 + Sum({1, 2}) y^2 = 4", "x^2 + Max(l) y^2 = 4", "x^2 + Max({1, 2}) y^2 = 4",
+    "x^2 + Element(l, 1) y^2 = 4", "x^2 + Element(l, k) y^2 = 4", "x^2 + Element({1, 2, k}, 2) y^2 = 4",
+    "x^2 + l(1) y^2 = 4", "x^2 + y^2 = Length(l)", "(x - Length(l))^2 + y^2 = 9", "x^2 + Length({1, 2}) x y + y^2 = 4",
+    "x^2 + 2 Length({1, 2}) y^2 = 4 + Length({1})", "Length({1, 2})^2 x^2 + y^2 = 4",
+    "x^2 + y^2 / Length({1, 2}) = 4", "(x + y)^Length({1, 2}) = 4", "x^2 + Length(Sequence(j, j, 1, k)) y^2 = 4",
+    "x^2 + Sum(j, j, 1, 2) y^2 = 4", "x^2 + Mean(l) y^2 = 4",
+    # a value of 0
+    "x^2 + Sum({1, -1}) y^2 = 4", "x^2 + (Length(l) - 3) y^2 = 4", "x^2 + Length({}) y^2 = 4",
+    "Sum({1, -1}) x^2 + x + y = 1", "x + Sum({1, -1}) y = 3", "y = Sum({1, -1}) x^2 + x",
+    # no value
+    "x^2 + Element(l, 7) y^2 = 4", "x^2 + Element({1, 2}, 7) y^2 = 4", "x^2 + Max({}) y^2 = 4",
+    # lines, parabolas and functions
+    "Sum(l) x + Length(l) y = 1", "Length({k, 1}) x + y = 1", "x + Element(l, 1) y = 3", "x + y = Max({k, 1})",
+    "y = Length({k, 1}) x", "y = Length({1, 2}) x", "y = Length(l) x + Element(l, 2)", "y = Max(l) x + 1",
+    "y = Length(l) x^2", "x = Length(l) y^2", "y = Length(l) x^3", "y = Sum({1, -1}) x^3 + 1",
+    "y = Length({1, 2}) sin(x)",
+    # the value of a command of numbers or of a text
+    "x^2 + Max(3, 1) y^2 = 4", "x^2 + Mod(7, 4) y^2 = 4", "x^2 + LCM(2, 3) y^2 = 4", "x^2 + Length(\"abc\") y^2 = 4",
+    "x^2 + Length((3, 4)) y^2 = 4", "x^2 + CountIf(j > 1, j, {1, 2, 3}) y^2 = 4",
+    # commands that need hidden objects
+    "Area(Polygon(A, B, C)) x + y = 1", "Area(q) x + y = 1", "x^2 + Area(q) y^2 = 4", "x^2 + y^2 = Area(q)",
+    "y = Area(q) x + 1", "x^2 + Area(Polygon(A, B, C)) y^2 = 4", "y = Area(q) x^3", "x^2 + Distance((0, 0), (0, 2)) y^2 = 4",
+    "x^2 + Slope(Line(A, B)) y^2 = 4",
+):
+    case("listcoefficients", LISTS + ["d: " + text], CHANGES)
+for text, name in (("x^2 + Length(l) y^2 = 4", "l"), ("Area(q) x + y = 1", "C"), ("x + Element(l, k) y = 3", "k")):
+    case("listcoefficients", LISTS + ["d: " + text], [{"action": "delete", "label": name}])
+
 cases.write()

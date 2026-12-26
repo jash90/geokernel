@@ -1477,9 +1477,10 @@ impl Workbench {
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
             log.to_labelled_script()
         );
-        // The text has no command that is not listed.
+        // The text has no command that is not listed, and reads a nested
+        // command (`Slope(Tangent(P, c))`) anew.
         let unseen = self.log.unseen_labels(c);
-        let listed = |label: &str| !unseen.contains(label);
+        let listed = |label: &str| !label.starts_with('\0') && !unseen.contains(label);
         for tangent in c.first_tangents() {
             if tangent.label().is_some_and(listed) {
                 text.push_str(&format!("{tangent}\n"));

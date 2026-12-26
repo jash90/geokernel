@@ -1,0 +1,4423 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inlineargs-plus-001",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "W = Vertex(Polygon(A, B, +3), 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-002",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "W = Vertex(Polygon(A, B, n + 1), 3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 5.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 2.7679491924311224, "y": 2.866025403784439 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 2.7679491924311224, "y": 2.866025403784439 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 1.767949192431123, "y": 0.8660254037844393 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 3.3660254037844397, "y": 4.098076211353316 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-003",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, n + 1))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.990381056766578 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.990381056766578 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-004",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, +4))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 10.0 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-005",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, 2n - 1))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 17.204774005889664 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 8.602387002944834 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 30.909120968864492 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 30.909120968864492 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-006",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, Distance(A, B)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-007",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, Length(l)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 2.165063509461097 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.3301270189221945 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-008",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, B, Focus(k)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.5 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-009",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(Focus(k), A, B))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.5 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-010",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(Midpoint(A, B), C, (0, 5)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 3.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 3.5 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-011",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "W = Centroid(Polygon(Element(l, 1), Focus(k), (0, 5)))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": -0.3333333333333333, "y": 2.3333333333333335 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 0.3333333333333333, "y": 1.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 0.3333333333333333, "y": 1.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 0.3333333333333333, "y": 1.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": 0.3333333333333333, "y": 1.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "W": { "type": "point", "defined": true, "x": -0.3333333333333333, "y": 2.3333333333333335 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-012",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(l))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-013",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon({A, B, C, (0, 0)}))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 12.5 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "number", "defined": true, "value": 5.5 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-014",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Area(Polygon(A, Intersect(k, xAxis), B))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 5.579707626949501 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 7.659415253899003 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 7.659415253899003 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 7.659415253899003 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 7.659415253899003 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 5.579707626949501 }
+        }
+      ]
+    },
+    {
+      "id": "inlineargs-plus-015",
+      "group": "inlineargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "n = 3",
+        "l = {A, B, C}",
+        "f(x) = x^3 - 3x + 1",
+        "k = Ellipse((-2, 0), (2, 0), B)",
+        "w = Circle(A, +3)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -487.0],
+              [-4.0, -51.0],
+              [-2.0, -1.0],
+              [-1.0, 3.0],
+              [-0.5, 2.375],
+              [0.0, 1.0],
+              [0.5, -0.375],
+              [1.0, -1.0],
+              [2.0, 3.0],
+              [4.0, 53.0],
+              [8.0, 489.0]
+            ]
+          },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [212.81176406988348, 276.81176406988345, -3681.7999891880177, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.159415253899004, 3.647017309304648],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "w": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 3.0 }
+        }
+      ]
+    }
+  ]
+}
