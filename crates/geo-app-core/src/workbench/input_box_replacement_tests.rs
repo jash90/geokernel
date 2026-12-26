@@ -408,3 +408,82 @@ fn the_algebra_row_shows_the_definition_typed_in_the_box() {
         }
     }
 }
+
+#[test]
+fn a_box_takes_the_text_its_editor_opens_with() {
+    let mut wrong = Vec::new();
+    for lines in [
+        "b = 2\na = b + 1",
+        "a = 1 / 3",
+        "a = Slider(-5, 5, 0.5)",
+        "a = 30°",
+        "b = 2\na = b > 1",
+        "a = true",
+        "a = \"x + 1\"",
+        "b = 2\nP = (b, b + 1)",
+        "P = (1, 2)",
+        "k: x^2 + y^2 = 4\nP = Point(k)",
+        "P = 1 + 2i",
+        "v = (3, 4)",
+        "b = 2\nv = (b, b + 1)",
+        "v = (3; 45°)",
+        "f(x) = x^2 + 1",
+        "f(x) = x < 2",
+        "f(x, y) = x y + 1",
+        "a = {1, 2, 3}",
+        "b = 2\na = {b, b + 1}",
+        "a = {{1, 2}, {3, 4}}",
+        "a = {{1}, {2}}",
+        "a = {(1, 2), (3, 4)}",
+        "g: y = 2x + 1",
+        "g: 2x + 3y = 4",
+        "k: x^2 + y^2 = 4",
+        "k: x^2 + 2y^2 = 4",
+        "k: x^3 + y^3 = 4",
+    ] {
+        let last = lines.rsplit('\n').next().unwrap();
+        let link = &last[..last.find(['(', ' ', ':']).unwrap()];
+        for (symbolic, mut w) in both(lines, link) {
+            let (text, before) = (shown(&w), value(&w, link));
+            let result = enter(&mut w, &text);
+            let after = value(&w, link);
+            // a plain box shows a rounded number
+            let same =
+                !symbolic && after.is_defined() || format!("{after:?}") == format!("{before:?}");
+            if result.is_err() || !same || shown(&w) != text {
+                wrong.push(format!(
+                    "{lines} {symbolic} {text}: {result:?} {after:?} {}",
+                    shown(&w)
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_vector_takes_the_edited_column_of_its_box() {
+    let vector = |x, y| Value::Vector { x, y };
+    for (text, wanted, then) in [
+        ("{{3}, {5}}", vector(3.0, 5.0), "{{3}, {5}}"),
+        ("{{b}, {b + 1}}", vector(2.0, 3.0), "{{b}, {b + 1}}"),
+        ("{{2b}, {-1}}", vector(4.0, -1.0), "{{2b}, {-1}}"),
+        ("(3, 5)", vector(3.0, 5.0), "{{3}, {5}}"),
+    ] {
+        for lines in ["b = 2\nv = (3, 4)", "b = 2\nv = (b, 4)"] {
+            let [(_, mut plain), (_, mut w)] = both(lines, "v");
+            enter(&mut w, text).unwrap_or_else(|e| panic!("{lines} {text}: {e}"));
+            assert_eq!((value(&w, "v"), &*shown(&w)), (wanted, then), "{lines}");
+            assert_eq!(value(&reopened(&w), "v"), wanted, "{lines} {text}");
+            // only the symbolic editor has cells
+            assert_eq!(enter(&mut plain, text).is_ok(), text.starts_with('('));
+        }
+    }
+    let [_, (_, mut w)] = both("v = (3, 4)", "v");
+    // an empty cell and a third one
+    enter(&mut w, "{{3}, {}}").unwrap();
+    assert!(!value(&w, "v").is_defined());
+    assert!(enter(&mut w, "{{3}, {4}, {5}}").is_err());
+    enter(&mut w, "{{3}, {4}}").unwrap();
+    assert_eq!(value(&w, "v"), vector(3.0, 4.0));
+}

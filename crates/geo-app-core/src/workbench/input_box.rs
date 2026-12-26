@@ -3,7 +3,9 @@
 
 use super::{Def, Id, Kind, Workbench};
 use geo_kernel::algo::{path::PathDef, point::CoordMode};
-use geo_kernel::script::{find_top_level, is_vector_label, saved::Property, text::literal};
+use geo_kernel::script::{
+    find_top_level, is_vector_label, saved::Property, split_list_literal, text::literal,
+};
 
 impl Workbench {
     /// Takes the text typed in an input box (`GeoInputBox.updateLinkedGeo`):
@@ -154,6 +156,9 @@ impl Workbench {
             && (elements.is_none() || c.has_list_editor(link));
         let source = plain_input(source, !flat_list);
         let mut source = euler_products(c, own_name_removed(&source, &label, kind));
+        if typed && symbolic && kind == Kind::Vector {
+            source = vector_of_column(&source).unwrap_or(source);
+        }
         if symbolic && (matrix || matches!(kind, Kind::Point | Kind::Vector)) {
             source = completed(&source);
         }
@@ -448,6 +453,16 @@ fn plain_input(source: &str, commas: bool) -> String {
         out.push(ch);
     }
     out
+}
+
+/// The editor of a vector is the column `{{x}, {y}}`
+/// (`EditorContent.buildVectorText`).
+fn vector_of_column(source: &str) -> Option<String> {
+    let cells: Option<Vec<_>> = split_list_literal(source)?
+        .into_iter()
+        .map(|cell| cell.strip_prefix('{')?.strip_suffix('}'))
+        .collect();
+    Some(format!("({})", cells?.join(", ")))
 }
 
 /// `UserInputConverter`: the empty entries of a point or a matrix are
