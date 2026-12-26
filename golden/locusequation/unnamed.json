@@ -2684,6 +2684,324 @@
           }
         }
       ]
+    },
+    {
+      "id": "locusequation-unnamed-019",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, 0)",
+        "B = (3, 0)",
+        "C = (1, 2)",
+        "a = Segment(A, C)",
+        "b = Segment(B, C)",
+        "c = LocusEquation(Segment(A, C) == Segment(B, C), C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-unnamed-020",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, 0)",
+        "B = (3, 0)",
+        "C = (1, 2)",
+        "a = Segment(A, C)",
+        "b = Segment(B, C)",
+        "c = LocusEquation(Distance(A, C) == Segment(B, C), C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-unnamed-021",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, 0)",
+        "B = (3, 0)",
+        "C = (1, 2)",
+        "a = Segment(A, C)",
+        "b = Segment(B, C)",
+        "c = LocusEquation(a == Segment(B, C), C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 1.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -2.0],
+              [8.0, 0.0]
+            ],
+            "equation": "8x - 2y = 7",
+            "input_form": false
+          }
+        }
+      ]
     }
   ]
 }

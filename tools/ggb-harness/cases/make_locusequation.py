@@ -215,5 +215,7 @@ for path in (LINE, CIRCLE):
 SIDES = ["A = (-3, 0)", "B = (3, 0)", "C = (1, 2)", "a = Segment(A, C)", "b = Segment(B, C)"]
 for condition in ("a == b", "Distance(A, C) == Distance(B, C)"):
     cases.case("unnamed", SIDES + [f"c = LocusEquation({condition}, C)"], [mv("A", -1, 1), undo, redo, reload_ggb])
+for condition in ("Segment(A, C) == Segment(B, C)", "Distance(A, C) == Segment(B, C)", "a == Segment(B, C)"):
+    cases.case("unnamed", SIDES + [f"c = LocusEquation({condition}, C)"], [mv("A", -1, 1), undo, redo, reload_ggb])
 
 cases.write()

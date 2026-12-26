@@ -2521,7 +2521,9 @@ pub(crate) fn operand(c: &Construction, expr: &Entry, index: u32) -> Operand {
             Def::Distance(a, b) | Def::Segment(a, b) if points(a, b) => Operand::Segment([a, b]),
             _ => Operand::Object(id),
         },
-        Node::Cmd(Def::Distance(a, b), _) if points(a, b) => Operand::Segment([a, b]),
+        Node::Cmd(Def::Distance(a, b) | Def::Segment(a, b), _) if points(a, b) => {
+            Operand::Segment([a, b])
+        }
         Node::Num(v) if v.fract() == 0.0 && v.abs() < 1e15 => Operand::Integer(v as i64),
         _ => Operand::Other,
     }
