@@ -139,6 +139,9 @@ pub(crate) struct System {
     /// How many coordinates of the first two free points are fixed.
     fixed_coordinates: usize,
     budget_vars: usize,
+    /// The rank of the proof when it is decided again
+    /// ([`IntersectionTranslations::replay_rank`]).
+    pub(super) replay_rank: Option<usize>,
     /// The reference leaves the proof result unknown.
     unknown: bool,
     /// The statement is an arithmetic formula the reference has its CAS
@@ -224,6 +227,7 @@ impl System {
             pending_distinct_outputs: Vec::new(),
             fixed_coordinates: 4,
             budget_vars: MAX_VARS,
+            replay_rank: intersections.replay_rank,
             unknown: false,
             formula: None,
         };

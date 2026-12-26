@@ -192,10 +192,12 @@ fn ordered((a, b): (Id, Id)) -> (Id, Id) {
 
 /// The texts of the conditions of one generator. The reference rewrites them
 /// in the order of a hash set and names the lines it creates in that order:
-/// `None` when the names in the texts depend on it.
+/// `None` when the names in the texts depend on it. Objects from
+/// `replay_rank` on are made after the proof.
 pub(super) fn texts(
     c: &Construction,
     meanings: &[Meaning],
+    replay_rank: Option<usize>,
     budget: &Budget,
 ) -> Option<Vec<String>> {
     let mut assigned = BTreeMap::new();
@@ -205,7 +207,16 @@ pub(super) fn texts(
         .map(|meaning| match meaning {
             Meaning::Text { text, .. } => Some(text.clone()),
             Meaning::Lines { command, ends } => {
-                lines_text(c, command, *ends, &mut assigned, &mut reserved, budget)
+                let made = |id| replay_rank.is_none_or(|rank| c.proof_rank(id) < rank);
+                lines_text(
+                    c,
+                    made,
+                    command,
+                    *ends,
+                    &mut assigned,
+                    &mut reserved,
+                    budget,
+                )
             }
             Meaning::Hidden { .. } | Meaning::Unnamed => None,
         })
@@ -236,6 +247,7 @@ pub(super) fn texts(
 /// temporary line its default name. Only the names are needed for the proof.
 fn lines_text(
     c: &Construction,
+    made: impl Fn(Id) -> bool,
     command: &str,
     ends: [(Id, Id); 2],
     assigned: &mut BTreeMap<(Id, Id), String>,
@@ -253,14 +265,16 @@ fn lines_text(
                 Def::Line(a, b) | Def::Vector(VectorDef::RayPoints(a, b)) => Some((a, b)),
                 _ => c.segment_endpoints(id),
             };
-            if points.is_some_and(|points| ordered(points) == pair) {
+            if points.is_some_and(|points| ordered(points) == pair) && made(id) {
                 let name = c.label(id);
                 if !name.is_empty() && !name.starts_with('\0') {
                     return Some(name.to_owned());
                 }
             }
         }
-        let name = crate::algo::polygon::default_line_label(c, reserved)?;
+        let name = crate::algo::polygon::default_label_beside(false, &mut 0, |name| {
+            reserved.contains(name) || c.id(name).is_some_and(&made)
+        });
         reserved.insert(name.clone());
         assigned.insert(pair, name.clone());
         Some(name)

@@ -1061,5 +1061,12 @@ for statement in ("s + u == t", "0.5 (t + u) == 1.5 s", "s / (t + u) == 1 / 3", 
                   "s + u == 2t"):
     proof("threelengths", HALF, statement)
 
+# The names of the lines of a condition stay when a line is made later and
+# the construction is built again.
+cases.topic("latername")
+LATER = FOUR + ["h = Line(E, Line(A, C))", "k = Line(E, Line(B, D))", "X = Intersect(h, k)"]
+for line in ("m = Line(A, C)", "f_{1} = 3"):
+    proof("latername", LATER, "AreEqual(X, E)",
+          [{"action": "append", "line": line}, {"action": "redefine", "line": "E = (4, -3)"}])
 
 cases.write()

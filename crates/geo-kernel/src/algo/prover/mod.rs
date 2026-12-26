@@ -309,11 +309,11 @@ impl translate::System {
             .filter(|(score, _)| *score == best)
             .map(|(_, meanings)| *meanings)
             .collect();
-        let first = conditions::texts(c, chosen[0], budget)?;
+        let first = conditions::texts(c, chosen[0], self.replay_rank, budget)?;
         // Among equally readable generators the reference keeps the first
         // in an unordered iteration.
         for other in &chosen[1..] {
-            let mut a = conditions::texts(c, other, budget)?;
+            let mut a = conditions::texts(c, other, self.replay_rank, budget)?;
             let mut b = first.clone();
             a.sort();
             b.sort();
@@ -1600,6 +1600,24 @@ mod tests {
             details("h = Line(E, Line(A, C))\nX = Point(h)\nb = AreEqual(X, E)"),
             Outcome::False
         );
+    }
+
+    #[test]
+    fn the_names_of_lines_do_not_follow_later_objects() {
+        for later in ["f = 3", "m = Line(A, C)", "i = Line(A, D)\nj = Line(B, E)"] {
+            let mut c = crate::script::load(&format!(
+                "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = (-1, 3)\nE = (4, -2)\n\
+                 h = Line(E, Line(A, C))\nk = Line(E, Line(B, D))\nX = Intersect(h, k)\n\
+                 b = AreEqual(X, E)\nq = ProveDetails(b)\n{later}"
+            ))
+            .unwrap();
+            let expected = ["AreEqual[A,B]", "AreParallel[f,g]"].map(String::from);
+            for _ in 0..2 {
+                let proof = c.proof(c.id("q").unwrap()).unwrap();
+                assert_eq!(proof.outcome, Outcome::True(expected.to_vec()), "{later}");
+                c.decide_proofs_again();
+            }
+        }
     }
 
     #[test]
