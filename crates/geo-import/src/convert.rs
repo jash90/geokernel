@@ -741,35 +741,47 @@ pub(crate) fn convert_tool(
     }
     // A spreadsheet lookup can acquire its value when the XML defines a
     // cell later in the construction. Recheck those results after loading.
-    let mut spreadsheet_readers = BTreeSet::new();
+    // The moving point of a locus can be saved where one of its loci put it,
+    // or where reading the file does, and so can what reads the point.
     if !c.out.mismatched.is_empty() {
-        let mut pending: Vec<_> = c.kernel.spreadsheet_cells().map(|(_, id)| id).collect();
-        while let Some(id) = pending.pop() {
-            for child in c.kernel.direct_dependents(id) {
-                if spreadsheet_readers.insert(child) {
-                    pending.push(child);
-                }
+        let readers = |kernel: &Construction, mut pending: Vec<Id>| {
+            let mut found = BTreeSet::new();
+            while let Some(id) = pending.pop() {
+                let below = kernel.direct_dependents(id).chain(kernel.loci_sampling(id));
+                pending.extend(below.filter(|&child| found.insert(child)));
             }
-        }
-    }
-    c.out.mismatched.retain(|mismatch| {
-        let Some(id) = c.kernel.id(&mismatch.label) else {
-            return true;
+            found
         };
-        if !spreadsheet_readers.contains(&id) {
-            return true;
-        }
-        elements.get(mismatch.label.as_str()).is_none_or(|element| {
-            cross_check(
-                element,
-                &c.kernel,
-                id,
-                c.expressions.get(&mismatch.label).map(String::as_str),
-                None,
-            )
-            .is_some()
-        })
-    });
+        let mut drivers: Vec<_> = c.kernel.placed_locus_drivers().into_iter().collect();
+        let cells = c.kernel.spreadsheet_cells().map(|(_, id)| id);
+        let mut later = readers(&c.kernel, cells.chain(drivers.iter().copied()).collect());
+        later.extend(&drivers);
+        // The locus that moved a point can be deleted.
+        let mismatched = c.out.mismatched.iter();
+        drivers.extend(mismatched.filter_map(|mismatch| c.kernel.id(&mismatch.label)));
+        let differs = |kernel: &Construction, id: Id| {
+            let label = kernel.label(id);
+            let expression = c.expressions.get(label).map(String::as_str);
+            let element = elements.get(label);
+            element.is_none_or(|el| cross_check(el, kernel, id, expression, None).is_some())
+        };
+        drivers.retain(|&id| {
+            c.kernel
+                .fits_a_locus_driver_place(id, |kernel| !differs(kernel, id))
+        });
+        // Reading a file ends with an update of the whole construction.
+        c.kernel.restore_locus_drivers();
+        // What reads a point that is saved elsewhere than at its parameter was
+        // computed from any of its places.
+        drivers.retain(|&id| differs(&c.kernel, id));
+        let mut moved = readers(&c.kernel, drivers.clone());
+        moved.extend(drivers);
+        c.out.mismatched.retain(|mismatch| {
+            c.kernel.id(&mismatch.label).is_none_or(|id| {
+                !moved.contains(&id) && (!later.contains(&id) || differs(&c.kernel, id))
+            })
+        });
+    }
     for (address, input) in doc.spreadsheet_cells {
         if doc.archive_spreadsheet_cells.contains(&address) {
             if let Some(id) = c.kernel.spreadsheet_cell(address) {
