@@ -924,6 +924,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 | Kind::Sector
                 | Kind::Function
                 | Kind::FunctionNVar
+                | Kind::Text
                 | Kind::PieChart => compare_construction_object(expected, &c, id),
                 Kind::List => compare_list(&c, expected, kind, c.elements(id)),
                 _ => compare_object(expected, kind, &c.value(id), &vertices),

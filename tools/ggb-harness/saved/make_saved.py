@@ -1822,6 +1822,18 @@ case("drawall", [
     outline("box", 255, line=[30, 4]),
 ])
 
+# Documents that are saved, opened and saved again: texts with backslashes,
+# quotes and line breaks, functions on an interval and points without a name.
+topic("reopen")
+twice = reopen + reopen
+texts = ["n = 2", "A = (1, 2)", r't = "\frac{" + n + "}{3}"', r'u = Text("\alpha", A)',
+         r'v = If(n > 1, "\alpha", "\beta")', r'L = {"\alpha", "\beta"}', r'm = Length("\alpha")',
+         'b = "one\ntwo " + n', 'c = Length("one\ntwo")', 'q = "c" + UnicodeToLetter(34) + "d" + n',
+         'd = Length("c" + UnicodeToLetter(34) + "d")', r'w = "\alpha"', 'o = "one\ntwo"']
+case("reopen", texts, [])
+case("reopen", texts, twice)
+case("reopen", ["n = 2", r't = "a\\b" + n', r'm = Length("a\\b")', r'w = "a\\b"'], twice)
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

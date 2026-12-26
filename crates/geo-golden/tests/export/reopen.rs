@@ -84,12 +84,13 @@ fn golden_scripts_keep_their_objects_when_saved_and_opened_again() {
 }
 
 /// The document of a case of `saved.json`: its lines and steps on the port.
-fn saved_case(case: &Value) -> Workbench {
+pub(super) fn saved_case(case: &Value) -> Workbench {
     let name = case["id"].as_str().unwrap();
     let mut wb = Workbench::default();
     let line = |wb: &mut Workbench, line: &Value| {
-        let line = line.as_str().unwrap();
-        wb.run_line(line)
+        // A line of a script holds a break as an escape.
+        let line = line.as_str().unwrap().replace('\n', r"\u{a}");
+        wb.run_line(&line)
             .unwrap_or_else(|e| panic!("{name}: `{line}`: {e}"));
     };
     for input in case["script"].as_array().unwrap() {
@@ -115,7 +116,7 @@ fn saved_case(case: &Value) -> Workbench {
     wb
 }
 
-fn reopened(name: &str, wb: &Workbench) -> Workbench {
+pub(super) fn reopened(name: &str, wb: &Workbench) -> Workbench {
     let bytes = wb.export_ggb(None).unwrap();
     let read = geo_import::import(&bytes).unwrap();
     assert!(read.skipped.is_empty(), "{name}: {:?}", read.skipped);
@@ -127,20 +128,23 @@ fn reopened(name: &str, wb: &Workbench) -> Workbench {
 
 /// Cases in which GeoGebra names the second point of an intersection when it
 /// appears after the file was opened.
-const LATE_NAMES: [&str; 2] = ["saved-openfiles-011", "saved-openfiles-012"];
+const LATE_NAMES: [(&str, &str); 2] = [("saved-openfiles-011", "C"), ("saved-openfiles-012", "C")];
 
 /// Whether the port reaches the state of the case by the same steps: it drags
-/// no conic that an equation defines and undefines only points by a script.
+/// no conic that an equation defines, undefines only points by a script and
+/// reads two typed backslashes as one.
 fn runs_on_the_port(case: &Value) -> bool {
-    case["steps"].as_array().unwrap().iter().all(|step| {
-        step["action"] != "translate"
-            && !step["input"]
-                .as_str()
-                .is_some_and(|line| line.starts_with("SetValue(") && line.ends_with(", ?)"))
-    })
+    let mut lines = case["script"].as_array().unwrap().iter();
+    lines.all(|line| !line.as_str().unwrap().contains(r"\\"))
+        && case["steps"].as_array().unwrap().iter().all(|step| {
+            step["action"] != "translate"
+                && !step["input"]
+                    .as_str()
+                    .is_some_and(|line| line.starts_with("SetValue(") && line.ends_with(", ?)"))
+        })
 }
 
-/// The port's own documents of the `openfiles` cases, and the files that
+/// The port's own documents of the `openfiles` and `reopen` cases, and the files that
 /// GeoGebra saved, have the objects that GeoGebra has in the same state, also
 /// when they are saved and opened again.
 #[test]
@@ -152,7 +156,7 @@ fn opened_documents_match_the_recorded_ones() {
     let mut compared = 0;
     for case in cases["cases"].as_array().unwrap() {
         let name = case["id"].as_str().unwrap();
-        if !name.starts_with("saved-openfiles-") {
+        if !name.starts_with("saved-openfiles-") && !name.starts_with("saved-reopen-") {
             continue;
         }
         let snapshot: Value =
@@ -172,7 +176,7 @@ fn opened_documents_match_the_recorded_ones() {
             for (label, expected) in snapshot["objects"].as_object().unwrap() {
                 let expected = expected_from_json_in(expected, schema).unwrap();
                 // The name of a point that appears later is not given yet.
-                if label == "C" && c.id(label).is_none() && LATE_NAMES.contains(&name) {
+                if c.id(label).is_none() && LATE_NAMES.contains(&(name, label.as_str())) {
                     continue;
                 }
                 compared += 1;

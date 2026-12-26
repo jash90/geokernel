@@ -13,6 +13,7 @@ mod lossless;
 pub use lossless::{check_native_file, preserve_native_file, Origin, Origins};
 pub(crate) mod options;
 mod protocol;
+mod source;
 pub mod tools;
 
 use crate::options::Section;
@@ -1247,7 +1248,7 @@ impl Writer<'_> {
             }
         }
         if c.is_independent_text(id) {
-            return self.expression(id, &text_expression(c.text(id).unwrap_or_default()));
+            return self.file_expression(id, &text_expression(c.text(id).unwrap_or_default()));
         }
         if let Some((form @ ("$pointOnPath" | "$pointInRegion"), args)) = &call {
             let command = if *form == "$pointOnPath" {
@@ -1388,7 +1389,6 @@ impl Writer<'_> {
     }
 
     fn expression(&mut self, id: Id, source: &str) -> Result<(), ExportError> {
-        self.defined_by_expression.insert(id);
         let normalized;
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
@@ -1399,6 +1399,12 @@ impl Writer<'_> {
         } else {
             source
         };
+        self.file_expression(id, &source::literal_texts(source))
+    }
+
+    /// An expression as it stands in the file.
+    fn file_expression(&mut self, id: Id, source: &str) -> Result<(), ExportError> {
+        self.defined_by_expression.insert(id);
         self.xml.tag(
             "expression",
             &[
@@ -1431,7 +1437,7 @@ impl Writer<'_> {
         let inputs: Vec<_> = inputs
             .iter()
             .filter(|input| !input.is_empty())
-            .map(|input| syntax(input).map(distribution_function_defaults))
+            .map(|input| command_input(input))
             .collect::<Result<_, _>>()?;
         self.xml.numbered("input", inputs)?;
         let label = |&id: &Id| Some(self.c.label(id)).filter(|label| !label.starts_with('\0'));
@@ -1455,7 +1461,7 @@ impl Writer<'_> {
             "input",
             inputs
                 .iter()
-                .map(|input| syntax(input).map(distribution_function_defaults))
+                .map(|input| command_input(input))
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
         if let Some([polygons, points, edges]) = sizes {
@@ -1694,6 +1700,12 @@ fn syntax(mut source: &str) -> Result<&str, ExportError> {
         return Err(failure(format!("unsupported definition `{source}`")));
     }
     Ok(source)
+}
+
+/// A parameter of a command as it stands in the file.
+fn command_input(source: &str) -> Result<String, ExportError> {
+    let source = distribution_function_defaults(syntax(source)?);
+    Ok(source::literal_texts(&source).into_owned())
 }
 
 // File expressions use literal backslashes. An ASCII quote inside a text

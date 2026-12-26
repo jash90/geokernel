@@ -1,4 +1,4 @@
-use super::{failure, syntax, ExportError, Writer};
+use super::{command_input, failure, ExportError, Writer};
 use geo_kernel::{Def, Id};
 
 impl Writer<'_> {
@@ -98,7 +98,7 @@ impl Writer<'_> {
             "input",
             inputs
                 .iter()
-                .map(|input| syntax(input))
+                .map(|input| command_input(input))
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
         self.xml.numbered("output", labels)?;

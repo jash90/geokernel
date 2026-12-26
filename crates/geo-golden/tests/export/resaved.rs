@@ -1,0 +1,105 @@
+//! What the port writes for a document beside what GeoGebra wrote for it, and
+//! what is left of it when the file is opened and saved again.
+
+use super::reopen::{reopened, saved_case};
+use super::*;
+use geo_import::xml::Item;
+
+fn recorded_xml(name: &str) -> String {
+    let path = format!("golden/ggb/saved/{name}.xml");
+    fs::read_to_string(repo_root().join(path)).unwrap()
+}
+
+/// The definitions of a file: the output labels and the texts of each.
+fn definitions(xml: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    let items = geo_import::xml::parse(xml).unwrap().items.into_iter();
+    let definition = |item| match item {
+        Item::Expression { label, exp } => Some((vec![label], vec![exp])),
+        Item::Command {
+            name,
+            inputs,
+            outputs,
+            ..
+        } => Some((outputs, [vec![name], inputs].concat())),
+        Item::Element(_) => None,
+    };
+    items.filter_map(definition).collect()
+}
+
+fn definition(xml: &str, label: &str) -> Vec<String> {
+    let mut found = definitions(xml).into_iter();
+    let (_, texts) = found
+        .find(|(outputs, _)| outputs.iter().any(|output| output == label))
+        .unwrap_or_else(|| panic!("no definition of `{label}`"));
+    texts
+}
+
+fn case(name: &str) -> Value {
+    let path = repo_root().join("tools/ggb-harness/saved/saved.json");
+    let cases: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let mut cases = cases["cases"].as_array().unwrap().iter();
+    cases.find(|case| case["id"] == name).unwrap().clone()
+}
+
+fn document(lines: &[&str]) -> Workbench {
+    let mut wb = Workbench::default();
+    for line in lines {
+        wb.run_line(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+    }
+    wb
+}
+
+/// `MyStringBuffer`: a file has the characters of a text as they are.
+#[test]
+fn texts_in_formulas_are_saved_without_escapes() {
+    let recorded = recorded_xml("saved-reopen-001");
+    let live = saved_case(&case("saved-reopen-001"));
+    let mut file = Workbench::default();
+    file.load_bytes(recorded.as_bytes(), "texts").unwrap();
+    for wb in [reopened("live", &live), live, reopened("file", &file), file] {
+        let xml = exported_xml(&wb);
+        for label in ["t", "v", "L", "m", "b", "c", "w"] {
+            assert_eq!(definition(&xml, label), definition(&recorded, label));
+        }
+        assert_eq!(definition(&xml, "u")[1], r#""\alpha""#);
+    }
+    let recorded = recorded_xml("saved-reopen-003");
+    file = Workbench::default();
+    file.load_bytes(recorded.as_bytes(), "two backslashes")
+        .unwrap();
+    for _ in 0..3 {
+        assert_eq!(definitions(&exported_xml(&file)), definitions(&recorded));
+        file = reopened("two backslashes", &file);
+    }
+}
+
+/// A quote cannot stand in a text of a file: it is written as the letter of
+/// its number, and a sum inside a larger expression keeps its brackets.
+#[test]
+fn quotes_and_last_backslashes_of_texts_survive_a_file() {
+    let mut wb = document(&[
+        "n = 2",
+        r#"m = Length("c\"d")"#,
+        r#"t = "c\"d" + n"#,
+        r#"L = {"c\"d", "\"", "a\\"}"#,
+        r#"u = If(n > 1, "c\"\\", "\\")"#,
+        r#"v = "a\\" + "\"b" + n"#,
+        r#"k = Length("a\u{a}\"") + 1"#,
+    ]);
+    let values = |wb: &Workbench| {
+        let c = wb.construction();
+        let show = |label| format!("{:?}", c.value(c.id(label).unwrap()));
+        let texts = ["t", "u", "v"].map(|label| c.text(c.id(label).unwrap()).map(str::to_owned));
+        let list = c.elements(c.id("L").unwrap()).unwrap().len();
+        (["m", "k"].map(show), texts, list)
+    };
+    let before = values(&wb);
+    assert_eq!(
+        before.1,
+        [r#"c"d2"#, r#"c"\"#, r#"a\"b2"#].map(|t| Some(t.to_owned()))
+    );
+    for _ in 0..2 {
+        wb = reopened("quotes", &wb);
+        assert_eq!(values(&wb), before);
+    }
+}
