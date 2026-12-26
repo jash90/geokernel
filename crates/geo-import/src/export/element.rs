@@ -667,19 +667,8 @@ impl<'a> Writer<'a> {
                 self.xml.val("pointStyle", &point_style.to_string())?;
             }
         }
-        if matches!(object_kind, Kind::Text | Kind::InputBox | Kind::List) {
-            match saved.and_then(|style| style.rounding) {
-                Some(Rounding::Decimals(digits)) => {
-                    self.xml.val("decimals", &digits.to_string())?;
-                }
-                // GeoList forwards figures to anonymous texts while loading,
-                // but its XML writer always uses the decimals branch.
-                Some(Rounding::SignificantFigures(_)) if object_kind == Kind::List => {}
-                Some(Rounding::SignificantFigures(digits)) => {
-                    self.xml.val("significantfigures", &digits.to_string())?;
-                }
-                None => {}
-            }
+        if matches!(object_kind, Kind::Text | Kind::List) {
+            self.rounding(id, saved)?;
         }
 
         if !is_number {
@@ -896,16 +885,33 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
+    fn rounding(&mut self, id: Id, saved: Option<&super::ObjectStyle>) -> Result<(), ExportError> {
+        match saved.and_then(|style| style.rounding) {
+            Some(Rounding::Decimals(digits)) => {
+                self.xml.val("decimals", &digits.to_string())?;
+            }
+            // GeoList forwards figures to anonymous texts while loading,
+            // but its XML writer always uses the decimals branch.
+            Some(Rounding::SignificantFigures(_)) if self.c.kind(id) == Kind::List => {}
+            Some(Rounding::SignificantFigures(digits)) => {
+                self.xml.val("significantfigures", &digits.to_string())?;
+            }
+            None => {}
+        }
+        Ok(())
+    }
+
     /// The tags `GeoInputBox.getStyleXML` writes between those of the button
     /// and the alignment: the font of the content only beside the mode.
     fn input_box_style(&mut self, id: Id) -> Result<(), ExportError> {
+        let saved = self
+            .presentation
+            .object_styles
+            .get(self.c.label(id))
+            .copied();
+        self.rounding(id, saved)?;
         if self.c.symbolic_mode(id) {
             self.symbolic_mode(id)?;
-            let saved = self
-                .presentation
-                .object_styles
-                .get(self.c.label(id))
-                .copied();
             let serif = crate::FileTags::new("textfield", saved, self.c.appearance(id))
                 .attr("contentSerif", "val")
                 != Some("false");

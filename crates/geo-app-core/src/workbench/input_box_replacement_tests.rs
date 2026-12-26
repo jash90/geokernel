@@ -377,3 +377,21 @@ fn a_complex_number_takes_points() {
         }
     }
 }
+
+#[test]
+fn a_point_typed_in_its_box_is_saved_with_its_coordinates() {
+    for label in ["P", "g"] {
+        for (_, mut w) in both(&format!("A = (0, 1)\n{label} = Midpoint(A, (3, 4))"), label) {
+            for text in ["(4, 5)", "(2^2, 5)"] {
+                enter(&mut w, text).unwrap();
+                let bytes = w.export_ggb(None).unwrap();
+                let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+                let element = format!("<element type=\"point\" label=\"{label}\">");
+                let (_, element) = xml.split_once(&element).unwrap();
+                let (element, _) = element.split_once("</element>").unwrap();
+                assert!(element.contains("<coords x=\"4\" y=\"5\" z=\"1\"/>"));
+                assert!(element.contains("<animation "), "{element}");
+            }
+        }
+    }
+}

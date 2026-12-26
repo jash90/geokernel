@@ -5940,6 +5940,7 @@ fn saved_widget_and_list_properties_round_trip() {
       <command name="InputBox"><input a0="a"/><output a0="box"/></command>
       <element type="textfield" label="box">
         <font serif="true" sizeM="1.75" style="1"/>
+        <decimals val="3"/>
         <contentSerif val="true"/>
         <symbolic val="true"/>
         <textAlign val="right"/>
@@ -5966,9 +5967,9 @@ fn saved_widget_and_list_properties_round_trip() {
     };
     let original = export_widget_xml(&load(file));
     for tag in [
-        r#"<font serif="true" sizeM="1.75" style="1"/>"#,
-        r#"<contentSerif val="true"/>"#,
-        r#"<symbolic val="true"/>"#,
+        // in the order of `GeoInputBox.getStyleXML`
+        "<font serif=\"true\" sizeM=\"1.75\" style=\"1\"/>\n<decimals val=\"3\"/>\n\
+         <symbolic val=\"true\"/>\n<contentSerif val=\"true\"/>",
         r#"<textAlign val="right"/>"#,
         r#"<tempUserInput eval="c&amp;d" display="c &lt; d"/>"#,
         r#"<comboBox val="true"/>"#,
