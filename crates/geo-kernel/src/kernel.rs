@@ -6333,7 +6333,7 @@ impl Construction {
                             && self.labels[i].starts_with('\0'))
                         && !matches!(
                             def.kind(),
-                            Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine
+                            Kind::Curve | Kind::Image | Kind::Polygon | Kind::PolyLine | Kind::InputBox
                         )
                         && !matches!(
                             def,

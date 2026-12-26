@@ -761,6 +761,20 @@ impl Format {
                 self.shown(kind, value)
             });
         }
+        match value {
+            // `toValueString` of the three
+            Value::Button => return Some(String::new()),
+            Value::Image => return Some(ctx.c.label(id).to_owned()),
+            Value::InputBox => {
+                // shortcut: `?` for the formula of a symbolic box, until its editor text prints as LaTeX
+                return Some(if self.latex && ctx.c.symbolic_mode(id) {
+                    "?".to_owned()
+                } else {
+                    ctx.c.input_box_edit_text(id).into_owned()
+                });
+            }
+            _ => {}
+        }
         if let Some(entry) = ctx.c.assigned_function(id) {
             return self.assigned_function_text(ctx, entry, true);
         }
@@ -920,7 +934,7 @@ impl Format {
 
     /// An argument of a command in a definition: the label, or the value of
     /// an unlabelled literal argument.
-    fn argument_label(self, c: &Construction, id: Id) -> String {
+    pub(super) fn argument_label(self, c: &Construction, id: Id) -> String {
         let label = c.label(id);
         if label.starts_with('\0') {
             // an unlabelled function prints its value (`getLabel` gives

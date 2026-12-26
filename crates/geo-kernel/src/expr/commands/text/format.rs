@@ -756,6 +756,17 @@ impl Format {
         if def == Def::PenStroke {
             return self.object_value(ctx, id);
         }
+        match (kind, def) {
+            // neither has a definition or a formula
+            (Kind::Button | Kind::Image, _) => return Some(String::new()),
+            (_, Def::InputBox(link))
+                if !substitute && (link.is_some() || ctx.c.input_box_link(id).is_none()) =>
+            {
+                let link = link.map(|link| self.argument_label(ctx.c, link));
+                return Some(self.command("InputBox", &Vec::from_iter(link)));
+            }
+            _ => {}
+        }
         if let Some(entry) = ctx.c.assigned_function(id).filter(|_| value.is_defined()) {
             return self.assigned_function_text(ctx, entry, substitute);
         }
