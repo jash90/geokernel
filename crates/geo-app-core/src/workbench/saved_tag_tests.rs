@@ -301,3 +301,67 @@ fn the_style_of_new_objects_is_undone_and_saved_with_them() {
         assert_eq!(differ(&again, &first, label, &names), NONE);
     }
 }
+
+/// The views of an object (`ev`).
+fn views(xml: &str, label: &str) -> Option<String> {
+    let tags = tags(xml, label);
+    tags.get("show")?[0].get("ev").cloned()
+}
+
+/// `GeoElement.getStyleXML` and `XMLBuilder.getXMLVisualTags`: a new object
+/// is saved with the ends of its line, its animation and whether the 3D view
+/// shows it, also when they are the usual ones.
+/// `keepTypeOnTransform` is left out: with it the reference wants the ends of a
+/// moved segment as outputs of the command, which a file from here does not name.
+#[test]
+fn new_objects_are_saved_with_the_tags_as_recorded() {
+    let names = [
+        "eqnStyle",
+        "outlyingIntersections",
+        "startStyle",
+        "endStyle",
+        "animation",
+        "auxiliary",
+    ];
+    let mut left = Vec::new();
+    for case in [
+        "class-defaults-003",
+        "elements-001",
+        "implicit-001",
+        "new-look-002",
+        "slope-arrows-001",
+        "strokes-001",
+    ] {
+        let case = format!("saved-{case}");
+        let mut wb = Workbench::default();
+        for line in typed_in(&case, "script") {
+            wb.run_line(&line).unwrap();
+        }
+        let [here, recording] = [saved(&wb), recorded_file(&case)];
+        for label in labels(&recording) {
+            // a number typed as such is an expression only there, and the
+            // step of a slider without one is written here
+            if ["a", "n1", "a1"].contains(&label) {
+                continue;
+            }
+            assert_eq!(views(&here, label), views(&recording, label), "{label}");
+            let mut lines = differ(&here, &recording, label, &names);
+            // of a line and of an arc left out: a form in the file stays with
+            // the label when the object is defined as one of another kind
+            if ["l1", "d1", "e1"].contains(&label) {
+                lines.retain(|line| !line.contains(" eqnStyle None"));
+            }
+            left.extend(lines.iter().map(|line| format!("{case} {line}")));
+        }
+        let mut opened = Workbench::default();
+        opened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "new.ggb")
+            .unwrap();
+        let again = saved(&opened);
+        for label in labels(&recording) {
+            let lines = differ(&again, &here, label, &names);
+            left.extend(lines.iter().map(|line| format!("{case} opened {line}")));
+        }
+    }
+    assert_eq!(left, NONE);
+}

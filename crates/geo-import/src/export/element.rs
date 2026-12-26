@@ -277,6 +277,26 @@ impl<'a> Writer<'a> {
             // while a point or the parametric plotter queries the domain.
             views |= if views & 1 == 0 { 4 } else { 8 };
         }
+        // made here, in no file yet: `GeoElement` saves what a file can leave
+        // out, also when it is the usual
+        let made = saved.is_none_or(|style| !style.untagged && style.show_label.is_none());
+        if made && views & 12 == 0 {
+            use geo_kernel::LocusDef;
+            views |= match (object_kind, c.def(id)) {
+                (Kind::PenStroke, _) => 8,
+                // their points and samples ask for the views at once
+                // (`GeoElement.isVisibleInView3DNotSet`), a slope field does not
+                (Kind::ImplicitCurve, _)
+                | (_, Def::Locus(LocusDef::Path { .. } | LocusDef::Slider { .. })) => {
+                    if views & 1 == 0 {
+                        4
+                    } else {
+                        8
+                    }
+                }
+                _ => 0,
+            };
+        }
         let views = (views != 0).then(|| views.to_string());
         if !reader_decides || views.is_some() || drawable_copy {
             // a free number without bounds stays no slider
@@ -388,7 +408,7 @@ impl<'a> Writer<'a> {
         if matches!(object_kind, Kind::Segment | Kind::PolyLine) {
             let ends = saved.map_or([None; 2], |style| style.ends);
             for (tag, end) in ["startStyle", "endStyle"].into_iter().zip(ends) {
-                if let Some(end) = end {
+                if let Some(end) = end.or(made.then_some(super::SegmentEnd::Default)) {
                     self.xml.val(tag, end.xml_name())?;
                 }
             }
@@ -537,7 +557,13 @@ impl<'a> Writer<'a> {
             }
             let user = c.equation_form(id) == Some(&geo_kernel::kernel::EquationForm::User);
             self.xml.tag("userinput", &[("show", flag(user))])?;
-        } else if let Some(form) = c.equation_form(id) {
+        } else if let Some(form) =
+            c.equation_form(id).or((object_kind == Kind::Segment)
+                .then_some(&geo_kernel::kernel::EquationForm::Implicit))
+        {
+            // the form of a segment never changes; a line and an arc without
+            // one are left without the tag, as its reader would keep a form
+            // that no later object of another kind with the label could take
             let mut attrs = vec![("style", form.xml_style())];
             if let geo_kernel::kernel::EquationForm::Parametric(parameter) = form {
                 attrs.push(("parameter", parameter));
@@ -585,7 +611,9 @@ impl<'a> Writer<'a> {
             Some(style) => style.auxiliary,
             None => matches!(object_kind, Kind::Button | Kind::InputBox).then_some(true),
         };
-        if let Some(auxiliary) = auxiliary {
+        // auxiliary by default (`GeoLocusND.isAuxiliaryObjectByDefault`)
+        let shown_in_algebra = made && matches!(object_kind, Kind::Locus | Kind::PenStroke);
+        if let Some(auxiliary) = auxiliary.or(shown_in_algebra.then_some(false)) {
             self.xml.val("auxiliary", flag(auxiliary))?;
         }
         let caption = c.control(id).map_or_else(
@@ -761,12 +789,26 @@ impl<'a> Writer<'a> {
                     | PathDef::FixedEndpoint { .. }
                     | PathDef::RigidEndpoint { .. }
                     | PathDef::RigidCopyEndpoint { .. },
-                ) => {
-                    // A point constructed by the XML reader keeps the step
-                    // of the free point it was initialized from.
-                    Some((if saved.is_some() { "0.1" } else { "1" }, "1"))
-                }
+                ) => Some(("0.1", "1")),
                 Def::Button | Def::Image(_) => Some(("0.1", "0")),
+                // `isIndependent`: typed without another object
+                _ if made
+                    && self.defined_by_expression.contains(&id)
+                    && c.reads(id).is_empty()
+                    && matches!(
+                        object_kind,
+                        Kind::Function
+                            | Kind::FunctionNVar
+                            | Kind::ImplicitCurve
+                            | Kind::Line
+                            | Kind::Circle
+                            | Kind::Conic
+                            | Kind::Vector
+                            | Kind::List
+                    ) =>
+                {
+                    Some(("0.1", "0"))
+                }
                 _ => None,
             };
             if let Some((step, mode)) = defaults {
