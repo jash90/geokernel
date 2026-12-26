@@ -100,3 +100,43 @@ fn an_implicit_curve_takes_the_equation_of_its_box() {
     assert!(w.undo() && w.undo());
     assert_eq!(shown(&w, "p"), "x³ + y³ = 1");
 }
+
+#[test]
+fn a_new_box_has_the_symbolic_editor_and_an_old_journal_the_plain_one() {
+    use crate::properties::Field;
+
+    let symbolic = |w: &Workbench, label: &str| {
+        let c = w.construction();
+        c.symbolic_mode(c.id(label).unwrap())
+    };
+    let mut w = Workbench::from_script("a = 5\nold = $inputBox(a, _)").unwrap();
+    w.run_line("p = InputBox(a)").unwrap();
+    assert!(symbolic(&w, "p") && !symbolic(&w, "old"));
+    let xml = |w: &Workbench| {
+        let bytes = w.export_ggb(None).unwrap();
+        geo_import::archive::extract_xml(&bytes)
+            .unwrap()
+            .into_owned()
+    };
+    // the order of `GeoInputBox.getStyleXML`, once for each box that has the mode
+    let tags = "<symbolic val=\"true\"/>\n<contentSerif val=\"true\"/>";
+    assert_eq!(xml(&w).matches(tags).count(), 1, "{}", xml(&w));
+    let id = w.construction().id("p").unwrap();
+    assert_eq!(w.property_value(id, Field::TextSerif), "true");
+    let mut again = reopened(&w);
+    assert!(symbolic(&again, "p") && !symbolic(&again, "old"));
+    let label = ["p".to_owned()];
+    again
+        .edit_property(&label, Field::Symbolic, "false", None)
+        .unwrap();
+    assert!(!symbolic(&reopened(&again), "p") && !xml(&again).contains("<symbolic"));
+    again
+        .edit_property(&label, Field::TextSerif, "false", None)
+        .unwrap();
+    again
+        .edit_property(&label, Field::Symbolic, "true", None)
+        .unwrap();
+    assert!(xml(&reopened(&again)).contains("<contentSerif val=\"false\"/>"));
+    assert!(w.undo() && w.redo());
+    assert!(symbolic(&w, "p"));
+}

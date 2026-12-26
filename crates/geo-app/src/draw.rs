@@ -2054,9 +2054,7 @@ fn paint_layer<'c>(
                 } else {
                     color(id)
                 };
-                let symbolic_draft = draft.is_some()
-                    && geo_app_core::properties::file_tag(c, saved, id, "symbolic", "val")
-                        == Some("true");
+                let symbolic_draft = draft.is_some() && c.symbolic_mode(id);
                 if symbolic_draft {
                     let cache =
                         formulas.get_or_insert_with(|| crate::latex::FormulaCache::new(painter));

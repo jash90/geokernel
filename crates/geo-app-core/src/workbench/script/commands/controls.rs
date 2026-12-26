@@ -150,7 +150,15 @@ fn input_box(
         _ => return Err(count_error(name, "0 or 1")),
     };
     let label = label_or_next(w, label, Kind::InputBox);
-    w.define(&format!("{label} = $inputBox({linked}, _)"))
+    w.define(&format!("{label} = $inputBox({linked}, _)"))?;
+    // `CmdInputBox`: a new box has the symbolic editor
+    let id = w.construction.id(&label).ok_or("missing input box")?;
+    w.construction
+        .set_symbolic_mode(id, true)
+        .map_err(|e| e.to_string())?;
+    w.log
+        .record_style(&label, crate::scriptlog::Setting::Symbolic(true));
+    Ok(())
 }
 
 /// `GeoNumeric.DEFAULT_SLIDER_THICKNESS` and `DEFAULT_SLIDER_LINE_OPACITY`,

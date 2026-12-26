@@ -64,7 +64,7 @@ pub fn input_box_draft<'a>(
 ) -> Option<(&'a str, &'a str)> {
     let tags = crate::properties::file_tags(c, saved, id);
     let eval = tags.attr("tempUserInput", "eval")?;
-    let display = if tags.attr("symbolic", "val") == Some("true") {
+    let display = if c.symbolic_mode(id) {
         tags.attr("tempUserInput", "display").unwrap_or(eval)
     } else {
         eval
@@ -187,8 +187,7 @@ impl Look {
             .button_size()
             .map(|size| size.map(|side| side.min(1e5)));
         let serif = if c.kind(id) == Kind::InputBox {
-            tags.attr("symbolic", "val") == Some("true")
-                && tags.attr("contentSerif", "val") == Some("true")
+            c.symbolic_mode(id) && tags.attr("contentSerif", "val") != Some("false")
         } else {
             font.is_some_and(|font| font.serif)
         };

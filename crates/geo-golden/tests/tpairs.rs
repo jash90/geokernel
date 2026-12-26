@@ -383,15 +383,13 @@ fn undefined_complex_inputs_clear_the_linked_editor() {
         assert!(!w.construction().input_box_text(ib).is_empty());
         let pair = method.steps.iter().find(|s| s.id == id).unwrap();
         w.run_line(&pair.input).unwrap();
-        if symbolic {
-            w.edit_property(
-                &["ib".into()],
-                geo_app_core::properties::Field::Symbolic,
-                "true",
-                None,
-            )
-            .unwrap();
-        }
+        w.edit_property(
+            &["ib".into()],
+            geo_app_core::properties::Field::Symbolic,
+            &symbolic.to_string(),
+            None,
+        )
+        .unwrap();
         let c = w.construction();
         let ib = c.id("ib").unwrap();
         assert!(!c.value(c.id("z1").unwrap()).is_defined());
