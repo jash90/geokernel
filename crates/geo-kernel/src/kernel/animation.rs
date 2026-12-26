@@ -916,6 +916,10 @@ impl Construction {
         let (min, max) = geometry.range();
         let value = algo::path::to_normalized(state.animation_parameter(), min, max);
         self.path_animation_values.insert(id, value);
+        // placed by hand, not by a frame
+        if let Some(a) = self.animations.get_mut(&id) {
+            a.frame_value = f64::NAN;
+        }
     }
 
     /// One frame of every playing object at `frame_rate` frames per second
@@ -1198,11 +1202,12 @@ impl Construction {
             self.animations.insert(id, a);
             return false;
         }
+        // kept in the interval
         let new = match self.values[id.0] {
             Value::Number(v) => Some(v),
             _ => None,
         };
-        a.frame_value = value;
+        a.frame_value = new.unwrap_or(f64::NAN);
         self.animations.insert(id, a);
         new != old
     }

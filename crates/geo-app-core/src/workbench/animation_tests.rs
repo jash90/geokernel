@@ -267,3 +267,59 @@ fn a_stopped_animation_stays_where_it_stopped() {
         assert_eq!(shown(&wb), set, "{label} rename after a new value");
     }
 }
+
+/// The end of a slider need not be a multiple of its step: the last step goes
+/// beyond it and `GeoNumeric.setValue` keeps the value in the interval.
+#[test]
+fn a_slider_stopped_at_its_end_stays_there() {
+    let mut wb = Workbench::default();
+    wb.run_line("A = (0, 0)").unwrap();
+    wb.run_line("k = Slider(0, 1, 0.4)").unwrap();
+    let k = ["k".to_owned()];
+    let shown = |wb: &Workbench| {
+        let c = wb.construction();
+        c.value(c.id("k").unwrap())
+    };
+    let end = geo_kernel::Value::Number(1.0);
+    wb.edit_property(&k, Field::Animating, "true", None)
+        .unwrap();
+    wb.set_animation_running(true);
+    let frames = (0..600).take_while(|_| {
+        wb.animate(30.0);
+        shown(&wb) != end
+    });
+    assert!(frames.count() < 600);
+    wb.edit_property(&k, Field::Animating, "false", None)
+        .unwrap();
+    wb.rename_object("A", "B").unwrap();
+    assert_eq!(shown(&wb), end);
+}
+
+/// A move by hand is not the place that the last frame gave, also when it goes
+/// back to that place.
+#[test]
+fn a_point_moved_by_hand_goes_back_on_undo() {
+    let mut wb = Workbench::default();
+    for line in ["s = Segment((0, 0), (4, 0))", "P = Point(s)"] {
+        wb.run_line(line).unwrap();
+    }
+    wb.set_scripts_allowed(true);
+    let edit = |wb: &mut Workbench, field, raw: &str| {
+        wb.edit_property(&["P".to_owned()], field, raw, None)
+            .unwrap();
+    };
+    let once = geo_kernel::kernel::animation::AnimationMode::IncreasingOnce;
+    let once = once.code().to_string();
+    edit(&mut wb, Field::AnimationMode, &once);
+    edit(&mut wb, Field::Animating, "true");
+    wb.set_animation_running(true);
+    for _ in 0..900 {
+        wb.animate(30.0);
+    }
+    assert_eq!(at(&wb, "P"), (4.0, 0.0));
+    edit(&mut wb, Field::AnimationSpeed, "2");
+    wb.run_command("SetValue(P, (2, 0))").unwrap();
+    wb.run_command("SetValue(P, (4, 0))").unwrap();
+    assert!(wb.undo());
+    assert_eq!(at(&wb, "P"), (2.0, 0.0));
+}
