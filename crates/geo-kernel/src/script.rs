@@ -2257,33 +2257,64 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
             return Ok(arg.clone());
         }
     }
+    let call = format!("{command}({})", args.join(", "));
+    if let Some(first) = first_result(c, &call) {
+        return Ok(first);
+    }
     let first_output = c.len();
-    let label = format!("\0arg{first_output}");
-    if command == "Intersect" {
-        let operands: Vec<_> = args.iter().map(String::as_str).collect();
-        if let Some(outputs) = intersect::parse_multi(c, command, &operands) {
-            // `Command.evaluate` uses the first output before a coordinate
-            // accessor or another command reads the nested result.
-            let first = outputs.first().ok_or("the intersection has no output")?;
-            c.add(&label, *first).map_err(|error| error.to_string())?;
-            return Ok(label);
+    // The command can make hidden objects with names of the kind `\0arg` itself.
+    let label = format!("\0nested{first_output}");
+    let id = define_after_label(c, &label, &call)
+        .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
+    // The reference makes its copies by name and fails without one, or
+    // gives another polygon.
+    let ties = command == "RigidPolygon";
+    // A command that numbers its results gives no object the label.
+    let Some(id) = c.id(&label).or(id).filter(|_| !ties) else {
+        c.discard_since(start);
+        return Err(format!("nested `{command}` must produce a single object"));
+    };
+    // `Construction.setSuppressLabelCreation`: the other objects of the command
+    // (the endpoint of `Segment(A, 3)`, the vertices of `Translate(q, v)`)
+    // have no labels, now or later.
+    let (mut outputs, mut labels) = (Vec::new(), Vec::new());
+    for output in (first_output..c.len()).map(Id) {
+        c.clear_output_label(output);
+        if !c.label(output).starts_with('\0') {
+            outputs.push(output);
+            labels.push(format!("\0unnamed{}", output.index()));
         }
     }
-    let id = define_after_label(c, &label, &format!("{command}({})", args.join(", ")))
-        .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
-    // one output, last: what the command made before it is anonymous
-    // (`Point(g, 0.25)` makes the parameter)
-    let single = id.is_some_and(|id| {
-        c.label(id) == label
-            && id.index() + 1 == c.len()
-            && (first_output..id.index()).all(|i| c.label(Id(i)).starts_with('\0'))
-    });
-    if single {
-        Ok(label)
+    let labels: Vec<_> = labels.iter().map(String::as_str).collect();
+    c.relabel_outputs(&outputs, &labels);
+    Ok(c.label(id).to_owned())
+}
+
+/// `Command.evaluate`: the first of the results of a command with several, also
+/// when it is undefined, takes the place of the nested command. Nothing stays
+/// behind when `call` is no such command.
+fn first_result(c: &mut Construction, call: &str) -> Option<String> {
+    let start = c.checkpoint();
+    let (command, _) = split_call(call)?;
+    let first = if analysis::is_analysis(command) {
+        analysis::first_point(c, call)
     } else {
+        let mut defs = with_second_tangent(parse_multi(c, call)?.ok()?);
+        // The lines of a pair of tangents keep their places while dragging.
+        if !defs.first().is_some_and(is_tangent) {
+            defs.truncate(1);
+        }
+        let first = format!("\0arg{}", c.len());
+        analysis::hidden_points(c, defs).map(|_| first)
+    };
+    if first.is_none() {
         c.discard_since(start);
-        Err(format!("nested `{command}` must produce a single object"))
     }
+    first
+}
+
+fn is_tangent(def: &Def) -> bool {
+    crate::algo::intersect::tangent_state::TangentDef::of(*def).is_some()
 }
 
 /// The value a text or a text expression has now.
