@@ -139,7 +139,7 @@ fn properties_and_names_keep_the_tangents_of_the_copy() {
         let mut w = document();
         w.run_line(line).unwrap();
         assert_starts(&w, HERE, false, line);
-        // the document is read, with two recalculations
+        // the document is read
         assert!(w.undo());
         assert_starts(&w, HERE, true, "undo");
         assert!(w.redo());
@@ -158,7 +158,7 @@ fn a_new_locus_starts_its_own_copy() {
 }
 
 #[test]
-fn opening_a_file_recalculates_a_locus_twice() {
+fn opening_a_file_starts_the_copies_with_three_recalculations() {
     let bytes = document().export_ggb(None).unwrap();
     let mut w = Workbench::default();
     w.load_bytes(&bytes, "loci.ggb").unwrap();
@@ -187,4 +187,33 @@ fn changing_another_object_keeps_the_tangents_of_the_copy() {
             assert_starts(&w, starts, true, "undo");
         }
     }
+}
+
+fn started(w: &Workbench, label: &str) -> f64 {
+    let points = &w.construction().locus(find(w, label)).unwrap().points;
+    points[0].x
+}
+
+#[test]
+fn a_tangent_that_follows_another_comes_back_after_four_recalculations() {
+    let mut w = Workbench::from_script(
+        "a = Slider(-5, 5, 0.1)\nO = (0, 0)\nQ = (2, 1)\nP = (a + 2, 0.5)\nc = Circle(O, 1)\n\
+         g = Tangent(P, c)\nS = Reflect(Q, g_1)\nk = Circle(Q, 0.5)\nh = Tangent(S, k)\n\
+         R = Reflect(O, h_1)\nL = Locus(R, a)\n",
+    )
+    .unwrap();
+    let at = |w: &Workbench, x: f64, what: &str| {
+        let started = started(w, "L");
+        assert!((started - x).abs() < 0.01, "{what}: {started}");
+    };
+    for x in [2.68, 0.90, 1.71, 2.84, 2.68] {
+        at(&w, x, "pan");
+        w.run_line("Pan(40, 30)").unwrap();
+    }
+    // a document that is read has the curve after three
+    assert!(w.undo());
+    at(&w, 2.84, "undo");
+    let bytes = w.export_ggb(None).unwrap();
+    w.load_bytes(&bytes, "loci.ggb").unwrap();
+    at(&w, 2.84, "opened");
 }

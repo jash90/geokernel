@@ -255,13 +255,15 @@ impl Construction {
     }
 
     /// The reference reads the document from a file, which makes the copies
-    /// anew and recalculates each locus twice.
+    /// anew and recalculates each locus three times.
     pub fn restart_locus_copies(&mut self) {
         let copies = std::mem::take(&mut self.locus_copies);
         if !copies.is_empty() {
             let dirty = self.dirty_loci(copies.into_keys().map(|(owner, _)| owner));
             self.propagate_dirty(dirty, 0);
-            self.recalculate_all_loci();
+            for _ in 0..3 {
+                self.recalculate_all_loci();
+            }
         }
     }
 
