@@ -300,6 +300,7 @@ impl Workbench {
             if now.axes != decor.axes {
                 self.set_axes_options(decor.axes);
             }
+            self.view_moved();
         }
     }
 
@@ -312,6 +313,7 @@ impl Workbench {
             self.begin_view_change();
             self.set_axes_options(axes);
             self.script_view.side.decor_changed = true;
+            self.view_moved();
         }
     }
 
@@ -502,6 +504,7 @@ impl Workbench {
         let now = self.coord_system();
         let ratio = now.yscale / now.xscale;
         let standard = crate::view::STANDARD_SCALE;
+        self.moves_to_standard_view(before);
         self.set_coord_system(CoordSystem {
             x_zero: 0.5 * width,
             y_zero: 0.5 * height,
@@ -530,6 +533,26 @@ impl Workbench {
     pub fn view_moved(&mut self) {
         if self.construction.recalculate_all_loci() {
             self.rows_at = None;
+        }
+    }
+
+    /// The view moved in the steps of an animation (`CoordSystemAnimation`).
+    pub fn view_animated(&mut self) {
+        for _ in 0..MAX_STEPS {
+            self.view_moved();
+        }
+    }
+
+    /// The moves of `setStandardView` from the view `from`: one animation
+    /// makes the scales equal, the next one zooms or moves to the standard.
+    pub fn moves_to_standard_view(&mut self, from: Camera) {
+        if (from.yscale / from.xscale - 1.0).abs() > 0.001 {
+            self.view_animated();
+        }
+        let to = Camera::STANDARD;
+        let away = [from.cx - to.cx, from.cy - to.cy, from.xscale - to.xscale];
+        if away.iter().any(|by| by.abs() > 1e-8) {
+            self.view_animated();
         }
     }
 
@@ -568,6 +591,7 @@ impl Workbench {
                 view.yscale = scale;
             }
             self.set_coord_system(view);
+            self.view_moved();
         }
     }
 }

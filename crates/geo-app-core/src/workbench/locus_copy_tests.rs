@@ -107,11 +107,16 @@ fn each_move_of_a_drag_recalculates_a_locus_once() {
 }
 
 #[test]
-fn moving_the_view_recalculates_a_locus_and_a_zoom_does_not() {
+fn a_view_command_recalculates_a_locus_as_often_as_it_moves_the_view() {
     for (line, exchanged) in [
         ("Pan(40, 30)", true),
         ("CenterView((1, 1))", true),
         ("ZoomIn(-6, -5, 6, 5)", true),
+        // an animation of fifteen steps
+        ("SetAxesRatio(1, 2)", true),
+        ("ShowAxes(false)", true),
+        ("ShowGrid(false)", true),
+        // a zoom by a factor has four steps
         ("ZoomIn(2)", false),
         ("ZoomOut(2)", false),
     ] {

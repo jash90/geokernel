@@ -300,7 +300,7 @@ impl Construction {
                 dirty.insert(i);
             }
         }
-        // The reference samples the loci at fewer changes of the view.
+        // The callers count the moves that recalculate the loci.
         self.resample_loci(dirty);
     }
 
