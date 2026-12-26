@@ -3101,8 +3101,12 @@ impl Converter {
         let Some([Some(min), Some(max)]) = &el.slider else {
             return;
         };
-        if el.kind != "numeric" || literal_slider_bounds(el).is_some() {
-            return;
+        // The bounds of an angle are no part of its line, also when they are
+        // numbers.
+        match el.kind.as_str() {
+            "numeric" if literal_slider_bounds(el).is_none() => {}
+            "angle" => {}
+            _ => return,
         }
         let (Ok(min), Ok(max)) = (expression_line(min), expression_line(max)) else {
             return;

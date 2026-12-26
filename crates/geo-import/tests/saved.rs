@@ -1201,3 +1201,39 @@ fn an_older_file_keeps_the_order_of_its_clipped_parts() {
         }
     }
 }
+
+/// `MyXMLHandler` reads the ends of a slider with its element: the objects
+/// after it already see them, also when the slider is an angle.
+#[test]
+fn an_angle_slider_has_its_ends_before_its_readers() {
+    for ends in [["1", "2"], ["k", "k + 1"]] {
+        let xml = format!(
+            r#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="k"><value val="1"/></element>
+            <element type="angle" label="α"><value val="1.5"/>
+            <slider min="{}" max="{}" absoluteScreenLocation="false" width="200" x="0" y="0"
+            fixed="false" horizontal="true"/></element>
+            <command name="Maximize"><input a0="-(α - 1.75)^2" a1="α"/><output a0="m"/></command>
+            <element type="numeric" label="m"><value val="1.75"/></element>
+            </construction></geogebra>"#,
+            ends[0], ends[1]
+        );
+        let r = import(xml.as_bytes()).unwrap();
+        assert!(
+            r.skipped.is_empty() && r.notes.is_empty(),
+            "{:?} {:?}",
+            r.skipped,
+            r.notes
+        );
+        let line = |start: &str| r.script.iter().position(|line| line.starts_with(start));
+        let bounds = r.script.iter().position(|line| line.contains("Bounds"));
+        assert!(
+            bounds.is_some() && bounds < line("m = "),
+            "{ends:?} {:#?}",
+            r.script
+        );
+        let c = script::load(&r.script.join("\n")).unwrap();
+        let alpha = c.id("α").unwrap();
+        assert_eq!(c.slider_interval(alpha), Some((1.0, 2.0)));
+    }
+}
