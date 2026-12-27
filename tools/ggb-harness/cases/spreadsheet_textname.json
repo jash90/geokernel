@@ -416,6 +416,411 @@
           "input": "3"
         }
       ]
+    },
+    {
+      "id": "spreadsheet-textname-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, A)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, B)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Line(A, B)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(B, 3, 2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Ray(A, A)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "t = Ray(A, B)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Segment(A, B)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(B, 3, 2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-textname-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (0, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B = (3.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "P = (0.5, 0)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = Circle(A, 3)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "d = Circle(B, 1)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "t = Tangent(P, c)",
+          "observe": []
+        },
+        {
+          "action": "edit",
+          "cell": "E4",
+          "input": "=t"
+        },
+        {
+          "action": "command",
+          "input": "SetCoords(P, 4, 2)",
+          "observe": []
+        },
+        {
+          "action": "copy",
+          "cell": "J1",
+          "target": "J1"
+        },
+        {
+          "action": "edit",
+          "cell": "H1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "H2",
+          "input": "2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "edit",
+          "cell": "H3",
+          "input": "3"
+        }
+      ]
     }
   ]
 }

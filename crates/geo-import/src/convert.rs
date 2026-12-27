@@ -2343,6 +2343,10 @@ impl Converter {
         let count = inputs.len();
         match name {
             "TriangleCurve" => index == 3,
+            // A free t in Slope(2 t) gets its local meaning only in Slope.
+            "Slope" if count == 1 => {
+                self.kernel.id("t").is_none() && expression_names(arg).contains(&"t")
+            }
             "BarChart" if count >= 6 => {
                 index == 3 || index == 2 && expression_names(arg).contains(&inputs[3].trim())
             }
@@ -2962,6 +2966,26 @@ impl Converter {
             && el.coords.as_ref().is_none_or(|c| has_nan(c));
         if let Some(exp) = expression.filter(|exp| !typed_undefined && !has_saved_literal(el, exp))
         {
+            // A direct copy has the source's type, even for a conic part
+            // (arc or sector) or a function saved without a new signature.
+            if let Some(source) = self.kernel.id(exp.trim()) {
+                let kind = self.kernel.kind(source);
+                if matches!(
+                    kind,
+                    Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector | Kind::FunctionNVar
+                ) && kind_agrees(&el.kind, kind)
+                    && is_label(exp.trim())
+                    && is_label(&el.label)
+                {
+                    let line = format!("{} = {}", el.label, exp.trim());
+                    return self.accept_expression(
+                        &el.label,
+                        &el.kind,
+                        Ok((line, Some(kind))),
+                        Some((el, exp)),
+                    );
+                }
+            }
             let result = expression_kind(&el.kind).and_then(|kind| {
                 let line = match self.typed_function_line(&el.label, kind, exp) {
                     Some(line) => line,
@@ -4821,6 +4845,13 @@ fn cross_check(
                 }
                 _ => {}
             }
+        }
+    }
+    if let Value::Ray { a, b, c, .. } = value {
+        // Coincident endpoints leave a zero carrier, also in the file.
+        // This is an undefined ray even though its raw start is available.
+        if [a, b, c] == [0.0; 3] && el.coords.is_some() {
+            return (coords3(el) != Some([0.0; 3])).then(report).flatten();
         }
     }
     // A finite circle far out on a hyperbola can overflow just the

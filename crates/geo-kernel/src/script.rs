@@ -135,6 +135,7 @@ pub(crate) use analysis::is_analysis as is_function_analysis_command;
 pub mod equation;
 mod free_variables;
 pub mod image;
+mod named_operands;
 mod parametric;
 mod same_line;
 pub mod saved;
@@ -163,7 +164,8 @@ impl Drop for FileLabels {
 
 /// Runs one line. An assignment returns its first output and a bare label
 /// returns the existing object. Directives with no output return `Ok(None)`.
-/// Internal objects for inline arguments precede the outputs.
+/// Internal arguments and dependent endpoints can precede the first
+/// command output in construction order.
 pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     // A standalone script can replace an object too. A redefinition with
     // readers rebuilds the document even when the pair is unrelated.
@@ -195,6 +197,44 @@ pub fn exec_in_journal(c: &mut Construction, raw: &str) -> Result<Option<Id>, St
     Ok(id)
 }
 
+/// The geometry reader already stops after 32 nested command inputs, and
+/// expression trees at MAX_DEPTH. Reject deeper command chains in one pass
+/// before trying to parse each of their suffixes as a separate argument.
+fn check_command_depth(line: &str) -> Result<(), String> {
+    let limit = crate::expr::parse::MAX_DEPTH as usize;
+    if line.len() < 3 * limit
+        || line.bytes().filter(|&b| b == b'(').take(limit + 1).count() <= limit
+    {
+        return Ok(());
+    }
+    let mut stack = Vec::new();
+    let mut calls = 0;
+    let mut start = None;
+    for (at, ch) in unquoted(line) {
+        if ch.is_ascii_alphabetic() {
+            start.get_or_insert(at);
+            continue;
+        }
+        let name = start.take().map(|from| &line[from..at]);
+        match ch {
+            '(' => {
+                let command = name.is_some_and(|s| {
+                    s.starts_with(|c: char| c.is_ascii_uppercase())
+                        && !crate::expr::names::is_builtin(s)
+                });
+                stack.push(command);
+                calls += usize::from(command);
+                if calls > limit {
+                    return Err("nested command inputs are too deep".into());
+                }
+            }
+            ')' => calls -= usize::from(stack.pop().unwrap_or(false)),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     let _file_labels = FileLabels(FILE_LABELS.replace(c.file_labels() || FILE_LABELS.get()));
     if let Some(asset) = saved::load_image_asset(c, raw) {
@@ -210,6 +250,7 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if line.is_empty() {
         return Ok(None);
     }
+    check_command_depth(line)?;
     let normalized = normalize_calls(c, line);
     let line = normalized.as_deref().unwrap_or(line);
     if let Some(id) = c.id(line) {
@@ -1058,6 +1099,11 @@ pub(crate) fn define_after_label(
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| define_after_label(c, name, call))
+    {
+        return result;
+    }
+    if let Some(result) =
+        named_operands::define(c, rhs, |c, call| define_after_label(c, name, call))
     {
         return result;
     }
@@ -2311,11 +2357,68 @@ fn nested_error<T>(c: &mut Construction, failed: Result<T, String>, rhs: &str) -
 
 /// Keeps `rhs` as the source of every labelled object made since `from`.
 fn remember_outputs(c: &mut Construction, from: usize, rhs: &str) {
+    // Anonymous operands normally belong to a single saved command. A
+    // translated segment instead saves the two endpoint translations and
+    // a new segment, exactly as with a named offset.
+    if rhs.starts_with("Translate") {
+        let last = c.ids_from(from).last();
+        if let Some(images) = last.and_then(|id| translated_segment_sources(c, from, id, rhs)) {
+            for (id, source) in images {
+                c.remember_construction_source(id, &source);
+            }
+            return;
+        }
+    }
     for created in c.ids_from(from) {
         if !c.label(created).starts_with('\0') {
             c.remember_construction_source(created, rhs);
         }
     }
+}
+
+/// The three XML definitions of a translated segment. All three are
+/// independently deletable. A literal offset appears in both translations
+/// even when it contains a random draw (Desktop saves a second copy).
+pub fn translated_segment_sources(
+    c: &Construction,
+    from: usize,
+    segment: Id,
+    rhs: &str,
+) -> Option<[(Id, String); 3]> {
+    use crate::algo::vector::VectorDef;
+    let (a, b) = c.segment_endpoints(segment)?;
+    if a.index() < from
+        || b.index() < from
+        || [a, b].iter().any(|&id| c.label(id).starts_with('\0'))
+    {
+        return None;
+    }
+    let translation = |id| match c.def(id) {
+        Def::Vector(VectorDef::Translate {
+            kind: Kind::Point,
+            src,
+            by,
+        }) => Some((src, by)),
+        _ => None,
+    };
+    let (p, by) = translation(a)?;
+    let (q, other) = translation(b)?;
+    if by != other {
+        return None;
+    }
+    let offset = if c.label(by).starts_with('\0') {
+        let ("Translate", args) = split_call(rhs)? else {
+            return None;
+        };
+        *args.get(1)?
+    } else {
+        c.label(by)
+    };
+    Some([
+        (a, format!("Translate({}, {offset})", c.label(p))),
+        (b, format!("Translate({}, {offset})", c.label(q))),
+        (segment, format!("Segment({}, {})", c.label(a), c.label(b))),
+    ])
 }
 
 /// Runs the second chance of a definition that started when
@@ -4082,7 +4185,11 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         for index in 0..if two { 2 } else { 1 } {
             if c.id(args[index]).is_none() {
                 let label = format!("\0arg{}", c.len());
-                if crate::expr::argument_function(c, args[index], &label).is_some() {
+                if crate::expr::argument_function(c, args[index], &label).is_some()
+                    || index == 0
+                        && is_integral(func)
+                        && crate::expr::constant_function(c, args[index], &label).is_some()
+                {
                     hoisted.push((index, label));
                 }
             }
@@ -4102,6 +4209,7 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         ("Length", [f, _, _]) if is_kind(f, Kind::Function) || is_kind(f, Kind::Curve) => {
             &[(1, Kind::Number), (2, Kind::Number)]
         }
+        ("Vertex" | "Corner", [n]) if crate::expr::is_number_argument(c, n) => &[(0, Kind::Number)],
         ("Vertex" | "Corner", [s, _]) if is_kind(s, Kind::Segment) => &[(1, Kind::Number)],
         ("Vertex" | "Corner", [source, _])
             if [Kind::Image, Kind::Text, Kind::Boolean]
@@ -5176,6 +5284,19 @@ fn define_labelled(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Op
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     with_saved_arguments(c, rhs, |c, call| define_outputs(c, slots, call))
+        .or_else(|| {
+            named_operands::define(c, rhs, |c, call| {
+                let start = c.checkpoint();
+                match (define_outputs(c, slots, call), slots) {
+                    // a file lists the only output of a command too
+                    (Err(_), [name]) => {
+                        c.discard_since(start);
+                        define_after_label(c, name, call)
+                    }
+                    (result, _) => result,
+                }
+            })
+        })
         .unwrap_or_else(|| define_outputs(c, slots, rhs))
 }
 

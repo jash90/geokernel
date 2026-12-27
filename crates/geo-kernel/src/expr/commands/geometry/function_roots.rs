@@ -17,6 +17,9 @@ impl Construction {
     /// Coefficients in ascending degree for a polynomial function of degree
     /// at most four. Coefficients can read other construction objects.
     pub(crate) fn function_polynomial(&self, id: Id) -> Option<Polynomial> {
+        if let Some([constant, slope, square]) = expr::evaluatable::polynomial(self, id) {
+            return Some([constant, slope, square, 0.0, 0.0]);
+        }
         let ctx = function_context::<false>(self, id, &Env::None, None)?;
         let p = polynomial(&ctx, ctx.e.root)?;
         p.iter().all(|x| x.is_finite()).then_some(p)
@@ -332,7 +335,11 @@ fn derivative(ctx: &Ctx<'_, true>, i: u32, depth: u32) -> Option<f64> {
     Some(match ctx.node(i) {
         Node::Var => 1.0,
         Node::Apply(f, arg) => {
-            let env = Env::Value(ctx.full_number(arg));
+            let x = ctx.full_number(arg);
+            if let Some([_, slope, square]) = expr::evaluatable::coefficients(ctx.c, f) {
+                return Some(derivative(ctx, arg, depth)? * (2.0 * square * x + slope));
+            }
+            let env = Env::Value(x);
             let applied = function_context(ctx.c, f, &env, ctx.meter)?;
             derivative(ctx, arg, depth)? * derivative(&applied, applied.e.root, depth)?
         }
@@ -645,8 +652,29 @@ fn inverse(ctx: &Ctx<'_, true>, i: u32, value: f64, depth: u32) -> Option<f64> {
         Node::Un(Un::Exp, a) => (a, value.ln()),
         Node::Un(Un::Ln, a) => (a, value.exp()),
         Node::Apply(f, a) => {
-            let applied = function_context(ctx.c, f, &Env::None, ctx.meter)?;
+            let applied = function_context(ctx.c, f, &Env::None, ctx.meter).or_else(|| {
+                Some(Ctx {
+                    meter: ctx.meter,
+                    ..Ctx::new(ctx.c, expr::evaluatable::typed_body(ctx.c, f)?, &Env::None)
+                })
+            })?;
             (a, inverse(&applied, applied.e.root, value, depth)?)
+        }
+        Node::Bin(Bin::Pow | Bin::RootPow, a, b) if !has_variable(ctx, b)? => {
+            // AlgoFunctionInvert takes the principal branch after Newton fails.
+            let index = ctx.full_number(b);
+            let root = if math::is_equal(index, 2.0) {
+                value.sqrt()
+            } else if math::is_equal(index, 3.0) {
+                value.cbrt()
+            } else if math::is_equal(index, -1.0) {
+                value.recip()
+            } else if index.is_finite() && index != 0.0 {
+                math::nth_root(value, index)
+            } else {
+                return None;
+            };
+            (a, root)
         }
         Node::Bin(op @ (Bin::Add | Bin::Sub), a, b) => {
             match (has_variable(ctx, a)?, has_variable(ctx, b)?) {
@@ -799,6 +827,11 @@ fn function_fraction(
     expansion: Expansion<'_>,
     depth: u32,
 ) -> Option<Fraction> {
+    if let Some(coefficients) = expr::evaluatable::polynomial(ctx.c, f) {
+        let mut coefficients = coefficients.to_vec();
+        trim(&mut coefficients);
+        return Some(Fraction::polynomial(coefficients));
+    }
     let applied = expansion.work.context(ctx.c, f, &Env::None)?;
     let Some(coefficients) = applied.e.polynomial() else {
         return fraction(&applied, applied.e.root, expansion, depth);

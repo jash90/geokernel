@@ -92,6 +92,24 @@ const MATRIX_TARGET: &[Kind] = &[
     Kind::Image,
 ];
 const LIST: &[Kind] = &[Kind::List];
+/// CmdTranslate reads the first two coordinates of any GeoVec3D. A
+/// line, segment or ray contributes its normal.
+pub(super) const OFFSETS: &[Kind] = &[
+    Kind::Vector,
+    Kind::Point,
+    Kind::Line,
+    Kind::Segment,
+    Kind::Ray,
+];
+
+pub(super) fn translation(c: &Construction, id: Id) -> Option<(f64, f64)> {
+    match c.kind(id) {
+        Kind::Point => point(c, id),
+        Kind::Vector => vector(c, id),
+        _ => c.raw_carrier(id).map(|(a, b, _)| (a, b)),
+    }
+}
+
 /// Kinds of object `Translate` moves here. A circle is translated by
 /// [`crate::algo::general_conic::GeneralConicDef`], which keeps its axes,
 /// and a part of a conic by [`crate::algo::arc::ArcDef`].
@@ -373,7 +391,7 @@ pub(crate) fn undefined_definition(c: &Construction, def: &Def) -> Option<(f64, 
         }
         Def::Vector(VectorDef::Translate { src, by, .. }) => {
             // `GeoLine.translate`.
-            let (dx, dy) = vector(c, by)?;
+            let (dx, dy) = translation(c, by)?;
             let (x, y, z) = raw_or_undefined(c, src)?;
             Some((x, y, z - (x * dx + y * dy)))
         }
@@ -722,7 +740,7 @@ impl Group for VectorDef {
                 c.expect(src, only(kind))?;
                 // `CmdTranslate` takes any `GeoVec3D` as the offset:
                 // `Translate[obj, (1, 1)]` moves by a point's coordinates.
-                c.expect(by, &[Kind::Vector, Kind::Point])
+                c.expect(by, OFFSETS)
             }
             VectorDef::TranslateTo { vector, start } => {
                 c.expect(vector, VECTOR)?;
@@ -797,7 +815,7 @@ impl Group for VectorDef {
                 if kind == Kind::Image {
                     return c.transformed_image_value(Def::Vector(*self));
                 }
-                let offset = vector(c, by).or_else(|| point(c, by));
+                let offset = translation(c, by);
                 let (dx, dy) = match offset {
                     Some(v) => v,
                     // `transformPoly` builds a polyline from the images of its
@@ -957,7 +975,7 @@ impl Group for VectorDef {
                 }
                 // `CmdTranslate`: a vector and a point give the vector drawn
                 // from the point; otherwise the first object is moved by the
-                // second, which must be a vector here.
+                // coordinates of the second.
                 if c.kind(src) == Kind::Vector && c.kind(by) == Kind::Point {
                     VectorDef::TranslateTo {
                         vector: src,

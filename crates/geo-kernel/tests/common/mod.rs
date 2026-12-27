@@ -15,6 +15,32 @@ use std::sync::mpsc;
 use std::sync::Once;
 use std::time::Duration;
 
+/// Expected first object in the command's result array. Storage order
+/// is topological: internal inputs, implicit cells and constants precede
+/// results. CmdSegment and Translate return the segment before its new
+/// endpoints, the reverse of the construction's dependency order.
+pub fn first_command_output(c: &Construction, from: usize) -> Option<Id> {
+    use geo_kernel::algo::{path::PathDef, vector::VectorDef};
+    let mut created = c.ids_from(from).filter(|&id| {
+        !c.label(id).starts_with('\0') && !c.is_blank_cell(id) && !c.is_arbitrary_constant(id)
+    });
+    let first = created.next()?;
+    match (c.def(first), created.next(), created.next(), created.next()) {
+        (Def::Path(PathDef::FixedEndpoint { start, .. }), Some(s), None, None)
+            if c.segment_endpoints(s) == Some((start, first)) =>
+        {
+            Some(s)
+        }
+        (Def::Vector(VectorDef::Translate { by, .. }), Some(b), Some(s), None)
+            if matches!(c.def(b), Def::Vector(VectorDef::Translate { by: other, .. }) if by == other)
+                && c.segment_endpoints(s) == Some((first, b)) =>
+        {
+            Some(s)
+        }
+        _ => Some(first),
+    }
+}
+
 // ------------------------------------------------------------------- PRNG
 
 /// SplitMix64: small, fast, and the same sequence on every platform.

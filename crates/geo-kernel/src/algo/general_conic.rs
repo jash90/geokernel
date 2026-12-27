@@ -240,7 +240,7 @@ impl GeneralConicDef {
                 }
             }
             GeneralConicDef::Translate { src, by, .. } => {
-                let Some((vx, vy)) = vector(c, by) else {
+                let Some((vx, vy)) = super::vector::translation(c, by) else {
                     d.set_undefined();
                     return d;
                 };
@@ -458,13 +458,6 @@ fn set_out(c: &Construction, src: Id, d: &mut ConicData) -> bool {
             d.defined = false;
             false
         }
-    }
-}
-
-fn vector(c: &Construction, id: Id) -> Option<(f64, f64)> {
-    match c.value(id) {
-        Value::Vector { x, y } => Some((x, y)),
-        _ => None,
     }
 }
 
@@ -694,7 +687,7 @@ impl Group for GeneralConicDef {
             }
             GeneralConicDef::Translate { kind, src, by } => {
                 c.expect(src, kind_of(kind)?)?;
-                c.expect(by, VECTOR)
+                c.expect(by, super::vector::OFFSETS)
             }
             GeneralConicDef::Rotate {
                 kind,
@@ -884,9 +877,9 @@ fn parse_transform_args(
     };
     match func {
         "Translate" => {
-            if second_kind != Kind::Vector {
+            if !super::vector::OFFSETS.contains(&second_kind) {
                 return Err(format!(
-                    "`{}` is a {second_kind}, expected a vector",
+                    "`{}` is a {second_kind}, expected a translation offset",
                     args[1]
                 ));
             }
