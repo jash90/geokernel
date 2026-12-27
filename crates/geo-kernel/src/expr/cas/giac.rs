@@ -12,7 +12,9 @@
 //! A translation that meets a tree it cannot print gives up (`None`), and the
 //! caller keeps the kernel's own solver.
 
+pub(crate) mod calculus;
 pub(super) mod curves;
+mod function;
 pub(super) mod ode;
 pub(super) mod rewrite;
 
@@ -484,6 +486,9 @@ struct Printer<'a> {
     /// decimals, not fractions.
     numeric: bool,
     parameter: Option<&'a str>,
+    /// Keep coefficients symbolic in calculus commands. The generated
+    /// names can only point back to the original function's parents.
+    coefficients: Option<&'a [crate::Id]>,
     row: bool,
     row_arguments: std::cell::RefCell<Vec<String>>,
     remaining: std::cell::Cell<usize>,
@@ -497,6 +502,7 @@ impl<'a> Printer<'a> {
             names,
             numeric,
             parameter: None,
+            coefficients: None,
             row: false,
             row_arguments: std::cell::RefCell::new(Vec::new()),
             remaining: std::cell::Cell::new(8192),
@@ -659,6 +665,17 @@ impl<'a> Printer<'a> {
     }
 
     fn object_number(&self, id: crate::Id, value: f64, negated: bool, out: &mut String) {
+        if let Some(index) = self
+            .coefficients
+            .and_then(|ids| ids.iter().position(|&item| item == id))
+        {
+            if negated {
+                out.push('-');
+            }
+            out.push_str("ggbtmpvarp");
+            out.push_str(&index.to_string());
+            return;
+        }
         // The rewrite keeps the decimal of an unchanged typed GeoNumeric.
         // The solving templates print the computed numeric value.
         if let Some(decimal) = self
@@ -941,6 +958,7 @@ impl<'a> Printer<'a> {
                     Un::Exp => "exp",
                     Un::Ln => "ln",
                     Un::Abs => "abs",
+                    Un::FractionalPart => "fPart",
                     _ => return None,
                 };
                 out.push_str(name);

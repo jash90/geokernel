@@ -711,7 +711,10 @@ fn property_renamed(property: &Property, new: &NewName, text: bool) -> Result<Pr
             label: name(label),
             line: *line,
         },
-        Property::ArbitraryConstant { label } => Property::ArbitraryConstant { label: name(label) },
+        Property::ArbitraryConstant { label, detached } => Property::ArbitraryConstant {
+            label: name(label),
+            detached: *detached,
+        },
         Property::ReadFrequencyTable { label } => {
             Property::ReadFrequencyTable { label: name(label) }
         }
@@ -1594,7 +1597,10 @@ impl Log {
                 labels: vec![label.clone()],
                 line: format!("{label} = {v}"),
             }));
-            self.record_saved_property(Property::ArbitraryConstant { label });
+            self.record_saved_property(Property::ArbitraryConstant {
+                label,
+                detached: false,
+            });
         }
         if !labels.is_empty()
             || geo_kernel::script::is_construction_step_command(line)
@@ -1699,7 +1705,7 @@ impl Log {
     pub(crate) fn release_arbitrary_constant(&mut self, label: &str) {
         self.ops.retain(|op| {
             !matches!(op, Op::SavedProperty(p)
-                if matches!(p.as_ref(), Property::ArbitraryConstant { label: l } if l == label))
+                if matches!(p.as_ref(), Property::ArbitraryConstant { label: l, .. } if l == label))
         });
     }
 
@@ -1754,6 +1760,23 @@ impl Log {
         {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
+        }
+        if c.reset_cas_symbols() {
+            self.ops.retain(|op| !matches!(op, Op::SavedProperty(p) if matches!(**p, Property::CasSymbol { .. })));
+        }
+        let functions: Vec<_> = object_ids(c)
+            .filter(|&id| c.kind(id) == Kind::Function)
+            .collect();
+        for id in functions {
+            for key in c.nan_cas_keys(id) {
+                if let Some(state) = c.remember_nan_cas(id, &key) {
+                    self.record_saved_property(Property::NanCasResult {
+                        label: c.label(id).to_owned(),
+                        key,
+                        state,
+                    });
+                }
+            }
         }
         self.reset_distribution_caches(c);
         self.reset_text_boxes(c);
@@ -2182,6 +2205,7 @@ impl Log {
             }
         }
         self.keep_deleted_constants(&labels, c);
+        self.keep_cascade_cas(&labels, c);
         self.drop_labels(&labels);
         self.note_removed(labels);
         true
@@ -2220,8 +2244,24 @@ impl Log {
     /// stays inside the solution's expression. The `$arbitraryConstant` of
     /// the number becomes that value, for the solution's line to take.
     pub(crate) fn keep_deleted_constants(&mut self, labels: &BTreeSet<String>, c: &Construction) {
+        use geo_kernel::algo::calculus::CalculusDef;
+
+        // A second Integral(f) can keep the first one's CAS answer even
+        // after that command is gone. The number keeps its original place
+        // in the construction. On XML load it is a separate free number.
+        let mut detached = BTreeSet::new();
         for label in labels {
             let Some(id) = c.id(label) else { continue };
+            if matches!(
+                c.def(id),
+                Def::Calculus(CalculusDef::IndefiniteIntegral { .. })
+            ) {
+                if let Some(k) = c.arbitrary_constant_of(id) {
+                    if c.arbitrary_constant_creator(k) == Some(id) && !labels.contains(c.label(k)) {
+                        detached.insert(c.label(k));
+                    }
+                }
+            }
             let Some(owner) = c.arbitrary_constant_owner(id) else {
                 continue;
             };
@@ -2234,7 +2274,7 @@ impl Log {
             }
             let at = self.ops.items().iter().position(|op| {
                 matches!(op, Op::SavedProperty(p)
-                    if matches!(p.as_ref(), Property::ArbitraryConstant { label: l } if l == label))
+                    if matches!(p.as_ref(), Property::ArbitraryConstant { label: l, .. } if l == label))
             });
             if let Some(at) = at {
                 self.ops.insert(
@@ -2243,6 +2283,22 @@ impl Log {
                 );
             }
         }
+        if !detached.is_empty() {
+            self.ops.update_tail(|op| {
+                if let Op::SavedProperty(p) = op {
+                    if let Property::ArbitraryConstant {
+                        label,
+                        detached: flag,
+                    } = p.as_mut()
+                    {
+                        if detached.remove(label.as_str()) {
+                            *flag = true;
+                        }
+                    }
+                }
+                (true, !detached.is_empty())
+            });
+        }
     }
 
     /// The journal without the values of deleted arbitrary constants: what
@@ -2250,7 +2306,8 @@ impl Log {
     pub(crate) fn without_deleted_constants(mut self) -> Self {
         self.ops.retain(|op| {
             !matches!(op, Op::SavedProperty(p)
-                if matches!(p.as_ref(), Property::DeletedArbitraryConstant { .. }))
+                if matches!(p.as_ref(), Property::DeletedArbitraryConstant { .. }
+                    | Property::ArbitraryConstant { detached: true, .. }))
         });
         self
     }
@@ -2437,7 +2494,54 @@ impl Log {
             start: 0,
             keep_texts: false,
         };
-        self.renamed_all(c, &HashMap::from([(from, label)]))
+        let mut next = self.renamed_all(c, &HashMap::from([(from, label)]))?;
+        // A live rename does not rewrite the symbolic cache. The old
+        // key is retained and misses until its name matches on load.
+        if let Some(id) = c.id(from) {
+            for source in c.direct_dependents(id) {
+                next.keep_nan_cas(c, source);
+                if c.kind(id).is_number() && c.has_symbolic_calls(source) {
+                    next.record_saved_property(Property::CasSymbol {
+                        label: c.label(source).to_owned(),
+                        parameter: to.to_owned(),
+                        previous: from.to_owned(),
+                    });
+                }
+            }
+        }
+        Ok(next)
+    }
+
+    /// A removed bound or order can take a calculus reader with it.
+    /// Keep a surviving function's cached requests once per source.
+    fn keep_cascade_cas(&mut self, labels: &BTreeSet<String>, c: &Construction) {
+        let mut pending = labels
+            .iter()
+            .filter_map(|label| c.id(label))
+            .collect::<Vec<_>>();
+        let mut seen = BTreeSet::new();
+        let mut sources = BTreeSet::new();
+        while let Some(id) = pending.pop() {
+            if seen.insert(id) {
+                pending.extend(c.direct_dependents(id));
+                if let Some(source) = c.nan_cas_source(id) {
+                    sources.insert(source);
+                }
+            }
+        }
+        for &id in sources.difference(&seen) {
+            self.keep_nan_cas(c, id);
+        }
+    }
+
+    fn keep_nan_cas(&mut self, c: &Construction, source: Id) {
+        for key in c.nan_cas_keys(source) {
+            self.record_saved_property(Property::NanCasResult {
+                label: c.label(source).to_owned(),
+                state: c.nan_cas_state(source, &key),
+                key,
+            });
+        }
     }
 
     /// The same for all objects that get a new label at once, by the old ones.

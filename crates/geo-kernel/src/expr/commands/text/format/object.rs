@@ -632,6 +632,14 @@ impl Construction {
         }
     }
 
+    /// FunctionNVar keys its symbolic results by the ordinary expression
+    /// string with variables and labelled inputs, before value substitution.
+    pub(crate) fn symbolic_cas_expression(&self, entry: &Entry) -> Option<String> {
+        let meter = Lists::new(Vec::new());
+        let body = Format::new(false).entry_value::<true>(self, entry, Some(&meter), false)?;
+        (!meter.over() && body.len() <= MAX_TEXT_BYTES).then_some(body)
+    }
+
     fn function_body(&self, id: Id, entry: &Entry, substitute: bool) -> Option<String> {
         let meter = Lists::new(Vec::new());
         // GeoFunction.getFormulaString always prints the value of an

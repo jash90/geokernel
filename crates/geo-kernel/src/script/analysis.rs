@@ -599,17 +599,7 @@ fn add_ode(c: &mut Construction, label: &str, command: &str, args: &[&str]) -> R
             if let Some(start) =
                 crate::algo::calculus::symbolic_ode_constant(c, Id(source as usize))
             {
-                constant = Some(match c.claim_arbitrary_constant() {
-                    Some(claimed) => claimed,
-                    None => {
-                        let name = super::index_label(c, "c");
-                        let id = c
-                            .add(&name, Def::Number(start))
-                            .map_err(|e| e.to_string())?;
-                        c.mark_arbitrary_constant(id);
-                        crate::algo::calculus::OdeConstant::Object(packed(id)?)
-                    }
-                });
+                constant = Some(c.arbitrary_constant(start)?);
             }
         }
         let added = c.add(

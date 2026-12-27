@@ -182,11 +182,17 @@ impl Workbench {
         if depth > MAX_DEPTH {
             return Err("the argument is nested too deep".into());
         }
-        if let Some(id) = self.construction.id(text) {
-            return Ok(Arg::Object(id));
-        }
+        // The script may spell c_{1} as c_1. Resolve the object before
+        // evaluating its number, so SetValue also gets its writable target.
         if text.len() > MAX_ARGUMENT_BYTES {
-            return Err("the argument is too long".into());
+            return self
+                .construction
+                .id(text)
+                .map(Arg::Object)
+                .ok_or_else(|| "the argument is too long".to_owned());
+        }
+        if let Some(id) = self.construction.resolve_label(text) {
+            return Ok(Arg::Object(id));
         }
         if let Some(value) = self.construction.numeric_value(text) {
             // a list with texts in it is read by the definition alone
