@@ -2461,6 +2461,7 @@ fn unary_name(op: Un) -> &'static str {
         Un::Abs => "abs",
         Un::Length => "Length",
         Un::Sgn => "sgn",
+        Un::FractionalPart => "fractionalPart",
         Un::Floor => "floor",
         Un::Ceil => "ceil",
         Un::Round => "round",

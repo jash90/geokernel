@@ -72,6 +72,8 @@
 mod cas;
 pub(crate) mod parametric;
 #[cfg(feature = "giac")]
+pub(crate) use cas::calculus as giac_calculus;
+#[cfg(feature = "giac")]
 pub(crate) use cas::rewrite_geometry;
 #[cfg(feature = "giac")]
 pub(crate) use cas::{ode_constant_start, solve_ode};
@@ -754,6 +756,8 @@ pub(crate) enum Un {
     Abs,
     Length,
     Sgn,
+    /// Fractional part toward zero, including for negative numbers.
+    FractionalPart,
     Floor,
     Ceil,
     Round,

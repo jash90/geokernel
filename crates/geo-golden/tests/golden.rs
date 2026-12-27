@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 13928;
+const MIN_GOLDEN_CASES: usize = 14117;
 
 // Parse the corpus once per test binary. Platform-specific adjustments
 // must stay local to the full replay so focused tests see the recordings.
@@ -15,6 +15,21 @@ static CASES: std::sync::LazyLock<Vec<model::Case>> = std::sync::LazyLock::new(|
 
 fn selected_cases(matches: impl Fn(&model::Case) -> bool) -> Vec<model::Case> {
     CASES.iter().filter(|case| matches(case)).cloned().collect()
+}
+
+#[test]
+fn fractional_part_matches_the_active_desktop_cas() {
+    let cases = selected_cases(|case| {
+        case.id.starts_with("parsefunctions-fractional")
+            || case.id.starts_with("parsefunctions-casreuse-")
+            || case.id.starts_with("parsefunctions-caslifetime-")
+            || case.id.starts_with("parsefunctions-casconstants-")
+            || case.id.starts_with("parsefunctions-casrename-")
+            || case.id.starts_with("parsefunctions-casbindings-")
+    });
+    assert_eq!(cases.len(), 189);
+    let r = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(r.failures.is_empty(), "{}", r.failures.join("\n"));
 }
 
 #[test]

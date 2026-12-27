@@ -1,6 +1,7 @@
 //! Journal properties that are restored after the named objects exist.
 
 use super::{object, split_call};
+use crate::algo::calculus::NanCasState;
 use crate::kernel::control::{
     decode_bytes, decode_scripts, decode_text, encode_scripts, encode_text, CheckboxStyle,
     ControlScript, InputBoxStyle, NumberRounding, SliderLabel, SliderStyle,
@@ -28,6 +29,16 @@ pub enum Property {
     RestoreEmptyOutputLabels,
     ResetDistributionCaches,
     ResetTextBoxes,
+    CasSymbol {
+        label: String,
+        parameter: String,
+        previous: String,
+    },
+    NanCasResult {
+        label: String,
+        key: String,
+        state: NanCasState,
+    },
     FunctionValue {
         label: String,
         variable: String,
@@ -92,6 +103,7 @@ pub enum Property {
     /// the next command to take (`arbitraryConstant` of `<slider>`).
     ArbitraryConstant {
         label: String,
+        detached: bool,
     },
     /// The last value of an arbitrary constant the user deleted while its
     /// solution stayed, for the next command to read. Only the session
@@ -216,7 +228,7 @@ impl Property {
             | Self::FirstTangent { label, .. }
             | Self::CommonTangents { label, .. }
             | Self::OutlyingIntersections { label, .. }
-            | Self::ArbitraryConstant { label }
+            | Self::ArbitraryConstant { label, .. }
             | Self::RegularVertex { label, .. }
             | Self::TurtleCoords { label, .. }
             | Self::PathPoint { label, .. }
@@ -235,6 +247,8 @@ impl Property {
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. }
             | Self::RandomValues { label, .. }
+            | Self::CasSymbol { label, .. }
+            | Self::NanCasResult { label, .. }
             | Self::FunctionValue { label, .. } => Some(label),
             Self::UndefinedValue { label } => Some(label),
             Self::ImageAsset { .. }
@@ -257,6 +271,21 @@ impl Property {
 
     pub fn apply(&self, c: &mut Construction) -> Result<(), String> {
         match self {
+            Self::CasSymbol {
+                label,
+                parameter,
+                previous,
+            } => {
+                let source = object(c, label)?;
+                let coefficient = object(c, parameter)?;
+                c.keep_cas_symbol(source, coefficient, previous);
+                Ok(())
+            }
+            Self::NanCasResult { label, key, state } => {
+                let id = object(c, label)?;
+                c.replay_nan_cas(id, key, *state);
+                Ok(())
+            }
             Self::FunctionValue {
                 label,
                 variable,
@@ -369,8 +398,8 @@ impl Property {
                 c.read_tangent_order(object(c, label)?, *line);
                 Ok(())
             }
-            Self::ArbitraryConstant { label } => c
-                .restore_arbitrary_constant(object(c, label)?)
+            Self::ArbitraryConstant { label, detached } => c
+                .restore_saved_constant(object(c, label)?, *detached)
                 .map_err(|e| e.to_string()),
             Self::DeletedArbitraryConstant { value } => {
                 c.restore_deleted_arbitrary_constant(*value);
@@ -587,6 +616,28 @@ impl fmt::Display for Property {
             Self::SettleConicIntersections => f.write_str("$settleConicIntersections()"),
             Self::ResetArcRecords => f.write_str("$resetArcRecords()"),
             Self::ResetCommandVariables => f.write_str("$resetCommandVariables()"),
+            Self::CasSymbol {
+                label,
+                parameter,
+                previous,
+            } => write!(
+                f,
+                "$casSymbol({}, {}, {})",
+                encode_text(label),
+                encode_text(parameter),
+                encode_text(previous)
+            ),
+            Self::NanCasResult { label, key, state } => write!(
+                f,
+                "$nanCasResult({}, {}, {})",
+                encode_text(label),
+                encode_text(key),
+                match state {
+                    NanCasState::Pending => "false",
+                    NanCasState::Restored => "true",
+                    NanCasState::Inactive => "inactive",
+                }
+            ),
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
             Self::RestoreEmptyOutputLabels => f.write_str("$restoreEmptyOutputLabels()"),
@@ -695,8 +746,9 @@ impl fmt::Display for Property {
                     encode_text(label)
                 )
             }
-            Self::ArbitraryConstant { label } => {
-                write!(f, "$arbitraryConstant({})", encode_text(label))
+            Self::ArbitraryConstant { label, detached } => {
+                let mode = if *detached { ", detached" } else { "" };
+                write!(f, "$arbitraryConstant({}{mode})", encode_text(label))
             }
             Self::DeletedArbitraryConstant { value } => {
                 write!(f, "$deletedArbitraryConstant({value:?})")
@@ -922,6 +974,8 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
+        && !line.starts_with("$casSymbol(")
+        && !line.starts_with("$nanCasResult(")
         && !line.starts_with("$functionValue(")
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
@@ -962,6 +1016,34 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     Some((|| {
         let (form, args) = split_call(line).ok_or("invalid saved property")?;
         match (form, args.as_slice()) {
+            ("$casSymbol", [label, parameter, previous]) => {
+                if [label, parameter, previous]
+                    .iter()
+                    .any(|name| name.len() > 8193)
+                {
+                    return Err("invalid CAS parameter".into());
+                }
+                Ok(Property::CasSymbol {
+                    label: decode_text(label)?,
+                    parameter: decode_text(parameter)?,
+                    previous: decode_text(previous)?,
+                })
+            }
+            ("$nanCasResult", [label, key, restored]) => {
+                if key.len() > 2 * crate::algo::calculus::MAX_CAS_KEY_BYTES + 1 {
+                    return Err("CAS key is too long".into());
+                }
+                Ok(Property::NanCasResult {
+                    label: decode_text(label)?,
+                    key: decode_text(key)?,
+                    state: match *restored {
+                        "false" => NanCasState::Pending,
+                        "true" => NanCasState::Restored,
+                        "inactive" => NanCasState::Inactive,
+                        _ => return Err("invalid CAS cache state".into()),
+                    },
+                })
+            }
             ("$functionValue", [label, variable, body]) => {
                 if variable.len() > 8193 || body.len() > 8193 {
                     return Err("invalid function value".into());
@@ -1097,6 +1179,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             }
             ("$arbitraryConstant", [label]) => Ok(Property::ArbitraryConstant {
                 label: decode_text(label)?,
+                detached: false,
+            }),
+            ("$arbitraryConstant", [label, "detached"]) => Ok(Property::ArbitraryConstant {
+                label: decode_text(label)?,
+                detached: true,
             }),
             ("$freedListPoint", [label]) => Ok(Property::FreedListPoint {
                 label: decode_text(label)?,

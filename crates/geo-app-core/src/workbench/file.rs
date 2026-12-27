@@ -1097,7 +1097,7 @@ impl Workbench {
         export::ggb(c, definitions, &presentation)
     }
 
-    /// The file resolves parameter names again and drops temporary
+    /// Loading resolves both command parameters and CAS names and drops temporary
     /// copies of undefined list elements. Cache the affected readers from
     /// the same replay, leaving unrelated values and the live document
     /// untouched. The importer can still check every saved result.
@@ -1109,6 +1109,7 @@ impl Workbench {
         let mut pending = c
             .rebound_command_readers()
             .map_err(export::ExportError::replay)?;
+        pending.extend(c.rebound_cas_readers());
         pending.extend(c.ids().filter(|&id| c.retains_function_copies(id)));
         if pending.is_empty() {
             return Ok(());
@@ -1133,6 +1134,7 @@ impl Workbench {
         copy.reset_function_copies();
         copy.reset_command_variables()
             .map_err(export::ExportError::replay)?;
+        copy.reset_cas_symbols();
         for id in readers {
             if let Some(other) = copy
                 .id(c.label(id))
@@ -1140,7 +1142,7 @@ impl Workbench {
             {
                 presentation
                     .rebuilt_values
-                    .insert(id, copy.stored_value(other));
+                    .insert(id, export::RebuiltValue::read(&copy, other));
             }
         }
         Ok(())
@@ -3120,6 +3122,160 @@ mod presentation_tests {
         geo_import::archive::extract_xml(bytes)
             .unwrap()
             .into_owned()
+    }
+
+    #[test]
+    fn a_renamed_cas_parameter_keeps_both_queries_and_rejects_modified_values() {
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        wb.run_line(r#"Rename(n, "m")"#).unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("n = 5").unwrap();
+        }
+        wb.run_line("h = Derivative(f)").unwrap();
+        wb.run_line("a = h(2)").unwrap();
+        if geo_kernel::giac_backend_active() {
+            wb.run_line("c = Circle((0, 0), a)").unwrap();
+            wb.run_line("d: x^2 + a y^2 = 9").unwrap();
+            wb.run_line("s = Semicircle((0, 0), (a, 0))").unwrap();
+        }
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "symbols.ggb").unwrap();
+        if geo_kernel::giac_backend_active() {
+            for (book, expected) in [(&wb, 5.), (&next, 2.)] {
+                let c = book.construction();
+                assert_eq!(
+                    c.value(c.id("a").unwrap()),
+                    geo_kernel::Value::Number(expected)
+                );
+                let matrix = c.conic(c.id("c").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[2], -expected * expected);
+                let matrix = c.conic(c.id("d").unwrap()).unwrap().matrix;
+                assert_eq!(matrix[1] / matrix[0], expected);
+                let matrix = c.arc(c.id("s").unwrap()).unwrap().conic.matrix;
+                assert_eq!(matrix[4] / matrix[0], -expected / 2.);
+            }
+            let damaged = file.replacen(r#"A2="-4""#, r#"A2="-25""#, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-matrix.xml")
+                .is_err());
+            let at = file.find(r#"<element type="numeric" label="a""#).unwrap();
+            let changed = format!(
+                "{}{}",
+                &file[..at],
+                file[at..].replacen("<value val=\"2\"", "<value val=\"9\"", 1)
+            );
+            assert_ne!(file, changed);
+            assert!(next
+                .load_for_export(changed.as_bytes(), "altered.xml")
+                .is_err());
+        } else {
+            let again = xml(&next.export_ggb(None).unwrap());
+            for op in [
+                "Integral[fractionalPart(n x),x]",
+                "Derivative[fractionalPart(n x),x,1]",
+            ] {
+                assert!(file.contains(op));
+                assert!(!file.contains(&op.replace("n x", "m x")));
+                assert_eq!(again.matches(op).count(), 1);
+                assert_eq!(again.matches(&op.replace("n x", "m x")).count(), 1);
+            }
+        }
+    }
+
+    #[test]
+    fn rebound_conics_save_the_rebuilt_matrix_or_none() {
+        if !geo_kernel::giac_backend_active() {
+            return;
+        }
+        fn element<'a>(file: &'a str, label: &str) -> &'a str {
+            let tag = format!(r#"<element type="conic" label="{label}""#);
+            let rest = &file[file.find(&tag).unwrap()..];
+            &rest[..rest.find("</element>").unwrap()]
+        }
+        let matrix = |book: &Workbench, label: &str| {
+            let c = book.construction();
+            c.conic(c.id(label).unwrap()).map(|conic| conic.matrix)
+        };
+        let mut wb =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f)\n").unwrap();
+        for line in [
+            r#"Rename(n, "m")"#,
+            "n = 5",
+            "h = Derivative(f)",
+            "a = h(2)",
+            "u = Circle((0, 0), a - 3)", // radius 2 -> -1
+            "v = Circle((0, 0), 3 - a)", // radius -2 -> 1
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let data = wb.export_ggb(None).unwrap();
+        let file = xml(&data);
+        let mut next = Workbench::default();
+        next.load_for_export(&data, "undefined-conics.ggb").unwrap();
+
+        assert_eq!(matrix(&wb, "u").unwrap()[2], -4.);
+        assert!(matrix(&wb, "v").is_none());
+        assert!(matrix(&next, "u").is_none());
+        assert_eq!(matrix(&next, "v").unwrap()[2], -1.);
+
+        let (u, v) = (element(&file, "u"), element(&file, "v"));
+        assert!(!u.contains("<matrix"));
+        assert!(v.contains(r#"A2="-1""#));
+
+        let stale = format!(r#"{u}<matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/>"#);
+        let altered = v.replacen(r#"A2="-1""#, r#"A2="-4""#, 1);
+        for (from, to) in [(u, stale), (v, altered)] {
+            let damaged = file.replacen(from, &to, 1);
+            assert_ne!(file, damaged);
+            assert!(next
+                .load_for_export(damaged.as_bytes(), "altered-conic.xml")
+                .is_err());
+        }
+    }
+
+    #[test]
+    fn only_a_stale_integral_query_can_explain_a_saved_nan_after_rename() {
+        if geo_kernel::giac_backend_active() {
+            return;
+        }
+        let source =
+            Workbench::from_script("n = 2\nf(x) = fractionalPart(n x)\ng = Integral(f, 0, 1)\n")
+                .unwrap();
+        let mut wb = Workbench::default();
+        wb.load_for_export(&source.export_ggb(None).unwrap(), "first.ggb")
+            .unwrap();
+        let file = xml(&wb.export_ggb(None).unwrap());
+        let old = "Integral[fractionalPart(n x),x]";
+        let renamed = file
+            .replace("label=\"n\"", "label=\"m\"")
+            .replace("n x", "m x")
+            .replace("Integral[fractionalPart(m x),x]", old);
+        assert!(
+            renamed.contains(old) && renamed.contains("val=\"NaN\""),
+            "{renamed}"
+        );
+        wb.load_for_export(renamed.as_bytes(), "renamed.xml")
+            .unwrap();
+        let c = wb.construction();
+        assert!(
+            matches!(c.value(c.id("g").unwrap()), geo_kernel::Value::Number(n) if (n - 0.5).abs() < 1e-9)
+        );
+        for broken in [
+            renamed.replace(old, "Integral[fractionalPart(n x)+1,x]"),
+            renamed.replace(old, "Integral[fractionalPart(n x),y]"),
+            renamed.replace("<value val=\"NaN\"/>", "<value val=\"42\"/>"),
+            renamed.replace(old, "Derivative[fractionalPart(n x),x,1]"),
+        ] {
+            assert!(
+                wb.load_for_export(broken.as_bytes(), "altered.xml")
+                    .is_err(),
+                "{broken}"
+            );
+        }
     }
 
     #[test]

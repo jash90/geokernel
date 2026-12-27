@@ -27,21 +27,25 @@ pub(crate) enum Unclaimed {
 impl Construction {
     /// Whether `id` is the arbitrary constant of a command's answer.
     pub fn is_arbitrary_constant(&self, id: Id) -> bool {
-        self.arbitrary_constants.contains(&id)
+        self.arbitrary_constants.contains_key(&id)
     }
 
     /// A free number a command just made for its constant.
     pub(crate) fn mark_arbitrary_constant(&mut self, id: Id) {
-        self.arbitrary_constants.insert(id);
+        self.arbitrary_constants.insert(id, false);
     }
 
     /// A saved arbitrary constant, read before the command that takes it
     /// (`ConsElementXMLHandler` puts it in the unclaimed list).
     pub fn restore_arbitrary_constant(&mut self, id: Id) -> Result<(), Error> {
+        self.restore_saved_constant(id, false)
+    }
+
+    pub(crate) fn restore_saved_constant(&mut self, id: Id, detached: bool) -> Result<(), Error> {
         if !self.exists(id) || !matches!(self.def(id), Def::Number(_)) {
             return Err(Error::UnknownObject);
         }
-        if self.arbitrary_constants.insert(id) {
+        if self.arbitrary_constants.insert(id, detached).is_none() {
             self.unclaimed_constants.push(Unclaimed::Object(id));
         }
         Ok(())
@@ -72,6 +76,32 @@ impl Construction {
         None
     }
 
+    /// Reuse a constant from the loaded file or create the next free
+    /// number in the construction's c_n family.
+    pub(crate) fn arbitrary_constant(&mut self, start: f64) -> Result<OdeConstant, String> {
+        if let Some(claimed) = self.claim_arbitrary_constant() {
+            return Ok(claimed);
+        }
+        let label = crate::script::index_label(self, "c");
+        let id = self
+            .add(&label, Def::Number(start))
+            .map_err(|e| e.to_string())?;
+        self.mark_arbitrary_constant(id);
+        Ok(OdeConstant::Object(
+            u32::try_from(id.0).map_err(|_| "too many objects")?,
+        ))
+    }
+
+    /// The command that created this number, for the construction order
+    /// of an XML file. Other readers of the same CAS result share it
+    /// until reload, but do not move it after themselves in the file.
+    pub fn arbitrary_constant_creator(&self, id: Id) -> Option<Id> {
+        if *self.arbitrary_constants.get(&id)? {
+            return None;
+        }
+        self.arbitrary_constant_owner(id)
+    }
+
     /// The solution that reads the arbitrary constant `id` (the output of
     /// the algorithm the constant's `AlgoDependentArbitraryConstant` updates).
     pub fn arbitrary_constant_owner(&self, id: Id) -> Option<Id> {
@@ -81,10 +111,9 @@ impl Construction {
         self.direct_dependents(id).find(|&child| {
             matches!(
                 self.def(child),
-                Def::Calculus(CalculusDef::SymbolicOde {
-                    constant: Some(OdeConstant::Object(k)),
-                    ..
-                }) if k as usize == id.0
+                Def::Calculus(CalculusDef::SymbolicOde { constant: Some(OdeConstant::Object(k)), .. }
+                    | CalculusDef::IndefiniteIntegral { constant: Some(OdeConstant::Object(k)), .. })
+                    if k as usize == id.0
             )
         })
     }
@@ -92,10 +121,16 @@ impl Construction {
     /// The arbitrary constant the solution `id` reads.
     pub fn arbitrary_constant_of(&self, id: Id) -> Option<Id> {
         match self.def(id) {
-            Def::Calculus(CalculusDef::SymbolicOde {
-                constant: Some(OdeConstant::Object(k)),
-                ..
-            }) => Some(Id(k as usize)),
+            Def::Calculus(
+                CalculusDef::SymbolicOde {
+                    constant: Some(OdeConstant::Object(k)),
+                    ..
+                }
+                | CalculusDef::IndefiniteIntegral {
+                    constant: Some(OdeConstant::Object(k)),
+                    ..
+                },
+            ) => Some(Id(k as usize)),
             _ => None,
         }
     }

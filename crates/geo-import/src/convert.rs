@@ -1235,6 +1235,8 @@ struct Converter {
     early_bounds: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
+    /// A renamed coefficient invalidated a previously restored NaN integral.
+    stale_integrals: BTreeSet<Id>,
     /// Texts of a `LaTeX` command, whose algorithm sets the mode itself.
     latex_command_texts: BTreeSet<String>,
     /// Objects that only their element tag creates.
@@ -2668,6 +2670,24 @@ impl Converter {
             self.restore_turtle(el)?;
         } else if el.kind == "list" {
             self.restore_list_properties(el)?;
+        } else if el.kind == "function" && !el.nan_cas_keys.is_empty() {
+            if let Some(id) = self.kernel.id(&el.label) {
+                for key in &el.nan_cas_keys {
+                    if let Some(state) = self.kernel.remember_nan_cas(id, key) {
+                        if state == geo_kernel::algo::calculus::NanCasState::Inactive
+                            && key.starts_with("Integral[")
+                        {
+                            self.stale_integrals.insert(id);
+                        }
+                        let property = Property::NanCasResult {
+                            label: el.label.clone(),
+                            key: key.clone(),
+                            state,
+                        };
+                        self.out.script.push(property.to_string());
+                    }
+                }
+            }
         }
         self.apply_text_style(el, font_size);
         self.apply_text_rounding(el);
@@ -3282,6 +3302,19 @@ impl Converter {
             return;
         }
         if let Some((saved, computed)) = cross_check(el, &self.kernel, id, expression, polygon) {
+            // The first save after a rename can still contain the former
+            // NaN. Only a symbolic definite integral with a recognized
+            // stale key can transition from that literal to a number.
+            if el.kind == "numeric"
+                && el.value.as_deref() == Some("NaN")
+                && matches!(self.kernel.value(id), Value::Number(n) if n.is_finite())
+                && self
+                    .kernel
+                    .nan_cas_source(id)
+                    .is_some_and(|source| self.stale_integrals.contains(&source))
+            {
+                return;
+            }
             // The reader makes one tangent where the file can have both, or
             // gives the only one of an arc to the first.
             if self.kernel.reads_missing_tangent(id) {
@@ -4950,6 +4983,19 @@ fn cross_check(
         // The value a distribution showed from the distribution it kept
         // after an invalid edit: the reference loads it as undefined too.
         (false, Some(true)) if c.reads_failed_distribution(id) => return None,
+        // The first file still holds the numerical integral. The next
+        // open sees the saved CAS function and the value becomes NaN.
+        (false, Some(true))
+            if el.kind == "numeric"
+                && el
+                    .value
+                    .as_deref()
+                    .and_then(num)
+                    .zip(c.integral_before_cas_restore(id))
+                    .is_some_and(|(saved, before)| close(saved, before)) =>
+        {
+            return None
+        }
         (false, Some(true)) | (true, Some(false)) => return report(),
         (false, Some(false)) if kind == Kind::Line && el.coords.is_some() => {
             if let Value::UndefinedLine { a, b, c: intercept } = c.stored_value(id) {

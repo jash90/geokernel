@@ -88,6 +88,8 @@ pub struct Element {
     /// Interior parameters saved by this application for a point on a polygon.
     pub(crate) polygon_region: Option<(usize, usize, f64, f64)>,
     pub(crate) frozen_copy: Option<String>,
+    /// Literal NaN results only, checked against the function on import.
+    pub(crate) nan_cas_keys: Vec<String>,
     pub(crate) export_helper: bool,
     /// `<value val=>` as written.
     pub value: Option<String>,
@@ -818,6 +820,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
     let mut element: Option<Element> = None;
     let mut element_depth = None;
     let mut chart_tags_depth = None;
+    let mut cas_map_depth = None;
     let mut in_kernel = false;
     let mut in_gui = false;
     let mut perspective_depth = None;
@@ -926,6 +929,16 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
             if let Some(parent) = element_depth {
                 let el = element.as_mut().expect("open element");
                 if child_depth != parent {
+                    if cas_map_depth == Some(child_depth) && name == "entry" {
+                        charge(&mut doc, 1)?;
+                        if el.nan_cas_keys.len() < geo_kernel::algo::calculus::MAX_CAS_RESULTS
+                            && attr(e, "val")?.as_deref() == Some("NaN")
+                        {
+                            if let Some(key) = attr(e, "key")? {
+                                el.nan_cas_keys.push(key);
+                            }
+                        }
+                    }
                     if chart_tags_depth == Some(child_depth) && name == "tag" {
                         let tag =
                             crate::properties::read(&el.kind, &name, e)?.expect("chart property");
@@ -939,6 +952,10 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                             .expect("chart tags")
                             .push_chart_tag(tag);
                     }
+                    continue;
+                }
+                if name == "casMap" && el.kind == "function" && !empty {
+                    cas_map_depth = Some(depth);
                     continue;
                 }
                 if name == "absoluteScreenLocation"
@@ -1541,6 +1558,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
         }
         match event {
             Event::End(_) if element_depth.is_some_and(|parent| depth >= parent) => {
+                if cas_map_depth == Some(depth + 1) {
+                    cas_map_depth = None;
+                }
                 if chart_tags_depth == Some(depth + 1) {
                     chart_tags_depth = None;
                 }

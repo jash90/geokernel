@@ -2137,10 +2137,22 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 });
                 let directrices = directrix_labels(&case.script);
                 let mut outputs = labels.clone();
+                // When tracking all live labels the desktop with Giac
+                // also reports the free number made by AlgoIntegral.
+                // Two antiderivatives of the same source can share it.
+                let mut antiderivatives = BTreeSet::new();
                 let mut clip_prefixes = BTreeSet::new();
                 let mut rotated_prefixes = BTreeSet::new();
                 for line in &case.script {
                     outputs.extend(referenced_axes(line).map(str::to_owned));
+                    if let Some((label, "Integral" | "IntegralBetween", args)) = command_args(line)
+                    {
+                        if let [source] = args.as_slice() {
+                            if snap.get(label).is_some_and(|o| o.kind == Kind::Function) {
+                                antiderivatives.insert(*source);
+                            }
+                        }
+                    }
                     if let Some((_, rhs)) = line.split('#').next().and_then(|s| s.split_once('=')) {
                         for name in rhs.split(|ch: char| !ch.is_alphanumeric() && ch != '_') {
                             if matches!(name, "xAxis" | "yAxis") {
@@ -2238,6 +2250,23 @@ fn validate_case(case: &Case) -> Result<(), String> {
                             }
                         }
                     }
+                }
+                // Only accept the next available index, up to the
+                // number of distinct integral sources. Replay checks
+                // each constant's presence, value and subsequent edits.
+                let mut next = 1;
+                for _ in antiderivatives {
+                    while outputs.contains(&format!("c_{{{next}}}"))
+                        || outputs.contains(&format!("c_{next}"))
+                    {
+                        next += 1;
+                    }
+                    let name = format!("c_{{{next}}}");
+                    if !snap.get(&name).is_some_and(|o| o.kind == Kind::Number) {
+                        break;
+                    }
+                    outputs.insert(name);
+                    next += 1;
                 }
                 let created = |key: &str| {
                     if indexed_prefix(key).is_some_and(|p| clip_prefixes.contains(p))
@@ -2340,7 +2369,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 let Step::Delete { label } = &case.steps[i] else {
                     unreachable!()
                 };
-                // an arbitrary constant is not in the snapshots
+                // Older recordings omit arbitrary constants.
                 let unrecorded = is_arbitrary_constant_label(label);
                 if !(previous.contains(label) || unrecorded)
                     || keys.contains(label)
@@ -2786,6 +2815,74 @@ pub fn collect_paths(root: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(paths)
 }
 
+/// In these topics the same commands give different answers in the
+/// two installations of the pinned Desktop. Validate both recordings
+/// even on machines that cannot load the native library.
+fn recorded_file(root: &Path, path: &Path, text: &str, shown: &str) -> Result<File, String> {
+    let file = parse_file(text, shown)?;
+    let relative = match path.strip_prefix(root.join("golden/parsefunctions")) {
+        Ok(p)
+            if matches!(
+                p.to_str(),
+                Some(
+                    "fractionalcas.json"
+                        | "fractionalpart.json"
+                        | "casreuse.json"
+                        | "caslifetime.json"
+                        | "casconstants.json"
+                        | "casrename.json"
+                        | "casbindings.json"
+                )
+            ) =>
+        {
+            p
+        }
+        _ => return Ok(file),
+    };
+    let other = root
+        .join("crates/geo-golden/tests/fixtures/giac/parsefunctions")
+        .join(relative);
+    let native =
+        std::fs::read_to_string(&other).map_err(|e| format!("{}: {e}", other.display()))?;
+    let with_giac = parse_file(&native, &other.display().to_string())?;
+    if recording_inputs(text)? != recording_inputs(&native)? {
+        return Err(format!(
+            "{shown}: recordings with and without Giac have different inputs"
+        ));
+    }
+    Ok(if geo_kernel::giac_backend_active() {
+        with_giac
+    } else {
+        file
+    })
+}
+
+fn recording_inputs(text: &str) -> Result<serde_json::Value, String> {
+    let mut json: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    if let Some(cases) = json["cases"].as_array_mut() {
+        for case in cases {
+            if let Some(fields) = case.as_object_mut() {
+                fields.remove("snapshots");
+                // Run records the result of dispatch next to the input.
+                // E.g. SetValue(c_1, 7) reports an unknown label only
+                // without the Giac answer that creates c_1. Each pair of
+                // outputs is still checked by its own replay.
+                if let Some(steps) = fields.get_mut("steps").and_then(|v| v.as_array_mut()) {
+                    for step in steps {
+                        if step["action"] == "run" {
+                            if let Some(result) = step.as_object_mut() {
+                                result.remove("reported");
+                                result.remove("message");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(json)
+}
+
 /// Loads every golden file. Any malformed file or duplicate id is an error;
 /// all problems are reported together.
 pub fn load_all(root: &Path) -> Result<Vec<Case>, String> {
@@ -2805,7 +2902,7 @@ pub fn load_all(root: &Path) -> Result<Vec<Case>, String> {
                 continue;
             }
         };
-        match parse_file(&text, &shown) {
+        match recorded_file(root, &path, &text, &shown) {
             Ok(file) => {
                 let dir = path
                     .parent()
@@ -3314,7 +3411,7 @@ fn restore_legacy_infinities(cases: &mut [Case]) -> Result<(), String> {
 }
 
 /// A label `c_n` of the arbitrary constant of a CAS answer, which the
-/// harness leaves out of the snapshots.
+/// harness omits unless it tracks all live labels.
 fn is_arbitrary_constant_label(label: &str) -> bool {
     let index = label
         .strip_prefix("c_{")
@@ -3331,6 +3428,24 @@ mod tests {
       "cases":[{"id":"x","group":"g","script":["A = (0, 0)"],
       "steps":[{"action":"initial"}],
       "snapshots":[{"A":{"type":"point","defined":true,"x":0.0,"y":0.0}}]}]}"#;
+
+    #[test]
+    fn native_and_plain_recordings_must_share_every_input() {
+        let plain = r#"{"cases":[{"script":["n = 2"],"steps":[{"action":"run","line":"SetValue(c_1, 7)","reported":true,"message":"missing"}],"snapshots":[{}]}]}"#;
+        let native = plain
+            .replace("true", "false")
+            .replace("\"missing\"", "null")
+            .replace("[{}]", "[]");
+        let inputs = recording_inputs(plain).unwrap();
+        assert_eq!(recording_inputs(&native).unwrap(), inputs);
+        for changed in [
+            native.replace("n = 2", "n = 3"),
+            native.replace("c_1, 7", "c_2, 7"),
+            native.replace("run", "click"),
+        ] {
+            assert_ne!(recording_inputs(&changed).unwrap(), inputs);
+        }
+    }
 
     #[test]
     fn accepts_a_valid_file() {
