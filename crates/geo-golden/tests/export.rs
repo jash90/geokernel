@@ -175,6 +175,7 @@ const SAVED_CASES: &[&str] = &[
     "saved-export-limits-001.xml",
     "saved-export-limits-002.xml",
     "saved-export-limits-003.ggb",
+    "saved-export-limits-004.xml",
     // Angle sliders: degree ends and increments as the reference saves them.
     "saved-angle-slider-001.xml",
     "saved-angle-slider-002.xml",
@@ -1731,14 +1732,6 @@ const PROPERTY_LIMITS: &[(&str, &str)] = &[
         "Point",
         "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
     ),
-    (
-        "Button",
-        "unrecognized built-in icon paths without an archive entry are omitted",
-    ),
-    (
-        "InputBox",
-        "unrecognized built-in icon paths without an archive entry are omitted",
-    ),
 ];
 
 fn definition_limit(kind: &str) -> &'static str {
@@ -2183,6 +2176,8 @@ const EXPORT_LIMIT_WITNESSES: &[(&str, &str, &str, &str)] = &[
     ("saved-export-limits-002", "v", "Vector", "startPoint"),
     ("saved-export-limits-003", "bars", "Number", "barImage"),
     ("saved-export-limits-003", "pie", "PieChart", "barImage"),
+    ("saved-export-limits-004", "b", "Button", "file"),
+    ("saved-export-limits-004", "field", "InputBox", "file"),
 ];
 
 fn record_export_limit_witnesses(
@@ -2231,6 +2226,8 @@ fn record_export_limit_witnesses(
                 && hash.is_string()
                 && hash == export["chartRasterHashes"][label]["2"]
                 && reloaded["value"] == written["value"]
+        } else if property == "file" {
+            saved == written && reference == reloaded && saved == reference
         } else {
             reference == reloaded
                 && evaluated.is_none_or(|key| {
@@ -2263,7 +2260,74 @@ fn record_export_limit_witnesses(
 
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
-fn geogebra_reloads_point_increments_vector_anchors_and_chart_images() {
+fn geogebra_reloads_the_button_menu_and_a_preset_shared_by_chart_parts() {
+    use geo_app_core::fill::PRESET_IMAGES;
+    let mut wb = Workbench::from_script(
+        "pie = PieChart({1,3,2})\nbars = BarChart({1,2,3}, {1,3,2})\nA = (0,0)\nk = Circle(A,2)",
+    )
+    .unwrap();
+    let mut buttons = Vec::new();
+    for (index, icon) in PRESET_IMAGES.iter().enumerate() {
+        let label = format!("btn{}", index + 1);
+        wb.run_line(&format!("{label} = Button(\"Run\")")).unwrap();
+        wb.set_fill_preset(std::slice::from_ref(&label), 0, Some(icon))
+            .unwrap();
+        buttons.push(label);
+    }
+    let charts = ["pie".into(), "bars".into()];
+    let icon = &PRESET_IMAGES[16];
+    wb.set_fill_preset(&charts, 2, Some(icon)).unwrap();
+    wb.set_fill_preset(&["k".into()], 0, Some(icon)).unwrap();
+    let selected = wb.export_ggb(None).unwrap();
+    wb.set_fill_preset(&buttons, 0, None).unwrap();
+    wb.set_fill_preset(&charts, 2, None).unwrap();
+    wb.set_fill_preset(&["k".into()], 0, None).unwrap();
+    let cleared = wb.export_ggb(None).unwrap();
+    let (selected, cleared) = review_oracle(&selected, &cleared);
+    for stage in ["elementTags", "reloadedTags"] {
+        for (label, preset) in buttons.iter().zip(&PRESET_IMAGES) {
+            assert_eq!(
+                selected[stage][label]["file"][0]["name"], preset.path,
+                "{stage} {label}"
+            );
+            assert!(selected[stage][label]["objColor"][0].get("image").is_none());
+            assert!(
+                cleared[stage][label].get("file").is_none(),
+                "{stage} {label}"
+            );
+            assert_eq!(
+                cleared[stage][label]["objColor"][0]["alpha"]
+                    .as_str()
+                    .unwrap()
+                    .parse::<f64>()
+                    .unwrap(),
+                0.0
+            );
+        }
+        assert_eq!(selected[stage]["k"]["objColor"][0]["image"], icon.path);
+        assert_eq!(cleared[stage]["k"]["objColor"][0]["image"], "");
+        for label in &charts {
+            for (document, path) in [
+                (&selected, Some(icon.path)),
+                (&cleared, (stage == "elementTags").then_some("")),
+            ] {
+                let tags = document[stage][label]["tags/tag"].as_array().unwrap();
+                let field = |key: &str| {
+                    tags.iter()
+                        .find(|tag| tag["barNumber"] == "2" && tag["key"] == key)
+                        .and_then(|tag| tag["value"].as_str())
+                };
+                assert_eq!(field("barFillType"), Some("9"), "{stage} {label}");
+                assert_eq!(field("barImage"), path, "{stage} {label}");
+                assert!(document["chartRasterHashes"].get(label).is_none());
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reloads_point_increments_vector_anchors_chart_images_and_widget_files() {
     let mut failures = Vec::new();
     let mut proof = BTreeMap::new();
     for file in SAVED_CASES

@@ -123,6 +123,14 @@ public final class ExportSnapshot {
                 if (name == null || name.isEmpty()) {
                     return super.getExternalImageAdapter(name, width, height);
                 }
+                // GeoElementGraphicsAdapterD resolves the application's SVGs
+                // from the class path. Check that the pinned resource exists
+                // before letting AppCommon keep its name for XML comparison.
+                if (name.startsWith("/org/geogebra/common/icons/svg/")
+                        && name.endsWith(".svg") && !name.contains("..")
+                        && AppCommon.class.getResource(name) != null) {
+                    return super.getExternalImageAdapter(name, width, height);
+                }
                 var entry = Objects.requireNonNull(archive.getEntry(name), "missing raster " + name);
                 try (var input = archive.getInputStream(entry)) {
                     var bitmap = Objects.requireNonNull(ImageIO.read(input), "unreadable raster " + name);

@@ -182,7 +182,9 @@ impl Workbench {
         if parts == Parts::of(c, self.saved_style(label), id).record() {
             return Ok(());
         }
-        let lost = |style: &PartStyle| style.image.as_deref() == Some("");
+        let lost = |style: &PartStyle| {
+            style.image.as_deref() == Some(crate::chart_parts::UNRECORDED_IMAGE)
+        };
         let fits = !parts.values().any(lost) && {
             style.parts = Some(parts);
             self.fit_appearance(label, style)

@@ -1699,8 +1699,8 @@ fn an_equation_prints_in_the_rounding_of_its_document() {
 }
 
 #[test]
-fn a_button_writes_an_animation_tag_and_an_input_box_none() {
-    // `needsAnimationAttributes`: a button can be moved, an input box not.
+fn a_button_writes_an_animation_tag_and_a_command_input_box_none() {
+    // `needsAnimationAttributes` depends on whether the widget is independent.
     let xml = "<geogebra format=\"5.0\"><construction>\
          <element type=\"button\" label=\"go\"><show object=\"true\" label=\"true\"/>\
          <caption val=\"Go\"/></element>\
@@ -1780,5 +1780,57 @@ fn scripted_lists_and_numbers_report_visibility_of_their_drawables() {
     for (label, visible) in [("L", false), ("r", false), ("M", true)] {
         let id = wb.construction().id(label).unwrap();
         assert_eq!(wb.is_euclidian_visible(id), visible, "{label}");
+    }
+}
+
+#[test]
+fn independent_input_boxes_keep_their_origin_and_animation_through_both_formats() {
+    // Desktop's element reader creates a free input box. Textfield[] has
+    // no arguments either, but its result belongs to an algorithm.
+    let xml=br#"<geogebra format="5.0"><construction>
+        <element type="textfield" label="u"/>
+        <element type="textfield" label="v"><animation step="0.7" type="0" playing="false"/></element>
+        <command name="Textfield"><input/><output a0="w"/></command>
+        <element type="textfield" label="w"><animation step="0.7" type="0" playing="false"/></element>
+    </construction></geogebra>"#;
+    let mut w = Workbench::default();
+    w.load_bytes(xml, "input boxes").unwrap();
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&native.export_ggb(None).unwrap(), "input boxes.ggb")
+        .unwrap();
+    for doc in [&w, &native, &reopened] {
+        let c = doc.construction();
+        let data = doc.export_ggb(None).unwrap();
+        let text = geo_import::archive::extract_xml(&data).unwrap();
+        assert_eq!(
+            text.matches(r#"<command name="Textfield""#).count(),
+            1,
+            "{text}"
+        );
+        for (label, step) in [("u", "0.1"), ("v", "0.7")] {
+            assert_eq!(c.input_box_style(c.id(label).unwrap()).position, [0, 0]);
+            let el = saved_element(&text, label);
+            assert!(!el.contains("<labelOffset"), "{el}");
+            let (_, rest) = el
+                .split_once("<animation ")
+                .unwrap_or_else(|| panic!("{el}"));
+            let tag = rest.split_once("/>").unwrap().0;
+            for expected in [
+                format!(r#"step="{step}""#),
+                r#"type="0""#.into(),
+                r#"playing="false""#.into(),
+            ] {
+                assert!(
+                    tag.split_ascii_whitespace().any(|attr| attr == expected),
+                    "{el}"
+                );
+            }
+        }
+        let el = saved_element(&text, "w");
+        assert!(el.contains(r#"<labelOffset x="30" y="30""#), "{el}");
+        assert!(!el.contains("<animation"), "{el}");
     }
 }

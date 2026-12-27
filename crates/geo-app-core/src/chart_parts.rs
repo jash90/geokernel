@@ -13,6 +13,10 @@ use geo_kernel::{Construction, Id, Kind};
 use std::borrow::Cow;
 use std::sync::Arc;
 
+/// Used only during edits. The empty string is reserved for a deliberate
+/// clear. A picture that could not be journaled must still block the edit.
+pub(crate) const UNRECORDED_IMAGE: &str = "\0";
+
 /// World coordinates in the path order used by DrawBoxPlot.update.
 /// Painting and picking share the orientation and the repeated corners.
 pub struct BoxPlotPaths<'a> {
@@ -101,28 +105,33 @@ impl<'a> Parts<'a> {
             }),
             Source::File(parts) => parts.get(&number).map(|part| Part {
                 style: &part.style,
-                image: part.image.as_ref(),
+                image: part.image.as_ref().or_else(|| self.picture(&part.style)),
             }),
         }
     }
 
     fn picture(&self, style: &PartStyle) -> Option<&'a Arc<RasterAsset>> {
-        self.c.image_asset(style.image.as_deref()?)
+        let name = style.image.as_deref().filter(|name| !name.is_empty())?;
+        geo_import::widget_icons::raster(name).or_else(|| self.c.image_asset(name))
     }
 
     /// The parts as the journal keeps them. A picture that only the file holds
-    /// has an empty name.
+    /// has no usable name for an edit.
     pub(crate) fn record(&self) -> ChartParts {
         let name = |image: &Arc<RasterAsset>| {
             let name = self.c.image_asset_name_for_bytes(image.bytes());
-            name.unwrap_or_default().to_owned()
+            name.unwrap_or(UNRECORDED_IMAGE).to_owned()
         };
         match &self.source {
             Source::None => ChartParts::new(),
             Source::Record(parts) => (*parts).clone(),
             Source::File(parts) => {
                 let style = |part: &SavedPart| PartStyle {
-                    image: part.image.as_ref().map(name),
+                    image: part
+                        .image
+                        .as_ref()
+                        .map(name)
+                        .or_else(|| part.style.image.clone()),
                     ..part.style.clone()
                 };
                 let parts = parts.iter().map(|(&number, part)| (number, style(part)));
@@ -136,12 +145,18 @@ impl<'a> Parts<'a> {
         match &self.source {
             Source::None => Cow::Owned(SavedParts::new()),
             Source::Record(parts) => {
-                let part = |style: &PartStyle| SavedPart {
-                    image: self.picture(style).cloned(),
-                    style: PartStyle {
-                        image: None,
-                        ..style.clone()
-                    },
+                let part = |style: &PartStyle| {
+                    let mut style = style.clone();
+                    let image = match style.image.as_deref() {
+                        None | Some("") => None,
+                        Some(name) if geo_import::widget_icons::find(name).is_some() => None,
+                        Some(name) => {
+                            let asset = self.c.image_asset(name).cloned();
+                            style.image = None;
+                            asset
+                        }
+                    };
+                    SavedPart { style, image }
                 };
                 let parts = parts.iter().map(|(&number, style)| (number, part(style)));
                 Cow::Owned(parts.collect())
