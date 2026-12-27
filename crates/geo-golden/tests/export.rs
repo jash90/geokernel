@@ -2890,6 +2890,137 @@ fn review_xml(file: &str, changes: &[(&str, &str)]) -> Vec<u8> {
     xml.into_bytes()
 }
 
+const STYLED_X: &[u8] = br#"<geogebra format="5.0"><construction>
+<element type="point" label="Q"><coords x="3" y="4" z="1"/></element>
+<element type="point" label="X"><show object="true" label="true"/><objColor r="50" g="60" b="70" alpha="0"/><layer val="4"/><caption val="pin"/><coords x="2" y="3" z="1"/></element>
+</construction></geogebra>"#;
+
+#[test]
+fn parametric_line_replacing_a_point_survives_reload_and_undo() {
+    // AlgebraProcessor followed by an XML read at 112919f. X keeps
+    // its layer, colour, caption and dependency on the point Q.
+    let mut wb = review_workbench(STYLED_X);
+    let check = |w: &Workbench, offset: f64| {
+        let c = w.construction();
+        let x = c.id("X").unwrap();
+        assert_eq!(w.file_import_losses(), (0, 0));
+        assert!(c.id("eq1").is_none() && c.id("M").is_none());
+        assert_eq!(c.kind(x), Kind::Line);
+        assert!(c.is_parametric_line(x));
+        assert_eq!(
+            c.value(x),
+            geo_kernel::Value::Line {
+                a: -1.,
+                b: 0.,
+                c: offset
+            }
+        );
+        let imported = w.saved_style("X").unwrap();
+        assert_eq!(
+            c.drawing_style(x).color.or(imported.color),
+            Some([50, 60, 70])
+        );
+        assert_eq!(c.drawing_style(x).layer, 4);
+        assert_eq!(imported.caption, "pin");
+    };
+    wb.run_line("X = (x(Q) + 1, M)").unwrap();
+    check(&wb, 4.);
+    assert!(wb.undo());
+    assert_eq!(
+        wb.construction().kind(wb.construction().id("X").unwrap()),
+        Kind::Point
+    );
+    assert!(wb.redo());
+    check(&wb, 4.);
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(r#"<expression label="X" exp="X = "#), "{xml}");
+    assert!(xml.contains(r#"<element type="line" label="X""#), "{xml}");
+    let mut reloaded = review_workbench(&bytes);
+    check(&reloaded, 4.);
+    assert!(reloaded.move_point(reloaded.construction().id("Q").unwrap(), 5., 6.));
+    check(&reloaded, 6.);
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn geogebra_reads_the_parametric_line_that_replaced_a_point() {
+    // The expression, equation form and coordinates emitted by the
+    // Java XML writer after entering X=(x(Q)+1,M) on the styled point.
+    let reference=br#"<geogebra format="5.0"><construction>
+<element type="point" label="Q"><coords x="3" y="4" z="1"/></element>
+<expression label="X" exp="X = (x(Q) + 1, M)" type="line"/>
+<element type="line" label="X"><show object="true" label="true"/><objColor r="50" g="60" b="70" alpha="0"/><layer val="4"/><caption val="pin"/><lineStyle thickness="5" type="0" typeHidden="1"/><eqnStyle style="user"/><coords x="-1" y="0" z="4"/></element>
+</construction></geogebra>"#;
+    let mut wb = review_workbench(STYLED_X);
+    wb.run_line("X = (x(Q) + 1, M)").unwrap();
+    let (source, export) = review_oracle(reference, &wb.export_ggb(None).unwrap());
+    assert_eq!(source["objects"]["X"]["type"], "line");
+    assert_eq!(source["objects"]["X"]["defined"], true);
+    assert_eq!(export["objects"]["X"], source["objects"]["X"]);
+    assert!(export["objects"].get("eq1").is_none());
+    for name in ["coords", "objColor", "layer", "caption", "eqnStyle"] {
+        let expected = &source["reloadedTags"]["X"][name];
+        assert!(!expected.is_null(), "{name}");
+        assert_eq!(&export["reloadedTags"]["X"][name], expected, "{name}");
+    }
+}
+
+#[test]
+fn entering_a_parametric_line_in_an_opened_file_with_no_x_allocates_a_label() {
+    let source = br#"<geogebra format="5.0"><construction>
+<element type="point" label="Q"><coords x="3" y="4" z="1"/></element>
+</construction></geogebra>"#;
+    let mut wb = review_workbench(source);
+    wb.run_line("X = (x(Q)+1, M)").unwrap();
+    let bytes = wb.export_ggb(None).unwrap();
+    let read = review_workbench(&bytes);
+    for w in [&wb, &read] {
+        assert_eq!(w.file_import_losses(), (0, 0));
+        let c = w.construction();
+        assert_eq!(
+            c.value(c.id("eq1").unwrap()),
+            geo_kernel::Value::Line {
+                a: -1.,
+                b: 0.,
+                c: 4.
+            }
+        );
+        assert!(c.id("X").is_none() && c.id("M").is_none());
+    }
+}
+
+#[test]
+fn a_parametric_line_entered_before_x_stays_separate_in_the_file() {
+    let mut wb = Workbench::default();
+    wb.run_line("X=(1,t)").unwrap();
+    wb.run_line("X=(3,4)").unwrap();
+    wb.run_line("X=(t,5)").unwrap();
+    let bytes = wb.export_ggb(None).unwrap();
+    let read = review_workbench(&bytes);
+    for w in [&wb, &read] {
+        assert_eq!(w.file_import_losses(), (0, 0));
+        let c = w.construction();
+        assert_eq!(
+            c.value(c.id("eq1").unwrap()),
+            geo_kernel::Value::Line {
+                a: -1.,
+                b: 0.,
+                c: 1.
+            }
+        );
+        assert_eq!(
+            c.value(c.id("X").unwrap()),
+            geo_kernel::Value::Line {
+                a: 0.,
+                b: 1.,
+                c: -5.
+            }
+        );
+        assert!(c.id("t").is_none() && c.id("eq2").is_none());
+    }
+}
+
 fn review_workbench(input: &[u8]) -> Workbench {
     let mut wb = Workbench::default();
     wb.load_for_export(input, "property review").unwrap();

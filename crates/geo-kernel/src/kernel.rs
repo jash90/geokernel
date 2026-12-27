@@ -3697,7 +3697,14 @@ impl Construction {
                         Def::Locus(LocusDef::Numeric(_))
                     )
                 );
-            let compatible = same_algorithm
+            // The input bar can turn X from coordinates into a
+            // parametric line and back. The normal kind and cycle
+            // checks below still apply to every other reader of X.
+            let parametric = (self.is_parametric_line(new)
+                && (redefinable(old) || self.is_parametric_line(id)))
+                || (self.is_parametric_line(id) && redefinable(def));
+            let compatible = parametric
+                || same_algorithm
                 || typed_conic
                 || free_equation
                 || image
@@ -3899,6 +3906,8 @@ impl Construction {
         };
         let decimal = expr::free_decimal(self, new).cloned();
         let fraction = expr::free_fraction(self, new);
+        let was_parametric = self.is_parametric_line(id);
+        let is_parametric = self.is_parametric_line(new);
         let equation = match (old, def) {
             (Def::Equation(old), Def::Equation(staged)) => {
                 let conic = self.conic(new);
@@ -3906,6 +3915,22 @@ impl Construction {
                 let record = self.equations[staged.index as usize].1.clone();
                 def = Def::Equation(old);
                 Some((old.index as usize, record, conic))
+            }
+            (_, Def::Equation(staged)) if is_parametric => {
+                // A former point has no equation index. Keep all other
+                // indices stable and reuse this owner's old record if
+                // the input switched between types more than once.
+                let record = self.equations[staged.index as usize].1.clone();
+                let index = self
+                    .equations
+                    .iter()
+                    .position(|(owner, _)| *owner == id.0)
+                    .unwrap_or(staged.index as usize);
+                def = Def::Equation(EquationDef {
+                    index: index as u32,
+                    ..staged
+                });
+                Some((index, record, None))
             }
             _ => None,
         };
@@ -3920,7 +3945,11 @@ impl Construction {
         self.by_label.insert(label, id);
 
         if let Some((index, record, conic)) = equation {
-            self.equations[index].1 = record;
+            if index == self.equations.len() {
+                self.equations.push((id.0, record));
+            } else {
+                self.equations[index].1 = record;
+            }
             if let Some(conic) = conic {
                 let slot = self.conic_slot(id.0).expect("a typed conic has a record");
                 self.conics[slot].1 = conic;
@@ -3976,6 +4005,11 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        if is_parametric && !was_parametric {
+            self.equation_forms.insert(id, (EquationForm::User, 0));
+        } else if was_parametric && !is_parametric {
+            self.equation_forms.remove(&id);
+        }
         self.function_values.remove(&id);
         self.cas_symbols.remove(&id);
         self.cas_nan.remove(&id);
