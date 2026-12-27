@@ -78,6 +78,8 @@ fn replay_case(case: &Case) -> CaseOutcome {
                     | Step::SymbolicInput { .. }
                     | Step::Click { .. }
                     | Step::DragEnd { .. }
+                    | Step::EditorKey { .. }
+                    | Step::EditorSubmit { .. }
                     | Step::Run { .. }
                     | Step::Look { .. }
             )
@@ -216,7 +218,7 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
         let result = match step {
             Step::Initial => Ok(()),
             Step::ReloadGgb => document
-                .reload_saved_construction()
+                .reload_current_ggb()
                 .map(|()| document.set_scripts_allowed(true)),
             Step::SliderAnimation { label, options } => {
                 check_slider_animation(&document, label, options)
@@ -318,6 +320,58 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
                             label,
                         )
                     })
+            }
+            Step::EditorSubmit { label, text, valid } => {
+                let field = document.construction().id(label);
+                match field {
+                    Some(field) if document.construction().symbolic_mode(field) => {
+                        let submitted = document.submit_editor(field, text);
+                        document.store_undo_point();
+                        let c = document.construction();
+                        let field = c.id(label);
+                        let accepted =
+                            field.is_some_and(|id| c.input_box_temporary_text(id).is_none());
+                        if accepted != *valid || submitted.is_ok() != *valid {
+                            Err(format!("editor {label} submission {text:?}: expected valid={valid}, got accepted={accepted}, result {submitted:?}"))
+                        } else {
+                            Ok(())
+                        }
+                    }
+                    _ => Err(format!("expected a symbolic input box {label}")),
+                }
+            }
+            Step::EditorKey {
+                label,
+                key,
+                text,
+                content,
+                valid,
+                reported,
+            } => {
+                document.notice = None;
+                let c = document.construction();
+                let angle = c
+                    .id(label)
+                    .and_then(|id| c.editable_input_box_link(id))
+                    .is_some_and(|id| c.kind(id) == Kind::Angle);
+                let mut draft = text.clone();
+                let degree = angle
+                    && key.as_deref().is_some_and(|ch| {
+                        geo_app_core::workbench::editor_add_degree(&mut draft, ch)
+                    });
+                document.validate_editor_input(label, &draft).and_then(|(actual, accepted)| {
+                    if actual != *content || accepted != *valid {
+                        return Err(format!("editor {label} input {draft:?}: expected ({content:?}, {valid}), got ({actual:?}, {accepted})"));
+                    }
+                    if !matches!(key.as_deref(), Some("Left" | "Right")) {
+                        let mut name = label.clone();
+                        if degree {
+                            document.editor_key_in_box(&mut name, &draft)?;
+                        }
+                        document.editor_key_in_box(&mut name, &draft)?;
+                    }
+                    check_reported(document.notice.is_some(), document.notice.as_deref(), *reported, "editor_key", label)
+                })
             }
             Step::DragEnd { label, reported } => {
                 document.notice = None;
@@ -968,6 +1022,8 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
         | Step::SymbolicInput { .. }
         | Step::Click { .. }
         | Step::DragEnd { .. }
+        | Step::EditorKey { .. }
+        | Step::EditorSubmit { .. }
         | Step::Run { .. }
         | Step::Look { .. } => unreachable!("document step"),
         Step::AnchorText { label, point } => script::exec(

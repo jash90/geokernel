@@ -1177,7 +1177,14 @@ impl Writer<'_> {
             return Ok(());
         }
         match def {
-            Def::Angle(_) => return Ok(()),
+            Def::Angle(_) => {
+                if let Some(expression) = c.construction_source(id) {
+                    if c.input_box_number(expression).is_some() {
+                        return self.expression(id, syntax(expression)?);
+                    }
+                }
+                return Ok(());
+            }
             Def::AngleObject(_) if def.is_free() => return Ok(()),
             Def::Number(value)
                 if c.construction_source(id).is_none()

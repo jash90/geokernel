@@ -247,7 +247,7 @@ pub enum Step {
         seed: Option<i32>,
         playing: Option<bool>,
     },
-    /// Attaches a GGB script to an object for an event (`click` or `update`).
+    /// Attaches a GGB script to an object for an event.
     SetScript {
         label: String,
         event: String,
@@ -262,6 +262,22 @@ pub enum Step {
     /// reference reported an error.
     Click {
         label: String,
+        reported: bool,
+    },
+    /// A serialized formula committed by the symbolic editor.
+    EditorSubmit {
+        label: String,
+        text: String,
+        valid: bool,
+    },
+    /// Draft in the symbolic editor, with GeoInputBox.validate's two
+    /// outputs and the result of dispatching EDITOR_KEY_TYPED.
+    EditorKey {
+        label: String,
+        key: Option<String>,
+        text: String,
+        content: String,
+        valid: bool,
         reported: bool,
     },
     /// The end of a drag of the object runs its drag-end script.
@@ -286,7 +302,7 @@ fn runs_scripts(steps: &[Step]) -> bool {
     steps.iter().any(|step| {
         matches!(
             step,
-            Step::Click { .. } | Step::DragEnd { .. } | Step::Run { .. }
+            Step::Click { .. } | Step::DragEnd { .. } | Step::EditorKey { .. } | Step::Run { .. }
         )
     })
 }
@@ -319,6 +335,9 @@ struct RawStep {
     options: Option<AnimationOptions>,
     event: Option<String>,
     text: Option<String>,
+    key: Option<String>,
+    content: Option<String>,
+    valid: Option<bool>,
     reported: Option<bool>,
     message: Option<String>,
     fields: Option<Vec<String>>,
@@ -347,17 +366,28 @@ impl<'de> Deserialize<'de> for Step {
                 "only `add`, `append`, `reject`, `redefine` and `run` take `line`",
             ));
         }
-        if !matches!(raw.action.as_str(), "click" | "drag_end" | "run")
-            && (raw.reported.is_some() || raw.message.is_some())
+        if !matches!(
+            raw.action.as_str(),
+            "click" | "drag_end" | "editor_key" | "run"
+        ) && (raw.reported.is_some() || raw.message.is_some())
         {
             return Err(D::Error::custom(
-                "only `click`, `drag_end` and `run` take `reported` and `message`",
+                "only `click`, `drag_end`, `editor_key` and `run` take `reported` and `message`",
             ));
         }
-        if raw.action != "set_script" && (raw.event.is_some() || raw.text.is_some()) {
-            return Err(D::Error::custom(
-                "only `set_script` takes `event` and `text`",
-            ));
+        if raw.action != "set_script"
+            && (raw.event.is_some()
+                || !matches!(raw.action.as_str(), "editor_key" | "editor_submit")
+                    && raw.text.is_some())
+        {
+            return Err(D::Error::custom("unexpected script event or text"));
+        }
+        if raw.action != "editor_key"
+            && (raw.key.is_some()
+                || raw.content.is_some()
+                || raw.action != "editor_submit" && raw.valid.is_some())
+        {
+            return Err(D::Error::custom("unexpected editor validation data"));
         }
         if (raw.action == "symbolic_input") != raw.on.is_some() {
             return Err(D::Error::custom(
@@ -553,6 +583,42 @@ impl<'de> Deserialize<'de> for Step {
                     label: raw.label.ok_or_else(|| need("label"))?,
                     event,
                     text: raw.text.ok_or_else(|| need("text"))?,
+                })
+            }
+            "editor_submit" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "unexpected coordinates or value for editor_submit",
+                    ));
+                }
+                Ok(Step::EditorSubmit {
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    text: raw.text.ok_or_else(|| need("text"))?,
+                    valid: raw.valid.ok_or_else(|| need("valid"))?,
+                })
+            }
+            "editor_key" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "unexpected coordinates or value for editor_key",
+                    ));
+                }
+                // The window tests feed the physical keys from the same
+                // recording. Replay here begins with the resulting draft.
+                if let Some(key) = raw.key.as_deref() {
+                    if key.chars().count() != 1
+                        && !matches!(key, "Left" | "Right" | "Backspace" | "Delete")
+                    {
+                        return Err(D::Error::custom("unknown physical editor key"));
+                    }
+                }
+                Ok(Step::EditorKey {
+                    key: raw.key,
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    text: raw.text.ok_or_else(|| need("text"))?,
+                    content: raw.content.ok_or_else(|| need("content"))?,
+                    valid: raw.valid.ok_or_else(|| need("valid"))?,
+                    reported: raw.reported.ok_or_else(|| need("reported"))?,
                 })
             }
             action @ ("click" | "drag_end") => {
@@ -2222,6 +2288,8 @@ fn validate_case(case: &Case) -> Result<(), String> {
                     &case.steps[i],
                     Step::Click { .. }
                         | Step::DragEnd { .. }
+                        | Step::EditorKey { .. }
+                        | Step::EditorSubmit { .. }
                         | Step::Run { .. }
                         | Step::Redefine { .. }
                         | Step::Animate { .. }

@@ -436,6 +436,33 @@ cases += [
           step("command", input="A = (1, 1)")),
 ]
 
+# A click script runs at the press, before the active tool handles
+# the button. Observe that intermediate state as well as the release.
+for name, mode, action, right, movement in [
+        ("move", 0, "SetValue(a, a + 1)", False, []),
+        ("button", 60, "SetValue(a, a + 1)", False, []),
+        ("delete", 6, "SetValue(a, a + 1)", False, []),
+        ("point", 1, "SetValue(a, a + 1)", False, []),
+        ("slider", 25, "SetValue(a, a + 1)", False, []),
+        ("right", 0, "SetValue(a, a + 1)", True, []),
+        ("drag", 60, "SetValue(a, a + 1)", False, [(-6.5, 1.17), (-6.22, 0.97)]),
+        ("drag_long", 60, "SetValue(a, a + 1)", False, [(-6.7, 1.2), (-6.4, 1.1), (-5, 1), (-4, 1), (-3, 1)]),
+        ("drag_move", 0, "SetValue(a, a + 1)", False, [(-6.5, 1.17), (-6.22, 0.97)]),
+        ("drag_right", 0, "SetValue(a, a + 1)", True, [(-6.5, 1.17), (-6.22, 0.97)]),
+        ("first_motion", 60, "SetValue(a, a + 1)", False, [(-6.3, 1.07)]),
+        ("back", 60, "SetValue(a, a + 1)", False, [(-6.3, 1.07), (-6.82, 1.37), (-6, 1)]),
+        ("three", 60, "SetValue(a, a + 1)", False, [(-6.3, 1.07), (-6, 1), (-5, 1)]),
+        ("drag_same", 60, "SetValue(a, 0)", False, [(-6.5, 1.17), (-6.22, 0.97)]),
+        ("remove", 0, "SetValue(a, a + 1)\nDelete(k)", False, []),
+        ("rename", 60, 'SetValue(a, a + 1)\nRename(k, "u")', False, []),
+]:
+    presses = drag((-6.82, 1.37), *movement)
+    if right:
+        presses = [e | {"right_click": True} for e in presses]
+    cases.append(steps(f"press_script_{name}", mode, ["a = 0", *CONTROLS["button"][1]],
+                       step("set_script", label="k", script=action, on="CLICK"),
+                       presses[0], step("state", name="pressed"), presses[1:]))
+
 # A drag of a circle by its curve moves both of its points in one update. `g`
 # gets its name after `g_{1}`, so it is the second tangent.
 def tangents(name, radius, point, *events):

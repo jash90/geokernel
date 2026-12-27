@@ -165,6 +165,11 @@ fn compare(h: &Harness<'_, App>, objects: &Json, when: &str, found: &mut Vec<Str
             ),
             _ => {}
         }
+        if object["type"] == "button" {
+            let [x, y, ..] = c.button_rect(id);
+            near(format!("button {label} left"), x, &object["place"][0]);
+            near(format!("button {label} top"), y, &object["place"][1]);
+        }
         if let Some(place) = object["world_position"].as_array() {
             let position = c.text_presentation(id).unwrap().position;
             let (x, y) = match position {
@@ -257,6 +262,25 @@ fn differences(case: &Json) -> Vec<String> {
         }
     }
     compare(&h, &case["settled"], "at the end", &mut found);
+    if case["name"].as_str().unwrap().starts_with("press_script_") {
+        // PointerApp records the creation dialog and dismisses it.
+        // Verify the same request before undoing the document change.
+        let dialog = case["dialogs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|dialog| dialog["kind"] == "button");
+        let request = h.state().tool.control_request();
+        assert_eq!(request.is_some(), dialog.is_some(), "{}", case["name"]);
+        if let (Some((x, y)), Some(dialog)) = (request, dialog) {
+            assert_eq!(
+                dialog["pos"],
+                serde_json::json!([x.round() as i32, y.round() as i32])
+            );
+            h.state_mut().reset_tool();
+            h.run();
+        }
+    }
     undo(&mut h);
     let undone = case["undo"].get(0).unwrap_or(&case["settled"]);
     compare(&h, undone, "after undo", &mut found);
@@ -337,6 +361,11 @@ fn the_text_tool_drags_a_text_that_is_alone() {
 #[test]
 fn the_script_of_a_button_runs_once_and_is_one_step() {
     replay(1, |name| name == "script_move_tool");
+}
+
+#[test]
+fn the_button_script_runs_on_press_before_the_active_tool_handles_it() {
+    replay(16, |name| name.starts_with("press_script_"));
 }
 
 fn scenario(name: &str) -> Json {
